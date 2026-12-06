@@ -1,3 +1,4 @@
+import { iconButtonStateRows } from "./icon-button-state-bindings";
 import { listCoverageSpecs } from "./list-bindings";
 import { menuCoverageSpecs } from "./menu-bindings";
 import { textFieldCoverageSpecs } from "./text-field-bindings";
@@ -341,6 +342,7 @@ export const bindings: FixtureBinding[] = [
     ...iconShapes,
     ...iconRestGeometry,
     ...iconRestColours,
+    ...iconButtonStateRows.map(({ row }) => row),
     ...iconTargets,
     ["outline-colour/outlined", "Outline colour", "colour", "outlined/m/rest", css("root", "borderTopColor"), "OutlinedIconButtonTokens.OutlineColor", "outlined"],
     ["icon-size/size-s", "Icon size", "size", "filled/s/rest", width("icon"), "SmallIconButtonTokens.IconSize", "filled, size s"],

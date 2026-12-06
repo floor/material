@@ -153,14 +153,48 @@ cases.push({
   properties: ["opacity", "backgroundColor", "width", "height"],
 });
 
+const controlParts = parts.slice(0, 2);
+const target = { selector: ".mtrl-icon-button" };
+
 // Disabled, per variant.
 for (const variant of VARIANTS) {
   cases.push({
     id: `${variant}/m/disabled`,
     state: "disabled",
+    stateProbe: { target },
     mount,
     config: { variant, size: "m", disabled: true },
-    parts,
+    parts: controlParts,
+    properties,
+  });
+}
+
+// Read each pointer and keyboard state on a plain button and both toggle selections.
+for (const variant of VARIANTS) {
+  for (const selection of [undefined, "selected", "unselected"] as const) {
+    const config = { variant, size: "m", toggle: selection !== undefined, selected: selection === "selected" };
+    for (const state of ["focus-visible", "hover", "pressed"] as const) {
+      cases.push({
+        id: `${variant}/m/${selection ?? "default"}/${state}`,
+        state,
+        stateProbe: { target, selection },
+        mount,
+        config,
+        parts: controlParts,
+        properties,
+      });
+    }
+  }
+}
+
+for (const selection of ["selected", "unselected"] as const) {
+  cases.push({
+    id: `outlined/m/${selection}/disabled`,
+    state: "disabled",
+    stateProbe: { target, selection },
+    mount,
+    config: { variant: "outlined", size: "m", toggle: true, selected: selection === "selected", disabled: true },
+    parts: controlParts,
     properties,
   });
 }

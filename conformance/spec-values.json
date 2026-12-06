@@ -767,6 +767,12 @@
       "tracking": "0.15pt"
     }
   },
+  "icon-button/container-colour/filled/default/disabled": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
+    "read": "2026-12-06"
+  },
   "icon-button/container-colour/filled/rest": {
     "value": "Primary",
     "url": "https://m3.material.io/components/icon-buttons/specs",
@@ -789,6 +795,18 @@
     "value": "InverseSurface",
     "url": "https://m3.material.io/components/icon-buttons/specs",
     "section": "Color",
+    "read": "2026-12-06"
+  },
+  "icon-button/container-colour/outlined/selected/disabled": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
+    "read": "2026-12-06"
+  },
+  "icon-button/container-colour/tonal/default/disabled": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
     "read": "2026-12-06"
   },
   "icon-button/container-colour/tonal/rest": {
@@ -838,6 +856,24 @@
     "url": "https://m3.material.io/components/icon-buttons/specs",
     "section": "Tokens & specs · Icon button - Size - Xsmall · Icon button xsmall container height",
     "read": "2026-11-26"
+  },
+  "icon-button/container-opacity/filled/default/disabled": {
+    "value": "0.1",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
+    "read": "2026-12-06"
+  },
+  "icon-button/container-opacity/outlined/selected/disabled": {
+    "value": "0.1",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
+    "read": "2026-12-06"
+  },
+  "icon-button/container-opacity/tonal/default/disabled": {
+    "value": "0.1",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
+    "read": "2026-12-06"
   },
   "icon-button/corner/pressed-l": {
     "value": "CornerLarge",
@@ -1088,6 +1124,30 @@
     "section": "Target sizes",
     "read": "2026-12-01"
   },
+  "icon-button/icon-colour/filled/default/disabled": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
+    "read": "2026-12-06"
+  },
+  "icon-button/icon-colour/filled/default/focus-visible": {
+    "value": "OnPrimary",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
+    "read": "2026-12-06"
+  },
+  "icon-button/icon-colour/filled/default/hover": {
+    "value": "OnPrimary",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
+    "read": "2026-12-06"
+  },
+  "icon-button/icon-colour/filled/default/pressed": {
+    "value": "OnPrimary",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
+    "read": "2026-12-06"
+  },
   "icon-button/icon-colour/filled/rest": {
     "value": "OnPrimary",
     "url": "https://m3.material.io/components/icon-buttons/specs",
@@ -1100,10 +1160,70 @@
     "section": "Color",
     "read": "2026-12-06"
   },
+  "icon-button/icon-colour/filled/selected/focus-visible": {
+    "value": "OnPrimary",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
+    "read": "2026-12-06"
+  },
+  "icon-button/icon-colour/filled/selected/hover": {
+    "value": "OnPrimary",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
+    "read": "2026-12-06"
+  },
+  "icon-button/icon-colour/filled/selected/pressed": {
+    "value": "OnPrimary",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
+    "read": "2026-12-06"
+  },
   "icon-button/icon-colour/filled/unselected": {
     "value": "OnSurfaceVariant",
     "url": "https://m3.material.io/components/icon-buttons/specs",
     "section": "Color",
+    "read": "2026-12-06"
+  },
+  "icon-button/icon-colour/filled/unselected/focus-visible": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
+    "read": "2026-12-06"
+  },
+  "icon-button/icon-colour/filled/unselected/hover": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
+    "read": "2026-12-06"
+  },
+  "icon-button/icon-colour/filled/unselected/pressed": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
+    "read": "2026-12-06"
+  },
+  "icon-button/icon-colour/outlined/default/disabled": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
+    "read": "2026-12-06"
+  },
+  "icon-button/icon-colour/outlined/default/focus-visible": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
+    "read": "2026-12-06"
+  },
+  "icon-button/icon-colour/outlined/default/hover": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
+    "read": "2026-12-06"
+  },
+  "icon-button/icon-colour/outlined/default/pressed": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
     "read": "2026-12-06"
   },
   "icon-button/icon-colour/outlined/rest": {
@@ -1118,10 +1238,70 @@
     "section": "Color",
     "read": "2026-12-06"
   },
+  "icon-button/icon-colour/outlined/selected/focus-visible": {
+    "value": "InverseOnSurface",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
+    "read": "2026-12-06"
+  },
+  "icon-button/icon-colour/outlined/selected/hover": {
+    "value": "InverseOnSurface",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
+    "read": "2026-12-06"
+  },
+  "icon-button/icon-colour/outlined/selected/pressed": {
+    "value": "InverseOnSurface",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
+    "read": "2026-12-06"
+  },
   "icon-button/icon-colour/outlined/unselected": {
     "value": "OnSurfaceVariant",
     "url": "https://m3.material.io/components/icon-buttons/specs",
     "section": "Color",
+    "read": "2026-12-06"
+  },
+  "icon-button/icon-colour/outlined/unselected/focus-visible": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
+    "read": "2026-12-06"
+  },
+  "icon-button/icon-colour/outlined/unselected/hover": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
+    "read": "2026-12-06"
+  },
+  "icon-button/icon-colour/outlined/unselected/pressed": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
+    "read": "2026-12-06"
+  },
+  "icon-button/icon-colour/standard/default/disabled": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
+    "read": "2026-12-06"
+  },
+  "icon-button/icon-colour/standard/default/focus-visible": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
+    "read": "2026-12-06"
+  },
+  "icon-button/icon-colour/standard/default/hover": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
+    "read": "2026-12-06"
+  },
+  "icon-button/icon-colour/standard/default/pressed": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
     "read": "2026-12-06"
   },
   "icon-button/icon-colour/standard/rest": {
@@ -1136,10 +1316,70 @@
     "section": "Color",
     "read": "2026-12-06"
   },
+  "icon-button/icon-colour/standard/selected/focus-visible": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
+    "read": "2026-12-06"
+  },
+  "icon-button/icon-colour/standard/selected/hover": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
+    "read": "2026-12-06"
+  },
+  "icon-button/icon-colour/standard/selected/pressed": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
+    "read": "2026-12-06"
+  },
   "icon-button/icon-colour/standard/unselected": {
     "value": "OnSurfaceVariant",
     "url": "https://m3.material.io/components/icon-buttons/specs",
     "section": "Color",
+    "read": "2026-12-06"
+  },
+  "icon-button/icon-colour/standard/unselected/focus-visible": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
+    "read": "2026-12-06"
+  },
+  "icon-button/icon-colour/standard/unselected/hover": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
+    "read": "2026-12-06"
+  },
+  "icon-button/icon-colour/standard/unselected/pressed": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
+    "read": "2026-12-06"
+  },
+  "icon-button/icon-colour/tonal/default/disabled": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
+    "read": "2026-12-06"
+  },
+  "icon-button/icon-colour/tonal/default/focus-visible": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
+    "read": "2026-12-06"
+  },
+  "icon-button/icon-colour/tonal/default/hover": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
+    "read": "2026-12-06"
+  },
+  "icon-button/icon-colour/tonal/default/pressed": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
     "read": "2026-12-06"
   },
   "icon-button/icon-colour/tonal/rest": {
@@ -1154,10 +1394,70 @@
     "section": "Color",
     "read": "2026-12-06"
   },
+  "icon-button/icon-colour/tonal/selected/focus-visible": {
+    "value": "OnSecondary",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
+    "read": "2026-12-06"
+  },
+  "icon-button/icon-colour/tonal/selected/hover": {
+    "value": "OnSecondary",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
+    "read": "2026-12-06"
+  },
+  "icon-button/icon-colour/tonal/selected/pressed": {
+    "value": "OnSecondary",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
+    "read": "2026-12-06"
+  },
   "icon-button/icon-colour/tonal/unselected": {
     "value": "OnSecondaryContainer",
     "url": "https://m3.material.io/components/icon-buttons/specs",
     "section": "Color",
+    "read": "2026-12-06"
+  },
+  "icon-button/icon-colour/tonal/unselected/focus-visible": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
+    "read": "2026-12-06"
+  },
+  "icon-button/icon-colour/tonal/unselected/hover": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
+    "read": "2026-12-06"
+  },
+  "icon-button/icon-colour/tonal/unselected/pressed": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
+    "read": "2026-12-06"
+  },
+  "icon-button/icon-opacity/filled/default/disabled": {
+    "value": "0.38",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
+    "read": "2026-12-06"
+  },
+  "icon-button/icon-opacity/outlined/default/disabled": {
+    "value": "0.38",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
+    "read": "2026-12-06"
+  },
+  "icon-button/icon-opacity/standard/default/disabled": {
+    "value": "0.38",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
+    "read": "2026-12-06"
+  },
+  "icon-button/icon-opacity/tonal/default/disabled": {
+    "value": "0.38",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
     "read": "2026-12-06"
   },
   "icon-button/icon-size/size-l": {
@@ -1286,10 +1586,22 @@
     "section": "Color",
     "read": "2026-12-01"
   },
+  "icon-button/outline-colour/outlined/default/disabled": {
+    "value": "OutlineVariant",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
+    "read": "2026-12-06"
+  },
   "icon-button/outline-colour/outlined/unselected": {
     "value": "OutlineVariant",
     "url": "https://m3.material.io/components/icon-buttons/specs",
     "section": "Color",
+    "read": "2026-12-06"
+  },
+  "icon-button/outline-colour/outlined/unselected/disabled": {
+    "value": "OutlineVariant",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs",
     "read": "2026-12-06"
   },
   "icon-button/outline-width/l": {

@@ -1033,76 +1033,12 @@
     }
   },
   "icon-button": {
-    "FilledIconButtonTokens.kt": {
-      "unmeasured": [
-        "DisabledColor",
-        "DisabledContainerColor",
-        "DisabledContainerOpacity",
-        "DisabledOpacity",
-        "FocusedColor",
-        "HoveredColor",
-        "PressedColor",
-        "SelectedFocusedColor",
-        "SelectedHoveredColor",
-        "SelectedPressedColor",
-        "UnselectedFocusedColor",
-        "UnselectedHoveredColor",
-        "UnselectedPressedColor"
-      ]
-    },
-    "FilledTonalIconButtonTokens.kt": {
-      "unmeasured": [
-        "DisabledColor",
-        "DisabledContainerColor",
-        "DisabledContainerOpacity",
-        "DisabledOpacity",
-        "FocusedColor",
-        "HoveredColor",
-        "PressedColor",
-        "SelectedFocusedColor",
-        "SelectedHoveredColor",
-        "SelectedPressedColor",
-        "UnselectedFocusedColor",
-        "UnselectedHoveredColor",
-        "UnselectedPressedColor"
-      ]
-    },
-    "IconButtonTokens.kt": {
-      "unmeasured": [
-        "DisabledColor",
-        "DisabledOpacity",
-        "FocusedColor",
-        "HoveredColor",
-        "PressedColor",
-        "SelectedFocusedColor",
-        "SelectedHoveredColor",
-        "SelectedPressedColor",
-        "UnselectedFocusedColor",
-        "UnselectedHoveredColor",
-        "UnselectedPressedColor"
-      ]
-    },
+    "FilledIconButtonTokens.kt": {},
+    "FilledTonalIconButtonTokens.kt": {},
+    "IconButtonTokens.kt": {},
     "LargeIconButtonTokens.kt": {},
     "MediumIconButtonTokens.kt": {},
-    "OutlinedIconButtonTokens.kt": {
-      "unmeasured": [
-        "DisabledColor",
-        "DisabledOpacity",
-        "DisabledOutlineColor",
-        "FocusedColor",
-        "HoveredColor",
-        "PressedColor",
-        "SelectedDisabledContainerColor",
-        "SelectedDisabledContainerOpacity",
-        "SelectedFocusedColor",
-        "SelectedHoveredColor",
-        "SelectedPressedColor",
-        "UnselectedDisabledOutlineColor",
-        "UnselectedFocusedColor",
-        "UnselectedHoveredColor",
-        "UnselectedPressedColor"
-      ]
-    },
+    "OutlinedIconButtonTokens.kt": {},
     "SmallIconButtonTokens.kt": {},
     "XLargeIconButtonTokens.kt": {},
     "XSmallIconButtonTokens.kt": {}
