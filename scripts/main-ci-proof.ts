@@ -395,11 +395,9 @@ function previewContext() {
 
 async function selectPreviewRun() {
   const { target, evidence } = previewContext();
-  const result = await verifyPreviewCi(target, evidence);
-  if (result.ok) {
-    await appendFile(process.env.GITHUB_OUTPUT!, `run=${result.run}\n`);
-    return;
-  }
+  const started = Number(process.env.PREVIEW_STARTED);
+  assert(Number.isSafeInteger(started) && started > 0 && Date.now() >= started && Date.now() < started + 55 * 60 * 1000,
+    "Preview pass expired before CI dispatch");
   const params = new URLSearchParams({ event: "workflow_dispatch", branch: "next", per_page: "100" });
   const active = await evidence.api<{ workflow_runs: Run[] }>(
     `repos/${target.repository}/actions/workflows/ci.yml/runs?${params}`);
@@ -407,6 +405,12 @@ async function selectPreviewRun() {
   if (running) {
     console.log(`Preview CI ${running.id} is active; a later pass will retry.`);
     await appendFile(process.env.GITHUB_OUTPUT!, "defer=true\n");
+    return;
+  }
+  const result = await verifyPreviewCi(target, evidence);
+  if (result.ok) {
+    await appendFile(process.env.GITHUB_OUTPUT!, `run=${result.run}\n`);
+    return;
   }
 }
 

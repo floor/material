@@ -552,6 +552,8 @@ jobs:
             branch=main
             if [ "$GITHUB_EVENT_NAME" = schedule ]; then
               sha=$(git rev-parse HEAD)
+            fi
+            if [ "$GITHUB_EVENT_NAME" = schedule ] || [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
               branch=next
             fi
             gh api "repos/$GITHUB_REPOSITORY/commits/$sha/pulls" |

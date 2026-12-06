@@ -4,12 +4,12 @@
 # provenance. A pre-release version (x.y.z-next.N) goes under the `next`
 # dist-tag, anything else under `latest`.
 #
-# Two jobs do the publishing, so the OIDC token exists in as few steps as
+# The tag path uses two jobs, so the OIDC token exists in as few steps as
 # possible: `verify` runs the checks, the build, the staging and normalization
 # of the published tree, the published-manifest step and `npm pack`, and uploads
 # the tarball; `publish` alone holds `id-token: write` and downloads the
-# tarball, re-checks its version and publishes it — no checkout, no install, no
-# build.
+# tarball, re-checks its version and publishes it without a checkout or
+# build. Automatic previews build in preview-plan and publish in preview-publish.
 # A third job, `dist-tags`, re-reads the registry after the publish and fails if
 # `next` was left behind `latest` or the version just published; nothing needs
 # it, so its failure is loud but blocks neither the publish nor the GitHub
@@ -211,6 +211,7 @@ jobs:
       PREVIEW_SHA: ${{ inputs.expected_sha }}
       PREVIEW_STARTED: ${{ inputs.started }}
       PREVIEW_FORCE: ${{ inputs.force }}
+      PREVIEW_NPM_DRY_RUN: ${{ inputs.dry_run || vars.NEXT_PREVIEWS_ENABLED != 'true' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

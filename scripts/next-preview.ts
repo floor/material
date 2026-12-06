@@ -198,12 +198,15 @@ async function npmTools(timeout: () => number): Promise<NpmTools> {
   const semver = requireNpm("semver") as { compare: NpmTools["compare"] };
   const tar = requireNpm("tar") as { t: NpmTools["list"]; x: NpmTools["extract"] };
   const sigstore = requireNpm("sigstore") as {
-    verify(bundle: Bundle, policy: { certificateIssuer: string; certificateIdentityURI: string }): Promise<void>;
+    verify(bundle: Bundle, policy: {
+      certificateIssuer: string; certificateIdentityURI: string; timeout: number; retry: number;
+    }): Promise<void>;
   };
   return {
     compare: semver.compare, list: tar.t, extract: tar.x,
     verify: (bundle, identity) => sigstore.verify(bundle, {
       certificateIssuer: "https://token.actions.githubusercontent.com", certificateIdentityURI: identity,
+      timeout: Math.max(1, Math.min(20_000, timeout())), retry: 0,
     }),
   };
 }
@@ -286,6 +289,21 @@ async function checkTarball(archive: string, expected: Receipt, npm: NpmTools) {
   assert.equal(await tarFingerprint(archive, npm), expected.fingerprint, "Prepared tarball differs from the verified payload");
 }
 
+async function packAttempt(
+  tarball: string, staging: string, prepared: string, plan: Plan, version: string, timeout: () => number, npm: NpmTools,
+): Promise<Receipt> {
+  await npm.extract({ file: tarball, cwd: staging, strip: 1, strict: true });
+  await checked(["npm", "version", version, "--no-git-tag-version", "--ignore-scripts"], timeout, staging);
+  const [packed] = JSON.parse(await checked(["npm", "pack", "--ignore-scripts", "--json"], timeout, staging)) as {
+    filename: string; integrity: string;
+  }[];
+  assert.equal(packed.filename, `${plan.name}-${version}.tgz`);
+  const receipt: Receipt = { sha: plan.sha, version, integrity: packed.integrity, fingerprint: plan.fingerprint };
+  await Bun.write(prepared, Bun.file(join(staging, packed.filename)));
+  await checkTarball(prepared, receipt, npm);
+  return receipt;
+}
+
 async function main(mode: string, directory: string) {
   const env = process.env;
   const sha = env.PREVIEW_SHA ?? "";
@@ -330,6 +348,13 @@ async function main(mode: string, directory: string) {
       await Bun.write(planPath, JSON.stringify(plan, null, 2));
       console.log(`Baseline ${name}@${previous.version} (${previous.sha ?? "stable release"}, ${previous.integrity})`);
       console.log(`Version considered: ${name}@${version.version}. ${reason ?? "The packed payload changed; full CI is required."}`);
+      if (env.PREVIEW_NPM_DRY_RUN === "true" && !version.reason) {
+        const archive = join(temporary, "dry-run.tgz");
+        await packAttempt(tarball, temporary, archive, plan, version.version, timeout, npm);
+        const result = await checked(["npm", "publish", archive, "--dry-run", "--ignore-scripts",
+          "--tag", "next", "--fetch-retries=0", "--registry", registry], timeout, temporary);
+        console.log(`npm publish --dry-run: ${result}`);
+      }
       await outputs({ changed: String(!reason) });
       return;
     }
@@ -361,16 +386,8 @@ async function main(mode: string, directory: string) {
         console.log(reason ?? allocation.reason);
         return;
       }
-      await npm.extract({ file: tarball, cwd: temporary, strip: 1, strict: true });
       const { version } = allocation;
-      await checked(["npm", "version", version, "--no-git-tag-version", "--ignore-scripts"], timeout, temporary);
-      const [packed] = JSON.parse(await checked(["npm", "pack", "--ignore-scripts", "--json"], timeout, temporary)) as {
-        filename: string; integrity: string;
-      }[];
-      assert.equal(packed.filename, `${name}-${version}.tgz`);
-      const receipt: Receipt = { sha, version, integrity: packed.integrity, fingerprint: storedPlan.fingerprint };
-      await Bun.write(prepared, Bun.file(join(temporary, packed.filename)));
-      await checkTarball(prepared, receipt, npm);
+      const receipt = await packAttempt(tarball, temporary, prepared, storedPlan, version, timeout, npm);
       await Bun.write(attemptPath, JSON.stringify(receipt, null, 2));
       console.log(`Prepared ${name}@${version} from ${sha} (${receipt.integrity})`);
       await outputs({ ready: "true" });
@@ -392,6 +409,9 @@ async function main(mode: string, directory: string) {
     const allocation = allocateVersion(storedPlan.base, pack["dist-tags"], await versions(), npm.compare);
     assert(!allocation.reason && allocation.version === receipt.version, "Registry advanced after allocation; retry to allocate from fresh state");
     await verifyPreviewEnvironment();
+    const tags = await (await read(`${registry}/-/package/${name}/dist-tags`)).json() as Tags;
+    assert(npm.compare(receipt.version, tags.latest) > 0 && (!tags.next || npm.compare(receipt.version, tags.next) > 0),
+      "Registry tags advanced after preparation; retry against fresh state");
     const result = await run(["npm", "publish", prepared, "--ignore-scripts", "--provenance", "--access", "public",
       "--tag", "next", "--fetch-retries=0", "--registry", registry], timeout);
     if (result.code !== 0) {
