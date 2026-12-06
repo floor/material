@@ -54,7 +54,7 @@ for (const [engine, launch] of Object.entries(engines)) {
     await page.addStyleTag({ content: css });
     await page.addScriptTag({ content: js });
     const rows = await page.evaluate((sizes) => {
-      const { createButton, createButtonGroup } = window as FixtureWindow;
+      const { createButton, createButtonGroup } = window as unknown as FixtureWindow;
       return sizes.flatMap((size) => {
         const button = createButton({ size, shape: "square", variant: "filled", text: "Save", toggle: true, selected: true });
         const group = createButtonGroup({
