@@ -128,6 +128,8 @@ export const RULES: Rule[] = [
   { match: /^disabled\.label-text\.(color|opacity)$/, aspect: "colour", probe: (_m, p) => (_m[1] === "color" ? css(p.label, "color") : opacity(p.label)) },
   { match: /^disabled\.outline\.(color|opacity)$/, aspect: "colour", probe: (_m, p) => outline(p.root) },
   { match: /^disabled\.container\.(color|opacity)$/, aspect: "colour", probe: (_m, p) => (_m[1] === "color" ? colour(p.root) : opacity(p.root)) },
+  { match: /^selected\.disabled\.container\.(color|opacity)$/, aspect: "colour", state: true, probe: (_m, p) => (_m[1] === "color" ? colour(p.root) : opacity(p.root)) },
+  { match: /^unselected\.disabled\.outline\.color$/, aspect: "colour", state: true, probe: (_m, p) => css(p.root, "borderTopColor") },
   { match: /^focus\.indicator\.thickness$/, aspect: "focus", state: true, probe: (_m, p) => css(p.root, "outlineWidth") },
   { match: /^focus\.indicator\.outline\.offset$/, aspect: "focus", state: true, probe: (_m, p) => css(p.root, "outlineOffset") },
   // geometry
