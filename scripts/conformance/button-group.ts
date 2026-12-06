@@ -43,12 +43,13 @@ type MountOptions = {
   selection?: string;
   count?: number;
   selectFirst?: boolean;
+  selectMiddle?: boolean;
   mixed?: boolean;
 };
 
 /** One mount for every case, taking its options as the case's data. */
 const mount = (mtrl: Record<string, (...args: never[]) => unknown>, host: HTMLElement, config?: unknown) => {
-  const { kind, size, variant, shape, density, orientation, selection, count, selectFirst, mixed } = (config ?? {}) as MountOptions;
+  const { kind, size, variant, shape, density, orientation, selection, count, selectFirst, selectMiddle, mixed } = (config ?? {}) as MountOptions;
   const create = mtrl.createButtonGroup as unknown as (settings: Record<string, unknown>) => { element: HTMLElement };
   const buttons = Array.from({ length: count ?? 3 }, (_, index) => ({
     text: `B${index + 1}`, value: `b${index + 1}`,
@@ -58,6 +59,9 @@ const mount = (mtrl: Record<string, (...args: never[]) => unknown>, host: HTMLEl
   host.append(group.element);
   // A selected button is the group's first: a click toggles it.
   if (selectFirst) group.element.querySelector<HTMLElement>(".mtrl-button")?.click();
+  // The inner-corner reading is the middle button, so the selected state
+  // has to land there. The first-button cases above stay as they are.
+  if (selectMiddle) group.element.querySelector<HTMLElement>(".mtrl-button:nth-child(2)")?.click();
 };
 
 const cases: Case[] = [{
@@ -85,6 +89,17 @@ for (const shape of ["round", "square"] as const) {
 // A connected group selects: the selected button becomes a pill (50 % corner).
 for (const shape of ["round", "square"] as const) {
   cases.push({ id: `connected/${shape}/m/selected`, mount, config: { kind: "connected", size: "m", shape, selection: "single", selectFirst: true }, parts, properties });
+}
+// Selected inner corner at every size. The token is one value per size.
+// The middle button is the one the corner probe reads, so it is the selected one.
+for (const size of SIZES) {
+  cases.push({
+    id: `connected/round/${size}/selected (middle)`,
+    mount,
+    config: { kind: "connected", size, shape: "round", selection: "single", selectMiddle: true },
+    parts,
+    properties,
+  });
 }
 
 // Density: four levels on a small group, whose buttons start at 40 dp.

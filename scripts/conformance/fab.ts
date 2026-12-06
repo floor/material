@@ -71,6 +71,14 @@ for (const variant of VARIANTS) {
 for (const state of ["hover", "focus", "pressed"] as const) {
   cases.push({ id: `primary-container/default/${state}`, state, mount, config: { variant: "primary-container" }, parts, properties });
 }
+// The other five colour sets. Their state tokens are not sized, so the
+// default size is the case. The factory paints no surface and no branded FAB.
+for (const variant of VARIANTS) {
+  if (variant === "primary-container") continue;
+  for (const state of ["hover", "focus", "pressed"] as const) {
+    cases.push({ id: `${variant}/default/${state}`, state, mount, config: { variant }, parts, properties });
+  }
+}
 cases.push({
   id: "primary-container/default/pressed (ripple wave)",
   state: "pressed",
