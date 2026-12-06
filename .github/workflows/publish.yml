@@ -169,10 +169,40 @@ jobs:
           path: material-*.tgz
           if-no-files-found: error
 
+  # Read the reviewed switch from main for both the coordinator and the candidate.
+  preview-settings:
+    if: >-
+      (github.ref == 'refs/heads/main' && inputs.expected_sha == '' &&
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')) ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/next' &&
+      inputs.expected_sha != '' && github.sha == inputs.expected_sha)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      enabled: ${{ steps.config.outputs.enabled }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+          sparse-checkout: .github/next-previews.json
+          sparse-checkout-cone-mode: false
+      - name: Read the tracked preview setting
+        id: config
+        run: |
+          enabled=false
+          if jq -es 'length == 1 and (.[0].publish == true)' .github/next-previews.json >/dev/null 2>&1; then
+            enabled=true
+          fi
+          printf 'enabled=%s\n' "$enabled" >> "$GITHUB_OUTPUT"
+
   preview-dispatch:
+    needs: preview-settings
     if: >-
       github.ref == 'refs/heads/main' && inputs.expected_sha == '' &&
-      ((github.event_name == 'schedule' && vars.NEXT_PREVIEWS_ENABLED == 'true') || github.event_name == 'workflow_dispatch')
+      ((github.event_name == 'schedule' && needs.preview-settings.outputs.enabled == 'true') || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -188,7 +218,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PREVIEW_SHA: ${{ steps.next.outputs.sha }}
-          DRY_RUN: ${{ (github.event_name == 'workflow_dispatch' && inputs.dry_run) || vars.NEXT_PREVIEWS_ENABLED != 'true' }}
+          DRY_RUN: ${{ (github.event_name == 'workflow_dispatch' && inputs.dry_run) || needs.preview-settings.outputs.enabled != 'true' }}
           FORCE: ${{ inputs.force == true }}
         run: |
           gh api --method POST -H 'X-GitHub-Api-Version: 2026-03-10' \
@@ -199,6 +229,7 @@ jobs:
             --jq '.workflow_run_id'
 
   preview-plan:
+    needs: preview-settings
     if: >-
       github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/next' &&
       inputs.expected_sha != '' && github.sha == inputs.expected_sha
@@ -211,7 +242,7 @@ jobs:
       PREVIEW_SHA: ${{ inputs.expected_sha }}
       PREVIEW_STARTED: ${{ inputs.started }}
       PREVIEW_FORCE: ${{ inputs.force }}
-      PREVIEW_NPM_DRY_RUN: ${{ inputs.dry_run || vars.NEXT_PREVIEWS_ENABLED != 'true' }}
+      PREVIEW_NPM_DRY_RUN: ${{ inputs.dry_run || needs.preview-settings.outputs.enabled != 'true' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -240,7 +271,7 @@ jobs:
           bun scripts/next-preview.ts plan "$RUNNER_TEMP/preview"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         id: artifact
-        if: steps.package.outputs.changed == 'true' && !inputs.dry_run && vars.NEXT_PREVIEWS_ENABLED == 'true'
+        if: steps.package.outputs.changed == 'true' && !inputs.dry_run && needs.preview-settings.outputs.enabled == 'true'
         with:
           name: preview-package-${{ github.run_attempt }}
           path: ${{ runner.temp }}/preview/
@@ -249,7 +280,7 @@ jobs:
 
   preview-ci:
     needs: preview-plan
-    if: needs.preview-plan.outputs.artifact_id != '' && !inputs.dry_run && vars.NEXT_PREVIEWS_ENABLED == 'true'
+    if: needs.preview-plan.outputs.artifact_id != '' && !inputs.dry_run
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -308,10 +339,10 @@ jobs:
         run: bun scripts/main-ci-proof.ts wait-preview
 
   preview-publish:
-    needs: [preview-plan, preview-ci, preview-proof]
+    needs: [preview-settings, preview-plan, preview-ci, preview-proof]
     if: >-
       needs.preview-proof.result == 'success' && !inputs.dry_run &&
-      vars.NEXT_PREVIEWS_ENABLED == 'true'
+      needs.preview-settings.outputs.enabled == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -370,12 +401,25 @@ jobs:
           path: ${{ runner.temp }}/preview/attempt.json
           if-no-files-found: error
           retention-days: 7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.prepare.outputs.ready == 'true'
+        with:
+          ref: refs/heads/main
+          path: .preview-policy
+          persist-credentials: false
+          sparse-checkout: .github/next-previews.json
+          sparse-checkout-cone-mode: false
       - name: Recheck exact CI and publish the verified tarball to next
         id: publish
         if: steps.prepare.outputs.ready == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bun scripts/next-preview.ts publish "$RUNNER_TEMP/preview"
+        run: |
+          if ! jq -es 'length == 1 and (.[0].publish == true)' .preview-policy/.github/next-previews.json >/dev/null 2>&1; then
+            echo "Preview publishing is disabled on main."
+            exit 0
+          fi
+          bun scripts/next-preview.ts publish "$RUNNER_TEMP/preview"
 
   publish:
     needs: verify

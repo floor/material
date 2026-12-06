@@ -476,16 +476,31 @@ describe("CI (.github/workflows/ci.yml)", () => {
     });
   });
 
-  test("scheduled publishing is opt-in and shares its writer lock with tag releases", async () => {
-    const release = YAML.parse(await Bun.file(".github/workflows/publish.yml").text()) as Workflow;
+  test("only the tracked main setting enables scheduled previews and the npm writer", async () => {
+    const source = await Bun.file(".github/workflows/publish.yml").text();
+    const release = YAML.parse(source) as Workflow;
+    expect(source.includes("vars.NEXT_PREVIEWS_ENABLED")).toBe(false);
+    expect(await Bun.file(".github/next-previews.json").json()).toEqual({ publish: false });
+
+    const settings = release.jobs["preview-settings"];
+    expect(settings.steps[0].with?.ref).toBe("refs/heads/main");
+    expect(settings.outputs?.enabled).toBe("${{ steps.config.outputs.enabled }}");
     const dispatch = release.jobs["preview-dispatch"];
-    expect(dispatch.if).toContain("github.event_name == 'schedule' && vars.NEXT_PREVIEWS_ENABLED == 'true'");
+    expect(dispatch.needs).toBe("preview-settings");
+    expect(dispatch.if).toContain("(github.event_name == 'schedule' && needs.preview-settings.outputs.enabled == 'true')");
     expect(dispatch.steps.some(step => step.uses === "./.github/actions/resolve-next")).toBe(true);
+    expect(dispatch.steps.find(step => step.env?.DRY_RUN)?.env?.DRY_RUN).toContain("needs.preview-settings.outputs.enabled != 'true'");
     expect(workflow.jobs.changes.steps.some(step => step.uses === "./.github/actions/resolve-next")).toBe(true);
-    expect(release.jobs["preview-plan"].if).toContain("github.sha == inputs.expected_sha");
+    const plan = release.jobs["preview-plan"];
+    expect(plan.needs).toBe("preview-settings");
+    expect(plan.if).toContain("github.sha == inputs.expected_sha");
+    expect(plan.steps.find(step => step.id === "artifact")?.if).toContain("needs.preview-settings.outputs.enabled == 'true'");
     expect(workflow.jobs.changes.if).toContain("github.sha == inputs.expected_sha");
     expect(release.jobs["preview-ci"].if).toContain("!inputs.dry_run");
-    expect(release.jobs["preview-publish"].if).toContain("vars.NEXT_PREVIEWS_ENABLED == 'true'");
+    const publisher = release.jobs["preview-publish"];
+    expect(publisher.if).toContain("needs.preview-settings.outputs.enabled == 'true'");
+    expect(publisher.steps.find(step => step.with?.path === ".preview-policy")?.with?.ref).toBe("refs/heads/main");
+    expect(publisher.steps.find(step => step.id === "publish")?.run).toContain(".preview-policy/.github/next-previews.json");
     expect(release.jobs["preview-proof"].steps.some(step => step.run === "bun scripts/main-ci-proof.ts wait-preview")).toBe(true);
     expect(release.jobs.verify.if).toBe("github.event_name == 'push'");
     expect(release.jobs.publish.if).toBe("github.event_name == 'push'");
@@ -493,6 +508,54 @@ describe("CI (.github/workflows/ci.yml)", () => {
     const lock = (release as unknown as { concurrency: { group: string; queue: string } }).concurrency;
     expect(lock.group).toContain("'preview-dispatch' || 'npm-release-writer'");
     expect(lock.queue).toBe("max");
+  });
+
+  test("a missing or invalid tracked setting stays off", async () => {
+    const release = YAML.parse(await Bun.file(".github/workflows/publish.yml").text()) as Workflow;
+    const run = release.jobs["preview-settings"].steps.find(step => step.id === "config")!.run!;
+    const cwd = await mkdtemp(join(tmpdir(), "preview-settings-"));
+    try {
+      await mkdir(join(cwd, ".github"));
+      const path = join(cwd, ".github/next-previews.json");
+      const output = join(cwd, "settings-output");
+      for (const [contents, enabled] of [
+        [null, false], ["", false], ['{"publish":false}', false], ['{"publish":"true"}', false],
+        ['{"publish":true', false], ['{"publish":true} {"publish":false}', false], ['{"publish":true}', true],
+      ] as const) {
+        if (contents !== null) await Bun.write(path, contents);
+        await Bun.write(output, "");
+        const result = Bun.spawnSync(["bash", "-ec", run], { cwd, env: { ...process.env, GITHUB_OUTPUT: output } });
+        expect(result.exitCode, String(contents)).toBe(0);
+        expect(await Bun.file(output).text(), String(contents)).toBe(`enabled=${enabled}\n`);
+      }
+    } finally {
+      await rm(cwd, { force: true, recursive: true });
+    }
+  });
+
+  test("the publisher honours a switch turned off while CI was running", async () => {
+    const release = YAML.parse(await Bun.file(".github/workflows/publish.yml").text()) as Workflow;
+    const run = release.jobs["preview-publish"].steps.find(step => step.id === "publish")!.run!;
+    const publish = 'bun scripts/next-preview.ts publish "$RUNNER_TEMP/preview"';
+    expect(run).toContain(publish);
+    const guarded = run.replace(publish, "echo 'publisher reached'");
+    const cwd = await mkdtemp(join(tmpdir(), "preview-publisher-"));
+    try {
+      await mkdir(join(cwd, ".preview-policy/.github"), { recursive: true });
+      const path = join(cwd, ".preview-policy/.github/next-previews.json");
+      for (const [contents, expected] of [
+        [null, "Preview publishing is disabled on main."],
+        ['{"publish":false}', "Preview publishing is disabled on main."],
+        ['{"publish":true}', "publisher reached"],
+      ] as const) {
+        if (contents !== null) await Bun.write(path, contents);
+        const result = Bun.spawnSync(["bash", "-ec", guarded], { cwd });
+        expect(result.exitCode, String(contents)).toBe(0);
+        expect(result.stdout.toString().trim()).toBe(expected);
+      }
+    } finally {
+      await rm(cwd, { force: true, recursive: true });
+    }
   });
 
   test("requires build, package, browsers and comparators for preview CI", () => {
