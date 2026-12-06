@@ -132,11 +132,24 @@ export const createController = (
     return found;
   };
 
+  const paneBarPrefix = `${PREFIX}-scaffold__pane-bar--`;
+  const paneGroup = (name: ScaffoldPane): HTMLElement[] => {
+    const top = grid.querySelector<HTMLElement>(`:scope > .${paneBarPrefix}top.${paneBarPrefix}${name}`);
+    const cell = cells.get(name) as HTMLElement;
+    const bottom = grid.querySelector<HTMLElement>(`:scope > .${paneBarPrefix}bottom.${paneBarPrefix}${name}`);
+    return [top, cell, bottom].filter((node): node is HTMLElement => node !== null);
+  };
+
   // The pane that holds focus, through slots and shadow hosts: a field inside
-  // a custom element in a pane is not found by contains().
+  // a custom element in a pane (or its pane-local bar) is not found by contains().
   const focusedPane = (): ScaffoldPane | null => {
     for (let node: Node | null = active(); node; ) {
-      for (const [name, cell] of cells) if (node === cell) return name;
+      for (const [name, cell] of cells) {
+        if (node === cell) return name;
+        if (node instanceof Element && node.parentNode === grid && node.classList.contains(`${paneBarPrefix}${name}`)) {
+          return name;
+        }
+      }
       node = (node as Element).assignedSlot ?? node.parentNode ?? shadowHost(node);
     }
     return null;
@@ -268,16 +281,20 @@ export const createController = (
       // of the tree and put back loses the focus inside it. A moved scroller
       // loses its offset in some engines on every way of moving it, so the
       // offset is read before the move and written after it.
-      const [before, after] = order.map((name) => cells.get(name) as HTMLElement) as [HTMLElement, HTMLElement];
-      const moving = focusedPane() === order[0] ? after : before;
-      const top = moving.scrollTop;
-      const left = moving.scrollLeft;
-      const reference = moving === before ? after : null;
+      const [firstName, secondName] = order as [ScaffoldPane, ScaffoldPane];
+      const movingName = focusedPane() === firstName ? secondName : firstName;
+      const movingNodes = paneGroup(movingName);
+      const movingCell = cells.get(movingName) as HTMLElement;
+      const top = movingCell.scrollTop;
+      const left = movingCell.scrollLeft;
+      const reference = movingName === firstName ? (paneGroup(secondName)[0] ?? null) : null;
       const move = (grid as unknown as { moveBefore?: (node: Node, child: Node | null) => void }).moveBefore;
-      if (typeof move === "function") move.call(grid, moving, reference);
-      else grid.insertBefore(moving, reference);
-      moving.scrollTop = top;
-      moving.scrollLeft = left;
+      for (const node of movingNodes) {
+        if (typeof move === "function") move.call(grid, node, reference);
+        else grid.insertBefore(node, reference);
+      }
+      movingCell.scrollTop = top;
+      movingCell.scrollLeft = left;
       root.setAttribute("data-supporting", side);
     },
     destroy() {

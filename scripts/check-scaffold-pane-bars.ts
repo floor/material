@@ -78,6 +78,7 @@ const BAR_H = 56;
 const BOTTOM_H = 48;
 const FULL_TOP_H = 64;
 const TOL = 0.5;
+const TAB_KEY = process.platform === "darwin" && engineName === "webkit" ? "Alt+Tab" : "Tab";
 
 const wrapHtml = (direction: Direction, body: string, includeScript = true): string => {
   const htmlDir = direction === "dir-rtl" ? ' dir="rtl"' : "";
@@ -269,7 +270,7 @@ try {
       await page.evaluate(() => { (document.body as HTMLElement).focus(); });
       const tabbed: string[] = [];
       for (let i = 0; i < 4; i++) {
-        await page.keyboard.press("Tab");
+        await page.keyboard.press(TAB_KEY);
         const id = await page.evaluate(() => document.activeElement?.id ?? "");
         if (id) tabbed.push(id);
       }
@@ -659,10 +660,19 @@ try {
       await settle(page);
 
       const collectTabOrder = async (count: number): Promise<string[]> => {
-        await page.evaluate(() => { (document.body as HTMLElement).focus(); });
+        await page.evaluate(() => {
+          let sentinel = document.getElementById("tab-start") as HTMLButtonElement | null;
+          if (!sentinel) {
+            sentinel = document.createElement("button");
+            sentinel.id = "tab-start";
+            sentinel.textContent = "Start";
+            document.body.prepend(sentinel);
+          }
+          sentinel.focus();
+        });
         const order: string[] = [];
         for (let i = 0; i < count; i++) {
-          await page.keyboard.press("Tab");
+          await page.keyboard.press(TAB_KEY);
           const id = await page.evaluate(() => document.activeElement?.id ?? "");
           if (id) order.push(id);
         }
@@ -859,9 +869,10 @@ try {
   // 13. Finding 4: default custom element and SSR emit zero unused pane-bar nodes (byte-identical)
   await runRow("default element and SSR emit zero unused pane-bar wrappers or slots", async () => {
     const ssr = renderScaffold({ layout: "list-detail" }, '<div slot="list">List</div><div slot="detail">Detail</div>');
-    assert(!ssr.includes("mtrl-scaffold__pane-bar"), "default SSR must not contain unused pane-bar wrappers");
-    assert(!ssr.includes('name="list-top"'), "default SSR must not contain unused list-top slot");
-    assert(!ssr.includes('name="detail-top"'), "default SSR must not contain unused detail-top slot");
+    const ssrTree = ssr.slice(ssr.indexOf("</style>") + "</style>".length, ssr.indexOf("</template>"));
+    assert(!ssrTree.includes("mtrl-scaffold__pane-bar"), "default SSR tree must not contain unused pane-bar wrappers");
+    assert(!ssrTree.includes('name="list-top"'), "default SSR tree must not contain unused list-top slot");
+    assert(!ssrTree.includes('name="detail-top"'), "default SSR tree must not contain unused detail-top slot");
 
     const markup = `<m-scaffold layout="list-detail">
       <div slot="list" class="pane-content">List</div>

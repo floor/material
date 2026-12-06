@@ -125,8 +125,29 @@ const snapshot = (attributes: ScaffoldRenderAttributes): ReadonlyMap<string, str
 const attributeText = (values: ReadonlyMap<string, string>): string =>
   Array.from(values, ([name, value]) => ` ${name}="${escapeAttribute(value)}"`).join("");
 
+/** Pane-bar slot names recognized in server-rendered children. */
+const PANE_BAR_SLOT_SET = new Set([
+  "list-top", "list-bottom", "detail-top", "detail-bottom",
+  "main-top", "main-bottom", "supporting-top", "supporting-bottom",
+  "feed-top", "feed-bottom", "primary-top", "primary-bottom", "secondary-top", "secondary-bottom",
+]);
+
+/** Collects pane-bar slot names present in light-DOM markup so default SSR emits no unused bar nodes. */
+const paneBarSlotsIn = (html: string): Set<string> | undefined => {
+  if (!html.includes("slot")) return undefined;
+  let found: Set<string> | undefined;
+  for (const match of html.matchAll(/\bslot\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/gi)) {
+    const slot = match[1] ?? match[2] ?? match[3] ?? "";
+    if (PANE_BAR_SLOT_SET.has(slot)) {
+      found ??= new Set();
+      found.add(slot);
+    }
+  }
+  return found;
+};
+
 /** What `scaffoldTree` reads of the same snapshot. */
-const treeOptions = (values: ReadonlyMap<string, string>): ScaffoldTreeOptions => {
+const treeOptions = (values: ReadonlyMap<string, string>, paneBars?: ReadonlySet<string>): ScaffoldTreeOptions => {
   const labels: Partial<Record<ScaffoldPane, string>> = {};
   for (const pane of ["list", "detail", "main", "supporting", "feed", "primary", "secondary"] as const) {
     const label = values.get(`${pane}-label`);
@@ -144,6 +165,7 @@ const treeOptions = (values: ReadonlyMap<string, string>): ScaffoldTreeOptions =
     labels,
     widths,
     alignPaneBars: values.has("align-pane-bars"),
+    ...(paneBars ? { paneBars } : {}),
   };
 };
 
@@ -180,16 +202,16 @@ const sheetText = (): string => {
 };
 
 /** The root and the template, written from a snapshot this call already took. */
-const writeRoot = (values: ReadonlyMap<string, string>): string => {
-  const options = treeOptions(values);
+const writeRoot = (values: ReadonlyMap<string, string>, paneBars?: ReadonlySet<string>): string => {
+  const options = treeOptions(values, paneBars);
   const { widths } = options;
   const marker = widths ? ` ${WIDTHS_ATTRIBUTE}="${widthKey(widths)}"` : "";
   const rules = widths ? paneWidthRules(widths) : "";
   return `<style${marker}>${SCAFFOLD_HOST_STYLES}\n${sheetText()}${rules}</style>${scaffoldTree(options)}`;
 };
 
-const writeTemplate = (values: ReadonlyMap<string, string>): string =>
-  `<template shadowrootmode="open">${writeRoot(values)}</template>`;
+const writeTemplate = (values: ReadonlyMap<string, string>, paneBars?: ReadonlySet<string>): string =>
+  `<template shadowrootmode="open">${writeRoot(values, paneBars)}</template>`;
 
 /**
  * The declarative root's inner markup: the host's rule, the stylesheet and the
@@ -229,8 +251,9 @@ export function renderScaffold(attributes: ScaffoldRenderAttributes = {}, childr
   const body = childrenOf(children, "Children");
   const values = snapshot(attributes);
   const light = throughPolicy(body);
+  const paneBars = paneBarSlotsIn(light + trusted);
   const tag = `${prefix}-${TAG}`;
-  return `<${tag}${attributeText(values)}>${writeTemplate(values)}${scaffoldPageStyle(prefix)}${light}${trusted}</${tag}>`;
+  return `<${tag}${attributeText(values)}>${writeTemplate(values, paneBars)}${scaffoldPageStyle(prefix)}${light}${trusted}</${tag}>`;
 }
 
 type Framework = "react" | "vue" | "solid";

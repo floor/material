@@ -62,6 +62,21 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
     cells.set(name, cell);
     grid.append(cell);
   }
+  // Demote document-level banner role on pane-local top app bars so only the
+  // scaffold's full-width top bar exposes a banner landmark.
+  const demotePaneBanner = (node: HTMLElement): void => {
+    if (node.getAttribute("role") === "banner") node.setAttribute("role", "group");
+    for (const banner of node.querySelectorAll<HTMLElement>('[role="banner"]')) {
+      banner.setAttribute("role", "group");
+    }
+    const sr = node.shadowRoot;
+    if (sr) {
+      for (const banner of sr.querySelectorAll<HTMLElement>('[role="banner"]')) {
+        banner.setAttribute("role", "group");
+      }
+    }
+  };
+
   // Pane-scoped bars exist in the grid only while they hold something, so a
   // default scaffold with no pane bars stays byte-identical in DOM.
   const paneBarBoxes = new Map<string, HTMLElement>();
@@ -71,9 +86,9 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
     paneBarBoxes.get(key)?.remove();
     paneBarBoxes.delete(key);
     if (!element) return;
+    demotePaneBanner(element);
     const box = make("__pane-bar");
     box.classList.add(cls(`__pane-bar--${edge}`), cls(`__pane-bar--${pane}`));
-    box.setAttribute("data-filled", "");
     box.append(element);
     paneBarBoxes.set(key, box);
     const cell = cells.get(pane) as HTMLElement;

@@ -1698,6 +1698,13 @@
       "string"
     ]
   },
+  "ScaffoldTreeOptions.paneBars": {
+    "kind": "union",
+    "members": [
+      "ReadonlySet<string>",
+      "boolean"
+    ]
+  },
   "ScaffoldTreeOptions.supportingPosition": {
     "kind": "union",
     "members": [

@@ -52,8 +52,14 @@ suite("the scaffold's spec, as the adapters read it", () => {
 
   test("every slot of the spec is a slot of some layout's tree, and every slot of a tree is in the spec", () => {
     const inTrees = new Set(Object.keys(PANES).flatMap((layout) =>
-      [...scaffoldTree({ layout }).matchAll(/<slot name="([\w-]+)">/g)].map((match) => match[1]!)));
+      [...scaffoldTree({ layout, paneBars: true }).matchAll(/<slot name="([\w-]+)">/g)].map((match) => match[1]!)));
     expect([...inTrees].sort()).toEqual([...read.slots].sort());
+  });
+
+  test("a default scaffoldTree without paneBars emits no unused pane-bar slots", () => {
+    const inDefaultTrees = new Set(Object.keys(PANES).flatMap((layout) =>
+      [...scaffoldTree({ layout }).matchAll(/<slot name="([\w-]+)">/g)].map((match) => match[1]!)));
+    expect([...inDefaultTrees].sort()).toEqual(["bottom", "detail", "feed", "leading", "list", "main", "primary", "secondary", "supporting", "top", "trailing"]);
   });
 });
 
