@@ -2,6 +2,7 @@
 import { compat } from "../../compat/hooks";
 import { processClassNames, type BaseComponentConfig } from "../../core/config/component";
 import createTextField from "../text-field";
+import { menuDensityStep } from "../menu/config";
 import { createOnDemandMenu, type OnDemandMenu } from "../menu/on-demand";
 import { MenuItem, MenuContent, MenuDivider, MenuPosition } from "../menu/types";
 import { MENU } from "../menu/inner";
@@ -530,6 +531,11 @@ export const withMenu =
     const baselineSurface = config.popupSurface === "baseline" ||
       (config.popupSurface !== "expressive" && !configuredMenuStyle);
 
+    // The select shows a leading check unless the caller turns it off. A menu
+    // on its own stays unmarked. menu-density is the menu's scale, not the
+    // field's density.
+    const menuDensity = menuDensityStep(config.menu?.density ?? config.menuDensity);
+    const selectedIndicator = config.menu?.selectedIndicator ?? config.selectedIndicator ?? "check";
     const menu = createOnDemandMenu(
       {
         opener: component.textField,
@@ -548,6 +554,8 @@ export const withMenu =
         ...(config.layer ? { layer: config.layer } : {}),
         ...(listbox ? { manualOpen: true, listbox: true, closeOnEscape: false } : {}),
         ...(config.menu ?? {}),
+        selectedIndicator,
+        ...(menuDensity === undefined ? {} : { density: menuDensity }),
         prepareSurface: compat?.select(component.element, config),
       },
       initialItems,

@@ -161,6 +161,15 @@ export type MenuVariant = "baseline" | "vertical";
 /** Colour mappings for the vertical menu */
 export type MenuColor = "standard" | "vibrant";
 
+/** A leading check on the selected item. Menus default to none. */
+export type MenuSelectedIndicator = "none" | "check";
+
+/**
+ * Menu density. 0 is the published row. Each step below it shortens only the
+ * top and bottom padding, by 4px, as the layout density page describes.
+ */
+export type MenuDensity = 0 | -1 | -2 | -3;
+
 export interface MenuConfig {
   /**
    * Element to which the menu will be openered
@@ -323,6 +332,23 @@ export interface MenuConfig {
    * @default false
    */
   dense?: boolean;
+
+  /**
+   * A mark in the leading slot of the selected item. `check` reserves that
+   * slot on every item, so the labels line up, and paints the mark on the
+   * selected one. The vertical menu uses a 20px box and a baseline menu a
+   * 24px box. A baseline menu does not also paint its trailing mark.
+   * @default 'none'
+   */
+  selectedIndicator?: MenuSelectedIndicator;
+
+  /**
+   * How much to shorten the item's top and bottom padding. `0` is the
+   * published row. `-1`, `-2` and `-3` each take another 4px, split across
+   * the two edges. This does not change the deprecated `dense` row.
+   * @default 0
+   */
+  density?: MenuDensity;
 
   /**
    * Additional CSS classes to add to the menu
