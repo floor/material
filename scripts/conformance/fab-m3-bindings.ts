@@ -37,10 +37,38 @@
 // md.comp.fab.surface.pressed.state-layer.opacity
 // md.comp.fab.surface.pressed.state-layer.color
 // md.comp.fab.surface.pressed.container.elevation
-// md.comp.fab.branded is 24 tokens, same reason. Lowered rows are the
-// lowered.* tokens inside those two sets. M3 small is size default, a caseFor
-// mapping, not a generator rule. Deprecated colour×size sets are not in the
-// active spine, so none are emitted.
+// md.comp.fab.branded is 24 tokens, same reason:
+// md.comp.fab.branded.container.color
+// md.comp.fab.branded.container.elevation
+// md.comp.fab.branded.container.height
+// md.comp.fab.branded.container.shadow-color
+// md.comp.fab.branded.container.shape
+// md.comp.fab.branded.container.width
+// md.comp.fab.branded.focus.container.elevation
+// md.comp.fab.branded.focus.indicator.color
+// md.comp.fab.branded.focus.indicator.thickness
+// md.comp.fab.branded.focus.state-layer.color
+// md.comp.fab.branded.focus.state-layer.opacity
+// md.comp.fab.branded.hover.container.elevation
+// md.comp.fab.branded.hover.state-layer.color
+// md.comp.fab.branded.hover.state-layer.opacity
+// md.comp.fab.branded.icon.size
+// md.comp.fab.branded.indicator.outline.offset
+// md.comp.fab.branded.lowered.container.color
+// md.comp.fab.branded.lowered.container.elevation
+// md.comp.fab.branded.lowered.focus.container.elevation
+// md.comp.fab.branded.lowered.hover.container.elevation
+// md.comp.fab.branded.lowered.pressed.container.elevation
+// md.comp.fab.branded.pressed.container.elevation
+// md.comp.fab.branded.pressed.state-layer.color
+// md.comp.fab.branded.pressed.state-layer.opacity
+// Lowered rows are the lowered.* tokens inside those two sets. M3 small is
+// size default, a caseFor mapping, not a generator rule. Deprecated
+// colour×size sets are not in the active spine, so none are emitted.
+//
+// sectionFor headings are Tokens & specs · <set title> · <token name>, one
+// per active token, in m3-citation-headings-bindings.ts. Checked:
+// Tokens & specs · FAB - Color - Secondary · FAB secondary container color.
 
 import { generate, propertyOf, type ComponentMap, type GeneratedRow, type Refusal } from "./m3-bindings";
 import { citationSection } from "./m3-citation-headings-bindings";
