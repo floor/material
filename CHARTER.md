@@ -30,8 +30,8 @@ material aims to be the most faithful implementation of Material 3 for the web. 
 8. **Server rendering that upgrades in place.** Elements and framework components render on the server to declarative shadow DOM, styled at first paint, targeting zero layout shift on upgrade with any known exceptions recorded explicitly. A difference between server and client output is a bug.
    *Check:* `ssr:check:a` and `ssr:check:b` (Chromium, Firefox and WebKit), `ssr-upgrade:check` (Chromium and WebKit), `ssr-parity:check` (Chromium), `upgrade-focus:check` (Chromium, Firefox and WebKit), and [`scripts/fixtures/ssr-upgrade-exceptions.json`](scripts/fixtures/ssr-upgrade-exceptions.json).
 
-9. **Size budgets.** Every component and public entry is measured in [SIZES.md](SIZES.md), and `bun run size:check` enforces growth thresholds on the packed tarball and designated component-gzip rows. Changes that grow a threshold say why, and a reviewer confirms the number. The published table is the packed package's measurement.
-   *Check:* `bun run size:check` and [SIZES.md](SIZES.md).
+9. **Size budgets.** Component factory bundle measurements are published in [SIZES.md](SIZES.md), `bun run size:check` measures the packed package, and `bun run size:report` checks applicable packed and component-gzip growth thresholds against the previous release. Changes that grow a threshold say why, and a reviewer confirms the number.
+   *Check:* `bun run size:check`, `bun run size:report`, and [SIZES.md](SIZES.md).
 
 ## Stability
 
