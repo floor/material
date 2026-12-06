@@ -14,6 +14,25 @@ const ownedControl = (root: ShadowRoot): TextControl | undefined => {
 
 const editable = (node: Element): boolean => !node.matches("[readonly],[disabled],:disabled");
 
+const floatedLabelHosts = new WeakSet<HTMLElement>();
+
+/** Remember an already floated label before the declarative shadow root is cleared. */
+export const keepingFloatedLabel = (keep: Keeping): Keeping => ({
+  capture(root, expire) {
+    const host = shadowHost(root);
+    if (host && ownedControl(root)?.value && root.querySelector('[part~="label"]')) {
+      floatedLabelHosts.add(host as HTMLElement);
+    }
+    return keep.capture(root, expire);
+  },
+});
+
+/** Preserve the preview pivot and inset when the new label first paints. */
+export const retainFloatedLabel = (host: HTMLElement, field: HTMLElement): void => {
+  if (floatedLabelHosts.delete(host)) field.setAttribute("data-mtrl-floated-label-preview", "");
+};
+
+
 /** Hand off only an edit in a control the current server renderer marked as editable. */
 export const keepingText = (
   canKeep: CanKeep, suppressHistory: (host: HTMLElement) => void,
