@@ -284,7 +284,7 @@ export interface ScaffoldElement extends HTMLElement {
 
 /** The tag after the prefix, and the attributes the element follows: the spec's, held together by the check. */
 const TAG = "scaffold";
-const ATTRIBUTES = ["layout", "pane", "supporting-position", TWO_PANE_MIN_WIDTH, FIXED_PANE_WIDTH, "margins", "safe-areas", "measure-rulers", ALIGN_PANE_BARS, "list-label", "detail-label", "main-label", "supporting-label", "feed-label", "primary-label", "secondary-label"];
+const ATTRIBUTES = ["layout", "pane", "supporting-position", TWO_PANE_MIN_WIDTH, FIXED_PANE_WIDTH, ALIGN_PANE_BARS, "margins", "safe-areas", "measure-rulers", "list-label", "detail-label", "main-label", "supporting-label", "feed-label", "primary-label", "secondary-label"];
 
 const text = { type: "string" } as const;
 const number = { type: "number" } as const;
