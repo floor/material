@@ -14,6 +14,48 @@ export const createPositioner = (
   config: MenuConfig,
 ) => {
   /**
+   * The stylesheet max-height last read while the menu had no fitted inline
+   * cap. The classes and inline properties this positioner writes are not
+   * part of the token: they change on every placement and do not change the
+   * stylesheet cap.
+   */
+  const stylesheetCap = new WeakMap<HTMLElement, { cap: string; token: string }>();
+  const capToken = (menu: HTMLElement): string => {
+    const classes = menu.className
+      .split(/\s+/)
+      .filter((name) => name.length > 0 && !/menu--(?:rtl|visible|position-)/.test(name))
+      .sort()
+      .join(" ");
+    const style = (menu.getAttribute("style") ?? "")
+      .split(";")
+      .map((part) => part.trim())
+      .filter((part) =>
+        part.length > 0 &&
+        !/^(?:max-height|position|top|left|right|bottom|width|transform|z-index|inset(?:-[a-z]+)?)\s*:/i.test(part),
+      )
+      .sort()
+      .join(";");
+    return `${classes}\0${style}`;
+  };
+  const stylesheetMaxHeight = (menu: HTMLElement): string => {
+    const token = capToken(menu);
+    const cached = stylesheetCap.get(menu);
+    if (cached?.token === token) return cached.cap;
+    // A fitted cap is stored as an inline max-height. Clearing it to read
+    // the stylesheet again starts a transition when max-height is what
+    // transitions, and the open menu grows. Read only while that inline
+    // value is absent. A class or style change while a fit is applied keeps
+    // the last clean read until a placement finds the inline value gone.
+    if (menu.style.maxHeight && cached) return cached.cap;
+    let cap = "";
+    if (menu.isConnected) {
+      const maxH = getComputedStyle(menu).maxHeight;
+      if (maxH && maxH !== "none") cap = maxH;
+    }
+    stylesheetCap.set(menu, { cap, token });
+    return cap;
+  };
+  /**
    * Positions the menu relative to its opener
    * Ensures the menu maintains proper spacing from viewport edges
    * Makes sure the menu stays attached to opener during scrolling
@@ -137,20 +179,13 @@ export const createPositioner = (
     // flipped above it and was clamped to the top of the viewport.
     // Not the height a previous placement fitted it to: a menu
     // measured at that cap fits exactly and would lose it on the next pass.
-    // Read the real menu's own stylesheet cap (e.g. `.mtrl-select + .mtrl-menu`
-    // or structural caps) while it sits in its real DOM slot, so the appended
-    // clone sees the same cap without disturbing live sibling order.
-    let effectiveMaxHeight = "";
-    const prevMaxHeight = menuElement.style.maxHeight;
-    try {
-      menuElement.style.maxHeight = config.maxHeight ?? "";
-      if (menuElement.isConnected) {
-        const maxH = getComputedStyle(menuElement).maxHeight;
-        if (maxH && maxH !== "none") effectiveMaxHeight = maxH;
-      }
-    } finally {
-      menuElement.style.maxHeight = prevMaxHeight;
-    }
+    // The stylesheet cap (the select's 20rem, a structural rule) applies to
+    // the live menu in its real slot. The clone is appended and would not
+    // match those selectors, so it receives the cap as its own max-height.
+    // The live menu is only read. Clearing its fitted inline cap to read
+    // the stylesheet would start a transition on max-height.
+    const effectiveMaxHeight = stylesheetMaxHeight(menuElement);
+    tempMenu.style.transition = "none";
     tempMenu.style.maxHeight = effectiveMaxHeight || (config.maxHeight ?? "");
     tempMenu.classList.add(`${component.getClass("menu--visible")}`); // Add visible class for proper dimensions
 
@@ -305,7 +340,10 @@ export const createPositioner = (
     // previous placement where it no longer applies. A container's cap is in
     // its own pixels.
     const capLocal = fitted !== null && hasContainer ? fitted / containerZoom : fitted;
-    menuElement.style.maxHeight = capLocal !== null ? `${capLocal}px` : (config.maxHeight ?? "");
+    // Skip a write of the same cap. Writing it again, or clearing it and
+    // writing it back, restarts a transition on max-height.
+    const nextMaxHeight = capLocal !== null ? `${capLocal}px` : (config.maxHeight ?? "");
+    if (menuElement.style.maxHeight !== nextMaxHeight) menuElement.style.maxHeight = nextMaxHeight;
 
     // A menu wider than its opener, placed at the start, keeps the opener's
     // left in both directions. Right-to-left, that edge is the right. Only
@@ -495,7 +533,8 @@ export const createPositioner = (
       const available = viewportHeight - toViewportTop(top) - VIEWPORT_MARGIN;
       const shrunk = Math.max(available, Math.min(height, MIN_MENU_HEIGHT));
       const configured = config.maxHeight ? parseInt(config.maxHeight, 10) : NaN;
-      menuElement.style.maxHeight = `${Number.isNaN(configured) ? shrunk : Math.min(shrunk, configured)}px`;
+      const shrunkMaxHeight = `${Number.isNaN(configured) ? shrunk : Math.min(shrunk, configured)}px`;
+      if (menuElement.style.maxHeight !== shrunkMaxHeight) menuElement.style.maxHeight = shrunkMaxHeight;
     }
 
     // For 'width: 100%' configuration, match the opener width
