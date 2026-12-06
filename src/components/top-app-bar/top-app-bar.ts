@@ -156,8 +156,10 @@ export const createTopAppBar = (config: TopAppBarConfig = {}): TopAppBarComponen
   };
   setupDomStructure();
 
-  // Track scrolled state
+  // Track scrolled state. A caller who sets it before the first reading
+  // keeps that choice: the reading must not clear it on the next frame.
   let isScrolled = false;
+  let scrollStateChosen = false;
 
   // A scroll position becomes the scrolled state: the class, and onScroll,
   // once per change.
@@ -214,8 +216,10 @@ export const createTopAppBar = (config: TopAppBarConfig = {}): TopAppBarComponen
     let stopped = false;
     const arm = (): void => {
       if (stopped) return;
-      const first = read();
-      if (first !== undefined) applyScroll(first);
+      if (!scrollStateChosen) {
+        const first = read();
+        if (first !== undefined) applyScroll(first);
+      }
       if (stopped) return;
       listened.addEventListener("scroll", onTargetScroll, { capture: selected, passive: true });
       listening = true;
@@ -299,6 +303,7 @@ export const createTopAppBar = (config: TopAppBarConfig = {}): TopAppBarComponen
     },
 
     setScrollState(scrolled: boolean) {
+      scrollStateChosen = true;
       isScrolled = scrolled;
 
       if (scrolled) {
