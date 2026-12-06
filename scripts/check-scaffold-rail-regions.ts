@@ -173,7 +173,7 @@ try {
             };
           });
 
-          const tag = `[${namedEngine} rails-layout w=${width} nav=${withBottomBar} kind=${bottomKind}]`;
+          const tag: string = `[${namedEngine} rails-layout w=${width} nav=${withBottomBar} kind=${bottomKind}]`;
           assert.equal(res.hasTopRailWrapper, true, `${tag} .mtrl-scaffold__top-rail exists`);
           assert.equal(res.hasBottomRailWrapper, true, `${tag} .mtrl-scaffold__bottom-rail exists`);
           assert(res.tRail.height > 0, `${tag} top-rail rendered`);
@@ -236,7 +236,7 @@ try {
           };
         });
 
-        const tag = `[${namedEngine} fab-rtl dir=${dirMode} pos=${pos}]`;
+        const tag: string = `[${namedEngine} fab-rtl dir=${dirMode} pos=${pos}]`;
         const isRtl = dirMode !== "ltr";
         assert.equal(res.hasFabWrapper, true, `${tag} .mtrl-scaffold__fab exists`);
         // Body gets no extra row for floating FAB (area extends down to nav bar):
