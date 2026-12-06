@@ -341,6 +341,7 @@ $one-column: minmax(0, 1fr);
 @property #{$p}-preupgrade-min { syntax: "<length>"; inherits: true; initial-value: 840px; }
 @property #{$p}-preupgrade-fit { syntax: "<length>"; inherits: true; initial-value: 752px; }
 @property #{$p}-preupgrade-frame { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property #{$p}-preupgrade-threshold { syntax: "<length>"; inherits: true; initial-value: 840px; }
 $two: "style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-min) and style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-fit)";
 
 @include c.host('scaffold') {
@@ -358,6 +359,10 @@ $two: "style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-min) and style(#{$p}-pre
     #{$p}-preupgrade-fixed: attr(fixed-pane-width px, 360px);
     #{$p}-preupgrade-fit: 752px;
     #{$p}-preupgrade-fit: calc(var(#{$p}-preupgrade-fixed) + 392px);
+    // Two panes only once the frame clears both the custom minimum and the
+    // fixed pane plus its gap. Firefox can compare this length in a size
+    // query; it has no if().
+    #{$p}-preupgrade-threshold: max(var(#{$p}-preupgrade-min), var(#{$p}-preupgrade-fit));
 
     // A single flex line puts these bars beside the panes, so the frame is
     // short until upgrade. Each bar takes its own row, above and below.
@@ -423,6 +428,46 @@ $two: "style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-min) and style(#{$p}-pre
 
       &:not([fixed-pane-width]) > [slot='list'] {
         flex-basis: 412px;
+      }
+    }
+
+    // Engines without if() still follow a custom minimum. The if() block below
+    // repeats the same choice and wins where it is supported.
+    @container mtrl-preupgrade-scaffold (width < var(#{$p}-preupgrade-threshold)) {
+      &[two-pane-min-width] {
+        &:not([pane='detail']) > [slot='detail'],
+        &[pane='detail'] > [slot='list'] {
+          display: none;
+        }
+
+        > [slot='list'] {
+          flex: 1 1 0;
+        }
+      }
+    }
+
+    @container mtrl-preupgrade-scaffold (width >= var(#{$p}-preupgrade-threshold)) {
+      &[two-pane-min-width] {
+        &:not([pane='detail']) > [slot='detail'],
+        &[pane='detail'] > [slot='list'] {
+          display: block;
+        }
+
+        > [slot='list'] {
+          flex: 0 0 var(#{$p}-preupgrade-fixed, 360px);
+          margin-inline: 24px;
+        }
+
+        > [slot='detail'] {
+          flex: 1 1 0;
+          margin-inline: 0 24px;
+        }
+      }
+    }
+
+    @container mtrl-preupgrade-scaffold (width >= var(#{$p}-preupgrade-threshold)) and (width < 600px) {
+      &[two-pane-min-width] > :is([slot='list'], [slot='detail']) {
+        margin-inline: 16px;
       }
     }
 
