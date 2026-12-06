@@ -200,6 +200,12 @@ function displayRef(ref: string, sys: Map<string, Record<string, unknown>>): str
     if (base && typeof base.opacity === "number") return String(base.opacity);
     return pascal(ref.split(".").pop()!);
   }
+  if (ref.startsWith("md.sys.measurement.")) {
+    const base = sys.get(ref);
+    const length = base?.length as { value: number } | undefined;
+    if (length) return `${length.value}dp`;
+    return pascal(ref.split(".").pop()!);
+  }
   if (ref.startsWith("md.sys.shape.")) return pascal(ref.split(".").slice(3).join("."));
   return pascal(ref.split(".").pop()!);
 }
