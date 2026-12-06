@@ -125,6 +125,7 @@ $one-column: minmax(0, 1fr);
     // area, and every state of the root reaches it as root > area. So a
     // scaffold that stands in a pane of another takes nothing from the outer
     // one: not its selected pane, not its side, not what its class wants.
+    #{$p}-collapsed-pane-display: initial;
     #{$p}-size: compact;
     #{$p}-step: 1px;
     // One pane: the first of the layout, unless the second is selected.
@@ -132,11 +133,15 @@ $one-column: minmax(0, 1fr);
     #{$p}-second: none;
     // What a class sets from 840px and from 1200px (see the queries).
     #{$p}-fixed-360: initial;
+    #{$p}-resized-360: initial;
+    #{$p}-collapsed-360: initial;
     #{$p}-two-360: initial;
     #{$p}-handle-360: initial;
     #{$p}-fits-360: initial;
     #{$p}-still-360: initial;
     #{$p}-fixed-412: initial;
+    #{$p}-resized-412: initial;
+    #{$p}-collapsed-412: initial;
     #{$p}-two-412: initial;
     #{$p}-handle-412: initial;
     #{$p}-fits-412: initial;
@@ -147,12 +152,13 @@ $one-column: minmax(0, 1fr);
     #{$p}-split-fits: initial;
     #{$p}-split-still: initial;
     #{$p}-split-columns: initial;
+    #{$p}-split-user-columns: initial;
     // Two panes, the fixed one first: list-detail, and a supporting pane at
     // the leading side.
     #{$p}-columns-360: var(#{$p}-fixed-360) #{$one-column};
     #{$p}-columns-412: var(#{$p}-fixed-412) #{$one-column};
-    #{$p}-rcolumns-360: var(#{$p}-user-width, var(#{$p}-fixed-360)) 24px #{$one-column};
-    #{$p}-rcolumns-412: var(#{$p}-user-width, var(#{$p}-fixed-412)) 24px #{$one-column};
+    #{$p}-rcolumns-360: var(#{$p}-resized-360) 24px #{$one-column};
+    #{$p}-rcolumns-412: var(#{$p}-resized-412) 24px #{$one-column};
     // Nothing moves until the selected pane has changed once.
     #{$p}-motion: none;
     #{$p}-from: none;
@@ -184,8 +190,8 @@ $one-column: minmax(0, 1fr);
   &[data-layout="supporting-pane"][data-supporting="trailing"] > &__area {
     #{$p}-columns-360: #{$one-column} var(#{$p}-fixed-360);
     #{$p}-columns-412: #{$one-column} var(#{$p}-fixed-412);
-    #{$p}-rcolumns-360: #{$one-column} 24px var(#{$p}-user-width, var(#{$p}-fixed-360));
-    #{$p}-rcolumns-412: #{$one-column} 24px var(#{$p}-user-width, var(#{$p}-fixed-412));
+    #{$p}-rcolumns-360: #{$one-column} 24px var(#{$p}-resized-360);
+    #{$p}-rcolumns-412: #{$one-column} 24px var(#{$p}-resized-412);
   }
 
   &[data-layout="split-pane"][data-resizable] > &__area > &__panes {
@@ -349,12 +355,15 @@ $one-column: minmax(0, 1fr);
     #{$p}-split-fits: 1px;
     #{$p}-split-still: none;
     #{$p}-split-columns: subgrid;
+    #{$p}-split-user-columns: var(#{$p}-user-width) 24px #{$one-column};
   }
 }
 
 @container (width >= 840px) {
   .#{$component}:not([data-layout="feed"], [data-layout="single-pane"], [data-layout="split-pane"], [data-scaffold-widths]) > .#{$component}__area {
     #{$p}-fixed-360: 360px;
+    #{$p}-resized-360: var(#{$p}-user-width, 360px);
+    #{$p}-collapsed-360: none;
     #{$p}-two-360: block;
     #{$p}-handle-360: flex;
     #{$p}-fits-360: 1px;
@@ -370,11 +379,15 @@ $one-column: minmax(0, 1fr);
 @container (width >= 1200px) {
   .#{$component}:not([data-layout="feed"], [data-layout="single-pane"], [data-layout="split-pane"], [data-scaffold-widths]) > .#{$component}__area {
     #{$p}-fixed-360: initial;
+    #{$p}-resized-360: initial;
+    #{$p}-collapsed-360: initial;
     #{$p}-two-360: initial;
     #{$p}-handle-360: initial;
     #{$p}-fits-360: initial;
     #{$p}-still-360: initial;
     #{$p}-fixed-412: 412px;
+    #{$p}-resized-412: var(#{$p}-user-width, 412px);
+    #{$p}-collapsed-412: none;
     #{$p}-two-412: block;
     #{$p}-handle-412: flex;
     #{$p}-fits-412: 1px;
@@ -421,6 +434,7 @@ $one-column: minmax(0, 1fr);
   .#{$component}[data-resizable] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid {
     column-gap: 0;
     grid-template-columns: var(#{$p}-rcolumns-360, #{$one-column});
+    #{$p}-collapsed-pane-display: var(#{$p}-collapsed-360, var(#{$p}-one));
 
     > .#{$component}__handle {
       display: var(#{$p}-handle-360, none);
@@ -448,6 +462,7 @@ $one-column: minmax(0, 1fr);
   .#{$component}[data-resizable] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid {
     column-gap: 0;
     grid-template-columns: var(#{$p}-rcolumns-412, var(#{$p}-rcolumns-360, #{$one-column}));
+    #{$p}-collapsed-pane-display: var(#{$p}-collapsed-412, var(#{$p}-collapsed-360, var(#{$p}-one)));
 
     > .#{$component}__handle {
       display: var(#{$p}-handle-412, var(#{$p}-handle-360, none));
@@ -457,39 +472,39 @@ $one-column: minmax(0, 1fr);
   }
 }
 
-// Explicit column placement & fixed-pane collapse when resizable in 2-pane mode.
-// Runs from 440px so custom fixed-pane-width / two-pane-min-width also get 3-track placement.
-@container (width >= 440px) {
-  .#{$component}[data-resizable][data-layout="list-detail"] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid {
+// The last pane uses the last explicit track. In single-pane mode that is
+// the only track, so selecting this pane never creates implicit columns.
+.#{$component}[data-resizable] {
+  &[data-layout="list-detail"] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid {
     > .#{$component}__pane--list { grid-column: 1; grid-row: 1; }
-    > .#{$component}__pane--detail { grid-column: 3; grid-row: 1; }
+    > .#{$component}__pane--detail { grid-column: -2; grid-row: 1; }
   }
 
-  .#{$component}[data-resizable][data-layout="supporting-pane"][data-supporting="trailing"] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid {
+  &[data-layout="supporting-pane"][data-supporting="trailing"] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid {
     > .#{$component}__pane--main { grid-column: 1; grid-row: 1; }
-    > .#{$component}__pane--supporting { grid-column: 3; grid-row: 1; }
+    > .#{$component}__pane--supporting { grid-column: -2; grid-row: 1; }
   }
 
-  .#{$component}[data-resizable][data-layout="supporting-pane"][data-supporting="leading"] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid {
+  &[data-layout="supporting-pane"][data-supporting="leading"] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid {
     > .#{$component}__pane--supporting { grid-column: 1; grid-row: 1; }
-    > .#{$component}__pane--main { grid-column: 3; grid-row: 1; }
+    > .#{$component}__pane--main { grid-column: -2; grid-row: 1; }
   }
 
-  .#{$component}[data-resizable][data-collapsed="true"][data-layout="list-detail"] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid > .#{$component}__pane--list,
-  .#{$component}[data-resizable][data-collapsed="true"][data-layout="supporting-pane"] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid > .#{$component}__pane--supporting {
-    display: none;
+  &[data-collapsed="true"][data-layout="list-detail"] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid > .#{$component}__pane--list,
+  &[data-collapsed="true"][data-layout="supporting-pane"] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid > .#{$component}__pane--supporting {
+    display: var(#{$p}-collapsed-pane-display, var(#{$p}-one));
   }
 
   // Keep the collapsed handle's 48x48 hit target fully inside __panes' overflow-x: clip
   // while keeping the 4px visual pill centered in the 24px spacer track.
-  .#{$component}[data-resizable][data-collapsed="true"]:is([data-layout="list-detail"], [data-layout="supporting-pane"][data-supporting="leading"]) > .#{$component}__area > .#{$component}__panes > .#{$component}__grid > .#{$component}__handle {
+  &[data-collapsed="true"]:is([data-layout="list-detail"], [data-layout="supporting-pane"][data-supporting="leading"]) > .#{$component}__area > .#{$component}__panes > .#{$component}__grid > .#{$component}__handle {
     justify-self: start;
     margin-inline: 0;
     box-sizing: border-box;
     padding-inline-end: 24px;
   }
 
-  .#{$component}[data-resizable][data-collapsed="true"][data-layout="supporting-pane"][data-supporting="trailing"] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid > .#{$component}__handle {
+  &[data-collapsed="true"][data-layout="supporting-pane"][data-supporting="trailing"] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid > .#{$component}__handle {
     justify-self: end;
     margin-inline: 0;
     box-sizing: border-box;
@@ -520,7 +535,7 @@ $one-column: minmax(0, 1fr);
 
   .#{$component}[data-layout="split-pane"][data-resizable] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid {
     column-gap: 0;
-    grid-template-columns: var(#{$p}-split-columns, #{$one-column});
+    grid-template-columns: var(#{$p}-split-user-columns, var(#{$p}-split-columns, #{$one-column}));
 
     > .#{$component}__pane--primary { grid-column: 1; grid-row: 1; }
     > .#{$component}__handle {
@@ -528,12 +543,9 @@ $one-column: minmax(0, 1fr);
       grid-column: 2;
       grid-row: 1;
     }
-    > .#{$component}__pane--secondary { grid-column: 3; grid-row: 1; }
+    > .#{$component}__pane--secondary { grid-column: -2; grid-row: 1; }
   }
 
-  .#{$component}[data-layout="split-pane"][data-resizable][data-user-width] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid {
-    grid-template-columns: var(#{$p}-user-width) 24px #{$one-column};
-  }
 }
 
 @include m.reduced-motion {
@@ -716,18 +728,42 @@ $two: "style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-min) and style(#{$p}-pre
         margin-inline: 0 24px;
       }
 
-      // Paint the 4x48 handle pill centered on the host before upgrade (LTR, dir="rtl", and CSS-inherited direction: rtl).
-      &[resizable]::after {
-        content: "";
-        position: absolute;
-        left: 50%;
-        top: 50%;
-        width: 4px;
-        height: 48px;
-        transform: translate(-50%, -50%);
-        border-radius: 9999px;
-        background: var(--#{base.$prefix}-sys-color-outline, #79747e);
-        pointer-events: none;
+    }
+
+    &[resizable] {
+      display: grid;
+      grid-template-columns: auto $one-column auto auto;
+      grid-template-rows: auto $one-column auto;
+      align-items: start;
+      align-content: stretch;
+
+      > [slot='top'] { grid-area: 1 / 1 / 2 / -1; }
+      > [slot='bottom'] { grid-area: 3 / 1 / 4 / -1; }
+      > [slot='leading'] { grid-area: 2 / 1; }
+      > [slot='trailing'] { grid-area: 2 / 4; }
+      > :is([slot='primary'], [slot='secondary']) { grid-area: 2 / 2 / 3 / 4; }
+
+      @container mtrl-preupgrade-scaffold (width >= 600px) {
+        > [slot='primary'] { grid-column: 2; }
+        > [slot='secondary'] {
+          grid-column: 3;
+          inline-size: calc(50cqw - 12px - var(#{$p}-margin-trailing, 24px));
+        }
+
+        // Its containing block is the pane row, between the actual slot heights.
+        &::after {
+          content: "";
+          position: absolute;
+          grid-area: 2 / 1 / 3 / -1;
+          left: 50%;
+          top: 50%;
+          width: 4px;
+          height: 48px;
+          transform: translate(-50%, -50%);
+          border-radius: 9999px;
+          background: var(--#{base.$prefix}-sys-color-outline, #79747e);
+          pointer-events: none;
+        }
       }
     }
   }

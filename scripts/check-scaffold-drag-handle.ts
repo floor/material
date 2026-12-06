@@ -76,7 +76,7 @@ const wrapHtml = (direction: Direction, body: string): string => {
   return `<!doctype html><html${htmlDir}><head><meta charset="utf-8"><style>
     *{box-sizing:border-box}
     html,body{margin:0;padding:0;height:100%}
-    #host{${wrapStyle}height:480px}
+    #host{${wrapStyle}height:480px;--mtrl-sys-color-outline:rgb(17,189,231)}
   </style><style id="scaffold-css">${css}</style></head><body><div id="host">${body}</div><script src="/bundle.js"></script></body></html>`;
 };
 
@@ -237,33 +237,49 @@ const checkSinglePane = async (page: Page) => {
 const checkUpgrade = async (page: Page, mode: "ssr" | "preupgrade", dir: Direction, bars?: "top" | "bottom" | "both") => {
   await page.setViewportSize({ width: 1240, height: 600 });
   await page.goto(`${server.url.href}?mode=${mode}&dir=${dir}&w=1200${bars ? `&bars=${bars}` : ""}`);
-  const readBoxes = () => page.evaluate((m) => {
+  const readBoxes = () => page.evaluate(() => {
     const sc = document.getElementById("sc")!;
-    const scRect = sc.getBoundingClientRect();
     const p1 = sc.querySelector('[slot="primary"]')!.getBoundingClientRect();
     const p2 = sc.querySelector('[slot="secondary"]')!.getBoundingClientRect();
     const sr = sc.shadowRoot;
-    let h: number[] | null = null;
-    if (sr) {
-      const pill = sr.querySelector(".mtrl-scaffold__handle-pill")?.getBoundingClientRect();
-      if (pill && pill.width > 0 && pill.height > 0) h = [pill.left, pill.top, pill.width, pill.height];
-    } else if (m === "preupgrade") {
-      const cs = getComputedStyle(sc, "::after");
-      const w = parseFloat(cs.width);
-      const ht = parseFloat(cs.height);
-      const left = parseFloat(cs.left);
-      const top = parseFloat(cs.top);
-      if (cs.content !== "none" && cs.display !== "none" && w > 0 && ht > 0 && Number.isFinite(left) && Number.isFinite(top)) {
-        h = [scRect.left + left - w / 2, scRect.top + top - ht / 2, w, ht];
-      }
-    }
+    const pill = sr?.querySelector(".mtrl-scaffold__handle-pill")?.getBoundingClientRect();
+    const h = pill && pill.width > 0 && pill.height > 0 ? [pill.left, pill.top, pill.width, pill.height] : null;
     return {
       p1: [p1.left, p1.top, p1.width, p1.height],
       p2: [p2.left, p2.top, p2.width, p2.height],
       h,
     };
-  }, mode);
+  });
   const before = await readBoxes();
+  if (mode === "preupgrade") {
+    // Read the painted pill. Computed insets are relative to its containing
+    // block, which may be a grid row rather than the whole scaffold.
+    const screenshot = await page.screenshot({ scale: "css" });
+    before.h = await page.evaluate(async (png) => {
+      const bytes = Uint8Array.from(atob(png), (byte) => byte.charCodeAt(0));
+      const image = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+      const canvas = new OffscreenCanvas(image.width, image.height);
+      const context = canvas.getContext("2d")!;
+      context.drawImage(image, 0, 0);
+      const pixels = context.getImageData(0, 0, image.width, image.height).data;
+      let left = image.width;
+      let top = image.height;
+      let right = -1;
+      let bottom = -1;
+      for (let offset = 0; offset < pixels.length; offset += 4) {
+        if (pixels[offset] !== 17 || pixels[offset + 1] !== 189 || pixels[offset + 2] !== 231) continue;
+        const pixel = offset / 4;
+        const x = pixel % image.width;
+        const y = Math.floor(pixel / image.width);
+        left = Math.min(left, x);
+        top = Math.min(top, y);
+        right = Math.max(right, x);
+        bottom = Math.max(bottom, y);
+      }
+      image.close();
+      return right < left ? null : [left, top, right - left + 1, bottom - top + 1];
+    }, screenshot.toString("base64"));
+  }
   assert(before.h !== null, `${engineName} ${mode} ${dir}: handle preview missing before define`);
   await page.evaluate((cssText) => {
     const { defineScaffold, registerStyles } = (window as unknown as {
@@ -292,19 +308,7 @@ const checkPreviewBars = async (page: Page) => {
   }
 };
 
-try {
-  const context = await browser.newContext();
-  const page = await context.newPage();
-
-  if (regression) {
-    if (regression === "--regression=single-pane") await checkSinglePane(page);
-    else await checkPreviewBars(page);
-    console.log(`${engineName}: ${checks} regression cases passed.`);
-  } else {
-  await checkSinglePane(page);
-  await checkPreviewBars(page);
-
-
+const checkDragHandle = async (page: Page) => {
   // 1. Default off: no handle without resizable
   await mountElement(page, "ltr", 1200, { layout: "list-detail" }, ["list", "detail"]);
   {
@@ -599,8 +603,14 @@ try {
     checks += 2;
   }
 
-  console.log(`${engineName}: ${checks} drag-handle checks passed (max upgrade delta = ${maxUpgradeDelta.toFixed(4)}px, case: ${maxUpgradeCase}).`);
-  }
+};
+
+try {
+  const page = await browser.newPage({ deviceScaleFactor: 1 });
+  if (!regression || regression === "--regression=single-pane") await checkSinglePane(page);
+  if (!regression || regression === "--regression=preview-bars") await checkPreviewBars(page);
+  if (!regression) await checkDragHandle(page);
+  console.log(`${engineName}: ${checks} drag-handle checks passed (max upgrade delta = ${Math.max(0, maxUpgradeDelta).toFixed(4)}px, case: ${maxUpgradeCase || "n/a"}).`);
 } finally {
   await browser.close();
   server.stop(true);
