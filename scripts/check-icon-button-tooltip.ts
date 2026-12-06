@@ -77,7 +77,7 @@ const bundleEntry = async () => {
       }],
     });
     assert(build.success, String(build.logs));
-    const scripts = new Map(await Promise.all(build.outputs.map(async chunk => [`/${chunk.path.split("/").pop()}`, await chunk.text()] as const)));
+    const scripts = new Map<string, string>(await Promise.all(build.outputs.map(async chunk => [`/${chunk.path.split("/").pop()}`, await chunk.text()] as const)));
     const entry = build.outputs.find(chunk => chunk.kind === "entry-point");
     assert(entry);
     return { scripts, entryPath: entry.path.split("/").pop() };
