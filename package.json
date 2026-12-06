@@ -236,6 +236,10 @@
       "types": "./dist/components/scaffold/server.d.ts",
       "import": "./dist/components/scaffold/server.js"
     },
+    "./components/scaffold/navigation": {
+      "types": "./dist/components/scaffold/navigation.d.ts",
+      "import": "./dist/components/scaffold/navigation.js"
+    },
     "./components/list/constants": {
       "types": "./dist/components/list/constants.d.ts",
       "import": "./dist/components/list/constants.js"
@@ -767,6 +771,7 @@
     "scaffold-server:check": "bun run scripts/check-scaffold-server.ts",
     "scaffold-split-pane:check": "bun run scripts/check-scaffold-split-pane.ts",
     "scaffold-rulers:check": "bun run scripts/check-scaffold-rulers.ts",
+    "scaffold-nav-swap:check": "bun run scripts/check-scaffold-nav-swap.ts",
     "segmented-button:check": "bun run scripts/check-segmented-button.ts",
     "segmented-button-aria-label:check": "bun run scripts/check-segmented-button-aria-label.ts",
     "segmented-button-adapters:check": "bun run scripts/check-segmented-button-adapters.ts",

@@ -380,7 +380,40 @@ $one-column: minmax(0, 1fr);
   }
 }
 
+// Optional navigation swap by breakpoint (#993, M3 breakpoints read 2026-12-06;
+// Compose NavigationSuiteScaffold.kt at 08ec699d, L1168-1181 leaves Medium
+// two-pane and Large expansion to callers; we follow M3).
+// Compact (< 600px): __leading is already display:none, __bottom is shown.
+// Medium (600-839px): single-pane hides __bottom; two-pane (split-pane) hides __leading.
+// Expanded+ (>= 840px): hides __bottom and shows __leading for every layout.
+// Pre-upgrade leading rail reserves 96px collapsed (>= 600px) and 280px expanded
+// (>= 1200px) inside the shadow root so both renderScaffold and renderElement
+// upgrade with zero layout shift and zero bytes added to default scaffolds.
+@mixin preupgrade-expanded-rail-width {
+  inline-size: 280px;
+  inline-size: clamp(220px, attr(expanded-width px, 280px), 360px);
+}
+
+@container (width >= 600px) {
+  .#{$component}[data-navigation="auto"] > .#{$component}__leading > slot::slotted(:not(:defined)) {
+    inline-size: 96px;
+  }
+}
+
+@container (600px <= width < 840px) {
+  .#{$component}[data-navigation="auto"]:not([data-layout="split-pane"]) > .#{$component}__bottom {
+    display: none;
+  }
+
+  .#{$component}[data-navigation="auto"][data-layout="split-pane"] > .#{$component}__leading {
+    display: none;
+  }
+}
+
 @container (width >= 840px) {
+  .#{$component}[data-navigation="auto"] > .#{$component}__bottom {
+    display: none;
+  }
   .#{$component}:not([data-layout="feed"], [data-layout="single-pane"], [data-layout="split-pane"], [data-scaffold-widths]) > .#{$component}__area {
     #{$p}-fixed-360: 360px;
     #{$p}-two-360: block;
@@ -397,6 +430,10 @@ $one-column: minmax(0, 1fr);
 }
 
 @container (width >= 1200px) {
+  .#{$component}[data-navigation="auto"] > .#{$component}__leading > slot::slotted(:not(:defined)) {
+    @include preupgrade-expanded-rail-width;
+  }
+
   .#{$component}:not([data-layout="feed"], [data-layout="single-pane"], [data-layout="split-pane"], [data-scaffold-widths]) > .#{$component}__area {
     #{$p}-fixed-360: initial;
     #{$p}-two-360: initial;
@@ -704,6 +741,34 @@ $two: "style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-min) and style(#{$p}-pre
       > :is([slot='leading'], [slot='trailing']) {
         display: block;
       }
+
+      &[navigation='auto'] > [slot='bottom'] {
+        display: none;
+      }
+
+      &[navigation='auto'] > #{c.tag('navigation-rail')}[slot='leading']:not(:defined) {
+        inline-size: 96px;
+      }
+    }
+
+    @container mtrl-preupgrade-scaffold (600px <= width < 840px) and
+      (width >= var(#{$p}-preupgrade-min)) and (width >= var(#{$p}-preupgrade-fit)) {
+      &[navigation='auto'] > [slot='leading'] { display: none; }
+      &[navigation='auto'] > [slot='bottom'] { display: block; }
+    }
+
+    @supports (display: css-if("style(--a: 1): block; else: none")) {
+      @container mtrl-preupgrade-scaffold (600px <= width < 840px) {
+        &[navigation='auto'] > [slot='leading'] {
+          #{$p}-preupgrade-frame: 100cqw;
+          display: css-if("#{$two}: none; else: block");
+        }
+
+        &[navigation='auto'] > [slot='bottom'] {
+          #{$p}-preupgrade-frame: 100cqw;
+          display: css-if("#{$two}: block; else: none");
+        }
+      }
     }
 
     @container mtrl-preupgrade-scaffold (width >= 840px) {
@@ -731,6 +796,10 @@ $two: "style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-min) and style(#{$p}-pre
     }
 
     @container mtrl-preupgrade-scaffold (width >= 1200px) {
+      &[navigation='auto'] > #{c.tag('navigation-rail')}[slot='leading']:not(:defined) {
+        @include preupgrade-expanded-rail-width;
+      }
+
       &:not([fixed-pane-width]) > :is([slot='list'], [slot='detail']) {
         #{$p}-preupgrade-fixed: 412px;
         #{$p}-preupgrade-fit: 804px;
@@ -875,6 +944,8 @@ $two: "style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-min) and style(#{$p}-pre
     block-size: 100%;
     min-block-size: 0;
     container: mtrl-preupgrade-scaffold / inline-size;
+    #{$p}-preupgrade-min: 600px;
+    #{$p}-preupgrade-min: attr(two-pane-min-width px, 600px);
 
     > [slot='top'],
     > [slot='bottom'] {
@@ -923,6 +994,47 @@ $two: "style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-min) and style(#{$p}-pre
       > [slot='secondary'] {
         flex: 0 0 calc(50cqw - 12px - var(#{$p}-margin-trailing, 24px));
         margin-inline: 0 24px;
+      }
+    }
+
+    @container mtrl-preupgrade-scaffold (600px <= width < 840px) {
+      &[navigation='auto'] > [slot='leading'] {
+        display: none;
+      }
+    }
+
+    @container mtrl-preupgrade-scaffold (600px <= width < 840px) and (width < var(#{$p}-preupgrade-min)) {
+      &[navigation='auto'] > [slot='leading'] { display: block; }
+      &[navigation='auto'] > [slot='bottom'] { display: none; }
+    }
+
+    @supports (display: css-if("style(--a: 1): block; else: none")) {
+      @container mtrl-preupgrade-scaffold (600px <= width < 840px) {
+        &[navigation='auto'] > [slot='leading'] {
+          #{$p}-preupgrade-frame: 100cqw;
+          display: css-if("style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-min): none; else: block");
+        }
+
+        &[navigation='auto'] > [slot='bottom'] {
+          #{$p}-preupgrade-frame: 100cqw;
+          display: css-if("style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-min): block; else: none");
+        }
+      }
+    }
+
+    @container mtrl-preupgrade-scaffold (width >= 840px) {
+      &[navigation='auto'] > [slot='bottom'] {
+        display: none;
+      }
+
+      &[navigation='auto'] > #{c.tag('navigation-rail')}[slot='leading']:not(:defined) {
+        inline-size: 96px;
+      }
+    }
+
+    @container mtrl-preupgrade-scaffold (width >= 1200px) {
+      &[navigation='auto'] > #{c.tag('navigation-rail')}[slot='leading']:not(:defined) {
+        @include preupgrade-expanded-rail-width;
       }
     }
   }
