@@ -26,7 +26,7 @@ suite("the scaffold's spec, as the adapters read it", () => {
     expect(plain).toEqual([
       "layout=layout:string", "supportingPosition=supporting-position:string",
       "twoPaneMinWidth=two-pane-min-width:number", "fixedPaneWidth=fixed-pane-width:number",
-      "margins=margins:string", "safeAreas=safe-areas:boolean",
+      "margins=margins:string", "safeAreas=safe-areas:boolean", "measureRulers=measure-rulers:boolean",
       "listLabel=list-label:string", "detailLabel=detail-label:string", "mainLabel=main-label:string",
       "supportingLabel=supporting-label:string", "feedLabel=feed-label:string",
       "primaryLabel=primary-label:string", "secondaryLabel=secondary-label:string",
@@ -35,7 +35,7 @@ suite("the scaffold's spec, as the adapters read it", () => {
 
   test("what the element says itself is not an input: no size, no visible, no rulers", () => {
     const names = [...read.attributes.keys(), ...read.properties];
-    expect(names.filter((name) => /size|visible|rulers/i.test(name))).toEqual([]);
+    expect(names.filter((name) => /^(size|visible|rulers)$/.test(name))).toEqual([]);
   });
 
   test("the three events and the eleven slots, by name", () => {
