@@ -3,6 +3,8 @@
 // The combined catalog file conformance/m3-dsdb-2026-12-06.json is not in
 // this tree and must not be recreated or committed. gio trash cannot create
 // the trash info file here (permission denied). Remove a rebuilt copy directly.
+// Per-component tables are read from ~/.cache/m3-dsdb-cache. The index is
+// ~/.cache/m3-dsdb-index.json. /tmp is scratch, not the cache.
 //
 // The generator owns the probes. This file only names the fixture case.
 // State rows are not generated until the interaction driver lands on its own
