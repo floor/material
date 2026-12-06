@@ -24,7 +24,6 @@ g.ResizeObserver = class { observe() {} disconnect() {} unobserve() {} };
 
 import createSelect from '../../../src/components/select';
 import createMenu from '../../../src/components/menu';
-import createMenu from '../../../src/components/menu';
 import { setIcons } from '../../../src/core/icons/registry';
 
 const after = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -180,7 +179,7 @@ describe('select check and menu density', () => {
     document.body.appendChild(opener);
     const plain = createMenu({
       opener,
-      items: [{ text: 'One' }, { text: 'Two' }],
+      items: [{ id: 'one', text: 'One' }, { id: 'two', text: 'Two' }],
     });
     expect(marks(plain.element).length).toBe(0);
     expect(plain.element.hasAttribute('density')).toBe(false);
@@ -190,7 +189,7 @@ describe('select check and menu density', () => {
       opener,
       selectedIndicator: 'check',
       density: -1,
-      items: [{ text: 'One' }, { text: 'Two' }],
+      items: [{ id: 'one', text: 'One' }, { id: 'two', text: 'Two' }],
     });
     expect(marks(checked.element).length).toBe(2);
     expect(checked.element.getAttribute('density')).toBe('-1');
@@ -205,7 +204,7 @@ describe('select check and menu density', () => {
       opener,
       dense: true,
       density: -3,
-      items: [{ text: 'One' }],
+      items: [{ id: 'one', text: 'One' }],
     });
     expect(menu.element.classList.contains('mtrl-menu--dense')).toBe(true);
     expect(menu.element.getAttribute('density')).toBe('-3');
