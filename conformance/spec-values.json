@@ -3665,17 +3665,149 @@
     "section": "Tokens & specs · Nav rail item - Common · Nav rail item short container height",
     "read": "2026-12-03"
   },
+  "progress/active-colour": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/progress-indicators/specs",
+    "section": "Tokens & specs · md.comp.progress-indicator.active-indicator.color",
+    "read": "2026-12-06"
+  },
+  "progress/active-shape": {
+    "value": "CornerFull",
+    "url": "https://m3.material.io/components/progress-indicators/specs",
+    "section": "Tokens & specs · md.comp.progress-indicator.active-indicator.shape",
+    "read": "2026-12-06"
+  },
+  "progress/active-thickness/circular": {
+    "value": "4dp",
+    "url": "https://m3.material.io/components/progress-indicators/specs",
+    "section": "Tokens & specs · md.comp.progress-indicator.circular.active-indicator.thickness",
+    "read": "2026-12-06"
+  },
+  "progress/active-thickness/linear": {
+    "value": "4dp",
+    "url": "https://m3.material.io/components/progress-indicators/specs",
+    "section": "Tokens & specs · md.comp.progress-indicator.linear.active-indicator.thickness",
+    "read": "2026-12-06"
+  },
   "progress/height/circular": {
     "value": "40dp",
     "url": "https://m3.material.io/components/progress-indicators/specs",
-    "section": "Tokens & specs · Progress indicator - Circular · Progress indicator circular size",
-    "read": "2026-11-26"
+    "section": "Tokens & specs · md.comp.progress-indicator.circular.size",
+    "read": "2026-12-06"
+  },
+  "progress/height/linear": {
+    "value": "4dp",
+    "url": "https://m3.material.io/components/progress-indicators/specs",
+    "section": "Tokens & specs · md.comp.progress-indicator.linear.height",
+    "read": "2026-12-06"
+  },
+  "progress/stop-colour": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/progress-indicators/specs",
+    "section": "Tokens & specs · md.comp.progress-indicator.stop-indicator.color",
+    "read": "2026-12-06"
+  },
+  "progress/stop-shape": {
+    "value": "CornerFull",
+    "url": "https://m3.material.io/components/progress-indicators/specs",
+    "section": "Tokens & specs · md.comp.progress-indicator.stop-indicator.shape",
+    "read": "2026-12-06"
+  },
+  "progress/stop-size/linear": {
+    "value": "4dp",
+    "url": "https://m3.material.io/components/progress-indicators/specs",
+    "section": "Tokens & specs · md.comp.progress-indicator.linear.stop-indicator.size",
+    "read": "2026-12-06"
+  },
+  "progress/stop-trailing-space/linear": {
+    "value": "0dp",
+    "url": "https://m3.material.io/components/progress-indicators/specs",
+    "section": "Tokens & specs · md.comp.progress-indicator.linear.stop-indicator.trailing-space",
+    "read": "2026-12-06"
+  },
+  "progress/track-colour": {
+    "value": "SecondaryContainer",
+    "url": "https://m3.material.io/components/progress-indicators/specs",
+    "section": "Tokens & specs · md.comp.progress-indicator.track.color",
+    "read": "2026-12-06"
+  },
+  "progress/track-gap/circular": {
+    "value": "4dp",
+    "url": "https://m3.material.io/components/progress-indicators/specs",
+    "section": "Tokens & specs · md.comp.progress-indicator.circular.track-active-indicator-space",
+    "read": "2026-12-06"
+  },
+  "progress/track-gap/linear": {
+    "value": "4dp",
+    "url": "https://m3.material.io/components/progress-indicators/specs",
+    "section": "Tokens & specs · md.comp.progress-indicator.linear.track-active-indicator-space",
+    "read": "2026-12-06"
+  },
+  "progress/track-shape": {
+    "value": "CornerFull",
+    "url": "https://m3.material.io/components/progress-indicators/specs",
+    "section": "Tokens & specs · md.comp.progress-indicator.track.shape",
+    "read": "2026-12-06"
+  },
+  "progress/track-thickness/circular": {
+    "value": "4dp",
+    "url": "https://m3.material.io/components/progress-indicators/specs",
+    "section": "Tokens & specs · md.comp.progress-indicator.circular.track.thickness",
+    "read": "2026-12-06"
+  },
+  "progress/track-thickness/linear": {
+    "value": "4dp",
+    "url": "https://m3.material.io/components/progress-indicators/specs",
+    "section": "Tokens & specs · md.comp.progress-indicator.linear.track.thickness",
+    "read": "2026-12-06"
+  },
+  "progress/wave-amplitude/circular": {
+    "value": "1.6dp",
+    "url": "https://m3.material.io/components/progress-indicators/specs",
+    "section": "Tokens & specs · md.comp.progress-indicator.circular.active-indicator.wave.amplitude",
+    "read": "2026-12-06"
+  },
+  "progress/wave-amplitude/linear": {
+    "value": "3dp",
+    "url": "https://m3.material.io/components/progress-indicators/specs",
+    "section": "Tokens & specs · md.comp.progress-indicator.linear.active-indicator.wave.amplitude",
+    "read": "2026-12-06"
+  },
+  "progress/wave-height/linear": {
+    "value": "10dp",
+    "url": "https://m3.material.io/components/progress-indicators/specs",
+    "section": "Tokens & specs · md.comp.progress-indicator.linear.with-wave.height",
+    "read": "2026-12-06"
+  },
+  "progress/wave-size/circular": {
+    "value": "48dp",
+    "url": "https://m3.material.io/components/progress-indicators/specs",
+    "section": "Tokens & specs · md.comp.progress-indicator.circular.with-wave.size",
+    "read": "2026-12-06"
+  },
+  "progress/wave-wavelength/circular": {
+    "value": "15dp",
+    "url": "https://m3.material.io/components/progress-indicators/specs",
+    "section": "Tokens & specs · md.comp.progress-indicator.circular.active-indicator.wave.wavelength",
+    "read": "2026-12-06"
+  },
+  "progress/wave-wavelength/linear": {
+    "value": "40dp",
+    "url": "https://m3.material.io/components/progress-indicators/specs",
+    "section": "Tokens & specs · md.comp.progress-indicator.linear.active-indicator.wave.wavelength",
+    "read": "2026-12-06"
+  },
+  "progress/wave-wavelength/linear/indeterminate": {
+    "value": "20dp",
+    "url": "https://m3.material.io/components/progress-indicators/specs",
+    "section": "Tokens & specs · md.comp.progress-indicator.linear.indeterminate.active-indicator.wave.wavelength",
+    "read": "2026-12-06"
   },
   "progress/width/circular": {
     "value": "40dp",
     "url": "https://m3.material.io/components/progress-indicators/specs",
-    "section": "Tokens & specs · Progress indicator - Circular · Progress indicator circular size",
-    "read": "2026-11-26"
+    "section": "Tokens & specs · md.comp.progress-indicator.circular.size",
+    "read": "2026-12-06"
   },
   "radios/selected-colour": {
     "value": "Primary",

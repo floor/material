@@ -1408,39 +1408,9 @@
     }
   },
   "progress": {
-    "CircularProgressIndicatorTokens.kt": {
-      "unmeasured": [
-        "ActiveThickness",
-        "ActiveWaveAmplitude",
-        "ActiveWaveWavelength",
-        "TrackActiveSpace",
-        "TrackThickness",
-        "WaveSize"
-      ]
-    },
-    "LinearProgressIndicatorTokens.kt": {
-      "unmeasured": [
-        "ActiveThickness",
-        "ActiveWaveAmplitude",
-        "ActiveWaveWavelength",
-        "IndeterminateActiveWaveWavelength",
-        "StopSize",
-        "StopTrailingSpace",
-        "TrackActiveSpace",
-        "TrackThickness",
-        "WaveHeight"
-      ]
-    },
-    "ProgressIndicatorTokens.kt": {
-      "unmeasured": [
-        "ActiveIndicatorColor",
-        "ActiveShape",
-        "StopColor",
-        "StopShape",
-        "TrackColor",
-        "TrackShape"
-      ]
-    }
+    "CircularProgressIndicatorTokens.kt": {},
+    "LinearProgressIndicatorTokens.kt": {},
+    "ProgressIndicatorTokens.kt": {}
   },
   "radios": {
     "RadioButtonTokens.kt": {
