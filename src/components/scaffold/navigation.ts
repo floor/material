@@ -30,7 +30,7 @@ import createNavigationBar from "../navigation-bar";
 import type { NavigationBarComponent, NavigationBarSelectEvent } from "../navigation-bar/types";
 import createNavigationRail from "../navigation-rail";
 import type { NavigationRailComponent, NavigationRailSelectEvent } from "../navigation-rail/types";
-import { WIDTHS_ATTRIBUTE } from "./pane-widths";
+import { mediumTwoPaneThreshold, parseWidthsAttr, WIDTHS_ATTRIBUTE } from "./pane-widths";
 import type { ScaffoldComponent, ScaffoldSize } from "./types";
 
 /** The active navigation presentation selected by the breakpoint rules. */
@@ -85,13 +85,17 @@ export interface AdaptiveNavigationComponent {
   destroy: () => void;
 }
 
-/** Whether the scaffold is two-pane eligible at Medium without reading live pane width. */
+/**
+ * Whether two panes fit in Medium (600–839 px) without the leading rail,
+ * comparing the scaffold frame width against the static fit threshold.
+ */
 const isMediumTwoPane = (root: HTMLElement): boolean => {
-  if (root.getAttribute("data-layout") === "split-pane") return true;
-  const widths = root.getAttribute(WIDTHS_ATTRIBUTE);
-  if (!widths) return false;
-  const min = Number(widths.split("-")[0]);
-  return Number.isFinite(min) && min > 0 && min < 840;
+  const layout = root.getAttribute("data-layout") ?? "list-detail";
+  const threshold = mediumTwoPaneThreshold(layout, parseWidthsAttr(root.getAttribute(WIDTHS_ATTRIBUTE)));
+  if (threshold >= 840) return false;
+  if (threshold <= 600) return true;
+  const frameWidth = root.getBoundingClientRect().width;
+  return frameWidth >= threshold;
 };
 
 /** Pure breakpoint-to-navigation-mode resolver following M3 guidelines (2026-12-06). */
@@ -201,6 +205,7 @@ export function createAdaptiveNavigation(
   const mountRail = (expanded: boolean): NavigationRailComponent => {
     const created = createNavigationRail({
       items: itemsWithActive(),
+      ariaLabel: config.ariaLabel,
       expanded,
       expandedWidth: config.expandedWidth,
       header: config.header,
@@ -263,6 +268,12 @@ export function createAdaptiveNavigation(
 
   const onSizeChange = ({ size }: { size: ScaffoldSize }): void => sync(size, true);
   scaffold.on("sizechange", onSizeChange);
+  const FrameResizeObserver = scaffold.element.ownerDocument.defaultView?.ResizeObserver ?? globalThis.ResizeObserver;
+  let frameObserver: ResizeObserver | null = null;
+  if (typeof FrameResizeObserver === "function") {
+    frameObserver = new FrameResizeObserver(() => sync(scaffold.getSize(), true));
+    frameObserver.observe(scaffold.element);
+  }
   sync(scaffold.getSize(), false);
 
   const api: AdaptiveNavigationComponent = {
@@ -300,6 +311,8 @@ export function createAdaptiveNavigation(
       if (destroyed) return;
       destroyed = true;
       scaffold.off("sizechange", onSizeChange);
+      frameObserver?.disconnect();
+      frameObserver = null;
       scaffold.element.removeEventListener("focusin", onFocusIn);
       scaffold.element.removeEventListener("focusout", onFocusOut);
       scaffold.element.ownerDocument.removeEventListener("pointerdown", onPointerDown, true);

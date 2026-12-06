@@ -14,7 +14,7 @@ import { PREFIX } from "../../core/config";
 import type { ComponentSpec } from "../../elements/adapter";
 import { applyStyles, DEFAULT_PREFIX, registerStyles, styleText } from "../../elements/styles";
 import { createController, labelPane, marginsOf, paneLabel, paneOrder, PANES, SUPPORTING_POSITIONS, type ScaffoldController } from "./controller";
-import { FIXED_PANE_WIDTH, paneWidth, paneWidths, TWO_PANE_MIN_WIDTH, warnPaneWidth, WIDTHS_ATTRIBUTE, widthKey, type PaneWidths } from "./pane-widths";
+import { FIXED_PANE_WIDTH, mediumTwoPaneThreshold, paneWidth, paneWidths, TWO_PANE_MIN_WIDTH, warnPaneWidth, WIDTHS_ATTRIBUTE, widthKey, type PaneWidths } from "./pane-widths";
 import { acquirePaneWidths } from "./width-sheets";
 import type { ScaffoldEvents, ScaffoldLayout, ScaffoldMargins, ScaffoldPane, ScaffoldPaneRequest, ScaffoldRulers, ScaffoldSize } from "./types";
 
@@ -141,10 +141,8 @@ const placeTree = (doc: Document, options: ScaffoldTreeOptions = {}): HTMLElemen
 export const scaffoldPageRules = (prefix: string = DEFAULT_PREFIX): string => {
   const scaffold = `${prefix}-scaffold`;
   const bar = `${prefix}-app-bar`;
-  const rail = `${prefix}-navigation-rail`;
   const hosts = [`${scaffold}>${bar}[slot=top]`, `${scaffold}>:not(${bar})[slot=top]>${bar}`];
-  return `${hosts.flatMap((host) => [`${host}::part(top-app-bar)`, `${host}:not(:defined)`]).join()}{position:static}` +
-    `${scaffold}[navigation=auto]>${rail}[slot=leading]:not(:defined){inline-size:96px}`;
+  return `${hosts.flatMap((host) => [`${host}::part(top-app-bar)`, `${host}:not(:defined)`]).join()}{position:static}`;
 };
 
 // A constructed stylesheet belongs to the document whose constructor made it.
@@ -261,6 +259,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
     #warnedWidth = false;
     #navFocus: { from: HTMLElement; id: string } | null = null;
     #navSyncing = false;
+    #navInitialized = false;
     #navCleanup: (() => void) | null = null;
 
     constructor() {
@@ -287,6 +286,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
       this.#navCleanup?.();
       this.#navCleanup = null;
       this.#navFocus = null;
+      this.#navInitialized = false;
       this.#controller?.destroy();
       this.#controller = null;
       this.#widths?.release?.();
@@ -520,11 +520,18 @@ const createScaffoldClass = (): CustomElementConstructor => {
       this.addEventListener("focusin", onFocusIn);
       this.addEventListener("focusout", onFocusOut);
       this.ownerDocument.addEventListener("pointerdown", onPointerDown, true);
+      const HostResizeObserver = this.ownerDocument.defaultView?.ResizeObserver ?? globalThis.ResizeObserver;
+      let navResize: ResizeObserver | null = null;
+      if (typeof HostResizeObserver === "function") {
+        navResize = new HostResizeObserver(() => this.#syncNavSwap(this.size));
+        navResize.observe(this);
+      }
       this.#navCleanup = () => {
         this.removeEventListener("change", onChange);
         this.removeEventListener("focusin", onFocusIn);
         this.removeEventListener("focusout", onFocusOut);
         this.ownerDocument.removeEventListener("pointerdown", onPointerDown, true);
+        navResize?.disconnect();
       };
     }
 
@@ -539,9 +546,20 @@ const createScaffoldClass = (): CustomElementConstructor => {
         return;
       }
       // M3 breakpoints (read 2026-12-06): Compact -> bar; Medium 1-pane -> collapsed rail;
-      // Medium 2-pane (split-pane) -> bar; Expanded -> collapsed rail; Large/XL -> expanded rail.
+      // Medium 2-pane (where two panes fit without the rail) -> bar; Expanded -> collapsed rail;
+      // Large/XL -> expanded rail.
+      const widths: PaneWidths | undefined =
+        this.twoPaneMinWidth !== undefined || this.fixedPaneWidth !== undefined
+          ? { min: this.twoPaneMinWidth, fixed: this.fixedPaneWidth }
+          : undefined;
+      const threshold = mediumTwoPaneThreshold(this.layout, widths);
+      const mediumTwoPane = threshold <= 600
+        ? true
+        : threshold >= 840
+          ? false
+          : this.getBoundingClientRect().width >= threshold;
       const wantRail = size === "expanded" || size === "large" || size === "extra-large"
-        || (size === "medium" && this.layout !== "split-pane");
+        || (size === "medium" && !mediumTwoPane);
       const wantExpanded = size === "large" || size === "extra-large";
 
       const shown = wantRail ? rail : bar;
@@ -571,9 +589,16 @@ const createScaffoldClass = (): CustomElementConstructor => {
       }
 
       if (wantRail) {
+        const railInner = !this.#navInitialized ? rail.shadowRoot?.querySelector<HTMLElement>(".mtrl-navigation-rail") : null;
+        if (railInner) railInner.style.transition = "none";
         if (wantExpanded) rail.setAttribute("expanded", "");
         else rail.removeAttribute("expanded");
+        if (railInner) {
+          void railInner.offsetWidth;
+          railInner.style.transition = "";
+        }
       }
+      this.#navInitialized = true;
 
       if (moveFocusId) {
         this.#focusNavDest(shown, moveFocusId);
