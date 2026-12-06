@@ -105,10 +105,10 @@ export const withPlacement =
       schedule(measure);
     };
 
-    const classObservers = new WeakMap<HTMLElement, MutationObserver>();
+    let classObservers: WeakMap<HTMLElement, MutationObserver> | undefined;
     let labelObserver: ResizeObserver | null = null;
 
-    const outlineClass = `${PREFIX}-${COMPONENT}__outline`;
+    let outlineClass = "";
     let outline: HTMLElement | null = null;
     let notch: HTMLElement | null = null;
 
@@ -128,6 +128,7 @@ export const withPlacement =
 
     const ensureOutline = () => {
       if (outline) return;
+      outlineClass = `${PREFIX}-${COMPONENT}__outline`;
       outline = document.createElement("div");
       outline.className = outlineClass;
       outline.setAttribute("aria-hidden", "true");
@@ -232,7 +233,7 @@ export const withPlacement =
       window.addEventListener("resize", updateElementPositions);
 
       // Store the observer for cleanup
-      classObservers.set(component.element, classObserver);
+      (classObservers ??= new WeakMap()).set(component.element, classObserver);
 
       // The notch follows the label's width: its text, density and fonts
       // loading, and a field first laid out after being hidden
@@ -278,10 +279,10 @@ export const withPlacement =
         window.removeEventListener("resize", updateElementPositions);
 
         // Disconnect class observer
-        const classObserver = classObservers.get(component.element);
+        const classObserver = classObservers?.get(component.element);
         if (classObserver) {
           classObserver.disconnect();
-          classObservers.delete(component.element);
+          classObservers?.delete(component.element);
         }
 
         labelObserver?.disconnect();

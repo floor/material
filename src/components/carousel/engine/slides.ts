@@ -22,6 +22,8 @@ export interface SlideRecord {
   element: HTMLElement | null;
   /** What the element was last told: start, inset, fade, hidden */
   told: [start: number, inset: number, fade: number, hidden: number] | null;
+  /** Inline-start layout anchor preserved from an adopted server preview */
+  origin?: number;
 }
 
 export const PREVIEW_STYLE = "data-mtrl-carousel-preview";
@@ -131,6 +133,7 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
   const mount = (record: SlideRecord): void => {
     if (!kept?.delete(record)) record.element = make(record);
     record.told = null;
+    record.origin = 0;
     label(record);
   };
   const unmount = (record: SlideRecord): void => {
@@ -198,9 +201,10 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
       told = record.told = [NaN, NaN, NaN, NaN];
       element.style[vertical ? "height" : "width"] = `${layout.itemSize}px`;
       element.style[vertical ? "width" : "height"] = "";
+      const origin = vertical ? 0 : record.origin ?? 0;
       // The slides start at the inline-start edge, and the translation is negated.
-      element.style.left = sign < 0 ? "auto" : "";
-      element.style.right = sign < 0 ? "0" : "";
+      element.style.left = sign < 0 ? "auto" : origin ? `${origin}px` : "";
+      element.style.right = sign < 0 ? `${origin}px` : "";
     }
     const { start, inset, fade, offscreen } = placement;
     const hidden = offscreen && !shown ? 1 : 0;
@@ -211,7 +215,7 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
     if (hidden) return;
     if (told[0] !== start) {
       told[0] = start;
-      element.style.transform = transformOf(start, sign, vertical);
+      element.style.transform = transformOf(start - (vertical ? 0 : record.origin ?? 0), sign, vertical);
     }
     if (told[1] !== inset) {
       told[1] = inset;
@@ -320,10 +324,21 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
       }
       return changed;
     },
+    /** Preserves each adopted preview slide's inline-start layout anchor across upgrade. */
+    anchor(rtl: boolean): void {
+      if (vertical) return;
+      for (const record of mounted) {
+        const value = Number.parseFloat(getComputedStyle(record.element!)[rtl ? "right" : "left"]);
+        if (Number.isFinite(value)) record.origin = value;
+      }
+    },
     /** Every element is told everything again: the layout or the direction is another one. */
-    invalidate(): void {
+    invalidate(clearOrigin = false): void {
       current = [];
-      for (const record of mounted) record.told = null;
+      for (const record of mounted) {
+        record.told = null;
+        if (clearOrigin) record.origin = 0;
+      }
     },
     clear(): void {
       reconcile(0, -1, false, []);

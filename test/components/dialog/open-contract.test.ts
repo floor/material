@@ -467,6 +467,15 @@ describe('dialog: open means it can be dismissed', () => {
     expect(seen).toEqual(['beforeopen', 'open', 'beforeclose', 'close']);
   });
 
+  test('closeOnOverlayClick: false leaves the dialog open after a scrim press and release', () => {
+    const { dialog, seen } = make({ closeOnOverlayClick: false });
+    dialog.open();
+    dialog.overlay.dispatchEvent(new dom.window.MouseEvent('mousedown', { bubbles: true }));
+    dialog.overlay.dispatchEvent(new dom.window.MouseEvent('mouseup', { bubbles: true }));
+    expect(dialog.isOpen()).toBe(true);
+    expect(seen).toEqual(['beforeopen', 'open']);
+  });
+
   test('close() and destroy() in that window leave no document or window listener behind', async () => {
     const watched = watchDocument();
     try {
