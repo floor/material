@@ -449,6 +449,13 @@ const runEngine = async (engine: "chromium" | "webkit" | "firefox", edgeOnly = f
           blurExtreme: number;
           focusDrift: number;
           blurDrift: number;
+          restInset: number;
+          insetExtreme: number;
+          insetDrift: number;
+          restOffsetLeft: number;
+          offsetLeftExtreme: number;
+          offsetLeftDrift: number;
+          transitions: string[];
         }>((done) => {
           const host = document.querySelector("#subject > *")!;
           const root = host.shadowRoot!;
@@ -460,13 +467,27 @@ const runEngine = async (engine: "chromium" | "webkit" | "firefox", edgeOnly = f
             const lb = label.getBoundingClientRect();
             return getComputedStyle(field).direction === "rtl" ? fb.right - lb.right : lb.left - fb.left;
           };
+          const inset = () => parseFloat(getComputedStyle(label).insetInlineStart);
           const rest = edge();
+          const restInset = inset();
+          const restOffsetLeft = label.offsetLeft;
           let focusExtreme = rest;
           let blurExtreme = rest;
+          let insetExtreme = restInset;
+          let offsetLeftExtreme = restOffsetLeft;
+          const seenTransitions = new Set<string>();
           const track = (which: "focus" | "blur") => {
             const value = edge();
             if (which === "focus" && Math.abs(value - rest) > Math.abs(focusExtreme - rest)) focusExtreme = value;
             if (which === "blur" && Math.abs(value - rest) > Math.abs(blurExtreme - rest)) blurExtreme = value;
+            const curInset = inset();
+            if (Math.abs(curInset - restInset) > Math.abs(insetExtreme - restInset)) insetExtreme = curInset;
+            const curOffset = label.offsetLeft;
+            if (Math.abs(curOffset - restOffsetLeft) > Math.abs(offsetLeftExtreme - restOffsetLeft)) offsetLeftExtreme = curOffset;
+            for (const anim of label.getAnimations()) {
+              const prop = (anim as { transitionProperty?: string }).transitionProperty;
+              if (prop) seenTransitions.add(prop);
+            }
           };
           input.focus();
           const started = performance.now();
@@ -484,12 +505,24 @@ const runEngine = async (engine: "chromium" | "webkit" | "firefox", edgeOnly = f
               blurExtreme,
               focusDrift: Math.abs(focusExtreme - rest),
               blurDrift: Math.abs(blurExtreme - rest),
+              restInset,
+              insetExtreme,
+              insetDrift: Math.abs(insetExtreme - restInset),
+              restOffsetLeft,
+              offsetLeftExtreme,
+              offsetLeftDrift: Math.abs(offsetLeftExtreme - restOffsetLeft),
+              transitions: [...seenTransitions].sort(),
             });
           };
           requestAnimationFrame(sample);
         }));
-        const ok = result.focusDrift <= LIMIT && result.blurDrift <= LIMIT;
-        const line = `rest=${result.rest.toFixed(2)} focus ${result.rest.toFixed(2)}→${result.focusExtreme.toFixed(2)} blur ${result.rest.toFixed(2)}→${result.blurExtreme.toFixed(2)}`;
+        const layoutTransitions = result.transitions.filter((p) => /^(left|right|top|bottom|inset-|width|height)/.test(p));
+        const ok = result.focusDrift <= LIMIT
+          && result.blurDrift <= LIMIT
+          && result.insetDrift <= 0.01
+          && result.offsetLeftDrift === 0
+          && layoutTransitions.length === 0;
+        const line = `rest=${result.rest.toFixed(2)} focus ${result.rest.toFixed(2)}→${result.focusExtreme.toFixed(2)} blur ${result.rest.toFixed(2)}→${result.blurExtreme.toFixed(2)} inset=${result.restInset.toFixed(2)}→${result.insetExtreme.toFixed(2)} offsetLeft=${result.restOffsetLeft}→${result.offsetLeftExtreme} transitions=[${result.transitions.join(",")}]`;
         console.log(`${ok ? "ok  " : "FAIL"}  ${engine.padEnd(8)}  ${item.name.padEnd(32)}  ${line}`);
         if (!ok) failures.push(`${engine} ${item.name}: ${line}`);
       } finally {

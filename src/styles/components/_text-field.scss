@@ -68,24 +68,16 @@ $component: "#{base.$prefix}-text-field";
         @include m.typography("body-large");
         user-select: none;
         position: absolute;
-        // The same calc as the floated inset, times zero, so the two ends of
-        // the transition are one formula. A length on one side and an
-        // anchor-size calc on the other does not interpolate in Firefox:
-        // the inset snaps while the scale is still in flight.
-        inset-inline-start: calc(var(--#{$component}-start, 16px) - #{ "round(up, anchor-size(--#{$component}-label-w width), 0.125px)" } * 0);
+        inset-inline-start: var(--#{$component}-start, 16px);
         top: 50%;
-        transform: translateY(-50%) scale(1);
-        transform-origin: center top;
+        transform: translateY(-50%);
+        transform-origin: left top;
         pointer-events: none;
-        // The same rounded width the floated inset reads, so the scale's centre
-        // and the inset are one length.
-        width: #{"round(up, anchor-size(--#{$component}-label-w width), 0.125px)"};
         color: t.color("on-surface-variant");
         transition:
             transform v.motion("duration-short4") v.motion("easing-emphasized"),
             line-height v.motion("duration-short4") v.motion("easing-emphasized"),
-            color v.motion("duration-short2") v.motion("easing-standard"),
-            inset-inline-start v.motion("duration-short4") v.motion("easing-emphasized");
+            color v.motion("duration-short2") v.motion("easing-standard");
     }
 
     // The label's unscaled width. Same type as the label, out of the flow,
@@ -856,14 +848,26 @@ $component: "#{base.$prefix}-text-field";
         padding-inline-end: calc(var(--#{$component}-end, 16px) + var(--#{$component}-suffix-space, 0px));
     }
 
-    // Scale from the centre, then give the eighth back on the inline-start
-    // side. The same rule covers a CSS direction and a dir attribute: neither
-    // has to be known for the origin, which stays put when the field upgrades.
-    &:not(.#{$component}--empty) .#{$component}__label,
-    &.#{$component}--focused .#{$component}__label,
-    &:has(.#{$component}__input:is(:not(:placeholder-shown), :autofill, :-webkit-autofill)) .#{$component}__label {
-        transform-origin: center top;
-        inset-inline-start: calc(var(--#{$component}-start, 16px) - #{ "round(up, anchor-size(--#{$component}-label-w width), 0.125px)" } * 0.125);
+    // Before client direction is measured inside a shadow root (server-rendered
+    // already-floated fields), scale from the centre and pull the inline-start
+    // inset back by an eighth of the label's width so CSS-only `direction: rtl`
+    // paints at the inline-start edge without JS. Once connected (`data-mtrl-dir`),
+    // the inset stays fixed and the float transition is strictly transform-only.
+    :host &:not([data-mtrl-dir]) {
+        &:not(.#{$component}--empty) .#{$component}__label,
+        &.#{$component}--focused .#{$component}__label,
+        &:has(.#{$component}__input:is(:not(:placeholder-shown), :autofill, :-webkit-autofill)) .#{$component}__label {
+            width: #{"round(up, anchor-size(--#{$component}-label-w width), 0.125px)"};
+            transform-origin: center top;
+            inset-inline-start: calc(var(--#{$component}-start, 16px) - #{ "round(up, anchor-size(--#{$component}-label-w width), 0.125px)" } * 0.125);
+        }
+    }
+
+    &:dir(rtl) .#{$component}__label,
+    [dir="rtl"] & .#{$component}__label,
+    &[data-mtrl-dir="rtl"] .#{$component}__label,
+    &.#{$component}--rtl .#{$component}__label {
+        transform-origin: var(--#{$component}-label-origin-x, right) top;
     }
 
     // Disabled is resolved before error. TextFieldDefaults
