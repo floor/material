@@ -20,10 +20,12 @@ import { renderScaffold } from "../src/components/scaffold/server";
 
 const root = resolve(import.meta.dir, "..");
 const engines = { chromium, firefox, webkit };
+const regression = process.argv.find((arg) => arg.startsWith("--regression="));
+assert(!regression || ["--regression=single-pane", "--regression=preview-bars"].includes(regression), "Unknown regression");
 const named = process.argv.find((arg) => arg.startsWith("--engine="))?.split("=")[1];
 if (!named) {
   for (const engine of Object.keys(engines)) {
-    const run = Bun.spawnSync(["bun", "run", "scripts/check-scaffold-drag-handle.ts", `--engine=${engine}`], {
+    const run = Bun.spawnSync(["bun", "run", "scripts/check-scaffold-drag-handle.ts", `--engine=${engine}`, ...(regression ? [regression] : [])], {
       cwd: root,
       stdio: ["ignore", "inherit", "inherit"],
     });
@@ -92,7 +94,10 @@ const server = Bun.serve({
     if (mode === "blank") {
       return new Response(wrapHtml(direction, ""), { headers: { "content-type": "text/html" } });
     }
-    const children = `<div slot="primary">Primary</div><div slot="secondary">Secondary</div>`;
+    const bars = url.searchParams.get("bars");
+    const top = bars === "top" || bars === "both" ? '<div slot="top" style="height:64px">Top</div>' : "";
+    const bottom = bars === "bottom" || bars === "both" ? '<div slot="bottom" style="height:40px">Bottom</div>' : "";
+    const children = `${top}<div slot="primary">Primary</div><div slot="secondary">Secondary</div>${bottom}`;
     if (mode === "ssr") {
       const markup = renderScaffold({ layout: "split-pane", resizable: true, id: "sc" }, children);
       return new Response(wrapHtml(direction, `<div style="width:${width}px;height:480px">${markup}</div>`), { headers: { "content-type": "text/html" } });
@@ -208,9 +213,97 @@ let checks = 0;
 let maxUpgradeDelta = -1;
 let maxUpgradeCase = "";
 
+const checkSinglePane = async (page: Page) => {
+  for (const dir of DIRECTIONS) {
+    for (const [layout, selected, slots] of [
+      ["list-detail", "detail", ["list", "detail"]],
+      ["supporting-pane", "main", ["main", "supporting"]],
+    ] as const) {
+      const attrs = { layout, pane: selected };
+      await mountElement(page, dir, 600, attrs, [...slots]);
+      const paneWidth = () => page.locator("#sc").locator(`.mtrl-scaffold__pane--${selected}`)
+        .evaluate((pane) => pane.getBoundingClientRect().width);
+      const baseline = await paneWidth();
+      await mountElement(page, dir, 600, { ...attrs, resizable: "" }, [...slots]);
+      const tag = `${engineName} ${dir} ${layout} single pane`;
+      near(baseline, 552, 0.5, `${tag} baseline width`);
+      near(await paneWidth(), baseline, 0.5, `${tag} resizable width`);
+      assert(!(await readState(page)).handleVisible, `${tag} must hide the handle`);
+      checks++;
+    }
+  }
+};
+
+const checkUpgrade = async (page: Page, mode: "ssr" | "preupgrade", dir: Direction, bars?: "top" | "bottom" | "both") => {
+  await page.setViewportSize({ width: 1240, height: 600 });
+  await page.goto(`${server.url.href}?mode=${mode}&dir=${dir}&w=1200${bars ? `&bars=${bars}` : ""}`);
+  const readBoxes = () => page.evaluate((m) => {
+    const sc = document.getElementById("sc")!;
+    const scRect = sc.getBoundingClientRect();
+    const p1 = sc.querySelector('[slot="primary"]')!.getBoundingClientRect();
+    const p2 = sc.querySelector('[slot="secondary"]')!.getBoundingClientRect();
+    const sr = sc.shadowRoot;
+    let h: number[] | null = null;
+    if (sr) {
+      const pill = sr.querySelector(".mtrl-scaffold__handle-pill")?.getBoundingClientRect();
+      if (pill && pill.width > 0 && pill.height > 0) h = [pill.left, pill.top, pill.width, pill.height];
+    } else if (m === "preupgrade") {
+      const cs = getComputedStyle(sc, "::after");
+      const w = parseFloat(cs.width);
+      const ht = parseFloat(cs.height);
+      const left = parseFloat(cs.left);
+      const top = parseFloat(cs.top);
+      if (cs.content !== "none" && cs.display !== "none" && w > 0 && ht > 0 && Number.isFinite(left) && Number.isFinite(top)) {
+        h = [scRect.left + left - w / 2, scRect.top + top - ht / 2, w, ht];
+      }
+    }
+    return {
+      p1: [p1.left, p1.top, p1.width, p1.height],
+      p2: [p2.left, p2.top, p2.width, p2.height],
+      h,
+    };
+  }, mode);
+  const before = await readBoxes();
+  assert(before.h !== null, `${engineName} ${mode} ${dir}: handle preview missing before define`);
+  await page.evaluate((cssText) => {
+    const { defineScaffold, registerStyles } = (window as unknown as {
+      __dragTest: { defineScaffold: () => void; registerStyles: (s: Record<string, string>) => void };
+    }).__dragTest;
+    registerStyles({ scaffold: cssText });
+    defineScaffold();
+  }, css);
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const after = await readBoxes();
+  assert(after.h !== null, `${engineName} ${mode} ${dir}: handle missing after define`);
+  const d1 = Math.max(...before.p1.map((v, i) => Math.abs(v - after.p1[i]!)));
+  const d2 = Math.max(...before.p2.map((v, i) => Math.abs(v - after.p2[i]!)));
+  const dh = Math.max(...before.h.map((v, i) => Math.abs(v - after.h![i]!)));
+  const d = Math.max(d1, d2, dh);
+  const tag = `${engineName} ${mode} ${dir} 1200px${bars ? ` ${bars} bars` : ""}`;
+  if (d > maxUpgradeDelta) { maxUpgradeDelta = d; maxUpgradeCase = tag; }
+  if (bars) console.log(`${tag}: handle centre y ${before.h[1]! + before.h[3]! / 2} → ${after.h[1]! + after.h[3]! / 2}`);
+  assert(d <= 0.5, `${tag} shifted ${d.toFixed(2)}px (p1=${d1.toFixed(2)}, p2=${d2.toFixed(2)}, handle=${dh.toFixed(2)})`);
+  checks++;
+};
+
+const checkPreviewBars = async (page: Page) => {
+  for (const dir of DIRECTIONS) {
+    for (const bars of ["top", "bottom", "both"] as const) await checkUpgrade(page, "preupgrade", dir, bars);
+  }
+};
+
 try {
   const context = await browser.newContext();
   const page = await context.newPage();
+
+  if (regression) {
+    if (regression === "--regression=single-pane") await checkSinglePane(page);
+    else await checkPreviewBars(page);
+    console.log(`${engineName}: ${checks} regression cases passed.`);
+  } else {
+  await checkSinglePane(page);
+  await checkPreviewBars(page);
+
 
   // 1. Default off: no handle without resizable
   await mountElement(page, "ltr", 1200, { layout: "list-detail" }, ["list", "detail"]);
@@ -398,54 +491,7 @@ try {
   // 6. Declarative SSR and hand-written pre-upgrade in LTR, dir="rtl", and CSS-inherited direction: rtl (Blocker 4)
   for (const mode of ["ssr", "preupgrade"] as const) {
     for (const dir of DIRECTIONS) {
-      await page.setViewportSize({ width: 1240, height: 600 });
-      await page.goto(`${server.url.href}?mode=${mode}&dir=${dir}&w=1200`);
-      const readBoxes = () => page.evaluate((m) => {
-        const sc = document.getElementById("sc")!;
-        const scRect = sc.getBoundingClientRect();
-        const p1 = sc.querySelector('[slot="primary"]')!.getBoundingClientRect();
-        const p2 = sc.querySelector('[slot="secondary"]')!.getBoundingClientRect();
-        const sr = sc.shadowRoot;
-        let h: number[] | null = null;
-        if (sr) {
-          const pill = sr.querySelector(".mtrl-scaffold__handle-pill")?.getBoundingClientRect();
-          if (pill && pill.width > 0 && pill.height > 0) h = [pill.left, pill.top, pill.width, pill.height];
-        } else if (m === "preupgrade") {
-          const cs = getComputedStyle(sc, "::after");
-          const w = parseFloat(cs.width);
-          const ht = parseFloat(cs.height);
-          const left = parseFloat(cs.left);
-          const top = parseFloat(cs.top);
-          if (cs.content !== "none" && cs.display !== "none" && w > 0 && ht > 0 && Number.isFinite(left) && Number.isFinite(top)) {
-            h = [scRect.left + left - w / 2, scRect.top + top - ht / 2, w, ht];
-          }
-        }
-        return {
-          p1: [p1.left, p1.top, p1.width, p1.height],
-          p2: [p2.left, p2.top, p2.width, p2.height],
-          h,
-        };
-      }, mode);
-      const before = await readBoxes();
-      assert(before.h !== null, `${engineName} ${mode} ${dir}: handle preview missing before define`);
-      await page.evaluate((cssText) => {
-        const { defineScaffold, registerStyles } = (window as unknown as {
-          __dragTest: { defineScaffold: () => void; registerStyles: (s: Record<string, string>) => void };
-        }).__dragTest;
-        registerStyles({ scaffold: cssText });
-        defineScaffold();
-      }, css);
-      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-      const after = await readBoxes();
-      assert(after.h !== null, `${engineName} ${mode} ${dir}: handle missing after define`);
-      const d1 = Math.max(...before.p1.map((v, i) => Math.abs(v - after.p1[i]!)));
-      const d2 = Math.max(...before.p2.map((v, i) => Math.abs(v - after.p2[i]!)));
-      const dh = Math.max(...before.h.map((v, i) => Math.abs(v - after.h![i]!)));
-      const d = Math.max(d1, d2, dh);
-      const tag = `${engineName} ${mode} ${dir} 1200px`;
-      if (d > maxUpgradeDelta) { maxUpgradeDelta = d; maxUpgradeCase = tag; }
-      assert(d <= 0.5, `${tag} shifted ${d.toFixed(2)}px (p1=${d1.toFixed(2)}, p2=${d2.toFixed(2)}, handle=${dh.toFixed(2)})`);
-      checks++;
+      await checkUpgrade(page, mode, dir);
     }
   }
 
@@ -554,6 +600,7 @@ try {
   }
 
   console.log(`${engineName}: ${checks} drag-handle checks passed (max upgrade delta = ${maxUpgradeDelta.toFixed(4)}px, case: ${maxUpgradeCase}).`);
+  }
 } finally {
   await browser.close();
   server.stop(true);
