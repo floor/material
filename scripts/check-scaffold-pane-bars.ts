@@ -1295,6 +1295,157 @@ try {
     assert.deepEqual(added, before, `adding a pane bar must not change a ruler or its published value: ${JSON.stringify({ before, added })}`);
   });
 
+  // The declared slots are the entire server contract, including an empty
+  // declared slot. Distinguish wrapper creation from the browser's assignment.
+  const children = '<div slot="list">List</div><div slot="detail">Detail</div>';
+  const listBar = '<div slot="list-top" class="bar">List bar</div>';
+  const declared = { "pane-bars": "list-top detail-bottom" };
+  const defineForProbe = async () => {
+    await page.evaluate(() => {
+      const test = (window as unknown as {
+        __scaffoldTest: { defineScaffold: () => void; registerStyles: (styles: Record<string, string>) => void };
+      }).__scaffoldTest;
+      test.registerStyles({ scaffold: document.getElementById("scaffold-css")!.textContent! });
+      test.defineScaffold();
+    });
+    await settle(page);
+  };
+  if (!onlyRow || onlyRow.startsWith("r5-")) {
+    for (const dir of DIRECTIONS) {
+      await runRow(`r5-opposite-pane ${dir}`, async () => {
+        const fixture = children + '<div slot="detail-top" class="bar">Detail bar</div>' +
+          '<div slot="detail"><span slot="list-top">Nested content</span></div>';
+        await loadPage(page, wrapHtml(dir, renderScaffold({ "pane-bars": "detail-top" }, fixture)), 1000);
+        const before = await measureElement(page, ["list", "detail"]);
+        await defineForProbe();
+        const after = await measureElement(page, ["list", "detail"]);
+        assert(before.list && after.list);
+        close(before.list.top, after.list.top, "list top");
+        close(before.list.height, after.list.height, "list height");
+        assert.equal(before["list-top"], null);
+        assert.equal(after["detail-top"]?.height, BAR_H);
+      });
+
+      await runRow(`r5-undeclared ${dir}`, async () => {
+        const fixture = children + '<div slot="list-top" class="bar" role="banner">List bar</div>';
+        await loadPage(page, wrapHtml(dir, renderScaffold({}, fixture)), 1000);
+        const read = () => page.locator(".bar").evaluate((bar) => ({
+          slot: bar.assignedSlot?.name ?? null, height: bar.getBoundingClientRect().height, role: bar.getAttribute("role"),
+        }));
+        const before = await read();
+        await defineForProbe();
+        assert.deepEqual(await read(), { slot: "list-top", height: BAR_H, role: "group" });
+        await page.locator(".bar").evaluate((bar) => document.body.append(bar));
+        await settle(page);
+        assert.equal(await page.locator('[role="banner"]').count(), 1);
+        assert.deepEqual(before, { slot: null, height: 0, role: "banner" });
+      });
+
+      await runRow(`r5-banner-element ${dir}`, async () => {
+        const bar = '<div slot="list-top" class="bar" role="banner">List bar</div>';
+        await loadPage(page, wrapHtml(dir, `<m-scaffold id="a">${children}${bar}</m-scaffold><m-scaffold id="b">${children}</m-scaffold>`), 1000);
+        await defineForProbe();
+        const role = () => page.locator(".bar").getAttribute("role");
+        assert.equal(await role(), "group");
+        await page.locator("#b").evaluate((host) => host.append(document.createElement("span")));
+        await settle(page);
+        const afterOther = await role();
+        await page.locator(".bar").evaluate((bar) => document.body.append(bar));
+        await settle(page);
+        assert.equal(await page.locator('[role="banner"]').count(), 1);
+        assert.equal(afterOther, "group", "mutating another scaffold must keep this bar as a group");
+      });
+
+      await runRow(`r5-banner-factory ${dir}`, async () => {
+        await loadPage(page, wrapHtml(dir, ""), 1000);
+        await page.evaluate(() => {
+          const { createScaffold } = (window as unknown as {
+            __scaffoldTest: { createScaffold: (c: Record<string, unknown>) => {
+              setPaneBar: (pane: string, edge: string, element: HTMLElement) => void;
+            } };
+          }).__scaffoldTest;
+          const root = document.querySelector("#host");
+          const pane = () => document.createElement("div");
+          const a = createScaffold({ container: root, panes: { list: pane(), detail: pane() } });
+          const b = createScaffold({ container: root, panes: { list: pane(), detail: pane() } });
+          const bar = Object.assign(document.createElement("div"), { className: "bar" });
+          bar.setAttribute("role", "banner");
+          a.setPaneBar("list", "top", bar);
+          b.setPaneBar("list", "top", document.createElement("div"));
+        });
+        await settle(page);
+        assert.equal(await page.locator(".bar").getAttribute("role"), "group");
+        await page.locator(".bar").evaluate((bar) => document.body.append(bar));
+        await settle(page);
+        assert.equal(await page.locator('[role="banner"]').count(), 1, "direct factory move restores the banner");
+      });
+    }
+
+    // Use the built entries for the framework cases. These props and nodes
+    // are intentionally opaque to the server's pane-bar declaration.
+    const ssrCases = ["direct", "generic", "react-child", "react-fragment", "react-prop", "vue-child", "vue-fragment", "vue-slot", "solid"] as const;
+    for (const kind of ssrCases) {
+      for (const dir of DIRECTIONS) {
+        await runRow(`r5-ssr-${kind} ${dir}`, async () => {
+          const content = children + listBar;
+          let html: string;
+          if (kind === "direct") html = renderScaffold(declared, content);
+          else if (kind === "generic") {
+            const { JSDOM } = await import("jsdom");
+            const realm = new JSDOM("<!doctype html>");
+            const restore = installGlobals({ DOMParser: realm.window.DOMParser });
+            try { html = renderElement("m-scaffold", declared, content); }
+            finally { restore(); realm.window.close(); }
+            assert.equal(html, renderScaffold(declared, content));
+          } else {
+            const load = (path: string) => import(resolve(root, "dist", path));
+            await load("components/scaffold/server.js");
+            const props = { paneBars: ["list-top", "detail-bottom"] };
+            if (kind.startsWith("react-")) {
+              const [{ Scaffold }, { createElement: h, Fragment }, { renderToStaticMarkup }] = await Promise.all([
+                load("react/scaffold.js"), import("react"), import("react-dom/server"),
+              ]);
+              const panes = [h("div", { slot: "list", key: "list" }, "List"), h("div", { slot: "detail", key: "detail" }, "Detail")];
+              const bar = h("div", { className: "bar", ...(kind === "react-prop" ? {} : { slot: "list-top" }) }, "List bar");
+              html = renderToStaticMarkup(h(Scaffold, kind === "react-prop" ? { ...props, listTop: bar } : props,
+                ...panes, kind === "react-fragment" ? h(Fragment, null, bar) : kind === "react-prop" ? null : bar));
+            } else if (kind.startsWith("vue-")) {
+              const [{ MScaffold }, { createSSRApp, h, Fragment }, { renderToString }] = await Promise.all([
+                load("vue/scaffold.js"), import("vue"), import("@vue/server-renderer"),
+              ]);
+              const panes = [h("div", { slot: "list" }, "List"), h("div", { slot: "detail" }, "Detail")];
+              const bar = h("div", { class: "bar", ...(kind === "vue-slot" ? {} : { slot: "list-top" }) }, "List bar");
+              html = await renderToString(createSSRApp({
+                render: () => h(MScaffold, props, {
+                  default: () => [...panes, ...(kind === "vue-slot" ? [] : [kind === "vue-fragment" ? h(Fragment, null, [bar]) : bar])],
+                  ...(kind === "vue-slot" ? { "list-top": () => bar } : {}),
+                }),
+              }));
+            } else {
+              const [{ Scaffold }, { createComponent }, { ssr, renderToString }] = await Promise.all([
+                load("solid/scaffold.js"), import("solid-js"), import("solid-js/web"),
+              ]);
+              html = renderToString(() => createComponent(Scaffold, { ...props, children: ssr(content) }));
+            }
+          }
+          await loadPage(page, wrapHtml(dir, html), 1000);
+          const before = await page.locator(".bar").evaluate((bar) => {
+            const { width, height } = bar.getBoundingClientRect();
+            const slots = Array.from(bar.closest("m-scaffold")!.shadowRoot!.querySelectorAll<HTMLSlotElement>(".mtrl-scaffold__pane-bar > slot"),
+              (slot) => slot.name);
+            return { width, height, assigned: bar.assignedSlot?.name ?? null, slots };
+          });
+          assert.deepEqual(before, { width: 360, height: 56, assigned: "list-top", slots: ["list-top", "detail-bottom"] });
+          await defineForProbe();
+          const after = await page.locator(".bar").boundingBox();
+          assert(after);
+          close(after.width, before.width, "bar width after upgrade");
+          close(after.height, before.height, "bar height after upgrade");
+        });
+      }
+    }
+  }
+
   if (failures.length > 0) {
     console.error(`${engineName}: ${passed} passed, ${failures.length} failed.`);
     process.exit(1);
