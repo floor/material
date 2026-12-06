@@ -1,0 +1,469 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`first-open parity with the eager date picker docked, no calls 1`] = `
+{
+  "focus": "<button class="mtrl-datepicker__day mtrl-datepicker__day--selected" type="button" data-date="2026-09-15" aria-label="Tuesday, September 15, 2026" role="gridcell" aria-selected="true" tabindex="0"></button>",
+  "htmlBytes": 33114,
+  "htmlSha256": "c70357168ca10fa82ee39b8f77f469a2401a43616f53e31e70f0813b8b5d65e4",
+  "name": "Select date",
+}
+`;
+
+exports[`first-open parity with the eager date picker docked, setValue 1`] = `
+{
+  "focus": "<button class="mtrl-datepicker__day mtrl-datepicker__day--selected" type="button" data-date="2026-06-15" aria-label="Monday, June 15, 2026" role="gridcell" aria-selected="true" tabindex="0"></button>",
+  "htmlBytes": 32575,
+  "htmlSha256": "0625d184d239f644e51525f3c9c6349065012a12c07e056460f7cb03900eaa6b",
+  "name": "Select date",
+}
+`;
+
+exports[`first-open parity with the eager date picker docked, setMinDate 1`] = `
+{
+  "focus": "<button class="mtrl-datepicker__day" type="button" data-date="2026-09-20" aria-label="Sunday, September 20, 2026" role="gridcell" aria-selected="false" tabindex="0"></button>",
+  "htmlBytes": 36045,
+  "htmlSha256": "051bc5f688372ca111b56b8d7362abda68d48e7396369dba0ae1e8b49f40a3de",
+  "name": "Select date",
+}
+`;
+
+exports[`first-open parity with the eager date picker docked, setMaxDate 1`] = `
+{
+  "focus": "<button class="mtrl-datepicker__day" type="button" data-date="2026-09-10" aria-label="Thursday, September 10, 2026" role="gridcell" aria-selected="false" tabindex="0"></button>",
+  "htmlBytes": 36468,
+  "htmlSha256": "fecd4db821ced66886804def350075dd3ba4108346eb0c8d865b3730bcd1e51a",
+  "name": "Select date",
+}
+`;
+
+exports[`first-open parity with the eager date picker docked, goToDate 1`] = `
+{
+  "focus": "<button class="mtrl-datepicker__day" type="button" data-date="2026-08-10" aria-label="Monday, August 10, 2026" role="gridcell" aria-selected="false" tabindex="0"></button>",
+  "htmlBytes": 32981,
+  "htmlSha256": "7e9ecaa81d876e8b3719190322e582857bb2b8dce6900c4eb44fcf900e329a0b",
+  "name": "Select date",
+}
+`;
+
+exports[`first-open parity with the eager date picker docked, nextMonth 1`] = `
+{
+  "focus": "<button class="mtrl-datepicker__day" type="button" data-date="2026-10-01" aria-label="Thursday, October 1, 2026" role="gridcell" aria-selected="false" tabindex="0"></button>",
+  "htmlBytes": 33169,
+  "htmlSha256": "e0c9118ba996160f0a30a866e331649fa71eec3fd81de8012476da32e79b47c1",
+  "name": "Select date",
+}
+`;
+
+exports[`first-open parity with the eager date picker docked, prevYear 1`] = `
+{
+  "focus": "<button class="mtrl-datepicker__day" type="button" data-date="2025-09-01" aria-label="Monday, September 1, 2025" role="gridcell" aria-selected="false" tabindex="0"></button>",
+  "htmlBytes": 32954,
+  "htmlSha256": "4b09fb8ce59a0cfff29bf19b484ee789d5e74b4c300996c93dea4734a5be3a6e",
+  "name": "Select date",
+}
+`;
+
+exports[`first-open parity with the eager date picker docked, showYearView 1`] = `
+{
+  "focus": "<button class="mtrl-datepicker__year" type="button" data-year="2026" aria-pressed="true" tabindex="0"></button>",
+  "htmlBytes": 31187,
+  "htmlSha256": "2d59d9afafe0d9cf3e96448f90646ee76688af0d01a2a95d11f5baeaafbd0c30",
+  "name": "Select date",
+}
+`;
+
+exports[`first-open parity with the eager date picker docked, disable then enable 1`] = `
+{
+  "focus": "<button class="mtrl-datepicker__day mtrl-datepicker__day--selected" type="button" data-date="2026-09-15" aria-label="Tuesday, September 15, 2026" role="gridcell" aria-selected="true" tabindex="0"></button>",
+  "htmlBytes": 33114,
+  "htmlSha256": "c70357168ca10fa82ee39b8f77f469a2401a43616f53e31e70f0813b8b5d65e4",
+  "name": "Select date",
+}
+`;
+
+exports[`first-open parity with the eager date picker docked, setReadOnly then clear 1`] = `
+{
+  "focus": "<button class="mtrl-datepicker__day mtrl-datepicker__day--selected" type="button" data-date="2026-09-15" aria-label="Tuesday, September 15, 2026" role="gridcell" aria-selected="true" tabindex="0"></button>",
+  "htmlBytes": 33114,
+  "htmlSha256": "c70357168ca10fa82ee39b8f77f469a2401a43616f53e31e70f0813b8b5d65e4",
+  "name": "Select date",
+}
+`;
+
+exports[`first-open parity with the eager date picker docked, navigate then set a bound 1`] = `
+{
+  "focus": "<button class="mtrl-datepicker__day" type="button" data-date="2026-08-10" aria-label="Monday, August 10, 2026" role="gridcell" aria-selected="false" tabindex="0"></button>",
+  "htmlBytes": 32966,
+  "htmlSha256": "41f736dccd4c37025dc465704ad23dd1770a0fabac18d91b79b0fccd57ec5485",
+  "name": "Select date",
+}
+`;
+
+exports[`first-open parity with the eager date picker docked, set value, navigate, then set a bound 1`] = `
+{
+  "focus": "<button class="mtrl-datepicker__day" type="button" data-date="2026-07-01" aria-label="Wednesday, July 1, 2026" role="gridcell" aria-selected="false" tabindex="0"></button>",
+  "htmlBytes": 32726,
+  "htmlSha256": "413dbe006c2d72117a3af0884a5a1da13489e9a8ba8cb064d4767746672204ec",
+  "name": "Select date",
+}
+`;
+
+exports[`first-open parity with the eager date picker docked, combined calls 1`] = `
+{
+  "focus": "<button class="mtrl-datepicker__year" type="button" data-year="2026" aria-pressed="false" tabindex="0"></button>",
+  "htmlBytes": 1420,
+  "htmlSha256": "a155fd513d7a2b23bff7a0a329041d8551593470327c283504fe778dee674892",
+  "name": "Select date",
+}
+`;
+
+exports[`first-open parity with the eager date picker modal, no calls 1`] = `
+{
+  "focus": "<button class="mtrl-datepicker__day mtrl-datepicker__day--selected" type="button" data-date="2026-09-15" aria-label="Tuesday, September 15, 2026" role="gridcell" aria-selected="true" tabindex="0"></button>",
+  "htmlBytes": 32958,
+  "htmlSha256": "10ac95065a97247aed08e1c5ac9fde5a1a3cda2cb505936096f34abbc1ba63c3",
+  "name": "Select date",
+}
+`;
+
+exports[`first-open parity with the eager date picker modal, setValue 1`] = `
+{
+  "focus": "<button class="mtrl-datepicker__day mtrl-datepicker__day--selected" type="button" data-date="2026-06-15" aria-label="Monday, June 15, 2026" role="gridcell" aria-selected="true" tabindex="0"></button>",
+  "htmlBytes": 32409,
+  "htmlSha256": "f774093c4dc5b4aaecbc1a8bdcae1f74ec0b0656e8d866b98e50c140ea289049",
+  "name": "Select date",
+}
+`;
+
+exports[`first-open parity with the eager date picker modal, setMinDate 1`] = `
+{
+  "focus": "<button class="mtrl-datepicker__day" type="button" data-date="2026-09-20" aria-label="Sunday, September 20, 2026" role="gridcell" aria-selected="false" tabindex="0"></button>",
+  "htmlBytes": 35885,
+  "htmlSha256": "76e92e05a11b89522b930b735e3dbaf7ef722706f024fa7c4cd5299091aa93be",
+  "name": "Select date",
+}
+`;
+
+exports[`first-open parity with the eager date picker modal, setMaxDate 1`] = `
+{
+  "focus": "<button class="mtrl-datepicker__day" type="button" data-date="2026-09-10" aria-label="Thursday, September 10, 2026" role="gridcell" aria-selected="false" tabindex="0"></button>",
+  "htmlBytes": 36308,
+  "htmlSha256": "ff14c1cedf500d8a88e48cd2717b23a313424bcb040cf5a31cc8c5aac5abbec3",
+  "name": "Select date",
+}
+`;
+
+exports[`first-open parity with the eager date picker modal, goToDate 1`] = `
+{
+  "focus": "<button class="mtrl-datepicker__day" type="button" data-date="2026-08-10" aria-label="Monday, August 10, 2026" role="gridcell" aria-selected="false" tabindex="0"></button>",
+  "htmlBytes": 32819,
+  "htmlSha256": "15a79fdae9f0f4fe45c78c6db816a2ca36212e7a7108802fed30019a595a3860",
+  "name": "Select date",
+}
+`;
+
+exports[`first-open parity with the eager date picker modal, nextMonth 1`] = `
+{
+  "focus": "<button class="mtrl-datepicker__day" type="button" data-date="2026-10-01" aria-label="Thursday, October 1, 2026" role="gridcell" aria-selected="false" tabindex="0"></button>",
+  "htmlBytes": 33009,
+  "htmlSha256": "71032d64ad826ee1813183aafea31a5d6df34645ed82d2793d4fc4ca9b2f44f9",
+  "name": "Select date",
+}
+`;
+
+exports[`first-open parity with the eager date picker modal, prevYear 1`] = `
+{
+  "focus": "<button class="mtrl-datepicker__day" type="button" data-date="2025-09-01" aria-label="Monday, September 1, 2025" role="gridcell" aria-selected="false" tabindex="0"></button>",
+  "htmlBytes": 32798,
+  "htmlSha256": "9b97191d02cba95468a3abd64b06343bdec886acc776ef829306181b4e56ea0b",
+  "name": "Select date",
+}
+`;
+
+exports[`first-open parity with the eager date picker modal, showYearView 1`] = `
+{
+  "focus": "<button class="mtrl-datepicker__year" type="button" data-year="2026" aria-pressed="true" tabindex="0"></button>",
+  "htmlBytes": 31965,
+  "htmlSha256": "fe37273116d8f67862f0d07ba3a20b4bef0709ceaa659651281fce8e740e653b",
+  "name": "Select date",
+}
+`;
+
+exports[`first-open parity with the eager date picker modal, disable then enable 1`] = `
+{
+  "focus": "<button class="mtrl-datepicker__day mtrl-datepicker__day--selected" type="button" data-date="2026-09-15" aria-label="Tuesday, September 15, 2026" role="gridcell" aria-selected="true" tabindex="0"></button>",
+  "htmlBytes": 32958,
+  "htmlSha256": "10ac95065a97247aed08e1c5ac9fde5a1a3cda2cb505936096f34abbc1ba63c3",
+  "name": "Select date",
+}
+`;
+
+exports[`first-open parity with the eager date picker modal, setReadOnly then clear 1`] = `
+{
+  "focus": "<button class="mtrl-datepicker__day mtrl-datepicker__day--selected" type="button" data-date="2026-09-15" aria-label="Tuesday, September 15, 2026" role="gridcell" aria-selected="true" tabindex="0"></button>",
+  "htmlBytes": 32958,
+  "htmlSha256": "10ac95065a97247aed08e1c5ac9fde5a1a3cda2cb505936096f34abbc1ba63c3",
+  "name": "Select date",
+}
+`;
+
+exports[`first-open parity with the eager date picker modal, navigate then set a bound 1`] = `
+{
+  "focus": "<button class="mtrl-datepicker__day" type="button" data-date="2026-08-10" aria-label="Monday, August 10, 2026" role="gridcell" aria-selected="false" tabindex="0"></button>",
+  "htmlBytes": 32819,
+  "htmlSha256": "15a79fdae9f0f4fe45c78c6db816a2ca36212e7a7108802fed30019a595a3860",
+  "name": "Select date",
+}
+`;
+
+exports[`first-open parity with the eager date picker modal, set value, navigate, then set a bound 1`] = `
+{
+  "focus": "<button class="mtrl-datepicker__day" type="button" data-date="2026-07-01" aria-label="Wednesday, July 1, 2026" role="gridcell" aria-selected="false" tabindex="0"></button>",
+  "htmlBytes": 32575,
+  "htmlSha256": "01617523ae510f9792b3ce904182403f3ecb4d032c3f46046d0edaf0fa6fc063",
+  "name": "Select date",
+}
+`;
+
+exports[`first-open parity with the eager date picker modal, combined calls 1`] = `
+{
+  "focus": "<button class="mtrl-datepicker__year" type="button" data-year="2026" aria-pressed="false" tabindex="0"></button>",
+  "htmlBytes": 2366,
+  "htmlSha256": "b41132636ae75889925962ed4809785f4ecaa5ba55be809d97306b5eb1fe7b2c",
+  "name": "Select date",
+}
+`;
+
+exports[`first-open parity with the eager date picker modal-input, no calls 1`] = `
+{
+  "focus": "<input class="mtrl-datepicker__input" id="mtrl-datepicker-N-start" type="text" autocomplete="off" placeholder="MM/DD/YYYY" data-entry="start" aria-describedby="mtrl-datepicker-N-start-help mtrl-datepicker-N-start-error">",
+  "htmlBytes": 1933,
+  "htmlSha256": "7cf376ec59c144529afcbc0c94c3341c1d629a0c93039b5b3a5410e60fbb7e2d",
+  "name": "Select date",
+}
+`;
+
+exports[`first-open parity with the eager date picker modal-input, setValue 1`] = `
+{
+  "focus": "<input class="mtrl-datepicker__input" id="mtrl-datepicker-N-start" type="text" autocomplete="off" placeholder="MM/DD/YYYY" data-entry="start" aria-describedby="mtrl-datepicker-N-start-help mtrl-datepicker-N-start-error">",
+  "htmlBytes": 1928,
+  "htmlSha256": "e44b22cf995a4cc2cbf803da4435271c86f7f115e5d7b568c0505aeb8975c089",
+  "name": "Select date",
+}
+`;
+
+exports[`first-open parity with the eager date picker modal-input, setMinDate 1`] = `
+{
+  "focus": "<input class="mtrl-datepicker__input" id="mtrl-datepicker-N-start" type="text" autocomplete="off" placeholder="MM/DD/YYYY" data-entry="start" aria-describedby="mtrl-datepicker-N-start-help mtrl-datepicker-N-start-error">",
+  "htmlBytes": 1914,
+  "htmlSha256": "43432676189bc2a1057548cdeeef3429fe384384a12c24a5e7cae73e5f93687e",
+  "name": "Select date",
+}
+`;
+
+exports[`first-open parity with the eager date picker modal-input, setMaxDate 1`] = `
+{
+  "focus": "<input class="mtrl-datepicker__input" id="mtrl-datepicker-N-start" type="text" autocomplete="off" placeholder="MM/DD/YYYY" data-entry="start" aria-describedby="mtrl-datepicker-N-start-help mtrl-datepicker-N-start-error">",
+  "htmlBytes": 1914,
+  "htmlSha256": "43432676189bc2a1057548cdeeef3429fe384384a12c24a5e7cae73e5f93687e",
+  "name": "Select date",
+}
+`;
+
+exports[`first-open parity with the eager date picker modal-input, goToDate 1`] = `
+{
+  "focus": "<input class="mtrl-datepicker__input" id="mtrl-datepicker-N-start" type="text" autocomplete="off" placeholder="MM/DD/YYYY" data-entry="start" aria-describedby="mtrl-datepicker-N-start-help mtrl-datepicker-N-start-error">",
+  "htmlBytes": 1930,
+  "htmlSha256": "9b51ad7a9829852238f18506737a5d4cb8d21b302139ee4f29b235f022de0d32",
+  "name": "Select date",
+}
+`;
+
+exports[`first-open parity with the eager date picker modal-input, nextMonth 1`] = `
+{
+  "focus": "<input class="mtrl-datepicker__input" id="mtrl-datepicker-N-start" type="text" autocomplete="off" placeholder="MM/DD/YYYY" data-entry="start" aria-describedby="mtrl-datepicker-N-start-help mtrl-datepicker-N-start-error">",
+  "htmlBytes": 1931,
+  "htmlSha256": "64ba0aa0ae22ea3b747fe8debc2cdfd7a8ac7f9c91ce35959e92729feb9a3e0a",
+  "name": "Select date",
+}
+`;
+
+exports[`first-open parity with the eager date picker modal-input, prevYear 1`] = `
+{
+  "focus": "<input class="mtrl-datepicker__input" id="mtrl-datepicker-N-start" type="text" autocomplete="off" placeholder="MM/DD/YYYY" data-entry="start" aria-describedby="mtrl-datepicker-N-start-help mtrl-datepicker-N-start-error">",
+  "htmlBytes": 1933,
+  "htmlSha256": "72b254cb07694e64b09333046fae6dc3a7348dba739c6592d72526d568f173e4",
+  "name": "Select date",
+}
+`;
+
+exports[`first-open parity with the eager date picker modal-input, showYearView 1`] = `
+{
+  "focus": "<input class="mtrl-datepicker__input" id="mtrl-datepicker-N-start" type="text" autocomplete="off" placeholder="MM/DD/YYYY" data-entry="start" aria-describedby="mtrl-datepicker-N-start-help mtrl-datepicker-N-start-error">",
+  "htmlBytes": 1933,
+  "htmlSha256": "7cf376ec59c144529afcbc0c94c3341c1d629a0c93039b5b3a5410e60fbb7e2d",
+  "name": "Select date",
+}
+`;
+
+exports[`first-open parity with the eager date picker modal-input, disable then enable 1`] = `
+{
+  "focus": "<input class="mtrl-datepicker__input" id="mtrl-datepicker-N-start" type="text" autocomplete="off" placeholder="MM/DD/YYYY" data-entry="start" aria-describedby="mtrl-datepicker-N-start-help mtrl-datepicker-N-start-error">",
+  "htmlBytes": 1933,
+  "htmlSha256": "7cf376ec59c144529afcbc0c94c3341c1d629a0c93039b5b3a5410e60fbb7e2d",
+  "name": "Select date",
+}
+`;
+
+exports[`first-open parity with the eager date picker modal-input, setReadOnly then clear 1`] = `
+{
+  "focus": "<input class="mtrl-datepicker__input" id="mtrl-datepicker-N-start" type="text" autocomplete="off" placeholder="MM/DD/YYYY" data-entry="start" aria-describedby="mtrl-datepicker-N-start-help mtrl-datepicker-N-start-error">",
+  "htmlBytes": 1933,
+  "htmlSha256": "7cf376ec59c144529afcbc0c94c3341c1d629a0c93039b5b3a5410e60fbb7e2d",
+  "name": "Select date",
+}
+`;
+
+exports[`first-open parity with the eager date picker modal-input, navigate then set a bound 1`] = `
+{
+  "focus": "<input class="mtrl-datepicker__input" id="mtrl-datepicker-N-start" type="text" autocomplete="off" placeholder="MM/DD/YYYY" data-entry="start" aria-describedby="mtrl-datepicker-N-start-help mtrl-datepicker-N-start-error">",
+  "htmlBytes": 1933,
+  "htmlSha256": "7cf376ec59c144529afcbc0c94c3341c1d629a0c93039b5b3a5410e60fbb7e2d",
+  "name": "Select date",
+}
+`;
+
+exports[`first-open parity with the eager date picker modal-input, set value, navigate, then set a bound 1`] = `
+{
+  "focus": "<input class="mtrl-datepicker__input" id="mtrl-datepicker-N-start" type="text" autocomplete="off" placeholder="MM/DD/YYYY" data-entry="start" aria-describedby="mtrl-datepicker-N-start-help mtrl-datepicker-N-start-error">",
+  "htmlBytes": 1933,
+  "htmlSha256": "a0e1355fdb6fd7d67e56ff26f532e359903a39799f2ecc6fc1a0d04480f744fd",
+  "name": "Select date",
+}
+`;
+
+exports[`first-open parity with the eager date picker modal-input, combined calls 1`] = `
+{
+  "focus": "<input class="mtrl-datepicker__input" id="mtrl-datepicker-N-start" type="text" autocomplete="off" placeholder="MM/DD/YYYY" data-entry="start" aria-describedby="mtrl-datepicker-N-start-help mtrl-datepicker-N-start-error">",
+  "htmlBytes": 1933,
+  "htmlSha256": "e3d79574f18b69400df076e0a4547533af03ee2da3db4975fde1ef9fbf19fb7f",
+  "name": "Select date",
+}
+`;
+
+exports[`first-open parity with the eager date picker fullscreen, no calls 1`] = `
+{
+  "focus": "<button class="mtrl-datepicker__day mtrl-datepicker__day--selected" type="button" data-date="2026-09-15" aria-label="Tuesday, September 15, 2026" role="gridcell" aria-selected="true" tabindex="0"></button>",
+  "htmlBytes": 215122,
+  "htmlSha256": "dce01c2bd368bc39e5dcc4effe227f5398e8c7124c51962451aab02627fabcd7",
+  "name": "Select date",
+}
+`;
+
+exports[`first-open parity with the eager date picker fullscreen, setValue 1`] = `
+{
+  "focus": "<button class="mtrl-datepicker__day mtrl-datepicker__day--selected" type="button" data-date="2026-06-15" aria-label="Monday, June 15, 2026" role="gridcell" aria-selected="true" tabindex="0"></button>",
+  "htmlBytes": 214955,
+  "htmlSha256": "554ce8a8abad82ee65b7f4d86f5a07e3a492f92fdf0db21edddfaa78f82e994a",
+  "name": "Select date",
+}
+`;
+
+exports[`first-open parity with the eager date picker fullscreen, setMinDate 1`] = `
+{
+  "focus": "<button class="mtrl-datepicker__day" type="button" data-date="2026-09-20" aria-label="Sunday, September 20, 2026" role="gridcell" aria-selected="false" tabindex="0"></button>",
+  "htmlBytes": 113858,
+  "htmlSha256": "17872cfbc8d810d2c0e3bdb3766c7f3400a11c733714f1654a1aa470ebf30ecc",
+  "name": "Select date",
+}
+`;
+
+exports[`first-open parity with the eager date picker fullscreen, setMaxDate 1`] = `
+{
+  "focus": "<button class="mtrl-datepicker__day" type="button" data-date="2026-09-10" aria-label="Thursday, September 10, 2026" role="gridcell" aria-selected="false" tabindex="0"></button>",
+  "htmlBytes": 113903,
+  "htmlSha256": "a1ca284a684decd9eaa0bd340f3a6a2bae5f9cc931c04fd91aaf1762177ff917",
+  "name": "Select date",
+}
+`;
+
+exports[`first-open parity with the eager date picker fullscreen, goToDate 1`] = `
+{
+  "focus": "<button class="mtrl-datepicker__day" type="button" data-date="2026-08-10" aria-label="Monday, August 10, 2026" role="gridcell" aria-selected="false" tabindex="0"></button>",
+  "htmlBytes": 215178,
+  "htmlSha256": "58f5ad415931fe9ded79c10ad520a506df5996114b5d407723face496941416f",
+  "name": "Select date",
+}
+`;
+
+exports[`first-open parity with the eager date picker fullscreen, nextMonth 1`] = `
+{
+  "focus": "<button class="mtrl-datepicker__day" type="button" data-date="2026-10-01" aria-label="Thursday, October 1, 2026" role="gridcell" aria-selected="false" tabindex="0"></button>",
+  "htmlBytes": 215216,
+  "htmlSha256": "b92464c930abe1e86c2a6b57a1db4a2b6a2fb31f4e11b1ad7f7fe7c300abf555",
+  "name": "Select date",
+}
+`;
+
+exports[`first-open parity with the eager date picker fullscreen, prevYear 1`] = `
+{
+  "focus": "<button class="mtrl-datepicker__day mtrl-datepicker__day--selected" type="button" data-date="2026-09-15" aria-label="Tuesday, September 15, 2026" role="gridcell" aria-selected="true" tabindex="0"></button>",
+  "htmlBytes": 215120,
+  "htmlSha256": "0cb9fadd9515fc978925f2c537a181e63dee88450538a18b7a75cb17cc8afd42",
+  "name": "Select date",
+}
+`;
+
+exports[`first-open parity with the eager date picker fullscreen, showYearView 1`] = `
+{
+  "focus": "<button class="mtrl-datepicker__day mtrl-datepicker__day--selected" type="button" data-date="2026-09-15" aria-label="Tuesday, September 15, 2026" role="gridcell" aria-selected="true" tabindex="0"></button>",
+  "htmlBytes": 215122,
+  "htmlSha256": "dce01c2bd368bc39e5dcc4effe227f5398e8c7124c51962451aab02627fabcd7",
+  "name": "Select date",
+}
+`;
+
+exports[`first-open parity with the eager date picker fullscreen, disable then enable 1`] = `
+{
+  "focus": "<button class="mtrl-datepicker__day mtrl-datepicker__day--selected" type="button" data-date="2026-09-15" aria-label="Tuesday, September 15, 2026" role="gridcell" aria-selected="true" tabindex="0"></button>",
+  "htmlBytes": 215122,
+  "htmlSha256": "dce01c2bd368bc39e5dcc4effe227f5398e8c7124c51962451aab02627fabcd7",
+  "name": "Select date",
+}
+`;
+
+exports[`first-open parity with the eager date picker fullscreen, setReadOnly then clear 1`] = `
+{
+  "focus": "<button class="mtrl-datepicker__day mtrl-datepicker__day--selected" type="button" data-date="2026-09-15" aria-label="Tuesday, September 15, 2026" role="gridcell" aria-selected="true" tabindex="0"></button>",
+  "htmlBytes": 215122,
+  "htmlSha256": "dce01c2bd368bc39e5dcc4effe227f5398e8c7124c51962451aab02627fabcd7",
+  "name": "Select date",
+}
+`;
+
+exports[`first-open parity with the eager date picker fullscreen, navigate then set a bound 1`] = `
+{
+  "focus": "<button class="mtrl-datepicker__day" type="button" data-date="2026-08-10" aria-label="Monday, August 10, 2026" role="gridcell" aria-selected="false" tabindex="0"></button>",
+  "htmlBytes": 172427,
+  "htmlSha256": "c4a44fa0ff0707ade250bba67a3b1fdd4870f8b95f49bb5d5f0593e21a4a66ab",
+  "name": "Select date",
+}
+`;
+
+exports[`first-open parity with the eager date picker fullscreen, set value, navigate, then set a bound 1`] = `
+{
+  "focus": "<button class="mtrl-datepicker__day" type="button" data-date="2026-07-01" aria-label="Wednesday, July 1, 2026" role="gridcell" aria-selected="false" tabindex="0"></button>",
+  "htmlBytes": 156433,
+  "htmlSha256": "52d9eeabef8a767df1133ed43103c15f34d157ae2008336065a21e81d8af14b2",
+  "name": "Select date",
+}
+`;
+
+exports[`first-open parity with the eager date picker fullscreen, combined calls 1`] = `
+{
+  "focus": "<button class="mtrl-datepicker__day mtrl-datepicker__day--today" type="button" data-date="2026-09-01" aria-label="Tuesday, September 1, 2026" role="gridcell" aria-selected="false" tabindex="0" aria-current="date"></button>",
+  "htmlBytes": 78829,
+  "htmlSha256": "2d2f001d7d48673530fcbfa6e5b2ce9e6f2e9ba55a85a2a5ed8883b93b7b1405",
+  "name": "Select date",
+}
+`;

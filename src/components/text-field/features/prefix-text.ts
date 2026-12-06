@@ -1,7 +1,7 @@
 // src/components/text-field/features/prefix-text.ts
 
 import { BaseComponent, ElementComponent } from '../../../core/compose/component';
-import { installTextSlot } from './field';
+import { installTextSlot, removeTextSlot, setTextSlot } from './field';
 
 /**
  * Extended element component with lifecycle
@@ -69,6 +69,8 @@ export interface PrefixTextFeature {
  */
 export interface PrefixTextComponent extends BaseComponent, PrefixTextFeature {}
 
+const prefixTextSlot = { part: "prefix", modifier: "prefix" };
+
 /**
  * Adds prefix text to a text field component
  * @param config - Configuration with prefix text settings
@@ -78,17 +80,17 @@ export interface PrefixTextComponent extends BaseComponent, PrefixTextFeature {}
 export const withPrefixText = <T extends PrefixTextConfig & object>(config: T) =>
   <C extends LifecycleElementComponent>(component: C): C & PrefixTextFeature => {
     // Created on first use, including setPrefixText() on a field that had none.
-    const slot = installTextSlot(component, config, config.prefixText, { part: "prefix", modifier: "prefix" });
+    const slot = installTextSlot(component, config, config.prefixText, prefixTextSlot);
     return {
       ...component,
       // A plain property, not an accessor: a later spread copies the value.
       prefixTextElement: slot.element,
       setPrefixText(text: string) {
-        this.prefixTextElement = slot.set(text);
+        this.prefixTextElement = setTextSlot(slot, text);
         return this;
       },
       removePrefixText() {
-        if (slot.remove()) this.prefixTextElement = null;
+        if (removeTextSlot(slot)) this.prefixTextElement = null;
         return this;
       },
     };
