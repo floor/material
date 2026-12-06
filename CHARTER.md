@@ -1,6 +1,6 @@
 # material charter
 
-material aims to be the most faithful implementation of Material 3 for the web. It is an independent project, not affiliated with or endorsed by Google. These are our public commitments. Each one says how to check it. If one is broken, open an issue: a broken commitment is a bug.
+material aims to be the most faithful implementation of Material Design 3 for the web. It is an independent project, not affiliated with or endorsed by Google. These are our public commitments. Each one says how to check it. If one is broken, open an issue: a broken commitment is a bug.
 
 ## Fidelity
 
