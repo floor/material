@@ -39,6 +39,8 @@ const buttonHeight: Spec[] = buttonVariants.flatMap(variant => buttonSizes.map((
 ));
 
 const buttonGeometry = buttonSizes.flatMap(([size, token]): Spec[] => [
+  [`round-corner/${size}`, "Round corner radius", "shape", `filled/${size}/rest`, corner("root"),
+    `Button${token}Tokens.ContainerShapeRound`, `filled, size ${size}`],
   [`square-corner/${size}`, "Square corner radius", "shape", `filled/${size}/square rest`, corner("root"),
     `Button${token}Tokens.ContainerShapeSquare`, `filled, size ${size}`],
   [`icon-size/${size}`, "Icon size", "size", `filled/${size}/icon rest`, width("icon"),
@@ -47,7 +49,99 @@ const buttonGeometry = buttonSizes.flatMap(([size, token]): Spec[] => [
     `Button${token}Tokens.IconLabelSpace`, `filled, size ${size}`],
   [`padding-start/${size}`, "Content start padding", "spacing", `filled/${size}/rest`, css("root", "paddingLeft"),
     `Button${token}Tokens.LeadingSpace`, `filled, size ${size}`],
+  [`padding-end/${size}`, "Content end padding", "spacing", `filled/${size}/rest`, css("root", "paddingRight"),
+    `Button${token}Tokens.TrailingSpace`, `filled, size ${size}`],
 ]);
+
+const buttonRestContent: Spec[] = [
+  ["filled", "FilledButtonTokens", "LabelTextColor"],
+  ["elevated", "ElevatedButtonTokens", "LabelTextColor"],
+  ["tonal", "FilledTonalButtonTokens", "LabelTextColor"],
+  ["outlined", "OutlinedButtonTokens", "LabelTextColor"],
+  ["text", "TextButtonTokens", "LabelColor"],
+].flatMap(([variant, file, labelToken]): Spec[] => [
+  [`label-colour/${variant}/rest`, "Label colour", "colour", `${variant}/m/rest`, css("text", "color"),
+    `${file}.${labelToken}`, variant],
+  [`icon-colour/${variant}/rest`, "Icon colour", "colour", `${variant}/m/icon rest`, css("icon", "color"),
+    `${file}.IconColor`, variant],
+]);
+
+const buttonRestSurfaces: Spec[] = [
+  ["container-colour/elevated/rest", "Container tone", "colour", "elevated/m/rest", colour("root"),
+    "ElevatedButtonTokens.ContainerColor", "elevated"],
+  ["container-colour/tonal/rest", "Container tone", "colour", "tonal/m/rest", colour("root"),
+    "FilledTonalButtonTokens.ContainerColor", "tonal"],
+  ["container-elevation/elevated/rest", "Container elevation", "elevation", "elevated/m/rest", elevation("root"),
+    "ElevatedButtonTokens.ContainerElevation", "elevated"],
+  ["container-elevation/tonal/rest", "Container elevation", "elevation", "tonal/m/rest", elevation("root"),
+    "FilledTonalButtonTokens.ContainerElevation", "tonal"],
+  ["outline-colour/outlined/rest", "Outline colour", "colour", "outlined/m/rest", css("root", "borderTopColor"),
+    "OutlinedButtonTokens.OutlineColor", "outlined"],
+  ["outline-width/outlined/s", "Small outline width", "size", "outlined/s/rest", css("root", "borderTopWidth"),
+    "ButtonSmallTokens.OutlinedOutlineWidth", "outlined, size s"],
+  ...buttonSizes.filter(([size]) => size !== "s" && size !== "m").map(([size, token]): Spec =>
+    [`outline-width/outlined/${size}`, "Outline width", "size", `outlined/${size}/rest`, css("root", "borderTopWidth"),
+      `Button${token}Tokens.OutlinedOutlineWidth`, `outlined, size ${size}`]),
+];
+
+const buttonTonalTokens: Spec[] = [
+  ["container-colour/tonal", "Container tone", "colour", "tonal/m/rest", colour("root"), "TonalButtonTokens.ContainerColor", "tonal"],
+  ["container-elevation/tonal", "Container elevation", "elevation", "tonal/m/rest", elevation("root"), "TonalButtonTokens.ContainerElevation", "tonal"],
+  ["icon-colour/tonal", "Icon colour", "colour", "tonal/m/icon rest", css("icon", "color"), "TonalButtonTokens.IconColor", "tonal"],
+  ["label-colour/tonal", "Label colour", "colour", "tonal/m/rest", css("text", "color"), "TonalButtonTokens.LabelTextColor", "tonal"],
+];
+
+const buttonTogglePaint: Spec[] = [
+  ["filled", "FilledButton", "filled"],
+  ["elevated", "ElevatedButton", "elevated"],
+  ["tonal", "TonalButton", "tonal"],
+  ["outlined", "OutlinedButton", "outlined"],
+  ["filled", "BaselineButton", "filled-baseline"],
+].flatMap(([variant, file, key]) => (["selected", "unselected"] as const).flatMap((state): Spec[] => {
+  const caseId = `${variant}/m/${state} toggle rest`;
+  const stateToken = state === "selected" ? "Selected" : "Unselected";
+  const labelToken = variant === "outlined" || variant === "tonal" ? `${stateToken}LabelTextColor` : `LabelText${stateToken}Color`;
+  const token = (symbol: string) => `${file}Tokens.${symbol}`;
+  const rows: Spec[] = [
+    [`icon-colour/${key}/${state}`, "Toggle icon colour", "colour", caseId, css("icon", "color"), token(`${stateToken}IconColor`), variant],
+    [`label-colour/${key}/${state}`, "Toggle label colour", "colour", caseId, css("text", "color"), token(labelToken), variant],
+  ];
+  if (variant !== "outlined" || state === "selected") {
+    rows.push([`container-colour/${key}/${state}`, "Toggle container colour", "colour", caseId, colour("root"),
+      token(`${stateToken}ContainerColor`), variant]);
+  }
+  return rows;
+}));
+
+const buttonSelectedCorners: Spec[] = [
+  ...buttonSizes.flatMap(([size, token]): Spec[] => [
+    [`selected-corner/square-${size}/selected`, "Selected corner from square", "shape", `filled/${size}/selected (square toggle)`,
+      corner("root"), `Button${token}Tokens.SelectedContainerShapeRound`, `filled, size ${size}`],
+    ...(size === "s" ? [] : [[`selected-corner/round-${size}/selected`, "Selected corner from round", "shape",
+      `filled/${size}/selected (round toggle)`, corner("root"), `Button${token}Tokens.SelectedContainerShapeSquare`, `filled, size ${size}`] as Spec]),
+  ]),
+  ["selected-corner/baseline-square/selected", "Selected corner from square", "shape", "filled/s/selected (square toggle)",
+    corner("root"), "BaselineButtonTokens.SelectedContainerShapeRound", "filled, size s"],
+  ["selected-corner/baseline-round/selected", "Selected corner from round", "shape", "filled/s/selected (round toggle)",
+    corner("root"), "BaselineButtonTokens.SelectedContainerShapeSquare", "filled, size s"],
+];
+
+const buttonBaselineRest: Spec[] = [
+  ["container-colour/baseline/rest", "Container tone", "colour", "filled/s/rest", colour("root"), "BaselineButtonTokens.ContainerColor", "filled, size s"],
+  ["container-elevation/baseline/rest", "Container elevation", "elevation", "filled/s/rest", elevation("root"), "BaselineButtonTokens.ContainerElevation", "filled, size s"],
+  ["container-height/baseline/rest", "Container height", "size", "filled/s/rest", height("root"), "BaselineButtonTokens.ContainerHeight", "filled, size s"],
+  ["round-corner/baseline/rest", "Round corner radius", "shape", "filled/s/rest", corner("root"), "BaselineButtonTokens.ContainerShapeRound", "filled, size s"],
+  ["square-corner/baseline/rest", "Square corner radius", "shape", "filled/s/square rest", corner("root"), "BaselineButtonTokens.ContainerShapeSquare", "filled, size s"],
+  ["icon-colour/baseline/rest", "Icon colour", "colour", "filled/s/icon rest", css("icon", "color"), "BaselineButtonTokens.IconColor", "filled, size s"],
+  ["icon-label-gap/baseline/rest", "Icon to label space", "spacing", "filled/s/icon rest", css("root", "columnGap"), "BaselineButtonTokens.IconLabelSpace", "filled, size s"],
+  ["icon-size/baseline/rest", "Icon size", "size", "filled/s/icon rest", width("icon"), "BaselineButtonTokens.IconSize", "filled, size s"],
+  ["label-colour/baseline/rest", "Label colour", "colour", "filled/s/rest", css("text", "color"), "BaselineButtonTokens.LabelTextColor", "filled, size s"],
+  ["padding-start/baseline/rest", "Content start padding", "spacing", "filled/s/rest", css("root", "paddingLeft"), "BaselineButtonTokens.LeadingSpace", "filled, size s"],
+  ["padding-end/baseline/rest", "Content end padding", "spacing", "filled/s/rest", css("root", "paddingRight"), "BaselineButtonTokens.TrailingSpace", "filled, size s"],
+  ["container-height/tonal-baseline/rest", "Container height", "size", "tonal/s/rest", height("root"), "FilledTonalButtonTokens.ContainerHeight", "tonal, size s"],
+  ["round-corner/tonal-baseline/rest", "Round corner radius", "shape", "tonal/s/rest", corner("root"), "FilledTonalButtonTokens.ContainerShape", "tonal, size s"],
+  ["icon-size/tonal-baseline/rest", "Icon size", "size", "tonal/s/icon rest", width("icon"), "FilledTonalButtonTokens.IconSize", "tonal, size s"],
+];
 
 const groupHeights = ["standard", "connected/round", "connected/square"].flatMap(variant =>
   buttonSizes.map(([size, token]): Spec => [
@@ -197,7 +291,8 @@ export const bindings: FixtureBinding[] = [
   ]),
   fixture("button", "Button", [
     ["corner/square-s/selected", "Selected square-toggle radius", "shape", "filled/s/selected (square toggle)", corner("root")],
-    ...buttonHeight, ...buttonGeometry,
+    ...buttonHeight, ...buttonGeometry, ...buttonRestContent, ...buttonRestSurfaces, ...buttonTonalTokens,
+    ...buttonTogglePaint, ...buttonSelectedCorners, ...buttonBaselineRest,
     ["container-colour/filled", "Container tone", "colour", "filled/m/rest", colour("root"), "FilledButtonTokens.ContainerColor", "filled"],
     ["outline-width/outlined", "Outline width", "shape", "outlined/m/rest (border)", css("root", "borderTopWidth"), "ButtonMediumTokens.OutlinedOutlineWidth", "outlined"],
     ["height/filled-s/density-minus-3", "Container height", "density", "filled/s/density -3", height("root"), undefined, "filled, size s"],

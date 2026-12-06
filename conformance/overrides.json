@@ -85,7 +85,7 @@
     "spec": {
       "value": null,
       "url": "https://m3.material.io/components/toolbars/specs",
-      "section": "Bottom app bar (baseline) \u00b7 Measurements",
+      "section": "Bottom app bar (baseline) · Measurements",
       "read": "2026-11-26"
     }
   },
@@ -231,7 +231,7 @@
     }
   },
   "button-group/button-height/connected/s/density-minus-3": {
-    "reason": "The group follows the 28 dp height of its small buttons at density \u22123.",
+    "reason": "The group follows the 28 dp height of its small buttons at density −3.",
     "spec": {
       "value": "28dp",
       "url": "https://m3.material.io/components/button-groups/specs",
@@ -240,7 +240,7 @@
     }
   },
   "button-group/button-height/standard/s/density-minus-3": {
-    "reason": "The group follows the 28 dp height of its small buttons at density \u22123.",
+    "reason": "The group follows the 28 dp height of its small buttons at density −3.",
     "spec": {
       "value": "28dp",
       "url": "https://m3.material.io/components/button-groups/specs",
@@ -395,6 +395,36 @@
       "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Button.kt#L959"
     }
   },
+  "button/padding-end/xs": {
+    "reason": "The released extra-small content-padding helper uses 12 dp at the end in place of the generated trailing-space value.",
+    "compose": {
+      "value": "12dp",
+      "file": "Button.kt",
+      "symbol": "ExtraSmallContentPadding",
+      "line": 959,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Button.kt#L959-L965"
+    }
+  },
+  "button/icon-colour/text/rest": {
+    "reason": "The released text button provides Primary as its content colour. An icon without a tint override inherits that colour.",
+    "compose": {
+      "value": "Primary",
+      "file": "Button.kt",
+      "symbol": "defaultTextButtonColors",
+      "line": 1408,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Button.kt#L1408-L1418"
+    }
+  },
+  "button/label-colour/text/rest": {
+    "reason": "The released text button uses Primary for enabled content in place of the generated label-colour token.",
+    "compose": {
+      "value": "Primary",
+      "file": "Button.kt",
+      "symbol": "defaultTextButtonColors",
+      "line": 1408,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Button.kt#L1408-L1418"
+    }
+  },
   "button/square-corner/l": {
     "spec": {
       "value": "CornerExtraLarge",
@@ -449,6 +479,138 @@
         "radius": "12dp"
       }
     }
+  },
+  "button/container-colour/tonal": {
+    "reason": "The released tonal button uses FilledTonalButtonTokens for its container and shared content. The corresponding TonalButtonTokens value agrees and is compared to the same part in the default tonal fixture."
+  },
+  "button/container-elevation/tonal": {
+    "reason": "The released tonal button uses FilledTonalButtonTokens for its container and shared content. The corresponding TonalButtonTokens value agrees and is compared to the same part in the default tonal fixture."
+  },
+  "button/icon-colour/tonal": {
+    "reason": "The released tonal button uses FilledTonalButtonTokens for its container and shared content. The corresponding TonalButtonTokens value agrees and is compared to the same part in the default tonal fixture."
+  },
+  "button/label-colour/tonal": {
+    "reason": "The released tonal button uses FilledTonalButtonTokens for its container and shared content. The corresponding TonalButtonTokens value agrees and is compared to the same part in the default tonal fixture."
+  },
+  "button/outline-width/outlined/l": {
+    "reason": "The released outlined button uses the shared small outline token for every size.",
+    "compose": {
+      "value": "1dp",
+      "file": "Button.kt",
+      "symbol": "outlinedButtonBorder",
+      "line": 1528,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Button.kt#L1528-L1533"
+    }
+  },
+  "button/outline-width/outlined/xl": {
+    "reason": "The released outlined button uses the shared small outline token for every size.",
+    "compose": {
+      "value": "1dp",
+      "file": "Button.kt",
+      "symbol": "outlinedButtonBorder",
+      "line": 1528,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Button.kt#L1528-L1533"
+    }
+  },
+  "button/outline-width/outlined/xs": {
+    "reason": "The released outlined button uses the shared small outline token for every size.",
+    "compose": {
+      "value": "1dp",
+      "file": "Button.kt",
+      "symbol": "outlinedButtonBorder",
+      "line": 1528,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Button.kt#L1528-L1533"
+    }
+  },
+  "button/container-colour/filled-baseline/selected": {
+    "reason": "The baseline token is compared with the resting filled toggle. The released filled toggle uses the corresponding FilledButtonTokens role."
+  },
+  "button/container-colour/filled-baseline/unselected": {
+    "reason": "The baseline token is compared with the resting filled toggle. The released filled toggle uses the corresponding FilledButtonTokens role."
+  },
+  "button/icon-colour/elevated/unselected": {
+    "reason": "The released elevated toggle supplies Primary to all unchecked content, including an icon without a tint override.",
+    "compose": {
+      "value": "Primary",
+      "file": "ToggleButton.kt",
+      "symbol": "UnselectedPressedLabelTextColor",
+      "line": 1022,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ToggleButton.kt#L1016-L1023"
+    }
+  },
+  "button/icon-colour/filled-baseline/selected": {
+    "reason": "The baseline token is compared with the resting filled toggle. The released filled toggle uses the corresponding FilledButtonTokens role."
+  },
+  "button/icon-colour/filled-baseline/unselected": {
+    "reason": "The baseline token is compared with the resting filled toggle. The released filled toggle uses the corresponding FilledButtonTokens role."
+  },
+  "button/label-colour/filled-baseline/selected": {
+    "reason": "The baseline token is compared with the resting filled toggle. The released filled toggle uses the corresponding FilledButtonTokens role."
+  },
+  "button/label-colour/filled-baseline/unselected": {
+    "reason": "The baseline token is compared with the resting filled toggle. The released filled toggle uses the corresponding FilledButtonTokens role."
+  },
+  "button/selected-corner/baseline-round/selected": {
+    "reason": "The baseline token is compared with the Small filled toggle at rest. The released toggle defaults use the size-specific shape helpers."
+  },
+  "button/selected-corner/baseline-square/selected": {
+    "reason": "The baseline token is compared with the Small filled toggle at rest. The released toggle defaults use the size-specific shape helpers."
+  },
+  "button/container-colour/baseline/rest": {
+    "reason": "The baseline token is compared at the default Small size. This is separate from the expressive size-specific token comparison."
+  },
+  "button/container-elevation/baseline/rest": {
+    "reason": "The baseline token is compared at the default Small size. This is separate from the expressive size-specific token comparison."
+  },
+  "button/container-height/baseline/rest": {
+    "reason": "The baseline token is compared at the default Small size. This is separate from the expressive size-specific token comparison."
+  },
+  "button/container-height/tonal-baseline/rest": {
+    "reason": "The baseline token is compared at the default Small size. This is separate from the expressive size-specific token comparison."
+  },
+  "button/icon-colour/baseline/rest": {
+    "reason": "The baseline token is compared at the default Small size. This is separate from the expressive size-specific token comparison."
+  },
+  "button/icon-label-gap/baseline/rest": {
+    "reason": "The baseline token is compared at the default Small size. This is separate from the expressive size-specific token comparison."
+  },
+  "button/icon-size/baseline/rest": {
+    "reason": "The released baseline icon-size helper uses an 18 dp literal. The expressive Small icon-size helper is a separate API.",
+    "compose": {
+      "value": "18dp",
+      "file": "Button.kt",
+      "symbol": "IconSize",
+      "line": 1081,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Button.kt#L1079-L1086"
+    }
+  },
+  "button/icon-size/tonal-baseline/rest": {
+    "reason": "The released baseline icon-size helper uses an 18 dp literal. The expressive Small icon-size helper is a separate API.",
+    "compose": {
+      "value": "18dp",
+      "file": "Button.kt",
+      "symbol": "IconSize",
+      "line": 1081,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Button.kt#L1079-L1086"
+    }
+  },
+  "button/label-colour/baseline/rest": {
+    "reason": "The baseline token is compared at the default Small size. This is separate from the expressive size-specific token comparison."
+  },
+  "button/padding-end/baseline/rest": {
+    "reason": "The baseline token is compared at the default Small size. This is separate from the expressive size-specific token comparison."
+  },
+  "button/padding-start/baseline/rest": {
+    "reason": "The baseline token is compared at the default Small size. This is separate from the expressive size-specific token comparison."
+  },
+  "button/round-corner/baseline/rest": {
+    "reason": "The baseline token is compared at the default Small size. This is separate from the expressive size-specific token comparison."
+  },
+  "button/round-corner/tonal-baseline/rest": {
+    "reason": "The baseline token is compared at the default Small size. This is separate from the expressive size-specific token comparison."
+  },
+  "button/square-corner/baseline/rest": {
+    "reason": "The baseline token is compared at the default Small size. This is separate from the expressive size-specific token comparison."
   },
   "card/corner/elevated": {
     "spec": {
@@ -851,7 +1013,7 @@
     }
   },
   "carousel/small-item-width/centered-hero/opening": {
-    "reason": "The website specifies a 40\u201356 dp small item. The Compose keyline strategy subtracts a share of configured padding without reapplying the floor. The reference choice is pending.",
+    "reason": "The website specifies a 40–56 dp small item. The Compose keyline strategy subtracts a share of configured padding without reapplying the floor. The reference choice is pending.",
     "spec": {
       "value": "40dp minimum",
       "url": "https://m3.material.io/components/carousel/specs",
@@ -867,7 +1029,7 @@
     }
   },
   "carousel/small-item-width/hero/opening": {
-    "reason": "The website specifies a 40\u201356 dp small item. The Compose keyline strategy subtracts a share of configured padding without reapplying the floor. The reference choice is pending.",
+    "reason": "The website specifies a 40–56 dp small item. The Compose keyline strategy subtracts a share of configured padding without reapplying the floor. The reference choice is pending.",
     "spec": {
       "value": "40dp minimum",
       "url": "https://m3.material.io/components/carousel/specs",
@@ -2407,7 +2569,7 @@
     "spec": {
       "value": "56dp",
       "url": "https://m3.material.io/components/text-fields/specs",
-      "section": "Tokens & specs \u00b7 md.comp.outlined-text-field.container.height",
+      "section": "Tokens & specs · md.comp.outlined-text-field.container.height",
       "read": "2026-11-26"
     }
   },
@@ -2494,7 +2656,7 @@
     "spec": {
       "value": "48dp",
       "url": "https://m3.material.io/components/menus/specs",
-      "section": "Menu (baseline) \u00b7 Measurements \u00b7 List item height",
+      "section": "Menu (baseline) · Measurements · List item height",
       "read": "2026-11-28"
     },
     "compose": {
@@ -2510,7 +2672,7 @@
     "spec": {
       "value": "48dp",
       "url": "https://m3.material.io/components/menus/specs",
-      "section": "Menu (baseline) \u00b7 Measurements \u00b7 List item height",
+      "section": "Menu (baseline) · Measurements · List item height",
       "read": "2026-11-28"
     },
     "compose": {
@@ -2526,7 +2688,7 @@
     "spec": {
       "value": "48dp",
       "url": "https://m3.material.io/components/menus/specs",
-      "section": "Menu (baseline) \u00b7 Measurements \u00b7 List item height",
+      "section": "Menu (baseline) · Measurements · List item height",
       "read": "2026-11-28"
     },
     "compose": {
@@ -2542,7 +2704,7 @@
     "spec": {
       "value": "48dp",
       "url": "https://m3.material.io/components/menus/specs",
-      "section": "Menu (baseline) \u00b7 Measurements \u00b7 List item height",
+      "section": "Menu (baseline) · Measurements · List item height",
       "read": "2026-11-28"
     },
     "compose": {
@@ -2632,7 +2794,7 @@
     "spec": {
       "value": "24dp",
       "url": "https://m3.material.io/components/text-fields/specs",
-      "section": "Tokens & specs \u00b7 md.comp.outlined-text-field.trailing-icon.size",
+      "section": "Tokens & specs · md.comp.outlined-text-field.trailing-icon.size",
       "read": "2026-11-26"
     }
   },
@@ -3258,7 +3420,7 @@
     "spec": {
       "value": "3dp solid Secondary at 2dp",
       "url": "https://m3.material.io/components/time-pickers/specs",
-      "section": "Tokens & specs \u00b7 Focused \u00b7 Time pickers focused indicator outline offset",
+      "section": "Tokens & specs · Focused · Time pickers focused indicator outline offset",
       "read": "2026-11-28"
     },
     "compose": {
@@ -3373,7 +3535,7 @@
     "spec": {
       "value": "Absent",
       "url": "https://m3.material.io/components/tooltips/guidelines",
-      "section": "Anatomy \u00b7 Plain tooltip",
+      "section": "Anatomy · Plain tooltip",
       "read": "2026-11-28"
     },
     "compose": {
@@ -3389,7 +3551,7 @@
     "spec": {
       "value": "Absent",
       "url": "https://m3.material.io/components/tooltips/guidelines",
-      "section": "Anatomy \u00b7 Rich tooltip",
+      "section": "Anatomy · Rich tooltip",
       "read": "2026-11-28"
     },
     "compose": {
@@ -3415,7 +3577,7 @@
     "spec": {
       "value": "4dp",
       "url": "https://m3.material.io/components/tooltips/guidelines",
-      "section": "Placement \u00b7 Plain tooltips \u00b7 Visual boundary",
+      "section": "Placement · Plain tooltips · Visual boundary",
       "read": "2026-11-28"
     },
     "compose": {
@@ -3503,7 +3665,7 @@
     "spec": {
       "value": "1",
       "url": "https://m3.material.io/components/tooltips/guidelines",
-      "section": "Behavior \u00b7 Only display one tooltip at a time",
+      "section": "Behavior · Only display one tooltip at a time",
       "read": "2026-11-28"
     },
     "compose": {
