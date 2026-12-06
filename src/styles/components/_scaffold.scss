@@ -424,6 +424,10 @@ $two: "style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-min) and style(#{$p}-pre
       order: -1;
     }
 
+    > #{c.tag('app-bar')}[slot='top']:not(:defined) {
+      position: static;
+    }
+
     > [slot='bottom'] {
       order: 1;
     }

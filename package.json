@@ -735,6 +735,7 @@
     "fab-list-escape:check": "bun run scripts/check-fab-list-escape.ts",
     "app-bar-flexible:check": "bun run scripts/check-app-bar-flexible.ts",
     "app-bar-conformance:check": "bun run scripts/check-app-bar-conformance.ts",
+    "app-bar-actions:check": "bun run scripts/check-app-bar-actions.ts",
     "top-app-bar:check": "bun run scripts/check-top-app-bar-plain-button.ts && bun run scripts/check-app-bar-geometry.ts && bun run scripts/check-app-bar-geometry.ts --webkit && bun run scripts/check-top-app-bar-scroll-target.ts",
     "closed-surfaces:check": "bun run scripts/check-closed-dialog-snackbar.ts",
     "divider-sheet-conformance:check": "bun run scripts/check-divider-sheet-conformance.ts && bun run scripts/check-side-sheet-headline.ts",
