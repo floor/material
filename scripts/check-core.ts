@@ -153,7 +153,8 @@ try {
       await webkitPage.addStyleTag({ content: await readFile(join(fixture.installed, "dist/styles.css"), "utf8") });
       await webkitPage.addScriptTag({ content: await bundle.outputs[0].text() });
       await checkChipSecondaryTargets(webkitPage);
-      await checkTextFieldLabelGeometry(webkitPage);
+      // The scaled label's border box, which WebKit reports about 0.05px off.
+      await checkTextFieldLabelGeometry(webkitPage, 0.1);
       await checkRadioFocusWithoutRipple(webkitPage);
       await checkButtonIcon(webkitPage);
     } finally {
