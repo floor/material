@@ -26,10 +26,10 @@ Include as much of the following as you can:
 
 ## Response timeline
 
-Security reports follow this timeline (separate from general issue maintenance):
+Security reports follow this timeline (calendar hours, every day; separate from general issue maintenance):
 
-- **Acknowledgement:** within **3 business days**.
-- **Initial assessment:** within **7 business days**.
+- **Acknowledgement:** within **24 hours**.
+- **Initial assessment:** within **72 hours**.
 - **Fix and disclosure:** timelines depend on severity and complexity. We aim to ship a patched release to npm and publish the GitHub Security Advisory together once a fix is verified.
 
 ## Scope
