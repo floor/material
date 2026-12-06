@@ -213,7 +213,10 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
     resources.add(() => cancelAnimationFrame(frame));
     const onScroll = () => {
       const y = position();
-      anchor ??= 0;
+      if (anchor === null) {
+        anchor = y;
+        if (y > 0) return;
+      }
       const open = settings.exit ? visible : !collapsed;
       if (y <= 0) {
         if (settings.exit) setVisible(true);
