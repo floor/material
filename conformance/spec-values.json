@@ -548,6 +548,12 @@
     "section": "Tokens & specs · Checkbox · Checkbox selected container color",
     "read": "2026-11-26"
   },
+  "checkbox/checked-icon-colour": {
+    "value": "OnPrimary",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs · Checkbox · Checkbox selected icon color",
+    "read": "2026-12-06"
+  },
   "checkbox/hit-target-height/default": {
     "value": "48dp",
     "url": "https://m3.material.io/components/checkbox/specs",

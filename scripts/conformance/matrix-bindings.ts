@@ -211,6 +211,7 @@ export const bindings: FixtureBinding[] = [
     ["hit-target-height/default", "Centred pointer target height", "size", "unselected/rest", css("root", "centredHitHeight")],
     ["hit-target-width/default", "Centred pointer target width", "size", "unselected/rest", css("root", "centredHitWidth")],
     ["checked-colour", "Selected box tone", "colour", "selected/rest", colour("icon"), "CheckboxTokens.SelectedContainerColor"],
+    ["checked-icon-colour", "Selected icon tone", "colour", "selected/rest", css("icon svg", "color"), "CheckboxTokens.SelectedIconColor"],
     ["focus-ring/default/focus", "Focus indicator", "focus", "unselected/focus", outline("state layer")],
     ["density/minus-one", "Box height", "density", "unselected/rest/density -1", height("icon")],
   ]),

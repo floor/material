@@ -93,7 +93,8 @@
       "Measurements",
       "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox container height",
       "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox container width",
-      "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected container color"
+      "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected container color",
+      "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected icon color"
     ],
     "https://m3.material.io/components/chips/specs": [
       "Assist chip measurements",
