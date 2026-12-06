@@ -558,6 +558,17 @@ describe("CI (.github/workflows/ci.yml)", () => {
     }
   });
 
+  test("both preview dispatches request and validate the run ID", async () => {
+    const release = YAML.parse(await Bun.file(".github/workflows/publish.yml").text()) as Workflow;
+    for (const [job, target] of [["preview-dispatch", "publish.yml"], ["preview-ci", "ci.yml"]]) {
+      const body = release.jobs[job].steps.find(step => step.run?.includes(`workflows/${target}/dispatches`))?.run ?? "";
+      expect(body.includes("X-GitHub-Api-Version: 2022-11-28"), job).toBe(true);
+      expect(body.includes("-F return_run_details=true"), job).toBe(true);
+      expect(body.includes("--jq '.workflow_run_id'"), job).toBe(true);
+      expect(body.includes('[[ "$run" =~ ^[1-9][0-9]*$ ]]'), job).toBe(true);
+    }
+  });
+
   test("requires build, package, browsers and comparators for preview CI", () => {
     const gate = workflow.jobs["ci-ok"].steps[0];
     expect(gate.env?.PREVIEW).toBe("${{ github.event_name == 'workflow_dispatch' }}");

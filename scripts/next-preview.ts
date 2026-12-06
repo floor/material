@@ -327,6 +327,12 @@ async function packAttempt(
   return receipt;
 }
 
+export function npmVersionList(raw: unknown): string[] {
+  const versions = typeof raw === "string" ? [raw] : raw;
+  assert(Array.isArray(versions) && versions.every(version => typeof version === "string"), "Invalid npm versions response");
+  return versions;
+}
+
 async function main(mode: string, directory: string) {
   const env = process.env;
   const sha = env.PREVIEW_SHA ?? "";
@@ -354,8 +360,7 @@ async function main(mode: string, directory: string) {
     registryBaseline(pack, version, name, repository, join(temporary, "baseline.tgz"), read, npm);
   const versions = async (): Promise<string[]> => {
     const raw: unknown = JSON.parse(await checked(["npm", "view", name, "versions", "--json", "--prefer-online", "--fetch-retries=0", "--registry", registry], timeout));
-    assert(Array.isArray(raw) && raw.every(version => typeof version === "string"), "Invalid npm versions response");
-    return raw;
+    return npmVersionList(raw);
   };
   const emitPublished = (version: string) => outputs({ version });
   try {

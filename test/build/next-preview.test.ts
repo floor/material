@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { allocateVersion, baselineVersion, cadence, inferBase, matchesDispatch, payloadFingerprint,
+import { allocateVersion, baselineVersion, cadence, inferBase, matchesDispatch, npmVersionList, payloadFingerprint,
   provenanceCommit, registryBaseline, remainingTime, sameAttempt, stampPreviewFile, supersession } from "../../scripts/next-preview";
 
 const sha = "a".repeat(40);
@@ -29,6 +29,12 @@ test("infers patch or minor and floors the base at npm next, advancing both tags
   expect(allocateVersion("3.19.0", tags, [], compare)).toEqual({ version: "3.19.0-next.0" });
   expect(allocateVersion("3.18.0", { ...tags, latest: "3.18.0" }, versions, compare).reason).toContain("advance both");
   expect(allocateVersion("3.17.4", { ...tags, next: "3.18.0" }, versions, compare).reason).toContain("advance both");
+});
+
+test("npm metadata accepts a single published version", () => {
+  expect(npmVersionList("3.17.3")).toEqual(["3.17.3"]);
+  expect(npmVersionList(["3.17.3", "3.18.0-next.0"])).toEqual(["3.17.3", "3.18.0-next.0"]);
+  expect(() => npmVersionList({ versions: [] })).toThrow("Invalid npm versions response");
 });
 
 test("historical fallback and cadence keep the manual force exception limited to spacing", () => {
