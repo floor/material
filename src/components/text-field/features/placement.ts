@@ -3,6 +3,7 @@ import {
   BaseComponent,
   ElementComponent,
 } from "../../../core/compose/component";
+import { shadowHost } from "../../../core/dom/shadow-host";
 
 /**
  * The floated label is Body Small (12sp) drawn from Body Large (16sp)
@@ -164,10 +165,10 @@ export const withPlacement =
       const isFocused = has("focused");
       const isEmpty = has("empty");
 
-      // Reads. The label's width, for the notch it opens: the label itself is
-      // the stylesheet's alone, and its geometry needs no direction read - the
-      // pivot is the label's centre and the inset is logical, so CSS mirrors
-      // it in every phase, before or after the upgrade.
+      // Reads. The direction as computed, which reaches into a shadow root
+      // where the stylesheet's [dir] selectors do not (a server's DOM has no
+      // computed style: left to right there).
+      const rtl = globalThis.getComputedStyle?.(element).direction === "rtl";
       const labelWidth = isOutlined && labelEl ? untransformedWidth(labelEl) : 0;
       const affixes = [prefixEl, suffixEl].map((affix) => affix?.getBoundingClientRect().width);
 
@@ -175,9 +176,33 @@ export const withPlacement =
         if (destroyed) return;
         // Size the notch to the floated label and open it while the label floats
         if (isOutlined) ensureOutline();
+        // Both variants: the stylesheet's mirror follows --rtl where an
+        // ancestor's `dir` cannot reach, inside a shadow root or CSS-only RTL.
+        // Only the right-to-left value is stamped: the stylesheet's pre-upgrade
+        // fallback is scoped by `:host(:not(:defined))`, so a settled
+        // left-to-right field carries no direction marker its server render
+        // did not, and the float transition stays transform-only.
+        element.classList.toggle(`${PREFIX}-${COMPONENT}--rtl`, rtl);
+        if (rtl) element.setAttribute("data-mtrl-dir", "rtl");
+        else element.removeAttribute("data-mtrl-dir");
+        // The adopted pre-upgrade raster marker has done its work once the live
+        // placement has measured direction: release it on the next frame, so
+        // the upgrade keeps it for the paint it protects and the settled DOM
+        // does not carry it.
+        if (element.hasAttribute("data-mtrl-floated-label-preview")) {
+          const frame = globalThis.requestAnimationFrame;
+          if (frame) frame(() => element.removeAttribute("data-mtrl-floated-label-preview"));
+          else element.removeAttribute("data-mtrl-floated-label-preview");
+        }
         if (outline && notch) {
           syncNotchLabel(labelEl);
           if (labelWidth > 0) notch.style.width = `${labelWidth * FLOATED_LABEL_SCALE + NOTCH_PADDING * 2}px`;
+          // WebKit rounds a right-edge transform origin before scaling. Use
+          // the same fractional width for the label's pivot and its notch.
+          labelEl?.style.setProperty(
+            `--${PREFIX}-${COMPONENT}-label-origin-x`,
+            labelWidth > 0 ? `${labelWidth}px` : "",
+          );
           outline.classList.toggle(`${outlineClass}--notched`, isOutlined && !!labelEl && (isFocused || !isEmpty));
         }
 
@@ -247,9 +272,12 @@ export const withPlacement =
       has("outlined") ||
       has("with-leading-icon") ||
       component.element.querySelector(`.${PREFIX}-${COMPONENT}__prefix, .${PREFIX}-${COMPONENT}__suffix`) !== null;
-    // The label needs no measured direction in any root: its pivot is the
-    // centre and its inset is logical, so the stylesheet mirrors it alone.
+    // Unless it is in a shadow root, where an ancestor's `dir` does not reach
+    // the stylesheet: there one measure sets --rtl and data-mtrl-dir so the
+    // float transition stays transform-only in CSS-inherited RTL as well.
+    const inShadowRoot = (): (() => void) => (shadowHost(component.element.getRootNode()) ? measure() : () => {});
     if (needsPlacement) schedulePositionUpdate();
+    else schedule(inShadowRoot);
 
     // Add lifecycle integration
     if ("lifecycle" in component && component.lifecycle?.destroy) {
@@ -258,6 +286,7 @@ export const withPlacement =
         if (destroyed) return;
         destroyed = true;
         pending.delete(measure);
+        pending.delete(inShadowRoot);
         if (!pending.size && flushing !== null) {
           clearTimeout(flushing);
           flushing = null;

@@ -9,22 +9,25 @@
 $component: "#{base.$prefix}-text-field";
 $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.125px)";
 
-// Right to left, and every phase. The label's scale pivot is its centre, the
-// one pivot a direction cannot move: `transform-origin` has no logical form,
-// and neither `:dir()` nor `[dir]` follows a CSS `direction`, so a pivot at
-// one physical edge needs script to pick the edge and jumps when it arrives.
-// A centre pivot needs no pick. At rest the label sits at its plain logical
-// inset. The floated state pulls the inset back by an eighth of the label's
-// width - the same eighth the 0.75 scale moves the start edge inward about
-// the centre - and eases the inset with the transform under one easing, so
-// the painted inline-start edge holds its inset in every direction, phase,
-// state and frame: the inset term and the scale's edge term are both one
-// eighth of one width and cancel at every point of any easing they share.
-// A hidden copy carries the width, because the label cannot be its own
-// anchor. The copy's width is rounded up to 0.125px first. Chromium floors a
-// used inset onto a 1/64px step, and an unrounded eighth misses that step,
-// so the scaled edge sits 0.01px off the content. 0.125px times an eighth is
-// one step, so the floored inset and the centre of the scale still meet.
+@mixin centered-label-preview {
+    width: #{$label-preview-width};
+    transform-origin: center top;
+    inset-inline-start: calc(var(--#{$component}-start, 16px) - #{$label-preview-width} * 0.125);
+}
+
+
+// Right to left. Horizontal insets, padding and outline corners use CSS logical
+// properties, so the first paint mirrors inside a declarative shadow root
+// without script. The label scales from its centre at rest and when floated,
+// so focus and blur do not swap the pivot while the scale is in flight. The
+// floated inset pulls that box back by an eighth of the label's own width:
+// the side a 0.75 scale opens on the inline-start edge. A hidden copy carries the width,
+// because the label cannot be its own anchor and `transform-origin` has no
+// keyword that follows a CSS `direction`. `:dir()` and `[dir]` do not either.
+// The copy's width is rounded up to 0.125px first. Chromium floors a used
+// inset onto a 1/64px step, and an unrounded eighth misses that step, so the
+// scaled edge sits 0.01px off the content. 0.125px times an eighth is one
+// step, so the floored inset and the centre of the scale still meet.
 
 // Autofill detection animations
 @keyframes onAutoFillStart {
@@ -75,15 +78,14 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         position: absolute;
         inset-inline-start: var(--#{$component}-start, 16px);
         top: 50%;
-        transform: translate(0, -50%);
-        transform-origin: center top;
+        transform: translate(var(--#{$component}-label-rest-x, 0px), -50%);
+        transform-origin: left top;
         pointer-events: none;
         color: t.color("on-surface-variant");
         transition:
             transform v.motion("duration-short4") v.motion("easing-emphasized"),
             line-height v.motion("duration-short4") v.motion("easing-emphasized"),
-            color v.motion("duration-short2") v.motion("easing-standard"),
-            inset-inline-start v.motion("duration-short4") v.motion("easing-emphasized");
+            color v.motion("duration-short2") v.motion("easing-standard");
     }
 
     // The label's unscaled width. Same type as the label, out of the flow,
@@ -477,10 +479,6 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
             line-height: calc(#{$floating-line-height} / 0.75);
             // Centre the scaled line 16dp down in the default field.
             transform: translateY(calc(-12px - #{$floating-line-height} / 2)) scale(0.75);
-            // The floated label starts 16dp in, whatever the icon at rest,
-            // pulled back by the eighth the centre scale moves the edge
-            --#{$component}-start: 16px;
-            inset-inline-start: calc(var(--#{$component}-start, 16px) - #{$label-preview-width} * 0.125);
         }
 
         // A prefix or suffix is on the text's line: under a label, 24dp down
@@ -720,8 +718,6 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
             // The floated label starts 16dp in, inside the notch, whatever
             // the icon at rest: the label's own inset, either direction
             --#{$component}-start: 16px;
-            // The pull: the eighth the centre scale moves the start edge
-            inset-inline-start: calc(var(--#{$component}-start, 16px) - #{$label-preview-width} * 0.125);
         }
 
         // Floated from the input's own state too, as the filled variant is
@@ -732,7 +728,6 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
             // the height, down to the floor's 20px.
             transform: translateY(calc(#{f.density-offset(28px, 20px, 2px)} - 37.5%)) scale(0.75);
             --#{$component}-start: 16px;
-            inset-inline-start: calc(var(--#{$component}-start, 16px) - #{$label-preview-width} * 0.125);
         }
 
         // Hover state
@@ -852,15 +847,20 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         --#{base.$prefix}-density: -4;
     }
 
-    // ===== THE INPUT'S SIDES =====
+    // ===== THE INPUT'S SIDES, AND THE MIRROR =====
     // The text starts where the content does, after a prefix if there is one,
     // and ends before a suffix. Last, and one class heavier (the field), so it
-    // holds over the variants' and the densities' padding shorthands. The
-    // label needs no mirror block of its own: its pivot is the centre and its
-    // inset is logical, so a CSS `direction` mirrors it with no selector.
+    // holds over the variants' and the densities' padding shorthands.
     .#{$component}__field .#{$component}__input {
         padding-inline-start: calc(var(--#{$component}-start, 16px) + var(--#{$component}-prefix-space, 0px));
         padding-inline-end: calc(var(--#{$component}-end, 16px) + var(--#{$component}-suffix-space, 0px));
+    }
+
+    &:dir(rtl) .#{$component}__label,
+    [dir="rtl"] & .#{$component}__label,
+    &[data-mtrl-dir="rtl"] .#{$component}__label,
+    &.#{$component}--rtl .#{$component}__label {
+        transform-origin: var(--#{$component}-label-origin-x, right) top;
     }
 
     // Disabled is resolved before error. TextFieldDefaults
