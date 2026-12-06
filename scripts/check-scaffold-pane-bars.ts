@@ -903,6 +903,136 @@ try {
     ], "default element grid children unchanged");
   });
 
+  // 14. Round 2, finding 1: a slot attribute change on a direct child is observed, both ways.
+  await runRow("slot attribute change moves a connected bar into a pane and back", async () => {
+    const markup = `<m-scaffold layout="list-detail">
+      <div slot="top" class="bar" role="banner">Bar</div>
+      <div slot="list" class="pane-content">List</div>
+      <div slot="detail" class="pane-content">Detail</div>
+    </m-scaffold>`;
+    await loadPage(page, wrapHtml("ltr", markup), 1000);
+    await page.evaluate(() => {
+      const { defineScaffold, registerStyles } = (window as unknown as { __scaffoldTest: { defineScaffold: () => void; registerStyles: (s: Record<string, string>) => void } }).__scaffoldTest;
+      registerStyles({ scaffold: document.getElementById("scaffold-css")!.textContent! });
+      defineScaffold();
+    });
+    await settle(page);
+    const state = (): Promise<{ width: number; toListTop: boolean; toTop: boolean; listTopWrapper: boolean }> => page.evaluate(() => {
+      const host = document.querySelector("m-scaffold") as HTMLElement;
+      const sr = host.shadowRoot!;
+      const bar = document.querySelector(".bar[role]") as HTMLElement;
+      const assignedTo = (name: string): boolean => {
+        const slot = sr.querySelector(`slot[name="${name}"]`) as HTMLSlotElement | null;
+        return !!slot && slot.assignedNodes().includes(bar);
+      };
+      return {
+        width: Math.round(bar.getBoundingClientRect().width),
+        toListTop: assignedTo("list-top"),
+        toTop: assignedTo("top"),
+        listTopWrapper: !!sr.querySelector(".mtrl-scaffold__pane-bar--top.mtrl-scaffold__pane-bar--list"),
+      };
+    });
+    const initial = await state();
+    assert(initial.toTop && initial.width > 0, `connected top bar must start assigned and visible in top: ${JSON.stringify(initial)}`);
+    await page.evaluate(() => document.querySelector(".bar[role]")!.setAttribute("slot", "list-top"));
+    await settle(page);
+    const inPane = await state();
+    assert.equal(inPane.listTopWrapper, true, `a slot change to list-top must mount its pane wrapper: ${JSON.stringify(inPane)}`);
+    assert(inPane.toListTop && inPane.width > 0, `the bar must be assigned and visible in list-top: ${JSON.stringify(inPane)}`);
+    await page.evaluate(() => document.querySelector(".bar[role]")!.setAttribute("slot", "top"));
+    await settle(page);
+    const back = await state();
+    assert.equal(back.listTopWrapper, false, `moving back to top must remove the pane wrapper: ${JSON.stringify(back)}`);
+    assert(back.toTop && back.width > 0, `the bar must be assigned and visible in top again: ${JSON.stringify(back)}`);
+  });
+
+  // 15. Round 2, finding 2: a bar leaving a pane region gets its banner role back, one banner in every state.
+  await runRow("a bar moved out of a pane region regains its banner role (factory + element)", async () => {
+    const markup = `<m-scaffold layout="list-detail">
+      <m-app-bar slot="list-top" title="Bar"></m-app-bar>
+      <div slot="list" class="pane-content">List</div>
+      <div slot="detail" class="pane-content">Detail</div>
+    </m-scaffold>`;
+    await loadPage(page, wrapHtml("ltr", markup), 1000);
+    await page.evaluate(() => {
+      const { defineScaffold, defineAppBar, registerStyles } = (window as unknown as {
+        __scaffoldTest: { defineScaffold: () => void; defineAppBar: () => void; registerStyles: (s: Record<string, string>) => void };
+      }).__scaffoldTest;
+      registerStyles({ scaffold: document.getElementById("scaffold-css")!.textContent!, "top-app-bar": "" });
+      defineAppBar();
+      defineScaffold();
+    });
+    await settle(page);
+    const elementRole = (): Promise<{ role: string | null; banners: number }> => page.evaluate(() => {
+      const bar = document.querySelector("m-app-bar")!;
+      const role = bar.shadowRoot?.querySelector(".mtrl-top-app-bar")?.getAttribute("role") ?? bar.getAttribute("role");
+      const banners = [...document.querySelectorAll("m-app-bar")].filter((item) =>
+        (item.shadowRoot?.querySelector(".mtrl-top-app-bar")?.getAttribute("role") ?? item.getAttribute("role")) === "banner").length;
+      return { role: role ?? null, banners };
+    });
+    const demoted = await elementRole();
+    assert.equal(demoted.role, "group", `a pane-local bar must start demoted: ${JSON.stringify(demoted)}`);
+    await page.evaluate(() => document.querySelector("m-app-bar")!.setAttribute("slot", "top"));
+    await settle(page);
+    const restored = await elementRole();
+    assert.equal(restored.role, "banner", `a bar moved back to top must regain role=banner: ${JSON.stringify(restored)}`);
+    assert.equal(restored.banners, 1, `element: exactly one banner after the move, got ${JSON.stringify(restored)}`);
+    await page.evaluate(() => document.querySelector("m-app-bar")!.setAttribute("slot", "list-top"));
+    await settle(page);
+    const again = await elementRole();
+    assert.equal(again.role, "group", `moving back into the pane must demote again: ${JSON.stringify(again)}`);
+    assert.equal(again.banners, 0, `element: no banner while the only bar is pane-local, got ${JSON.stringify(again)}`);
+
+    await loadPage(page, wrapHtml("ltr", ""), 1000);
+    const factory = await page.evaluate(() => {
+      const { createScaffold, createTopAppBar } = (window as unknown as {
+        __scaffoldTest: {
+          createScaffold: (c: Record<string, unknown>) => { element: HTMLElement; setPaneBar: (p: string, e: string, n: HTMLElement | null) => void; setRegion: (r: string, n: HTMLElement) => void };
+          createTopAppBar: (c: Record<string, unknown>) => { element: HTMLElement };
+        };
+      }).__scaffoldTest;
+      const pane = (text: string) => Object.assign(document.createElement("div"), { className: "pane-content", textContent: text });
+      const bar = createTopAppBar({ title: "Bar" }).element;
+      const sc = createScaffold({
+        layout: "list-detail",
+        container: document.getElementById("host"),
+        panes: { list: pane("List"), detail: pane("Detail") },
+        paneBars: { list: { top: bar } },
+      });
+      const role = () => (bar as HTMLElement).getAttribute("role");
+      const banners = () => [...sc.element.querySelectorAll('[role="banner"]')].length;
+      const states: Record<string, { role: string | null; banners: number }> = {};
+      states.paneLocal = { role: role(), banners: banners() };
+      sc.setPaneBar("list", "top", null);
+      sc.setRegion("top", bar);
+      states.region = { role: role(), banners: banners() };
+      sc.setPaneBar("list", "top", bar);
+      states.paneAgain = { role: role(), banners: banners() };
+      return states;
+    });
+    assert.equal(factory.paneLocal.role, "group", `factory: pane-local bar starts demoted: ${JSON.stringify(factory.paneLocal)}`);
+    assert.equal(factory.region.role, "banner", `factory: a bar moved to the top region must regain role=banner: ${JSON.stringify(factory.region)}`);
+    assert.equal(factory.region.banners, 1, `factory: exactly one banner after the move, got ${JSON.stringify(factory.region)}`);
+    assert.equal(factory.paneAgain.role, "group", `factory: moving it back into the pane demotes again: ${JSON.stringify(factory.paneAgain)}`);
+    assert.equal(factory.paneAgain.banners, 0, `factory: no banner while the only bar is pane-local, got ${JSON.stringify(factory.paneAgain)}`);
+  });
+
+  // 16. Round 2, finding 3: the server scan reads direct children's slot attribute only.
+  await runRow("server slot scan reads direct children only, attribute name case-insensitive", async () => {
+    const wrappers = (children: string): number => {
+      const html = renderScaffold({ layout: "list-detail" }, children);
+      const tree = html.slice(html.indexOf("</style>") + "</style>".length, html.indexOf("</template>"));
+      return (tree.match(/name="list-top"/g) ?? []).length;
+    };
+    assert.equal(wrappers('<div SLOT="list-top">x</div>'), 1, "a direct child's uppercase SLOT attribute must be recognized");
+    assert.equal(wrappers('<div slot="list-top">x</div>'), 1, "a direct child's slot attribute counts");
+    assert.equal(wrappers('<div><span slot="list-top"></span></div>'), 0, "a nested slot attribute must not count");
+    assert.equal(wrappers('<div data-slot="list-top"></div>'), 0, "a data-slot attribute must not count");
+    assert.equal(wrappers("<!-- <div slot=\"list-top\"></div> -->"), 0, "an HTML comment must not count");
+    assert.equal(wrappers('<pre>&lt;div slot="list-top"&gt;&lt;/div&gt;</pre>'), 0, "an escaped code example must not count");
+    assert.equal(wrappers('text slot="list-top" text'), 0, "plain text must not count");
+  });
+
   if (failures.length > 0) {
     console.error(`${engineName}: ${passed} passed, ${failures.length} failed.`);
     process.exit(1);
