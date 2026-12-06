@@ -68,7 +68,11 @@ $component: "#{base.$prefix}-text-field";
         @include m.typography("body-large");
         user-select: none;
         position: absolute;
-        inset-inline-start: var(--#{$component}-start, 16px);
+        // The same calc as the floated inset, times zero, so the two ends of
+        // the transition are one formula. A length on one side and an
+        // anchor-size calc on the other does not interpolate in Firefox:
+        // the inset snaps while the scale is still in flight.
+        inset-inline-start: calc(var(--#{$component}-start, 16px) - #{ "round(up, anchor-size(--#{$component}-label-w width), 0.125px)" } * 0);
         top: 50%;
         transform: translateY(-50%) scale(1);
         transform-origin: center top;
