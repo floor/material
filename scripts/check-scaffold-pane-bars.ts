@@ -1127,6 +1127,7 @@ try {
     const withExtra = await measure(extra);
     const withoutExtra = await measure(control);
     const near = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+    console.log(`${engineName} | empty-wrapper geometry | extra ${JSON.stringify(withExtra)} | control ${JSON.stringify(withoutExtra)}`);
     assert(near(withExtra.list, withoutExtra.list), `an empty wrapper leaves the pane where it was pre-define: ${JSON.stringify({ withExtra, withoutExtra })}`);
     assert(near(withExtra.detail, withoutExtra.detail), `an empty wrapper leaves the detail pane where it was pre-define: ${JSON.stringify({ withExtra, withoutExtra })}`);
     if (withExtra.bar !== null) {
