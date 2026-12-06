@@ -1,10 +1,49 @@
 // fab-m3-bindings.ts — case ids for the FAB active-spine rows.
 //
 // The generator owns the probes. This file only names the fixture case.
-// Surface, branded and lowered tokens stay unmounted: the factory paints none
-// of them. M3 small is the fixture's default size.
+// State rows are not generated until the interaction driver lands on its own
+// branch. This branch does not carry that driver.
+//
+// Unmounted, factory paints none of them (the spine keeps the tokens; they are
+// active). All 28 md.comp.fab.surface tokens stay off the mounted rows: the
+// ten rest tokens are unmounted rows, and the eighteen state tokens are held
+// with the other state rows until the driver lands.
+// md.comp.fab.surface:
+// md.comp.fab.surface.focus.indicator.outline.offset
+// md.comp.fab.surface.focus.indicator.thickness
+// md.comp.fab.surface.focus.indicator.color
+// md.comp.fab.surface.container.elevation
+// md.comp.fab.surface.container.shadow-color
+// md.comp.fab.surface.container.width
+// md.comp.fab.surface.container.shape
+// md.comp.fab.surface.container.height
+// md.comp.fab.surface.lowered.container.color
+// md.comp.fab.surface.lowered.container.elevation
+// md.comp.fab.surface.lowered.focus.container.elevation
+// md.comp.fab.surface.focus.container.elevation
+// md.comp.fab.surface.focus.icon.color
+// md.comp.fab.surface.focus.state-layer.opacity
+// md.comp.fab.surface.focus.state-layer.color
+// md.comp.fab.surface.lowered.hover.container.elevation
+// md.comp.fab.surface.hover.icon.color
+// md.comp.fab.surface.hover.state-layer.opacity
+// md.comp.fab.surface.hover.state-layer.color
+// md.comp.fab.surface.hover.container.elevation
+// md.comp.fab.surface.icon.color
+// md.comp.fab.surface.icon.size
+// md.comp.fab.surface.container.color
+// md.comp.fab.surface.lowered.pressed.container.elevation
+// md.comp.fab.surface.pressed.icon.color
+// md.comp.fab.surface.pressed.state-layer.opacity
+// md.comp.fab.surface.pressed.state-layer.color
+// md.comp.fab.surface.pressed.container.elevation
+// md.comp.fab.branded is 24 tokens, same reason. Lowered rows are the
+// lowered.* tokens inside those two sets. M3 small is size default, a caseFor
+// mapping, not a generator rule. Deprecated colour×size sets are not in the
+// active spine, so none are emitted.
 
-import { generate, type ComponentMap, type GeneratedRow, type Refusal } from "./m3-bindings";
+import { generate, propertyOf, type ComponentMap, type GeneratedRow, type Refusal } from "./m3-bindings";
+import { citationSection } from "./m3-citation-headings-bindings";
 
 const colours = ["primary", "secondary", "tertiary", "primary-container", "secondary-container", "tertiary-container"];
 
@@ -29,12 +68,14 @@ const fabMap: ComponentMap = {
   caseFor: fabCase,
   parts: { root: "root", label: "root", icon: "icon", paint: "state layer" },
   keyFor: (_suffix, token) => token.token.slice("md.comp.fab.".length).replaceAll(".", "-"),
+  sectionFor: (suffix, token) => citationSection(token, propertyOf(suffix)),
 };
 
-export function fabCandidates(): { rows: GeneratedRow[]; unmounted: GeneratedRow[]; refusals: Refusal[] } {
-  const generated = generate("fab", fabMap, { includeState: true });
+export function fabCandidates(): { rows: GeneratedRow[]; unmounted: GeneratedRow[]; refusals: Refusal[]; skippedState: string[] } {
+  // State rows stay unmounted until the interaction driver lands on its own branch.
+  const generated = generate("fab", fabMap, { includeState: false });
   const rows = generated.rows.filter(row => row.case !== "");
   const unmounted = generated.rows.filter(row => row.case === "");
   if (new Set(rows.map(row => row.key)).size !== rows.length) throw new Error("Repeated FAB token row key");
-  return { rows, unmounted, refusals: generated.refusals };
+  return { rows, unmounted, refusals: generated.refusals, skippedState: generated.skippedState };
 }
