@@ -520,12 +520,6 @@ $one-column: minmax(0, 1fr);
     display: var(#{$p}-third-display, var(#{$p}-split-two, var(#{$p}-one)));
     transition: var(#{$p}-width-motion, var(#{$p}-split-still, var(#{$p}-motion)));
     #{$p}-pane-columns: var(#{$p}-third-columns, var(#{$p}-pane-cols-split, var(#{$p}-columns)));
-
-    &--primary {
-    }
-
-    &--secondary {
-    }
   }
 
   .#{$component}[data-layout="split-pane"] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid > .#{$component}__state {

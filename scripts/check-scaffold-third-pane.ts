@@ -221,15 +221,28 @@ const defaultScaffold = async (browser: Browser, js: string) => {
 
 const rows = { width, fit, landmark, placement, default: defaultScaffold };
 const option = (name: string) => process.argv.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
-const engine = option("engine") ?? "chromium";
+const engine = option("engine");
 const row = option("row");
-assert(Object.hasOwn(engines, engine), `Unknown engine: ${engine}`);
-assert(row && Object.hasOwn(rows, row), "Choose --row=width, fit, landmark, placement, or default");
-const js = await browserEntry();
-const browser = await engines[engine as keyof typeof engines].launch({ headless: true });
-try {
-  await rows[row as keyof typeof rows](browser, js);
-  console.log(`Scaffold third pane ${row} check passed in ${engine}.`);
-} finally {
-  await browser.close();
+assert(!engine || Object.hasOwn(engines, engine), `Unknown engine: ${engine}`);
+if (!row || !engine) {
+  assert(!row || Object.hasOwn(rows, row), `Unknown row: ${row}`);
+  for (const name of row ? [row] : Object.keys(rows)) {
+    for (const browser of engine ? [engine] : Object.keys(engines)) {
+      const run = Bun.spawnSync(["bun", "run", import.meta.path, `--row=${name}`, `--engine=${browser}`], {
+        cwd: root, stdio: ["ignore", "inherit", "inherit"],
+      });
+      if (run.exitCode !== 0) process.exit(run.exitCode ?? 1);
+    }
+  }
+  console.log("Scaffold third pane checks passed.");
+} else {
+  assert(Object.hasOwn(rows, row), `Unknown row: ${row}`);
+  const js = await browserEntry();
+  const browser = await engines[engine as keyof typeof engines].launch({ headless: true });
+  try {
+    await rows[row as keyof typeof rows](browser, js);
+    console.log(`Scaffold third pane ${row} check passed in ${engine}.`);
+  } finally {
+    await browser.close();
+  }
 }
