@@ -522,6 +522,96 @@
       "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Button.kt#L1528-L1533"
     }
   },
+  "button/container-colour/filled-baseline/selected": {
+    "reason": "The baseline token is compared with the resting filled toggle. The released filled toggle uses the corresponding FilledButtonTokens role."
+  },
+  "button/container-colour/filled-baseline/unselected": {
+    "reason": "The baseline token is compared with the resting filled toggle. The released filled toggle uses the corresponding FilledButtonTokens role."
+  },
+  "button/icon-colour/elevated/unselected": {
+    "reason": "The released elevated toggle supplies Primary to all unchecked content, including an icon without a tint override.",
+    "compose": {
+      "value": "Primary",
+      "file": "ToggleButton.kt",
+      "symbol": "UnselectedPressedLabelTextColor",
+      "line": 1022,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ToggleButton.kt#L1016-L1023"
+    }
+  },
+  "button/icon-colour/filled-baseline/selected": {
+    "reason": "The baseline token is compared with the resting filled toggle. The released filled toggle uses the corresponding FilledButtonTokens role."
+  },
+  "button/icon-colour/filled-baseline/unselected": {
+    "reason": "The baseline token is compared with the resting filled toggle. The released filled toggle uses the corresponding FilledButtonTokens role."
+  },
+  "button/label-colour/filled-baseline/selected": {
+    "reason": "The baseline token is compared with the resting filled toggle. The released filled toggle uses the corresponding FilledButtonTokens role."
+  },
+  "button/label-colour/filled-baseline/unselected": {
+    "reason": "The baseline token is compared with the resting filled toggle. The released filled toggle uses the corresponding FilledButtonTokens role."
+  },
+  "button/selected-corner/baseline-round/selected": {
+    "reason": "The baseline token is compared with the Small filled toggle at rest. The released toggle defaults use the size-specific shape helpers."
+  },
+  "button/selected-corner/baseline-square/selected": {
+    "reason": "The baseline token is compared with the Small filled toggle at rest. The released toggle defaults use the size-specific shape helpers."
+  },
+  "button/container-colour/baseline/rest": {
+    "reason": "The baseline token is compared at the default Small size. This is separate from the expressive size-specific token comparison."
+  },
+  "button/container-elevation/baseline/rest": {
+    "reason": "The baseline token is compared at the default Small size. This is separate from the expressive size-specific token comparison."
+  },
+  "button/container-height/baseline/rest": {
+    "reason": "The baseline token is compared at the default Small size. This is separate from the expressive size-specific token comparison."
+  },
+  "button/container-height/tonal-baseline/rest": {
+    "reason": "The baseline token is compared at the default Small size. This is separate from the expressive size-specific token comparison."
+  },
+  "button/icon-colour/baseline/rest": {
+    "reason": "The baseline token is compared at the default Small size. This is separate from the expressive size-specific token comparison."
+  },
+  "button/icon-label-gap/baseline/rest": {
+    "reason": "The baseline token is compared at the default Small size. This is separate from the expressive size-specific token comparison."
+  },
+  "button/icon-size/baseline/rest": {
+    "reason": "The released baseline icon-size helper uses an 18 dp literal. The expressive Small icon-size helper is a separate API.",
+    "compose": {
+      "value": "18dp",
+      "file": "Button.kt",
+      "symbol": "IconSize",
+      "line": 1081,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Button.kt#L1079-L1086"
+    }
+  },
+  "button/icon-size/tonal-baseline/rest": {
+    "reason": "The released baseline icon-size helper uses an 18 dp literal. The expressive Small icon-size helper is a separate API.",
+    "compose": {
+      "value": "18dp",
+      "file": "Button.kt",
+      "symbol": "IconSize",
+      "line": 1081,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Button.kt#L1079-L1086"
+    }
+  },
+  "button/label-colour/baseline/rest": {
+    "reason": "The baseline token is compared at the default Small size. This is separate from the expressive size-specific token comparison."
+  },
+  "button/padding-end/baseline/rest": {
+    "reason": "The baseline token is compared at the default Small size. This is separate from the expressive size-specific token comparison."
+  },
+  "button/padding-start/baseline/rest": {
+    "reason": "The baseline token is compared at the default Small size. This is separate from the expressive size-specific token comparison."
+  },
+  "button/round-corner/baseline/rest": {
+    "reason": "The baseline token is compared at the default Small size. This is separate from the expressive size-specific token comparison."
+  },
+  "button/round-corner/tonal-baseline/rest": {
+    "reason": "The baseline token is compared at the default Small size. This is separate from the expressive size-specific token comparison."
+  },
+  "button/square-corner/baseline/rest": {
+    "reason": "The baseline token is compared at the default Small size. This is separate from the expressive size-specific token comparison."
+  },
   "card/corner/elevated": {
     "spec": {
       "value": "CornerMedium",

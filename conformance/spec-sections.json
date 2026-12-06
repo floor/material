@@ -50,6 +50,7 @@
     ],
     "https://m3.material.io/components/buttons/specs": [
       "Button corner radius",
+      "Color",
       "Target areas",
       "Tokens & specs \u00b7 Button - Color - Elevated \u00b7 Button elevated container color",
       "Tokens & specs \u00b7 Button - Color - Elevated \u00b7 Button elevated elevation",
@@ -98,7 +99,8 @@
       "Tokens & specs \u00b7 Button - Size - Xsmall \u00b7 Button xsmall icon size",
       "Tokens & specs \u00b7 Button - Size - Xsmall \u00b7 Button xsmall leading space",
       "Tokens & specs \u00b7 Button - Size - Xsmall \u00b7 Button xsmall outline width",
-      "Tokens & specs \u00b7 Button - Size - Xsmall \u00b7 Button xsmall trailing space"
+      "Tokens & specs \u00b7 Button - Size - Xsmall \u00b7 Button xsmall trailing space",
+      "When selected"
     ],
     "https://m3.material.io/components/cards/specs": [
       "Measurements",

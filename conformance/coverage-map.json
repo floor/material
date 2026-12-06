@@ -103,11 +103,6 @@
   "button": {
     "BaselineButtonTokens.kt": {
       "unmeasured": [
-        "ContainerColor",
-        "ContainerElevation",
-        "ContainerHeight",
-        "ContainerShapeRound",
-        "ContainerShapeSquare",
         "DisabledContainerColor",
         "DisabledContainerElevation",
         "DisabledContainerOpacity",
@@ -121,70 +116,47 @@
         "HoveredContainerElevation",
         "HoveredIconColor",
         "HoveredLabelTextColor",
-        "IconColor",
-        "IconLabelSpace",
-        "IconSize",
-        "LabelTextColor",
-        "LabelTextSelectedColor",
-        "LabelTextUnselectedColor",
-        "LeadingSpace",
         "PressedContainerElevation",
         "PressedContainerShape",
         "PressedIconColor",
         "PressedLabelTextColor",
-        "SelectedContainerColor",
-        "SelectedContainerShapeRound",
-        "SelectedContainerShapeSquare",
         "SelectedFocusedIconColor",
         "SelectedFocusedLabelTextColor",
         "SelectedHoveredIconColor",
         "SelectedHoveredLabelTextColor",
-        "SelectedIconColor",
         "SelectedPressedIconColor",
         "SelectedPressedLabelTextColor",
-        "TrailingSpace",
-        "UnselectedContainerColor",
         "UnselectedFocusedIconColor",
         "UnselectedFocusedLabelTextColor",
         "UnselectedHoveredIconColor",
         "UnselectedHoveredLabelTextColor",
-        "UnselectedIconColor",
         "UnselectedPressedIconColor",
         "UnselectedPressedLabelTextColor"
       ]
     },
     "ButtonLargeTokens.kt": {
       "unmeasured": [
-        "PressedContainerShape",
-        "SelectedContainerShapeRound",
-        "SelectedContainerShapeSquare"
+        "PressedContainerShape"
       ]
     },
     "ButtonMediumTokens.kt": {
       "unmeasured": [
-        "PressedContainerShape",
-        "SelectedContainerShapeRound",
-        "SelectedContainerShapeSquare"
+        "PressedContainerShape"
       ]
     },
     "ButtonSmallTokens.kt": {
       "unmeasured": [
-        "PressedContainerShape",
-        "SelectedContainerShapeRound"
+        "PressedContainerShape"
       ]
     },
     "ButtonXLargeTokens.kt": {
       "unmeasured": [
-        "PressedContainerShape",
-        "SelectedContainerShapeRound",
-        "SelectedContainerShapeSquare"
+        "PressedContainerShape"
       ]
     },
     "ButtonXSmallTokens.kt": {
       "unmeasured": [
-        "PressedContainerShape",
-        "SelectedContainerShapeRound",
-        "SelectedContainerShapeSquare"
+        "PressedContainerShape"
       ]
     },
     "ElevatedButtonTokens.kt": {
@@ -202,25 +174,19 @@
         "HoveredContainerElevation",
         "HoveredIconColor",
         "HoveredLabelTextColor",
-        "LabelTextSelectedColor",
-        "LabelTextUnselectedColor",
         "PressedContainerElevation",
         "PressedIconColor",
         "PressedLabelTextColor",
-        "SelectedContainerColor",
         "SelectedFocusedIconColor",
         "SelectedFocusedLabelTextColor",
         "SelectedHoveredIconColor",
         "SelectedHoveredLabelTextColor",
-        "SelectedIconColor",
         "SelectedPressedIconColor",
         "SelectedPressedLabelTextColor",
-        "UnselectedContainerColor",
         "UnselectedFocusedIconColor",
         "UnselectedFocusedLabelTextColor",
         "UnselectedHoveredIconColor",
         "UnselectedHoveredLabelTextColor",
-        "UnselectedIconColor",
         "UnselectedPressedIconColor",
         "UnselectedPressedLabelTextColor"
       ]
@@ -240,33 +206,25 @@
         "HoveredContainerElevation",
         "HoveredIconColor",
         "HoveredLabelTextColor",
-        "LabelTextSelectedColor",
-        "LabelTextUnselectedColor",
         "PressedContainerElevation",
         "PressedIconColor",
         "PressedLabelTextColor",
-        "SelectedContainerColor",
         "SelectedFocusedIconColor",
         "SelectedFocusedLabelTextColor",
         "SelectedHoveredIconColor",
         "SelectedHoveredLabelTextColor",
-        "SelectedIconColor",
         "SelectedPressedIconColor",
         "SelectedPressedLabelTextColor",
-        "UnselectedContainerColor",
         "UnselectedFocusedIconColor",
         "UnselectedFocusedLabelTextColor",
         "UnselectedHoveredIconColor",
         "UnselectedHoveredLabelTextColor",
-        "UnselectedIconColor",
         "UnselectedPressedIconColor",
         "UnselectedPressedLabelTextColor"
       ]
     },
     "FilledTonalButtonTokens.kt": {
       "unmeasured": [
-        "ContainerHeight",
-        "ContainerShape",
         "DisabledContainerColor",
         "DisabledContainerElevation",
         "DisabledContainerOpacity",
@@ -280,7 +238,6 @@
         "HoverContainerElevation",
         "HoverIconColor",
         "HoverLabelTextColor",
-        "IconSize",
         "LabelTextFont",
         "PressedContainerElevation",
         "PressedIconColor",
@@ -307,14 +264,11 @@
         "PressedIconColor",
         "PressedLabelTextColor",
         "PressedOutlineColor",
-        "SelectedContainerColor",
         "SelectedDisabledContainerColor",
         "SelectedFocusedIconColor",
         "SelectedFocusedLabelTextColor",
         "SelectedHoveredIconColor",
         "SelectedHoveredLabelTextColor",
-        "SelectedIconColor",
-        "SelectedLabelTextColor",
         "SelectedPressedIconColor",
         "SelectedPressedLabelTextColor",
         "UnselectedDisabledOutlineColor",
@@ -324,8 +278,6 @@
         "UnselectedHoveredIconColor",
         "UnselectedHoveredLabelTextColor",
         "UnselectedHoveredOutlineColor",
-        "UnselectedIconColor",
-        "UnselectedLabelTextColor",
         "UnselectedPressedIconColor",
         "UnselectedPressedLabelTextColor",
         "UnselectedPressedOutlineColor"
@@ -365,22 +317,16 @@
         "PressedContainerElevation",
         "PressedIconColor",
         "PressedLabelTextColor",
-        "SelectedContainerColor",
         "SelectedFocusedIconColor",
         "SelectedFocusedLabelTextColor",
         "SelectedHoveredIconColor",
         "SelectedHoveredLabelTextColor",
-        "SelectedIconColor",
-        "SelectedLabelTextColor",
         "SelectedPressedIconColor",
         "SelectedPressedLabelTextColor",
-        "UnselectedContainerColor",
         "UnselectedFocusedIconColor",
         "UnselectedFocusedLabelTextColor",
         "UnselectedHoveredIconColor",
         "UnselectedHoveredLabelTextColor",
-        "UnselectedIconColor",
-        "UnselectedLabelTextColor",
         "UnselectedPressedIconColor",
         "UnselectedPressedLabelTextColor"
       ]

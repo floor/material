@@ -31,6 +31,8 @@ type MountOptions = {
   shape?: string;
   disabled?: boolean;
   icon?: string;
+  toggle?: boolean;
+  selected?: boolean;
 };
 
 /**
@@ -38,9 +40,12 @@ type MountOptions = {
  * cannot cross into the page.
  */
 const mount = (mtrl: Record<string, (...args: never[]) => unknown>, host: HTMLElement, config?: unknown) => {
-  const { variant, size, shape, disabled, icon } = (config ?? {}) as MountOptions;
+  const { variant, size, shape, disabled, icon, toggle, selected } = (config ?? {}) as MountOptions;
   const create = mtrl.createButton as unknown as (settings: Record<string, unknown>) => { element: HTMLElement };
-  const button = create({ text: "Button", variant, size, shape, disabled, icon });
+  const button = create({ text: "Button", variant, size, shape, disabled, icon, toggle, selected });
+  if (toggle && button.element.getAttribute("aria-pressed") !== String(selected ?? false)) {
+    throw new Error("The toggle did not mount in the requested selection state");
+  }
   host.append(button.element);
 };
 
@@ -105,6 +110,12 @@ for (const variant of VARIANTS.filter(variant => variant !== "filled")) {
     properties: ["color"],
   });
 }
+cases.push({
+  id: "tonal/s/icon rest",
+  mount,
+  config: { variant: "tonal", size: "s", icon: ICON },
+  parts,
+});
 
 // The 48 dp touch target: the ::after overlay at xs and s.
 for (const size of ["xs", "s", "m"] as const) {
@@ -127,21 +138,27 @@ for (const size of ["xs", "s", "m"] as const) {
   }
 }
 
-// Both halves of the toggle's shape swap at s and m: round → CornerMedium at
-// s and CornerLarge at m; square → CornerMedium at s and CornerFull at m.
-for (const size of ["xs", "s", "m"] as const) {
+// Read the resting selected shape for each size and starting shape.
+for (const size of SIZES) {
   for (const shape of ["round", "square"] as const) {
     cases.push({
       id: `filled/${size}/selected (${shape} toggle)`,
-      mount: (mtrl, host, config) => {
-        const { shape: shapeName, size: sizeName } = (config ?? {}) as MountOptions;
-        const create = mtrl.createButton as unknown as (settings: Record<string, unknown>) => { element: HTMLElement };
-        const button = create({ text: "Button", variant: "filled", size: sizeName, shape: shapeName, toggle: true, selected: true });
-        host.append(button.element);
-      },
-      config: { shape, size },
+      mount,
+      config: { variant: "filled", shape, size, toggle: true, selected: true },
       parts: [{ name: "root", selector: ".mtrl-button" }],
       properties: ["borderTopLeftRadius", "borderTopRightRadius", "borderBottomRightRadius", "borderBottomLeftRadius", "height"],
+    });
+  }
+}
+
+// Mount the resting state directly so the probe stays clear of pointer and focus paint.
+for (const variant of VARIANTS.filter(variant => variant !== "text")) {
+  for (const selected of [false, true]) {
+    cases.push({
+      id: `${variant}/m/${selected ? "selected" : "unselected"} toggle rest`,
+      mount,
+      config: { variant, size: "m", icon: ICON, toggle: true, selected },
+      parts,
     });
   }
 }

@@ -83,6 +83,32 @@ scenario(section(main, "Variants & sizes"), {
   ).join(" / "),
 });
 
+const restingToggles = [];
+scenario(section(main, "States"), {
+  title: "Toggle paint at rest",
+  lookFor: "Move the pointer away and compare the selected and unselected pair for each variant.",
+  expected: "Each pair shows the container, label, and icon colours for its resting selection state.",
+  mount: (body) => {
+    const icon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 11h14v2H5z"/></svg>';
+    for (const variant of ["filled", "elevated", "tonal", "outlined"]) {
+      const row = Object.assign(document.createElement("div"), { className: "tp-row" });
+      for (const selected of [false, true]) {
+        const { element } = createButton({ variant, size: "m", toggle: true, selected, icon,
+          text: `${variant} ${selected ? "selected" : "unselected"}` });
+        restingToggles.push(element);
+        row.append(element);
+      }
+      body.append(row);
+    }
+  },
+  measure: () => restingToggles.map(button => {
+    const surface = getComputedStyle(button);
+    const label = getComputedStyle(button.querySelector(".mtrl-button__text"));
+    const icon = getComputedStyle(button.querySelector(".mtrl-button__icon"));
+    return `${button.textContent.trim()} · ${surface.backgroundColor} container · ${label.color} label · ${icon.color} icon`;
+  }).join(" / "),
+});
+
 const policy = { seen: [], buttons: [] };
 scenario(section(main, "States"), {
   title: "Icon markup and the HTML policy",
