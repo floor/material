@@ -10,10 +10,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "2dp",
-          "url": "https://m3.material.io/components/checkbox/specs",
+          "read": "2026-12-02",
           "section": "Measurements",
-          "read": "2026-12-02"
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "value": "2dp"
         },
         "compose": {
           "value": "2dp",
@@ -43,10 +43,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "18dp",
-          "url": "https://m3.material.io/components/checkbox/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · Checkbox · Checkbox container height",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "value": "18dp"
         },
         "compose": {
           "value": "20dp",
@@ -73,10 +73,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "18dp",
-          "url": "https://m3.material.io/components/checkbox/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · Checkbox · Checkbox container width",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "value": "18dp"
         },
         "compose": {
           "value": "20dp",
@@ -103,10 +103,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "Primary",
-          "url": "https://m3.material.io/components/checkbox/specs",
-          "section": "Tokens & specs · Checkbox · Checkbox selected container color",
           "read": "2026-11-26",
+          "section": "Tokens & specs · Checkbox · Checkbox selected container color",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "value": "Primary",
           "resolved": {
             "light": "#6750A4",
             "dark": "#D0BCFF",
@@ -214,10 +214,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "48dp",
-          "url": "https://m3.material.io/components/checkbox/specs",
+          "read": "2026-12-02",
           "section": "Measurements",
-          "read": "2026-12-02"
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "value": "48dp"
         },
         "compose": {
           "value": "48dp minimum",
@@ -244,10 +244,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "48dp",
-          "url": "https://m3.material.io/components/checkbox/specs",
+          "read": "2026-12-02",
           "section": "Measurements",
-          "read": "2026-12-02"
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "value": "48dp"
         },
         "compose": {
           "value": "48dp minimum",
@@ -274,10 +274,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "18dp",
-          "url": "https://m3.material.io/components/checkbox/specs",
+          "read": "2026-12-02",
           "section": "Measurements",
-          "read": "2026-12-02"
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "value": "18dp"
         },
         "compose": {
           "value": "18.0dp",
@@ -304,10 +304,10 @@
         "state": "hover",
         "density": 0,
         "spec": {
-          "value": "40dp",
-          "url": "https://m3.material.io/components/checkbox/specs",
+          "read": "2026-12-02",
           "section": "Measurements",
-          "read": "2026-12-02"
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "value": "40dp"
         },
         "compose": {
           "value": "40.0dp",

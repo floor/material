@@ -47,10 +47,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "56dp",
-          "url": "https://m3.material.io/components/text-fields/specs",
+          "read": "2026-12-01",
           "section": "Filled text field measurements · Default container height",
-          "read": "2026-12-01"
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "value": "56dp"
         },
         "compose": {
           "value": "56dp",
@@ -635,10 +635,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "24dp",
-          "url": "https://m3.material.io/components/text-fields/specs",
+          "read": "2026-12-01",
           "section": "Tokens & specs · Text field - Filled · md.comp.filled-text-field.trailing-icon.size",
-          "read": "2026-12-01"
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "value": "24dp"
         },
         "compose": {
           "value": "24.0dp",

@@ -11,10 +11,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "SurfaceContainer",
-          "url": "https://m3.material.io/components/toolbars/specs",
-          "section": "Bottom app bar (baseline) · Tokens & specs · Bottom app bar container color",
           "read": "2026-11-26",
+          "section": "Bottom app bar (baseline) · Tokens & specs · Bottom app bar container color",
+          "url": "https://m3.material.io/components/toolbars/specs",
+          "value": "SurfaceContainer",
           "resolved": {
             "light": "#F3EDF7",
             "dark": "#211F26",
@@ -57,10 +57,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "72dp",
-          "url": "https://m3.material.io/components/toolbars/specs",
+          "read": "2026-11-26",
           "section": "Bottom app bar (baseline) · Tokens & specs · Bottom app bar with FAB container height",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/toolbars/specs",
+          "value": "72dp"
         },
         "compose": {
           "value": "80.0dp",
@@ -88,10 +88,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "72dp",
-          "url": "https://m3.material.io/components/toolbars/specs",
+          "read": "2026-11-26",
           "section": "Bottom app bar (baseline) · Tokens & specs · Bottom app bar with FAB container height",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/toolbars/specs",
+          "value": "72dp"
         },
         "compose": {
           "value": "80.0dp",
@@ -119,10 +119,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "80dp",
-          "url": "https://m3.material.io/components/toolbars/specs",
+          "read": "2026-11-26",
           "section": "Bottom app bar (baseline) · Tokens & specs · Bottom app bar container height",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/toolbars/specs",
+          "value": "80dp"
         },
         "compose": {
           "value": "80.0dp",

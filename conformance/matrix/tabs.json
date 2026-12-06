@@ -11,10 +11,10 @@
         "state": "selected",
         "density": 0,
         "spec": {
-          "value": "Surface",
-          "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs · Tabs - Primary navigation · Primary navigation tab container color",
           "read": "2026-11-26",
+          "section": "Tokens & specs · Tabs - Primary navigation · Primary navigation tab container color",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "value": "Surface",
           "resolved": {
             "light": "#FEF7FF",
             "dark": "#141218",
@@ -57,10 +57,10 @@
         "state": "selected",
         "density": 0,
         "spec": {
-          "value": "Surface",
-          "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs · Tabs - Secondary navigation · Secondary navigation tab container color",
           "read": "2026-11-26",
+          "section": "Tokens & specs · Tabs - Secondary navigation · Secondary navigation tab container color",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "value": "Surface",
           "resolved": {
             "light": "#FEF7FF",
             "dark": "#141218",
@@ -196,10 +196,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "Primary",
-          "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs · Tabs - Primary navigation · Primary navigation tab active indicator color",
           "read": "2026-11-26",
+          "section": "Tokens & specs · Tabs - Primary navigation · Primary navigation tab active indicator color",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "value": "Primary",
           "resolved": {
             "light": "#6750A4",
             "dark": "#D0BCFF",
@@ -242,10 +242,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "3dp",
-          "url": "https://m3.material.io/components/tabs/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · Tabs - Primary navigation · Primary navigation tab active indicator height",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/tabs/specs",
+          "value": "3dp"
         },
         "compose": {
           "value": "3.0dp",
@@ -273,10 +273,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "20pt",
-          "url": "https://m3.material.io/components/tabs/specs",
+          "read": "2026-11-28",
           "section": "Tokens & specs · Tabs - Primary navigation · Primary navigation tab with label text line height",
-          "read": "2026-11-28"
+          "url": "https://m3.material.io/components/tabs/specs",
+          "value": "20pt"
         },
         "compose": {
           "value": "20.0sp",
@@ -310,10 +310,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "20pt",
-          "url": "https://m3.material.io/components/tabs/specs",
+          "read": "2026-11-28",
           "section": "Tokens & specs · Tabs - Secondary navigation · Secondary navigation tab label text line height",
-          "read": "2026-11-28"
+          "url": "https://m3.material.io/components/tabs/specs",
+          "value": "20pt"
         },
         "compose": {
           "value": "20.0sp",

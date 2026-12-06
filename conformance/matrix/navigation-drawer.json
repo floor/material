@@ -165,10 +165,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "SecondaryContainer",
-          "url": "https://m3.material.io/components/navigation-drawer/specs",
-          "section": "Tokens & specs · Navigation drawers (baseline) · Navigation drawers active indicator color",
           "read": "2026-11-26",
+          "section": "Tokens & specs · Navigation drawers (baseline) · Navigation drawers active indicator color",
+          "url": "https://m3.material.io/components/navigation-drawer/specs",
+          "value": "SecondaryContainer",
           "resolved": {
             "light": "#E8DEF8",
             "dark": "#4A4458",
@@ -271,10 +271,10 @@
         "state": "selected",
         "density": 0,
         "spec": {
-          "value": "336dp",
-          "url": "https://m3.material.io/components/navigation-drawer/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · Navigation drawers (baseline) · Navigation drawers active indicator width",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/navigation-drawer/specs",
+          "value": "336dp"
         },
         "compose": {
           "value": "336dp",
@@ -302,16 +302,16 @@
         "state": "selected",
         "density": 0,
         "spec": {
-          "value": "LabelLargeProminent",
-          "url": "https://m3.material.io/components/navigation-drawer/specs",
-          "section": "Tokens & specs · Navigation drawers (baseline) · Navigation drawers active label text weight",
           "read": "2026-11-26",
           "resolved": {
-            "size": "14pt",
-            "weight": "700",
             "lineHeight": "20pt",
-            "tracking": "0.1pt"
-          }
+            "size": "14pt",
+            "tracking": "0.1pt",
+            "weight": "700"
+          },
+          "section": "Tokens & specs · Navigation drawers (baseline) · Navigation drawers active label text weight",
+          "url": "https://m3.material.io/components/navigation-drawer/specs",
+          "value": "LabelLargeProminent"
         },
         "compose": {
           "value": "LabelLarge",

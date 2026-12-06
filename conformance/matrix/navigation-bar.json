@@ -10,10 +10,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "SurfaceContainer",
-          "url": "https://m3.material.io/components/navigation-bar/specs",
-          "section": "Tokens & specs · Nav bar - Common · Nav bar container color",
           "read": "2026-11-26",
+          "section": "Tokens & specs · Nav bar - Common · Nav bar container color",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "value": "SurfaceContainer",
           "resolved": {
             "light": "#F3EDF7",
             "dark": "#211F26",
@@ -56,10 +56,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "64dp",
-          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · Nav bar - Common · Nav bar height",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "value": "64dp"
         },
         "compose": {
           "value": "64.0dp",
@@ -87,10 +87,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "64dp",
-          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · Nav bar - Common · Nav bar height",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "value": "64dp"
         },
         "compose": {
           "value": "80.0dp",
@@ -219,10 +219,10 @@
         "state": "selected",
         "density": 0,
         "spec": {
-          "value": "Secondary",
-          "url": "https://m3.material.io/components/navigation-bar/specs",
-          "section": "Tokens & specs · Nav bar - Common · Nav bar item active label text color",
           "read": "2026-11-26",
+          "section": "Tokens & specs · Nav bar - Common · Nav bar item active label text color",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "value": "Secondary",
           "resolved": {
             "light": "#625B71",
             "dark": "#CCC2DC",

@@ -11,10 +11,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "40dp",
-          "url": "https://m3.material.io/components/progress-indicators/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · Progress indicator - Circular · Progress indicator circular size",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/progress-indicators/specs",
+          "value": "40dp"
         },
         "compose": {
           "value": "40.0dp",
@@ -73,10 +73,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "40dp",
-          "url": "https://m3.material.io/components/progress-indicators/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · Progress indicator - Circular · Progress indicator circular size",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/progress-indicators/specs",
+          "value": "40dp"
         },
         "compose": {
           "value": "40.0dp",

@@ -79,10 +79,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "64dp",
-          "url": "https://m3.material.io/components/toolbars/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · Toolbar - Docked · Docked toolbar container height",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/toolbars/specs",
+          "value": "64dp"
         },
         "compose": {
           "value": "64.0dp",
@@ -109,10 +109,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "64dp",
-          "url": "https://m3.material.io/components/toolbars/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · Toolbar - Floating · Floating toolbar container height",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/toolbars/specs",
+          "value": "64dp"
         },
         "compose": {
           "value": "64.0dp",
@@ -139,10 +139,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "SurfaceContainer",
-          "url": "https://m3.material.io/components/toolbars/specs",
-          "section": "Tokens & specs · Toolbar - Color - Standard · Toolbar standard container color",
           "read": "2026-11-26",
+          "section": "Tokens & specs · Toolbar - Color - Standard · Toolbar standard container color",
+          "url": "https://m3.material.io/components/toolbars/specs",
+          "value": "SurfaceContainer",
           "resolved": {
             "light": "#F3EDF7",
             "dark": "#211F26",
@@ -184,10 +184,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "8dp",
-          "url": "https://m3.material.io/components/toolbars/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · Toolbar - Floating · Floating toolbar leading space",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/toolbars/specs",
+          "value": "8dp"
         },
         "compose": {
           "value": "8.0dp",
@@ -214,10 +214,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "PrimaryContainer",
-          "url": "https://m3.material.io/components/toolbars/specs",
-          "section": "Tokens & specs · Toolbar - Color - Vibrant · Toolbar standard container color",
           "read": "2026-11-26",
+          "section": "Tokens & specs · Toolbar - Color - Vibrant · Toolbar standard container color",
+          "url": "https://m3.material.io/components/toolbars/specs",
+          "value": "PrimaryContainer",
           "resolved": {
             "light": "#EADDFF",
             "dark": "#4F378B",

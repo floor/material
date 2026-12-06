@@ -11,10 +11,10 @@
         "state": "focus",
         "density": 0,
         "spec": {
-          "value": "InversePrimary",
-          "url": "https://m3.material.io/components/snackbar/specs",
-          "section": "Tokens & specs · Snackbars · Snackbar focus label text color",
           "read": "2026-11-26",
+          "section": "Tokens & specs · Snackbars · Snackbar focus label text color",
+          "url": "https://m3.material.io/components/snackbar/specs",
+          "value": "InversePrimary",
           "resolved": {
             "light": "#D0BCFF",
             "dark": "#6750A4",
@@ -57,10 +57,10 @@
         "state": "hover",
         "density": 0,
         "spec": {
-          "value": "InversePrimary",
-          "url": "https://m3.material.io/components/snackbar/specs",
-          "section": "Tokens & specs · Snackbars · Snackbar hover label text color",
           "read": "2026-11-26",
+          "section": "Tokens & specs · Snackbars · Snackbar hover label text color",
+          "url": "https://m3.material.io/components/snackbar/specs",
+          "value": "InversePrimary",
           "resolved": {
             "light": "#D0BCFF",
             "dark": "#6750A4",
@@ -103,10 +103,10 @@
         "state": "pressed",
         "density": 0,
         "spec": {
-          "value": "InversePrimary",
-          "url": "https://m3.material.io/components/snackbar/specs",
-          "section": "Tokens & specs · Snackbars · Snackbar pressed label text color",
           "read": "2026-11-26",
+          "section": "Tokens & specs · Snackbars · Snackbar pressed label text color",
+          "url": "https://m3.material.io/components/snackbar/specs",
+          "value": "InversePrimary",
           "resolved": {
             "light": "#D0BCFF",
             "dark": "#6750A4",
@@ -149,10 +149,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "InversePrimary",
-          "url": "https://m3.material.io/components/snackbar/specs",
-          "section": "Tokens & specs · Snackbars · Snackbar label text color",
           "read": "2026-11-26",
+          "section": "Tokens & specs · Snackbars · Snackbar label text color",
+          "url": "https://m3.material.io/components/snackbar/specs",
+          "value": "InversePrimary",
           "resolved": {
             "light": "#D0BCFF",
             "dark": "#6750A4",
@@ -195,10 +195,10 @@
         "state": "focus",
         "density": 0,
         "spec": {
-          "value": "InverseOnSurface",
-          "url": "https://m3.material.io/components/snackbar/specs",
-          "section": "Tokens & specs · Snackbars · Snackbar icon focus icon color",
           "read": "2026-11-26",
+          "section": "Tokens & specs · Snackbars · Snackbar icon focus icon color",
+          "url": "https://m3.material.io/components/snackbar/specs",
+          "value": "InverseOnSurface",
           "resolved": {
             "light": "#F5EFF7",
             "dark": "#322F35",
@@ -241,10 +241,10 @@
         "state": "hover",
         "density": 0,
         "spec": {
-          "value": "InverseOnSurface",
-          "url": "https://m3.material.io/components/snackbar/specs",
-          "section": "Tokens & specs · Snackbars · Snackbar icon hover icon color",
           "read": "2026-11-26",
+          "section": "Tokens & specs · Snackbars · Snackbar icon hover icon color",
+          "url": "https://m3.material.io/components/snackbar/specs",
+          "value": "InverseOnSurface",
           "resolved": {
             "light": "#F5EFF7",
             "dark": "#322F35",
@@ -287,10 +287,10 @@
         "state": "pressed",
         "density": 0,
         "spec": {
-          "value": "InverseOnSurface",
-          "url": "https://m3.material.io/components/snackbar/specs",
-          "section": "Tokens & specs · Snackbars · Snackbar icon pressed icon color",
           "read": "2026-11-26",
+          "section": "Tokens & specs · Snackbars · Snackbar icon pressed icon color",
+          "url": "https://m3.material.io/components/snackbar/specs",
+          "value": "InverseOnSurface",
           "resolved": {
             "light": "#F5EFF7",
             "dark": "#322F35",
@@ -333,10 +333,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "InverseOnSurface",
-          "url": "https://m3.material.io/components/snackbar/specs",
-          "section": "Tokens & specs · Snackbars · Snackbar icon color",
           "read": "2026-11-26",
+          "section": "Tokens & specs · Snackbars · Snackbar icon color",
+          "url": "https://m3.material.io/components/snackbar/specs",
+          "value": "InverseOnSurface",
           "resolved": {
             "light": "#F5EFF7",
             "dark": "#322F35",
@@ -440,10 +440,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "InverseSurface",
-          "url": "https://m3.material.io/components/snackbar/specs",
-          "section": "Tokens & specs · Snackbars · Snackbar container color",
           "read": "2026-11-26",
+          "section": "Tokens & specs · Snackbars · Snackbar container color",
+          "url": "https://m3.material.io/components/snackbar/specs",
+          "value": "InverseSurface",
           "resolved": {
             "light": "#322F35",
             "dark": "#E6E0E9",
@@ -485,13 +485,13 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "CornerExtraSmall",
-          "url": "https://m3.material.io/components/snackbar/specs",
-          "section": "Tokens & specs · Snackbars · Snackbar container shape",
           "read": "2026-11-26",
           "resolved": {
             "radius": "4dp"
-          }
+          },
+          "section": "Tokens & specs · Snackbars · Snackbar container shape",
+          "url": "https://m3.material.io/components/snackbar/specs",
+          "value": "CornerExtraSmall"
         },
         "compose": {
           "value": "CornerExtraSmall",
@@ -525,10 +525,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "48dp",
-          "url": "https://m3.material.io/components/snackbar/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · Snackbars · Snackbar container with single line height",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/snackbar/specs",
+          "value": "48dp"
         },
         "compose": {
           "value": "48.0dp",
@@ -556,10 +556,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "68dp",
-          "url": "https://m3.material.io/components/snackbar/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · Snackbars · Snackbar container with two lines height",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/snackbar/specs",
+          "value": "68dp"
         },
         "compose": {
           "value": "68.0dp",
@@ -586,16 +586,16 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "BodyMedium",
-          "url": "https://m3.material.io/components/snackbar/specs",
-          "section": "Tokens & specs · Snackbars · Snackbar supporting text tracking",
           "read": "2026-11-26",
           "resolved": {
-            "size": "14pt",
-            "weight": "400",
             "lineHeight": "20pt",
-            "tracking": "0.25pt"
-          }
+            "size": "14pt",
+            "tracking": "0.25pt",
+            "weight": "400"
+          },
+          "section": "Tokens & specs · Snackbars · Snackbar supporting text tracking",
+          "url": "https://m3.material.io/components/snackbar/specs",
+          "value": "BodyMedium"
         },
         "compose": {
           "value": "BodyMedium",
@@ -635,10 +635,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "InverseOnSurface",
-          "url": "https://m3.material.io/components/snackbar/specs",
-          "section": "Tokens & specs · Snackbars · Snackbar supporting text color",
           "read": "2026-11-26",
+          "section": "Tokens & specs · Snackbars · Snackbar supporting text color",
+          "url": "https://m3.material.io/components/snackbar/specs",
+          "value": "InverseOnSurface",
           "resolved": {
             "light": "#F5EFF7",
             "dark": "#322F35",

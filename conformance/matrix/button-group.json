@@ -11,10 +11,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "96dp",
-          "url": "https://m3.material.io/components/button-groups/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · Button group connected - Size - Large · Button group connected large container height",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "value": "96dp"
         },
         "compose": {
           "value": "96.0dp",
@@ -42,10 +42,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "56dp",
-          "url": "https://m3.material.io/components/button-groups/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · Button group connected - Size - Medium · Button group connected medium container height",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "value": "56dp"
         },
         "compose": {
           "value": "56.0dp",
@@ -73,10 +73,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "40dp",
-          "url": "https://m3.material.io/components/button-groups/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · Button group connected - Size - Small · Button group connected small container height",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "value": "40dp"
         },
         "compose": {
           "value": "40.0dp",
@@ -104,10 +104,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "136dp",
-          "url": "https://m3.material.io/components/button-groups/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · Button group connected - Size - Xlarge · Button group connected xlarge container height",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "value": "136dp"
         },
         "compose": {
           "value": "136.0dp",
@@ -135,10 +135,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "32dp",
-          "url": "https://m3.material.io/components/button-groups/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · Button group connected - Size - Xsmall · Button group connected xsmall container height",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "value": "32dp"
         },
         "compose": {
           "value": "32.0dp",
@@ -197,10 +197,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "96dp",
-          "url": "https://m3.material.io/components/button-groups/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · Button group connected - Size - Large · Button group connected large container height",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "value": "96dp"
         },
         "compose": {
           "value": "96.0dp",
@@ -228,10 +228,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "56dp",
-          "url": "https://m3.material.io/components/button-groups/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · Button group connected - Size - Medium · Button group connected medium container height",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "value": "56dp"
         },
         "compose": {
           "value": "56.0dp",
@@ -259,10 +259,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "40dp",
-          "url": "https://m3.material.io/components/button-groups/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · Button group connected - Size - Small · Button group connected small container height",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "value": "40dp"
         },
         "compose": {
           "value": "40.0dp",
@@ -290,10 +290,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "136dp",
-          "url": "https://m3.material.io/components/button-groups/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · Button group connected - Size - Xlarge · Button group connected xlarge container height",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "value": "136dp"
         },
         "compose": {
           "value": "136.0dp",
@@ -321,10 +321,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "32dp",
-          "url": "https://m3.material.io/components/button-groups/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · Button group connected - Size - Xsmall · Button group connected xsmall container height",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "value": "32dp"
         },
         "compose": {
           "value": "32.0dp",
@@ -352,10 +352,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "96dp",
-          "url": "https://m3.material.io/components/button-groups/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · Button group standard - Size - Large · Button group large container height",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "value": "96dp"
         },
         "compose": {
           "value": "96.0dp",
@@ -383,10 +383,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "56dp",
-          "url": "https://m3.material.io/components/button-groups/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · Button group standard - Size - Medium · Button group medium container height",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "value": "56dp"
         },
         "compose": {
           "value": "56.0dp",
@@ -414,10 +414,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "40dp",
-          "url": "https://m3.material.io/components/button-groups/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · Button group standard - Size - Small · Button group small container height",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "value": "40dp"
         },
         "compose": {
           "value": "40.0dp",
@@ -476,10 +476,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "136dp",
-          "url": "https://m3.material.io/components/button-groups/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · Button group standard - Size - Xlarge · Button group xlarge container height",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "value": "136dp"
         },
         "compose": {
           "value": "136.0dp",
@@ -507,10 +507,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "32dp",
-          "url": "https://m3.material.io/components/button-groups/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · Button group standard - Size - Xsmall · Button group xsmall container height",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "value": "32dp"
         },
         "compose": {
           "value": "32.0dp",
@@ -569,10 +569,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "12dp",
-          "url": "https://m3.material.io/components/button-groups/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · Button group standard - Size - Small · Button group small between space",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "value": "12dp"
         },
         "compose": {
           "value": "12.0dp",
@@ -693,10 +693,10 @@
         "state": "pressed",
         "density": 0,
         "spec": {
-          "value": "12dp",
-          "url": "https://m3.material.io/components/button-groups/specs",
+          "read": "2026-11-29",
           "section": "Tokens & specs · Button group connected - Size - Large · Pressed inner corner",
-          "read": "2026-11-29"
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "value": "12dp"
         },
         "compose": {
           "value": null,
@@ -727,10 +727,10 @@
         "state": "pressed",
         "density": 0,
         "spec": {
-          "value": "4dp",
-          "url": "https://m3.material.io/components/button-groups/specs",
+          "read": "2026-11-29",
           "section": "Tokens & specs · Button group connected - Size - Medium · Pressed inner corner",
-          "read": "2026-11-29"
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "value": "4dp"
         },
         "compose": {
           "value": null,
@@ -761,10 +761,10 @@
         "state": "pressed",
         "density": 0,
         "spec": {
-          "value": "4dp",
-          "url": "https://m3.material.io/components/button-groups/specs",
+          "read": "2026-11-29",
           "section": "Tokens & specs · Button group connected - Size - Small · Pressed inner corner",
-          "read": "2026-11-29"
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "value": "4dp"
         },
         "compose": {
           "value": null,
@@ -795,10 +795,10 @@
         "state": "pressed",
         "density": 0,
         "spec": {
-          "value": "16dp",
-          "url": "https://m3.material.io/components/button-groups/specs",
+          "read": "2026-11-29",
           "section": "Tokens & specs · Button group connected - Size - Xlarge · Pressed inner corner",
-          "read": "2026-11-29"
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "value": "16dp"
         },
         "compose": {
           "value": null,
@@ -829,10 +829,10 @@
         "state": "pressed",
         "density": 0,
         "spec": {
-          "value": "4dp",
-          "url": "https://m3.material.io/components/button-groups/specs",
+          "read": "2026-11-29",
           "section": "Tokens & specs · Button group connected - Size - Xsmall · Pressed inner corner",
-          "read": "2026-11-29"
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "value": "4dp"
         },
         "compose": {
           "value": null,

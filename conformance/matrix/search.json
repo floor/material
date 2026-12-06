@@ -11,10 +11,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "30dp",
-          "url": "https://m3.material.io/components/search/specs",
+          "read": "2026-12-02",
           "section": "Measurements · Search bar",
-          "read": "2026-12-02"
+          "url": "https://m3.material.io/components/search/specs",
+          "value": "30dp"
         },
         "compose": {
           "value": "30.0dp",
@@ -42,10 +42,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "SurfaceContainerHigh",
-          "url": "https://m3.material.io/components/search/specs",
-          "section": "Tokens & specs · Search - Bar · Search bar container color",
           "read": "2026-11-26",
+          "section": "Tokens & specs · Search - Bar · Search bar container color",
+          "url": "https://m3.material.io/components/search/specs",
+          "value": "SurfaceContainerHigh",
           "resolved": {
             "light": "#ECE6F0",
             "dark": "#2B2930",
@@ -119,10 +119,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "720dp",
-          "url": "https://m3.material.io/components/search/specs",
+          "read": "2026-12-02",
           "section": "Measurements · Search bar",
-          "read": "2026-12-02"
+          "url": "https://m3.material.io/components/search/specs",
+          "value": "720dp"
         },
         "compose": {
           "value": "720dp",
@@ -150,10 +150,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "360dp",
-          "url": "https://m3.material.io/components/search/specs",
+          "read": "2026-12-02",
           "section": "Measurements · Search bar",
-          "read": "2026-12-02"
+          "url": "https://m3.material.io/components/search/specs",
+          "value": "360dp"
         },
         "compose": {
           "value": "360dp",
@@ -181,10 +181,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "56dp",
-          "url": "https://m3.material.io/components/search/specs",
+          "read": "2026-12-02",
           "section": "Measurements · Focused search · Contained style",
-          "read": "2026-12-02"
+          "url": "https://m3.material.io/components/search/specs",
+          "value": "56dp"
         },
         "compose": {
           "value": "56.0dp",
@@ -212,10 +212,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "400dp",
-          "url": "https://m3.material.io/components/search/specs",
+          "read": "2026-12-02",
           "section": "Measurements · Focused search · Contained style",
-          "read": "2026-12-02"
+          "url": "https://m3.material.io/components/search/specs",
+          "value": "400dp"
         },
         "compose": {
           "value": "300dp",
@@ -243,10 +243,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "240dp",
-          "url": "https://m3.material.io/components/search/specs",
+          "read": "2026-12-02",
           "section": "Measurements · Focused search · Contained style",
-          "read": "2026-12-02"
+          "url": "https://m3.material.io/components/search/specs",
+          "value": "240dp"
         },
         "compose": {
           "value": "240dp",

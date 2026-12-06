@@ -11,10 +11,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "8dp",
-          "url": "https://m3.material.io/components/time-pickers/specs",
+          "read": "2026-12-02",
           "section": "Vertical dial time picker padding and size measurements",
-          "read": "2026-12-02"
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "value": "8dp"
         },
         "compose": {
           "value": "8.0dp",
@@ -41,10 +41,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "256dp",
-          "url": "https://m3.material.io/components/time-pickers/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · Time picker - Dial · Time picker clock dial container size",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "value": "256dp"
         },
         "compose": {
           "value": "256.0dp",
@@ -72,10 +72,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "48dp",
-          "url": "https://m3.material.io/components/time-pickers/specs",
+          "read": "2026-12-02",
           "section": "Vertical dial time picker padding and size measurements",
-          "read": "2026-12-02"
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "value": "48dp"
         },
         "compose": {
           "value": "48.0dp",
@@ -103,10 +103,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "2dp",
-          "url": "https://m3.material.io/components/time-pickers/specs",
+          "read": "2026-12-02",
           "section": "Vertical dial time picker padding and size measurements",
-          "read": "2026-12-02"
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "value": "2dp"
         },
         "compose": {
           "value": "2.0dp",
@@ -134,10 +134,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "24dp",
-          "url": "https://m3.material.io/components/time-pickers/specs",
+          "read": "2026-12-02",
           "section": "Vertical dial time picker padding and size measurements",
-          "read": "2026-12-02"
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "value": "24dp"
         },
         "compose": {
           "value": "24dp",
@@ -165,10 +165,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "SurfaceContainerHigh",
-          "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs · Time picker - Dial · Time picker container color",
           "read": "2026-11-26",
+          "section": "Tokens & specs · Time picker - Dial · Time picker container color",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "value": "SurfaceContainerHigh",
           "resolved": {
             "light": "#ECE6F0",
             "dark": "#2B2930",
@@ -211,10 +211,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "24dp",
-          "url": "https://m3.material.io/components/time-pickers/specs",
+          "read": "2026-12-02",
           "section": "Time picker input padding and size measurements",
-          "read": "2026-12-02"
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "value": "24dp"
         },
         "compose": {
           "value": "24dp",
@@ -242,13 +242,13 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "CornerExtraLarge",
-          "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs · Time picker - Dial · Time picker container shape",
           "read": "2026-11-26",
           "resolved": {
             "radius": "28dp"
-          }
+          },
+          "section": "Tokens & specs · Time picker - Dial · Time picker container shape",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "value": "CornerExtraLarge"
         },
         "compose": {
           "value": "CornerExtraLarge",
@@ -282,13 +282,13 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "CornerExtraLarge",
-          "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs · Time picker - Input · Time input container shape",
           "read": "2026-11-26",
           "resolved": {
             "radius": "28dp"
-          }
+          },
+          "section": "Tokens & specs · Time picker - Input · Time input container shape",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "value": "CornerExtraLarge"
         },
         "compose": {
           "value": "CornerExtraLarge",
@@ -322,10 +322,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "24dp",
-          "url": "https://m3.material.io/components/time-pickers/specs",
+          "read": "2026-12-02",
           "section": "Vertical dial time picker padding and size measurements",
-          "read": "2026-12-02"
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "value": "24dp"
         },
         "compose": {
           "value": "24dp",
@@ -420,10 +420,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "38dp",
-          "url": "https://m3.material.io/components/time-pickers/specs",
+          "read": "2026-12-02",
           "section": "Horizontal dial time picker padding and size measurements",
-          "read": "2026-12-02"
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "value": "38dp"
         },
         "compose": {
           "value": "38.0dp",
@@ -451,10 +451,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "80dp",
-          "url": "https://m3.material.io/components/time-pickers/specs",
+          "read": "2026-12-02",
           "section": "Vertical dial time picker padding and size measurements",
-          "read": "2026-12-02"
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "value": "80dp"
         },
         "compose": {
           "value": "80.0dp",
@@ -482,10 +482,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "72dp",
-          "url": "https://m3.material.io/components/time-pickers/specs",
+          "read": "2026-12-02",
           "section": "Time picker input padding and size measurements",
-          "read": "2026-12-02"
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "value": "72dp"
         },
         "compose": {
           "value": "72.0dp",
@@ -513,16 +513,16 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "TitleMedium",
-          "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs · Time picker - Dial · Time picker period selector label text tracking",
           "read": "2026-11-26",
           "resolved": {
-            "size": "16pt",
-            "weight": "500",
             "lineHeight": "24pt",
-            "tracking": "0.15pt"
-          }
+            "size": "16pt",
+            "tracking": "0.15pt",
+            "weight": "500"
+          },
+          "section": "Tokens & specs · Time picker - Dial · Time picker period selector label text tracking",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "value": "TitleMedium"
         },
         "compose": {
           "value": "TitleMedium",
@@ -562,10 +562,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "216dp",
-          "url": "https://m3.material.io/components/time-pickers/specs",
+          "read": "2026-12-02",
           "section": "Horizontal dial time picker padding and size measurements",
-          "read": "2026-12-02"
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "value": "216dp"
         },
         "compose": {
           "value": "216.0dp",
@@ -593,10 +593,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "52dp",
-          "url": "https://m3.material.io/components/time-pickers/specs",
+          "read": "2026-12-02",
           "section": "Vertical dial time picker padding and size measurements",
-          "read": "2026-12-02"
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "value": "52dp"
         },
         "compose": {
           "value": "52.0dp",
@@ -624,10 +624,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "52dp",
-          "url": "https://m3.material.io/components/time-pickers/specs",
+          "read": "2026-12-02",
           "section": "Time picker input padding and size measurements",
-          "read": "2026-12-02"
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "value": "52dp"
         },
         "compose": {
           "value": "52.0dp",
@@ -686,10 +686,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "72dp",
-          "url": "https://m3.material.io/components/time-pickers/specs",
+          "read": "2026-12-02",
           "section": "Time picker input padding and size measurements",
-          "read": "2026-12-02"
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "value": "72dp"
         },
         "compose": {
           "value": "72.0dp",
@@ -717,10 +717,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "96dp",
-          "url": "https://m3.material.io/components/time-pickers/specs",
+          "read": "2026-12-02",
           "section": "Time picker input padding and size measurements",
-          "read": "2026-12-02"
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "value": "96dp"
         },
         "compose": {
           "value": "96.0dp",
@@ -748,10 +748,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "80dp",
-          "url": "https://m3.material.io/components/time-pickers/specs",
+          "read": "2026-12-02",
           "section": "Vertical dial time picker padding and size measurements",
-          "read": "2026-12-02"
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "value": "80dp"
         },
         "compose": {
           "value": "80.0dp",
@@ -779,10 +779,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "96dp",
-          "url": "https://m3.material.io/components/time-pickers/specs",
+          "read": "2026-12-02",
           "section": "Vertical dial time picker padding and size measurements",
-          "read": "2026-12-02"
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "value": "96dp"
         },
         "compose": {
           "value": "96.0dp",
@@ -810,10 +810,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "114dp",
-          "url": "https://m3.material.io/components/time-pickers/specs",
+          "read": "2026-12-02",
           "section": "Vertical dial time picker padding and size measurements",
-          "read": "2026-12-02"
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "value": "114dp"
         },
         "compose": {
           "value": "114.0dp",

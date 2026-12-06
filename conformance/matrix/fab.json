@@ -11,10 +11,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "56dp",
-          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · FAB - Color - Primary · FAB (primary) container height",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "value": "56dp"
         },
         "compose": {
           "value": "56.0dp",
@@ -42,10 +42,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "96dp",
-          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · FAB - Size - Large · FAB large container height",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "value": "96dp"
         },
         "compose": {
           "value": "96.0dp",
@@ -73,10 +73,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "80dp",
-          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · FAB - Size - Medium · FAB medium container height",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "value": "80dp"
         },
         "compose": {
           "value": "80.0dp",
@@ -104,10 +104,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "56dp",
-          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · FAB - Color - Primary · FAB (primary) container width",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "value": "56dp"
         },
         "compose": {
           "value": "56.0dp",
@@ -135,10 +135,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "96dp",
-          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · FAB - Size - Large · FAB large container width",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "value": "96dp"
         },
         "compose": {
           "value": "96.0dp",
@@ -166,10 +166,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "80dp",
-          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · FAB - Size - Medium · FAB medium container width",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "value": "80dp"
         },
         "compose": {
           "value": "80.0dp",
@@ -233,10 +233,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "24dp",
-          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · FAB - Color - Primary · FAB (primary) icon size",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "value": "24dp"
         },
         "compose": {
           "value": null,
@@ -264,10 +264,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "36dp",
-          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · FAB - Size - Large · FAB large icon size",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "value": "36dp"
         },
         "compose": {
           "value": null,
@@ -295,10 +295,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "28dp",
-          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · FAB - Size - Medium · FAB medium icon size",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "value": "28dp"
         },
         "compose": {
           "value": null,

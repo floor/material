@@ -42,16 +42,16 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "BodyMedium",
-          "url": "https://m3.material.io/components/dialogs/specs",
-          "section": "Tokens & specs · Dialog - Basic · Dialog supporting text tracking",
           "read": "2026-11-26",
           "resolved": {
-            "size": "14pt",
-            "weight": "400",
             "lineHeight": "20pt",
-            "tracking": "0.25pt"
-          }
+            "size": "14pt",
+            "tracking": "0.25pt",
+            "weight": "400"
+          },
+          "section": "Tokens & specs · Dialog - Basic · Dialog supporting text tracking",
+          "url": "https://m3.material.io/components/dialogs/specs",
+          "value": "BodyMedium"
         },
         "compose": {
           "value": "BodyMedium",
@@ -199,10 +199,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "SurfaceContainerHigh",
-          "url": "https://m3.material.io/components/dialogs/specs",
-          "section": "Tokens & specs · Dialog - Basic · Dialog container color",
           "read": "2026-11-26",
+          "section": "Tokens & specs · Dialog - Basic · Dialog container color",
+          "url": "https://m3.material.io/components/dialogs/specs",
+          "value": "SurfaceContainerHigh",
           "resolved": {
             "light": "#ECE6F0",
             "dark": "#2B2930",

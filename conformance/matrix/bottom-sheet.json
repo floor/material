@@ -11,10 +11,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "SurfaceContainerLow",
-          "url": "https://m3.material.io/components/bottom-sheets/specs",
-          "section": "Tokens & specs · Sheets - Bottom · Sheet bottom docked container color",
           "read": "2026-11-26",
+          "section": "Tokens & specs · Sheets - Bottom · Sheet bottom docked container color",
+          "url": "https://m3.material.io/components/bottom-sheets/specs",
+          "value": "SurfaceContainerLow",
           "resolved": {
             "light": "#F7F2FA",
             "dark": "#1D1B20",
@@ -57,13 +57,13 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "CornerExtraLargeTop",
-          "url": "https://m3.material.io/components/bottom-sheets/specs",
-          "section": "Tokens & specs · Sheets - Bottom · Sheet bottom docked container shape (top corners)",
           "read": "2026-11-26",
           "resolved": {
             "radius": "28dp"
-          }
+          },
+          "section": "Tokens & specs · Sheets - Bottom · Sheet bottom docked container shape (top corners)",
+          "url": "https://m3.material.io/components/bottom-sheets/specs",
+          "value": "CornerExtraLargeTop"
         },
         "compose": {
           "value": "CornerExtraLargeTop",

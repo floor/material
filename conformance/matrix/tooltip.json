@@ -42,16 +42,16 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "BodyMedium",
-          "url": "https://m3.material.io/components/tooltips/specs",
-          "section": "Tokens & specs · Tooltip - Rich · Rich tooltip supporting text tracking",
           "read": "2026-11-26",
           "resolved": {
-            "size": "14pt",
-            "weight": "400",
             "lineHeight": "20pt",
-            "tracking": "0.25pt"
-          }
+            "size": "14pt",
+            "tracking": "0.25pt",
+            "weight": "400"
+          },
+          "section": "Tokens & specs · Tooltip - Rich · Rich tooltip supporting text tracking",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "value": "BodyMedium"
         },
         "compose": {
           "value": "BodyMedium",
@@ -184,10 +184,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "InverseSurface",
-          "url": "https://m3.material.io/components/tooltips/specs",
-          "section": "Tokens & specs · Tooltip - Plain · Plain tooltip container color",
           "read": "2026-11-26",
+          "section": "Tokens & specs · Tooltip - Plain · Plain tooltip container color",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "value": "InverseSurface",
           "resolved": {
             "light": "#322F35",
             "dark": "#E6E0E9",
@@ -230,10 +230,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "SurfaceContainer",
-          "url": "https://m3.material.io/components/tooltips/specs",
-          "section": "Tokens & specs · Tooltip - Rich · Rich tooltip container color",
           "read": "2026-11-26",
+          "section": "Tokens & specs · Tooltip - Rich · Rich tooltip container color",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "value": "SurfaceContainer",
           "resolved": {
             "light": "#F3EDF7",
             "dark": "#211F26",
@@ -276,10 +276,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "24dp",
-          "url": "https://m3.material.io/components/tooltips/specs",
+          "read": "2026-12-01",
           "section": "Plain tooltip measurements",
-          "read": "2026-12-01"
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "value": "24dp"
         },
         "compose": {
           "value": "24dp",
@@ -307,13 +307,13 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "CornerMedium",
-          "url": "https://m3.material.io/components/tooltips/specs",
-          "section": "Tokens & specs · Tooltip - Plain · Plain tooltip container shape",
           "read": "2026-11-26",
           "resolved": {
             "radius": "12dp"
-          }
+          },
+          "section": "Tokens & specs · Tooltip - Plain · Plain tooltip container shape",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "value": "CornerMedium"
         },
         "compose": {
           "value": "CornerExtraSmall",
@@ -347,13 +347,13 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "CornerMedium",
-          "url": "https://m3.material.io/components/tooltips/specs",
-          "section": "Tokens & specs · Tooltip - Rich · Rich tooltip container shape",
           "read": "2026-11-26",
           "resolved": {
             "radius": "12dp"
-          }
+          },
+          "section": "Tokens & specs · Tooltip - Rich · Rich tooltip container shape",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "value": "CornerMedium"
         },
         "compose": {
           "value": "CornerMedium",
@@ -449,10 +449,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "444dp",
-          "url": "https://m3.material.io/components/tooltips/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · Tooltip - Plain · Plain tooltip max width",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "value": "444dp"
         },
         "compose": {
           "value": "200dp",
@@ -480,10 +480,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "8dp",
-          "url": "https://m3.material.io/components/tooltips/specs",
+          "read": "2026-12-01",
           "section": "Plain tooltip measurements",
-          "read": "2026-12-01"
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "value": "8dp"
         },
         "compose": {
           "value": "8dp",
@@ -511,10 +511,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "16dp",
-          "url": "https://m3.material.io/components/tooltips/specs",
+          "read": "2026-12-01",
           "section": "Rich tooltip measurements",
-          "read": "2026-12-01"
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "value": "16dp"
         },
         "compose": {
           "value": "16dp",
@@ -542,10 +542,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "8dp",
-          "url": "https://m3.material.io/components/tooltips/specs",
+          "read": "2026-12-01",
           "section": "Plain tooltip measurements",
-          "read": "2026-12-01"
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "value": "8dp"
         },
         "compose": {
           "value": "4dp",

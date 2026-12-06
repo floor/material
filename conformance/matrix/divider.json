@@ -11,10 +11,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "OutlineVariant",
-          "url": "https://m3.material.io/components/divider/specs",
-          "section": "Tokens & specs · Divider · Divider color",
           "read": "2026-11-26",
+          "section": "Tokens & specs · Divider · Divider color",
+          "url": "https://m3.material.io/components/divider/specs",
+          "value": "OutlineVariant",
           "resolved": {
             "light": "#CAC4D0",
             "dark": "#49454F",

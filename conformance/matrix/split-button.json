@@ -11,10 +11,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "96dp",
-          "url": "https://m3.material.io/components/split-button/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · Split button - Size - Large · Split button large container height",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/split-button/specs",
+          "value": "96dp"
         },
         "compose": {
           "value": "96.0dp",
@@ -42,10 +42,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "56dp",
-          "url": "https://m3.material.io/components/split-button/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · Split button - Size - Medium · Split button medium container height",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/split-button/specs",
+          "value": "56dp"
         },
         "compose": {
           "value": "56.0dp",
@@ -73,10 +73,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "40dp",
-          "url": "https://m3.material.io/components/split-button/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · Split button - Size - Small · Split button small container height",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/split-button/specs",
+          "value": "40dp"
         },
         "compose": {
           "value": "40.0dp",
@@ -104,10 +104,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "136dp",
-          "url": "https://m3.material.io/components/split-button/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · Split button - Size - Xlarge · Split button xlarge container height",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/split-button/specs",
+          "value": "136dp"
         },
         "compose": {
           "value": "136.0dp",
@@ -135,10 +135,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "32dp",
-          "url": "https://m3.material.io/components/split-button/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · Split button - Size - Xsmall · Split button xsmall container height",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/split-button/specs",
+          "value": "32dp"
         },
         "compose": {
           "value": "32.0dp",
@@ -166,10 +166,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "2dp",
-          "url": "https://m3.material.io/components/split-button/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · Split button - Size - Medium · Split button medium between space",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/split-button/specs",
+          "value": "2dp"
         },
         "compose": {
           "value": "2dp",
@@ -414,13 +414,13 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "CornerSmall",
-          "url": "https://m3.material.io/components/split-button/specs",
-          "section": "Tokens & specs · Split button - Size - Large · Split button large inner corner size",
           "read": "2026-11-26",
           "resolved": {
             "radius": "8dp"
-          }
+          },
+          "section": "Tokens & specs · Split button - Size - Large · Split button large inner corner size",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "value": "CornerSmall"
         },
         "compose": {
           "value": "CornerSmall",
@@ -454,13 +454,13 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "CornerExtraSmall",
-          "url": "https://m3.material.io/components/split-button/specs",
-          "section": "Tokens & specs · Split button - Size - Medium · Split button medium inner corner size",
           "read": "2026-11-26",
           "resolved": {
             "radius": "4dp"
-          }
+          },
+          "section": "Tokens & specs · Split button - Size - Medium · Split button medium inner corner size",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "value": "CornerExtraSmall"
         },
         "compose": {
           "value": "CornerExtraSmall",
@@ -494,13 +494,13 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "CornerMedium",
-          "url": "https://m3.material.io/components/split-button/specs",
-          "section": "Tokens & specs · Split button - Size - Xlarge · Split button xlarge inner corner size",
           "read": "2026-11-26",
           "resolved": {
             "radius": "12dp"
-          }
+          },
+          "section": "Tokens & specs · Split button - Size - Xlarge · Split button xlarge inner corner size",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "value": "CornerMedium"
         },
         "compose": {
           "value": "CornerMedium",
@@ -689,10 +689,10 @@
         "state": "pressed",
         "density": 0,
         "spec": {
-          "value": "0.1",
-          "url": "https://m3.material.io/components/split-button/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · Button - Color - Filled · Button filled pressed container state layer opacity (leading button)",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/split-button/specs",
+          "value": "0.1"
         },
         "compose": {
           "value": "0.1",
@@ -751,10 +751,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "26dp",
-          "url": "https://m3.material.io/components/split-button/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · Split button - Size - Medium · Split button medium trailing button icon size",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/split-button/specs",
+          "value": "26dp"
         },
         "compose": {
           "value": "26.0dp",

@@ -11,10 +11,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "96dp",
-          "url": "https://m3.material.io/components/extended-fab/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · Extended FAB - Size - Large · Extended FAB large container height",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/extended-fab/specs",
+          "value": "96dp"
         },
         "compose": {
           "value": "96.0dp",
@@ -42,10 +42,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "80dp",
-          "url": "https://m3.material.io/components/extended-fab/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · Extended FAB - Size - Medium · Extended FAB medium container height",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/extended-fab/specs",
+          "value": "80dp"
         },
         "compose": {
           "value": "80.0dp",
@@ -104,10 +104,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "16dp",
-          "url": "https://m3.material.io/components/extended-fab/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · Extended FAB - Size - Large · Extended FAB large icon label space",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/extended-fab/specs",
+          "value": "16dp"
         },
         "compose": {
           "value": "16dp",
@@ -135,10 +135,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "12dp",
-          "url": "https://m3.material.io/components/extended-fab/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · Extended FAB - Size - Medium · Extended FAB medium icon label space",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/extended-fab/specs",
+          "value": "12dp"
         },
         "compose": {
           "value": "12dp",
@@ -166,10 +166,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "8dp",
-          "url": "https://m3.material.io/components/extended-fab/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · Extended FAB - Size - Small · Extended FAB small icon label space",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/extended-fab/specs",
+          "value": "8dp"
         },
         "compose": {
           "value": "8.0dp",
@@ -197,10 +197,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "36dp",
-          "url": "https://m3.material.io/components/extended-fab/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · Extended FAB - Size - Large · Extended FAB large icon size",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/extended-fab/specs",
+          "value": "36dp"
         },
         "compose": {
           "value": null,
@@ -228,10 +228,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "28dp",
-          "url": "https://m3.material.io/components/extended-fab/specs",
+          "read": "2026-11-26",
           "section": "Tokens & specs · Extended FAB - Size - Medium · Extended FAB medium icon size",
-          "read": "2026-11-26"
+          "url": "https://m3.material.io/components/extended-fab/specs",
+          "value": "28dp"
         },
         "compose": {
           "value": null,
@@ -290,16 +290,16 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "TitleMedium",
-          "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · Extended FAB - Size - Small · Extended FAB small label text",
           "read": "2026-11-26",
           "resolved": {
-            "size": "16pt",
-            "weight": "500",
             "lineHeight": "24pt",
-            "tracking": "0.15pt"
-          }
+            "size": "16pt",
+            "tracking": "0.15pt",
+            "weight": "500"
+          },
+          "section": "Tokens & specs · Extended FAB - Size - Small · Extended FAB small label text",
+          "url": "https://m3.material.io/components/extended-fab/specs",
+          "value": "TitleMedium"
         },
         "compose": {
           "value": "TitleMedium",
