@@ -1572,6 +1572,38 @@
         "issue": null
       },
       {
+        "id": "split-button/outer-corner-size/size-xs",
+        "property": "Outer corner size",
+        "aspect": "shape",
+        "variant": "filled, size xs",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "50%",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Xsmall · Xsmall.Outer Corner corner size",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.xsmall.outer-corner.corner-size"
+        },
+        "compose": {
+          "value": "50.0",
+          "file": "SplitButtonXSmallTokens.kt",
+          "symbol": "OuterCornerCornerSizePercent",
+          "line": 43,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonXSmallTokens.kt#L43"
+        },
+        "material": {
+          "value": "50%",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "split-button/outer-corner/size-l",
         "property": "Outer corner radius",
         "aspect": "shape",
@@ -2411,7 +2443,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "5445a0c6a81a11e5c92c7fad1daa50b23eb12b24c10e05929daea0fd66be58cd",
-    "measurementHash": "1df574b934b38d8f351091f458b74f2635498a6a29d05b29075c5746a760213e"
+    "inputHash": "2ed17741544d8ec6a07b5ac13d567448d240f8f970e4e09991a0d1555389ed0f",
+    "measurementHash": "7f0f036c3eea9856c776b52d51e56267a2c337e375fdc39ffb6150fc0b3e0b8a"
   }
 }
