@@ -209,7 +209,9 @@ export function bindProbeTokens(input: BinderInput): BindingResult[] {
     if (!cases.length) return result("fixture-gap", "No matching case with verified state");
     const grammarPart = partName(target.part);
     const property = cssProperty(target.property);
-    const role = target.role && roles.get(target.role);
+    const candidateRole = target.role ? roles.get(target.role) : undefined;
+    const role = candidateRole?.markers.some(marker => cssProperty(marker.property ?? property) === property)
+      ? candidateRole : undefined;
     const matches: BindingCandidate[] = [];
     const roleOnly: BindingCandidate[] = [];
     let namedPart = false;

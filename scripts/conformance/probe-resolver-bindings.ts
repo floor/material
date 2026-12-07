@@ -1,0 +1,57 @@
+import type { BindingTarget } from "./probe-bindings";
+import { catalogueEntry, resolveCatalogue, type Resolution } from "./reference-resolver";
+import { parseTokenGrammar, tokenComponentFor, tokenPropertyFor } from "./token-generator";
+
+type Bypass = {
+  component: string;
+  resolution: Resolution;
+  path: "excluded" | "literal";
+  reason: string;
+};
+
+const supportedState = new Set(["rest", "hover", "focus-visible", "pressed", "dragged", "disabled"]);
+
+/** Use pinned reference roles and the matrix grammar without consulting case tables. */
+export function resolveProbeTargets(components: ReadonlySet<string>) {
+  const targets: BindingTarget[] = [];
+  const bypass: Bypass[] = [];
+  for (const resolution of resolveCatalogue()) {
+    const { token, cataloguePage, state, reference, reasonCode } = resolution;
+    if (!cataloguePage) continue;
+    const component = tokenComponentFor(cataloguePage, token);
+    if (!components.has(component)) continue;
+    if (state !== "measured" && state !== "not-yet-measured") {
+      bypass.push({ component, resolution, path: "excluded", reason: reasonCode ?? state });
+      continue;
+    }
+    const literal = (reason: string) => bypass.push({ component, resolution, path: "literal", reason });
+    if (!reference) {
+      literal("No canonical system role");
+      continue;
+    }
+    const entry = catalogueEntry(token, cataloguePage);
+    const grammar = entry && parseTokenGrammar({ ...entry, set: entry.set ?? null });
+    if (!grammar) {
+      literal("Unrecognised or ambiguous token grammar");
+      continue;
+    }
+    const { state: interaction = "rest", ...coordinates } = grammar.match;
+    if (!supportedState.has(interaction)) {
+      literal("No supported interaction state");
+      continue;
+    }
+    const rule = tokenPropertyFor(component, grammar.tail, grammar.match);
+    const probe = rule?.probe(rule.part, grammar.match);
+    const property = probe && ("style" in probe && !probe.shadowColour ? probe.style
+      : "read" in probe && probe.read === "elevation" ? "boxShadow"
+      : "read" in probe && probe.read === "opacity" && !probe.opacityAncestor ? probe.paint ?? "backgroundColor"
+      : undefined);
+    if (!rule || !property) {
+      literal("No single paint property in the token grammar");
+      continue;
+    }
+    const context = Object.fromEntries(Object.entries(coordinates).filter(([, value]) => value !== undefined));
+    targets.push({ component, token, role: reference, part: rule.part, property, state: interaction, context });
+  }
+  return { targets, bypass };
+}

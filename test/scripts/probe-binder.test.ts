@@ -168,3 +168,9 @@ test("snapshot adaptation keeps pseudo paint, selectors and failed state proof s
   expect(cases[0]?.elements.map(node => [node.id, node.ownText, node.visible, node.selectors]))
     .toEqual([["0", false, true, [".field"]], ["0::before", false, false, [".field::before"]]]);
 });
+
+test("property-qualified role markers cannot bypass the token's paint property", () => {
+  const role = { ...input.roles[0]!, markers: [{ ...input.roles[0]!.markers[0]!, property: "color" }] };
+  const target = { ...labelTarget, property: "background-color" };
+  expect(bindProbeTokens({ ...input, targets: [target], roles: [role] })[0]?.state).toBe("literal");
+});
