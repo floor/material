@@ -342,7 +342,6 @@ $one-column: minmax(0, 1fr);
 @property #{$p}-preupgrade-fit { syntax: "<length>"; inherits: true; initial-value: 752px; }
 @property #{$p}-preupgrade-frame { syntax: "<length>"; inherits: true; initial-value: 0px; }
 @property #{$p}-preupgrade-threshold { syntax: "<length>"; inherits: true; initial-value: 840px; }
-$two: "style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-min) and style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-fit)";
 
 @include c.host('scaffold') {
   // The opt-in server writer leaves a page stylesheet before its light children.
@@ -428,73 +427,6 @@ $two: "style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-min) and style(#{$p}-pre
 
       &:not([fixed-pane-width]) > [slot='list'] {
         flex-basis: 412px;
-      }
-    }
-
-    // Engines without if() still follow a custom minimum. The if() block below
-    // repeats the same choice and wins where it is supported.
-    @container mtrl-preupgrade-scaffold (width < var(#{$p}-preupgrade-threshold)) {
-      &[two-pane-min-width] {
-        &:not([pane='detail']) > [slot='detail'],
-        &[pane='detail'] > [slot='list'] {
-          display: none;
-        }
-
-        > [slot='list'] {
-          flex: 1 1 0;
-        }
-
-        // The 840 px rule has already set the two-pane end margin. A single
-        // pane uses 24 px on both sides, which is what the upgraded pane has.
-        > [slot='detail'] {
-          margin-inline: 24px;
-        }
-      }
-    }
-
-    @container mtrl-preupgrade-scaffold (width >= var(#{$p}-preupgrade-threshold)) {
-      &[two-pane-min-width] {
-        &:not([pane='detail']) > [slot='detail'],
-        &[pane='detail'] > [slot='list'] {
-          display: block;
-        }
-
-        > [slot='list'] {
-          flex: 0 0 var(#{$p}-preupgrade-fixed, 360px);
-          margin-inline: 24px;
-        }
-
-        > [slot='detail'] {
-          flex: 1 1 0;
-          margin-inline: 0 24px;
-        }
-      }
-    }
-
-    @container mtrl-preupgrade-scaffold (width >= var(#{$p}-preupgrade-threshold)) and (width < 600px) {
-      &[two-pane-min-width] > :is([slot='list'], [slot='detail']) {
-        margin-inline: 16px;
-      }
-    }
-
-    @supports (display: css-if("style(--a: 1): block; else: none")) {
-      &[two-pane-min-width],
-      &[fixed-pane-width] {
-        &:not([pane='detail']) > [slot='detail'],
-        &[pane='detail'] > [slot='list'] {
-          display: css-if("#{$two}: block; else: none");
-        }
-
-        > [slot='list'] {
-          flex-grow: css-if("#{$two}: 0; else: 1");
-          flex-shrink: css-if("#{$two}: 0; else: 1");
-          flex-basis: css-if("#{$two}: var(#{$p}-preupgrade-fixed, 360px); else: 0px");
-          margin-inline: css-if("#{$two}: 24px; style(#{$p}-preupgrade-frame < 600px): 16px; else: 24px");
-        }
-
-        > [slot='detail'] {
-          margin-inline: css-if("#{$two}: 0 24px; style(#{$p}-preupgrade-frame < 600px): 16px; else: 24px");
-        }
       }
     }
   }
