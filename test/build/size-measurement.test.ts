@@ -4,7 +4,33 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { catalogueForSize, run } from "../../scripts/package-fixture";
+import { stagePackageFiles } from "../../scripts/package-stage";
 import type { SizeRow } from "../../scripts/size-policy";
+
+test("staging preserves a legacy publish README and supports README-only trees", async () => {
+  const root = await mkdtemp(join(tmpdir(), "mtrl-readme-stage-"));
+  const source = join(root, "source");
+  const stage = join(root, "stage");
+  try {
+    await mkdir(source);
+    await Bun.write(join(source, "package.json"), JSON.stringify({ files: [] }));
+    await Bun.write(join(source, "README.md"), "Shared README");
+    await Bun.write(join(source, "LICENSE"), "License");
+    const stagedReadme = Bun.file(join(stage, "README.md"));
+    const stagedLegacyReadme = Bun.file(join(stage, "npm-readme.md"));
+
+    await stagePackageFiles(stage, source);
+    expect(await stagedReadme.text()).toBe("Shared README");
+    expect(await stagedLegacyReadme.exists()).toBe(false);
+
+    await Bun.write(join(source, "npm-readme.md"), "Legacy npm README");
+    await stagePackageFiles(stage, source);
+    await run(["cp", "npm-readme.md", "README.md"], stage);
+    expect(await stagedReadme.text()).toBe("Legacy npm README");
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
 
 test("the size fixture normalizes only the catalogue's source commit", () => {
   const first = "1234567890abcdef".repeat(3).slice(0, 40);

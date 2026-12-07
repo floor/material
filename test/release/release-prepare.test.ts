@@ -39,7 +39,6 @@ const fixture = async (): Promise<string> => {
   await writeFile(join(root, "conformance/matrix.json"), `${JSON.stringify({ schema: 1, material: "1.0.0" }, null, 2)}\n`);
   await writeFile(join(root, ".changes/one.md"), "Section: Fixed\n\n**A fixture change.** It assembles.\n");
   await writeFile(join(root, "README.md"), readme);
-  await writeFile(join(root, "npm-readme.md"), readme);
   await writeFile(join(root, "SIZES.md"), [
     "# Component sizes", "", "Measured at 0000000 on 2026-01-01. Regenerate with", "",
     "| Component | Minified | Gzipped | vs core | Deferred |", "| --- | ---: | ---: | ---: | ---: |",
@@ -87,7 +86,6 @@ describe("release:prepare preview dry run", () => {
         const contents = `${readme}\n${previewInstall}\n`;
         await writeFile(join(root, "package.json"), JSON.stringify({ name: "fixture", version: current }));
         await writeFile(join(root, "README.md"), contents);
-        await writeFile(join(root, "npm-readme.md"), contents);
 
         const child = spawnPrepare(root, ["--version", version!, "--dry-run"]);
         const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
@@ -98,7 +96,6 @@ describe("release:prepare preview dry run", () => {
         expect(stdout).toContain("dry run: no file written, no fragment deleted, no commit made");
         expect(JSON.parse(await readFile(join(root, "package.json"), "utf8")).version).toBe(current!);
         expect(await readFile(join(root, "README.md"), "utf8")).toBe(contents);
-        expect(await readFile(join(root, "npm-readme.md"), "utf8")).toBe(contents);
         expect(await readFile(join(root, ".changes/one.md"), "utf8")).toContain("A fixture change.");
       } finally {
         await rm(root, { recursive: true, force: true });
@@ -106,15 +103,14 @@ describe("release:prepare preview dry run", () => {
     });
   }
 
-  test("requires the preview install command in both readmes", async () => {
+  test("requires the preview install command in the README", async () => {
     const root = await fixture();
     try {
-      await writeFile(join(root, "README.md"), `${readme}\n${previewInstall}\n`);
-      await writeFile(join(root, "npm-readme.md"), `${readme}\n${previewInstall.replace("material@next", "material")}\n`);
+      await writeFile(join(root, "README.md"), `${readme}\n${previewInstall.replace("material@next", "material")}\n`);
       const child = spawnPrepare(root, ["--version", "3.17.0-next.0", "--dry-run"]);
       const [stderr, code] = await Promise.all([new Response(child.stderr).text(), child.exited]);
       expect(code).toBe(1);
-      expect(stderr).toContain("npm-readme.md: the install line");
+      expect(stderr).toContain("README.md: the install line");
       expect(stderr).toContain("npm install material@next");
     } finally {
       await rm(root, { recursive: true, force: true });
@@ -150,7 +146,7 @@ describe("release:prepare dry run", () => {
       expect(stderr).toBe("");
       expect(code).toBe(0);
       expect(stdout).toContain("release:prepare 1.1.0 (dry run)");
-      for (const path of ["package.json", "CHANGELOG.md", "conformance/matrix.json", "SIZES.md", "README.md", "npm-readme.md"]) {
+      for (const path of ["package.json", "CHANGELOG.md", "conformance/matrix.json", "SIZES.md", "README.md"]) {
         expect(stdout).toContain(path);
       }
       expect(stdout).toContain("no file written");
@@ -195,7 +191,6 @@ const measuredTree = async (wrong: boolean): Promise<string> => {
   }));
   const committed = wrong ? readme.replace("| 1.0 kB |", "| 9.9 kB |") : readme;
   await writeFile(join(root, "README.md"), committed);
-  await writeFile(join(root, "npm-readme.md"), readme);
   await writeFile(join(root, "SIZES.md"), "");
   return root;
 };

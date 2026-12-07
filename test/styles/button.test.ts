@@ -125,16 +125,11 @@ describe('button stylesheet: shapes', () => {
     expect(css).not.toContain('9999px');
   });
 
-  test('a selected small square toggle uses CornerMedium', () => {
-    expect(value('.mtrl-button--toggle.mtrl-button--selected.mtrl-button--square.mtrl-button--s', 'border-radius'))
-      .toBe(selectedShape(corner('medium', '12px')));
-  });
-
-  test('other selected square toggles round to half their heights', () => {
-    for (const [size, radius] of Object.entries({ xs: '16px', m: '28px', l: '48px', xl: '68px' })) {
+  test('selected square toggles round to half their heights', () => {
+    for (const [size, radius] of Object.entries({ xs: '16px', s: '20px', m: '28px', l: '48px', xl: '68px' })) {
       expect(
         value(`.mtrl-button--toggle.mtrl-button--selected.mtrl-button--square.mtrl-button--${size}`, 'border-radius')
-      ).toBe(selectedShape(`max(16px, ${radius} + 2px * var(--mtrl-density, 0))`));
+      ).toBe(selectedShape(`max(${size === 's' ? 14 : 16}px, ${radius} + 2px * var(--mtrl-density, 0))`));
     }
   });
 
@@ -262,7 +257,7 @@ describe('button stylesheet: toggle buttons (ToggleButtonDefaults)', () => {
     expect(value('.mtrl-button--toggle.mtrl-button--selected.mtrl-button--m', 'border-radius')).toBe('var(--mtrl-button-shape-selected, var(--mtrl-sys-shape-corner-large, 16px))');
     expect(value('.mtrl-button--toggle.mtrl-button--selected.mtrl-button--xl', 'border-radius')).toBe('var(--mtrl-button-shape-selected, var(--mtrl-sys-shape-corner-extra-large, 28px))');
     expect(value('.mtrl-button--toggle.mtrl-button--selected.mtrl-button--square.mtrl-button--s', 'border-radius'))
-      .toBe('var(--mtrl-button-shape-selected, var(--mtrl-sys-shape-corner-medium, 12px))');
+      .toBe('var(--mtrl-button-shape-selected, max(14px, 20px + 2px * var(--mtrl-density, 0)))');
     expect(css.indexOf('.mtrl-button--toggle.mtrl-button--selected.mtrl-button--square')).toBeGreaterThan(
       css.indexOf('.mtrl-button--toggle.mtrl-button--selected.mtrl-button--xl'),
     );

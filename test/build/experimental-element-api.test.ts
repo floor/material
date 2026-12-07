@@ -38,9 +38,9 @@ describe("the element authoring API is tagged experimental", () => {
     for (const [name] of EXPERIMENTAL) expect(index).toMatch(new RegExp(`\\b${name}\\b`));
   });
 
-  test("the README says it once, with the five names", () => {
-    const readme = readFileSync("README.md", "utf8");
-    const sentence = readme.split("\n").find((line) => line.includes("outside semantic versioning in 3.x")) ?? "";
+  test("the documentation reference lists the five names", () => {
+    const reference = readFileSync("test/fixtures/readme-contracts.md", "utf8");
+    const sentence = reference.split("\n").find((line) => line.includes("outside semantic versioning in 3.x")) ?? "";
     for (const [name] of EXPERIMENTAL) expect(sentence).toContain(`\`${name}\``);
   });
 

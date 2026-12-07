@@ -277,7 +277,7 @@
     }
   },
   "button/corner/square-s/selected": {
-    "reason": "The pinned Compose selected-square token takes precedence for the small toggle.",
+    "reason": "The selected Small square follows the Material 3 round shape. The pinned Compose token resolves to 12 dp.",
     "compose": {
       "value": "CornerMedium",
       "file": "ButtonSmallTokens.kt",
