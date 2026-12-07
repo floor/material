@@ -12,6 +12,30 @@ type Bypass = {
 
 const supportedState = new Set(["rest", "hover", "focus-visible", "pressed", "dragged", "disabled"]);
 
+// Preserve explicit token axes and use the default light fixture within an equivalent paint family.
+const canonicalPaintCases: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  button: {
+    "md.comp.button.icon.color": "filled/s/icon rest",
+  },
+  "icon-button": {
+    "md.comp.icon-button.focus.indicator.color": "filled/m/focus",
+    "md.comp.icon-button.filled.container.color": "filled/m/rest",
+    "md.comp.icon-button.filled.selected.container.color": "filled/m/toggle selected",
+    "md.comp.icon-button.disabled.container.color": "filled/m/disabled",
+    "md.comp.icon-button.tonal.container.color": "tonal/m/rest",
+    "md.comp.icon-button.standard.icon.color": "standard/m/rest",
+    "md.comp.icon-button.outlined.icon.color": "outlined/m/rest",
+    "md.comp.icon-button.outlined.outline.color": "outlined/m/rest",
+  },
+  switch: {
+    "md.comp.switch.track.shape": "unselected/rest",
+  },
+  tabs: {
+    "md.comp.primary-navigation-tab.focus.indicator.color": "primary-stacked/light/ltr/unselected/focus/0",
+    "md.comp.secondary-navigation-tab.focus.indicator.color": "secondary-stacked/light/ltr/unselected/focus/0",
+  },
+};
+
 export function probePaintProperty(probe: Probe): string | undefined {
   if ("style" in probe && !probe.shadowColour) return cssProperty(probe.style);
   if ("read" in probe && probe.read === "elevation") return "box-shadow";
@@ -81,7 +105,9 @@ export function resolveProbeTargets(components: ReadonlySet<string>, runtimeStat
       // The unqualified baseline shape has its own default-size fixture.
       context.size = "default";
     }
+    const fixtureCase = canonicalPaintCases[component]?.[token];
     targets.push({ component, token, role: reference, part: rule.part, property, state: interaction, context,
+      ...(fixtureCase && { fixtureCase }),
       ...(stateLayerOpacity && property === "background-color" && { alternateProperty: "opacity" }),
     });
   }

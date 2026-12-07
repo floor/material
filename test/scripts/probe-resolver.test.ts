@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { matchesProbeContext } from "../../scripts/conformance/probe-bindings";
 import { provePublishedComponent } from "../../scripts/conformance/probe-component-proof-bindings";
 import { reviewedProbeBindings } from "../../scripts/conformance/probe-reviewed-bindings";
 import { resolveProbeTargets } from "../../scripts/conformance/probe-resolver-bindings";
@@ -34,6 +35,17 @@ test("generic toggle paint routes only to Button and preserves Split Button targ
   expect(new Set(togglePaint.map(({ component }) => component))).toEqual(new Set(["button"]));
   expect(targets.some(({ component, token }) => component === "split-button" &&
     token === "md.comp.split-button.xsmall.inner-corner.corner-size")).toBe(true);
+});
+
+test("canonical probe cases preserve token context and require the exact fixture case", () => {
+  const { targets } = resolveProbeTargets(new Set(["button", "icon-button", "switch", "tabs", "split-button"]));
+  expect(targets.filter(row => row.fixtureCase)).toHaveLength(12);
+  const target = targets.find(row => row.token === "md.comp.icon-button.filled.selected.container.color")!;
+  const fixture = { id: "filled/m/toggle selected", component: "icon-button", state: "rest" as const,
+    entered: true, context: { variant: "filled", toggle: "selected" }, elements: [] };
+  expect(matchesProbeContext(fixture, target)).toBe(true);
+  expect(matchesProbeContext({ ...fixture, id: "filled/m/square toggle selected" }, target)).toBe(false);
+  expect(matchesProbeContext({ ...fixture, context: { variant: "filled", toggle: "unselected" } }, target)).toBe(false);
 });
 
 test("reviewed inventory joins the legacy spec citation to the measured part and reports missing snapshots", () => {
