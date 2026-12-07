@@ -10,11 +10,9 @@
 // flag false, so those variables are absent there. There is no separate probe
 // build flag.
 //
-// t.state emits var(--mtrl-sys-state-<key>) and no theme sets those variables,
-// so the probe page can set the four state opacities at runtime. The surveyed
-// sheets do not call t.state. State layers read the Sass map through
-// f.get-state-opacity, so those computed opacities stay the stock literals
-// until a sheet consumes the variable.
+// The baseline theme declares the stock state variables. The runtime probe
+// overrides them and connects stylesheet declarations that read the Sass map
+// to those variables in its fixture-only copy.
 //
 // Elevation needs no probe override. The six stock shadows are already
 // distinct, and the binder matches the computed box-shadow to the level.
@@ -147,7 +145,7 @@ export function typescaleProbeValue(stock: string, property: "font-size" | "line
     if (!/^\d+$/.test(stock)) throw new Error(`probe weight is not an integer: ${stock}`);
     return String(Number(stock) + 1);
   }
-  const match = /^(-?\d+(?:\.\d+)?)px$/.exec(stock);
+  const match = /^(-?\d+(?:\.\d+)?)px$/.exec(stock === "0" ? "0px" : stock);
   if (!match) throw new Error(`probe length is not px: ${stock}`);
   const nudged = Math.round((Number(match[1]) + 0.01) * 100) / 100;
   return `${nudged}px`;
