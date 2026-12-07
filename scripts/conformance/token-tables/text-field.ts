@@ -16,7 +16,7 @@ const tables: ComponentTables = {
     ...["outlined-autocomplete.text-field", "outlined-text-field"].flatMap(prefix =>
       ["size", "line-height"].map(metric => ({
         suffix: `md.comp.${prefix}.label-text.populated.${metric}`,
-        reason: "The floated label keeps BodyLarge font-size and scales via CSS transform: scale(0.75), so computed font-size/line-height reads the unscaled 16px/24px box rather than the painted 12px/16px label.",
+        reason: "The probe reads the unscaled 16px/24px typography. The outlined label scales by 0.75, so compare painted metrics separately, including the 18px scaled line height against the 16px spec.",
       })),
     ),
   ],
