@@ -75,6 +75,7 @@ export const serverCarouselSize = (host: HTMLElement): { size: number; authoredS
   const vertical = host.getAttribute("variant") === CAROUSEL_VARIANTS.FULL_SCREEN;
   const dimension = vertical ? host.style.height : host.style.width;
   const pixels = dimension?.match(/^(\d+(?:\.\d+)?)px$/)?.[1];
-  const size = pixels ? Math.max(1, Math.round(Number(pixels))) : vertical ? innerHeight : innerWidth;
-  return { size };
+  if (pixels === undefined) return { size: vertical ? innerHeight : innerWidth };
+  const authoredSize = Math.max(1, Math.round(Number(pixels)));
+  return { size: authoredSize, authoredSize };
 };
