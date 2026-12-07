@@ -10,16 +10,17 @@ type Config = {
   seconds?: boolean;
   experimental?: "scroll" | "inline";
   focusUnselected?: "period" | "minutes";
+  verifyRest?: boolean;
 };
 
 const mount: Case["mount"] = (mtrl, host, data) => {
-  const { direction, seconds, experimental, focusUnselected, ...config } = data as Config;
+  const { direction, seconds, experimental, focusUnselected, verifyRest, type, format, orientation } = data as Config;
   const page = window as Window & { measuredTimepicker?: TimePickerComponent };
   page.measuredTimepicker?.destroy();
   document.documentElement.dir = direction;
   const create = mtrl.createTimePicker as unknown as (settings: TimePickerConfig) => TimePickerComponent;
   const picker = create({
-    ...config,
+    type, format, orientation,
     ...(experimental === "scroll" ? { type: "scroll" as TimePickerConfig["type"] } : {}),
     ...(experimental === "inline" ? { inline: true } : {}),
     title: "Select time", value: "14:30", showSeconds: seconds,
@@ -27,6 +28,9 @@ const mount: Case["mount"] = (mtrl, host, data) => {
   host.append(picker.element);
   page.measuredTimepicker = picker;
   picker.open();
+  if (verifyRest && document.activeElement instanceof HTMLElement && picker.element.contains(document.activeElement)) {
+    document.activeElement.blur();
+  }
   // Put the unselected radio into roving tab order without selecting it so Tab
   // can focus it naturally while preserving its unselected state.
   if (focusUnselected === "period") {
@@ -100,7 +104,95 @@ for (const type of ["dial", "input"] as const) {
   add("seconds", { ...setup, seconds: true, format: "24h" });
 }
 
-await runFieldFixture("timepicker", cases, id => id === "input/scroll" ? ["surface", "scroll", "separator"] : id === "input/inline" ? ["inline"] : [
+type CaptureCoordinates = {
+  variant: "dial" | "input" | "scroll" | "inline" | "expressive";
+  group?: "time-selector" | "time-input-field" | "period-selector";
+  selected?: boolean;
+  declaredGaps?: readonly { part: string; reason: string; disposition: "literal" }[];
+};
+
+function addCapture(
+  name: string, type: Config["type"], target: string, coordinates: CaptureCoordinates,
+  state: ReadState = "rest", options: Partial<Config> = {},
+): void {
+  const { selected, group, variant } = coordinates;
+  // WebKit can report the modal itself as hovered through its backdrop.
+  const proofTarget = state === "rest" && target === dialog ? piece("title") : target;
+  const subjects = [part("stateTarget", target), part("container", target)];
+  if (state !== "rest") subjects.push(part("state-layer", target));
+  if (group === "period-selector") {
+    subjects.push(part("label-text", selected === undefined ? selectedPeriod : target));
+  } else if (group) {
+    subjects.push(part("label-text", target), part("separator", piece("separator")));
+    if (group === "time-input-field") subjects.push(part("supporting-text", piece("input-label")));
+  } else if (variant === "scroll") {
+    subjects.push(part("separator.label-text", target));
+  } else if (state === "rest") {
+    subjects.push(part("headline", piece("title")));
+    if (type === "dial") {
+      subjects.push(
+        part("clock-dial", piece("dial-face")),
+        part("clock-dial.label-text", piece("dial-numbers:not(.mtrl-time-picker__dial-numbers--selected) .mtrl-time-picker__dial-number:nth-child(3)")),
+        part("clock-dial.selector.center", piece("dial-centre")),
+        part("clock-dial.selector.handle", piece("dial-handle")),
+        part("clock-dial.selector.track", piece("dial-track")),
+      );
+    }
+  }
+  cases.push({
+    id: `${type}/v3/${name}`,
+    config: {
+      type, format: "12h", orientation: "vertical", direction: "ltr",
+      verifyRest: state === "rest", ...options, ...coordinates,
+      ...(selected !== undefined && { toggle: true }),
+    } satisfies Config & CaptureCoordinates & { toggle?: boolean },
+    mount, state, properties, before: 180,
+    parts: [...subjects, ...parts],
+    stateProbe: {
+      target: { selector: proofTarget },
+      ...(selected !== undefined && { selection: selected ? "selected" : "unselected" }),
+    },
+  });
+}
+
+const surfaceTintGap = {
+  part: "surface-tint-layer",
+  reason: "The open dialog uses its container fill. It has no separately painted elevation tint layer.",
+  disposition: "literal",
+} as const;
+
+for (const type of ["dial", "input"] as const) {
+  const field = type === "dial" ? "time-selector" : "time-input-field";
+  addCapture("surface/rest", type, dialog, { variant: type, declaredGaps: [surfaceTintGap] });
+  addCapture("period/rest", type, period, { variant: type, group: "period-selector" });
+  addCapture("fields/rest", type, piece("hours"), { variant: type, group: field });
+  for (const [selected, name, target] of [
+    [true, "selected", selectedPeriod], [false, "unselected", restPeriod],
+  ] as const) {
+    for (const state of ["hover", "focus", "pressed"] as const) {
+      addCapture(`period-${name}/${state}`, type, target, { variant: type, group: "period-selector", selected },
+        state, state === "focus" && !selected ? { focusUnselected: "period" } : {});
+      if (type === "dial") {
+        addCapture(`field-${name}/${state}`, type, piece(selected ? "hours" : "minutes"),
+          { variant: type, group: field, selected }, state,
+          state === "focus" && !selected ? { focusUnselected: "minutes" } : {});
+      }
+    }
+  }
+}
+addCapture("field/hover", "input", piece("hours"), { variant: "input", group: "time-input-field" }, "hover");
+addCapture("scroll/separator/rest", "input", piece("separator"), { variant: "scroll" }, "rest", { experimental: "scroll" });
+addCapture("scroll/focus", "input", selectedPeriod, { variant: "expressive" }, "focus", { experimental: "scroll" });
+for (const [selected, name, target] of [
+  [true, "selected", selectedPeriod], [false, "unselected", restPeriod],
+] as const) {
+  addCapture(`scroll/period-${name}/rest`, "input", target,
+    { variant: "expressive", group: "period-selector", selected }, "rest", { experimental: "scroll" });
+}
+addCapture("inline/period-selected/rest", "input", ".mtrl-time-picker__inline .mtrl-time-picker__period [aria-checked='true']",
+  { variant: "inline", group: "period-selector", selected: true }, "rest", { experimental: "inline" });
+
+await runFieldFixture("timepicker", cases, id => id.includes("/v3/") ? ["stateTarget"] : id === "input/scroll" ? ["surface", "scroll", "separator"] : id === "input/inline" ? ["inline"] : [
   "surface", "title", "hours", "mins", "separator", "confirm", "cancel", "toggle",
   ...(id.includes("/24h/") || id.endsWith("/seconds") ? [] : ["period", "selectedPeriod", "restPeriod"]),
   ...(id.startsWith("dial/") ? ["dial", "handle", "center", "track", "dialRest", "dialSelected"] : ["inputLabel"]),
