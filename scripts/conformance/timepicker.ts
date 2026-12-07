@@ -86,8 +86,8 @@ for (const type of ["dial", "input"] as const) {
   add("seconds", { ...setup, seconds: true, format: "24h" });
 }
 
-await runFieldFixture("timepicker", cases, id => id === "input/scroll" ? ["surface", "scroll"] : id === "input/inline" ? ["inline"] : [
+await runFieldFixture("timepicker", cases, id => id === "input/scroll" ? ["surface", "scroll", "separator"] : id === "input/inline" ? ["inline"] : [
   "surface", "title", "hours", "mins", "separator", "confirm", "cancel", "toggle",
   ...(id.includes("/24h/") || id.endsWith("/seconds") ? [] : ["period", "selectedPeriod", "restPeriod"]),
-  ...(id.startsWith("dial/") ? ["dial", "handle", "center", "track", "dialRest"] : ["inputLabel"]),
+  ...(id.startsWith("dial/") ? ["dial", "handle", "center", "track", "dialRest", "dialSelected"] : ["inputLabel"]),
 ]);
