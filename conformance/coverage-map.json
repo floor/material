@@ -1277,7 +1277,6 @@
   "slider": {
     "SliderTokens.kt": {
       "unmeasured": [
-        "ActiveContainerOpacity",
         "ActiveHandleHeight",
         "ActiveHandlePadding",
         "ActiveHandleShape",
@@ -1287,28 +1286,17 @@
         "ActiveTrackShapeLeading",
         "DisabledHandleWidth",
         "DisabledStopColor",
-        "FocusActiveTrackColor",
-        "FocusInactiveTrackColor",
         "FocusStopColor",
-        "HoverHandleColor",
         "HoverStopColor",
-        "InactiveContainerOpacity",
         "InactiveTrackShape",
         "LabelContainerColor",
         "LabelTextColor",
-        "PressedActiveTrackColor",
-        "PressedHandleColor",
-        "PressedInactiveTrackColor",
         "PressedStopColor",
         "SliderActiveHandleColor",
-        "StopIndicatorColor",
         "StopIndicatorColorSelected",
         "StopIndicatorShape",
-        "StopIndicatorSize",
         "StopIndicatorTrailingSpace",
         "ValueIndicatorActiveBottomSpace",
-        "ValueIndicatorContainerColor",
-        "ValueIndicatorLabelTextColor",
         "ValueIndicatorLabelTextFont"
       ]
     }

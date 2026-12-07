@@ -50,6 +50,37 @@
         "issue": null
       },
       {
+        "id": "slider/active-opacity/xs",
+        "property": "Active track opacity · md.comp.slider.active.container.opacity",
+        "aspect": "colour",
+        "variant": "size xs",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "1",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Measurements",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "1.0",
+          "file": "SliderTokens.kt",
+          "symbol": "ActiveContainerOpacity",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SliderTokens.kt#L24"
+        },
+        "material": {
+          "value": "1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "slider/active-track-height/l",
         "property": "Active track height · md.comp.slider.large.active.track.height",
         "aspect": "size",
@@ -436,6 +467,93 @@
         "issue": null
       },
       {
+        "id": "slider/focus-active-colour/xs",
+        "property": "Focus active track colour · md.comp.slider.focus.active.track.color",
+        "aspect": "colour",
+        "variant": "size xs",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Measurements",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": "Primary",
+          "file": "SliderTokens.kt",
+          "symbol": "FocusActiveTrackColor",
+          "line": 73,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SliderTokens.kt#L73",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "slider/focus-handle-colour/xs",
+        "property": "Focus handle colour · md.comp.slider.focus.handle.color",
+        "aspect": "colour",
+        "variant": "size xs",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Measurements",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "slider/focus-handle-width/xs",
         "property": "Focus handle width · md.comp.slider.focus.handle.width",
         "aspect": "size",
@@ -458,6 +576,52 @@
         "material": {
           "value": "2px",
           "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "slider/focus-inactive-colour/xs",
+        "property": "Focus inactive track colour · md.comp.slider.focus.inactive.track.color",
+        "aspect": "colour",
+        "variant": "size xs",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "SecondaryContainer",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Measurements",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#E8DEF8",
+            "dark": "#4A4458",
+            "seed": "#CFE9D9"
+          }
+        },
+        "compose": {
+          "value": "SecondaryContainer",
+          "file": "SliderTokens.kt",
+          "symbol": "FocusInactiveTrackColor",
+          "line": 79,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SliderTokens.kt#L79",
+          "resolved": {
+            "light": "#E8DEF8",
+            "dark": "#4A4458",
+            "seed": "#CFE9D9"
+          }
+        },
+        "material": {
+          "value": "SecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#E8DEF8",
+            "dark": "#4A4458",
+            "seed": "#CFE9D9"
+          }
         },
         "status": {
           "spec": "match",
@@ -930,6 +1094,52 @@
         "issue": null
       },
       {
+        "id": "slider/hover-handle-colour/xs",
+        "property": "Hover handle colour · md.comp.slider.hover.handle.color",
+        "aspect": "colour",
+        "variant": "size xs",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Measurements",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": "Primary",
+          "file": "SliderTokens.kt",
+          "symbol": "HoverHandleColor",
+          "line": 97,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SliderTokens.kt#L97",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "slider/hover-handle-width/xs",
         "property": "Hover handle width · md.comp.slider.hover.handle.width",
         "aspect": "size",
@@ -956,6 +1166,99 @@
         "status": {
           "spec": "match",
           "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "slider/icon-size/l",
+        "property": "Inset icon size · md.comp.slider.large.icon.size",
+        "aspect": "size",
+        "variant": "size l",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "24dp",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Padding and size measurements for XS, S, M, L, and XL sliders",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "24px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "slider/icon-size/m",
+        "property": "Inset icon size · md.comp.slider.medium.icon.size",
+        "aspect": "size",
+        "variant": "size m",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "24dp",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Padding and size measurements for XS, S, M, L, and XL sliders",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "24px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "slider/icon-size/xl",
+        "property": "Inset icon size · md.comp.slider.xlarge.icon.size",
+        "aspect": "size",
+        "variant": "size xl",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "32dp",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Padding and size measurements for XS, S, M, L, and XL sliders",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "32px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
         },
         "note": "",
         "issue": null
@@ -998,6 +1301,37 @@
             "dark": "#4A4458",
             "seed": "#CFE9D9"
           }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "slider/inactive-opacity/xs",
+        "property": "Inactive track opacity · md.comp.slider.inactive.container.opacity",
+        "aspect": "colour",
+        "variant": "size xs",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "1",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Measurements",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "1.0",
+          "file": "SliderTokens.kt",
+          "symbol": "InactiveContainerOpacity",
+          "line": 106,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SliderTokens.kt#L106"
+        },
+        "material": {
+          "value": "1",
+          "engines": null
         },
         "status": {
           "spec": "match",
@@ -1162,6 +1496,98 @@
         "issue": null
       },
       {
+        "id": "slider/pressed-active-colour/xs",
+        "property": "Pressed active track colour · md.comp.slider.pressed.active.track.color",
+        "aspect": "colour",
+        "variant": "size xs",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Measurements",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": "Primary",
+          "file": "SliderTokens.kt",
+          "symbol": "PressedActiveTrackColor",
+          "line": 122,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SliderTokens.kt#L122",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "slider/pressed-handle-colour/xs",
+        "property": "Pressed handle colour · md.comp.slider.pressed.handle.color",
+        "aspect": "colour",
+        "variant": "size xs",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Measurements",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": "Primary",
+          "file": "SliderTokens.kt",
+          "symbol": "PressedHandleColor",
+          "line": 125,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SliderTokens.kt#L125",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "slider/pressed-handle-width/xs",
         "property": "Pressed handle width · md.comp.slider.pressed.handle.width",
         "aspect": "size",
@@ -1183,6 +1609,129 @@
         },
         "material": {
           "value": "2px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "slider/pressed-inactive-colour/xs",
+        "property": "Pressed inactive track colour · md.comp.slider.pressed.inactive.track.color",
+        "aspect": "colour",
+        "variant": "size xs",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "SecondaryContainer",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Measurements",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#E8DEF8",
+            "dark": "#4A4458",
+            "seed": "#CFE9D9"
+          }
+        },
+        "compose": {
+          "value": "SecondaryContainer",
+          "file": "SliderTokens.kt",
+          "symbol": "PressedInactiveTrackColor",
+          "line": 131,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SliderTokens.kt#L131",
+          "resolved": {
+            "light": "#E8DEF8",
+            "dark": "#4A4458",
+            "seed": "#CFE9D9"
+          }
+        },
+        "material": {
+          "value": "SecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#E8DEF8",
+            "dark": "#4A4458",
+            "seed": "#CFE9D9"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "slider/stop-colour/xs",
+        "property": "Stop indicator colour · md.comp.slider.stop-indicator.color",
+        "aspect": "colour",
+        "variant": "size xs",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Measurements",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": "SecondaryContainer",
+          "file": "SliderTokens.kt",
+          "symbol": "StopIndicatorColor",
+          "line": 140,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SliderTokens.kt#L140",
+          "resolved": {
+            "light": "#E8DEF8",
+            "dark": "#4A4458",
+            "seed": "#CFE9D9"
+          }
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "slider/stop-size/xs",
+        "property": "Stop indicator size · md.comp.slider.stop-indicator.size",
+        "aspect": "size",
+        "variant": "size xs",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "4dp",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Padding and size measurements for common sliders",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "4.0dp",
+          "file": "SliderTokens.kt",
+          "symbol": "StopIndicatorSize",
+          "line": 149,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SliderTokens.kt#L149"
+        },
+        "material": {
+          "value": "4px",
           "engines": null
         },
         "status": {
@@ -1363,6 +1912,52 @@
         "issue": null
       },
       {
+        "id": "slider/value-colour/xs",
+        "property": "Value indicator colour · md.comp.slider.value-indicator.container.color",
+        "aspect": "colour",
+        "variant": "size xs",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "InverseSurface",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Measurements",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#322F35",
+            "dark": "#E6E0E9",
+            "seed": "#2C322E"
+          }
+        },
+        "compose": {
+          "value": "InverseSurface",
+          "file": "SliderTokens.kt",
+          "symbol": "ValueIndicatorContainerColor",
+          "line": 158,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SliderTokens.kt#L158",
+          "resolved": {
+            "light": "#322F35",
+            "dark": "#E6E0E9",
+            "seed": "#2C322E"
+          }
+        },
+        "material": {
+          "value": "InverseSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#322F35",
+            "dark": "#E6E0E9",
+            "seed": "#2C322E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "slider/value-indicator-hide-duration",
         "property": "Value indicator transform exit duration",
         "aspect": "motion",
@@ -1391,11 +1986,57 @@
         },
         "note": "Material's general motion guidance suggests 200 ms with emphasized accelerate for exits. The slider spec leaves timing open. Compose's default thumb has no value label. Its custom-thumb sample shows and dismisses a Label without timed motion.",
         "issue": null
+      },
+      {
+        "id": "slider/value-label-colour/xs",
+        "property": "Value indicator label colour · md.comp.slider.value-indicator.label.label-text.color",
+        "aspect": "colour",
+        "variant": "size xs",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "InverseOnSurface",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Measurements",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
+          }
+        },
+        "compose": {
+          "value": "InverseOnSurface",
+          "file": "SliderTokens.kt",
+          "symbol": "ValueIndicatorLabelTextColor",
+          "line": 161,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SliderTokens.kt#L161",
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
+          }
+        },
+        "material": {
+          "value": "InverseOnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
       }
     ]
   },
   "provenance": {
-    "inputHash": "a18b4e1f3b5e707e9875a9ecc83ddec767140dc18681b70a2b061ff22f56a1dd",
-    "measurementHash": "e62aff9d6238c0a689c609088b0cf9b375dd89b386d2f7beb4b54457dfa9150a"
+    "inputHash": "0ec968891f0ff13417da92326e67246e5ae5fd447b7f06b52928b88e8406406b",
+    "measurementHash": "631bc2ce789c319b6f9d451dfc52b1469a19d364b1a067ad6e355eb003f157e2"
   }
 }
