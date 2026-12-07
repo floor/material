@@ -25,10 +25,10 @@ const tables: ComponentTables = {
       { match: { variant, scope: "range-selection" as const }, fixtureCase: `${variant}/range/day/light` },
     ]),
     ...(["modal", "docked"] as const).flatMap(variant => [
-      ...dayStates.map(([state, fixture]) => ({ match: { variant, state }, fixtureCase: `${variant}/${fixture}` })),
       ...dayStates.map(([state, fixture]) => ({ match: { variant, state, toggle: "unselected" as const }, fixtureCase: `${variant}/${fixture}` })),
-      ...[{}, ...toggles.map(toggle => ({ toggle }))].map(selection => ({
-        match: { variant, scope: "year-selection" as const, ...selection }, fixtureCase: `${variant}/single/year/light`,
+      // The year fixture is the selected or unselected year. A token with no toggle does not use it.
+      ...toggles.map(toggle => ({
+        match: { variant, scope: "year-selection" as const, toggle }, fixtureCase: `${variant}/single/year/light`,
       })),
     ]),
   ],
