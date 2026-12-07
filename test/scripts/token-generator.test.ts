@@ -83,7 +83,7 @@ test("explicit manual suffixes and reviewed approved M3 aliases are distinct", (
     ...tables, manual: [{ suffix: "filled.container.color", reason: "review existing paint fixture" }],
   });
   expect(excluded.manual).toContainEqual({ token, reason: "review existing paint fixture" });
-  expect(excluded.counts.total).toBe(excluded.counts.placeable + excluded.counts.manual + excluded.counts.notMeasurable);
+  expect(excluded.counts.total).toBe(excluded.counts.placeable + excluded.counts.manual + excluded.counts.notMeasurable + excluded.counts.superseded);
 });
 
 test("shadow-colour tokens use the actual outer shadow paint", () => {
@@ -160,8 +160,8 @@ test("rail modes, item controls, orientations and active selection route to dist
   expect(row("nav-rail.item.active.label-text.color")?.case).toBe("selected");
   expect(row("nav-rail.item.inactive.label-text.color")?.case).toBe("unselected");
   // The baseline navigation-rail namespace is not measured against the expressive rail.
-  expect(generateComponentRows("navigation-rail").manual.find(entry => entry.token === "md.comp.navigation-rail.menu.icon.color")?.reason)
-    .toContain("Expressive");
+  expect(generateComponentRows("navigation-rail").superseded.find(entry => entry.token === "md.comp.navigation-rail.menu.icon.color")?.reason)
+    .toContain("superseded by md.comp.nav-rail");
   const ordinary = generateComponentRows("navigation-rail", { ...rail, cases: rail.cases.filter(entry => !entry.match.scope) });
   expect(ordinary.manual.find(entry => entry.token === "md.comp.nav-rail.expanded.modal.container.color")?.reason)
     .toContain("no matching fixture case");
@@ -313,6 +313,16 @@ test("menu routes the item label's scaled typography to manual across every metr
   }
 });
 
+test("a superseded baseline namespace leaves the denominator", () => {
+  const rail = generateComponentRows("navigation-rail");
+  expect(rail.superseded.filter(entry => entry.token.startsWith("md.comp.navigation-rail."))).toHaveLength(71);
+  expect(rail.superseded[0]?.reason).toContain("superseded by md.comp.nav-rail");
+  expect([...rail.manual, ...rail.rows.map(row => ({ token: row.m3Token }))].some(entry => entry.token?.startsWith("md.comp.navigation-rail."))).toBe(false);
+  const bar = generateComponentRows("navigation-bar");
+  expect(bar.superseded.filter(entry => entry.token.startsWith("md.comp.navigation-bar."))).toHaveLength(52);
+  expect(bar.superseded[0]?.reason).toContain("superseded by md.comp.nav-bar");
+});
+
 test("navigation bar selection and orientation keep item and indicator targets separate", () => {
   const { rows } = generateComponentRows("navigation-bar", {
     parts: { "item.icon": "glyph", "item.vertical.active-indicator": "pill", "focus-visible.container": "item" },
@@ -328,8 +338,8 @@ test("navigation bar selection and orientation keep item and indicator targets s
   expect(row("inactive.icon.color")).toMatchObject({ case: "unselected", element: "glyph" });
   expect(row("vertical.active-indicator.width")).toMatchObject({ case: "vertical", probe: { part: "pill", box: "width" } });
   expect(row("horizontal.active-indicator.height")).toBeUndefined();
-  expect(generateComponentRows("navigation-bar").manual.find(entry => entry.token === "md.comp.navigation-bar.focus.indicator.color")?.reason)
-    .toContain("Expressive");
+  expect(generateComponentRows("navigation-bar").superseded.find(entry => entry.token === "md.comp.navigation-bar.focus.indicator.color")?.reason)
+    .toContain("superseded by md.comp.nav-bar");
 });
 
 test("a vibrant floating FAB and a standard docked bar use separate toolbar cases", () => {

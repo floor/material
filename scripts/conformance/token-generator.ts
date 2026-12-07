@@ -29,7 +29,9 @@ export type TokenGeneration = {
   rows: GeneratedRow[];
   manual: Refusal[];
   notMeasurable: Array<{ token: string; reason: NotMeasurableReason }>;
-  counts: { total: number; placeable: number; manual: number; notMeasurable: number };
+  /** Tokens whose M3 set is superseded by the one the library implements; out of the denominator. */
+  superseded: Refusal[];
+  counts: { total: number; placeable: number; manual: number; notMeasurable: number; superseded: number };
 };
 
 const require = createRequire(import.meta.url);
@@ -438,6 +440,7 @@ export function generateComponentRows(componentId: string, tables = loadComponen
   const rows: GeneratedRow[] = [];
   const manual: Refusal[] = [];
   const notMeasurable: TokenGeneration["notMeasurable"] = [];
+  const superseded: Refusal[] = [];
   // A deprecated baseline token namespace must not be measured against the
   // library's M3 Expressive implementation (navigation rail and bar split into
   // a separate baseline namespace in the dsdb).
@@ -445,11 +448,15 @@ export function generateComponentRows(componentId: string, tables = loadComponen
     "navigation-rail": "md.comp.navigation-rail.",
     "navigation-bar": "md.comp.navigation-bar.",
   };
+  const expressiveSet: Record<string, string> = {
+    "navigation-rail": "md.comp.nav-rail",
+    "navigation-bar": "md.comp.nav-bar",
+  };
   for (const source of tokens.values()) {
     const token = source.token;
     const baselinePrefix = baselineOnly[componentId];
     if (baselinePrefix && token.startsWith(baselinePrefix)) {
-      manual.push({ token, reason: "The library implements the M3 Expressive generation; the deprecated baseline token namespace is not measured." });
+      superseded.push({ token, reason: `not applicable (superseded by ${expressiveSet[componentId]})` });
       continue;
     }
     const exclusion = componentId === "timepicker" && source.value?.startsWith("md.sys.motion.")
@@ -522,8 +529,9 @@ export function generateComponentRows(componentId: string, tables = loadComponen
       spec,
     });
   }
-  return { rows, manual, notMeasurable, counts: {
+  return { rows, manual, notMeasurable, superseded, counts: {
     total: tokens.size, placeable: rows.length, manual: manual.length, notMeasurable: notMeasurable.length,
+    superseded: superseded.length,
   } };
 }
 
@@ -550,8 +558,8 @@ if (import.meta.main) {
     console.log(format === "--json" ? JSON.stringify(ids) : ids.join("\n"));
   } else {
     const result = generateComponentRows(componentId);
-    const { total, placeable, manual, notMeasurable } = result.counts;
+    const { total, placeable, manual, notMeasurable, superseded } = result.counts;
     if (format === "--json") console.log(JSON.stringify(result, null, 2));
-    else console.log(`${componentId}: total ${total}, placeable ${placeable}, manual ${manual}, notMeasurable ${notMeasurable}`);
+    else console.log(`${componentId}: total ${total}, placeable ${placeable}, manual ${manual}, notMeasurable ${notMeasurable}, superseded ${superseded}`);
   }
 }
