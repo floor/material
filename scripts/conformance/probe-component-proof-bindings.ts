@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { ProbeRole, SassWitness } from "./probe-bindings";
+import type { ProbeRole, SassPartWitness, SassWitness } from "./probe-bindings";
 import { proveProbeBindings } from "./probe-proof-bindings";
 import { resolveProbeTargets } from "./probe-resolver-bindings";
 import { reviewedProbeBindings, type PublishedRow } from "./probe-reviewed-bindings";
@@ -10,6 +10,7 @@ export type WitnessBuild = {
   /** Digests of the compiled sheets that supplied the witness selectors. */
   css: readonly ProbeStylesheet[];
   sidecar: readonly SassWitness[];
+  parts?: readonly SassPartWitness[];
 };
 
 type ProofScope =
@@ -76,7 +77,7 @@ export function provePublishedComponent(
   const { reviewed, unavailable } = reviewedProbeBindings(component, published, targets, cases);
   const allowedRoleCollisions = scope.kind === "manifest"
     ? scope.manifest.typographyCollisions.map(group => group.map(role => "md.sys.typescale." + role)) : undefined;
-  const proof = proveProbeBindings({ cases, targets, roles: proofRoles, allowedRoleCollisions, sidecar: witnesses.sidecar },
+  const proof = proveProbeBindings({ cases, targets, roles: proofRoles, allowedRoleCollisions, sidecar: witnesses.sidecar, parts: witnesses.parts },
     reviewed, { component, part: removedPart });
   const reviewedTokens = new Set([...reviewed, ...unavailable].map(row => row.token));
   return {

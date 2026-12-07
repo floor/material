@@ -1,0 +1,165 @@
+import { parseArgs } from "node:util";
+import { mkdir } from "node:fs/promises";
+import { join } from "node:path";
+import { bindings } from "./matrix-bindings";
+import { bindProbeTokens, permuteProbeRoles, type BinderInput, type BindingCandidate } from "./probe-bindings";
+import { resolveCatalogue } from "./reference-resolver";
+import { publishedReviewInventory, reviewedProbeBindings, type PublishedRow } from "./probe-reviewed-bindings";
+import { probePaintProperty, resolveProbeTargets } from "./probe-resolver-bindings";
+import { runtimeBindingTarget, runtimeProbeRoles, type RuntimeProbeManifest } from "./probe-runtime-bindings";
+import { sassWitnesses, type SassSidecar } from "./probe-sass-bindings";
+import { snapshotCases, type ProbeSnapshot } from "./probe-snapshot-bindings";
+import { tokenComponentFor } from "./token-generator";
+
+function reviewedAddress(candidate: Pick<BindingCandidate, "case" | "element" | "property">) {
+  return JSON.stringify([candidate.case, candidate.element, candidate.property]);
+}
+
+export function sweepComponent(
+  fixture: string,
+  published: readonly PublishedRow[],
+  snapshot?: ProbeSnapshot,
+  manifest?: RuntimeProbeManifest,
+  sidecar?: SassSidecar,
+  servedSheets: readonly string[] = [],
+) {
+  const binding = bindings.find(row => row.fixture === fixture);
+  if (!binding) throw new Error(`Unknown sweep fixture: ${fixture}`);
+  const component = binding.id;
+  const inventory = publishedReviewInventory(component, published);
+  const knownTokens = new Set(inventory.flatMap(row => [...row.tokens]));
+  const catalogue = resolveCatalogue().filter(row => row.cataloguePage && tokenComponentFor(row.cataloguePage, row.token) === component);
+  const byToken = new Map(catalogue.map(row => [row.token, row]));
+  const resolved = resolveProbeTargets(new Set([component]), true);
+  const bypass = new Map(resolved.bypass.map(row => [row.resolution.token, row]));
+  const verified = snapshot !== undefined && manifest !== undefined && sidecar !== undefined;
+  const candidates: Array<{ token: string; cataloguePage: string; binding: BindingCandidate }> = [];
+  const contradictions = [];
+  const review = [];
+  const remaining = [];
+  const protectedAddresses = new Map<string, string>();
+  let falseBindings = 0;
+  let permutations = 0;
+  let results = new Map<string, ReturnType<typeof bindProbeTokens>[number]>();
+
+  if (verified) {
+    if (snapshot.component !== fixture || snapshot.theme.kind !== "probe" || !servedSheets.includes(manifest.css.file)) {
+      throw new Error(`Expected a matching probe receipt and served stylesheets for ${fixture}`);
+    }
+    const delivered = sassWitnesses(snapshot, sidecar, servedSheets);
+    const cases = snapshotCases(snapshot).map(row => ({ ...row, component }));
+    const targets = resolved.targets.map(runtimeBindingTarget);
+    const roleMarkers = runtimeProbeRoles(snapshot, manifest);
+    const allowedRoleCollisions = manifest.typographyCollisions.map(group => group.map(role => "md.sys.typescale." + role));
+    const input: BinderInput = { cases, targets, roles: roleMarkers, allowedRoleCollisions, sidecar: delivered.sidecar, parts: delivered.parts };
+    results = new Map(bindProbeTokens(input).map(row => [row.token, row]));
+    const targetsByToken = new Map(targets.map(target => [target.token, target]));
+    const permuted = permuteProbeRoles(input);
+    permutations = permuted.length;
+    falseBindings = bindProbeTokens({ ...input, targets: permuted }).filter(row => row.state === "bound").length;
+    const fixtures = new Map(cases.filter(row => row.entered).map(row => [row.id, row]));
+
+    for (const { id, row } of inventory) {
+      if (!row) continue;
+      const property = probePaintProperty(row.probe);
+      if (!property) continue;
+      for (const node of fixtures.get(row.case)?.elements ?? []) {
+        if (node.partNames.includes(row.probe.part)) {
+          protectedAddresses.set(reviewedAddress({ case: row.case, element: node.id, property }), id);
+        }
+      }
+    }
+
+    const { reviewed } = reviewedProbeBindings(component, published, targets, cases);
+    for (const expected of reviewed) {
+      const target = targetsByToken.get(expected.token);
+      const captured = fixtures.get(expected.case);
+      if (!target || !captured) continue;
+      const found = bindProbeTokens({ ...input, targets: [target], cases: [captured] })[0];
+      if (found?.state !== "bound") continue;
+      const candidate = found.candidates[0]!;
+      if (reviewedAddress(candidate) !== reviewedAddress(expected)) {
+        contradictions.push({ cataloguePage: byToken.get(expected.token)?.cataloguePage, expected, observed: candidate });
+      }
+    }
+  }
+
+  for (const resolution of catalogue) {
+    const { token, cataloguePage, state } = resolution;
+    if (!cataloguePage || knownTokens.has(token)) continue;
+    const identity = { cataloguePage, token };
+    const refusal = bypass.get(token);
+    if (state !== "measured" && state !== "not-yet-measured") {
+      remaining.push({ ...identity, state, reason: refusal?.reason ?? resolution.reasonCode ?? state });
+    } else if (refusal) {
+      remaining.push({ ...identity, state: "literal", reason: refusal.reason });
+    } else if (!verified) {
+      remaining.push({ ...identity, state: "fixture-gap", reason: "Probe capture unavailable" });
+    } else {
+      const result = results.get(token);
+      const candidate = result?.state === "bound" ? result.candidates[0] : undefined;
+      const publishedRow = candidate && protectedAddresses.get(reviewedAddress(candidate));
+      if (candidate && !publishedRow && !falseBindings) {
+        candidates.push({ ...identity, binding: candidate });
+      } else if (candidate || result?.state === "review") {
+        const reason = publishedRow ? "Binding address already belongs to a reviewed row"
+          : candidate ? "Component failed its permutation control" : result!.reason;
+        review.push({ ...identity, reason, candidates: result!.candidates, ...(publishedRow && { publishedRow }) });
+      } else {
+        remaining.push({ ...identity, state: result?.state ?? "literal", reason: result?.reason ?? "No probe target" });
+      }
+    }
+  }
+
+  const unattributedReviewed = inventory.filter(row => row.tokens.size === 0).map(row => row.id);
+  return { component, fixture, verified, protectedTokens: knownTokens.size, unattributedReviewed, candidates, contradictions, review, remaining,
+    permutation: { attempted: permutations, falseBindings } };
+}
+
+if (import.meta.main) {
+  const { values } = parseArgs({ options: {
+    captures: { type: "string" }, sidecar: { type: "string" }, manifest: { type: "string" },
+    sheets: { type: "string" }, out: { type: "string" },
+  } });
+  if (!values.captures || !values.sidecar || !values.manifest || !values.sheets || !values.out) {
+    throw new Error("Usage: bun run scripts/conformance/probe-sweep-bindings.ts --captures=<dir> --sidecar=<json> --manifest=<json> --sheets=<json> --out=<dir>");
+  }
+  const [delivery, manifest, sheets]: [SassSidecar, RuntimeProbeManifest, Record<string, readonly string[]>] = await Promise.all([
+    Bun.file(values.sidecar).json(), Bun.file(values.manifest).json(), Bun.file(values.sheets).json(),
+  ]);
+  await mkdir(values.out, { recursive: true });
+  const head = Bun.spawnSync(["git", "rev-parse", "HEAD"]).stdout.toString().trim();
+  const totals = [];
+  const remainingByCause: Record<string, number> = {};
+  const failures: { fixture: string; error: string }[] = [];
+  for (const { id, fixture } of bindings) {
+    const capture = Bun.file(join(values.captures, `${fixture}.json`));
+    const record = await Bun.file(join(import.meta.dir, "../../conformance/matrix", `${id}.json`)).json();
+    let result: ReturnType<typeof sweepComponent>;
+    let captureError: string | undefined;
+    try {
+      const snapshot: ProbeSnapshot | undefined = await capture.exists() ? await capture.json() : undefined;
+      result = sweepComponent(fixture, record.component.properties, snapshot, manifest, delivery, sheets[fixture]);
+    } catch (error) {
+      captureError = error instanceof Error ? error.message : String(error);
+      failures.push({ fixture, error: captureError });
+      result = sweepComponent(fixture, record.component.properties);
+    }
+    await Bun.write(join(values.out, `${id}.json`), JSON.stringify({ head, ...result, captureError }, null, 2) + "\n");
+    for (const row of result.remaining) remainingByCause[row.state + ": " + row.reason] = (remainingByCause[row.state + ": " + row.reason] ?? 0) + 1;
+    totals.push({ component: id, verified: result.verified, bindingReady: result.candidates.length, newlyMeasured: 0,
+      review: result.review.length, remaining: result.remaining.length, contradictions: result.contradictions.length,
+      permutation: result.permutation });
+  }
+  const mapped = new Set(bindings.map(row => row.id));
+  const missingFixtures = resolveCatalogue().filter(row => row.cataloguePage && !mapped.has(tokenComponentFor(row.cataloguePage, row.token)));
+  for (const row of missingFixtures) {
+    const reason = row.inDenominator ? "fixture-gap: No fixture family" : `excluded: ${row.reasonCode ?? row.state}`;
+    remainingByCause[reason] = (remainingByCause[reason] ?? 0) + 1;
+  }
+  await Bun.write(join(values.out, "summary.json"), JSON.stringify({
+    head, inputs: values, measurementStatus: "Probe binding only; real-theme receipts are required for new measured rows",
+    totals, remainingByCause, missingFixtures, failures,
+  }, null, 2) + "\n");
+  if (failures.length) process.exitCode = 1;
+}
