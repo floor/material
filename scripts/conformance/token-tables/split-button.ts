@@ -55,6 +55,10 @@ const manual: ComponentTables["manual"] = [
     reason: "The held ripple and hover layer paint simultaneously. The wave opacity alone does not establish a composite opacity.",
   },
   {
+    suffix: "md.comp.button.outlined.disabled.container.opacity",
+    reason: "paint-target ambiguity: the fill is transparent and the outline is painted at 0.10. Review which surface the M3 token denotes.",
+  },
+  {
     suffix: "container.shadow-color",
     reason: "The elevation probe decodes the shadow geometry. Shadow paint needs its own probe.",
   },
