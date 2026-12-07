@@ -1,6 +1,6 @@
 import { parseArgs } from "node:util";
-import { mkdir } from "node:fs/promises";
-import { join } from "node:path";
+import { mkdir, realpath } from "node:fs/promises";
+import { join, sep } from "node:path";
 import { bindings } from "./matrix-bindings";
 import { bindProbeTokens, permuteProbeRoles, removeProbePart, type BinderInput, type BindingCandidate } from "./probe-bindings";
 import { resolveCatalogue } from "./reference-resolver";
@@ -156,6 +156,9 @@ if (import.meta.main) {
     Bun.file(values.sidecar).json(), Bun.file(values.manifest).json(), Bun.file(values.sheets).json(),
   ]);
   await mkdir(values.out, { recursive: true });
+  const out = await realpath(values.out);
+  const matrix = await realpath(join(import.meta.dir, "../../conformance/matrix"));
+  if (out === matrix || out.startsWith(matrix + sep)) throw new Error("Write probe reports outside the reviewed matrix");
   const head = Bun.spawnSync(["git", "rev-parse", "HEAD"]).stdout.toString().trim();
   const totals = [];
   const remainingByCause: Record<string, number> = {};
@@ -174,7 +177,7 @@ if (import.meta.main) {
       failures.push({ fixture, error: captureError });
       result = sweepComponent(fixture, record.component.properties);
     }
-    await Bun.write(join(values.out, `${id}.json`), JSON.stringify({ head, ...result, captureError }, null, 2) + "\n");
+    await Bun.write(join(out, `${id}.probe-report.json`), JSON.stringify({ head, ...result, captureError }, null, 2) + "\n");
     for (const row of result.remaining) {
       const unresolved = row.state === "fixture-gap" || row.state === "literal";
       increment(unresolved ? remainingByCause : excludedByCause, `${row.state}: ${row.reason}`);
@@ -204,7 +207,7 @@ if (import.meta.main) {
     falseBindings: totals.reduce((sum, row) => sum + row.permutation.falseBindings + row.permutation.reviewedFalseBindings, 0),
     removalFailures: totals.reduce((sum, row) => sum + row.removal.failures, 0),
   };
-  await Bun.write(join(values.out, "summary.json"), JSON.stringify({
+  await Bun.write(join(out, "probe-sweep-summary.json"), JSON.stringify({
     head, inputs: values, measurementStatus: "Probe binding only; real-theme receipts are required for new measured rows",
     counts, totals, remainingByCause, excludedByCause, missingFixtures, failures,
   }, null, 2) + "\n");
