@@ -37,7 +37,7 @@
  *
  *   bun run scripts/conformance/measure.ts button     # the worked example
  */
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 import * as sass from "sass";
@@ -48,6 +48,7 @@ import { settle } from "../browser-settle";
 import { THEME_ROLES } from "../../src/core/theme/tokens";
 import { matrixSeed, parseColour, type ThemePalettes } from "./matrix-colours";
 import { pascal, shapeOverrides, typographyRoles, type TypographyDetails } from "./matrix-metrics";
+import { createSnapshotCapture, type SnapshotCase } from "./probe-snapshot";
 import { driveState, readState, stateProperties, type State, type StateProbe, type StateReading } from "./state-driver";
 export type { State } from "./state-driver";
 
@@ -258,14 +259,15 @@ const loadEntry = async (options: HarnessOptions): Promise<{ source: "dist" | "s
  * The stylesheet the component draws with: the built one, else a compiled
  * source sheet, followed by any opt-in sheets the component needs.
  */
-const loadStyles = (optIn: readonly string[] = [], baseSheet: "full" | "base" = "full"): string => {
-  const built = join(root, "dist", "styles.css");
+const loadStyles = (optIn: readonly string[] = [], baseSheet: "full" | "base" = "full", probeStyles?: string): string => {
+  const dist = probeStyles ?? join(root, "dist");
+  const built = join(dist, "styles.css");
   if (baseSheet === "base") {
-    return [join(root, "dist", "styles", "base.css"), ...optIn.map(name => join(root, "dist", "styles", `${name}.css`))]
+    return [join(dist, "styles", "base.css"), ...optIn.map(name => join(dist, "styles", `${name}.css`))]
       .map(path => readFileSync(path, "utf8")).join("\n");
   }
-  if (existsSync(built)) {
-    return [built, ...optIn.map(name => join(root, "dist", "styles", `${name}.css`))]
+  if (probeStyles || existsSync(built)) {
+    return [built, ...optIn.map(name => join(dist, "styles", `${name}.css`))]
       .map(path => readFileSync(path, "utf8")).join("\n");
   }
   return [
@@ -285,13 +287,13 @@ const PAGE = `<!doctype html><html data-theme="baseline"><head>
   window.__ready = true;
 </script></body></html>`;
 
-const serve = (entryCode: string, themeCode: string | undefined, optIn: readonly string[], baseSheet: "full" | "base") =>
+const serve = (entryCode: string, themeCode: string | undefined, optIn: readonly string[], baseSheet: "full" | "base", probeStyles?: string) =>
   Bun.serve({
     hostname: "127.0.0.1",
     port: 0,
     fetch(request) {
       const path = new URL(request.url).pathname;
-      if (path === "/__styles.css") return new Response(loadStyles(optIn, baseSheet), { headers: { "Content-Type": "text/css" } });
+      if (path === "/__styles.css") return new Response(loadStyles(optIn, baseSheet, probeStyles), { headers: { "Content-Type": "text/css" } });
       if (path === "/__component.js") return new Response(entryCode, { headers: { "Content-Type": "text/javascript" } });
       if (path === "/__theme.js" && themeCode) return new Response(themeCode, { headers: { "Content-Type": "text/javascript" } });
       return new Response(PAGE, { headers: { "Content-Type": "text/html" } });
@@ -310,15 +312,22 @@ export const createConformanceHarness = async (options: HarnessOptions): Promise
   };
   const themeCases = selectedCases("--theme-cases=");
   const metricCases = selectedCases("--metric-cases=");
+  const snapshotFile = process.env.MATERIAL_CONFORMANCE_SNAPSHOT_FILE;
+  const probeStyles = snapshotFile ? process.env.MATERIAL_CONFORMANCE_PROBE_STYLES : undefined;
+  const requestedEngines = options.engines ?? [options.engine ?? "chromium"];
+  if (snapshotFile && (entry.source !== "dist" || !probeStyles || themeCases.size || metricCases.size ||
+    requestedEngines.length !== 1 || requestedEngines[0] !== "chromium")) {
+    throw new Error("Snapshot capture requires a built package, probe stylesheets and one Chromium pass");
+  }
   let themeCode: string | undefined;
   if (themeCases.size) {
     const bundle = await Bun.build({ entrypoints: [join(root, "dist", "theme", "index.js")], target: "browser", format: "esm" });
     if (!bundle.success) throw new Error(`bundling the runtime theme: ${bundle.logs.join("\n")}`);
     themeCode = await bundle.outputs[0]!.text();
   }
-  const server = serve(entry.code, themeCode, options.optInStyles ?? [], options.baseSheet ?? "full");
+  const server = serve(entry.code, themeCode, options.optInStyles ?? [], options.baseSheet ?? "full", probeStyles);
   const url = `http://127.0.0.1:${server.port}`;
-  const engines = (options.engines ?? [options.engine ?? "chromium"]).map(engine => browserTypes[engine]);
+  const engines = requestedEngines.map(engine => browserTypes[engine]);
   const browsers: Browser[] = [];
   const pages: Page[] = [];
   for (const engine of engines) {
@@ -330,6 +339,7 @@ export const createConformanceHarness = async (options: HarnessOptions): Promise
     pages.push(page);
   }
 
+  const captureSnapshot = snapshotFile ? await createSnapshotCapture(pages[0]!) : undefined;
   const measureOn = async (page: Page, cases: Case[], scheme?: "light" | "dark", densityOverride?: number, themeLabel?: string): Promise<CaseResult[]> => {
     const rows: CaseResult[] = [];
     const defaultViewport = page.viewportSize()!;
@@ -498,6 +508,7 @@ export const createConformanceHarness = async (options: HarnessOptions): Promise
         },
         { parts: testCase.parts, properties, excludeIndefinite },
       );
+      let snapshot: SnapshotCase | undefined;
       const parts = await driveState(page, {
         id: testCase.id,
         state,
@@ -553,8 +564,10 @@ export const createConformanceHarness = async (options: HarnessOptions): Promise
           const theme = themeLabel ?? testCase.scheme ?? "light";
           throw new Error(`${testCase.id} (${theme}): the verified state vanished before the read: no element matches ${verified.selector}`);
         }
+        if (captureSnapshot) snapshot = await captureSnapshot(testCase);
         return parts as CaseResult["parts"];
       });
+      if (snapshotFile && snapshot) appendFileSync(snapshotFile, JSON.stringify(snapshot) + "\n");
       rows.push({
         id: testCase.id,
         state,
