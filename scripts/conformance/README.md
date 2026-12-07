@@ -135,3 +135,36 @@ bun run conformance --matrix --components=split-button \
 Run browser commands inside the team's browser lock. Preview files carry
 their actual engine roster. The regular matrix writer and verifier retain
 their configured engine roster.
+
+## Probe snapshots
+
+Build the fixture package and supply the separate probe stylesheet directory. Run this command
+under the shared browser lock on the server:
+
+```sh
+bun run scripts/conformance/dump-probe-snapshots.ts \
+  --styles-dir="$probe_styles" --out="$snapshot_dir" --components=button,select
+```
+
+A full probe build supplies both the package entries and stylesheets. A stylesheet-only probe
+uses the checkout's built package entries. Omitting `--components` selects all fixture pages. Use `--case` or `--cases` for a bounded
+receipt. `--control` labels a normal-theme replay so the binder can distinguish it from a probe.
+Use `--colour-probe` for the runtime colour palette and `--shape-probe` for corner roles. The
+receipt includes the exact active role maps and their digests. The elevation map describes stock
+shadows. State-layer opacity and typography literals stay on the grammar path.
+
+Use `--plan` to enumerate the declared case IDs and states without opening a browser. Save the
+result and pass it to the capture with `--expect-plan=<path>` to check the complete roster. The
+capture excludes auxiliary measurements used only by fixture behaviour assertions.
+
+Each Chromium page produces one JSON file with a stylesheet hash roster and a `cases` array.
+An exit after a partial capture writes `<component>.partial.json` and leaves any complete snapshot
+at its original path. Case context includes the fixture config, scheme, density, zoom and keyboard
+inputs. The harness captures inside the held state, and records the explicit driver or fixture
+witness when available. Legacy cases without a witness remain `unverified`.
+
+Each case contains document elements, portalled elements and author open shadow trees. Node IDs are
+case-local DOM paths. Computed keys are CSS property names. Chromium's matched author selectors are
+kept separate from named fixture parts. The same record includes generated or requested
+pseudo-elements, box and paint evidence, painted direct text, and explicit SVG current-colour
+evidence. The snapshot does not assign tokens or write published matrix records.

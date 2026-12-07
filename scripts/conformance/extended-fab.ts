@@ -34,18 +34,20 @@ const properties = [
   "opacity", "content", "display",
 ];
 
-type MountOptions = { variant?: string; size?: string; disabled?: boolean };
+type MountOptions = { variant?: string; size?: string; disabled?: boolean; emphasis?: "lowered" };
 
 /** Each themed page mounts its own icon. */
 const mount = (mtrl: Record<string, (...args: never[]) => unknown>, host: HTMLElement, config?: unknown) => {
   const options = (config ?? {}) as MountOptions;
-  const create = mtrl.createExtendedFab as unknown as (settings: Record<string, unknown>) => { element: HTMLElement };
+  const create = mtrl.createExtendedFab as unknown as (settings: Record<string, unknown>) => { element: HTMLElement; lower(): void };
   const icon = `<svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true"><path fill="currentColor" d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg>`;
   const settings: Record<string, unknown> = { icon, text: "Create", ariaLabel: "Create" };
   for (const key of ["variant", "size", "disabled"] as const) {
     if (options[key] !== undefined) settings[key] = options[key];
   }
-  host.append(create(settings).element);
+  const fab = create(settings);
+  host.append(fab.element);
+  if (options.emphasis === "lowered") fab.lower();
 };
 
 const cases: Case[] = [];
@@ -161,6 +163,23 @@ cases.push({
 for (const size of ["medium", "large"] as const) {
   cases.push({ id: `primary-container/${size}/hover`, state: "hover", mount, config: { variant: "primary-container", size }, parts, properties });
 }
+
+// The public string option still accepts "surface". Measure the rendered
+// fallback without introducing a surface colour or changing the product.
+const surfaceParts = [...parts, { name: "label-text", selector: ".mtrl-extended-fab__text" }];
+const surface = { variant: "surface", size: "small" };
+for (const state of ["rest", "hover", "focus-visible", "pressed"] as const) {
+  cases.push({
+    id: `surface/small/${state}`, mount, config: surface, state, properties,
+    parts: state === "pressed" ? [...surfaceParts, rippleWave] : surfaceParts,
+    stateProbe: state === "pressed" ? pressedProbe : state === "rest" ? restProbe : stateProbe,
+  });
+}
+cases.push({
+  id: "surface/small/lowered/rest", mount, config: { ...surface, emphasis: "lowered" },
+  parts: surfaceParts, properties,
+  stateProbe: { ...restProbe, marker: { selector: ".mtrl-extended-fab--lowered" } },
+});
 
 const chosen = selectFixtureCases(cases);
 const engine = fixtureEngine();
