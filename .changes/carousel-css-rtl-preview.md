@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Carousel**: Place server-rendered horizontal preview slides with logical `inset-inline-start` so CSS-inherited `direction: rtl` paints in RTL before upgrade without mirroring. (#979)
+**Carousel**: Server-rendered horizontal previews use logical inset-inline-start, so CSS direction: rtl paints in RTL before upgrade without mirroring. (#979)

@@ -284,6 +284,1579 @@
         "issue": null
       },
       {
+        "id": "segmented-button/m3/outlined-segmented-button/disabled/icon/color",
+        "property": "Icon color",
+        "aspect": "colour",
+        "m3Token": "md.comp.outlined-segmented-button.disabled.icon.color",
+        "case": "single/disabled (selected)",
+        "element": "icon",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/segmented-buttons/specs",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.disabled.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurface",
+          "file": "OutlinedSegmentedButtonTokens.kt",
+          "symbol": "DisabledIconColor",
+          "line": 28,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedSegmentedButtonTokens.kt#L28",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "segmented-button/m3/outlined-segmented-button/disabled/icon/opacity",
+        "property": "Icon opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.outlined-segmented-button.disabled.icon.opacity",
+        "case": "single/disabled (selected)",
+        "element": "icon",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "0.38",
+          "url": "https://m3.material.io/components/segmented-buttons/specs",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.disabled.icon.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "0.38",
+          "file": "OutlinedSegmentedButtonTokens.kt",
+          "symbol": "DisabledIconOpacity",
+          "line": 31,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedSegmentedButtonTokens.kt#L31"
+        },
+        "material": {
+          "value": "0.38",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "segmented-button/m3/outlined-segmented-button/disabled/label-text/color",
+        "property": "Label text color",
+        "aspect": "colour",
+        "m3Token": "md.comp.outlined-segmented-button.disabled.label-text.color",
+        "case": "single/disabled (selected)",
+        "element": "label",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/segmented-buttons/specs",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.disabled.label-text.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurface",
+          "file": "OutlinedSegmentedButtonTokens.kt",
+          "symbol": "DisabledLabelTextColor",
+          "line": 32,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedSegmentedButtonTokens.kt#L32",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "segmented-button/m3/outlined-segmented-button/disabled/label-text/opacity",
+        "property": "Label text opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.outlined-segmented-button.disabled.label-text.opacity",
+        "case": "single/disabled (selected)",
+        "element": "label",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "0.38",
+          "url": "https://m3.material.io/components/segmented-buttons/specs",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.disabled.label-text.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "0.38",
+          "file": "OutlinedSegmentedButtonTokens.kt",
+          "symbol": "DisabledLabelTextOpacity",
+          "line": 35,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedSegmentedButtonTokens.kt#L35"
+        },
+        "material": {
+          "value": "0.38",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "segmented-button/m3/outlined-segmented-button/disabled/outline/color",
+        "property": "Outline color",
+        "aspect": "colour",
+        "m3Token": "md.comp.outlined-segmented-button.disabled.outline.color",
+        "case": "single/disabled (selected)",
+        "element": "paint",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/segmented-buttons/specs",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.disabled.outline.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurface",
+          "file": "OutlinedSegmentedButtonTokens.kt",
+          "symbol": "DisabledOutlineColor",
+          "line": 36,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedSegmentedButtonTokens.kt#L36",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "segmented-button/m3/outlined-segmented-button/disabled/outline/opacity",
+        "property": "Outline opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.outlined-segmented-button.disabled.outline.opacity",
+        "case": "single/disabled (selected)",
+        "element": "paint",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "0.12",
+          "url": "https://m3.material.io/components/segmented-buttons/specs",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.disabled.outline.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "0.12",
+          "file": "OutlinedSegmentedButtonTokens.kt",
+          "symbol": "DisabledOutlineOpacity",
+          "line": 39,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedSegmentedButtonTokens.kt#L39"
+        },
+        "material": {
+          "value": "0.12",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "segmented-button/m3/outlined-segmented-button/focus/indicator/color",
+        "property": "Indicator color",
+        "aspect": "focus",
+        "m3Token": "md.comp.outlined-segmented-button.focus.indicator.color",
+        "case": "single/focus (selected)",
+        "element": "segment",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Secondary",
+          "url": "https://m3.material.io/components/segmented-buttons/specs",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.focus.indicator.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Secondary",
+          "engines": null,
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "segmented-button/m3/outlined-segmented-button/focus/indicator/outline/offset",
+        "property": "Indicator outline offset",
+        "aspect": "focus",
+        "m3Token": "md.comp.outlined-segmented-button.focus.indicator.outline.offset",
+        "case": "single/focus (selected)",
+        "element": "segment",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "2dp",
+          "url": "https://m3.material.io/components/segmented-buttons/specs",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.focus.indicator.outline.offset",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "2px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "segmented-button/m3/outlined-segmented-button/focus/indicator/thickness",
+        "property": "Indicator thickness",
+        "aspect": "focus",
+        "m3Token": "md.comp.outlined-segmented-button.focus.indicator.thickness",
+        "case": "single/focus (selected)",
+        "element": "segment",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "3dp",
+          "url": "https://m3.material.io/components/segmented-buttons/specs",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.focus.indicator.thickness",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "3px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "segmented-button/m3/outlined-segmented-button/focus/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.outlined-segmented-button.focus.state-layer.opacity",
+        "case": "single/focus (selected)",
+        "element": "state layer",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/segmented-buttons/specs",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.focus.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "segmented-button/m3/outlined-segmented-button/hover/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.outlined-segmented-button.hover.state-layer.opacity",
+        "case": "single/hover (selected)",
+        "element": "state layer",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "0.08",
+          "url": "https://m3.material.io/components/segmented-buttons/specs",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.hover.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.08",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "segmented-button/m3/outlined-segmented-button/label-text/font",
+        "property": "Label text font",
+        "aspect": "typography",
+        "m3Token": "md.comp.outlined-segmented-button.label-text.font",
+        "case": "single/rest",
+        "element": "label",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Font",
+          "url": "https://m3.material.io/components/segmented-buttons/specs",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.label-text.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "LabelLarge",
+          "file": "OutlinedSegmentedButtonTokens.kt",
+          "symbol": "LabelTextFont",
+          "line": 40,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedSegmentedButtonTokens.kt#L40",
+          "resolved": {
+            "size": "14sp",
+            "weight": "500",
+            "lineHeight": "20.0sp",
+            "tracking": "0.1sp"
+          }
+        },
+        "material": {
+          "value": "Roboto, sans-serif",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "drift"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null
+      },
+      {
+        "id": "segmented-button/m3/outlined-segmented-button/label-text/line-height",
+        "property": "Label text line height",
+        "aspect": "typography",
+        "m3Token": "md.comp.outlined-segmented-button.label-text.line-height",
+        "case": "single/rest",
+        "element": "label",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "LineHeight",
+          "url": "https://m3.material.io/components/segmented-buttons/specs",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.label-text.line-height",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "20px",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null
+      },
+      {
+        "id": "segmented-button/m3/outlined-segmented-button/label-text/size",
+        "property": "Label text size",
+        "aspect": "typography",
+        "m3Token": "md.comp.outlined-segmented-button.label-text.size",
+        "case": "single/rest",
+        "element": "label",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Size",
+          "url": "https://m3.material.io/components/segmented-buttons/specs",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.label-text.size",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "14px",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null
+      },
+      {
+        "id": "segmented-button/m3/outlined-segmented-button/label-text/tracking",
+        "property": "Label text tracking",
+        "aspect": "typography",
+        "m3Token": "md.comp.outlined-segmented-button.label-text.tracking",
+        "case": "single/rest",
+        "element": "label",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Tracking",
+          "url": "https://m3.material.io/components/segmented-buttons/specs",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.label-text.tracking",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1px",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null
+      },
+      {
+        "id": "segmented-button/m3/outlined-segmented-button/label-text/type",
+        "property": "Label text type",
+        "aspect": "typography",
+        "m3Token": "md.comp.outlined-segmented-button.label-text.type",
+        "case": "single/rest",
+        "element": "label",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "type",
+          "url": "https://m3.material.io/components/segmented-buttons/specs",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.label-text.type",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "14px",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null
+      },
+      {
+        "id": "segmented-button/m3/outlined-segmented-button/label-text/weight",
+        "property": "Label text weight",
+        "aspect": "typography",
+        "m3Token": "md.comp.outlined-segmented-button.label-text.weight",
+        "case": "single/rest",
+        "element": "label",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Weight",
+          "url": "https://m3.material.io/components/segmented-buttons/specs",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.label-text.weight",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "500",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "segmented-button/m3/outlined-segmented-button/pressed/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.outlined-segmented-button.pressed.state-layer.opacity",
+        "case": "single/pressed (selected)",
+        "element": "state layer",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/segmented-buttons/specs",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.pressed.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.08",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "segmented-button/m3/outlined-segmented-button/selected/focus/icon/color",
+        "property": "Icon color",
+        "aspect": "colour",
+        "m3Token": "md.comp.outlined-segmented-button.selected.focus.icon.color",
+        "case": "single/focus (selected)",
+        "element": "icon",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/segmented-buttons/specs",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.selected.focus.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": "OnSecondaryContainer",
+          "file": "OutlinedSegmentedButtonTokens.kt",
+          "symbol": "SelectedFocusIconColor",
+          "line": 52,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedSegmentedButtonTokens.kt#L52",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "segmented-button/m3/outlined-segmented-button/selected/focus/label-text/color",
+        "property": "Label text color",
+        "aspect": "colour",
+        "m3Token": "md.comp.outlined-segmented-button.selected.focus.label-text.color",
+        "case": "single/focus (selected)",
+        "element": "label",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/segmented-buttons/specs",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.selected.focus.label-text.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": "OnSecondaryContainer",
+          "file": "OutlinedSegmentedButtonTokens.kt",
+          "symbol": "SelectedFocusLabelTextColor",
+          "line": 55,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedSegmentedButtonTokens.kt#L55",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "segmented-button/m3/outlined-segmented-button/selected/focus/state-layer/color",
+        "property": "State layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.outlined-segmented-button.selected.focus.state-layer.color",
+        "case": "single/focus (selected)",
+        "element": "state layer",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/segmented-buttons/specs",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.selected.focus.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "segmented-button/m3/outlined-segmented-button/selected/hover/icon/color",
+        "property": "Icon color",
+        "aspect": "colour",
+        "m3Token": "md.comp.outlined-segmented-button.selected.hover.icon.color",
+        "case": "single/hover (selected)",
+        "element": "icon",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/segmented-buttons/specs",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.selected.hover.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": "OnSecondaryContainer",
+          "file": "OutlinedSegmentedButtonTokens.kt",
+          "symbol": "SelectedHoverIconColor",
+          "line": 58,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedSegmentedButtonTokens.kt#L58",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "segmented-button/m3/outlined-segmented-button/selected/hover/label-text/color",
+        "property": "Label text color",
+        "aspect": "colour",
+        "m3Token": "md.comp.outlined-segmented-button.selected.hover.label-text.color",
+        "case": "single/hover (selected)",
+        "element": "label",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/segmented-buttons/specs",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.selected.hover.label-text.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": "OnSecondaryContainer",
+          "file": "OutlinedSegmentedButtonTokens.kt",
+          "symbol": "SelectedHoverLabelTextColor",
+          "line": 61,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedSegmentedButtonTokens.kt#L61",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "segmented-button/m3/outlined-segmented-button/selected/hover/state-layer/color",
+        "property": "State layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.outlined-segmented-button.selected.hover.state-layer.color",
+        "case": "single/hover (selected)",
+        "element": "state layer",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/segmented-buttons/specs",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.selected.hover.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "segmented-button/m3/outlined-segmented-button/selected/pressed/icon/color",
+        "property": "Icon color",
+        "aspect": "colour",
+        "m3Token": "md.comp.outlined-segmented-button.selected.pressed.icon.color",
+        "case": "single/pressed (selected)",
+        "element": "icon",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/segmented-buttons/specs",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.selected.pressed.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": "OnSecondaryContainer",
+          "file": "OutlinedSegmentedButtonTokens.kt",
+          "symbol": "SelectedPressedIconColor",
+          "line": 67,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedSegmentedButtonTokens.kt#L67",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "segmented-button/m3/outlined-segmented-button/selected/pressed/label-text/color",
+        "property": "Label text color",
+        "aspect": "colour",
+        "m3Token": "md.comp.outlined-segmented-button.selected.pressed.label-text.color",
+        "case": "single/pressed (selected)",
+        "element": "label",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/segmented-buttons/specs",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.selected.pressed.label-text.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": "OnSecondaryContainer",
+          "file": "OutlinedSegmentedButtonTokens.kt",
+          "symbol": "SelectedPressedLabelTextColor",
+          "line": 70,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedSegmentedButtonTokens.kt#L70",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "segmented-button/m3/outlined-segmented-button/selected/pressed/state-layer/color",
+        "property": "State layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.outlined-segmented-button.selected.pressed.state-layer.color",
+        "case": "single/pressed (selected)",
+        "element": "state layer",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/segmented-buttons/specs",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.selected.pressed.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "segmented-button/m3/outlined-segmented-button/unselected/focus/icon/color",
+        "property": "Icon color",
+        "aspect": "colour",
+        "m3Token": "md.comp.outlined-segmented-button.unselected.focus.icon.color",
+        "case": "single/focus (unselected)",
+        "element": "icon",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/segmented-buttons/specs",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.unselected.focus.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurface",
+          "file": "OutlinedSegmentedButtonTokens.kt",
+          "symbol": "UnselectedFocusIconColor",
+          "line": 79,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedSegmentedButtonTokens.kt#L79",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "segmented-button/m3/outlined-segmented-button/unselected/focus/label-text/color",
+        "property": "Label text color",
+        "aspect": "colour",
+        "m3Token": "md.comp.outlined-segmented-button.unselected.focus.label-text.color",
+        "case": "single/focus (unselected)",
+        "element": "label",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/segmented-buttons/specs",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.unselected.focus.label-text.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurface",
+          "file": "OutlinedSegmentedButtonTokens.kt",
+          "symbol": "UnselectedFocusLabelTextColor",
+          "line": 82,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedSegmentedButtonTokens.kt#L82",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "segmented-button/m3/outlined-segmented-button/unselected/focus/state-layer/color",
+        "property": "State layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.outlined-segmented-button.unselected.focus.state-layer.color",
+        "case": "single/focus (unselected)",
+        "element": "state layer",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/segmented-buttons/specs",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.unselected.focus.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "segmented-button/m3/outlined-segmented-button/unselected/hover/icon/color",
+        "property": "Icon color",
+        "aspect": "colour",
+        "m3Token": "md.comp.outlined-segmented-button.unselected.hover.icon.color",
+        "case": "single/hover (unselected)",
+        "element": "icon",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/segmented-buttons/specs",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.unselected.hover.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurface",
+          "file": "OutlinedSegmentedButtonTokens.kt",
+          "symbol": "UnselectedHoverIconColor",
+          "line": 85,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedSegmentedButtonTokens.kt#L85",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "segmented-button/m3/outlined-segmented-button/unselected/hover/label-text/color",
+        "property": "Label text color",
+        "aspect": "colour",
+        "m3Token": "md.comp.outlined-segmented-button.unselected.hover.label-text.color",
+        "case": "single/hover (unselected)",
+        "element": "label",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/segmented-buttons/specs",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.unselected.hover.label-text.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurface",
+          "file": "OutlinedSegmentedButtonTokens.kt",
+          "symbol": "UnselectedHoverLabelTextColor",
+          "line": 88,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedSegmentedButtonTokens.kt#L88",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "segmented-button/m3/outlined-segmented-button/unselected/hover/state-layer/color",
+        "property": "State layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.outlined-segmented-button.unselected.hover.state-layer.color",
+        "case": "single/hover (unselected)",
+        "element": "state layer",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/segmented-buttons/specs",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.unselected.hover.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "segmented-button/m3/outlined-segmented-button/unselected/pressed/icon/color",
+        "property": "Icon color",
+        "aspect": "colour",
+        "m3Token": "md.comp.outlined-segmented-button.unselected.pressed.icon.color",
+        "case": "single/pressed (unselected)",
+        "element": "icon",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/segmented-buttons/specs",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.unselected.pressed.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurface",
+          "file": "OutlinedSegmentedButtonTokens.kt",
+          "symbol": "UnselectedPressedIconColor",
+          "line": 94,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedSegmentedButtonTokens.kt#L94",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "segmented-button/m3/outlined-segmented-button/unselected/pressed/label-text/color",
+        "property": "Label text color",
+        "aspect": "colour",
+        "m3Token": "md.comp.outlined-segmented-button.unselected.pressed.label-text.color",
+        "case": "single/pressed (unselected)",
+        "element": "label",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/segmented-buttons/specs",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.unselected.pressed.label-text.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurface",
+          "file": "OutlinedSegmentedButtonTokens.kt",
+          "symbol": "UnselectedPressedLabelTextColor",
+          "line": 97,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedSegmentedButtonTokens.kt#L97",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "segmented-button/m3/outlined-segmented-button/unselected/pressed/state-layer/color",
+        "property": "State layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.outlined-segmented-button.unselected.pressed.state-layer.color",
+        "case": "single/pressed (unselected)",
+        "element": "state layer",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/segmented-buttons/specs",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.unselected.pressed.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "segmented-button/m3/outlined-segmented-button/unselected/with-icon/icon/color",
+        "property": "Icon color",
+        "aspect": "colour",
+        "m3Token": "md.comp.outlined-segmented-button.unselected.with-icon.icon.color",
+        "case": "single/icons",
+        "element": "icon",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/segmented-buttons/specs",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.unselected.with-icon.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurface",
+          "file": "OutlinedSegmentedButtonTokens.kt",
+          "symbol": "UnselectedIconColor",
+          "line": 100,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedSegmentedButtonTokens.kt#L100",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "segmented-button/outline-colour",
         "property": "Outline tone",
         "aspect": "colour",
@@ -573,7 +2146,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "289bcdb8c2a28a693184e7f430a5f8be795a239692d2d6aba7d77c4167aa3162",
-    "measurementHash": "0a050c1be7c73bfd02603a49a2ff669db586c2b28cee2206f9f4de7d63e9b95a"
+    "inputHash": "51a1bd3dcd9b1b41bb1497e96f42a28ad39ca927df7e763341eb039ec3d1ae79",
+    "measurementHash": "5c9a792ba2d31e709a301fde1aa834e2f6728fe559d1e4f6c979195726ab3552"
   }
 }

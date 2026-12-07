@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { elevationRole, identifyTypography } from "../../scripts/conformance/matrix-metrics";
+import { elevationRole, shadowColour, identifyTypography } from "../../scripts/conformance/matrix-metrics";
 
 const bodyMedium = { size: "14px", weight: "400", lineHeight: "20px", tracking: "0.25px" };
 const titleSmall = { size: "14px", weight: "500", lineHeight: "20px", tracking: "0.1px" };
@@ -27,8 +27,20 @@ test("canonical elevation geometry identifies levels three through five", () => 
 });
 
 test("a docked sheet's solid overshoot guard is not read as elevation geometry", () => {
+  expect(elevationRole("rgb(254, 247, 255) 32px 0px 0px 0px")).toBe("Level0");
+  expect(elevationRole("")).toBeNull();
   expect(elevationRole("rgb(247, 242, 250) 0px 32px 0px 0px, rgba(0, 0, 0, 0.2) 0px 1px 2px 0px, rgba(0, 0, 0, 0.14) 0px 1px 3px 1px"))
     .toBe("Level1");
   expect(elevationRole("rgb(247, 242, 250) 0px -32px 0px 0px, rgba(0, 0, 0, 0.2) 0px 1px 2px 0px, rgba(0, 0, 0, 0.14) 0px 1px 3px 1px"))
     .toBe("Level1");
+});
+
+
+test("outer shadow paint ignores per-layer alpha and the docked guard", () => {
+  const dark = "rgba(10, 20, 30, 0.3) 0px 1px 3px 0px";
+  const light = "color(srgb 0.0392 0.0784 0.1176 / 0.15) 0px 4px 8px 3px";
+  const guard = "rgb(255, 255, 255) 0px 12px 0px 0px";
+  expect(shadowColour(`${dark}, ${light}, ${guard}`)).toBe("#0A141E");
+  expect(shadowColour(`${dark}, rgba(50, 60, 70, 0.15) 0px 4px 8px 3px`)).toBeNull();
+  expect(shadowColour("none")).toBeNull();
 });

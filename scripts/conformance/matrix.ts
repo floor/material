@@ -12,7 +12,7 @@ import {
 } from "./matrix-store";
 import { bindings, matrixRowId } from "./matrix-bindings";
 import { colourThemes, parseColour, readColourRoles, type ResolvedColours, type ThemePalettes } from "./matrix-colours";
-import { elevationRole, measureMetric, metricProbe } from "./matrix-metrics";
+import { elevationRole, measureMetric, metricProbe, shadowColour } from "./matrix-metrics";
 import { matrixTokens } from "./matrix-reference";
 import type { CaseResult, Engine, PartResult } from "./measure";
 import type { ComposeReference, FixtureBinding, Override, Probe, ReferenceDetails, RowBinding, SpecReference, Status } from "./matrix-types";
@@ -66,8 +66,19 @@ export function comparable(value: string): string {
   if (length) return `length:${Number(length[1])}`;
   const time = /^(-?[\d.]+)\s*(ms|s)$/.exec(value);
   if (time) return `time:${Number(time[1]) * (time[2] === "s" ? 1000 : 1)}`;
+  const percent = /^(-?[\d.]+)\s*%$/.exec(value);
+  if (percent) return `percent:${Number(percent[1])}`;
   if (/^-?[\d.]+$/.test(value)) return Number(value).toString();
   return value.toLowerCase().replace(/(-?[\d.]+)\s*(?:dp|sp)\b/g, "$1px");
+}
+
+/** Normalises a Compose `*Percent` float (percentage points) to a percent string. */
+export function composeComparisonValue(reference: Pick<ComposeReference, "value" | "symbol">): string | null {
+  if (reference.value === null) return null;
+  if (reference.symbol?.endsWith("Percent") && /^-?\d+(?:\.\d+)?$/.test(reference.value)) {
+    return `${Number(reference.value)}%`;
+  }
+  return reference.value;
 }
 
 function getPart(row: CaseResult, name: string, id: string): PartResult {
@@ -77,7 +88,8 @@ function getPart(row: CaseResult, name: string, id: string): PartResult {
 }
 
 const colourProbe = (row: RowBinding) =>
-  row.aspect === "colour" && "style" in row.probe && /(?:^color$|Color$)/.test(row.probe.style)
+  (row.aspect === "colour" || (row.m3Token && row.aspect === "focus")) &&
+    "style" in row.probe && (row.probe.shadowColour || /(?:^color$|Color$)/.test(row.probe.style))
     ? row.probe : undefined;
 
 const outlineColourProbe = (row: RowBinding) =>
@@ -94,7 +106,7 @@ function resolveColourReference<T extends SpecReference | ComposeReference>(refe
 }
 
 function compareColour(
-  probe: { part: string; style: string; backgroundUnder?: string },
+  probe: { part: string; style: string; backgroundUnder?: string; shadowColour?: true },
   rows: { engine: Engine; result: CaseResult }[],
   id: string,
 ) {
@@ -108,6 +120,7 @@ function compareColour(
       if (probe.style === "outlineColor" && style?.outlineStyle === "none") return "rgba(0, 0, 0, 0)";
       const value = style?.[probe.style];
       if (!value) throw new Error(`${id}: missing ${probe.style} measurement in ${theme}`);
+      if (probe.shadowColour) return shadowColour(value);
       if (probe.backgroundUnder && parseColour(value).opacity === 0) {
         const underlying = row.themes?.[theme][probe.backgroundUnder]?.style.backgroundColor;
         if (!underlying) throw new Error(`${id}: missing underlying background in ${theme}`);
@@ -115,9 +128,21 @@ function compareColour(
       }
       return value;
     };
-    return { light: read("light"), dark: read("dark"), seed: read("seed") };
+    const light = read("light");
+    const dark = read("dark");
+    const seed = read("seed");
+    return light && dark && seed ? { light, dark, seed } : null;
   });
-  const { role, transparent, resolved } = readColourRoles(readings, palettes);
+  const painted = readings.filter(reading => reading !== null);
+  if (painted.length !== readings.length) {
+    return {
+      material: { value: "No measurable shadow colour", engines: null },
+      palettes,
+      status: (): Status => "no-value",
+      note: "The outer shadow is absent or does not carry one colour across its layers.",
+    };
+  }
+  const { role, transparent, resolved } = readColourRoles(painted, palettes);
   const primary = resolved[0]!;
   const comparison = role ?? (transparent ? "transparent" : null);
   const material: MaterialValue = {
@@ -129,8 +154,12 @@ function compareColour(
       resolvedEngines: Object.fromEntries(rows.map(({ engine }, index) => [engine, resolved[index]!])),
     } : {}),
   };
-  const status = (reference: string | null): Status =>
-    reference === null ? "no-value" : comparison === reference ? "match" : "drift";
+  const status = (reference: string | null): Status => {
+    if (reference === null) return "no-value";
+    if (comparison === reference || (probe.shadowColour && painted.every(reading =>
+      colourThemes.every(theme => reading[theme] === palettes[theme][reference])))) return "match";
+    return "drift";
+  };
   const note = role === null && !transparent ? "The measured colour does not resolve to a unique theme role across all three themes." : "";
   return { material, palettes, status, note };
 }
@@ -195,7 +224,16 @@ export function readProbe(cases: ReadonlyMap<string, CaseResult>, row: CaseResul
   }
   if ("gap" in probe) {
     const other = visibleRect(getPart(row, probe.relativeTo, id));
+    if (probe.gap === "vertical") return px(Math.max(other.y - rect.y - rect.height, rect.y - other.y - other.height, 0));
     return px(probe.gap === "right" ? other.x - rect.x - rect.width : other.y - rect.y - rect.height);
+  }
+  if ("styles" in probe) {
+    const values = probe.styles.map(property => {
+      const value = style[property];
+      if (value === undefined) throw new Error(`${id}: missing computed property ${property}`);
+      return cssValue(value);
+    });
+    return values[0] === values[1] ? values[0]! : values.join(" / ");
   }
   if ("sideInsets" in probe) {
     const other = getPart(row, probe.sideInsets, id).rect;
@@ -228,6 +266,14 @@ export function readProbe(cases: ReadonlyMap<string, CaseResult>, row: CaseResul
     }
     if (style.outlineStyle === "none") return "No outline";
     return `${cssValue(style.outlineWidth)} ${style.outlineStyle} ${roleFor(style.outlineColor)} at ${cssValue(style.outlineOffset)}`;
+  }
+  if (probe.corners) {
+    const values = probe.corners.map(corner => {
+      const value = style[corner];
+      if (!value) throw new Error(`${id}: missing ${corner} in ${row.id}/${probe.part}`);
+      return cssValue(value);
+    });
+    return values.every(value => value === values[0]) ? values[0]! : values.join(" ");
   }
   const value = style[probe.style];
   if (!value) throw new Error(`${id}: missing ${probe.style} in ${row.id}/${probe.part}`);
@@ -308,8 +354,9 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
   if (requested && (!selected.length || selected.length !== requested.length)) {
     throw new Error("Specify distinct matrix component IDs from the index");
   }
-  const split = options.out === undefined && hasSplitMatrix(root);
-  if (requested && !split) throw new Error("Component-scoped measurement requires a split matrix");
+  const hasRecords = hasSplitMatrix(root);
+  const split = options.out === undefined && hasRecords;
+  if (requested && !hasRecords) throw new Error("Component-scoped measurement requires a split matrix");
   const inputHashes = split ? await matrixInputs(root, { bindings, matrixRowId }) : undefined;
   const builtSourceHash = await measuredBuildHash();
   const referencePath = "conformance/reference.json";
@@ -414,6 +461,7 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
 
   type MatrixRow = {
     id: string; property: string; aspect: RowBinding["aspect"]; variant?: string; state: string;
+    m3Token?: string; case?: string; element?: string;
     density: number; spec: SpecReference; compose: ComposeReference;
     material: MaterialValue;
     status: { spec: Status; compose: Status }; note: string; issue: null;
@@ -450,7 +498,7 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
     for (const row of binding.rows) {
       const id = matrixRowId(binding.id, row.key);
       const existingSpec = overrides[id]?.spec ?? specDefault;
-      const publishedSpec = specValues[id];
+      const publishedSpec = specValues[id] ?? row.spec;
       const spec = publishedSpec ?? existingSpec;
       const compose = composeFor(id, row);
       const forRole = (value: string) => {
@@ -470,6 +518,7 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
       const hasFixtureState = segments.length === 4 && !/^(?:xs|s|m|l|xl)$/.test(segments[3]!);
       const metadata = {
         id, property: row.property, aspect: row.aspect,
+        ...(row.m3Token && { m3Token: row.m3Token, case: row.case, element: row.probe.part }),
         variant: row.variant ?? (hasFixtureState ? segments[2] : undefined),
         state: hasFixtureState ? segments[3]! : primary.state, density: primary.density,
       };
@@ -509,6 +558,10 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
           }) ? "match" : "drift";
         }
         const agrees = (value: string) => {
+          if (row.aspect === "typography" && "style" in row.probe && row.probe.style === "fontFamily") {
+            const firstFamily = (fonts: string) => fonts.split(",")[0]!.trim().replace(/^["']|["']$/g, "").toLowerCase();
+            return firstFamily(value) === firstFamily(comparison);
+          }
           // An unset letter-spacing reads "normal", which is zero for tracking
           // comparisons; normalise so a zero-tracked role is not a string drift.
           if (value === "normal" && row.aspect === "typography" && row.probe && "style" in row.probe && row.probe.style === "letterSpacing") {
@@ -539,7 +592,30 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
         const weightOnly = metric.kind === "typography" && metric.style === "fontWeight";
         const metricStatus = (reference: SpecReference | ComposeReference, fromSpec: boolean): Status => {
           const details = reference.resolved;
-          if (!details) return status(reference.value, fromSpec);
+          if (!details) {
+            const comparisonValue = !fromSpec && "symbol" in reference
+              ? composeComparisonValue(reference) : reference.value;
+            if (metric.kind === "shape" && row.m3Token && comparisonValue) {
+              if (/^50(?:\.0+)?%$/.test(comparisonValue)) return result.role === "CornerFull" ? "match" : "drift";
+            }
+            if (fromSpec && row.m3Token && reference.value) {
+              const expected = reference.value;
+              if (metric.kind === "elevation") {
+                const level = elevationRole(expected);
+                if (level) return result.role === level ? "match" : "drift";
+              }
+              if (metric.kind === "shape") {
+                if (expected === "CornerNone") return status("0dp", true);
+                if (/^Corner(?:Value)?[A-Z]/.test(expected)) {
+                  return result.role === expected.replace(/^CornerValue/, "Corner") ? "match" : "drift";
+                }
+              }
+              if (metric.kind === "typography" && /^(?:Display|Headline|Title|Body|Label)(?:Large|Medium|Small)(?:Prominent)?$/.test(expected)) {
+                return result.role === expected ? "match" : "drift";
+              }
+            }
+            return status(comparisonValue, fromSpec);
+          }
           if (weightOnly && "weight" in details) return status(details.weight, fromSpec);
           if ("radius" in details && reference.value === "CornerNone" && result.role === null) {
             return status(details.radius, fromSpec);
@@ -582,7 +658,7 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
             resolvedEngines: measuredOutline.material.resolvedEngines,
           }),
         },
-        status: { spec: status(spec.value, Boolean(publishedSpec)), compose: status(compose.value) },
+        status: { spec: status(spec.value, Boolean(publishedSpec)), compose: status(composeComparisonValue(compose)) },
         note: [reason, measuredOutline?.note].filter(Boolean).join(" "), issue: null,
       });
     }

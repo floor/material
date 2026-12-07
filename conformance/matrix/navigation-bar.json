@@ -12,8 +12,8 @@
         "spec": {
           "value": "SurfaceContainer",
           "url": "https://m3.material.io/components/navigation-bar/specs",
-          "section": "Tokens & specs · Nav bar - Common · Nav bar container color",
-          "read": "2026-11-26",
+          "section": "Tokens & specs · Nav bar - Common · md.comp.nav-bar.container.color",
+          "read": "2026-12-07",
           "resolved": {
             "light": "#F3EDF7",
             "dark": "#211F26",
@@ -49,6 +49,47 @@
         "issue": null
       },
       {
+        "id": "navigation-bar/container-elevation",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "variant": "vertical",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Level2",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · Nav bar - Common · md.comp.nav-bar.container.elevation",
+          "read": "2026-12-07",
+          "resolved": {
+            "elevation": "3dp"
+          }
+        },
+        "compose": {
+          "value": "Level2",
+          "file": "NavigationBarTokens.kt",
+          "symbol": "ContainerElevation",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationBarTokens.kt#L27",
+          "resolved": {
+            "elevation": "3.0dp"
+          }
+        },
+        "material": {
+          "value": "Level0",
+          "engines": null,
+          "resolved": {
+            "elevation": "0dp",
+            "shadow": "none"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "navigation-bar/container-height/horizontal",
         "property": "Container height",
         "aspect": "size",
@@ -58,8 +99,8 @@
         "spec": {
           "value": "64dp",
           "url": "https://m3.material.io/components/navigation-bar/specs",
-          "section": "Tokens & specs · Nav bar - Common · Nav bar height",
-          "read": "2026-11-26"
+          "section": "Tokens & specs · Nav bar - Common · md.comp.nav-bar.container.height",
+          "read": "2026-12-07"
         },
         "compose": {
           "value": "64.0dp",
@@ -89,8 +130,8 @@
         "spec": {
           "value": "64dp",
           "url": "https://m3.material.io/components/navigation-bar/specs",
-          "section": "Tokens & specs · Nav bar - Common · Nav bar height",
-          "read": "2026-11-26"
+          "section": "Tokens & specs · Nav bar - Common · md.comp.nav-bar.container.height",
+          "read": "2026-12-07"
         },
         "compose": {
           "value": "80.0dp",
@@ -108,6 +149,77 @@
           "compose": "drift"
         },
         "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/container-padding-block-start/vertical",
+        "property": "Space above active indicator",
+        "aspect": "spacing",
+        "variant": "vertical",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "6dp",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · Nav bar - Item - Vertical · md.comp.nav-bar.item.vertical.container.between-space",
+          "read": "2026-12-07"
+        },
+        "compose": {
+          "value": "6.0dp",
+          "file": "NavigationBarVerticalItemTokens.kt",
+          "symbol": "ContainerBetweenSpace",
+          "line": 30,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationBarVerticalItemTokens.kt#L30"
+        },
+        "material": {
+          "value": "6px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/container-shape",
+        "property": "Container corner shape",
+        "aspect": "shape",
+        "variant": "vertical",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerNone",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · Nav bar - Common · md.comp.nav-bar.container.shape",
+          "read": "2026-12-07",
+          "resolved": {
+            "radius": "0dp"
+          }
+        },
+        "compose": {
+          "value": "CornerNone",
+          "file": "NavigationBarTokens.kt",
+          "symbol": "NavShape",
+          "line": 57,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationBarTokens.kt#L57",
+          "resolved": {
+            "radius": "0dp"
+          }
+        },
+        "material": {
+          "value": "0px",
+          "engines": null,
+          "resolved": {
+            "radius": "0px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The measured value could not be assigned a unique role.",
         "issue": null
       },
       {
@@ -147,6 +259,432 @@
         "issue": null
       },
       {
+        "id": "navigation-bar/icon-colour/vertical/selected",
+        "property": "Selected icon tone",
+        "aspect": "colour",
+        "variant": "vertical",
+        "state": "selected",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · Nav bar - Common · md.comp.nav-bar.item.active.icon.color",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": "OnSecondaryContainer",
+          "file": "NavigationBarTokens.kt",
+          "symbol": "ItemActiveIconColor",
+          "line": 33,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationBarTokens.kt#L33",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/icon-colour/vertical/unselected",
+        "property": "Unselected icon tone",
+        "aspect": "colour",
+        "variant": "vertical",
+        "state": "unselected",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · Nav bar - Common · md.comp.nav-bar.item.inactive.icon.color",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": "OnSurfaceVariant",
+          "file": "NavigationBarTokens.kt",
+          "symbol": "ItemInactiveIconColor",
+          "line": 51,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationBarTokens.kt#L51",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/icon-label-gap/horizontal",
+        "property": "Icon to label gap",
+        "aspect": "spacing",
+        "variant": "horizontal",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "4dp",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · Nav bar - Item - Horizontal · md.comp.nav-bar.item.horizontal.active-indicator.icon-label-space",
+          "read": "2026-12-07"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "4px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/icon-size/horizontal",
+        "property": "Icon size",
+        "aspect": "size",
+        "variant": "horizontal",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "24dp",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · Nav bar - Common · md.comp.nav-bar.item.icon.size",
+          "read": "2026-12-07"
+        },
+        "compose": {
+          "value": "24.0dp",
+          "file": "NavigationBarHorizontalItemTokens.kt",
+          "symbol": "IconSize",
+          "line": 33,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationBarHorizontalItemTokens.kt#L33"
+        },
+        "material": {
+          "value": "24px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/icon-size/vertical",
+        "property": "Icon size",
+        "aspect": "size",
+        "variant": "vertical",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "24dp",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · Nav bar - Common · md.comp.nav-bar.item.icon.size",
+          "read": "2026-12-07"
+        },
+        "compose": {
+          "value": "24.0dp",
+          "file": "NavigationBarVerticalItemTokens.kt",
+          "symbol": "IconSize",
+          "line": 33,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationBarVerticalItemTokens.kt#L33"
+        },
+        "material": {
+          "value": "24px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/indicator-colour",
+        "property": "Active indicator tone",
+        "aspect": "colour",
+        "variant": "vertical",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "SecondaryContainer",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · Nav bar - Common · md.comp.nav-bar.item.active.indicator.color",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#E8DEF8",
+            "dark": "#4A4458",
+            "seed": "#CFE9D9"
+          }
+        },
+        "compose": {
+          "value": "SecondaryContainer",
+          "file": "NavigationBarTokens.kt",
+          "symbol": "ItemActiveIndicatorColor",
+          "line": 36,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationBarTokens.kt#L36",
+          "resolved": {
+            "light": "#E8DEF8",
+            "dark": "#4A4458",
+            "seed": "#CFE9D9"
+          }
+        },
+        "material": {
+          "value": "SecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#E8DEF8",
+            "dark": "#4A4458",
+            "seed": "#CFE9D9"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/indicator-height/horizontal",
+        "property": "Indicator height",
+        "aspect": "size",
+        "variant": "horizontal",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "40dp",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · Nav bar - Item - Horizontal · md.comp.nav-bar.item.horizontal.active-indicator.height",
+          "read": "2026-12-07"
+        },
+        "compose": {
+          "value": "40.0dp",
+          "file": "NavigationBarHorizontalItemTokens.kt",
+          "symbol": "ActiveIndicatorHeight",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationBarHorizontalItemTokens.kt#L24"
+        },
+        "material": {
+          "value": "40px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/indicator-height/vertical",
+        "property": "Indicator height",
+        "aspect": "size",
+        "variant": "vertical",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "32dp",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · Nav bar - Item - Vertical · md.comp.nav-bar.item.vertical.active-indicator.height",
+          "read": "2026-12-07"
+        },
+        "compose": {
+          "value": "32.0dp",
+          "file": "NavigationBarVerticalItemTokens.kt",
+          "symbol": "ActiveIndicatorHeight",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationBarVerticalItemTokens.kt#L24"
+        },
+        "material": {
+          "value": "32px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/indicator-label-gap/vertical",
+        "property": "Indicator to label gap",
+        "aspect": "spacing",
+        "variant": "vertical",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "4dp",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · Nav bar - Common · md.comp.nav-bar.item.active-indicator.icon-label-space",
+          "read": "2026-12-07"
+        },
+        "compose": {
+          "value": "4.0dp",
+          "file": "NavigationBarTokens.kt",
+          "symbol": "ItemActiveIndicatorIconLabelSpace",
+          "line": 39,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationBarTokens.kt#L39"
+        },
+        "material": {
+          "value": "4px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/indicator-label-spacing/vertical",
+        "property": "Indicator to label gap",
+        "aspect": "spacing",
+        "variant": "vertical",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "4dp",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · Nav bar - Item - Vertical · md.comp.nav-bar.item.vertical.active-indicator.icon-label-space",
+          "read": "2026-12-07"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "4px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/indicator-leading-space/horizontal/selected",
+        "property": "Indicator start padding",
+        "aspect": "spacing",
+        "variant": "horizontal",
+        "state": "selected",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · Nav bar - Item - Horizontal · md.comp.nav-bar.item.horizontal.active-indicator.leading-space",
+          "read": "2026-12-07"
+        },
+        "compose": {
+          "value": "16.0dp",
+          "file": "NavigationBarHorizontalItemTokens.kt",
+          "symbol": "ActiveIndicatorLeadingSpace",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationBarHorizontalItemTokens.kt#L27"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/indicator-shape",
+        "property": "Indicator corner shape",
+        "aspect": "shape",
+        "variant": "vertical",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · Nav bar - Common · md.comp.nav-bar.item.active-indicator.shape",
+          "read": "2026-12-07",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "NavigationBarTokens.kt",
+          "symbol": "ItemActiveIndicatorShape",
+          "line": 42,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationBarTokens.kt#L42",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "9999px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "navigation-bar/indicator-trailing-space/horizontal/selected",
         "property": "Indicator end padding",
         "aspect": "spacing",
@@ -175,6 +713,99 @@
           "compose": "match"
         },
         "note": "The website shows 20 dp on the active pill trailing edge. The reference choice is pending.",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/indicator-trailing-space/horizontal/token",
+        "property": "Indicator end padding",
+        "aspect": "spacing",
+        "variant": "horizontal",
+        "state": "token",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · Nav bar - Item - Horizontal · md.comp.nav-bar.item.horizontal.active-indicator.trailing-space",
+          "read": "2026-12-07"
+        },
+        "compose": {
+          "value": "16.0dp",
+          "file": "NavigationBarHorizontalItemTokens.kt",
+          "symbol": "ActiveIndicatorTrailingSpace",
+          "line": 30,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationBarHorizontalItemTokens.kt#L30"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/indicator-width/vertical",
+        "property": "Indicator width",
+        "aspect": "size",
+        "variant": "vertical",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "56dp",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · Nav bar - Item - Vertical · md.comp.nav-bar.item.vertical.active-indicator.width",
+          "read": "2026-12-07"
+        },
+        "compose": {
+          "value": "56.0dp",
+          "file": "NavigationBarVerticalItemTokens.kt",
+          "symbol": "ActiveIndicatorWidth",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationBarVerticalItemTokens.kt#L27"
+        },
+        "material": {
+          "value": "56px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/item-spacing/vertical",
+        "property": "Gap between items",
+        "aspect": "spacing",
+        "variant": "vertical",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "0dp",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · Nav bar - Common · md.comp.nav-bar.item.between-space",
+          "read": "2026-12-07"
+        },
+        "compose": {
+          "value": "0.0dp",
+          "file": "NavigationBarTokens.kt",
+          "symbol": "ItemBetweenSpace",
+          "line": 48,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationBarTokens.kt#L48"
+        },
+        "material": {
+          "value": "0px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
         "issue": null
       },
       {
@@ -221,8 +852,8 @@
         "spec": {
           "value": "Secondary",
           "url": "https://m3.material.io/components/navigation-bar/specs",
-          "section": "Tokens & specs · Nav bar - Common · Nav bar item active label text color",
-          "read": "2026-11-26",
+          "section": "Tokens & specs · Nav bar - Common · md.comp.nav-bar.item.active.label-text.color",
+          "read": "2026-12-07",
           "resolved": {
             "light": "#625B71",
             "dark": "#CCC2DC",
@@ -256,11 +887,1350 @@
         },
         "note": "The released ShortNavigationBarItem sets the inline selected label to the active icon colour.",
         "issue": null
+      },
+      {
+        "id": "navigation-bar/label-colour/vertical/selected",
+        "property": "Selected label tone",
+        "aspect": "colour",
+        "variant": "vertical",
+        "state": "selected",
+        "density": 0,
+        "spec": {
+          "value": "Secondary",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · Nav bar - Common · md.comp.nav-bar.item.active.label-text.color",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "compose": {
+          "value": "Secondary",
+          "file": "NavigationBarTokens.kt",
+          "symbol": "ItemActiveLabelTextColor",
+          "line": 45,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationBarTokens.kt#L45",
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "material": {
+          "value": "Secondary",
+          "engines": null,
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/label-colour/vertical/unselected",
+        "property": "Unselected label tone",
+        "aspect": "colour",
+        "variant": "vertical",
+        "state": "unselected",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · Nav bar - Common · md.comp.nav-bar.item.inactive.label-text.color",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": "OnSurfaceVariant",
+          "file": "NavigationBarTokens.kt",
+          "symbol": "ItemInactiveLabelTextColor",
+          "line": 54,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationBarTokens.kt#L54",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/label-type/horizontal",
+        "property": "Label typography",
+        "aspect": "typography",
+        "variant": "horizontal",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "LabelMedium",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · Nav bar - Item - Horizontal · md.comp.nav-bar.item.horizontal.label-text.font",
+          "read": "2026-12-07",
+          "resolved": {
+            "size": "12pt",
+            "weight": "500",
+            "lineHeight": "16pt",
+            "tracking": "0.5pt"
+          }
+        },
+        "compose": {
+          "value": "LabelMedium",
+          "file": "NavigationBarTokens.kt",
+          "symbol": "LabelTextFont",
+          "line": 64,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationBarTokens.kt#L64",
+          "resolved": {
+            "size": "12sp",
+            "weight": "500",
+            "lineHeight": "16.0sp",
+            "tracking": "0.5sp"
+          }
+        },
+        "material": {
+          "value": "LabelMedium",
+          "engines": null,
+          "resolved": {
+            "size": "12px",
+            "weight": "500",
+            "lineHeight": "16px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/label-type/vertical",
+        "property": "Label typography",
+        "aspect": "typography",
+        "variant": "vertical",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "LabelMedium",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · Nav bar - Item - Vertical · md.comp.nav-bar.item.vertical.label-text.font",
+          "read": "2026-12-07",
+          "resolved": {
+            "size": "12pt",
+            "weight": "500",
+            "lineHeight": "16pt",
+            "tracking": "0.5pt"
+          }
+        },
+        "compose": {
+          "value": "LabelMedium",
+          "file": "NavigationBarTokens.kt",
+          "symbol": "LabelTextFont",
+          "line": 64,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationBarTokens.kt#L64",
+          "resolved": {
+            "size": "12sp",
+            "weight": "500",
+            "lineHeight": "16.0sp",
+            "tracking": "0.5sp"
+          }
+        },
+        "material": {
+          "value": "LabelMedium",
+          "engines": null,
+          "resolved": {
+            "size": "12px",
+            "weight": "500",
+            "lineHeight": "16px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/layer-colour/selected/focus",
+        "property": "Selected state layer tone",
+        "aspect": "colour",
+        "variant": "vertical",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · Nav bar - Common · md.comp.nav-bar.item.active.focused.state-layer.color",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/layer-colour/selected/hover",
+        "property": "Selected state layer tone",
+        "aspect": "colour",
+        "variant": "vertical",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · Nav bar - Common · md.comp.nav-bar.item.active.hovered.state-layer.color",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/layer-colour/selected/pressed",
+        "property": "Selected state layer tone",
+        "aspect": "colour",
+        "variant": "vertical",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · Nav bar - Common · md.comp.nav-bar.item.active.pressed.state-layer.color",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/layer-colour/unselected/focus",
+        "property": "Unselected state layer tone",
+        "aspect": "colour",
+        "variant": "vertical",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · Nav bar - Common · md.comp.nav-bar.item.inactive.focused.state-layer.color",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/layer-colour/unselected/hover",
+        "property": "Unselected state layer tone",
+        "aspect": "colour",
+        "variant": "vertical",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · Nav bar - Common · md.comp.nav-bar.item.inactive.hovered.state-layer.color",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/layer-colour/unselected/pressed",
+        "property": "Unselected state layer tone",
+        "aspect": "colour",
+        "variant": "vertical",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · Nav bar - Common · md.comp.nav-bar.item.inactive.pressed.state-layer.color",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/layer-opacity/selected/focus",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "variant": "vertical",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · Nav bar - Common · md.comp.nav-bar.item.active.focused.state-layer.opacity",
+          "read": "2026-12-07"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/layer-opacity/selected/hover",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "variant": "vertical",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "0.08",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · Nav bar - Common · md.comp.nav-bar.item.active.hovered.state-layer.opacity",
+          "read": "2026-12-07"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.08",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/layer-opacity/selected/pressed",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "variant": "vertical",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · Nav bar - Common · md.comp.nav-bar.item.active.pressed.state-layer.opacity",
+          "read": "2026-12-07"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/m3/nav-bar/container/color",
+        "property": "Container color",
+        "aspect": "colour",
+        "m3Token": "md.comp.nav-bar.container.color",
+        "case": "vertical/light/ltr/selected/rest/0",
+        "element": "container",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "SurfaceContainer",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · md.comp.nav-bar.container.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#F3EDF7",
+            "dark": "#211F26",
+            "seed": "#EAEFEA"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "SurfaceContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#F3EDF7",
+            "dark": "#211F26",
+            "seed": "#EAEFEA"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/m3/nav-bar/container/elevation",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "m3Token": "md.comp.nav-bar.container.elevation",
+        "case": "vertical/light/ltr/selected/rest/0",
+        "element": "container",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Level2",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · md.comp.nav-bar.container.elevation",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Level0",
+          "engines": null,
+          "resolved": {
+            "elevation": "0dp",
+            "shadow": "none"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/m3/nav-bar/container/height",
+        "property": "Container height",
+        "aspect": "size",
+        "m3Token": "md.comp.nav-bar.container.height",
+        "case": "vertical/light/ltr/selected/rest/0",
+        "element": "container",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "64dp",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · md.comp.nav-bar.container.height",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "64px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/m3/nav-bar/container/shadow-color",
+        "property": "Container shadow color",
+        "aspect": "colour",
+        "m3Token": "md.comp.nav-bar.container.shadow-color",
+        "case": "vertical/light/ltr/selected/rest/0",
+        "element": "container",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Shadow",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · md.comp.nav-bar.container.shadow-color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "No measurable shadow colour",
+          "engines": null
+        },
+        "status": {
+          "spec": "no-value",
+          "compose": "no-value"
+        },
+        "note": "The outer shadow is absent or does not carry one colour across its layers.",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/m3/nav-bar/container/shape",
+        "property": "Container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.nav-bar.container.shape",
+        "case": "vertical/light/ltr/selected/rest/0",
+        "element": "container",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerNone",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · md.comp.nav-bar.container.shape",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0px",
+          "engines": null,
+          "resolved": {
+            "radius": "0px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/m3/navigation-bar/container/color",
+        "property": "Container color",
+        "aspect": "colour",
+        "m3Token": "md.comp.navigation-bar.container.color",
+        "case": "vertical/light/ltr/selected/rest/0",
+        "element": "container",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "SurfaceContainer",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · md.comp.navigation-bar.container.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#F3EDF7",
+            "dark": "#211F26",
+            "seed": "#EAEFEA"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "SurfaceContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#F3EDF7",
+            "dark": "#211F26",
+            "seed": "#EAEFEA"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/m3/navigation-bar/container/elevation",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "m3Token": "md.comp.navigation-bar.container.elevation",
+        "case": "vertical/light/ltr/selected/rest/0",
+        "element": "container",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Level2",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · md.comp.navigation-bar.container.elevation",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Level0",
+          "engines": null,
+          "resolved": {
+            "elevation": "0dp",
+            "shadow": "none"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/m3/navigation-bar/container/height",
+        "property": "Container height",
+        "aspect": "size",
+        "m3Token": "md.comp.navigation-bar.container.height",
+        "case": "vertical/light/ltr/selected/rest/0",
+        "element": "container",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "80dp",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · md.comp.navigation-bar.container.height",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "64px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/m3/navigation-bar/container/shadow-color",
+        "property": "Container shadow color",
+        "aspect": "colour",
+        "m3Token": "md.comp.navigation-bar.container.shadow-color",
+        "case": "vertical/light/ltr/selected/rest/0",
+        "element": "container",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Shadow",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · md.comp.navigation-bar.container.shadow-color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "No measurable shadow colour",
+          "engines": null
+        },
+        "status": {
+          "spec": "no-value",
+          "compose": "no-value"
+        },
+        "note": "The outer shadow is absent or does not carry one colour across its layers.",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/m3/navigation-bar/container/shape",
+        "property": "Container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.navigation-bar.container.shape",
+        "case": "vertical/light/ltr/selected/rest/0",
+        "element": "container",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerNone",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · md.comp.navigation-bar.container.shape",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0px",
+          "engines": null,
+          "resolved": {
+            "radius": "0px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/m3/navigation-bar/focus/indicator/color",
+        "property": "Indicator color",
+        "aspect": "focus",
+        "m3Token": "md.comp.navigation-bar.focus.indicator.color",
+        "case": "vertical/light/ltr/selected/focus/0",
+        "element": "focusVisible",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Secondary",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · md.comp.navigation-bar.focus.indicator.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "transparent",
+          "engines": null,
+          "resolved": {
+            "light": "#00000000",
+            "dark": "#00000000",
+            "seed": "#00000000"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/m3/navigation-bar/focus/indicator/outline/offset",
+        "property": "Indicator outline offset",
+        "aspect": "focus",
+        "m3Token": "md.comp.navigation-bar.focus.indicator.outline.offset",
+        "case": "vertical/light/ltr/selected/focus/0",
+        "element": "focusVisible",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "-3dp",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · md.comp.navigation-bar.focus.indicator.outline.offset",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/m3/navigation-bar/focus/indicator/thickness",
+        "property": "Indicator thickness",
+        "aspect": "focus",
+        "m3Token": "md.comp.navigation-bar.focus.indicator.thickness",
+        "case": "vertical/light/ltr/selected/focus/0",
+        "element": "focusVisible",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "3dp",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · md.comp.navigation-bar.focus.indicator.thickness",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "3px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/m3/navigation-bar/focus/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.navigation-bar.focus.state-layer.opacity",
+        "case": "vertical/light/ltr/selected/focus/0",
+        "element": "layer",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · md.comp.navigation-bar.focus.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/m3/navigation-bar/hover/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.navigation-bar.hover.state-layer.opacity",
+        "case": "vertical/light/ltr/selected/hover/0",
+        "element": "layer",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "0.08",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · md.comp.navigation-bar.hover.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.08",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/m3/navigation-bar/icon/size",
+        "property": "Icon size",
+        "aspect": "size",
+        "m3Token": "md.comp.navigation-bar.icon.size",
+        "case": "vertical/light/ltr/selected/rest/0",
+        "element": "icon",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "24dp",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · md.comp.navigation-bar.icon.size",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "24px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/m3/navigation-bar/label-text/font",
+        "property": "Label text font",
+        "aspect": "typography",
+        "m3Token": "md.comp.navigation-bar.label-text.font",
+        "case": "vertical/light/ltr/selected/rest/0",
+        "element": "label",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Google Sans Text",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · md.comp.navigation-bar.label-text.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "LabelMedium",
+          "engines": null,
+          "resolved": {
+            "size": "12px",
+            "weight": "500",
+            "lineHeight": "16px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/m3/navigation-bar/label-text/line-height",
+        "property": "Label text line height",
+        "aspect": "typography",
+        "m3Token": "md.comp.navigation-bar.label-text.line-height",
+        "case": "vertical/light/ltr/selected/rest/0",
+        "element": "label",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "16pt",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · md.comp.navigation-bar.label-text.line-height",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "LabelMedium",
+          "engines": null,
+          "resolved": {
+            "size": "12px",
+            "weight": "500",
+            "lineHeight": "16px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/m3/navigation-bar/label-text/size",
+        "property": "Label text size",
+        "aspect": "typography",
+        "m3Token": "md.comp.navigation-bar.label-text.size",
+        "case": "vertical/light/ltr/selected/rest/0",
+        "element": "label",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "12pt",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · md.comp.navigation-bar.label-text.size",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "LabelMedium",
+          "engines": null,
+          "resolved": {
+            "size": "12px",
+            "weight": "500",
+            "lineHeight": "16px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/m3/navigation-bar/label-text/tracking",
+        "property": "Label text tracking",
+        "aspect": "typography",
+        "m3Token": "md.comp.navigation-bar.label-text.tracking",
+        "case": "vertical/light/ltr/selected/rest/0",
+        "element": "label",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "0.1pt",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · md.comp.navigation-bar.label-text.tracking",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "LabelMedium",
+          "engines": null,
+          "resolved": {
+            "size": "12px",
+            "weight": "500",
+            "lineHeight": "16px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/m3/navigation-bar/label-text/weight",
+        "property": "Label text weight",
+        "aspect": "typography",
+        "m3Token": "md.comp.navigation-bar.label-text.weight",
+        "case": "vertical/light/ltr/selected/rest/0",
+        "element": "label",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "500",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · md.comp.navigation-bar.label-text.weight",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "500",
+          "engines": null,
+          "resolved": {
+            "size": "12px",
+            "weight": "500",
+            "lineHeight": "16px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/m3/navigation-bar/pressed/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.navigation-bar.pressed.state-layer.opacity",
+        "case": "vertical/light/ltr/selected/pressed/0",
+        "element": "layer",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · md.comp.navigation-bar.pressed.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
       }
     ]
   },
   "provenance": {
-    "inputHash": "a2f38ca38bd8439ee8b3c58096355cc245e851c50141f3fbc05d08029016ef2d",
-    "measurementHash": "ebadfe909863b084ff591278bf4266616b650f4f03ebb7875110b6a3f027b85c"
+    "inputHash": "beb6af3904c9d7e110144aeb59bac5c656043d27be4bc2f85328ccc80afcde42",
+    "measurementHash": "bf623867ebcd3979d6b2f9e2d6e90d448c260d614f84c2214a4168accb90f9ee"
   }
 }

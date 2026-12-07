@@ -1,0 +1,99 @@
+import { chipCaseId, chipCoverageSpecs, chipExtraCases } from "../chips-coverage";
+import type { ComponentTables, TokenMatch, TokenState } from "../token-tables";
+
+const kinds = ["assist", "filter", "input", "suggestion"] as const;
+const interactions = [
+  ["rest", "rest"], ["hover", "hover"], ["focus-visible", "focus"],
+  ["pressed", "pressed"], ["disabled", "disabled"], ["dragged", "dragged"],
+] as const satisfies readonly (readonly [TokenState, string])[];
+const scopes = [undefined, "with-icon", "with-leading-icon", "with-trailing-icon", "with-avatar"] as const;
+type ChipScope = (typeof scopes)[number];
+const scopedCases: ComponentTables["cases"] = [];
+const mountedCases = new Set([
+  ...chipExtraCases.map(({ id }) => id),
+  ...kinds.flatMap(kind => interactions.filter(([, state]) => state !== "dragged").map(([, state]) => `${kind}/${state}`)),
+  "filter/selected/rest", "filter/selected/focus", "filter/selected/disabled",
+  "input/selected/rest", "input/selected/disabled",
+  "assist/icon/rest", "filter/icon/rest", "filter/icon/selected/rest", "filter/icons/rest",
+  "input/icon/rest", "input/avatar/rest", "input/trailing/rest", "suggestion/icon/rest",
+]);
+
+function sharedKind(scope: ChipScope, toggle: TokenMatch["toggle"]) {
+  if (scope === "with-avatar" || scope === "with-trailing-icon") return "input";
+  if (toggle) return "filter";
+  return "assist";
+}
+
+for (const kind of kinds) {
+  const group = `${kind}-chip`;
+  const selectable = kind === "filter" || kind === "input";
+  // A filter or input chip is selected or unselected. A token with no toggle is not that unselected fixture.
+  const toggles = selectable ? (["unselected", "selected"] as const) : [undefined];
+  for (const toggle of toggles) {
+    for (const [state, interaction] of interactions) {
+      for (const scope of scopes) {
+        const flags = {
+          kind, state: interaction, selected: toggle === "selected",
+          icon: scope === "with-icon" || scope === "with-leading-icon" || (kind === "filter" && scope === "with-trailing-icon"),
+          trailing: scope === "with-trailing-icon", avatar: scope === "with-avatar",
+        };
+        for (const variant of ["flat", "elevated"] as const) {
+          const fixtureCase = chipCaseId({ ...flags, elevated: variant === "elevated" });
+          if (!mountedCases.has(fixtureCase)) continue;
+          const match: TokenMatch = { group, scope, toggle, state, variant };
+          scopedCases.push({ match, fixtureCase });
+          if (kind === sharedKind(scope, toggle)) scopedCases.push({ match: { ...match, group: "chips" }, fixtureCase });
+        }
+      }
+    }
+  }
+}
+
+const approved: Record<string, string> = {};
+for (const [key, property] of chipCoverageSpecs) {
+  const token = / · (md\.comp\.[a-z0-9.-]+)$/.exec(property)?.[1];
+  if (token) approved[token] ??= `chips/${key}`;
+}
+for (const kind of kinds) {
+  approved[`md.comp.${kind}-chip.container.height`] = `chips/container-height/${kind}`;
+  approved[`md.comp.${kind}-chip.container.shape`] = `chips/container-corner/${kind}`;
+}
+
+export default {
+  parts: {
+    container: "chip",
+    "label-text": "label",
+    icon: "leading icon",
+    "icon.size": "leading glyph",
+    "leading-icon": "leading icon",
+    "leading-icon.size": "leading glyph",
+    "trailing-icon": "trailing icon",
+    avatar: "avatar",
+    "state-layer": "chip ::after",
+    "pressed.state-layer": "ripple",
+    "indicator.color": "action",
+    "indicator.thickness": "action",
+    "indicator.outline.offset": "action",
+  },
+  propertyAliases: {
+    "outline.color": "css-outline.color",
+    "outline.width": "css-outline.width",
+    "outline.opacity": "css-outline.opacity",
+    "label-text.type": "label-text",
+    "indicator.offset": "indicator.outline.offset",
+  },
+  cases: scopedCases,
+  approved,
+  manual: [
+    { suffix: "md.comp.chips.unselected.state-layer.color", reason: "At rest the state layer is transparent; the fixture only paints its token role during interaction." },
+    { suffix: "md.comp.chips.selected.state-layer.color", reason: "At rest the state layer is transparent; the fixture only paints its token role during interaction." },
+    ...["selected.outline.width", "filter.elevated.unselected.outline.width"].map(suffix => ({
+      suffix,
+      reason: "The catalogue's DIPS entry has no numeric magnitude.",
+    })),
+    { suffix: "md.comp.filter-chip.container.shadow-color", reason: "The flat resting filter chip has no painted shadow to sample." },
+    { suffix: "container.surface-tint-layer.color", reason: "The fixture uses tonal container surfaces without a standalone surface-tint layer." },
+    { suffix: "md.comp.chips.label-text", reason: "Composite typescale role already covered by approved chips/shared-label and individual chip label-text metric tokens." },
+    { suffix: "md.comp.chips.label-text.type", reason: "Composite typescale role already covered by approved chips/shared-label and individual chip label-text metric tokens." },
+  ],
+} satisfies ComponentTables;

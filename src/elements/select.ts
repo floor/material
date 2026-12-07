@@ -30,7 +30,6 @@
 
 import { PREFIX } from "../core/config";
 import { keepingSingleControl } from "./keep";
-import { keepingFloatedLabel, retainFloatedLabel } from "./keep-text";
 import createSelect from "../components/select";
 import type { MenuPosition } from "../components/menu/types";
 import { innerMenu } from "../components/menu/inner";
@@ -119,7 +118,7 @@ const updateOptions = (host: HTMLElement, c: SelectComponent): boolean => {
 
 const selectSpec = {
   name: "select",
-  keep: keepingFloatedLabel(keepingSingleControl(`input.${PREFIX}-text-field__input[role="combobox"]`, `.${PREFIX}-select`)),
+  keep: keepingSingleControl(`input.${PREFIX}-text-field__input[role="combobox"]`, `.${PREFIX}-select`),
   create: (config) => create(config as SelectConfig),
   styles: ["text-field", "menu", "select"],
   // The field fills a host given a width, as a native select does; the
@@ -182,7 +181,6 @@ const selectSpec = {
   },
   config: (host): Config => ({ options: declaredOptions(host) }) satisfies SelectConfig,
   setup: (host, c) => {
-    retainFloatedLabel(host, c.textField.element);
     hosts.set(c, host);
     validate(c);
     const onChange = (): void => validate(c);

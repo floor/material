@@ -12,6 +12,7 @@
  * bun run scripts/conformance/compose-tokens.ts --only=FabMenuBaselineTokens,…`.
  */
 import { assertFixture, createConformanceHarness, fixtureEngine, selectFixtureCases, type Case } from "./measure";
+import type { StateProbe } from "./state-driver";
 
 const COLORS = ["primary", "secondary", "tertiary"] as const;
 const SIZES = ["default", "medium", "large"] as const;
@@ -39,14 +40,11 @@ const properties = [
   "opacity", "content", "display", "visibility",
 ];
 
-type MountOptions = { color?: string; size?: string };
+type MountOptions = { icon: string; color?: string; size?: string };
 
-/**
- * One mount for every case, open. The menu takes three items; the icon rides
- * on the module namespace, and a closure cannot cross into the page.
- */
+/** Mount the open menu with the icon supplied as serializable case data. */
 const mount = (mtrl: Record<string, (...args: never[]) => unknown>, host: HTMLElement, config?: unknown) => {
-  const options = (config ?? {}) as MountOptions;
+  const options = config as MountOptions;
   const create = mtrl.createFabMenu as unknown as (settings: Record<string, unknown>) => {
     element: HTMLElement;
     open?: (event?: Event) => unknown;
@@ -55,13 +53,13 @@ const mount = (mtrl: Record<string, (...args: never[]) => unknown>, host: HTMLEl
   // that collapse into a close button. The baseline menu is the other
   // presentation and is not the page's subject.
   const settings: Record<string, unknown> = {
-    icon: mtrl.__icon,
+    icon: options.icon,
     ariaLabel: "Create",
     presentation: "list",
     items: [
-      { text: "Item one", icon: mtrl.__icon, value: "one" },
-      { text: "Item two", icon: mtrl.__icon, value: "two" },
-      { text: "Item three", icon: mtrl.__icon, value: "three" },
+      { text: "Item one", icon: options.icon, value: "one" },
+      { text: "Item two", icon: options.icon, value: "two" },
+      { text: "Item three", icon: options.icon, value: "three" },
     ],
   };
   for (const key of ["color", "size"] as const) {
@@ -80,9 +78,21 @@ for (const color of COLORS) {
   cases.push({ id: `${color}/open dark`, scheme: "dark", mount, config: { color }, parts, properties });
 }
 
-// The FAB sizes the menu opens from: the close face is always 56 dp.
+// The FAB sizes the menu opens from: the close face is always 56 dp. Its own
+// shadow is read at rest so the elevation tokens have a row to bind to.
+const fabElevationProbe: StateProbe = {
+  target: { selector: ".mtrl-fab-menu__fab" },
+  elevation: "fab",
+};
 for (const size of SIZES) {
-  cases.push({ id: `primary/size ${size}/open`, mount, config: { color: "primary", size }, parts, properties });
+  cases.push({
+    id: `primary/size ${size}/open`,
+    mount,
+    config: { color: "primary", size },
+    parts,
+    properties,
+    stateProbe: fabElevationProbe,
+  });
 }
 
 // The close button and the items at rest for every colour the active spine
@@ -113,20 +123,52 @@ for (const color of COLORS) {
 }
 
 // States on the close face and on an item. The state lands on the first
-// part, so the item's own row puts the item first.
-cases.push({ id: "primary/close hover", state: "hover", mount, config: { color: "primary" }, parts, properties });
+// part, so the item's own row puts the item first. The driver presses the
+// real control: the FAB's own ::before is its state layer, and an item's
+// ::before is its item layer; each part's shadow carries the elevation.
+const closeProbe: StateProbe = {
+  target: { selector: ".mtrl-fab-menu__fab" },
+  layer: { part: "fab layer" },
+  elevation: "fab",
+};
+cases.push({
+  id: "primary/close hover",
+  state: "hover",
+  mount,
+  config: { color: "primary" },
+  parts: [...parts, { name: "fab layer", selector: ".mtrl-fab-menu__fab", pseudo: "::before" as const }],
+  properties,
+  stateProbe: closeProbe,
+});
+const itemProbe: StateProbe = {
+  target: { selector: ".mtrl-fab-menu__item:nth-child(1)" },
+  layer: { part: "item layer" },
+  elevation: "item 1",
+};
+const itemParts = [
+  { name: "item 1", selector: ".mtrl-fab-menu__item:nth-child(1)" },
+  { name: "item layer", selector: ".mtrl-fab-menu__item:nth-child(1)", pseudo: "::before" as const },
+  { name: "list", selector: ".mtrl-fab-menu__list" },
+];
 cases.push({
   id: "primary/item hover",
   state: "hover",
   mount,
   config: { color: "primary" },
   before: 450,
-  parts: [
-    { name: "item 1", selector: ".mtrl-fab-menu__item:nth-child(1)" },
-    { name: "item layer", selector: ".mtrl-fab-menu__item:nth-child(1)", pseudo: "::before" as const },
-    { name: "list", selector: ".mtrl-fab-menu__list" },
-  ],
+  parts: itemParts,
   properties: ["height", "width", "boxShadow", "backgroundColor", "borderTopLeftRadius", "opacity", "content"],
+  stateProbe: itemProbe,
+});
+cases.push({
+  id: "primary/item focus",
+  state: "focus-visible",
+  mount,
+  config: { color: "primary" },
+  before: 450,
+  parts: itemParts,
+  properties: ["height", "width", "boxShadow", "backgroundColor", "borderTopLeftRadius", "opacity", "content"],
+  stateProbe: itemProbe,
 });
 cases.push({
   id: "primary/item pressed",
@@ -134,11 +176,12 @@ cases.push({
   mount,
   config: { color: "primary" },
   before: 450,
-  parts: [
-    { name: "item 1", selector: ".mtrl-fab-menu__item:nth-child(1)" },
-    { name: "list", selector: ".mtrl-fab-menu__list" },
-  ],
+  parts: itemParts,
   properties: ["height", "width", "boxShadow", "backgroundColor", "borderTopLeftRadius"],
+  stateProbe: {
+    ...itemProbe,
+    marker: { selector: ".mtrl-fab-menu__item:nth-child(1) .mtrl-ripple-wave" },
+  },
 });
 
 // The anchor: the m3 page says the menu opens from the FAB's top trailing
@@ -147,19 +190,20 @@ cases.push({
 // with the FAB against the page's end, where the end alignment can hold.
 cases.push({
   id: "primary/anchor at the end edge",
-  mount: (mtrl, host) => {
+  mount: (mtrl, host, config) => {
+    const { icon } = config as MountOptions;
     const wrapper = document.createElement("div");
     wrapper.style.cssText = "width:300px;display:flex;justify-content:flex-end";
     host.append(wrapper);
     const create = mtrl.createFabMenu as unknown as (settings: Record<string, unknown>) => { element: HTMLElement; open?: () => unknown };
     const menu = create({
-      icon: mtrl.__icon,
+      icon,
       ariaLabel: "Create",
       presentation: "list",
       color: "primary",
       items: [
-        { text: "Item one", icon: mtrl.__icon, value: "one" },
-        { text: "Item two", icon: mtrl.__icon, value: "two" },
+        { text: "Item one", icon, value: "one" },
+        { text: "Item two", icon, value: "two" },
       ],
     });
     wrapper.append(menu.element);
@@ -172,13 +216,13 @@ cases.push({
   properties: ["width", "height"],
 });
 
-const chosen = selectFixtureCases(cases);
+const chosen = selectFixtureCases(cases).map(testCase => ({
+  ...testCase,
+  config: { ...(testCase.config as MountOptions | undefined), icon: ICON },
+}));
 const engine = fixtureEngine();
 
 const harness = await createConformanceHarness({ component: "fab-menu", engine, viewport: { width: 900, height: 760 } });
-await harness.page.evaluate((svg) => {
-  (window as unknown as { mtrl: Record<string, unknown> }).mtrl.__icon = svg;
-}, ICON);
 try {
   // Opening runs the list's reveal, which measures the items as it animates:
   // the harness's own settle time covers it, and the list is read after it.

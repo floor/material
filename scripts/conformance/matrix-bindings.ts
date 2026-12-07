@@ -6,7 +6,9 @@ import { listCoverageSpecs } from "./list-bindings";
 import { menuCoverageSpecs } from "./menu-bindings";
 import { selectCoverageSpecs } from "./select-bindings";
 import { textFieldCoverageSpecs } from "./text-field-bindings";
-import type { FixtureBinding, Probe, RowBinding, RowSpec } from "./matrix-types";
+import type { FixtureBinding, Probe, RowBinding, RowSpec, SpecReference } from "./matrix-types";
+import { appendGeneratedRows, generateComponentRows, loadComponentTables } from "./token-generator";
+import publishedSpecs from "../../conformance/spec-values.json";
 
 const height = (part: string): Probe => ({ part, box: "height" });
 const width = (part: string): Probe => ({ part, box: "width" });
@@ -28,11 +30,29 @@ const different = (part: string, relativeTo: string, axis: "width" | "height" | 
 const widthPair = (part: string, secondCase: string): Probe => ({ part, widthPair: secondCase });
 
 type Spec = RowSpec;
-const spec = ([key, property, aspect, fixtureCase, probe, token, variant]: Spec): RowBinding =>
-  ({ key, property, aspect, case: fixtureCase, probe, token, variant });
+const spec = ([key, property, aspect, fixtureCase, probe, token, variant, m3Token, reference]: Spec): RowBinding =>
+  ({ key, property, aspect, case: fixtureCase, probe, token, variant, ...(m3Token && { m3Token }), ...(reference && { spec: reference }) });
+
+const exactSectionCitations = new Set(["select", "text-field", "list", "menu"]);
 
 function fixture(fixtureName: string, name: string, specs: Spec[], id = fixtureName): FixtureBinding {
-  return { fixture: fixtureName, id, name, rows: specs.map(spec) };
+  const approved = specs.map(spec);
+  const tables = loadComponentTables(id);
+  if (!tables) return { fixture: fixtureName, id, name, rows: approved };
+  const existing = new Set(approved.map(row => matrixRowId(id, row.key)));
+  const references = publishedSpecs as Record<string, SpecReference & { token?: string }>;
+  const tokens = [...existing].flatMap(row => {
+    const reference = references[row];
+    // These legacy reference sections carry the exact catalogue ID.
+    const cited = exactSectionCitations.has(id) ? reference?.section.split(" · ").at(-1) : undefined;
+    const token = reference?.token ?? (cited && /^md\.comp\.[a-z0-9.-]+$/.test(cited) ? cited : undefined);
+    return token ? [token] : [];
+  });
+  for (const [token, row] of Object.entries(tables.approved ?? {})) {
+    if (!existing.has(row)) throw new Error(`${id}: approved alias ${token} names unknown row ${row}`);
+    tokens.push(token);
+  }
+  return { fixture: fixtureName, id, name, rows: appendGeneratedRows(approved, generateComponentRows(id, tables).rows, tokens) };
 }
 
 const buttonSizes = [
@@ -610,6 +630,37 @@ export const bindings: FixtureBinding[] = [
     ["label-colour/horizontal/selected", "Selected inline label tone", "colour", "horizontal/light/ltr/selected/rest/0", css("label", "color"), "NavigationBarTokens.ItemActiveIconColor", "horizontal"],
     ["indicator-trailing-space/horizontal/selected", "Indicator end padding", "spacing", "horizontal/light/ltr/selected/rest/0", inset("label", "indicator", "right"), "NavigationBarHorizontalItemTokens.ActiveIndicatorTrailingSpace", "horizontal"],
     ["focus-ring/horizontal/focus", "Focus indicator", "focus", "horizontal/light/ltr/selected/focus/0", outline("indicator"), undefined, "horizontal"],
+    ["container-elevation", "Container elevation", "elevation", "vertical/light/ltr/selected/rest/0", elevation("container"), "NavigationBarTokens.ContainerElevation", "vertical"],
+    ["container-shape", "Container corner shape", "shape", "vertical/light/ltr/selected/rest/0", corner("container"), "NavigationBarTokens.NavShape", "vertical"],
+    ["indicator-shape", "Indicator corner shape", "shape", "vertical/light/ltr/selected/rest/0", corner("indicator"), "NavigationBarTokens.ItemActiveIndicatorShape", "vertical"],
+    ["indicator-colour", "Active indicator tone", "colour", "vertical/light/ltr/selected/rest/0", colour("indicatorFill"), "NavigationBarTokens.ItemActiveIndicatorColor", "vertical"],
+    ["item-spacing/vertical", "Gap between items", "spacing", "vertical/light/ltr/selected/rest/0", gap("item", "second", "right"), "NavigationBarTokens.ItemBetweenSpace", "vertical"],
+    ["indicator-label-gap/vertical", "Indicator to label gap", "spacing", "vertical/light/ltr/selected/rest/0", gap("indicator", "label", "bottom"), "NavigationBarTokens.ItemActiveIndicatorIconLabelSpace", "vertical"],
+    ["icon-colour/vertical/selected", "Selected icon tone", "colour", "vertical/light/ltr/selected/rest/0", css("icon", "color"), "NavigationBarTokens.ItemActiveIconColor", "vertical"],
+    ["label-colour/vertical/selected", "Selected label tone", "colour", "vertical/light/ltr/selected/rest/0", css("label", "color"), "NavigationBarTokens.ItemActiveLabelTextColor", "vertical"],
+    ["layer-colour/selected/hover", "Selected state layer tone", "colour", "vertical/light/ltr/selected/hover/0", colour("layer"), undefined, "vertical"],
+    ["layer-opacity/selected/hover", "State layer opacity", "colour", "vertical/light/ltr/selected/hover/0", opacity("layer"), undefined, "vertical"],
+    ["layer-colour/selected/focus", "Selected state layer tone", "colour", "vertical/light/ltr/selected/focus/0", colour("layer"), undefined, "vertical"],
+    ["layer-opacity/selected/focus", "State layer opacity", "colour", "vertical/light/ltr/selected/focus/0", opacity("layer"), undefined, "vertical"],
+    ["layer-colour/selected/pressed", "Selected state layer tone", "colour", "vertical/light/ltr/selected/pressed/0", colour("layer"), undefined, "vertical"],
+    ["layer-opacity/selected/pressed", "State layer opacity", "colour", "vertical/light/ltr/selected/pressed/0", opacity("layer"), undefined, "vertical"],
+    ["icon-colour/vertical/unselected", "Unselected icon tone", "colour", "vertical/light/ltr/unselected/rest/0", css("icon", "color"), "NavigationBarTokens.ItemInactiveIconColor", "vertical"],
+    ["label-colour/vertical/unselected", "Unselected label tone", "colour", "vertical/light/ltr/unselected/rest/0", css("label", "color"), "NavigationBarTokens.ItemInactiveLabelTextColor", "vertical"],
+    ["layer-colour/unselected/hover", "Unselected state layer tone", "colour", "vertical/light/ltr/unselected/hover/0", colour("layer"), undefined, "vertical"],
+    ["layer-colour/unselected/focus", "Unselected state layer tone", "colour", "vertical/light/ltr/unselected/focus/0", colour("layer"), undefined, "vertical"],
+    ["layer-colour/unselected/pressed", "Unselected state layer tone", "colour", "vertical/light/ltr/unselected/pressed/0", colour("layer"), undefined, "vertical"],
+    ["indicator-leading-space/horizontal/selected", "Indicator start padding", "spacing", "horizontal/light/ltr/selected/rest/0", inset("icon", "indicator", "left"), "NavigationBarHorizontalItemTokens.ActiveIndicatorLeadingSpace", "horizontal"],
+    ["indicator-trailing-space/horizontal/token", "Indicator end padding", "spacing", "horizontal/light/ltr/selected/rest/0", inset("label", "indicator", "right"), "NavigationBarHorizontalItemTokens.ActiveIndicatorTrailingSpace", "horizontal"],
+    ["icon-label-gap/horizontal", "Icon to label gap", "spacing", "horizontal/light/ltr/selected/rest/0", gap("icon", "label", "right"), undefined, "horizontal"],
+    ["indicator-label-spacing/vertical", "Indicator to label gap", "spacing", "vertical/light/ltr/selected/rest/0", gap("indicator", "label", "bottom"), undefined, "vertical"],
+    ["indicator-width/vertical", "Indicator width", "size", "vertical/light/ltr/selected/rest/0", width("indicator"), "NavigationBarVerticalItemTokens.ActiveIndicatorWidth", "vertical"],
+    ["container-padding-block-start/vertical", "Space above active indicator", "spacing", "vertical/light/ltr/selected/rest/0", inset("indicator", "container", "top"), "NavigationBarVerticalItemTokens.ContainerBetweenSpace", "vertical"],
+    ["icon-size/vertical", "Icon size", "size", "vertical/light/ltr/selected/rest/0", width("icon"), "NavigationBarVerticalItemTokens.IconSize", "vertical"],
+    ["indicator-height/vertical", "Indicator height", "size", "vertical/light/ltr/selected/rest/0", height("indicator"), "NavigationBarVerticalItemTokens.ActiveIndicatorHeight", "vertical"],
+    ["label-type/vertical", "Label typography", "typography", "vertical/light/ltr/selected/rest/0", css("label", "fontSize"), "NavigationBarTokens.LabelTextFont", "vertical"],
+    ["icon-size/horizontal", "Icon size", "size", "horizontal/light/ltr/selected/rest/0", width("icon"), "NavigationBarHorizontalItemTokens.IconSize", "horizontal"],
+    ["indicator-height/horizontal", "Indicator height", "size", "horizontal/light/ltr/selected/rest/0", height("indicator"), "NavigationBarHorizontalItemTokens.ActiveIndicatorHeight", "horizontal"],
+    ["label-type/horizontal", "Label typography", "typography", "horizontal/light/ltr/selected/rest/0", css("label", "fontSize"), "NavigationBarTokens.LabelTextFont", "horizontal"],
   ]),
   fixture("navigation-drawer", "Navigation drawer", [
     ["divider-side-inset/standard/rest", "Divider side insets", "spacing", "standard/light/ltr/selected/rest/0", sideInsets("divider", "container")],
@@ -748,6 +799,16 @@ export const bindings: FixtureBinding[] = [
     ["selected-colour", "Selected icon tone", "colour", "selected/rest", css("dot", "backgroundColor"), "RadioButtonTokens.SelectedIconColor"],
     ["target-size", "Hit target width", "size", "unselected/rest", width("item")],
     ["focus/unselected", "Focus indicator", "focus", "unselected/focus", outline("ripple"), undefined, "unselected"],
+    ["state-layer-size", "State layer diameter", "size", "selected/hover", width("ripple"), "RadioButtonTokens.StateLayerSize", "selected"],
+    ["unselected-icon-colour", "Unselected icon colour", "colour", "unselected/rest", css("circle", "borderColor"), "RadioButtonTokens.UnselectedIconColor", "unselected"],
+    ["unselected-hover-icon-colour", "Unselected hovered icon colour", "colour", "unselected/hover", css("circle", "borderColor"), "RadioButtonTokens.UnselectedHoverIconColor", "unselected"],
+    ["unselected-focus-icon-colour", "Unselected focused icon colour", "colour", "unselected/focus", css("circle", "borderColor"), "RadioButtonTokens.UnselectedFocusIconColor", "unselected"],
+    ["unselected-pressed-icon-colour", "Unselected pressed icon colour", "colour", "unselected/pressed", css("circle", "borderColor"), "RadioButtonTokens.UnselectedPressedIconColor", "unselected"],
+    ["selected-hover-icon-colour", "Selected hovered icon colour", "colour", "selected/hover", css("dot", "backgroundColor"), "RadioButtonTokens.SelectedHoverIconColor", "selected"],
+    ["selected-focus-icon-colour", "Selected focused icon colour", "colour", "selected/focus", css("dot", "backgroundColor"), "RadioButtonTokens.SelectedFocusIconColor", "selected"],
+    ["selected-pressed-icon-colour", "Selected pressed icon colour", "colour", "selected/pressed", css("dot", "backgroundColor"), "RadioButtonTokens.SelectedPressedIconColor", "selected"],
+    ["unselected-disabled-icon-colour", "Unselected disabled icon colour", "colour", "unselected/disabled", css("circle", "borderColor"), "RadioButtonTokens.DisabledUnselectedIconColor", "unselected"],
+    ["selected-disabled-icon-colour", "Selected disabled icon colour", "colour", "selected/disabled", css("dot", "backgroundColor"), "RadioButtonTokens.DisabledSelectedIconColor", "selected"],
   ], "radios"),
   fixture("search", "Search", [
     ["bar-height/contained", "Bar height", "size", "contained/bar/light/rest", height("header"), "SearchBarTokens.ContainerHeight", "contained"],
@@ -930,25 +991,91 @@ export const bindings: FixtureBinding[] = [
     ["scroll-variant/scroll/rest", "Scroll variant", "other", "input/scroll", present("scroll")],
     ["inline-embedding/input/rest", "Inline input embedding", "other", "input/inline", present("inline")],
     ["focus-indicator/input/period-focus", "Period button focus indicator", "focus", "input/period-selected/focus/light", outline("selectedPeriod")],
-    ["dialog-corner/dial", "Dialog corner radius", "shape", "dial/base/light", corner("surface"), "TimePickerTokens.ContainerShape", "dial"],
-    ["dialog-colour/dial", "Dialog tone", "colour", "dial/base/light", colour("surface"), "TimePickerTokens.ContainerColor", "dial"],
-    ["dial-diameter", "Dial diameter", "size", "dial/base/light", width("dial"), "TimePickerTokens.ClockDialContainerSize"],
-    ["period-tracking/dial", "Period label letter spacing", "typography", "dial/base/light", css("selectedPeriod", "letterSpacing"), "TypeScaleTokens.TitleMediumTracking", "dial"],
-    ["dialog-corner/input", "Dialog corner radius", "shape", "input/base/light", corner("surface"), "TimeInputTokens.ContainerShape", "input"],
-    ["time-field-width/input", "Time input field width", "size", "input/base/light", width("hours"), "TimeInputTokens.TimeFieldContainerWidth", "input"],
-    ["time-field-height/input", "Time input field height", "size", "input/base/light", height("hours"), "TimeInputTokens.TimeFieldContainerHeight", "input"],
-    ["period-width/input", "Period selector width", "size", "input/base/light", width("period"), "TimeInputTokens.PeriodSelectorContainerWidth", "input"],
-    ["period-height/input", "Period selector height", "size", "input/base/light", height("period"), "TimeInputTokens.PeriodSelectorContainerHeight", "input"],
-    ["time-selector-width/dial-vertical", "Time selector width", "size", "dial/base/light", width("hours"), "TimePickerTokens.TimeSelectorContainerWidth", "dial, vertical"],
-    ["time-selector-height/dial-vertical", "Time selector height", "size", "dial/base/light", height("hours"), "TimePickerTokens.TimeSelectorContainerHeight", "dial, vertical"],
-    ["time-selector-width/dial-vertical-24h", "Time selector width", "size", "dial/24h/light", width("hours"), "TimePickerTokens.TimeSelector24HVerticalContainerWidth", "dial, vertical, 24-hour"],
-    ["period-width/dial-vertical", "Period selector width", "size", "dial/base/light", width("period"), "TimePickerTokens.PeriodSelectorVerticalContainerWidth", "dial, vertical"],
-    ["period-height/dial-vertical", "Period selector height", "size", "dial/base/light", height("period"), "TimePickerTokens.PeriodSelectorVerticalContainerHeight", "dial, vertical"],
-    ["period-width/dial-horizontal", "Period selector width", "size", "dial/horizontal/light", width("period"), "TimePickerTokens.PeriodSelectorHorizontalContainerWidth", "dial, horizontal"],
-    ["period-height/dial-horizontal", "Period selector height", "size", "dial/horizontal/light", height("period"), "TimePickerTokens.PeriodSelectorHorizontalContainerHeight", "dial, horizontal"],
-    ["dial-handle-size", "Dial selector handle diameter", "size", "dial/base/light", width("handle"), "TimePickerTokens.ClockDialSelectorHandleContainerSize", "dial"],
-    ["dial-centre-size", "Dial selector centre diameter", "size", "dial/base/light", width("center"), "TimePickerTokens.ClockDialSelectorCenterContainerSize", "dial"],
-    ["dial-track-width", "Dial selector track width", "size", "dial/base/light", css("track", "width"), "TimePickerTokens.ClockDialSelectorTrackContainerWidth", "dial"],
+    ["container-elevation/dial", "Container elevation · md.comp.time-picker.container.elevation", "elevation", "dial/base/light", elevation("surface"), "TimePickerTokens.ContainerElevation", "dial"],
+    ["container-elevation/input", "Container elevation · md.comp.time-input.container.elevation", "elevation", "input/base/light", elevation("surface"), "TimeInputTokens.ContainerElevation", "input"],
+    ["centre-colour/dial", "Dial centre tone · md.comp.time-picker.clock-dial.selector.center.container.color", "colour", "dial/base/light", colour("center"), "TimePickerTokens.ClockDialSelectorCenterContainerColor", "dial"],
+    ["centre-shape/dial", "Dial centre shape · md.comp.time-picker.clock-dial.selector.center.container.shape", "shape", "dial/base/light", corner("center"), "TimePickerTokens.ClockDialSelectorCenterContainerShape", "dial"],
+    ["dial-colour", "Dial tone · md.comp.time-picker.clock-dial.color", "colour", "dial/base/light", colour("dial"), "TimePickerTokens.ClockDialColor", "dial"],
+    ["dial-selected-colour", "Selected dial number · md.comp.time-picker.clock-dial.selected.label-text.color", "colour", "dial/base/light", css("dialSelected", "color"), "TimePickerTokens.ClockDialSelectedLabelTextColor", "dial"],
+    ["dial-shape", "Dial shape · md.comp.time-picker.clock-dial.shape", "shape", "dial/base/light", corner("dial"), "TimePickerTokens.ClockDialShape", "dial"],
+    ["dial-unselected-colour", "Unselected dial number · md.comp.time-picker.clock-dial.unselected.label-text.color", "colour", "dial/base/light", css("dialRest", "color"), "TimePickerTokens.ClockDialUnselectedLabelTextColor", "dial"],
+    ["dial-label-font", "Dial number · md.comp.time-picker.clock-dial.label-text.font", "typography", "dial/base/light", css("dialRest", "fontSize"), "TimePickerTokens.ClockDialLabelTextFont", "dial"],
+    ["dialog-colour/input", "Dialog tone · md.comp.time-input.container.color", "colour", "input/base/light", colour("surface"), "TimeInputTokens.ContainerColor", "input"],
+    ["dialog-corner/dial", "Dialog corner · md.comp.time-picker.container.shape", "shape", "dial/base/light", corner("surface"), "TimePickerTokens.ContainerShape", "dial"],
+    ["dialog-colour/dial", "Dialog tone · md.comp.time-picker.container.color", "colour", "dial/base/light", colour("surface"), "TimePickerTokens.ContainerColor", "dial"],
+    ["dial-diameter", "Dial diameter · md.comp.time-picker.clock-dial.container.size", "size", "dial/base/light", width("dial"), "TimePickerTokens.ClockDialContainerSize"],
+    ["field-colour/input", "Time field tone · md.comp.time-input.time-input-field.container.color", "colour", "input/base/light", colour("mins"), "TimeInputTokens.TimeFieldContainerColor", "input"],
+    ["field-colour/input/focus", "Focused time field tone · md.comp.time-input.time-input-field.focus.container.color", "colour", "input/hours/focus/light", colour("hours"), "TimeInputTokens.TimeFieldFocusContainerColor", "input"],
+    ["field-label-colour/input", "Time field label · md.comp.time-input.time-input-field.label-text.color", "colour", "input/base/light", css("mins", "color"), "TimeInputTokens.TimeFieldLabelTextColor", "input"],
+    ["field-label-colour/input/focus", "Focused time field label · md.comp.time-input.time-input-field.focus.label-text.color", "colour", "input/hours/focus/light", css("hours", "color"), "TimeInputTokens.TimeFieldFocusLabelTextColor", "input"],
+    ["field-label-colour/input/hover", "Hovered time field label · md.comp.time-input.time-input-field.hover.label-text.color", "colour", "input/minutes/hover/light", css("mins", "color"), "TimeInputTokens.TimeFieldHoverLabelTextColor", "input"],
+    ["field-shape/input", "Time field shape · md.comp.time-input.time-input-field.container.shape", "shape", "input/base/light", corner("hours"), "TimeInputTokens.TimeFieldContainerShape", "input"],
+    ["field-font/input", "Time field label · md.comp.time-input.time-input-field.label-text.font", "typography", "input/base/light", css("hours", "fontSize"), "TimeInputTokens.TimeFieldLabelTextFont", "input"],
+    ["focus-colour/input", "Focus indicator tone · md.comp.time-input.focus.indicator.color", "colour", "input/period-selected/focus/light", css("selectedPeriod", "outlineColor"), "TimeInputTokens.FocusIndicatorColor", "input"],
+    ["handle-colour/dial", "Dial handle tone · md.comp.time-picker.clock-dial.selector.handle.container.color", "colour", "dial/base/light", colour("handle"), "TimePickerTokens.ClockDialSelectorHandleContainerColor", "dial"],
+    ["handle-shape/dial", "Dial handle shape · md.comp.time-picker.clock-dial.selector.handle.container.shape", "shape", "dial/base/light", corner("handle"), "TimePickerTokens.ClockDialSelectorHandleContainerShape", "dial"],
+    ["headline-colour/dial", "Headline tone · md.comp.time-picker.headline.color", "colour", "dial/base/light", css("title", "color"), "TimePickerTokens.HeadlineColor", "dial"],
+    ["headline-colour/input", "Headline tone · md.comp.time-input.headline.color", "colour", "input/base/light", css("title", "color"), "TimeInputTokens.HeadlineColor", "input"],
+    ["headline-font/dial", "Headline · md.comp.time-picker.headline.font", "typography", "dial/base/light", css("title", "fontSize"), "TimePickerTokens.HeadlineFont", "dial"],
+    ["headline-font/input", "Headline · md.comp.time-input.headline.font", "typography", "input/base/light", css("title", "fontSize"), "TimeInputTokens.HeadlineFont", "input"],
+    ["hours-label-colour/dial", "Selected time field label · md.comp.time-picker.time-selector.selected.label-text.color", "colour", "dial/base/light", css("hours", "color"), "TimePickerTokens.TimeSelectorSelectedLabelTextColor", "dial"],
+    ["selector-font/dial", "Time selector · md.comp.time-picker.time-selector.label-text.font", "typography", "dial/base/light", css("hours", "fontSize"), "TimePickerTokens.TimeSelectorLabelTextFont", "dial"],
+    ["hours-label-colour/dial/focus", "Focused selected time field label · md.comp.time-picker.time-selector.selected.focus.label-text.color", "colour", "dial/hours/focus/light", css("hours", "color"), "TimePickerTokens.TimeSelectorSelectedFocusLabelTextColor", "dial"],
+    ["hours-label-colour/dial/hover", "Hovered selected time field label · md.comp.time-picker.time-selector.selected.hover.label-text.color", "colour", "dial/hours/hover/light", css("hours", "color"), "TimePickerTokens.TimeSelectorSelectedHoverLabelTextColor", "dial"],
+    ["hours-label-colour/dial/pressed", "Pressed selected time field label · md.comp.time-picker.time-selector.selected.pressed.label-text.color", "colour", "dial/hours/pressed/light", css("hours", "color"), "TimePickerTokens.TimeSelectorSelectedPressedLabelTextColor", "dial"],
+    ["minutes-colour/dial", "Unselected time field tone · md.comp.time-picker.time-selector.unselected.container.color", "colour", "dial/base/light", colour("mins"), "TimePickerTokens.TimeSelectorUnselectedContainerColor", "dial"],
+    ["minutes-label-colour/dial", "Unselected time field label · md.comp.time-picker.time-selector.unselected.label-text.color", "colour", "dial/base/light", css("mins", "color"), "TimePickerTokens.TimeSelectorUnselectedLabelTextColor", "dial"],
+    ["minutes-label-colour/dial/hover", "Hovered unselected time field label · md.comp.time-picker.time-selector.unselected.hover.label-text.color", "colour", "dial/minutes/hover/light", css("mins", "color"), "TimePickerTokens.TimeSelectorUnselectedHoverLabelTextColor", "dial"],
+    ["minutes-label-colour/dial/pressed", "Pressed unselected time field label · md.comp.time-picker.time-selector.unselected.pressed.label-text.color", "colour", "dial/minutes/pressed/light", css("mins", "color"), "TimePickerTokens.TimeSelectorUnselectedPressedLabelTextColor", "dial"],
+    ["period-outline-colour/dial", "Period outline tone · md.comp.time-picker.period-selector.outline.color", "colour", "dial/base/light", css("period", "borderTopColor"), "TimePickerTokens.PeriodSelectorOutlineColor", "dial"],
+    ["period-outline-colour/input", "Period outline tone · md.comp.time-input.period-selector.outline.color", "colour", "input/base/light", css("period", "borderTopColor"), "TimeInputTokens.PeriodSelectorOutlineColor", "input"],
+    ["period-outline-width/dial", "Period outline width · md.comp.time-picker.period-selector.outline.width", "size", "dial/base/light", css("period", "borderTopWidth"), "TimePickerTokens.PeriodSelectorOutlineWidth", "dial"],
+    ["period-outline-width/input", "Period outline width · md.comp.time-input.period-selector.outline.width", "size", "input/base/light", css("period", "borderTopWidth"), "TimeInputTokens.PeriodSelectorOutlineWidth", "input"],
+    ["period-selected-colour/dial", "Selected period tone · md.comp.time-picker.period-selector.selected.container.color", "colour", "dial/base/light", colour("selectedPeriod"), "TimePickerTokens.PeriodSelectorSelectedContainerColor", "dial"],
+    ["period-selected-colour/input", "Selected period tone · md.comp.time-input.period-selector.selected.container.color", "colour", "input/base/light", colour("selectedPeriod"), "TimeInputTokens.PeriodSelectorSelectedContainerColor", "input"],
+    ["period-selected-label/dial", "Selected period label · md.comp.time-picker.period-selector.selected.label-text.color", "colour", "dial/base/light", css("selectedPeriod", "color"), "TimePickerTokens.PeriodSelectorSelectedLabelTextColor", "dial"],
+    ["period-font/dial", "Period label · md.comp.time-picker.period-selector.label-text.font", "typography", "dial/base/light", css("selectedPeriod", "fontSize"), "TimePickerTokens.PeriodSelectorLabelTextFont", "dial"],
+    ["period-font/input", "Period label · md.comp.time-input.period-selector.label-text.font", "typography", "input/base/light", css("selectedPeriod", "fontSize"), "TimeInputTokens.PeriodSelectorLabelTextFont", "input"],
+    ["period-selected-label/dial/focus", "Focused selected period label · md.comp.time-picker.period-selector.selected.focus.label-text.color", "colour", "dial/period-selected/focus/light", css("selectedPeriod", "color"), "TimePickerTokens.PeriodSelectorSelectedFocusLabelTextColor", "dial"],
+    ["period-selected-label/dial/hover", "Hovered selected period label · md.comp.time-picker.period-selector.selected.hover.label-text.color", "colour", "dial/period-selected/hover/light", css("selectedPeriod", "color"), "TimePickerTokens.PeriodSelectorSelectedHoverLabelTextColor", "dial"],
+    ["period-selected-label/dial/pressed", "Pressed selected period label · md.comp.time-picker.period-selector.selected.pressed.label-text.color", "colour", "dial/period-selected/pressed/light", css("selectedPeriod", "color"), "TimePickerTokens.PeriodSelectorSelectedPressedLabelTextColor", "dial"],
+    ["period-selected-label/input", "Selected period label · md.comp.time-input.period-selector.selected.label-text.color", "colour", "input/base/light", css("selectedPeriod", "color"), "TimeInputTokens.PeriodSelectorSelectedLabelTextColor", "input"],
+    ["period-selected-label/input/focus", "Focused selected period label · md.comp.time-input.period-selector.selected.focus.label-text.color", "colour", "input/period-selected/focus/light", css("selectedPeriod", "color"), "TimeInputTokens.PeriodSelectorSelectedFocusLabelTextColor", "input"],
+    ["period-selected-label/input/hover", "Hovered selected period label · md.comp.time-input.period-selector.selected.hover.label-text.color", "colour", "input/period-selected/hover/light", css("selectedPeriod", "color"), "TimeInputTokens.PeriodSelectorSelectedHoverLabelTextColor", "input"],
+    ["period-selected-label/input/pressed", "Pressed selected period label · md.comp.time-input.period-selector.selected.pressed.label-text.color", "colour", "input/period-selected/pressed/light", css("selectedPeriod", "color"), "TimeInputTokens.PeriodSelectorSelectedPressedLabelTextColor", "input"],
+    ["period-shape/dial", "Period shape · md.comp.time-picker.period-selector.container.shape", "shape", "dial/base/light", corner("period"), "TimePickerTokens.PeriodSelectorContainerShape", "dial"],
+    ["period-shape/input", "Period shape · md.comp.time-input.period-selector.container.shape", "shape", "input/base/light", corner("period"), "TimeInputTokens.PeriodSelectorContainerShape", "input"],
+    ["period-tracking/dial", "Period label tracking · md.comp.time-picker.period-selector.label-text.tracking", "typography", "dial/base/light", css("selectedPeriod", "letterSpacing"), "TypeScaleTokens.TitleMediumTracking", "dial"],
+    ["period-unselected-label/dial", "Unselected period label · md.comp.time-picker.period-selector.unselected.label-text.color", "colour", "dial/base/light", css("restPeriod", "color"), "TimePickerTokens.PeriodSelectorUnselectedLabelTextColor", "dial"],
+    ["period-unselected-label/dial/hover", "Hovered unselected period label · md.comp.time-picker.period-selector.unselected.hover.label-text.color", "colour", "dial/period-unselected/hover/light", css("restPeriod", "color"), "TimePickerTokens.PeriodSelectorUnselectedHoverLabelTextColor", "dial"],
+    ["period-unselected-label/dial/pressed", "Pressed unselected period label · md.comp.time-picker.period-selector.unselected.pressed.label-text.color", "colour", "dial/period-unselected/pressed/light", css("restPeriod", "color"), "TimePickerTokens.PeriodSelectorUnselectedPressedLabelTextColor", "dial"],
+    ["period-unselected-label/input", "Unselected period label · md.comp.time-input.period-selector.unselected.label-text.color", "colour", "input/base/light", css("restPeriod", "color"), "TimeInputTokens.PeriodSelectorUnselectedLabelTextColor", "input"],
+    ["period-unselected-label/input/hover", "Hovered unselected period label · md.comp.time-input.period-selector.unselected.hover.label-text.color", "colour", "input/period-unselected/hover/light", css("restPeriod", "color"), "TimeInputTokens.PeriodSelectorUnselectedHoverLabelTextColor", "input"],
+    ["period-unselected-label/input/pressed", "Pressed unselected period label · md.comp.time-input.period-selector.unselected.pressed.label-text.color", "colour", "input/period-unselected/pressed/light", css("restPeriod", "color"), "TimeInputTokens.PeriodSelectorUnselectedPressedLabelTextColor", "input"],
+    ["separator-colour/dial", "Separator tone · md.comp.time-picker.time-selector.separator.color", "colour", "dial/base/light", css("separator", "color"), "TimePickerTokens.TimeSelectorSeparatorColor", "dial"],
+    ["separator-font/dial", "Separator · md.comp.time-picker.time-selector.separator.font", "typography", "dial/base/light", css("separator", "fontSize"), "TimePickerTokens.TimeSelectorSeparatorFont", "dial"],
+    ["separator-font/input", "Separator · md.comp.time-input.time-input-field.separator.font", "typography", "input/base/light", css("separator", "fontSize"), "TimeInputTokens.TimeFieldSeparatorFont", "input"],
+    ["separator-colour/input", "Separator tone · md.comp.time-input.time-input-field.separator.color", "colour", "input/base/light", css("separator", "color"), "TimeInputTokens.TimeFieldSeparatorColor", "input"],
+    ["separator-width", "Separator width · md.comp.time-pickers.separator.width", "size", "input/scroll", css("separator", "width")],
+    ["supporting-colour/input", "Supporting text tone · md.comp.time-input.time-input-field.supporting-text.color", "colour", "input/base/light", css("inputLabel", "color"), "TimeInputTokens.TimeFieldSupportingTextColor", "input"],
+    ["supporting-font/input", "Supporting text · md.comp.time-input.time-input-field.supporting-text.font", "typography", "input/base/light", css("inputLabel", "fontSize"), "TimeInputTokens.TimeFieldSupportingTextFont", "input"],
+    ["time-selector-shape/dial", "Time selector shape · md.comp.time-picker.time-selector.container.shape", "shape", "dial/base/light", corner("hours"), "TimePickerTokens.TimeSelectorContainerShape", "dial"],
+    ["track-colour/dial", "Dial track tone · md.comp.time-picker.clock-dial.selector.track.container.color", "colour", "dial/base/light", colour("track"), "TimePickerTokens.ClockDialSelectorTrackContainerColor", "dial"],
+    ["dialog-corner/input", "Dialog corner · md.comp.time-input.container.shape", "shape", "input/base/light", corner("surface"), "TimeInputTokens.ContainerShape", "input"],
+    ["time-field-width/input", "Time field width · md.comp.time-input.time-input-field.container.width", "size", "input/base/light", width("hours"), "TimeInputTokens.TimeFieldContainerWidth", "input"],
+    ["time-field-height/input", "Time field height · md.comp.time-input.time-input-field.container.height", "size", "input/base/light", height("hours"), "TimeInputTokens.TimeFieldContainerHeight", "input"],
+    ["period-width/input", "Period width · md.comp.time-input.period-selector.container.width", "size", "input/base/light", width("period"), "TimeInputTokens.PeriodSelectorContainerWidth", "input"],
+    ["period-height/input", "Period height · md.comp.time-input.period-selector.container.height", "size", "input/base/light", height("period"), "TimeInputTokens.PeriodSelectorContainerHeight", "input"],
+    ["time-selector-width/dial-vertical", "Time selector width · md.comp.time-picker.time-selector.container.width", "size", "dial/base/light", width("hours"), "TimePickerTokens.TimeSelectorContainerWidth", "dial, vertical"],
+    ["time-selector-height/dial-vertical", "Time selector height · md.comp.time-picker.time-selector.container.height", "size", "dial/base/light", height("hours"), "TimePickerTokens.TimeSelectorContainerHeight", "dial, vertical"],
+    ["time-selector-width/dial-vertical-24h", "Time selector width · md.comp.time-picker.time-selector.24h-vertical.container.width", "size", "dial/24h/light", width("hours"), "TimePickerTokens.TimeSelector24HVerticalContainerWidth", "dial, vertical, 24-hour"],
+    ["period-width/dial-vertical", "Period width · md.comp.time-picker.period-selector.vertical.container.width", "size", "dial/base/light", width("period"), "TimePickerTokens.PeriodSelectorVerticalContainerWidth", "dial, vertical"],
+    ["period-height/dial-vertical", "Period height · md.comp.time-picker.period-selector.vertical.container.height", "size", "dial/base/light", height("period"), "TimePickerTokens.PeriodSelectorVerticalContainerHeight", "dial, vertical"],
+    ["period-width/dial-horizontal", "Period width · md.comp.time-picker.period-selector.horizontal.container.width", "size", "dial/horizontal/light", width("period"), "TimePickerTokens.PeriodSelectorHorizontalContainerWidth", "dial, horizontal"],
+    ["period-height/dial-horizontal", "Period height · md.comp.time-picker.period-selector.horizontal.container.height", "size", "dial/horizontal/light", height("period"), "TimePickerTokens.PeriodSelectorHorizontalContainerHeight", "dial, horizontal"],
+    ["dial-handle-size", "Dial handle diameter · md.comp.time-picker.clock-dial.selector.handle.container.size", "size", "dial/base/light", width("handle"), "TimePickerTokens.ClockDialSelectorHandleContainerSize", "dial"],
+    ["dial-centre-size", "Dial centre diameter · md.comp.time-picker.clock-dial.selector.center.container.size", "size", "dial/base/light", width("center"), "TimePickerTokens.ClockDialSelectorCenterContainerSize", "dial"],
+    ["dial-track-width", "Dial track width · md.comp.time-picker.clock-dial.selector.track.container.width", "size", "dial/base/light", css("track", "width"), "TimePickerTokens.ClockDialSelectorTrackContainerWidth", "dial"],
     ["dialog-content-side-padding/input", "Dialog content start padding", "spacing", "input/base/light", css("content", "paddingInlineStart"), undefined, "input"],
     ["dialog-top-padding/dial-vertical", "Dialog title top padding", "spacing", "dial/base/light", css("title", "paddingTop"), undefined, "dial, vertical"],
     ["dialog-bottom-padding/dial-vertical", "Dialog actions bottom padding", "spacing", "dial/base/light", css("actions", "paddingBottom"), undefined, "dial, vertical"],

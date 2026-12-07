@@ -13,7 +13,8 @@
           "value": "2dp",
           "url": "https://m3.material.io/components/checkbox/specs",
           "section": "Measurements",
-          "read": "2026-12-02"
+          "read": "2026-12-02",
+          "token": "md.comp.checkbox.container.shape"
         },
         "compose": {
           "value": "2dp",
@@ -46,7 +47,8 @@
           "value": "18dp",
           "url": "https://m3.material.io/components/checkbox/specs",
           "section": "Tokens & specs · Checkbox · Checkbox container height",
-          "read": "2026-11-26"
+          "read": "2026-11-26",
+          "token": "md.comp.checkbox.container.size"
         },
         "compose": {
           "value": "20dp",
@@ -76,7 +78,8 @@
           "value": "18dp",
           "url": "https://m3.material.io/components/checkbox/specs",
           "section": "Tokens & specs · Checkbox · Checkbox container width",
-          "read": "2026-11-26"
+          "read": "2026-11-26",
+          "token": "md.comp.checkbox.container.size"
         },
         "compose": {
           "value": "20dp",
@@ -107,6 +110,7 @@
           "url": "https://m3.material.io/components/checkbox/specs",
           "section": "Tokens & specs · Checkbox · Checkbox selected container color",
           "read": "2026-11-26",
+          "token": "md.comp.checkbox.selected.container.color",
           "resolved": {
             "light": "#6750A4",
             "dark": "#D0BCFF",
@@ -602,7 +606,8 @@
           "value": "18dp",
           "url": "https://m3.material.io/components/checkbox/specs",
           "section": "Measurements",
-          "read": "2026-12-02"
+          "read": "2026-12-02",
+          "token": "md.comp.checkbox.icon.size"
         },
         "compose": {
           "value": "18.0dp",
@@ -1862,7 +1867,8 @@
           "value": "40dp",
           "url": "https://m3.material.io/components/checkbox/specs",
           "section": "Measurements",
-          "read": "2026-12-02"
+          "read": "2026-12-02",
+          "token": "md.comp.checkbox.state-layer.size"
         },
         "compose": {
           "value": "40.0dp",
@@ -2707,7 +2713,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "851c94d2c1c1520c98690daf88797c571d7a03f72db0c15b77ec8f8d99c4ef8d",
-    "measurementHash": "d359a9e502c14d2acb8242eb92a77b13c9f2902be5e075bbd0811f8f0252d9dc"
+    "inputHash": "9a531cc7bc47136c14e5a0c4b021a5cba14d5c1ba4f22b530096f2553f3a389b",
+    "measurementHash": "6734576d37f4163ca4b988d00ff2d31ed4db8b5eab42f9be28d4db79d2141d2a"
   }
 }

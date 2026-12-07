@@ -62,11 +62,47 @@
         },
         "note": "",
         "issue": null
+      },
+      {
+        "id": "loading-indicator/m3/loading-indicator/container/shape",
+        "property": "Container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.loading-indicator.container.shape",
+        "case": "default/indeterminate/light",
+        "element": "root",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/loading-indicator/specs",
+          "section": "Tokens & specs · md.comp.loading-indicator.container.shape",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "9999px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
       }
     ]
   },
   "provenance": {
-    "inputHash": "cb0408e48356c6ee9855e6bede4a658c6ea3a48fe914b9d6992e4ad8e607a8bf",
-    "measurementHash": "5526f196eb2b612631d5b2b4c4254dbf1e3fc445410a8c916a6a0bf94044a3a4"
+    "inputHash": "5cb7e53e6681904ce1955e5a2195eaa4c97bd989159dd9531f41606c80f10565",
+    "measurementHash": "e033ab19755c6b0d35f77a1babcf04a7dd1932504c791765067726b43f2e3e92"
   }
 }

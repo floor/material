@@ -103,7 +103,8 @@
           "value": "64dp",
           "url": "https://m3.material.io/components/app-bars/specs",
           "section": "Tokens & specs · App bar - Size - Small · App bar small container height",
-          "read": "2026-11-26"
+          "read": "2026-12-07",
+          "token": "md.comp.app-bar.small.container.height"
         },
         "compose": {
           "value": "64.0dp",
@@ -1638,7 +1639,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "521763fe85e087e6d5b480ec937dc9997d070525a3a1b9861e7188dc3fe19b2c",
-    "measurementHash": "da524f66d9eec34ac23bc285493cf17a31e353496e0b1881b89f15adf1eef593"
+    "inputHash": "6cea1db1f987ccda4415f79b60bff361b6ad69e93832bcd5dde87221859f941b",
+    "measurementHash": "d5e220a4966c36d2065439972c84417ee4f7c6f109a3bda1e880d0a769741dec"
   }
 }

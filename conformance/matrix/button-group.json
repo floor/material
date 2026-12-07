@@ -3830,15 +3830,15 @@
           }
         },
         "material": {
-          "value": "CornerMedium",
+          "value": "CornerFull",
           "engines": null,
           "resolved": {
-            "radius": "12px"
+            "radius": "20px"
           }
         },
         "status": {
-          "spec": "drift",
-          "compose": "match"
+          "spec": "match",
+          "compose": "drift"
         },
         "note": "",
         "issue": null
@@ -4004,7 +4004,7 @@
           "token": "md.comp.button-group.connected.small.selected.inner-corner.corner-size"
         },
         "compose": {
-          "value": "50%",
+          "value": "50.0",
           "file": "ConnectedButtonGroupSmallTokens.kt",
           "symbol": "SelectedInnerCornerCornerSizePercent",
           "line": 36,
@@ -4018,7 +4018,7 @@
           "spec": "match",
           "compose": "match"
         },
-        "note": "The Compose token is declared as a float in percentage points.",
+        "note": "",
         "issue": null
       },
       {
@@ -4654,7 +4654,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "8e0f96db635d62910253594d83730c677f5d17a02c47244e2e91c5fa8c5a8563",
-    "measurementHash": "8feaea2c6f3ba95d99cf49f10e7752c7963330a23c3ffe9aa29817d9e647c66a"
+    "inputHash": "939379444287434907317dc1848e3f6c7450411d120fb1d15d99ac4c94367203",
+    "measurementHash": "29a2900737d39cff4d91f29ecaee806b4a7e5f1979c46d0d18737c5452a16ee7"
   }
 }

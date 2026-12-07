@@ -16,7 +16,7 @@
  * `exports` and every name it takes must be one that module exports — the root,
  * a component, a component's constants, a core subpath, an adapter.
  *
- * This is the sibling of readme:check, which holds README.md and npm-readme.md
+ * This is the sibling of readme:check, which checks README.md
  * to more than an import: sizes, links, elements, the install line. What the
  * two share is compiling against the packed package rather than the sources.
  *

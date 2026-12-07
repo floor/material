@@ -155,8 +155,8 @@
         "spec": {
           "value": "40dp",
           "url": "https://m3.material.io/components/progress-indicators/specs",
-          "section": "Tokens & specs · Progress indicator - Circular · Progress indicator circular size",
-          "read": "2026-11-26"
+          "section": "Tokens & specs · md.comp.progress-indicator.circular.size",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": "40.0dp",
@@ -811,8 +811,8 @@
         "spec": {
           "value": "40dp",
           "url": "https://m3.material.io/components/progress-indicators/specs",
-          "section": "Tokens & specs · Progress indicator - Circular · Progress indicator circular size",
-          "read": "2026-11-26"
+          "section": "Tokens & specs · md.comp.progress-indicator.circular.size",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": "40.0dp",
@@ -835,7 +835,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "7c97e9dc7f49d20df3e41ae4110f7db18301c96db522dc1f0348dc6aa777169f",
-    "measurementHash": "c1ee7f78172c21617dff3ec8eb6283eda7ec132e820d7ec3e241138ce43d7021"
+    "inputHash": "e83ca04dc3a09d0b3f893ec611dd1acbedadec3b980ab735f8fa4aff1256dadd",
+    "measurementHash": "5310e0870a6e32dbda2d383aeac84c587841d23cde8e463c69e92d4faa3854e9"
   }
 }
