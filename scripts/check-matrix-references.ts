@@ -32,7 +32,7 @@ const componentUrl = /^https:\/\/m3\.material\.io\/components\/([a-z0-9-]+)\/(?:
 const componentSlugs = new Set([
   "all-buttons", "app-bars", "badges", "bottom-sheets", "button-groups", "buttons", "cards", "carousel", "checkbox", "chips",
   "components", "date-pickers", "dialogs", "divider", "extended-fab", "fab-menu", "floating-action-button", "icon-buttons",
-  "lists", "loading-indicator", "menus", "navigation-bar", "navigation-drawer", "navigation-rail", "progress-indicators",
+  "lists", "loading-indicator", "menus", "navigation-bar", "navigation-drawer", "navigation-drawers", "navigation-rail", "progress-indicators",
   "radio-button", "scroll-fields", "search", "segmented-buttons", "side-sheets", "sliders", "snackbar", "split-button",
   "switch", "tabs", "text-fields", "time-pickers", "toolbars", "tooltips",
 ]);
