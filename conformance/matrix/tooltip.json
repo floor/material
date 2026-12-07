@@ -448,6 +448,7 @@
         "m3Token": "md.comp.rich-tooltip.container.color",
         "case": "rich/short/light",
         "element": "surface",
+        "variant": "rich",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -491,6 +492,7 @@
         "m3Token": "md.comp.rich-tooltip.container.elevation",
         "case": "rich/short/light",
         "element": "surface",
+        "variant": "rich",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -528,6 +530,7 @@
         "m3Token": "md.comp.rich-tooltip.container.shadow-color",
         "case": "rich/short/light",
         "element": "surface",
+        "variant": "rich",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -571,6 +574,7 @@
         "m3Token": "md.comp.rich-tooltip.container.shape",
         "case": "rich/short/light",
         "element": "surface",
+        "variant": "rich",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -851,7 +855,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "c57c615bc846bc56686315813225e50644c64cf4f7efdd26bbb1397737d2d8d8",
-    "measurementHash": "dbc85fdb08e974ed76313b2a942a2310dd5dc7fffdca04a1904d55d3c168baa7"
+    "inputHash": "75b892c8e0d7874e6a37dbf8b0328805586940b2738111bdccf0e1c1f3100506",
+    "measurementHash": "87af777d66d94b3e01161dfd78071242b244121e32f5618aea01dace03490079"
   }
 }

@@ -493,6 +493,72 @@
         "issue": null
       },
       {
+        "id": "timepicker/m3/time-pickers/padding/horizontal",
+        "property": "Padding horizontal",
+        "aspect": "spacing",
+        "m3Token": "md.comp.time-pickers.padding.horizontal",
+        "case": "dial/base/light",
+        "element": "surface",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "12dp",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-pickers.padding.horizontal",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/m3/time-pickers/padding/vertical",
+        "property": "Padding vertical",
+        "aspect": "spacing",
+        "m3Token": "md.comp.time-pickers.padding.vertical",
+        "case": "dial/base/light",
+        "element": "surface",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "12dp",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-pickers.padding.vertical",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "timepicker/period-height/dial-horizontal",
         "property": "Period selector height",
         "aspect": "size",
@@ -916,7 +982,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "aa308287e1d6f5bdb18a6ec0e21700763cfad72c4c1a066a78e71a97c13fe37e",
-    "measurementHash": "e389fe7b1362166a858ff6bbd121b4e846995cfc0e37b5d03cd5e5d867a9133d"
+    "inputHash": "654e87d1efd5b7aeb3c0d2b721089e5995239ca2223427979af87b4fe63f17f6",
+    "measurementHash": "a8b2c63fd33826c058dc1553c41380948e562f34c5e94fba0e6e3c80770a6e90"
   }
 }

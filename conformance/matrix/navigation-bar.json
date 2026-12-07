@@ -1835,6 +1835,138 @@
         "issue": null
       },
       {
+        "id": "navigation-bar/m3/navigation-bar/focus/indicator/outline/offset",
+        "property": "Indicator outline offset",
+        "aspect": "focus",
+        "m3Token": "md.comp.navigation-bar.focus.indicator.outline.offset",
+        "case": "vertical/light/ltr/selected/focus/0",
+        "element": "focusVisible",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "-3dp",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · md.comp.navigation-bar.focus.indicator.outline.offset",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/m3/navigation-bar/focus/indicator/thickness",
+        "property": "Indicator thickness",
+        "aspect": "focus",
+        "m3Token": "md.comp.navigation-bar.focus.indicator.thickness",
+        "case": "vertical/light/ltr/selected/focus/0",
+        "element": "focusVisible",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "3dp",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · md.comp.navigation-bar.focus.indicator.thickness",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "3px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/m3/navigation-bar/focus/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.navigation-bar.focus.state-layer.opacity",
+        "case": "vertical/light/ltr/selected/focus/0",
+        "element": "layer",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · md.comp.navigation-bar.focus.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/m3/navigation-bar/hover/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.navigation-bar.hover.state-layer.opacity",
+        "case": "vertical/light/ltr/selected/hover/0",
+        "element": "layer",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "0.08",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · md.comp.navigation-bar.hover.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.08",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "navigation-bar/m3/navigation-bar/icon/size",
         "property": "Icon size",
         "aspect": "size",
@@ -1866,11 +1998,239 @@
         },
         "note": "",
         "issue": null
+      },
+      {
+        "id": "navigation-bar/m3/navigation-bar/label-text/font",
+        "property": "Label text font",
+        "aspect": "typography",
+        "m3Token": "md.comp.navigation-bar.label-text.font",
+        "case": "vertical/light/ltr/selected/rest/0",
+        "element": "label",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Google Sans Text",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · md.comp.navigation-bar.label-text.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "LabelMedium",
+          "engines": null,
+          "resolved": {
+            "size": "12px",
+            "weight": "500",
+            "lineHeight": "16px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/m3/navigation-bar/label-text/line-height",
+        "property": "Label text line height",
+        "aspect": "typography",
+        "m3Token": "md.comp.navigation-bar.label-text.line-height",
+        "case": "vertical/light/ltr/selected/rest/0",
+        "element": "label",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "16pt",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · md.comp.navigation-bar.label-text.line-height",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "LabelMedium",
+          "engines": null,
+          "resolved": {
+            "size": "12px",
+            "weight": "500",
+            "lineHeight": "16px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/m3/navigation-bar/label-text/size",
+        "property": "Label text size",
+        "aspect": "typography",
+        "m3Token": "md.comp.navigation-bar.label-text.size",
+        "case": "vertical/light/ltr/selected/rest/0",
+        "element": "label",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "12pt",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · md.comp.navigation-bar.label-text.size",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "LabelMedium",
+          "engines": null,
+          "resolved": {
+            "size": "12px",
+            "weight": "500",
+            "lineHeight": "16px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/m3/navigation-bar/label-text/tracking",
+        "property": "Label text tracking",
+        "aspect": "typography",
+        "m3Token": "md.comp.navigation-bar.label-text.tracking",
+        "case": "vertical/light/ltr/selected/rest/0",
+        "element": "label",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "0.1pt",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · md.comp.navigation-bar.label-text.tracking",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "LabelMedium",
+          "engines": null,
+          "resolved": {
+            "size": "12px",
+            "weight": "500",
+            "lineHeight": "16px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/m3/navigation-bar/label-text/weight",
+        "property": "Label text weight",
+        "aspect": "typography",
+        "m3Token": "md.comp.navigation-bar.label-text.weight",
+        "case": "vertical/light/ltr/selected/rest/0",
+        "element": "label",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "500",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · md.comp.navigation-bar.label-text.weight",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "500",
+          "engines": null,
+          "resolved": {
+            "size": "12px",
+            "weight": "500",
+            "lineHeight": "16px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/m3/navigation-bar/pressed/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.navigation-bar.pressed.state-layer.opacity",
+        "case": "vertical/light/ltr/selected/pressed/0",
+        "element": "layer",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · md.comp.navigation-bar.pressed.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
       }
     ]
   },
   "provenance": {
-    "inputHash": "fb051e40c512735d11d3ae86f9352a2c7d7b2b35583dd54c87603aca19195062",
-    "measurementHash": "0997cb61f0d880238993c971b03d5f8a9100bb48b65af6944e033546001af17c"
+    "inputHash": "1d4ae2622125f6a8d6d8a0ffeaf0238b0f21e40bb657bd1173ad9d1b5f97a7d5",
+    "measurementHash": "00ffe8dc7f57ed4fdac938e0145b03ff8ec2324fd57c05575d685b28359d3ba3"
   }
 }

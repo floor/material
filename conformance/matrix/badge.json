@@ -313,11 +313,206 @@
         },
         "note": "",
         "issue": null
+      },
+      {
+        "id": "badge/m3/badge/large/label-text/font",
+        "property": "Label text font",
+        "aspect": "typography",
+        "m3Token": "md.comp.badge.large.label-text.font",
+        "case": "large/base/light",
+        "element": "badge",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Google Sans Text",
+          "url": "https://m3.material.io/components/badges/specs",
+          "section": "Tokens & specs · md.comp.badge.large.label-text.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "LabelSmall",
+          "engines": null,
+          "resolved": {
+            "size": "11px",
+            "weight": "500",
+            "lineHeight": "16px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "badge/m3/badge/large/label-text/line-height",
+        "property": "Label text line height",
+        "aspect": "typography",
+        "m3Token": "md.comp.badge.large.label-text.line-height",
+        "case": "large/base/light",
+        "element": "badge",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "16pt",
+          "url": "https://m3.material.io/components/badges/specs",
+          "section": "Tokens & specs · md.comp.badge.large.label-text.line-height",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "LabelSmall",
+          "engines": null,
+          "resolved": {
+            "size": "11px",
+            "weight": "500",
+            "lineHeight": "16px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "badge/m3/badge/large/label-text/size",
+        "property": "Label text size",
+        "aspect": "typography",
+        "m3Token": "md.comp.badge.large.label-text.size",
+        "case": "large/base/light",
+        "element": "badge",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "11pt",
+          "url": "https://m3.material.io/components/badges/specs",
+          "section": "Tokens & specs · md.comp.badge.large.label-text.size",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "LabelSmall",
+          "engines": null,
+          "resolved": {
+            "size": "11px",
+            "weight": "500",
+            "lineHeight": "16px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "badge/m3/badge/large/label-text/tracking",
+        "property": "Label text tracking",
+        "aspect": "typography",
+        "m3Token": "md.comp.badge.large.label-text.tracking",
+        "case": "large/base/light",
+        "element": "badge",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "0.1pt",
+          "url": "https://m3.material.io/components/badges/specs",
+          "section": "Tokens & specs · md.comp.badge.large.label-text.tracking",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "LabelSmall",
+          "engines": null,
+          "resolved": {
+            "size": "11px",
+            "weight": "500",
+            "lineHeight": "16px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "badge/m3/badge/large/label-text/weight",
+        "property": "Label text weight",
+        "aspect": "typography",
+        "m3Token": "md.comp.badge.large.label-text.weight",
+        "case": "large/base/light",
+        "element": "badge",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "500",
+          "url": "https://m3.material.io/components/badges/specs",
+          "section": "Tokens & specs · md.comp.badge.large.label-text.weight",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "500",
+          "engines": null,
+          "resolved": {
+            "size": "11px",
+            "weight": "500",
+            "lineHeight": "16px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
       }
     ]
   },
   "provenance": {
-    "inputHash": "b7cf3e8d5e065c3a88b7a8052c1396f9b6b01fd9f94553547ec6110a72ce286a",
-    "measurementHash": "8ae9e1d80f4576d56be768b944eccb7b3a7c4fe498dc37e8ea8c3d9933d08f42"
+    "inputHash": "3cd2288a51e311531f1419b6ceae94b86fa2118ea75f9daab14abe4796b09f17",
+    "measurementHash": "b88d538267275a3c89a71761f6cdde14d15b9b56992e780ba734fc728a27b24f"
   }
 }

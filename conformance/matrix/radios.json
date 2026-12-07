@@ -113,6 +113,39 @@
         "issue": null
       },
       {
+        "id": "radios/m3/radio-button/selected/focus/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.radio-button.selected.focus.state-layer.opacity",
+        "case": "selected/focus",
+        "element": "ripple",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/radio-button/specs",
+          "section": "Tokens & specs · md.comp.radio-button.selected.focus.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "radios/m3/radio-button/selected/hover/state-layer/color",
         "property": "State layer color",
         "aspect": "colour",
@@ -147,6 +180,39 @@
             "dark": "#D0BCFF",
             "seed": "#1F6A4E"
           }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "radios/m3/radio-button/selected/hover/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.radio-button.selected.hover.state-layer.opacity",
+        "case": "selected/hover",
+        "element": "ripple",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "0.08",
+          "url": "https://m3.material.io/components/radio-button/specs",
+          "section": "Tokens & specs · md.comp.radio-button.selected.hover.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.08",
+          "engines": null
         },
         "status": {
           "spec": "match",
@@ -199,6 +265,39 @@
         "issue": null
       },
       {
+        "id": "radios/m3/radio-button/selected/pressed/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.radio-button.selected.pressed.state-layer.opacity",
+        "case": "selected/pressed",
+        "element": "ripple",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/radio-button/specs",
+          "section": "Tokens & specs · md.comp.radio-button.selected.pressed.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "radios/m3/radio-button/unselected/focus/state-layer/color",
         "property": "State layer color",
         "aspect": "colour",
@@ -233,6 +332,39 @@
             "dark": "#E6E0E9",
             "seed": "#171D1A"
           }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "radios/m3/radio-button/unselected/focus/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.radio-button.unselected.focus.state-layer.opacity",
+        "case": "unselected/focus",
+        "element": "ripple",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/radio-button/specs",
+          "section": "Tokens & specs · md.comp.radio-button.unselected.focus.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
         },
         "status": {
           "spec": "match",
@@ -285,6 +417,39 @@
         "issue": null
       },
       {
+        "id": "radios/m3/radio-button/unselected/hover/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.radio-button.unselected.hover.state-layer.opacity",
+        "case": "unselected/hover",
+        "element": "ripple",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "0.08",
+          "url": "https://m3.material.io/components/radio-button/specs",
+          "section": "Tokens & specs · md.comp.radio-button.unselected.hover.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.08",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "radios/m3/radio-button/unselected/pressed/state-layer/color",
         "property": "State layer color",
         "aspect": "colour",
@@ -322,6 +487,39 @@
         },
         "status": {
           "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "radios/m3/radio-button/unselected/pressed/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.radio-button.unselected.pressed.state-layer.opacity",
+        "case": "unselected/pressed",
+        "element": "ripple",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/radio-button/specs",
+          "section": "Tokens & specs · md.comp.radio-button.unselected.pressed.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
@@ -850,7 +1048,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "67e59a4f5bc0eba535008a8469224c22ee7502c4586de543da70d0379432cd62",
-    "measurementHash": "9a64336b36a7f84f32ec9625053335b7862eb09b91702a1bc2b1df72cf972995"
+    "inputHash": "476c3134743460c32134f2c15036d96a9352dfd31a0d4641032d38a891da1613",
+    "measurementHash": "4eb441657b47519a6f7ffca1e21722c71377f1220039430bb5cfd46ce4c027fc"
   }
 }
