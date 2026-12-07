@@ -579,39 +579,6 @@
         "issue": null
       },
       {
-        "id": "radios/m3/radio-button/state-layer/size",
-        "property": "State layer size",
-        "aspect": "size",
-        "m3Token": "md.comp.radio-button.state-layer.size",
-        "case": "unselected/rest",
-        "element": "ripple",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "40dp",
-          "url": "https://m3.material.io/components/radio-button/specs",
-          "section": "Tokens & specs · md.comp.radio-button.state-layer.size",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "40px",
-          "engines": null
-        },
-        "status": {
-          "spec": "match",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
         "id": "radios/m3/radio-button/unselected/focus/icon/color",
         "property": "Icon color",
         "aspect": "colour",
@@ -1534,7 +1501,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "d7fe5a2b3015b746bfab359b10d30a5c4a35c546ff0601bfc67178d99029ca4b",
-    "measurementHash": "2cce80add4f614acd07ee37bbbf5814e1350c9836de93ab03f9ab6348f2a6baf"
+    "inputHash": "dafcc776e3d4dd9496a74ad075c35f0061b58e4ca9e7cfd809e1d79620ff3716",
+    "measurementHash": "3ef4960d2349082a47482718376f19a7172ac69cf91c5c0cadd4d1add8d7ec70"
   }
 }
