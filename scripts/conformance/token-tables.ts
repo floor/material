@@ -5,7 +5,8 @@ export type TokenMatch = {
   group?: string;
   partGroup?: "active-indicator" | "badge" | "large-badge";
   orientation?: "horizontal" | "vertical";
-  scope?: "modal" | "full-width" | "no-label" | "short" | "on-scroll" | "with-subtitle" | "detached" | "floating" | "docked" | "with-icon" | "with-leading-icon" | "with-trailing-icon" | "with-avatar";
+  scope?: "modal" | "full-width" | "no-label" | "short" | "on-scroll" | "with-subtitle" | "detached" | "floating" | "docked" | "with-icon" | "with-leading-icon" | "with-trailing-icon" | "with-avatar"
+    | "24h" | "error" | "popup" | "range-selection" | "year-selection" | "with-divider" | "populated";
   emphasis?: "lowered";
   variant?: string;
   size?: string;
@@ -14,9 +15,10 @@ export type TokenMatch = {
 };
 
 export type ComponentTables = {
-  /** Token parts name Case.parts entries. Qualify by group, orientation, scope and state or by variant and emphasis. */
+  /** Token parts name Case.parts entries. Qualify by group, orientation, scope and state or by FAB variant and emphasis. */
   parts: Record<string, string>;
-  /** Omitted state means rest. Toggle, orientation, scope and emphasis must match exactly. */
+  /** Omitted state means rest. Toggle, orientation, scope and emphasis match exactly.
+   * FAB variant and size also match exactly, with a default-color fallback for baseline rest geometry. */
   cases: Array<{ match: TokenMatch; fixtureCase: string }>;
   /** Shared probe rules for properties implemented with a different CSS primitive. */
   propertyAliases?: Record<string, string>;
@@ -199,6 +201,74 @@ export const PROPERTY_TABLE: Readonly<Record<string, PropertyRule>> = {
   elevation,
   "container.elevation": elevation,
 };
+
+// Only structural prefixes supported by the component's fixture can compose
+// with leaf rules. The qualified part still needs an explicit table entry.
+const nestedParts: Readonly<Record<string, readonly string[]>> = {
+  datepicker: ["date.today", "date.outside-month", "date.in-range", "menu.list-item", "date", "year", "weekdays", "weekday", "header", "navigation", "month", "selection"],
+  timepicker: ["clock-dial.selector.center", "clock-dial.selector.handle", "clock-dial.selector.track",
+    "clock-dial.number", "clock-dial", "scroll-field", "separator"],
+  dialog: ["header.action", "header", "action-bar"],
+};
+
+const pickerAndDialogRules: Readonly<Record<string, PropertyRule>> = textRules("headline");
+const dialogRules: Readonly<Record<string, PropertyRule>> = {
+  "divider.color": style("divider", "colour", "backgroundColor"),
+  "divider.height": box("divider", "height"),
+};
+const dateLayers: Readonly<Record<string, PropertyRule>> = {
+  "state-layer.shape": { ...shape, part: "state-layer" },
+  "state-layer.height": style("state-layer", "size", "height"),
+  "state-layer.width": style("state-layer", "size", "width"),
+};
+
+const separatorRules = textRules("separator");
+const fieldRules: Readonly<Record<string, PropertyRule>> = {
+  ...textRules("input-text"),
+  "input-text.opacity": opacity("input-text", "color"),
+  "supporting-text.opacity": opacity("supporting-text", "color"),
+  "caret.color": style("input-text", "colour", "caretColor"),
+  "leading-icon.size": box("leading-icon", "width"),
+  "trailing-icon.size": box("trailing-icon", "width"),
+  "leading-icon.opacity": opacity("leading-icon", "color"),
+  "trailing-icon.opacity": opacity("trailing-icon", "color"),
+  "active-indicator.height": style("input-text", "size", "borderBottomWidth"),
+  "active-indicator.color": style("input-text", "colour", "borderBottomColor"),
+  "active-indicator.opacity": opacity("input-text", "borderBottomColor"),
+};
+const focusedFieldRules: Readonly<Record<string, PropertyRule>> = {
+  "active-indicator.height": style("active-indicator", "size", "height"),
+  "active-indicator.color": style("active-indicator", "colour", "backgroundColor"),
+};
+const disabledFieldRules: Readonly<Record<string, PropertyRule>> = {
+  "input-text.color": style("input-text", "colour", "webkitTextFillColor"),
+  "input-text.opacity": opacity("input-text", "webkitTextFillColor"),
+  "supporting-text.opacity": {
+    part: "supporting-text", aspect: "colour",
+    probe: part => ({ part, read: "opacity", paint: "color", opacityAncestor: "support" }),
+  },
+};
+
+export function contextualPropertyFor(component: string, tail: string, match: TokenMatch): PropertyRule | undefined {
+  if ((component === "select" || component === "text-field") && match.scope !== "popup") {
+    const stateRules = match.state === "focus-visible" ? focusedFieldRules
+      : match.state === "disabled" ? disabledFieldRules : undefined;
+    const rule = stateRules?.[tail] ?? fieldRules[tail];
+    if (rule) return rule;
+  }
+  const subjects = nestedParts[component];
+  if (!subjects) return;
+  const direct = (component === "dialog" ? dialogRules[tail] : undefined) ?? pickerAndDialogRules[tail];
+  if (direct) return direct;
+  for (const subject of subjects) {
+    if (!tail.startsWith(subject + ".")) continue;
+    const leaf = tail.slice(subject.length + 1).replace(/^container\.outline\./, "outline.");
+    const rule = (subject === "separator" ? separatorRules[tail] : undefined)
+      ?? (component === "datepicker" ? dateLayers[leaf] : undefined)
+      ?? pickerAndDialogRules[leaf] ?? PROPERTY_TABLE[leaf];
+    if (rule) return { ...rule, part: rule.part === "container" || rule.part === "separator" ? subject : `${subject}.${rule.part}` };
+  }
+}
 
 // These probes describe the paint and fixture geometry for their named components.
 export const CHIP_PROPERTY_TABLE: Readonly<Record<string, PropertyRule>> = {

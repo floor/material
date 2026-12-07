@@ -78,9 +78,21 @@ for (const color of COLORS) {
   cases.push({ id: `${color}/open dark`, scheme: "dark", mount, config: { color }, parts, properties });
 }
 
-// The FAB sizes the menu opens from: the close face is always 56 dp.
+// The FAB sizes the menu opens from: the close face is always 56 dp. Its own
+// shadow is read at rest so the elevation tokens have a row to bind to.
+const fabElevationProbe: StateProbe = {
+  target: { selector: ".mtrl-fab-menu__fab" },
+  elevation: "fab",
+};
 for (const size of SIZES) {
-  cases.push({ id: `primary/size ${size}/open`, mount, config: { color: "primary", size }, parts, properties });
+  cases.push({
+    id: `primary/size ${size}/open`,
+    mount,
+    config: { color: "primary", size },
+    parts,
+    properties,
+    stateProbe: fabElevationProbe,
+  });
 }
 
 // The close button and the items at rest for every colour the active spine

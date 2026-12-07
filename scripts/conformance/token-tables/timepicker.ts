@@ -1,19 +1,57 @@
 import type { ComponentTables } from "../token-tables";
 
-const unselectedFocusCases = [
-  ["time-input.period-selector", "input/period-unselected/focus/light"],
-  ["time-picker.period-selector", "dial/period-unselected/focus/light"],
-  ["time-picker.time-selector", "dial/minutes/focus/light"],
-] as const;
+const variants = ["dial", "input"] as const;
+const toggles = ["selected", "unselected"] as const;
+const interactions = [["hover", "hover"], ["focus-visible", "focus"], ["pressed", "pressed"]] as const;
 
 const tables: ComponentTables = {
   parts: {
-    container: "surface",
+    container: "surface", headline: "title",
     "focus-visible.indicator.color": "selectedPeriod",
+    "focus-visible.indicator.thickness": "selectedPeriod",
+    "focus-visible.indicator.outline.offset": "selectedPeriod",
+    "period-selector.container": "period", "period-selector.label-text": "restPeriod",
+    "selected.period-selector.container": "selectedPeriod", "selected.period-selector.label-text": "selectedPeriod",
+    "unselected.period-selector.label-text": "restPeriod",
+    "unselected.period-selector.hover.state-layer": "restPeriod",
+    "unselected.period-selector.pressed.state-layer": "restPeriod",
+    "time-selector.container": "hours", "time-selector.label-text": "hours",
+    "unselected.time-selector.container": "mins", "unselected.time-selector.label-text": "mins",
+    "time-input-field.container": "hours", "time-input-field.label-text": "hours", "time-input-field.supporting-text": "inputLabel",
+    "time-selector.separator": "separator", "time-input-field.separator": "separator",
+    "clock-dial": "dial", "clock-dial.label-text": "dialRest", "selected.clock-dial.label-text": "dialSelected",
+    "clock-dial.selector.center": "center", "clock-dial.selector.handle": "handle", "clock-dial.selector.track": "track",
+    "scroll-field": "scroll", separator: "separator",
   },
   cases: [
-    { match: {}, fixtureCase: "dial/base/light" },
-    { match: { state: "focus-visible" }, fixtureCase: "input/period-selected/focus/light" },
+    ...variants.flatMap(variant => [
+      { match: { variant }, fixtureCase: `${variant}/base/light` },
+      { match: { variant, state: "focus-visible" as const }, fixtureCase: `${variant}/period-selected/focus/light` },
+      { match: { variant, group: "period-selector" }, fixtureCase: `${variant}/base/light` },
+      ...(["horizontal", "vertical"] as const).map(orientation => ({
+        match: { variant, orientation, group: "period-selector" },
+        fixtureCase: `${variant}/${orientation === "horizontal" ? "horizontal" : "base"}/light`,
+      })),
+      ...toggles.flatMap(toggle => [
+        { match: { variant, group: "period-selector", toggle }, fixtureCase: `${variant}/base/light` },
+        ...interactions.map(([state, fixture]) => ({
+          match: { variant, group: "period-selector", toggle, state }, fixtureCase: `${variant}/period-${toggle}/${fixture}/light`,
+        })),
+      ]),
+    ]),
+    ...["time-selector", "time-input-field"].map(group => ({
+      match: { variant: group === "time-selector" ? "dial" : "input", group },
+      fixtureCase: `${group === "time-selector" ? "dial" : "input"}/base/light`,
+    })),
+    ...toggles.map(toggle => ({ match: { variant: "dial", group: "time-selector", toggle }, fixtureCase: "dial/base/light" })),
+    ...interactions.flatMap(([state, fixture]) => [
+      { match: { variant: "dial", group: "time-selector", toggle: "selected" as const, state }, fixtureCase: `dial/hours/${fixture}/light` },
+      { match: { variant: "dial", group: "time-selector", toggle: "unselected" as const, state }, fixtureCase: `dial/minutes/${fixture}/light` },
+      ...(fixture !== "pressed" ? [{ match: { variant: "input", group: "time-input-field", state }, fixtureCase: `input/hours/${fixture}/light` }] : []),
+    ]),
+    ...toggles.map(toggle => ({ match: { variant: "dial", toggle }, fixtureCase: "dial/base/light" })),
+    { match: { variant: "dial", group: "time-selector", scope: "24h", orientation: "vertical" }, fixtureCase: "dial/24h/light" },
+    { match: { variant: "scroll" }, fixtureCase: "input/scroll" },
   ],
   approved: {
     "md.comp.time-picker.clock-dial.selector.center.container.size": "timepicker/dial-centre-size",
@@ -40,25 +78,8 @@ const tables: ComponentTables = {
     "md.comp.time-input.focus.indicator.color": "timepicker/focus-indicator/input/period-focus",
   },
   manual: [
-    ...["color", "elevation", "shape"].map(property => ({
-      suffix: `md.comp.time-input.container.${property}`,
-      reason: `Needs a shared time-input → input family rule before applying container.${property} to surface in input/base/light.`,
-    })),
-    ...unselectedFocusCases.flatMap(([family, fixtureCase]) =>
-      ["label-text.color", "state-layer.color"].map(property => ({
-        suffix: `md.comp.${family}.unselected.focus.${property}`,
-        reason: `Needs the ${fixtureCase} fixture case and a shared nested ${family} route for ${property}.`,
-      })),
-    ),
-    ...["height", "width"].map(property => ({
-      suffix: `md.comp.time-pickers.scroll-field.container.${property}`,
-      reason: `Needs a shared scroll-field route to scroll in input/scroll before applying container.${property}.`,
-    })),
-    { suffix: "md.comp.time-pickers.separator.width", reason: "Needs a shared expressive separator route to separator.width in input/scroll. The classic separator has different geometry." },
-    { suffix: "md.comp.time-pickers.dial.selector.transition", reason: "The value is md.sys.motion.spring.fast.spatial. The shared exclusion rule currently classifies motion by token name and needs to recognize the value reference." },
-    { suffix: "surface-tint-layer.color", reason: "The fixture reads the completed surface paint without isolating an elevation tint layer." },
-    { suffix: "indicator.thickness", reason: "Needs shared resolution of md.sys.state.focus-indicator.thickness before comparing outline width." },
-    { suffix: "indicator.outline.offset", reason: "Needs shared resolution of md.sys.state.focus-indicator.outer-offset before comparing outline offset." },
+    { suffix: "surface-tint-layer.color", reason: "The rendered surface does not expose a separate elevation tint layer." },
+    { suffix: "unselected.focus.state-layer.color", reason: "The fixture isolates the focused label. The period button uses a ring alone and the minute button blends the layer into the container." },
   ],
 };
 
