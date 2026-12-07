@@ -265,8 +265,8 @@ $_standard-default-spatial: 325ms v.spring-linear((
     flex-shrink: 0;
     width: 52px;
     height: 80px;
-    // Leave room for the hit area outside the 80dp painted column.
-    margin: 9px 0;
+    // The hit area extends downward only, so only the bottom keeps clearance.
+    margin: 0 0 9px;
     margin-inline-start: 12px;
     border-radius: f.get-shape('small');
     // PeriodSelectorOutlineColor is Outline, not OutlineVariant.
