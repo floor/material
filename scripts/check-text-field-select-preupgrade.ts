@@ -12,7 +12,7 @@ import { launchChromium } from "./browser-profile";
 import { baseStyles, componentStyles } from "./style-manifest";
 import { registerStyles } from "../src/elements/styles";
 import { renderElement } from "../src/ssr";
-import { KNOWN_FIRST_PAINT, knownFirstPaintVerdict } from "./preupgrade-known-rows";
+import { knownFirstPaintVerdict, missingKnownRows, type KnownOutcome } from "./preupgrade-known-rows";
 
 const root = resolve(import.meta.dir, "..");
 const LIMIT = 0.5;
@@ -24,7 +24,7 @@ const only = process.argv.slice(2);
 // with the verdict that keeps the waiver on the first paint alone: a listed
 // row's settled geometry still asserts, and a listed row that heals fails the
 // stale check so its entry is removed with the fix.
-const knownSeen = new Set<string>();
+const knownOutcomes = new Map<string, KnownOutcome>();
 
 const compile = (...entries: string[]): string => sass.compileString(
   entries.map((entry) => `@use "${entry}";`).join("\n"),
@@ -323,26 +323,42 @@ const runEngine = async (engine: "chromium" | "webkit" | "firefox", edgeOnly = f
         await page.waitForTimeout(120);
         const settled = await page.evaluate(snap, item.hasTrailing);
         const maxD = (a: Box, b: Box) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y), Math.abs(a.width - b.width), Math.abs(a.height - b.height));
+        const nonXLabelD = (a: Box, b: Box) => Math.max(Math.abs(a.y - b.y), Math.abs(a.width - b.width), Math.abs(a.height - b.height));
         const d1 = Math.max(maxD(before.label, first.label), before.trailing && first.trailing ? maxD(before.trailing, first.trailing) : 0);
         const d2 = Math.max(maxD(before.label, settled.label), before.trailing && settled.trailing ? maxD(before.trailing, settled.trailing) : 0);
+        const otherDelta = Math.max(
+          nonXLabelD(before.label, first.label),
+          nonXLabelD(before.label, settled.label),
+          before.trailing && first.trailing ? maxD(before.trailing, first.trailing) : 0,
+          before.trailing && settled.trailing ? maxD(before.trailing, settled.trailing) : 0,
+        );
         const insetOk = Math.abs(before.rightInset - 16) <= 1 && Math.abs(settled.rightInset - 16) <= 1;
         const ok = d1 <= LIMIT && d2 <= LIMIT && insetOk;
         const knownKey = `${engine} ${item.name}`;
-        // The waiver covers the first paint alone: the settled raster and the
-        // settled edge stay asserted on a listed row, a settled regression
-        // fails like any other row, and a healed first paint is stale.
+        // The waiver covers the documented #1066 first-paint inline-end inset
+        // mismatch alone. Every other geometry failure stays active, and a
+        // listed row that passes the entire predicate is reported as stale.
         const verdict = knownFirstPaintVerdict(knownKey, {
           firstPaint: d1,
           settled: d2,
+          beforeRightInset: before.rightInset,
           settledRightInset: settled.rightInset,
-          settledRightInsetExpected: 16,
+          expectedRightInset: 16,
+          otherDelta,
         });
         if (verdict.kind === "known") {
-          knownSeen.add(knownKey);
+          knownOutcomes.set(knownKey, "known");
           console.log(`known  ${engine.padEnd(8)}  ${item.name.padEnd(40)}  d1=${d1.toFixed(2)}px d2=${d2.toFixed(2)}px rightInset=${before.rightInset.toFixed(1)}->${settled.rightInset.toFixed(1)}  #1066`);
           continue;
         }
+        if (verdict.kind === "stale") {
+          knownOutcomes.set(knownKey, "stale");
+          console.log(`FAIL  ${engine.padEnd(8)}  ${item.name.padEnd(40)}  d1=${d1.toFixed(2)}px d2=${d2.toFixed(2)}px rightInset=${before.rightInset.toFixed(1)}->${settled.rightInset.toFixed(1)}  stale known row, ${verdict.reason}`);
+          failures.push(`${engine} ${item.name}: stale known row (#1066), ${verdict.reason}`);
+          continue;
+        }
         if (verdict.kind === "regression") {
+          knownOutcomes.set(knownKey, "regression");
           console.log(`FAIL  ${engine.padEnd(8)}  ${item.name.padEnd(40)}  d1=${d1.toFixed(2)}px d2=${d2.toFixed(2)}px rightInset=${before.rightInset.toFixed(1)}->${settled.rightInset.toFixed(1)}  known row, ${verdict.reason}`);
           failures.push(`${engine} ${item.name}: known row (#1066), ${verdict.reason}`);
           continue;
@@ -576,12 +592,13 @@ const failures = [
   ...await runEngine("webkit"),
   ...await runEngine("firefox", true),
 ];
-// A listed row that no longer fails has been fixed: its entry is stale and
-// must go with the fix. Only a full run can judge that.
+// Every listed key must be exercised in a full run; stale and regressed keys
+// are already recorded explicitly above, so only genuinely unvisited keys are
+// reported as missing here.
 if (only.length === 0) {
-  const stale = [...KNOWN_FIRST_PAINT].filter(key => !knownSeen.has(key));
-  if (stale.length) {
-    failures.push(`known first-paint rows that now pass; remove them from KNOWN_FIRST_PAINT (#1066): ${stale.join(", ")}`);
+  const missing = missingKnownRows(knownOutcomes);
+  if (missing.length) {
+    failures.push(`known first-paint rows missing from the full run (#1066): ${missing.join(", ")}`);
   }
 }
 assert.equal(failures.length, 0, failures.join("\n"));
