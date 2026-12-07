@@ -8,6 +8,8 @@ test("the published heap table renders the same readings as the check", async ()
   const markdown = await Bun.file(HEAP_MARKDOWN).text();
   expect(markdown).toBe(renderHeapMarkdown(report));
   expect(report.version).toMatch(/^\d+\.\d+\.\d+(?:-next\.\d+)?$/);
+  expect(report.measured.commit).toMatch(/^[a-f\d]{40}$/);
+  expect(new Date(report.measured.date).toISOString().slice(0, 10)).toBe(report.measured.date);
   expect(report.method.browser).toMatch(/^(?:HeadlessChrome|Chrome|Chromium)\/\d+/);
   expect(report.method.trials).toBe(3);
   expect(report.components.map(row => row.component)).toEqual(["textField", "carousel", "button", "switch", "checkbox"]);

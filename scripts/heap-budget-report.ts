@@ -11,6 +11,7 @@ interface IdleMeasurement {
 
 export interface HeapBudgetReport {
   version: string;
+  measured: { commit: string; date: string };
   method: { browser: string; trials: number; calculation: string; statistic: "median"; command: string };
   components: {
     component: string;
@@ -29,12 +30,13 @@ export function formatIdle({ bytes, ceilingBytes }: IdleMeasurement): string {
 }
 
 export function renderHeapMarkdown(report: HeapBudgetReport): string {
-  const { version, method, components } = report;
+  const { version, measured, method, components } = report;
   const formatCell = (value: IdleMeasurement) => `${formatIdle(value)} (${value.pass ? "pass" : "fail"})`;
   return [
     "# Idle JavaScript heap",
     "",
-    `Measured for material ${version}. Figures are bytes per idle instance, shown as measured / ceiling.`,
+    `Measured for material ${version} at ${measured.commit} on ${measured.date} (UTC).`,
+    "Figures are bytes per idle instance, shown as measured / ceiling.",
     "",
     "| Component | Instances per trial | Factory | Custom element |",
     "| --- | ---: | ---: | ---: |",

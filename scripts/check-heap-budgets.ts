@@ -38,10 +38,17 @@ const output = process.argv.find(arg => arg.startsWith("--output-dir="))?.slice(
 assert(write || (version === undefined && output === undefined), "Report options require --write");
 const report: HeapBudgetReport | undefined = write ? {
   version: version ?? (await Bun.file(join(root, "package.json")).json()).version,
+  measured: {
+    commit: (await Bun.file(join(distDir, "tokens/catalogue.json")).json() as { sourceCommit: string }).sourceCommit,
+    date: new Date().toISOString().slice(0, 10),
+  },
   method: { browser: "", trials, calculation: HEAP_CALCULATION, statistic: "median", command: HEAP_COMMAND },
   components: [],
 } : undefined;
-if (report) assert.match(report.version, /^\d+\.\d+\.\d+(?:-next\.\d+)?$/, "Expected a report version");
+if (report) {
+  assert.match(report.version, /^\d+\.\d+\.\d+(?:-next\.\d+)?$/, "Expected a report version");
+  assert.match(report.measured.commit, /^[a-f\d]{40}$/, "The built catalogue must record the measured commit");
+}
 const teardownWaitMs = smoke ? 100 : 400;
 
 interface ComponentBudget {
