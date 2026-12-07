@@ -46,6 +46,10 @@ export function resolveProbeTargets(components: ReadonlySet<string>) {
       literal("Elevation level uses the stock shadow reading");
       continue;
     }
+    if (/^md\.sys\.state\.[a-z-]+\.state-layer-opacity$/.test(reference)) {
+      literal("State-layer opacity uses the declared paint channel");
+      continue;
+    }
     const entry = catalogueEntry(token, cataloguePage);
     const grammar = entry && parseTokenGrammar({ ...entry, set: entry.set ?? null });
     if (!grammar) {
