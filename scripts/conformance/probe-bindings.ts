@@ -30,7 +30,7 @@ export type ProbeElement = {
   box: { width: number; height: number };
   visible: boolean;
   ownText?: boolean;
-  currentColourSvg?: boolean;
+  currentColourSvg?: readonly ("fill" | "stroke")[];
 };
 
 export type ProbeCase = {
@@ -107,14 +107,17 @@ function painted(element: ProbeElement, property: string, kind: RoleKind, raw: s
   if (!element.visible || !(element.box.width > 0 && element.box.height > 0)) return false;
   const opacity = propertyValue(element.styles, "opacity");
   if (opacity !== undefined && Number(opacity) === 0) return false;
+  const svgPaints = (element.currentColourSvg?.length ?? 0) > 0;
   if (kind === "typography") return element.ownText === true;
   if (property === "color") {
     if ((colour(raw)?.opacity ?? 0) <= 0) return false;
-    if (/(?:^|\.)icon$/.test(part)) return element.currentColourSvg === true;
+    if (/(?:^|\.)icon$/.test(part)) return svgPaints;
     if (/(?:^|\.)label$/.test(part)) return element.ownText === true;
-    return element.ownText === true || element.currentColourSvg === true;
+    return element.ownText === true || svgPaints;
   }
-  if (property === "fill" || property === "stroke") return element.currentColourSvg === true && (colour(raw)?.opacity ?? 0) > 0;
+  if (property === "fill" || property === "stroke") {
+    return element.currentColourSvg?.includes(property) === true && (colour(raw)?.opacity ?? 0) > 0;
+  }
   if (/^(?:border-(?:top|right|bottom|left)|outline)-color$/.test(property)) {
     return visibleLine(element, property.slice(0, -"-color".length)) && (colour(raw)?.opacity ?? 0) > 0;
   }
@@ -128,7 +131,7 @@ function painted(element: ProbeElement, property: string, kind: RoleKind, raw: s
   if (kind === "opacity" && property === "opacity") {
     const background = propertyValue(element.styles, "background-color");
     return (background !== undefined && (colour(background)?.opacity ?? 0) > 0) ||
-      element.ownText === true || element.currentColourSvg === true;
+      element.ownText === true || svgPaints;
   }
   return false;
 }

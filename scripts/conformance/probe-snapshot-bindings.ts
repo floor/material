@@ -1,0 +1,60 @@
+import type { ProbeCase, ProbeElement } from "./probe-bindings";
+
+type Paint = { visible: boolean; opacity: number; width: number | null; height: number | null };
+type PaintedNode = {
+  id: string;
+  parts: readonly string[];
+  selectors: readonly string[];
+  style: Readonly<Record<string, string>>;
+  paint: Paint;
+  ownText: string;
+  svgCurrentColor?: readonly ("fill" | "stroke")[];
+};
+
+export type ProbeSnapshot = {
+  schema: 1;
+  component: string;
+  engine: "chromium";
+  caseCount: number;
+  complete: boolean;
+  exit: number;
+  cases: readonly {
+    id: string;
+    state: ProbeCase["state"] | "focus";
+    proof: { status: "verified" | "unverified" };
+    context: Readonly<Record<string, unknown>>;
+    nodes: readonly (PaintedNode & { pseudos?: readonly PaintedNode[] })[];
+  }[];
+};
+
+function toProbeElement(node: PaintedNode): ProbeElement {
+  return {
+    id: node.id,
+    partNames: node.parts,
+    selectors: node.selectors,
+    styles: node.style,
+    box: { width: node.paint.width ?? 0, height: node.paint.height ?? 0 },
+    visible: node.paint.visible && node.paint.opacity > 0,
+    ownText: node.ownText.trim().length > 0,
+    currentColourSvg: node.svgCurrentColor,
+  };
+}
+
+/** The state proof and Sass selector observations are preserved independently of named parts. */
+export function snapshotCases(
+  snapshot: ProbeSnapshot,
+  contextFor: (fixture: ProbeSnapshot["cases"][number]) => ProbeCase["context"],
+): ProbeCase[] {
+  if (snapshot.schema !== 1 || snapshot.engine !== "chromium" || !snapshot.complete || snapshot.exit !== 0 ||
+      snapshot.caseCount === 0 || snapshot.caseCount !== snapshot.cases.length) {
+    throw new Error(`Incomplete or unsupported probe snapshot for ${snapshot.component}`);
+  }
+  return snapshot.cases.map(fixture => ({
+    component: snapshot.component,
+    id: fixture.id,
+    state: fixture.state === "focus" ? "focus-visible" : fixture.state,
+    entered: fixture.proof.status === "verified",
+    context: contextFor(fixture),
+    elements: fixture.nodes.flatMap(node => [toProbeElement(node), ...(node.pseudos ?? []).map(toProbeElement)]),
+  }));
+}
