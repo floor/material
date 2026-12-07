@@ -14,6 +14,7 @@ type PaintedNode = {
 export type ProbeStylesheet = { file: string; sha256: string };
 export type ProbeThemeEvidence = {
   kind: "control" | "probe";
+  colour?: { sha256: string; hexByRole: Readonly<Record<string, string>> };
   source: string | null;
   css: readonly ProbeStylesheet[];
 };
