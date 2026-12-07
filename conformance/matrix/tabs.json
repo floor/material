@@ -11,10 +11,10 @@
         "state": "selected",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Tabs - Primary navigation · Primary navigation tab container color",
-          "url": "https://m3.material.io/components/tabs/specs",
           "value": "Surface",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Tokens & specs · Tabs - Primary navigation · Primary navigation tab container color",
+          "read": "2026-11-26",
           "resolved": {
             "light": "#FEF7FF",
             "dark": "#141218",
@@ -57,10 +57,10 @@
         "state": "selected",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Tabs - Secondary navigation · Secondary navigation tab container color",
-          "url": "https://m3.material.io/components/tabs/specs",
           "value": "Surface",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Tokens & specs · Tabs - Secondary navigation · Secondary navigation tab container color",
+          "read": "2026-11-26",
           "resolved": {
             "light": "#FEF7FF",
             "dark": "#141218",
@@ -196,10 +196,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Tabs - Primary navigation · Primary navigation tab active indicator color",
-          "url": "https://m3.material.io/components/tabs/specs",
           "value": "Primary",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Tokens & specs · Tabs - Primary navigation · Primary navigation tab active indicator color",
+          "read": "2026-11-26",
           "resolved": {
             "light": "#6750A4",
             "dark": "#D0BCFF",
@@ -242,10 +242,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Tabs - Primary navigation · Primary navigation tab active indicator height",
+          "value": "3dp",
           "url": "https://m3.material.io/components/tabs/specs",
-          "value": "3dp"
+          "section": "Tokens & specs · Tabs - Primary navigation · Primary navigation tab active indicator height",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "3.0dp",
@@ -273,10 +273,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-28",
-          "section": "Tokens & specs · Tabs - Primary navigation · Primary navigation tab with label text line height",
+          "value": "20pt",
           "url": "https://m3.material.io/components/tabs/specs",
-          "value": "20pt"
+          "section": "Tokens & specs · Tabs - Primary navigation · Primary navigation tab with label text line height",
+          "read": "2026-11-28"
         },
         "compose": {
           "value": "20.0sp",
@@ -310,10 +310,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-28",
-          "section": "Tokens & specs · Tabs - Secondary navigation · Secondary navigation tab label text line height",
+          "value": "20pt",
           "url": "https://m3.material.io/components/tabs/specs",
-          "value": "20pt"
+          "section": "Tokens & specs · Tabs - Secondary navigation · Secondary navigation tab label text line height",
+          "read": "2026-11-28"
         },
         "compose": {
           "value": "20.0sp",
@@ -342,7 +342,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "a1722a8f7030dc0595c52ae9b2c57e85daaad1c77a0151c44ae0f144e6ffaaf4",
-    "measurementHash": "7429153e4f9d0c8376de6762a6edae98bb66cc7cf90adda7e04adb7886982c03"
+    "inputHash": "64ac2a372383fbe576be7292d808faaf256db76da0c2f2eadbe4221bd40d65ef",
+    "measurementHash": "836532ac4c842ca743879eb76219911f46e6a77ac27147a6a27f46a8887aa387"
   }
 }

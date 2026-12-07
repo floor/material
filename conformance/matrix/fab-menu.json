@@ -40,10 +40,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · FAB menu - Common · FAB menu close button icon size",
+          "value": "20dp",
           "url": "https://m3.material.io/components/fab-menu/specs",
-          "value": "20dp"
+          "section": "Tokens & specs · FAB menu - Common · FAB menu close button icon size",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "20.0dp",
@@ -70,10 +70,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · FAB menu - Common · FAB menu - menu item container height",
+          "value": "56dp",
           "url": "https://m3.material.io/components/fab-menu/specs",
-          "value": "56dp"
+          "section": "Tokens & specs · FAB menu - Common · FAB menu - menu item container height",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "56.0dp",
@@ -100,10 +100,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · FAB menu - Common · FAB menu - menu item icon size",
+          "value": "24dp",
           "url": "https://m3.material.io/components/fab-menu/specs",
-          "value": "24dp"
+          "section": "Tokens & specs · FAB menu - Common · FAB menu - menu item icon size",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": null,
@@ -130,16 +130,16 @@
         "state": "rest",
         "density": 0,
         "spec": {
+          "value": "TitleMedium",
+          "url": "https://m3.material.io/components/fab-menu/specs",
+          "section": "Tokens & specs · FAB menu - Common · FAB menu - menu item label text",
           "read": "2026-11-26",
           "resolved": {
             "lineHeight": "24pt",
             "size": "16pt",
             "tracking": "0.15pt",
             "weight": "500"
-          },
-          "section": "Tokens & specs · FAB menu - Common · FAB menu - menu item label text",
-          "url": "https://m3.material.io/components/fab-menu/specs",
-          "value": "TitleMedium"
+          }
         },
         "compose": {
           "value": "TitleMedium",
@@ -174,7 +174,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "361c244acc00660a98b0443c076b6a81bb21499c6499d1ae8eb8593dffaa2a41",
-    "measurementHash": "255b75fa3a12ca619d35fed55108fe3e9532b2fbb136eae14c7670370142e62e"
+    "inputHash": "b2c48625de580ae8addec765325188af8ba1ba324dbe97b0ea6bbc1548c26c4d",
+    "measurementHash": "e5729bb9ecd61b033c9fb0bd6bed46f32d35e6c0400fd8f63386bfbe288c7855"
   }
 }

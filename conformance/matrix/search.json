@@ -11,10 +11,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-12-02",
-          "section": "Measurements · Search bar",
+          "value": "30dp",
           "url": "https://m3.material.io/components/search/specs",
-          "value": "30dp"
+          "section": "Measurements · Search bar",
+          "read": "2026-12-02"
         },
         "compose": {
           "value": "30.0dp",
@@ -42,10 +42,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Search - Bar · Search bar container color",
-          "url": "https://m3.material.io/components/search/specs",
           "value": "SurfaceContainerHigh",
+          "url": "https://m3.material.io/components/search/specs",
+          "section": "Tokens & specs · Search - Bar · Search bar container color",
+          "read": "2026-11-26",
           "resolved": {
             "light": "#ECE6F0",
             "dark": "#2B2930",
@@ -119,10 +119,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-12-02",
-          "section": "Measurements · Search bar",
+          "value": "720dp",
           "url": "https://m3.material.io/components/search/specs",
-          "value": "720dp"
+          "section": "Measurements · Search bar",
+          "read": "2026-12-02"
         },
         "compose": {
           "value": "720dp",
@@ -150,10 +150,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-12-02",
-          "section": "Measurements · Search bar",
+          "value": "360dp",
           "url": "https://m3.material.io/components/search/specs",
-          "value": "360dp"
+          "section": "Measurements · Search bar",
+          "read": "2026-12-02"
         },
         "compose": {
           "value": "360dp",
@@ -181,10 +181,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-12-02",
-          "section": "Measurements · Focused search · Contained style",
+          "value": "56dp",
           "url": "https://m3.material.io/components/search/specs",
-          "value": "56dp"
+          "section": "Measurements · Focused search · Contained style",
+          "read": "2026-12-02"
         },
         "compose": {
           "value": "56.0dp",
@@ -212,10 +212,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-12-02",
-          "section": "Measurements · Focused search · Contained style",
+          "value": "400dp",
           "url": "https://m3.material.io/components/search/specs",
-          "value": "400dp"
+          "section": "Measurements · Focused search · Contained style",
+          "read": "2026-12-02"
         },
         "compose": {
           "value": "300dp",
@@ -243,10 +243,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-12-02",
-          "section": "Measurements · Focused search · Contained style",
+          "value": "240dp",
           "url": "https://m3.material.io/components/search/specs",
-          "value": "240dp"
+          "section": "Measurements · Focused search · Contained style",
+          "read": "2026-12-02"
         },
         "compose": {
           "value": "240dp",
@@ -398,7 +398,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "7d0734ecfb9ff65798e1ba869ce67dd4d9f83b381eea70db566076c4e1feff93",
-    "measurementHash": "9bdc69235ef8ad62bee3138320d031fc52a3e87705c25e21edd70c8a940bab13"
+    "inputHash": "4b16b73c5816a0244f6e805d46ee0e96faf6e0adcf0402212956b86e7180640b",
+    "measurementHash": "d109d9a4a585a9bb07eb5debffd39530738048edf4669bf7951e44cf305e839f"
   }
 }

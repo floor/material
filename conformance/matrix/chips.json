@@ -831,10 +831,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Chip - Filter · Filter chip (selected) outline color",
-          "url": "https://m3.material.io/components/chips/specs",
           "value": "SecondaryContainer",
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Tokens & specs · Chip - Filter · Filter chip (selected) outline color",
+          "read": "2026-11-26",
           "resolved": {
             "light": "#E8DEF8",
             "dark": "#4A4458",
@@ -1107,7 +1107,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "db083f887ef56b75c1781de85ae9156ed68fe7afbdf21ade905e542acb9e161e",
-    "measurementHash": "f7643c60bc71238b7a32a2e906ed50d6e24c584121fbd8769f695abd4fd8961f"
+    "inputHash": "dbc7102427af80a98ebe64e716db136aa6ed2109fa0f5f09e4cca35514052b73",
+    "measurementHash": "ce703d0b53e23a80763d247a3b0d1cd77bf9a62e3b6747f82ac8a05fc24e06d8"
   }
 }

@@ -11,10 +11,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Bottom app bar (baseline) · Tokens & specs · Bottom app bar container color",
-          "url": "https://m3.material.io/components/toolbars/specs",
           "value": "SurfaceContainer",
+          "url": "https://m3.material.io/components/toolbars/specs",
+          "section": "Bottom app bar (baseline) · Tokens & specs · Bottom app bar container color",
+          "read": "2026-11-26",
           "resolved": {
             "light": "#F3EDF7",
             "dark": "#211F26",
@@ -57,10 +57,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Bottom app bar (baseline) · Tokens & specs · Bottom app bar with FAB container height",
+          "value": "72dp",
           "url": "https://m3.material.io/components/toolbars/specs",
-          "value": "72dp"
+          "section": "Bottom app bar (baseline) · Tokens & specs · Bottom app bar with FAB container height",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "80.0dp",
@@ -88,10 +88,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Bottom app bar (baseline) · Tokens & specs · Bottom app bar with FAB container height",
+          "value": "72dp",
           "url": "https://m3.material.io/components/toolbars/specs",
-          "value": "72dp"
+          "section": "Bottom app bar (baseline) · Tokens & specs · Bottom app bar with FAB container height",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "80.0dp",
@@ -119,10 +119,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Bottom app bar (baseline) · Tokens & specs · Bottom app bar container height",
+          "value": "80dp",
           "url": "https://m3.material.io/components/toolbars/specs",
-          "value": "80dp"
+          "section": "Bottom app bar (baseline) · Tokens & specs · Bottom app bar container height",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "80.0dp",
@@ -176,7 +176,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "36320c56dd64df13f3282804d6ec22db7dccfa2d6c99a16c55407f1dd2c2c5c2",
-    "measurementHash": "aa7f9b86a75207cdc0060b2e0e935a40e86a80c16c606ef7d679e47bbe8a065b"
+    "inputHash": "057aa523dba9e51a23fd1f91edb8fb81add12fecc7bbc8c4520bdaf65980b527",
+    "measurementHash": "aa17e2b4a0abb15b6629fd8b96be8b42d43e15969ab558cf45fdb09768afb3ed"
   }
 }

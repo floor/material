@@ -42,16 +42,16 @@
         "state": "rest",
         "density": 0,
         "spec": {
+          "value": "BodyMedium",
+          "url": "https://m3.material.io/components/dialogs/specs",
+          "section": "Tokens & specs · Dialog - Basic · Dialog supporting text tracking",
           "read": "2026-11-26",
           "resolved": {
             "lineHeight": "20pt",
             "size": "14pt",
             "tracking": "0.25pt",
             "weight": "400"
-          },
-          "section": "Tokens & specs · Dialog - Basic · Dialog supporting text tracking",
-          "url": "https://m3.material.io/components/dialogs/specs",
-          "value": "BodyMedium"
+          }
         },
         "compose": {
           "value": "BodyMedium",
@@ -199,10 +199,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Dialog - Basic · Dialog container color",
-          "url": "https://m3.material.io/components/dialogs/specs",
           "value": "SurfaceContainerHigh",
+          "url": "https://m3.material.io/components/dialogs/specs",
+          "section": "Tokens & specs · Dialog - Basic · Dialog container color",
+          "read": "2026-11-26",
           "resolved": {
             "light": "#ECE6F0",
             "dark": "#2B2930",
@@ -466,7 +466,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "4d0b7fa312e4cd6c1a334b6c42cd596d0f3e7fe92ed181a261c6ca0924761624",
-    "measurementHash": "f27c9a61988d92264daa79bac658ef0b2ffe2e15bafa6c6d48ecdec7074b5d6e"
+    "inputHash": "ba016a8be2f8ec694f3ed44dde4c78f7fe624aea8423c5ed2f6eeed071e2f02d",
+    "measurementHash": "7b518e0bd73b010a2a86e333242da2a728c936f6343a06b8a1ae64c3349aae64"
   }
 }

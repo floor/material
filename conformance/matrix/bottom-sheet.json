@@ -11,10 +11,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Sheets - Bottom · Sheet bottom docked container color",
-          "url": "https://m3.material.io/components/bottom-sheets/specs",
           "value": "SurfaceContainerLow",
+          "url": "https://m3.material.io/components/bottom-sheets/specs",
+          "section": "Tokens & specs · Sheets - Bottom · Sheet bottom docked container color",
+          "read": "2026-11-26",
           "resolved": {
             "light": "#F7F2FA",
             "dark": "#1D1B20",
@@ -57,13 +57,13 @@
         "state": "rest",
         "density": 0,
         "spec": {
+          "value": "CornerExtraLargeTop",
+          "url": "https://m3.material.io/components/bottom-sheets/specs",
+          "section": "Tokens & specs · Sheets - Bottom · Sheet bottom docked container shape (top corners)",
           "read": "2026-11-26",
           "resolved": {
             "radius": "28dp"
-          },
-          "section": "Tokens & specs · Sheets - Bottom · Sheet bottom docked container shape (top corners)",
-          "url": "https://m3.material.io/components/bottom-sheets/specs",
-          "value": "CornerExtraLargeTop"
+          }
         },
         "compose": {
           "value": "CornerExtraLargeTop",
@@ -345,7 +345,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "60678d6fa00a5a65c28233c8498a99e9f31877fadc7f96134f13e48614d3c533",
-    "measurementHash": "a04b000a0d03a7a26e7dee65c72d1920835526989caea8e28ba3d3dc2c531e0c"
+    "inputHash": "6f23eddf21ebc6f376b987c7a8b15e9464e9b02056fcfd89c292505cb3f85c75",
+    "measurementHash": "ff68584c8917aacdf296a5ad9a4859d482d3e8484a6bc0cfa690e762242e82b5"
   }
 }

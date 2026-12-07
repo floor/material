@@ -11,10 +11,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · App bar - Size - Small · App bar small container height",
+          "value": "64dp",
           "url": "https://m3.material.io/components/app-bars/specs",
-          "value": "64dp"
+          "section": "Tokens & specs · App bar - Size - Small · App bar small container height",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "64.0dp",
@@ -502,7 +502,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "475a77057dfd2aa96fb0257ac470b1779d31c21e33abe66b9b582b7ac8043649",
-    "measurementHash": "ca095c3d571a9dff2ca6623b1d098cd27fdd350b7f0b2566969044b4cdbded45"
+    "inputHash": "ed1a55d2610cd225815821195528133141aca1870a895aed5a9b625ecc33632a",
+    "measurementHash": "e3f7e5cd734761fdcec0156058385aed08f7b6a4faa4528b9a9ad3fd3e8a3be1"
   }
 }

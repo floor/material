@@ -11,10 +11,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Button - Color - Filled · Button filled container color",
-          "url": "https://m3.material.io/components/buttons/specs",
           "value": "Primary",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Color - Filled · Button filled container color",
+          "read": "2026-11-26",
           "resolved": {
             "light": "#6750A4",
             "dark": "#D0BCFF",
@@ -57,10 +57,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Tokens & specs · Button - Color - Elevated · Button elevated container color",
-          "url": "https://m3.material.io/components/buttons/specs",
           "value": "SurfaceContainerLow",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Color - Elevated · Button elevated container color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#F7F2FA",
             "dark": "#1D1B20",
@@ -103,10 +103,10 @@
         "state": "selected",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Color",
-          "url": "https://m3.material.io/components/buttons/specs",
           "value": "Primary",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
             "dark": "#D0BCFF",
@@ -149,10 +149,10 @@
         "state": "unselected",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Color",
-          "url": "https://m3.material.io/components/buttons/specs",
           "value": "SurfaceContainerLow",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#F7F2FA",
             "dark": "#1D1B20",
@@ -195,10 +195,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Button - Color - Filled · Button filled container color",
-          "url": "https://m3.material.io/components/buttons/specs",
           "value": "Primary",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Color - Filled · Button filled container color",
+          "read": "2026-11-26",
           "resolved": {
             "light": "#6750A4",
             "dark": "#D0BCFF",
@@ -241,10 +241,10 @@
         "state": "selected",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Color",
-          "url": "https://m3.material.io/components/buttons/specs",
           "value": "Primary",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
             "dark": "#D0BCFF",
@@ -287,10 +287,10 @@
         "state": "unselected",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Color",
-          "url": "https://m3.material.io/components/buttons/specs",
           "value": "SurfaceContainer",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#F3EDF7",
             "dark": "#211F26",
@@ -333,10 +333,10 @@
         "state": "selected",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Color",
-          "url": "https://m3.material.io/components/buttons/specs",
           "value": "Primary",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
             "dark": "#D0BCFF",
@@ -379,10 +379,10 @@
         "state": "unselected",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Color",
-          "url": "https://m3.material.io/components/buttons/specs",
           "value": "SurfaceContainer",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#F3EDF7",
             "dark": "#211F26",
@@ -425,10 +425,10 @@
         "state": "selected",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Color",
-          "url": "https://m3.material.io/components/buttons/specs",
           "value": "InverseSurface",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#322F35",
             "dark": "#E6E0E9",
@@ -471,10 +471,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Tokens & specs · Button - Color - Tonal · Button tonal container color",
-          "url": "https://m3.material.io/components/buttons/specs",
           "value": "SecondaryContainer",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Color - Tonal · Button tonal container color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#E8DEF8",
             "dark": "#4A4458",
@@ -517,10 +517,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Tokens & specs · Button - Color - Tonal · Button tonal container color",
-          "url": "https://m3.material.io/components/buttons/specs",
           "value": "SecondaryContainer",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Color - Tonal · Button tonal container color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#E8DEF8",
             "dark": "#4A4458",
@@ -563,10 +563,10 @@
         "state": "selected",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Color",
-          "url": "https://m3.material.io/components/buttons/specs",
           "value": "Secondary",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#625B71",
             "dark": "#CCC2DC",
@@ -609,10 +609,10 @@
         "state": "unselected",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Color",
-          "url": "https://m3.material.io/components/buttons/specs",
           "value": "SecondaryContainer",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#E8DEF8",
             "dark": "#4A4458",
@@ -655,13 +655,13 @@
         "state": "rest",
         "density": 0,
         "spec": {
+          "value": "Level0",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Color - Filled · Button filled elevation",
           "read": "2026-11-26",
           "resolved": {
             "elevation": "0dp"
-          },
-          "section": "Tokens & specs · Button - Color - Filled · Button filled elevation",
-          "url": "https://m3.material.io/components/buttons/specs",
-          "value": "Level0"
+          }
         },
         "compose": {
           "value": "Level0",
@@ -696,13 +696,13 @@
         "state": "rest",
         "density": 0,
         "spec": {
+          "value": "Level1",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Color - Elevated · Button elevated elevation",
           "read": "2026-12-06",
           "resolved": {
             "elevation": "1dp"
-          },
-          "section": "Tokens & specs · Button - Color - Elevated · Button elevated elevation",
-          "url": "https://m3.material.io/components/buttons/specs",
-          "value": "Level1"
+          }
         },
         "compose": {
           "value": "Level1",
@@ -737,13 +737,13 @@
         "state": "rest",
         "density": 0,
         "spec": {
+          "value": "Level0",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Color - Tonal · Button tonal elevation",
           "read": "2026-12-06",
           "resolved": {
             "elevation": "0dp"
-          },
-          "section": "Tokens & specs · Button - Color - Tonal · Button tonal elevation",
-          "url": "https://m3.material.io/components/buttons/specs",
-          "value": "Level0"
+          }
         },
         "compose": {
           "value": "Level0",
@@ -778,13 +778,13 @@
         "state": "rest",
         "density": 0,
         "spec": {
+          "value": "Level0",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Color - Tonal · Button tonal elevation",
           "read": "2026-12-06",
           "resolved": {
             "elevation": "0dp"
-          },
-          "section": "Tokens & specs · Button - Color - Tonal · Button tonal elevation",
-          "url": "https://m3.material.io/components/buttons/specs",
-          "value": "Level0"
+          }
         },
         "compose": {
           "value": "Level0",
@@ -819,10 +819,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Button - Size - Small · Button small container height",
+          "value": "40dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "40dp"
+          "section": "Tokens & specs · Button - Size - Small · Button small container height",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "40.0dp",
@@ -850,10 +850,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Button - Size - Large · Button large container height",
+          "value": "96dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "96dp"
+          "section": "Tokens & specs · Button - Size - Large · Button large container height",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "96.0dp",
@@ -881,10 +881,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Button - Size - Medium · Button medium container height",
+          "value": "56dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "56dp"
+          "section": "Tokens & specs · Button - Size - Medium · Button medium container height",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "56.0dp",
@@ -912,10 +912,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Button - Size - Small · Button small container height",
+          "value": "40dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "40dp"
+          "section": "Tokens & specs · Button - Size - Small · Button small container height",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "40.0dp",
@@ -943,10 +943,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Button - Size - Xlarge · Button xlarge container height",
+          "value": "136dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "136dp"
+          "section": "Tokens & specs · Button - Size - Xlarge · Button xlarge container height",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "136.0dp",
@@ -974,10 +974,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Button - Size - Xsmall · Button xsmall container height",
+          "value": "32dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "32dp"
+          "section": "Tokens & specs · Button - Size - Xsmall · Button xsmall container height",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "32.0dp",
@@ -1005,10 +1005,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Button - Size - Large · Button large container height",
+          "value": "96dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "96dp"
+          "section": "Tokens & specs · Button - Size - Large · Button large container height",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "96.0dp",
@@ -1036,10 +1036,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Button - Size - Medium · Button medium container height",
+          "value": "56dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "56dp"
+          "section": "Tokens & specs · Button - Size - Medium · Button medium container height",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "56.0dp",
@@ -1067,10 +1067,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Button - Size - Small · Button small container height",
+          "value": "40dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "40dp"
+          "section": "Tokens & specs · Button - Size - Small · Button small container height",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "40.0dp",
@@ -1098,10 +1098,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Button - Size - Xlarge · Button xlarge container height",
+          "value": "136dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "136dp"
+          "section": "Tokens & specs · Button - Size - Xlarge · Button xlarge container height",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "136.0dp",
@@ -1129,10 +1129,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Button - Size - Xsmall · Button xsmall container height",
+          "value": "32dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "32dp"
+          "section": "Tokens & specs · Button - Size - Xsmall · Button xsmall container height",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "32.0dp",
@@ -1160,10 +1160,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Button - Size - Large · Button large container height",
+          "value": "96dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "96dp"
+          "section": "Tokens & specs · Button - Size - Large · Button large container height",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "96.0dp",
@@ -1191,10 +1191,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Button - Size - Medium · Button medium container height",
+          "value": "56dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "56dp"
+          "section": "Tokens & specs · Button - Size - Medium · Button medium container height",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "56.0dp",
@@ -1222,10 +1222,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Button - Size - Small · Button small container height",
+          "value": "40dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "40dp"
+          "section": "Tokens & specs · Button - Size - Small · Button small container height",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "40.0dp",
@@ -1253,10 +1253,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Button - Size - Xlarge · Button xlarge container height",
+          "value": "136dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "136dp"
+          "section": "Tokens & specs · Button - Size - Xlarge · Button xlarge container height",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "136.0dp",
@@ -1284,10 +1284,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Button - Size - Xsmall · Button xsmall container height",
+          "value": "32dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "32dp"
+          "section": "Tokens & specs · Button - Size - Xsmall · Button xsmall container height",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "32.0dp",
@@ -1315,10 +1315,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Button - Size - Large · Button large container height",
+          "value": "96dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "96dp"
+          "section": "Tokens & specs · Button - Size - Large · Button large container height",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "96.0dp",
@@ -1346,10 +1346,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Button - Size - Medium · Button medium container height",
+          "value": "56dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "56dp"
+          "section": "Tokens & specs · Button - Size - Medium · Button medium container height",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "56.0dp",
@@ -1377,10 +1377,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Button - Size - Small · Button small container height",
+          "value": "40dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "40dp"
+          "section": "Tokens & specs · Button - Size - Small · Button small container height",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "40.0dp",
@@ -1408,10 +1408,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Button - Size - Xlarge · Button xlarge container height",
+          "value": "136dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "136dp"
+          "section": "Tokens & specs · Button - Size - Xlarge · Button xlarge container height",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "136.0dp",
@@ -1439,10 +1439,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Button - Size - Xsmall · Button xsmall container height",
+          "value": "32dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "32dp"
+          "section": "Tokens & specs · Button - Size - Xsmall · Button xsmall container height",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "32.0dp",
@@ -1470,10 +1470,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Button - Size - Small · Button small container height",
+          "value": "40dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "40dp"
+          "section": "Tokens & specs · Button - Size - Small · Button small container height",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "40.0dp",
@@ -1501,10 +1501,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Button - Size - Large · Button large container height",
+          "value": "96dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "96dp"
+          "section": "Tokens & specs · Button - Size - Large · Button large container height",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "96.0dp",
@@ -1532,10 +1532,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Button - Size - Medium · Button medium container height",
+          "value": "56dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "56dp"
+          "section": "Tokens & specs · Button - Size - Medium · Button medium container height",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "56.0dp",
@@ -1563,10 +1563,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Button - Size - Small · Button small container height",
+          "value": "40dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "40dp"
+          "section": "Tokens & specs · Button - Size - Small · Button small container height",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "40.0dp",
@@ -1594,10 +1594,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Button - Size - Xlarge · Button xlarge container height",
+          "value": "136dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "136dp"
+          "section": "Tokens & specs · Button - Size - Xlarge · Button xlarge container height",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "136.0dp",
@@ -1625,10 +1625,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Button - Size - Xsmall · Button xsmall container height",
+          "value": "32dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "32dp"
+          "section": "Tokens & specs · Button - Size - Xsmall · Button xsmall container height",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "32.0dp",
@@ -1656,13 +1656,13 @@
         "state": "selected",
         "density": 0,
         "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Small · Button small selected container shape square (Corner Full on a 40dp container)",
           "read": "2026-11-26",
           "resolved": {
             "radius": "20dp"
-          },
-          "section": "Tokens & specs · Button - Size - Small · Button small selected container shape square (Corner Full on a 40dp container)",
-          "url": "https://m3.material.io/components/buttons/specs",
-          "value": "CornerFull"
+          }
         },
         "compose": {
           "value": "CornerMedium",
@@ -1696,13 +1696,13 @@
         "state": "rest",
         "density": 0,
         "spec": {
+          "value": "Level0",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Color - Filled · Button filled elevation",
           "read": "2026-11-26",
           "resolved": {
             "elevation": "0dp"
-          },
-          "section": "Tokens & specs · Button - Color - Filled · Button filled elevation",
-          "url": "https://m3.material.io/components/buttons/specs",
-          "value": "Level0"
+          }
         },
         "compose": {
           "value": "Level0",
@@ -1835,10 +1835,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Tokens & specs · Button - Color - Filled · Button filled icon color",
-          "url": "https://m3.material.io/components/buttons/specs",
           "value": "OnPrimary",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Color - Filled · Button filled icon color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
             "dark": "#381E72",
@@ -1881,10 +1881,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Tokens & specs · Button - Color - Elevated · Button elevated icon color",
-          "url": "https://m3.material.io/components/buttons/specs",
           "value": "Primary",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Color - Elevated · Button elevated icon color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
             "dark": "#D0BCFF",
@@ -1927,10 +1927,10 @@
         "state": "selected",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Color",
-          "url": "https://m3.material.io/components/buttons/specs",
           "value": "OnPrimary",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
             "dark": "#381E72",
@@ -1973,10 +1973,10 @@
         "state": "unselected",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Color",
-          "url": "https://m3.material.io/components/buttons/specs",
           "value": "Primary",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
             "dark": "#D0BCFF",
@@ -2019,10 +2019,10 @@
         "state": "selected",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Color",
-          "url": "https://m3.material.io/components/buttons/specs",
           "value": "OnPrimary",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
             "dark": "#381E72",
@@ -2065,10 +2065,10 @@
         "state": "unselected",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Color",
-          "url": "https://m3.material.io/components/buttons/specs",
           "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
             "dark": "#CAC4D0",
@@ -2111,10 +2111,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Tokens & specs · Button - Color - Filled · Button filled icon color",
-          "url": "https://m3.material.io/components/buttons/specs",
           "value": "OnPrimary",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Color - Filled · Button filled icon color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
             "dark": "#381E72",
@@ -2157,10 +2157,10 @@
         "state": "selected",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Color",
-          "url": "https://m3.material.io/components/buttons/specs",
           "value": "OnPrimary",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
             "dark": "#381E72",
@@ -2203,10 +2203,10 @@
         "state": "unselected",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Color",
-          "url": "https://m3.material.io/components/buttons/specs",
           "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
             "dark": "#CAC4D0",
@@ -2249,10 +2249,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Tokens & specs · Button - Color - Outlined · Button outlined icon color",
-          "url": "https://m3.material.io/components/buttons/specs",
           "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Color - Outlined · Button outlined icon color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
             "dark": "#CAC4D0",
@@ -2295,10 +2295,10 @@
         "state": "selected",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Color",
-          "url": "https://m3.material.io/components/buttons/specs",
           "value": "InverseOnSurface",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#F5EFF7",
             "dark": "#322F35",
@@ -2341,10 +2341,10 @@
         "state": "unselected",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Color",
-          "url": "https://m3.material.io/components/buttons/specs",
           "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
             "dark": "#CAC4D0",
@@ -2387,10 +2387,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Tokens & specs · Button - Color - Text · Button text icon color",
-          "url": "https://m3.material.io/components/buttons/specs",
           "value": "Primary",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Color - Text · Button text icon color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
             "dark": "#D0BCFF",
@@ -2433,10 +2433,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Tokens & specs · Button - Color - Tonal · Button tonal icon color",
-          "url": "https://m3.material.io/components/buttons/specs",
           "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Color - Tonal · Button tonal icon color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
             "dark": "#E8DEF8",
@@ -2479,10 +2479,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Tokens & specs · Button - Color - Tonal · Button tonal icon color",
-          "url": "https://m3.material.io/components/buttons/specs",
           "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Color - Tonal · Button tonal icon color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
             "dark": "#E8DEF8",
@@ -2525,10 +2525,10 @@
         "state": "selected",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Color",
-          "url": "https://m3.material.io/components/buttons/specs",
           "value": "OnSecondary",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
             "dark": "#332D41",
@@ -2571,10 +2571,10 @@
         "state": "unselected",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Color",
-          "url": "https://m3.material.io/components/buttons/specs",
           "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
             "dark": "#E8DEF8",
@@ -2617,10 +2617,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Button - Size - Small · Button small between icon label space",
+          "value": "8dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "8dp"
+          "section": "Tokens & specs · Button - Size - Small · Button small between icon label space",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "8.0dp",
@@ -2648,10 +2648,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Button - Size - Large · Button large between icon label space",
+          "value": "12dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "12dp"
+          "section": "Tokens & specs · Button - Size - Large · Button large between icon label space",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "12.0dp",
@@ -2679,10 +2679,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Button - Size - Medium · Button medium between icon label space",
+          "value": "8dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "8dp"
+          "section": "Tokens & specs · Button - Size - Medium · Button medium between icon label space",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "8.0dp",
@@ -2710,10 +2710,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Button - Size - Small · Button small between icon label space",
+          "value": "8dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "8dp"
+          "section": "Tokens & specs · Button - Size - Small · Button small between icon label space",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "8.0dp",
@@ -2741,10 +2741,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Button - Size - Xlarge · Button xlarge between icon label space",
+          "value": "16dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "16dp"
+          "section": "Tokens & specs · Button - Size - Xlarge · Button xlarge between icon label space",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "16.0dp",
@@ -2772,10 +2772,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Button - Size - Xsmall · Button xsmall between icon label space",
+          "value": "4dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "4dp"
+          "section": "Tokens & specs · Button - Size - Xsmall · Button xsmall between icon label space",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "4dp",
@@ -2803,10 +2803,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Button - Size - Small · Button small icon size",
+          "value": "20dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "20dp"
+          "section": "Tokens & specs · Button - Size - Small · Button small icon size",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "18dp",
@@ -2834,10 +2834,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Button - Size - Large · Button large icon size",
+          "value": "32dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "32dp"
+          "section": "Tokens & specs · Button - Size - Large · Button large icon size",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "32.0dp",
@@ -2865,10 +2865,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Button - Size - Medium · Button medium icon size",
+          "value": "24dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "24dp"
+          "section": "Tokens & specs · Button - Size - Medium · Button medium icon size",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "24.0dp",
@@ -2896,10 +2896,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Button - Size - Small · Button small icon size",
+          "value": "20dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "20dp"
+          "section": "Tokens & specs · Button - Size - Small · Button small icon size",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "20.0dp",
@@ -2927,10 +2927,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Button - Size - Small · Button small icon size",
+          "value": "20dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "20dp"
+          "section": "Tokens & specs · Button - Size - Small · Button small icon size",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "18dp",
@@ -2958,10 +2958,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Button - Size - Xlarge · Button xlarge icon size",
+          "value": "40dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "40dp"
+          "section": "Tokens & specs · Button - Size - Xlarge · Button xlarge icon size",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "40.0dp",
@@ -2989,10 +2989,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Button - Size - Xsmall · Button xsmall icon size",
+          "value": "20dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "20dp"
+          "section": "Tokens & specs · Button - Size - Xsmall · Button xsmall icon size",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "20.0dp",
@@ -3020,10 +3020,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Tokens & specs · Button - Color - Filled · Button filled label color",
-          "url": "https://m3.material.io/components/buttons/specs",
           "value": "OnPrimary",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Color - Filled · Button filled label color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
             "dark": "#381E72",
@@ -3066,10 +3066,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Tokens & specs · Button - Color - Elevated · Button elevated label color",
-          "url": "https://m3.material.io/components/buttons/specs",
           "value": "Primary",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Color - Elevated · Button elevated label color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
             "dark": "#D0BCFF",
@@ -3112,10 +3112,10 @@
         "state": "selected",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Color",
-          "url": "https://m3.material.io/components/buttons/specs",
           "value": "OnPrimary",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
             "dark": "#381E72",
@@ -3158,10 +3158,10 @@
         "state": "unselected",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Color",
-          "url": "https://m3.material.io/components/buttons/specs",
           "value": "Primary",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
             "dark": "#D0BCFF",
@@ -3204,10 +3204,10 @@
         "state": "selected",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Color",
-          "url": "https://m3.material.io/components/buttons/specs",
           "value": "OnPrimary",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
             "dark": "#381E72",
@@ -3250,10 +3250,10 @@
         "state": "unselected",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Color",
-          "url": "https://m3.material.io/components/buttons/specs",
           "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
             "dark": "#CAC4D0",
@@ -3296,10 +3296,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Tokens & specs · Button - Color - Filled · Button filled label color",
-          "url": "https://m3.material.io/components/buttons/specs",
           "value": "OnPrimary",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Color - Filled · Button filled label color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
             "dark": "#381E72",
@@ -3342,10 +3342,10 @@
         "state": "selected",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Color",
-          "url": "https://m3.material.io/components/buttons/specs",
           "value": "OnPrimary",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
             "dark": "#381E72",
@@ -3388,10 +3388,10 @@
         "state": "unselected",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Color",
-          "url": "https://m3.material.io/components/buttons/specs",
           "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
             "dark": "#CAC4D0",
@@ -3434,10 +3434,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Tokens & specs · Button - Color - Outlined · Button outlined label color",
-          "url": "https://m3.material.io/components/buttons/specs",
           "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Color - Outlined · Button outlined label color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
             "dark": "#CAC4D0",
@@ -3480,10 +3480,10 @@
         "state": "selected",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Color",
-          "url": "https://m3.material.io/components/buttons/specs",
           "value": "InverseOnSurface",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#F5EFF7",
             "dark": "#322F35",
@@ -3526,10 +3526,10 @@
         "state": "unselected",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Color",
-          "url": "https://m3.material.io/components/buttons/specs",
           "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
             "dark": "#CAC4D0",
@@ -3572,10 +3572,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Tokens & specs · Button - Color - Text · Button text label color",
-          "url": "https://m3.material.io/components/buttons/specs",
           "value": "Primary",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Color - Text · Button text label color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
             "dark": "#D0BCFF",
@@ -3618,10 +3618,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Tokens & specs · Button - Color - Tonal · Button tonal label color",
-          "url": "https://m3.material.io/components/buttons/specs",
           "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Color - Tonal · Button tonal label color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
             "dark": "#E8DEF8",
@@ -3664,10 +3664,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Tokens & specs · Button - Color - Tonal · Button tonal label color",
-          "url": "https://m3.material.io/components/buttons/specs",
           "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Color - Tonal · Button tonal label color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
             "dark": "#E8DEF8",
@@ -3710,10 +3710,10 @@
         "state": "selected",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Color",
-          "url": "https://m3.material.io/components/buttons/specs",
           "value": "OnSecondary",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
             "dark": "#332D41",
@@ -3756,10 +3756,10 @@
         "state": "unselected",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Color",
-          "url": "https://m3.material.io/components/buttons/specs",
           "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
             "dark": "#E8DEF8",
@@ -3802,10 +3802,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Tokens & specs · Button - Color - Outlined · Button outlined outline color",
-          "url": "https://m3.material.io/components/buttons/specs",
           "value": "OutlineVariant",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Color - Outlined · Button outlined outline color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#CAC4D0",
             "dark": "#49454F",
@@ -3848,10 +3848,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Button - Size - Medium · Button medium outline width",
+          "value": "1dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "1dp"
+          "section": "Tokens & specs · Button - Size - Medium · Button medium outline width",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "1dp",
@@ -3879,10 +3879,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Tokens & specs · Button - Size - Large · Button large outline width",
+          "value": "2dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "2dp"
+          "section": "Tokens & specs · Button - Size - Large · Button large outline width",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": "1dp",
@@ -3910,10 +3910,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Tokens & specs · Button - Size - Small · Button small outline width",
+          "value": "1dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "1dp"
+          "section": "Tokens & specs · Button - Size - Small · Button small outline width",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": "1.0dp",
@@ -3941,10 +3941,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Tokens & specs · Button - Size - Xlarge · Button xlarge outline width",
+          "value": "3dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "3dp"
+          "section": "Tokens & specs · Button - Size - Xlarge · Button xlarge outline width",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": "1dp",
@@ -3972,10 +3972,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Tokens & specs · Button - Size - Xsmall · Button xsmall outline width",
+          "value": "1dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "1dp"
+          "section": "Tokens & specs · Button - Size - Xsmall · Button xsmall outline width",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": "1dp",
@@ -4003,10 +4003,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Tokens & specs · Button - Size - Small · Button small trailing space",
+          "value": "16dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "16dp"
+          "section": "Tokens & specs · Button - Size - Small · Button small trailing space",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": "24.0dp",
@@ -4034,10 +4034,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Tokens & specs · Button - Size - Large · Button large trailing space",
+          "value": "48dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "48dp"
+          "section": "Tokens & specs · Button - Size - Large · Button large trailing space",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": "48.0dp",
@@ -4065,10 +4065,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Tokens & specs · Button - Size - Medium · Button medium trailing space",
+          "value": "24dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "24dp"
+          "section": "Tokens & specs · Button - Size - Medium · Button medium trailing space",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": "24.0dp",
@@ -4096,10 +4096,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Tokens & specs · Button - Size - Small · Button small trailing space",
+          "value": "16dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "16dp"
+          "section": "Tokens & specs · Button - Size - Small · Button small trailing space",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": "16.0dp",
@@ -4127,10 +4127,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Tokens & specs · Button - Size - Xlarge · Button xlarge trailing space",
+          "value": "64dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "64dp"
+          "section": "Tokens & specs · Button - Size - Xlarge · Button xlarge trailing space",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": "64.0dp",
@@ -4158,10 +4158,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-12-06",
-          "section": "Tokens & specs · Button - Size - Xsmall · Button xsmall trailing space",
+          "value": "12dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "12dp"
+          "section": "Tokens & specs · Button - Size - Xsmall · Button xsmall trailing space",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": "12dp",
@@ -4189,10 +4189,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Button - Size - Small · Button small leading space",
+          "value": "16dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "16dp"
+          "section": "Tokens & specs · Button - Size - Small · Button small leading space",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "24.0dp",
@@ -4220,10 +4220,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Button - Size - Large · Button large leading space",
+          "value": "48dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "48dp"
+          "section": "Tokens & specs · Button - Size - Large · Button large leading space",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "48.0dp",
@@ -4251,10 +4251,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Button - Size - Medium · Button medium leading space",
+          "value": "24dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "24dp"
+          "section": "Tokens & specs · Button - Size - Medium · Button medium leading space",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "24.0dp",
@@ -4282,10 +4282,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Button - Size - Small · Button small leading space",
+          "value": "16dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "16dp"
+          "section": "Tokens & specs · Button - Size - Small · Button small leading space",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "16.0dp",
@@ -4313,10 +4313,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Button - Size - Xlarge · Button xlarge leading space",
+          "value": "64dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "64dp"
+          "section": "Tokens & specs · Button - Size - Xlarge · Button xlarge leading space",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "64.0dp",
@@ -4344,10 +4344,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Button - Size - Xsmall · Button xsmall leading space",
+          "value": "12dp",
           "url": "https://m3.material.io/components/buttons/specs",
-          "value": "12dp"
+          "section": "Tokens & specs · Button - Size - Xsmall · Button xsmall leading space",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "12dp",
@@ -4375,13 +4375,13 @@
         "state": "rest",
         "density": 0,
         "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Button corner radius",
           "read": "2026-12-06",
           "resolved": {
             "radius": "circle (CornerFull)"
-          },
-          "section": "Button corner radius",
-          "url": "https://m3.material.io/components/buttons/specs",
-          "value": "CornerFull"
+          }
         },
         "compose": {
           "value": "CornerFull",
@@ -4415,13 +4415,13 @@
         "state": "rest",
         "density": 0,
         "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Button corner radius",
           "read": "2026-12-06",
           "resolved": {
             "radius": "circle (CornerFull)"
-          },
-          "section": "Button corner radius",
-          "url": "https://m3.material.io/components/buttons/specs",
-          "value": "CornerFull"
+          }
         },
         "compose": {
           "value": "CornerFull",
@@ -4455,13 +4455,13 @@
         "state": "rest",
         "density": 0,
         "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Button corner radius",
           "read": "2026-12-06",
           "resolved": {
             "radius": "circle (CornerFull)"
-          },
-          "section": "Button corner radius",
-          "url": "https://m3.material.io/components/buttons/specs",
-          "value": "CornerFull"
+          }
         },
         "compose": {
           "value": "CornerFull",
@@ -4495,13 +4495,13 @@
         "state": "rest",
         "density": 0,
         "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Button corner radius",
           "read": "2026-12-06",
           "resolved": {
             "radius": "circle (CornerFull)"
-          },
-          "section": "Button corner radius",
-          "url": "https://m3.material.io/components/buttons/specs",
-          "value": "CornerFull"
+          }
         },
         "compose": {
           "value": "CornerFull",
@@ -4535,13 +4535,13 @@
         "state": "rest",
         "density": 0,
         "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Button corner radius",
           "read": "2026-12-06",
           "resolved": {
             "radius": "circle (CornerFull)"
-          },
-          "section": "Button corner radius",
-          "url": "https://m3.material.io/components/buttons/specs",
-          "value": "CornerFull"
+          }
         },
         "compose": {
           "value": "CornerFull",
@@ -4575,13 +4575,13 @@
         "state": "rest",
         "density": 0,
         "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Button corner radius",
           "read": "2026-12-06",
           "resolved": {
             "radius": "circle (CornerFull)"
-          },
-          "section": "Button corner radius",
-          "url": "https://m3.material.io/components/buttons/specs",
-          "value": "CornerFull"
+          }
         },
         "compose": {
           "value": "CornerFull",
@@ -4615,13 +4615,13 @@
         "state": "rest",
         "density": 0,
         "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Button corner radius",
           "read": "2026-12-06",
           "resolved": {
             "radius": "circle (CornerFull)"
-          },
-          "section": "Button corner radius",
-          "url": "https://m3.material.io/components/buttons/specs",
-          "value": "CornerFull"
+          }
         },
         "compose": {
           "value": "CornerFull",
@@ -4655,13 +4655,13 @@
         "state": "selected",
         "density": 0,
         "spec": {
+          "value": "CornerMedium",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "When selected",
           "read": "2026-12-06",
           "resolved": {
             "radius": "12dp"
-          },
-          "section": "When selected",
-          "url": "https://m3.material.io/components/buttons/specs",
-          "value": "CornerMedium"
+          }
         },
         "compose": {
           "value": "CornerMedium",
@@ -4695,13 +4695,13 @@
         "state": "selected",
         "density": 0,
         "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "When selected",
           "read": "2026-12-06",
           "resolved": {
             "radius": "circle (CornerFull)"
-          },
-          "section": "When selected",
-          "url": "https://m3.material.io/components/buttons/specs",
-          "value": "CornerFull"
+          }
         },
         "compose": {
           "value": "CornerFull",
@@ -4735,13 +4735,13 @@
         "state": "selected",
         "density": 0,
         "spec": {
+          "value": "CornerExtraLarge",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "When selected",
           "read": "2026-12-06",
           "resolved": {
             "radius": "28dp"
-          },
-          "section": "When selected",
-          "url": "https://m3.material.io/components/buttons/specs",
-          "value": "CornerExtraLarge"
+          }
         },
         "compose": {
           "value": "CornerExtraLarge",
@@ -4775,13 +4775,13 @@
         "state": "selected",
         "density": 0,
         "spec": {
+          "value": "CornerLarge",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "When selected",
           "read": "2026-12-06",
           "resolved": {
             "radius": "16dp"
-          },
-          "section": "When selected",
-          "url": "https://m3.material.io/components/buttons/specs",
-          "value": "CornerLarge"
+          }
         },
         "compose": {
           "value": "CornerLarge",
@@ -4815,13 +4815,13 @@
         "state": "selected",
         "density": 0,
         "spec": {
+          "value": "CornerExtraLarge",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "When selected",
           "read": "2026-12-06",
           "resolved": {
             "radius": "28dp"
-          },
-          "section": "When selected",
-          "url": "https://m3.material.io/components/buttons/specs",
-          "value": "CornerExtraLarge"
+          }
         },
         "compose": {
           "value": "CornerExtraLarge",
@@ -4855,13 +4855,13 @@
         "state": "selected",
         "density": 0,
         "spec": {
+          "value": "CornerMedium",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "When selected",
           "read": "2026-12-06",
           "resolved": {
             "radius": "12dp"
-          },
-          "section": "When selected",
-          "url": "https://m3.material.io/components/buttons/specs",
-          "value": "CornerMedium"
+          }
         },
         "compose": {
           "value": "CornerMedium",
@@ -4895,13 +4895,13 @@
         "state": "selected",
         "density": 0,
         "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "When selected",
           "read": "2026-12-06",
           "resolved": {
             "radius": "circle (CornerFull)"
-          },
-          "section": "When selected",
-          "url": "https://m3.material.io/components/buttons/specs",
-          "value": "CornerFull"
+          }
         },
         "compose": {
           "value": "CornerFull",
@@ -4935,13 +4935,13 @@
         "state": "selected",
         "density": 0,
         "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "When selected",
           "read": "2026-12-06",
           "resolved": {
             "radius": "circle (CornerFull)"
-          },
-          "section": "When selected",
-          "url": "https://m3.material.io/components/buttons/specs",
-          "value": "CornerFull"
+          }
         },
         "compose": {
           "value": "CornerFull",
@@ -4975,13 +4975,13 @@
         "state": "selected",
         "density": 0,
         "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "When selected",
           "read": "2026-12-06",
           "resolved": {
             "radius": "circle (CornerFull)"
-          },
-          "section": "When selected",
-          "url": "https://m3.material.io/components/buttons/specs",
-          "value": "CornerFull"
+          }
         },
         "compose": {
           "value": "CornerFull",
@@ -5015,13 +5015,13 @@
         "state": "selected",
         "density": 0,
         "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "When selected",
           "read": "2026-12-06",
           "resolved": {
             "radius": "circle (CornerFull)"
-          },
-          "section": "When selected",
-          "url": "https://m3.material.io/components/buttons/specs",
-          "value": "CornerFull"
+          }
         },
         "compose": {
           "value": "CornerFull",
@@ -5055,13 +5055,13 @@
         "state": "selected",
         "density": 0,
         "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "When selected",
           "read": "2026-12-06",
           "resolved": {
             "radius": "circle (CornerFull)"
-          },
-          "section": "When selected",
-          "url": "https://m3.material.io/components/buttons/specs",
-          "value": "CornerFull"
+          }
         },
         "compose": {
           "value": "CornerFull",
@@ -5095,13 +5095,13 @@
         "state": "rest",
         "density": 0,
         "spec": {
+          "value": "CornerMedium",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Button corner radius",
           "read": "2026-11-26",
           "resolved": {
             "radius": "12dp"
-          },
-          "section": "Button corner radius",
-          "url": "https://m3.material.io/components/buttons/specs",
-          "value": "CornerMedium"
+          }
         },
         "compose": {
           "value": "CornerMedium",
@@ -5330,7 +5330,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "8bb38be9db2333e8f1a0f1a8afbdac53ff37ae90942f1f71e81324e594b3e1d1",
-    "measurementHash": "7c712ef6ba77a556f5ffb7a4c15d5a610c39b397dea1dd1016d59a292f25a682"
+    "inputHash": "5454e9f56cd229f5160eebc3b49a6f8fe9b64cd8cbb6c974a80d3ff810c71cd6",
+    "measurementHash": "f4758e693f173b9fe64bde19e3623d5949396091d5b05a2cbd3063f650ad4c37"
   }
 }

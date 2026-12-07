@@ -11,13 +11,13 @@
         "state": "rest",
         "density": 0,
         "spec": {
+          "value": "CornerLarge",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · Nav rail - Expanded · Nav rail expanded modal container shape",
           "read": "2026-11-26",
           "resolved": {
             "radius": "16dp"
-          },
-          "section": "Tokens & specs · Nav rail - Expanded · Nav rail expanded modal container shape",
-          "url": "https://m3.material.io/components/navigation-rail/specs",
-          "value": "CornerLarge"
+          }
         },
         "compose": {
           "value": "CornerLarge",
@@ -51,10 +51,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Nav rail - Collapsed · Nav rail collapsed container width",
+          "value": "96dp",
           "url": "https://m3.material.io/components/navigation-rail/specs",
-          "value": "96dp"
+          "section": "Tokens & specs · Nav rail - Collapsed · Nav rail collapsed container width",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "96.0dp",
@@ -82,10 +82,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Nav rail item - Common · Nav rail item icon size",
+          "value": "24dp",
           "url": "https://m3.material.io/components/navigation-rail/specs",
-          "value": "24dp"
+          "section": "Tokens & specs · Nav rail item - Common · Nav rail item icon size",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "24.0dp",
@@ -113,10 +113,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-12-03",
-          "section": "Tokens & specs · Nav rail item - Common · Nav rail item short container height",
+          "value": "56dp",
           "url": "https://m3.material.io/components/navigation-rail/specs",
-          "value": "56dp"
+          "section": "Tokens & specs · Nav rail item - Common · Nav rail item short container height",
+          "read": "2026-12-03"
         },
         "compose": {
           "value": "56dp",
@@ -201,7 +201,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "19b40e50b5a7b4475ddaba7fd4e49de580509bd727bfd14092038637c626c523",
-    "measurementHash": "9bf12f8bd6ac6e22a2a94ea76da1c792888897a1fa27c08d1b6a7dfae9c8dd8a"
+    "inputHash": "a3bb7111dc103d0c5425639c76c387f01b4d16401c80502ca9e6f71f8fad0f93",
+    "measurementHash": "1ee46587fef4c6ec936ddf156b89d4badf30c549ddf932a6f0c434e2749c86ac"
   }
 }

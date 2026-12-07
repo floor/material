@@ -10,10 +10,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Nav bar - Common · Nav bar container color",
-          "url": "https://m3.material.io/components/navigation-bar/specs",
           "value": "SurfaceContainer",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · Nav bar - Common · Nav bar container color",
+          "read": "2026-11-26",
           "resolved": {
             "light": "#F3EDF7",
             "dark": "#211F26",
@@ -56,10 +56,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Nav bar - Common · Nav bar height",
+          "value": "64dp",
           "url": "https://m3.material.io/components/navigation-bar/specs",
-          "value": "64dp"
+          "section": "Tokens & specs · Nav bar - Common · Nav bar height",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "64.0dp",
@@ -87,10 +87,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Nav bar - Common · Nav bar height",
+          "value": "64dp",
           "url": "https://m3.material.io/components/navigation-bar/specs",
-          "value": "64dp"
+          "section": "Tokens & specs · Nav bar - Common · Nav bar height",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "80.0dp",
@@ -219,10 +219,10 @@
         "state": "selected",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Nav bar - Common · Nav bar item active label text color",
-          "url": "https://m3.material.io/components/navigation-bar/specs",
           "value": "Secondary",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · Nav bar - Common · Nav bar item active label text color",
+          "read": "2026-11-26",
           "resolved": {
             "light": "#625B71",
             "dark": "#CCC2DC",
@@ -260,7 +260,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "54aca608f98484ce33166e026a8e72d86db17495d62d12cf02c444a3f9102c14",
-    "measurementHash": "db80d69066430cb448708d22202ea8bcdae636428bf7e6824755a3da7fd17ae8"
+    "inputHash": "606cf27919a91a3c462921270dcb8a00590a8b433116fec74a4feb2bec1a44a1",
+    "measurementHash": "43776c8939ef15f6484bc85c51ebde060a6ccda50a401acabee4e35d4d70ed10"
   }
 }

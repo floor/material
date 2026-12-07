@@ -76,10 +76,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Radio Button · Radio button icon selected color",
-          "url": "https://m3.material.io/components/radio-button/specs",
           "value": "Primary",
+          "url": "https://m3.material.io/components/radio-button/specs",
+          "section": "Tokens & specs · Radio Button · Radio button icon selected color",
+          "read": "2026-11-26",
           "resolved": {
             "light": "#6750A4",
             "dark": "#D0BCFF",
@@ -147,7 +147,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "beff4a4e24a3cf9a9e394e68a2a9b81d6929aebd4e283f9dbc67b4b218314b6f",
-    "measurementHash": "bf5c29412a62d4793791f2f56b483265005936232189e567201b52d61089761c"
+    "inputHash": "c766aa8a60ef68c4d057afd7faf74be907e2ff14ef010aede83f4aa5f8f8819a",
+    "measurementHash": "6da4cff24a4540d536420a44207024867b205dc137376af092dfad6aada90475"
   }
 }

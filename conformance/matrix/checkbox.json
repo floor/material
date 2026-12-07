@@ -10,10 +10,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-12-02",
-          "section": "Measurements",
+          "value": "2dp",
           "url": "https://m3.material.io/components/checkbox/specs",
-          "value": "2dp"
+          "section": "Measurements",
+          "read": "2026-12-02"
         },
         "compose": {
           "value": "2dp",
@@ -43,10 +43,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Checkbox · Checkbox container height",
+          "value": "18dp",
           "url": "https://m3.material.io/components/checkbox/specs",
-          "value": "18dp"
+          "section": "Tokens & specs · Checkbox · Checkbox container height",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "20dp",
@@ -73,10 +73,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Checkbox · Checkbox container width",
+          "value": "18dp",
           "url": "https://m3.material.io/components/checkbox/specs",
-          "value": "18dp"
+          "section": "Tokens & specs · Checkbox · Checkbox container width",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "20dp",
@@ -103,10 +103,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Checkbox · Checkbox selected container color",
-          "url": "https://m3.material.io/components/checkbox/specs",
           "value": "Primary",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox selected container color",
+          "read": "2026-11-26",
           "resolved": {
             "light": "#6750A4",
             "dark": "#D0BCFF",
@@ -214,10 +214,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-12-02",
-          "section": "Measurements",
+          "value": "48dp",
           "url": "https://m3.material.io/components/checkbox/specs",
-          "value": "48dp"
+          "section": "Measurements",
+          "read": "2026-12-02"
         },
         "compose": {
           "value": "48dp minimum",
@@ -244,10 +244,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-12-02",
-          "section": "Measurements",
+          "value": "48dp",
           "url": "https://m3.material.io/components/checkbox/specs",
-          "value": "48dp"
+          "section": "Measurements",
+          "read": "2026-12-02"
         },
         "compose": {
           "value": "48dp minimum",
@@ -274,10 +274,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-12-02",
-          "section": "Measurements",
+          "value": "18dp",
           "url": "https://m3.material.io/components/checkbox/specs",
-          "value": "18dp"
+          "section": "Measurements",
+          "read": "2026-12-02"
         },
         "compose": {
           "value": "18.0dp",
@@ -304,10 +304,10 @@
         "state": "hover",
         "density": 0,
         "spec": {
-          "read": "2026-12-02",
-          "section": "Measurements",
+          "value": "40dp",
           "url": "https://m3.material.io/components/checkbox/specs",
-          "value": "40dp"
+          "section": "Measurements",
+          "read": "2026-12-02"
         },
         "compose": {
           "value": "40.0dp",
@@ -330,7 +330,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "9e998aafa89e0bec706c227da9f22ab26e5c9c20404d516100c5aa51b054fd9d",
-    "measurementHash": "685d075ed82e29bcdb142927c59393288f655fe25940eb2ce89e12e30738006b"
+    "inputHash": "4705e53dae5a63472800ed0a4ffbc8e5208be2487bc3fbd6f1efac46cf8a92b2",
+    "measurementHash": "524574a1ae22d2ec578dcc5ea66d3c5f2b0870056ee6fae6b60825465153f5f8"
   }
 }

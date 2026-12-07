@@ -11,13 +11,13 @@
         "state": "active",
         "density": 0,
         "spec": {
+          "value": "CornerLarge",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.active.container.shape",
           "read": "2026-11-27",
           "resolved": {
             "radius": "16dp"
-          },
-          "section": "Tokens & specs · md.comp.menus.active.container.shape",
-          "url": "https://m3.material.io/components/menus/specs",
-          "value": "CornerLarge"
+          }
         },
         "compose": {
           "value": "24.0dp",
@@ -48,10 +48,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menu.container.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "SurfaceContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menu.container.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#F3EDF7",
             "dark": "#211F26",
@@ -94,10 +94,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.standard.container.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "SurfaceContainerLow",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.standard.container.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#F7F2FA",
             "dark": "#1D1B20",
@@ -140,10 +140,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.standard.menu-item.container.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "SurfaceContainerLow",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.container.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#F7F2FA",
             "dark": "#1D1B20",
@@ -186,10 +186,10 @@
         "state": "selected-disabled",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.disabled.container.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "TertiaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.disabled.container.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#FFD8E4",
             "dark": "#633B48",
@@ -232,10 +232,10 @@
         "state": "selected-rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.container.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "TertiaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.container.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#FFD8E4",
             "dark": "#633B48",
@@ -278,10 +278,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.vibrant.container.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "TertiaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.vibrant.container.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#FFD8E4",
             "dark": "#633B48",
@@ -324,10 +324,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "TertiaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#FFD8E4",
             "dark": "#633B48",
@@ -370,10 +370,10 @@
         "state": "selected-rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.selected.container.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "Tertiary",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.selected.container.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#7D5260",
             "dark": "#EFB8C8",
@@ -416,13 +416,13 @@
         "state": "rest",
         "density": 0,
         "spec": {
+          "value": "CornerExtraSmall",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menu.container.shape",
           "read": "2026-11-27",
           "resolved": {
             "radius": "4dp"
-          },
-          "section": "Tokens & specs · md.comp.menu.container.shape",
-          "url": "https://m3.material.io/components/menus/specs",
-          "value": "CornerExtraSmall"
+          }
         },
         "compose": {
           "value": "CornerExtraSmall",
@@ -456,13 +456,13 @@
         "state": "rest",
         "density": 0,
         "spec": {
+          "value": "CornerLarge",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.container.shape",
           "read": "2026-11-27",
           "resolved": {
             "radius": "16dp"
-          },
-          "section": "Tokens & specs · md.comp.menus.container.shape",
-          "url": "https://m3.material.io/components/menus/specs",
-          "value": "CornerLarge"
+          }
         },
         "compose": {
           "value": "CornerLarge",
@@ -496,13 +496,13 @@
         "state": "rest",
         "density": 0,
         "spec": {
+          "value": "Level2",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menu.container.elevation",
           "read": "2026-11-27",
           "resolved": {
             "elevation": "3dp"
-          },
-          "section": "Tokens & specs · md.comp.menu.container.elevation",
-          "url": "https://m3.material.io/components/menus/specs",
-          "value": "Level2"
+          }
         },
         "compose": {
           "value": "Level2",
@@ -537,13 +537,13 @@
         "state": "rest",
         "density": 0,
         "spec": {
+          "value": "Level2",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.container.elevation",
           "read": "2026-11-27",
           "resolved": {
             "elevation": "3dp"
-          },
-          "section": "Tokens & specs · md.comp.menus.container.elevation",
-          "url": "https://m3.material.io/components/menus/specs",
-          "value": "Level2"
+          }
         },
         "compose": {
           "value": "Level2",
@@ -578,10 +578,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-12-01",
-          "section": "Baseline menu padding and size measurements · Container maximum width",
+          "value": "280dp",
           "url": "https://m3.material.io/components/menus/specs",
-          "value": "280dp"
+          "section": "Baseline menu padding and size measurements · Container maximum width",
+          "read": "2026-12-01"
         },
         "compose": {
           "value": "280dp",
@@ -609,10 +609,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-12-01",
-          "section": "Baseline menu padding and size measurements · Container minimum width",
+          "value": "112dp",
           "url": "https://m3.material.io/components/menus/specs",
-          "value": "112dp"
+          "section": "Baseline menu padding and size measurements · Container minimum width",
+          "read": "2026-12-01"
         },
         "compose": {
           "value": "112dp",
@@ -640,10 +640,10 @@
         "state": "selected-disabled",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.disabled.container.opacity",
+          "value": "0.38",
           "url": "https://m3.material.io/components/menus/specs",
-          "value": "0.38"
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.disabled.container.opacity",
+          "read": "2026-11-27"
         },
         "compose": {
           "value": "0.38",
@@ -671,10 +671,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-12-01",
-          "section": "Baseline menu padding and size measurements · Divider height",
+          "value": "1dp",
           "url": "https://m3.material.io/components/menus/specs",
-          "value": "1dp"
+          "section": "Baseline menu padding and size measurements · Divider height",
+          "read": "2026-12-01"
         },
         "compose": {
           "value": "1dp",
@@ -702,10 +702,10 @@
         "state": "focus",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menu.focus.indicator.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "Secondary",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menu.focus.indicator.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#625B71",
             "dark": "#CCC2DC",
@@ -748,10 +748,10 @@
         "state": "focus",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.menu-item.focus.indicator.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "Secondary",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.menu-item.focus.indicator.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#625B71",
             "dark": "#CCC2DC",
@@ -794,10 +794,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Standard colors · Container surface in the grouped configuration",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "SurfaceContainerLow",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Standard colors · Container surface in the grouped configuration",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#F7F2FA",
             "dark": "#1D1B20",
@@ -840,13 +840,13 @@
         "state": "rest",
         "density": 0,
         "spec": {
+          "value": "CornerSmall",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.group.shape",
           "read": "2026-11-27",
           "resolved": {
             "radius": "8dp"
-          },
-          "section": "Tokens & specs · md.comp.menus.group.shape",
-          "url": "https://m3.material.io/components/menus/specs",
-          "value": "CornerSmall"
+          }
         },
         "compose": {
           "value": "CornerSmall",
@@ -880,10 +880,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.group.padding",
+          "value": "2dp",
           "url": "https://m3.material.io/components/menus/specs",
-          "value": "2dp"
+          "section": "Tokens & specs · md.comp.menus.group.padding",
+          "read": "2026-11-27"
         },
         "compose": {
           "value": "4.0dp",
@@ -911,13 +911,13 @@
         "state": "inactive",
         "density": 0,
         "spec": {
+          "value": "CornerSmall",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.inactive.container.shape",
           "read": "2026-11-27",
           "resolved": {
             "radius": "8dp"
-          },
-          "section": "Tokens & specs · md.comp.menus.inactive.container.shape",
-          "url": "https://m3.material.io/components/menus/specs",
-          "value": "CornerSmall"
+          }
         },
         "compose": {
           "value": "CornerSmall",
@@ -951,10 +951,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.menu-item.between-space",
+          "value": "12dp",
           "url": "https://m3.material.io/components/menus/specs",
-          "value": "12dp"
+          "section": "Tokens & specs · md.comp.menus.menu-item.between-space",
+          "read": "2026-11-27"
         },
         "compose": {
           "value": "12.0dp",
@@ -982,10 +982,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.menu-item.bottom-space",
+          "value": "8dp",
           "url": "https://m3.material.io/components/menus/specs",
-          "value": "8dp"
+          "section": "Tokens & specs · md.comp.menus.menu-item.bottom-space",
+          "read": "2026-11-27"
         },
         "compose": {
           "value": "8.0dp",
@@ -1013,13 +1013,13 @@
         "state": "rest",
         "density": 0,
         "spec": {
+          "value": "CornerExtraSmall",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.menu-item.shape",
           "read": "2026-11-27",
           "resolved": {
             "radius": "4dp"
-          },
-          "section": "Tokens & specs · md.comp.menus.menu-item.shape",
-          "url": "https://m3.material.io/components/menus/specs",
-          "value": "CornerExtraSmall"
+          }
         },
         "compose": {
           "value": "CornerExtraSmall",
@@ -1053,13 +1053,13 @@
         "state": "selected-rest",
         "density": 0,
         "spec": {
+          "value": "CornerMedium",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.menu-item.selected.shape",
           "read": "2026-11-27",
           "resolved": {
             "radius": "12dp"
-          },
-          "section": "Tokens & specs · md.comp.menus.menu-item.selected.shape",
-          "url": "https://m3.material.io/components/menus/specs",
-          "value": "CornerMedium"
+          }
         },
         "compose": {
           "value": "CornerMedium",
@@ -1093,13 +1093,13 @@
         "state": "rest",
         "density": 0,
         "spec": {
+          "value": "CornerExtraSmall",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.menu-item.first-child.inner-corner.corner-size",
           "read": "2026-11-27",
           "resolved": {
             "radius": "4dp"
-          },
-          "section": "Tokens & specs · md.comp.menus.menu-item.first-child.inner-corner.corner-size",
-          "url": "https://m3.material.io/components/menus/specs",
-          "value": "CornerExtraSmall"
+          }
         },
         "compose": {
           "value": "CornerExtraSmall",
@@ -1133,13 +1133,13 @@
         "state": "rest",
         "density": 0,
         "spec": {
+          "value": "CornerMedium",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.menu-item.first-child.shape",
           "read": "2026-11-27",
           "resolved": {
             "radius": "12dp"
-          },
-          "section": "Tokens & specs · md.comp.menus.menu-item.first-child.shape",
-          "url": "https://m3.material.io/components/menus/specs",
-          "value": "CornerMedium"
+          }
         },
         "compose": {
           "value": "CornerMedium",
@@ -1173,10 +1173,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.gap",
+          "value": "2dp",
           "url": "https://m3.material.io/components/menus/specs",
-          "value": "2dp"
+          "section": "Tokens & specs · md.comp.menus.gap",
+          "read": "2026-11-27"
         },
         "compose": {
           "value": "2.0dp",
@@ -1204,10 +1204,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-12-01",
-          "section": "Baseline menu padding and size measurements · List item height",
+          "value": "48dp",
           "url": "https://m3.material.io/components/menus/specs",
-          "value": "48dp"
+          "section": "Baseline menu padding and size measurements · List item height",
+          "read": "2026-12-01"
         },
         "compose": {
           "value": "48dp",
@@ -1235,10 +1235,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.menu-item.height",
+          "value": "44dp",
           "url": "https://m3.material.io/components/menus/specs",
-          "value": "44dp"
+          "section": "Tokens & specs · md.comp.menus.menu-item.height",
+          "read": "2026-11-27"
         },
         "compose": {
           "value": "44.0dp",
@@ -1266,10 +1266,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-12-01",
-          "section": "Baseline menu padding and size measurements · Padding between icon and label",
+          "value": "12dp",
           "url": "https://m3.material.io/components/menus/specs",
-          "value": "12dp"
+          "section": "Baseline menu padding and size measurements · Padding between icon and label",
+          "read": "2026-12-01"
         },
         "compose": {
           "value": "12dp",
@@ -1297,13 +1297,13 @@
         "state": "rest",
         "density": 0,
         "spec": {
+          "value": "CornerExtraSmall",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.menu-item.last-child.inner-corner.corner-size",
           "read": "2026-11-27",
           "resolved": {
             "radius": "4dp"
-          },
-          "section": "Tokens & specs · md.comp.menus.menu-item.last-child.inner-corner.corner-size",
-          "url": "https://m3.material.io/components/menus/specs",
-          "value": "CornerExtraSmall"
+          }
         },
         "compose": {
           "value": "CornerExtraSmall",
@@ -1337,13 +1337,13 @@
         "state": "rest",
         "density": 0,
         "spec": {
+          "value": "CornerMedium",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.menu-item.last-child.shape",
           "read": "2026-11-27",
           "resolved": {
             "radius": "12dp"
-          },
-          "section": "Tokens & specs · md.comp.menus.menu-item.last-child.shape",
-          "url": "https://m3.material.io/components/menus/specs",
-          "value": "CornerMedium"
+          }
         },
         "compose": {
           "value": "CornerMedium",
@@ -1377,10 +1377,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.menu-item.leading-space",
+          "value": "16dp",
           "url": "https://m3.material.io/components/menus/specs",
-          "value": "16dp"
+          "section": "Tokens & specs · md.comp.menus.menu-item.leading-space",
+          "read": "2026-11-27"
         },
         "compose": {
           "value": "16.0dp",
@@ -1408,10 +1408,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-12-01",
-          "section": "Baseline menu padding and size measurements · Item left padding with icon",
+          "value": "12dp",
           "url": "https://m3.material.io/components/menus/specs",
-          "value": "12dp"
+          "section": "Baseline menu padding and size measurements · Item left padding with icon",
+          "read": "2026-12-01"
         },
         "compose": {
           "value": "12dp",
@@ -1439,10 +1439,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-12-01",
-          "section": "Baseline menu padding and size measurements · Item right padding with icon",
+          "value": "12dp",
           "url": "https://m3.material.io/components/menus/specs",
-          "value": "12dp"
+          "section": "Baseline menu padding and size measurements · Item right padding with icon",
+          "read": "2026-12-01"
         },
         "compose": {
           "value": "12dp",
@@ -1470,10 +1470,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.menu-item.top-space",
+          "value": "8dp",
           "url": "https://m3.material.io/components/menus/specs",
-          "value": "8dp"
+          "section": "Tokens & specs · md.comp.menus.menu-item.top-space",
+          "read": "2026-11-27"
         },
         "compose": {
           "value": "8.0dp",
@@ -1501,10 +1501,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.menu-item.trailing-space",
+          "value": "16dp",
           "url": "https://m3.material.io/components/menus/specs",
-          "value": "16dp"
+          "section": "Tokens & specs · md.comp.menus.menu-item.trailing-space",
+          "read": "2026-11-27"
         },
         "compose": {
           "value": "16.0dp",
@@ -1532,10 +1532,10 @@
         "state": "selected-rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menu.list-item.selected.label-text.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menu.list-item.selected.label-text.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#1D192B",
             "dark": "#E8DEF8",
@@ -1578,10 +1578,10 @@
         "state": "disabled",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.standard.menu-item.disabled.label-text.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnSurface",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.disabled.label-text.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#1D1B20",
             "dark": "#E6E0E9",
@@ -1624,10 +1624,10 @@
         "state": "focus",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.standard.menu-item.focused.label-text.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnSurface",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.focused.label-text.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#1D1B20",
             "dark": "#E6E0E9",
@@ -1670,10 +1670,10 @@
         "state": "hover",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.standard.menu-item.hovered.label-text.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnSurface",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.hovered.label-text.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#1D1B20",
             "dark": "#E6E0E9",
@@ -1716,10 +1716,10 @@
         "state": "pressed",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.standard.menu-item.pressed.label-text.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnSurface",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.pressed.label-text.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#1D1B20",
             "dark": "#E6E0E9",
@@ -1762,10 +1762,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.standard.menu-item.label-text.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnSurface",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.label-text.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#1D1B20",
             "dark": "#E6E0E9",
@@ -1808,10 +1808,10 @@
         "state": "selected-disabled",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.disabled.label-text.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.disabled.label-text.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#31111D",
             "dark": "#FFD8E4",
@@ -1854,10 +1854,10 @@
         "state": "selected-focus",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.focused.label-text.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.focused.label-text.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#31111D",
             "dark": "#FFD8E4",
@@ -1900,10 +1900,10 @@
         "state": "selected-hover",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.hovered.label-text.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.hovered.label-text.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#31111D",
             "dark": "#FFD8E4",
@@ -1946,10 +1946,10 @@
         "state": "selected-pressed",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.pressed.label-text.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.pressed.label-text.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#31111D",
             "dark": "#FFD8E4",
@@ -1992,10 +1992,10 @@
         "state": "selected-rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.label-text.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.label-text.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#31111D",
             "dark": "#FFD8E4",
@@ -2038,10 +2038,10 @@
         "state": "disabled",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.disabled.label-text.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.disabled.label-text.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#31111D",
             "dark": "#FFD8E4",
@@ -2084,10 +2084,10 @@
         "state": "focus",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.focused.label-text.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.focused.label-text.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#31111D",
             "dark": "#FFD8E4",
@@ -2130,10 +2130,10 @@
         "state": "hover",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.hovered.label-text.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.hovered.label-text.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#31111D",
             "dark": "#FFD8E4",
@@ -2176,10 +2176,10 @@
         "state": "pressed",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.pressed.label-text.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.pressed.label-text.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#31111D",
             "dark": "#FFD8E4",
@@ -2222,10 +2222,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.label-text.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.label-text.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#31111D",
             "dark": "#FFD8E4",
@@ -2268,10 +2268,10 @@
         "state": "selected-focus",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.selected.focused.label-text.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnTertiary",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.selected.focused.label-text.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#FFFFFF",
             "dark": "#492532",
@@ -2314,10 +2314,10 @@
         "state": "selected-hover",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.selected.hovered.label-text.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnTertiary",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.selected.hovered.label-text.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#FFFFFF",
             "dark": "#492532",
@@ -2360,10 +2360,10 @@
         "state": "selected-pressed",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.selected.pressed.label-text.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnTertiary",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.selected.pressed.label-text.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#FFFFFF",
             "dark": "#492532",
@@ -2406,10 +2406,10 @@
         "state": "selected-rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.selected.label-text.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnTertiary",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.selected.label-text.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#FFFFFF",
             "dark": "#492532",
@@ -2452,10 +2452,10 @@
         "state": "disabled",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.standard.menu-item.disabled.label-text.opacity",
+          "value": "0.38",
           "url": "https://m3.material.io/components/menus/specs",
-          "value": "0.38"
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.disabled.label-text.opacity",
+          "read": "2026-11-27"
         },
         "compose": {
           "value": "0.38",
@@ -2483,10 +2483,10 @@
         "state": "selected-disabled",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.disabled.label-text.opacity",
+          "value": "0.38",
           "url": "https://m3.material.io/components/menus/specs",
-          "value": "0.38"
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.disabled.label-text.opacity",
+          "read": "2026-11-27"
         },
         "compose": {
           "value": "0.38",
@@ -2514,10 +2514,10 @@
         "state": "disabled",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.disabled.label-text.opacity",
+          "value": "0.38",
           "url": "https://m3.material.io/components/menus/specs",
-          "value": "0.38"
+          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.disabled.label-text.opacity",
+          "read": "2026-11-27"
         },
         "compose": {
           "value": "0.38",
@@ -2545,10 +2545,10 @@
         "state": "selected-disabled",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.selected.disabled.label-text.opacity",
+          "value": "0.38",
           "url": "https://m3.material.io/components/menus/specs",
-          "value": "0.38"
+          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.selected.disabled.label-text.opacity",
+          "read": "2026-11-27"
         },
         "compose": {
           "value": "0.38",
@@ -2576,16 +2576,16 @@
         "state": "rest",
         "density": 0,
         "spec": {
+          "value": "LabelLarge",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.menu-item.label-text.font",
           "read": "2026-11-27",
           "resolved": {
             "lineHeight": "20pt",
             "size": "14pt",
             "tracking": "0.1pt",
             "weight": "500"
-          },
-          "section": "Tokens & specs · md.comp.menus.menu-item.label-text.font",
-          "url": "https://m3.material.io/components/menus/specs",
-          "value": "LabelLarge"
+          }
         },
         "compose": {
           "value": "BodyLarge",
@@ -2625,10 +2625,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menu.list-item.with-leading-icon.leading-icon.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menu.list-item.with-leading-icon.leading-icon.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#49454F",
             "dark": "#CAC4D0",
@@ -2671,10 +2671,10 @@
         "state": "selected-rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menu.list-item.selected.with-leading-icon.leading-icon.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menu.list-item.selected.with-leading-icon.leading-icon.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#1D192B",
             "dark": "#E8DEF8",
@@ -2717,10 +2717,10 @@
         "state": "disabled",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.standard.menu-item.disabled.leading-icon.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnSurface",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.disabled.leading-icon.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#1D1B20",
             "dark": "#E6E0E9",
@@ -2763,10 +2763,10 @@
         "state": "focus",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.standard.menu-item.focused.leading-icon.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.focused.leading-icon.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#49454F",
             "dark": "#CAC4D0",
@@ -2809,10 +2809,10 @@
         "state": "hover",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.standard.menu-item.hovered.leading-icon.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.hovered.leading-icon.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#49454F",
             "dark": "#CAC4D0",
@@ -2855,10 +2855,10 @@
         "state": "pressed",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.standard.menu-item.pressed.leading-icon.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.pressed.leading-icon.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#49454F",
             "dark": "#CAC4D0",
@@ -2901,10 +2901,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.standard.menu-item.leading-icon.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.leading-icon.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#49454F",
             "dark": "#CAC4D0",
@@ -2947,10 +2947,10 @@
         "state": "selected-disabled",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.disabled.leading-icon.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.disabled.leading-icon.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#31111D",
             "dark": "#FFD8E4",
@@ -2993,10 +2993,10 @@
         "state": "selected-focus",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.focused.leading-icon.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.focused.leading-icon.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#31111D",
             "dark": "#FFD8E4",
@@ -3039,10 +3039,10 @@
         "state": "selected-hover",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.hovered.leading-icon.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.hovered.leading-icon.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#31111D",
             "dark": "#FFD8E4",
@@ -3085,10 +3085,10 @@
         "state": "selected-pressed",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.pressed.leading-icon.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.pressed.leading-icon.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#31111D",
             "dark": "#FFD8E4",
@@ -3131,10 +3131,10 @@
         "state": "selected-rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.leading-icon.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.leading-icon.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#31111D",
             "dark": "#FFD8E4",
@@ -3177,10 +3177,10 @@
         "state": "disabled",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.disabled.leading-icon.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.disabled.leading-icon.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#31111D",
             "dark": "#FFD8E4",
@@ -3223,10 +3223,10 @@
         "state": "focus",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.focused.leading-icon.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "Tertiary",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.focused.leading-icon.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#7D5260",
             "dark": "#EFB8C8",
@@ -3269,10 +3269,10 @@
         "state": "hover",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.hovered.leading-icon.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "Tertiary",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.hovered.leading-icon.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#7D5260",
             "dark": "#EFB8C8",
@@ -3315,10 +3315,10 @@
         "state": "pressed",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.pressed.leading-icon.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "Tertiary",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.pressed.leading-icon.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#7D5260",
             "dark": "#EFB8C8",
@@ -3361,10 +3361,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.leading-icon.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.leading-icon.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#31111D",
             "dark": "#FFD8E4",
@@ -3407,10 +3407,10 @@
         "state": "selected-rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.selected.leading-icon.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnTertiary",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.selected.leading-icon.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#FFFFFF",
             "dark": "#492532",
@@ -3453,10 +3453,10 @@
         "state": "disabled",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.standard.menu-item.disabled.leading-icon.opacity",
+          "value": "0.38",
           "url": "https://m3.material.io/components/menus/specs",
-          "value": "0.38"
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.disabled.leading-icon.opacity",
+          "read": "2026-11-27"
         },
         "compose": {
           "value": "0.38",
@@ -3484,10 +3484,10 @@
         "state": "selected-disabled",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.disabled.leading-icon.opacity",
+          "value": "0.38",
           "url": "https://m3.material.io/components/menus/specs",
-          "value": "0.38"
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.disabled.leading-icon.opacity",
+          "read": "2026-11-27"
         },
         "compose": {
           "value": "0.38",
@@ -3515,10 +3515,10 @@
         "state": "disabled",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.disabled.leading-icon.opacity",
+          "value": "0.38",
           "url": "https://m3.material.io/components/menus/specs",
-          "value": "0.38"
+          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.disabled.leading-icon.opacity",
+          "read": "2026-11-27"
         },
         "compose": {
           "value": "0.38",
@@ -3546,10 +3546,10 @@
         "state": "selected-disabled",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.selected.disabled.leading-icon.opacity",
+          "value": "0.38",
           "url": "https://m3.material.io/components/menus/specs",
-          "value": "0.38"
+          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.selected.disabled.leading-icon.opacity",
+          "read": "2026-11-27"
         },
         "compose": {
           "value": "0.38",
@@ -3577,10 +3577,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-12-01",
-          "section": "Baseline menu padding and size measurements · Leading/trailing icon size",
+          "value": "24dp",
           "url": "https://m3.material.io/components/menus/specs",
-          "value": "24dp"
+          "section": "Baseline menu padding and size measurements · Leading/trailing icon size",
+          "read": "2026-12-01"
         },
         "compose": {
           "value": "24dp",
@@ -3608,10 +3608,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.menu-item.leading-icon.size",
+          "value": "20dp",
           "url": "https://m3.material.io/components/menus/specs",
-          "value": "20dp"
+          "section": "Tokens & specs · md.comp.menus.menu-item.leading-icon.size",
+          "read": "2026-11-27"
         },
         "compose": {
           "value": "20.0dp",
@@ -3639,10 +3639,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menu.list-item.selected.container.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "SecondaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menu.list-item.selected.container.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#E8DEF8",
             "dark": "#4A4458",
@@ -3680,10 +3680,10 @@
         "state": "disabled",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.standard.menu-item.disabled.supporting-text.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnSurface",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.disabled.supporting-text.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#1D1B20",
             "dark": "#E6E0E9",
@@ -3726,10 +3726,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.standard.menu-item.supporting-text.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.supporting-text.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#49454F",
             "dark": "#CAC4D0",
@@ -3772,10 +3772,10 @@
         "state": "selected-focus",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.focused.supporting-text.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.focused.supporting-text.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#31111D",
             "dark": "#FFD8E4",
@@ -3818,10 +3818,10 @@
         "state": "selected-hover",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.hovered.supporting-text.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.hovered.supporting-text.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#31111D",
             "dark": "#FFD8E4",
@@ -3864,10 +3864,10 @@
         "state": "selected-pressed",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.pressed.supporting-text.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.pressed.supporting-text.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#31111D",
             "dark": "#FFD8E4",
@@ -3910,10 +3910,10 @@
         "state": "selected-rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.supporting-text.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.supporting-text.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#31111D",
             "dark": "#FFD8E4",
@@ -3956,10 +3956,10 @@
         "state": "disabled",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.disabled.supporting-text.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.disabled.supporting-text.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#31111D",
             "dark": "#FFD8E4",
@@ -4002,10 +4002,10 @@
         "state": "focus",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.focused.supporting-text.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.focused.supporting-text.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#31111D",
             "dark": "#FFD8E4",
@@ -4048,10 +4048,10 @@
         "state": "hover",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.hovered.supporting-text.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.hovered.supporting-text.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#31111D",
             "dark": "#FFD8E4",
@@ -4094,10 +4094,10 @@
         "state": "pressed",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.pressed.supporting-text.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.pressed.supporting-text.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#31111D",
             "dark": "#FFD8E4",
@@ -4140,10 +4140,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.supporting-text.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.supporting-text.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#31111D",
             "dark": "#FFD8E4",
@@ -4186,10 +4186,10 @@
         "state": "selected-rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.selected.supporting-text.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnTertiary",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.selected.supporting-text.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#FFFFFF",
             "dark": "#492532",
@@ -4232,10 +4232,10 @@
         "state": "disabled",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.standard.menu-item.disabled.supporting-text.opacity",
+          "value": "0.38",
           "url": "https://m3.material.io/components/menus/specs",
-          "value": "0.38"
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.disabled.supporting-text.opacity",
+          "read": "2026-11-27"
         },
         "compose": {
           "value": "0.38",
@@ -4263,10 +4263,10 @@
         "state": "disabled",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.disabled.supporting-text.opacity",
+          "value": "0.38",
           "url": "https://m3.material.io/components/menus/specs",
-          "value": "0.38"
+          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.disabled.supporting-text.opacity",
+          "read": "2026-11-27"
         },
         "compose": {
           "value": "0.38",
@@ -4294,10 +4294,10 @@
         "state": "selected-disabled",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.selected.disabled.supporting-text.opacity",
+          "value": "0.38",
           "url": "https://m3.material.io/components/menus/specs",
-          "value": "0.38"
+          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.selected.disabled.supporting-text.opacity",
+          "read": "2026-11-27"
         },
         "compose": {
           "value": "0.38",
@@ -4325,16 +4325,16 @@
         "state": "rest",
         "density": 0,
         "spec": {
+          "value": "BodySmall",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.menu-item.supporting-text.font",
           "read": "2026-11-27",
           "resolved": {
             "lineHeight": "16pt",
             "size": "12pt",
             "tracking": "0.4pt",
             "weight": "400"
-          },
-          "section": "Tokens & specs · md.comp.menus.menu-item.supporting-text.font",
-          "url": "https://m3.material.io/components/menus/specs",
-          "value": "BodySmall"
+          }
         },
         "compose": {
           "value": "BodyMedium",
@@ -4374,10 +4374,10 @@
         "state": "disabled",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.standard.menu-item.disabled.trailing-supporting-text.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnSurface",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.disabled.trailing-supporting-text.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#1D1B20",
             "dark": "#E6E0E9",
@@ -4420,10 +4420,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.standard.menu-item.trailing-supporting-text.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.trailing-supporting-text.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#49454F",
             "dark": "#CAC4D0",
@@ -4466,10 +4466,10 @@
         "state": "selected-disabled",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.disabled.trailing-supporting-text.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.disabled.trailing-supporting-text.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#31111D",
             "dark": "#FFD8E4",
@@ -4512,10 +4512,10 @@
         "state": "selected-focus",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.focused.trailing-supporting-text.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.focused.trailing-supporting-text.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#31111D",
             "dark": "#FFD8E4",
@@ -4558,10 +4558,10 @@
         "state": "selected-hover",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.hovered.trailing-supporting-text.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.hovered.trailing-supporting-text.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#31111D",
             "dark": "#FFD8E4",
@@ -4604,10 +4604,10 @@
         "state": "selected-pressed",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.pressed.trailing-supporting-text.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.pressed.trailing-supporting-text.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#31111D",
             "dark": "#FFD8E4",
@@ -4650,10 +4650,10 @@
         "state": "selected-rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.trailing-supporting-text.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.trailing-supporting-text.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#31111D",
             "dark": "#FFD8E4",
@@ -4696,10 +4696,10 @@
         "state": "disabled",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.disabled.trailing-supporting-text.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.disabled.trailing-supporting-text.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#31111D",
             "dark": "#FFD8E4",
@@ -4742,10 +4742,10 @@
         "state": "focus",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.focused.trailing-supporting-text.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.focused.trailing-supporting-text.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#31111D",
             "dark": "#FFD8E4",
@@ -4788,10 +4788,10 @@
         "state": "hover",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.hovered.trailing-supporting-text.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.hovered.trailing-supporting-text.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#31111D",
             "dark": "#FFD8E4",
@@ -4834,10 +4834,10 @@
         "state": "pressed",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.pressed.trailing-supporting-text.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.pressed.trailing-supporting-text.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#31111D",
             "dark": "#FFD8E4",
@@ -4880,10 +4880,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.trailing-supporting-text.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.trailing-supporting-text.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#31111D",
             "dark": "#FFD8E4",
@@ -4926,10 +4926,10 @@
         "state": "selected-rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.selected.trailing-supporting-text.color",
-          "url": "https://m3.material.io/components/menus/specs",
           "value": "OnTertiary",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.selected.trailing-supporting-text.color",
+          "read": "2026-11-27",
           "resolved": {
             "light": "#FFFFFF",
             "dark": "#492532",
@@ -4972,10 +4972,10 @@
         "state": "disabled",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.standard.menu-item.disabled.trailing-supporting-text.opacity",
+          "value": "0.38",
           "url": "https://m3.material.io/components/menus/specs",
-          "value": "0.38"
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.disabled.trailing-supporting-text.opacity",
+          "read": "2026-11-27"
         },
         "compose": {
           "value": "0.38",
@@ -5003,10 +5003,10 @@
         "state": "disabled",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.disabled.trailing-supporting-text.opacity",
+          "value": "0.38",
           "url": "https://m3.material.io/components/menus/specs",
-          "value": "0.38"
+          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.disabled.trailing-supporting-text.opacity",
+          "read": "2026-11-27"
         },
         "compose": {
           "value": "0.38",
@@ -5034,10 +5034,10 @@
         "state": "selected-disabled",
         "density": 0,
         "spec": {
-          "read": "2026-11-27",
-          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.selected.disabled.trailing-supporting-text.opacity",
+          "value": "0.38",
           "url": "https://m3.material.io/components/menus/specs",
-          "value": "0.38"
+          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.selected.disabled.trailing-supporting-text.opacity",
+          "read": "2026-11-27"
         },
         "compose": {
           "value": "0.38",
@@ -5065,16 +5065,16 @@
         "state": "rest",
         "density": 0,
         "spec": {
+          "value": "LabelLarge",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.menu-item.trailing-supporting-text.font",
           "read": "2026-11-27",
           "resolved": {
             "lineHeight": "20pt",
             "size": "14pt",
             "tracking": "0.1pt",
             "weight": "500"
-          },
-          "section": "Tokens & specs · md.comp.menus.menu-item.trailing-supporting-text.font",
-          "url": "https://m3.material.io/components/menus/specs",
-          "value": "LabelLarge"
+          }
         },
         "compose": {
           "value": "LabelSmall",
@@ -5109,7 +5109,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "e47aba3e929267f5f2871c4a5dd83a4c714273aeda2ceaee30af7a560aaefcd2",
-    "measurementHash": "309e25d253e0292fb9165390dd7bf01caece639ea48dee878b76bcfe0a34eded"
+    "inputHash": "4d71b5ff335fe54230aedb38f5be6000a3e0c8510c9fcda8cba7d79a5048dd7b",
+    "measurementHash": "affd1e04b605f3116e3226fb60b3700f66a55578866f4b912a0680b70fef03be"
   }
 }

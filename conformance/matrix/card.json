@@ -11,10 +11,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Card - Elevated · Elevated card container color",
-          "url": "https://m3.material.io/components/cards/specs",
           "value": "SurfaceContainerLow",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Elevated · Elevated card container color",
+          "read": "2026-11-26",
           "resolved": {
             "light": "#F7F2FA",
             "dark": "#1D1B20",
@@ -57,10 +57,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Card - Filled · Filled card container color",
-          "url": "https://m3.material.io/components/cards/specs",
           "value": "SurfaceContainerHighest",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Filled · Filled card container color",
+          "read": "2026-11-26",
           "resolved": {
             "light": "#E6E0E9",
             "dark": "#36343B",
@@ -103,10 +103,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Card - Outlined · Outlined card container color",
-          "url": "https://m3.material.io/components/cards/specs",
           "value": "Surface",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Outlined · Outlined card container color",
+          "read": "2026-11-26",
           "resolved": {
             "light": "#FEF7FF",
             "dark": "#141218",
@@ -269,13 +269,13 @@
         "state": "focus",
         "density": 0,
         "spec": {
+          "value": "Level0",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Filled · Filled card focus container elevation",
           "read": "2026-11-26",
           "resolved": {
             "elevation": "0dp"
-          },
-          "section": "Tokens & specs · Card - Filled · Filled card focus container elevation",
-          "url": "https://m3.material.io/components/cards/specs",
-          "value": "Level0"
+          }
         },
         "compose": {
           "value": "Level0",
@@ -310,13 +310,13 @@
         "state": "focus",
         "density": 0,
         "spec": {
+          "value": "Level0",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Outlined · Outlined card focus container elevation",
           "read": "2026-11-26",
           "resolved": {
             "elevation": "0dp"
-          },
-          "section": "Tokens & specs · Card - Outlined · Outlined card focus container elevation",
-          "url": "https://m3.material.io/components/cards/specs",
-          "value": "Level0"
+          }
         },
         "compose": {
           "value": "Level0",
@@ -459,10 +459,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-12-01",
-          "section": "Outlined card color",
-          "url": "https://m3.material.io/components/cards/specs",
           "value": "OutlineVariant",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Outlined card color",
+          "read": "2026-12-01",
           "resolved": {
             "light": "#CAC4D0",
             "dark": "#49454F",
@@ -505,10 +505,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-12-01",
-          "section": "Tokens & specs · Card - Outlined · Outlined card outline width",
+          "value": "1dp",
           "url": "https://m3.material.io/components/cards/specs",
-          "value": "1dp"
+          "section": "Tokens & specs · Card - Outlined · Outlined card outline width",
+          "read": "2026-12-01"
         },
         "compose": {
           "value": "1.0dp",
@@ -655,7 +655,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "bcf1ee850a1e66a3d863865af4a2fedbcc4a006918c5a55bbfb501e231636e9c",
-    "measurementHash": "2b3733530cda48c40ed48011562dc881b0cba18afcb78a616a1334c680480fdb"
+    "inputHash": "8b34d7df3a693fb2811aeda8997a3acbce05b2bbcaf9af425267e1601b329ef7",
+    "measurementHash": "938cc59dfa953f1b5cc56ebcb0d5006d3d766ace71ac360cc548e25f6f2de134"
   }
 }

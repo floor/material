@@ -11,10 +11,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Switch · Switch selected handle color",
-          "url": "https://m3.material.io/components/switch/specs",
           "value": "OnPrimary",
+          "url": "https://m3.material.io/components/switch/specs",
+          "section": "Tokens & specs · Switch · Switch selected handle color",
+          "read": "2026-11-26",
           "resolved": {
             "light": "#FFFFFF",
             "dark": "#381E72",
@@ -57,10 +57,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Switch · Switch unselected handle color",
-          "url": "https://m3.material.io/components/switch/specs",
           "value": "Outline",
+          "url": "https://m3.material.io/components/switch/specs",
+          "section": "Tokens & specs · Switch · Switch unselected handle color",
+          "read": "2026-11-26",
           "resolved": {
             "light": "#79747E",
             "dark": "#938F99",
@@ -103,13 +103,13 @@
         "state": "rest",
         "density": 0,
         "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/switch/specs",
+          "section": "Tokens & specs · Switch · Switch handle shape",
           "read": "2026-11-26",
           "resolved": {
             "radius": "circle (CornerFull)"
-          },
-          "section": "Tokens & specs · Switch · Switch handle shape",
-          "url": "https://m3.material.io/components/switch/specs",
-          "value": "CornerFull"
+          }
         },
         "compose": {
           "value": "CornerFull",
@@ -143,13 +143,13 @@
         "state": "rest",
         "density": 0,
         "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/switch/specs",
+          "section": "Tokens & specs · Switch · Switch handle shape",
           "read": "2026-11-26",
           "resolved": {
             "radius": "circle (CornerFull)"
-          },
-          "section": "Tokens & specs · Switch · Switch handle shape",
-          "url": "https://m3.material.io/components/switch/specs",
-          "value": "CornerFull"
+          }
         },
         "compose": {
           "value": "CornerFull",
@@ -183,10 +183,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Switch · Switch selected handle height",
+          "value": "24dp",
           "url": "https://m3.material.io/components/switch/specs",
-          "value": "24dp"
+          "section": "Tokens & specs · Switch · Switch selected handle height",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "24.0dp",
@@ -214,10 +214,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Switch · Switch unselected handle height",
+          "value": "16dp",
           "url": "https://m3.material.io/components/switch/specs",
-          "value": "16dp"
+          "section": "Tokens & specs · Switch · Switch unselected handle height",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "16.0dp",
@@ -245,10 +245,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Switch · Switch unselected handle width",
+          "value": "16dp",
           "url": "https://m3.material.io/components/switch/specs",
-          "value": "16dp"
+          "section": "Tokens & specs · Switch · Switch unselected handle width",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "16.0dp",
@@ -275,10 +275,10 @@
         "state": "disabled",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Switch · Switch disabled selected handle color",
-          "url": "https://m3.material.io/components/switch/specs",
           "value": "Surface",
+          "url": "https://m3.material.io/components/switch/specs",
+          "section": "Tokens & specs · Switch · Switch disabled selected handle color",
+          "read": "2026-11-26",
           "resolved": {
             "light": "#FEF7FF",
             "dark": "#141218",
@@ -320,10 +320,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Switch · Switch selected handle width",
+          "value": "24dp",
           "url": "https://m3.material.io/components/switch/specs",
-          "value": "24dp"
+          "section": "Tokens & specs · Switch · Switch selected handle width",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "24.0dp",
@@ -350,10 +350,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Switch · Switch selected track color",
-          "url": "https://m3.material.io/components/switch/specs",
           "value": "Primary",
+          "url": "https://m3.material.io/components/switch/specs",
+          "section": "Tokens & specs · Switch · Switch selected track color",
+          "read": "2026-11-26",
           "resolved": {
             "light": "#6750A4",
             "dark": "#D0BCFF",
@@ -396,10 +396,10 @@
         "state": "disabled",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Switch · Switch disabled unselected track color",
-          "url": "https://m3.material.io/components/switch/specs",
           "value": "SurfaceContainerHighest",
+          "url": "https://m3.material.io/components/switch/specs",
+          "section": "Tokens & specs · Switch · Switch disabled unselected track color",
+          "read": "2026-11-26",
           "resolved": {
             "light": "#E6E0E9",
             "dark": "#36343B",
@@ -441,10 +441,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Switch · Switch track height",
+          "value": "32dp",
           "url": "https://m3.material.io/components/switch/specs",
-          "value": "32dp"
+          "section": "Tokens & specs · Switch · Switch track height",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "32.0dp",
@@ -472,10 +472,10 @@
         "state": "disabled",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Switch · Disabled track opacity",
+          "value": "0.12",
           "url": "https://m3.material.io/components/switch/specs",
-          "value": "0.12"
+          "section": "Tokens & specs · Switch · Disabled track opacity",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "0.12",
@@ -502,10 +502,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Switch · Switch track width",
+          "value": "52dp",
           "url": "https://m3.material.io/components/switch/specs",
-          "value": "52dp"
+          "section": "Tokens & specs · Switch · Switch track width",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "52.0dp",
@@ -528,7 +528,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "cee43717794c6875b462f71fa8f887862e72867c308a7e8a663e09a16ace77dc",
-    "measurementHash": "38bb7511f69a836e3912be62506ae87f1d3dc1e1dac44229780b3eef6d9a2e16"
+    "inputHash": "5a25cd9b3ecb38a5e4cc7fe46544b2eeb0ca90432c5df1b05d6889b89d130a68",
+    "measurementHash": "b89dbac74b0a3f3edd89fbf7be318a15c07dff3319a08d55da20c816c4037ec2"
   }
 }

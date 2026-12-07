@@ -11,10 +11,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "read": "2026-11-26",
-          "section": "Tokens & specs · Divider · Divider color",
-          "url": "https://m3.material.io/components/divider/specs",
           "value": "OutlineVariant",
+          "url": "https://m3.material.io/components/divider/specs",
+          "section": "Tokens & specs · Divider · Divider color",
+          "read": "2026-11-26",
           "resolved": {
             "light": "#CAC4D0",
             "dark": "#49454F",
@@ -319,7 +319,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "6682b4841371de521101a3e5294a62be0ddb0c8d919f60a8f0a4eb30d9bea023",
-    "measurementHash": "7a8c5c1ee5ed8b2f11d1902dd3f556c017f72b3c45c1b33ddaa12cbdf6901665"
+    "inputHash": "fe8527c1db6f4183926ff1210a8a2cd66eec66e1fec098ceb2a2710eee2958b4",
+    "measurementHash": "80d3edec13492258ec79a86b39724ad0339b254f491bb24cce41a862cbae8702"
   }
 }
