@@ -301,6 +301,15 @@ test("system values resolve paint and spacing, and typescale scalars follow the 
   expect(scrollField.rows.find(row => row.m3Token === token)?.spec.value).toBe("0.08");
 });
 
+test("menu routes the item label's scaled typography to manual across every metric", () => {
+  const { rows, manual } = generateComponentRows("menu");
+  for (const tail of ["size", "line-height", "tracking", "weight"]) {
+    const token = `md.comp.menu.list-item.label-text.${tail}`;
+    expect(rows.some(row => row.m3Token === token)).toBe(false);
+    expect(manual.find(entry => entry.token === token)?.reason).toContain("different typescale role");
+  }
+});
+
 test("navigation bar selection and orientation keep item and indicator targets separate", () => {
   const { rows } = generateComponentRows("navigation-bar", {
     parts: { "item.icon": "glyph", "item.vertical.active-indicator": "pill", "focus-visible.container": "item" },

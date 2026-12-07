@@ -21,7 +21,9 @@ const tables: ComponentTables = {
     { match: { variant, scope: "popup", group: "menu-item" }, fixtureCase: `${variant}/light/popup` },
   ]),
   manual: [
-    ...["menu.list-item.label-text.size", "menu.list-item.label-text.line-height"].map(suffix => ({
+    ...["menu.list-item.label-text.size", "menu.list-item.label-text.line-height",
+      "menu.list-item.label-text.tracking", "menu.list-item.label-text.weight",
+    ].map(suffix => ({
       suffix,
       reason: "The popup option paints a different typescale role than the token names; a scalar comparison would publish a scaled-typography drift, so the row is manual.",
     })),
