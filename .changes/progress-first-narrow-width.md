@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Progress indicator.** An adopted bar paints as soon as its first positive width is measured, including at 1 px and 0.5 px. Later resizes still use the existing debounce.
+**Progress**: An adopted bar paints at its first positive width, including 1 px and 0.5 px. Later resizes keep the existing debounce. (#967)
