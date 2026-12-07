@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "read": "2026-11-26",
-  "updated": "2026-12-06",
+  "updated": "2026-12-07",
   "updatedPages": [
-    "https://m3.material.io/components/text-fields/specs"
+    "https://m3.material.io/components/radio-button/specs"
   ],
   "pages": {
     "https://m3.material.io/components/app-bars/specs": [
@@ -571,6 +571,17 @@
     ],
     "https://m3.material.io/components/radio-button/specs": [
       "Measurements",
+      "Tokens & specs \u00b7 Radio Button \u00b7 md.comp.radio-button.disabled.selected.icon.color",
+      "Tokens & specs \u00b7 Radio Button \u00b7 md.comp.radio-button.disabled.unselected.icon.color",
+      "Tokens & specs \u00b7 Radio Button \u00b7 md.comp.radio-button.icon.size",
+      "Tokens & specs \u00b7 Radio Button \u00b7 md.comp.radio-button.selected.focus.icon.color",
+      "Tokens & specs \u00b7 Radio Button \u00b7 md.comp.radio-button.selected.hover.icon.color",
+      "Tokens & specs \u00b7 Radio Button \u00b7 md.comp.radio-button.selected.pressed.icon.color",
+      "Tokens & specs \u00b7 Radio Button \u00b7 md.comp.radio-button.state-layer.size",
+      "Tokens & specs \u00b7 Radio Button \u00b7 md.comp.radio-button.unselected.focus.icon.color",
+      "Tokens & specs \u00b7 Radio Button \u00b7 md.comp.radio-button.unselected.hover.icon.color",
+      "Tokens & specs \u00b7 Radio Button \u00b7 md.comp.radio-button.unselected.icon.color",
+      "Tokens & specs \u00b7 Radio Button \u00b7 md.comp.radio-button.unselected.pressed.icon.color",
       "Tokens & specs \u00b7 Radio Button \u00b7 Radio button icon selected color"
     ],
     "https://m3.material.io/components/search/specs": [
