@@ -185,10 +185,15 @@ for (const [engine, browserType] of Object.entries({ chromium, firefox, webkit }
                   const translate = new DOMMatrixReadOnly(area.transform);
                   width = parseFloat(area.width);
                   height = parseFloat(area.height);
-                  const blockStart = area.top === "auto"
-                    ? paddingHeight - parseFloat(area.bottom) - height : parseFloat(area.top);
-                  left += borderLeft + parseFloat(area.left) + translate.m41;
-                  top += borderTop + blockStart + translate.m42;
+                  if (area.position === "fixed") {
+                    left += (rect.width - width) / 2;
+                    top = rect.bottom - height;
+                  } else {
+                    const blockStart = area.top === "auto"
+                      ? paddingHeight - parseFloat(area.bottom) - height : parseFloat(area.top);
+                    left += borderLeft + parseFloat(area.left) + translate.m41;
+                    top += borderTop + blockStart + translate.m42;
+                  }
                   right = left + width;
                   bottom = top + height;
                 }

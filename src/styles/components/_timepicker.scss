@@ -37,7 +37,6 @@ $_standard-default-spatial: 325ms v.spring-linear((
     margin: auto;
     padding: 0;
     border: 0;
-    overflow: visible;
     min-width: 280px;
     max-width: 328px;
     // M3's dialog width is the one an hh:mm row needs. The seconds field is
@@ -147,8 +146,7 @@ $_standard-default-spatial: 325ms v.spring-linear((
   &__content {
     flex: 1;
     padding: 0 24px;
-    overflow-x: clip;
-    overflow-y: visible;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -267,9 +265,8 @@ $_standard-default-spatial: 325ms v.spring-linear((
     flex-shrink: 0;
     width: 52px;
     height: 80px;
-    // Keep the top flush with the time fields while preserving the 98px
-    // vertical footprint (80px + 18px bottom margin); AM's ::before extends
-    // 9px upward into the unclipped block overflow above the row.
+    // Move the old top clearance below the painted column. The row still
+    // reserves 98px, so its alignment does not shift the dial or footer.
     margin: 0 0 18px;
     margin-inline-start: 12px;
     border-radius: f.get-shape('small');
@@ -542,6 +539,18 @@ $_standard-default-spatial: 325ms v.spring-linear((
   }
 
   &.#{$component}__dialog--horizontal .#{$component}__period { margin-block: 12px 0; }
+}
+
+// The vertical AM target is locally aligned to the bottom of its painted
+// cell. Its fixed static position lets only the transparent hit area extend
+// above the row. The dialog keeps its rounded clipping and scroll behavior.
+.#{$component}__dialog--vertical:not(.#{$component}--expressive) .#{$component}__period-am::before {
+  position: fixed;
+  inset: auto;
+  align-self: end;
+  transform: none;
+  inline-size: $minimum-target;
+  block-size: $minimum-target;
 }
 
 // 24-hour dial, vertical: the two boxes widen to 114dp (Compose), there being no
