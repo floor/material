@@ -6,6 +6,7 @@ const tables: ComponentTables = {
     container: "container",
     "menu-item.container": "container",
     "label-text": "label",
+    headline: "headline",
     icon: "icon",
     "state-layer": "layer",
     // The focus indicator paints on the item, not the drawer container.

@@ -372,7 +372,8 @@ function caseFor(tables: ComponentTables, match: TokenMatch, componentId: string
   const fabBaseline = fab && match.state === "rest" && !match.variant && !match.size &&
     !match.group && !match.emphasis && fabBaselineProperties.has(tail);
   const ranked = tables.cases.flatMap(entry => {
-    if (entry.properties && !entry.properties.includes(tail)) return [];
+    const scoped = entry.onlyProperties ?? entry.properties;
+    if (scoped && !scoped.includes(tail)) return [];
     const expected = entry.match;
     // Older tooltip tables name the presentation in the case ID.
     const variant = expected.variant ?? (componentId === "tooltip" ? /^(plain|rich)\//.exec(entry.fixtureCase)?.[1] : undefined);

@@ -20,9 +20,13 @@ export type ComponentTables = {
   /** Token parts name Case.parts entries. Qualify by group, orientation, scope and state or by FAB variant and emphasis. */
   parts: Record<string, string>;
   /** Omitted state means rest. Toggle, orientation, scope and emphasis match exactly.
-   * A property list restricts a case to those parsed tails.
-   * FAB variant and size also match exactly, with a default-color fallback for baseline rest geometry. */
-  cases: Array<{ match: TokenMatch; fixtureCase: string; properties?: readonly string[] }>;
+   * A property list (properties or onlyProperties) confines a fixture to those
+   * parsed token tails. FAB variant and size also match exactly, with a
+   * default-color fallback for baseline rest geometry. */
+  cases: Array<{
+    match: TokenMatch; fixtureCase: string;
+    properties?: readonly string[]; onlyProperties?: readonly string[];
+  }>;
   /** Shared probe rules for properties implemented with a different CSS primitive. */
   propertyAliases?: Record<string, string>;
   /** Optional suffixes the component cannot map safely with the current fixtures. */
@@ -215,6 +219,8 @@ const nestedParts: Readonly<Record<string, readonly string[]>> = {
   dialog: ["header.action", "header", "action-bar"],
 };
 
+const drawerHeadlineRules = textRules("headline");
+
 const pickerAndDialogRules: Readonly<Record<string, PropertyRule>> = textRules("headline");
 const dividerRules: Readonly<Record<string, PropertyRule>> = {
   "divider.color": style("divider", "colour", "backgroundColor"),
@@ -386,6 +392,10 @@ export function contextualPropertyFor(component: string, tail: string, match: To
     const leaf = tail.replace(/^(?:contained|header)\./, "");
     const rule = searchRules[leaf] ?? searchRules[tail];
     if (rule) return rule;
+  }
+  if (component === "navigation-drawer" && Object.hasOwn(drawerHeadlineRules, tail)) {
+    const rule = drawerHeadlineRules[tail];
+    if (rule?.aspect === "typography") return rule;
   }
   if (component === "side-sheet" && tail.startsWith("headline.")) {
     const rule = headlineLabelRules[tail];

@@ -116,7 +116,14 @@ export default {
     "label-text.type": "label-text",
     "indicator.offset": "indicator.outline.offset",
   },
-  cases: scopedCases,
+  cases: [
+    ...(["filter", "input"] as const).map(kind => ({
+      match: { group: `${kind}-chip`, variant: "flat" },
+      onlyProperties: ["size", "weight", "line-height", "tracking"].map(metric => `label-text.${metric}`),
+      fixtureCase: `${kind}/rest`,
+    })),
+    ...scopedCases,
+  ],
   approved,
   manual: [
     ...["hover", "focus", "pressed"].map(state => ({

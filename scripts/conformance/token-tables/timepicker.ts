@@ -4,6 +4,9 @@ const variants = ["dial", "input"] as const;
 const toggles = ["selected", "unselected"] as const;
 const interactions = [["hover", "hover"], ["focus-visible", "focus"], ["pressed", "pressed"]] as const;
 
+const metrics = ["size", "weight", "line-height", "tracking"];
+const textMetrics = (part: string) => metrics.map(metric => `${part}.${metric}`);
+
 const tables: ComponentTables = {
   parts: {
     container: "surface", headline: "title",
@@ -24,6 +27,17 @@ const tables: ComponentTables = {
     "scroll-field": "scroll", separator: "separator",
   },
   cases: [
+    { match: { variant: "dial" }, onlyProperties: [...textMetrics("headline"), ...textMetrics("clock-dial.label-text")],
+      fixtureCase: "dial/base/light" },
+    { match: { variant: "input" }, onlyProperties: textMetrics("headline"), fixtureCase: "input/base/light" },
+    ...variants.map(variant => ({
+      match: { variant, group: "period-selector" }, onlyProperties: textMetrics("label-text"),
+      fixtureCase: `${variant}/base/light`,
+    })),
+    { match: { variant: "dial", group: "time-selector" }, onlyProperties: textMetrics("label-text"),
+      fixtureCase: "dial/base/light" },
+    { match: { variant: "input", group: "time-input-field" },
+      onlyProperties: [...textMetrics("label-text"), ...textMetrics("supporting-text")], fixtureCase: "input/base/light" },
     ...variants.flatMap(variant => [
       // The base fixture is the unselected period at rest. A token with no toggle does not use it.
       { match: { variant, state: "focus-visible" as const }, fixtureCase: `${variant}/period-selected/focus/light` },

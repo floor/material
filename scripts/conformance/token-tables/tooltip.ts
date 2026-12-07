@@ -1,21 +1,18 @@
 import type { ComponentTables } from "../token-tables";
 
-/**
- * Tooltip. The fixture mounts a plain and a rich tooltip over a target button;
- * the tooltip surface is its container.
- *
- * The core does not read this page's `plain`/`rich` token sets as variants, so
- * both families carry the same `container.*` tail and one case entry cannot
- * separate them: the rich container tokens are placed on the rich case and the
- * plain ones are listed as manual. The shared property table has no rules for
- * `supporting-text.*`, `subhead.*`, `action.*`, `padding.*`, `gap.*` or the
- * min/max box tails either, so the rest of the page is manual by design.
- */
+/** Rich tooltips render supporting text directly in the surface. */
 const tables: ComponentTables = {
   parts: {
     container: "surface",
+    "supporting-text.type": "surface",
+    ...Object.fromEntries(["size", "weight", "line-height", "tracking"].map(
+      metric => [`supporting-text.${metric}`, "surface"],
+    )),
   },
   cases: [
+    { match: { variant: "plain" },
+      onlyProperties: ["type", ...["size", "weight", "line-height", "tracking"]].map(metric => `supporting-text.${metric}`),
+      fixtureCase: "plain/short/light" },
     { match: { state: "rest" }, fixtureCase: "rich/short/light" },
   ],
   manual: [

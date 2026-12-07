@@ -21,6 +21,13 @@ const tables: ComponentTables = {
     divider: "divider", gap: "content",
   },
   cases: [
+    {
+      match: { group: "menu-item" },
+      onlyProperties: ["label-text", "supporting-text"].flatMap(part =>
+        ["size", "weight", "line-height", "tracking"].map(metric => `${part}.${metric}`),
+      ),
+      fixtureCase: "standard/lines-2/density-0",
+    },
     ...[undefined, "segmented" as const].flatMap(scope => toggles.flatMap(toggle => states.map(([state, name]) => ({
       match: { group: "menu-item", toggle, state, scope },
       fixtureCase: `${scope ?? "standard"}/light/${toggle}/${name}`,
