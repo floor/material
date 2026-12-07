@@ -50,6 +50,7 @@ export type SnapshotCase = {
     status: "verified" | "unverified";
     witnesses: Array<{ kind: "driver" | "fixture" | "native" | "rest"; node: string | null; selector: string | null }>;
   };
+  parts: Record<string, string | null>;
   nodes: SnapshotNode[];
 };
 
@@ -150,8 +151,6 @@ export async function createSnapshotCapture(page: Page) {
       if (!host) throw new Error("Missing fixture mount");
       const ids = new Map<Element, string>();
       const nodes: SnapshotNode[] = [];
-      const schemaPseudos = new Set(["before", "after", "marker", "placeholder", "backdrop", "file-selector-button",
-        "first-letter", "first-line", "selection", "target-text", "details-content", "checkmark", "picker-icon"]);
       const resolvePart = (part: Pick<Part, "selector" | "document">): Element | null => {
         if (part.selector === ":root") return host;
         let scope: ParentNode = part.document ? document : host;
@@ -230,7 +229,7 @@ export async function createSnapshotCapture(page: Page) {
             (property !== "stroke" || parseFloat(style.strokeWidth) > 0))
           : [];
         const pseudos = [...new Set([...Object.keys(source.pseudos), ...parts.flatMap(part => part.pseudo ? [part.pseudo.slice(2)] : [])])]
-          .filter(pseudo => schemaPseudos.has(pseudo)).sort().map(pseudo => {
+          .filter(pseudo => CSS.supports(`selector(::${pseudo})`)).sort().map(pseudo => {
             const css = `::${pseudo}`;
             const view = getComputedStyle(element, css);
             const receipt = source.pseudos[pseudo];
@@ -284,6 +283,11 @@ export async function createSnapshotCapture(page: Page) {
         }[state];
         if (target && selector && node?.matches(selector)) addWitness(state === "rest" ? "rest" : "native", target, node);
       }
+      const partIds = Object.fromEntries(fixture.parts.map(part => [part.name, null as string | null]));
+      for (const node of nodes) {
+        for (const name of node.parts) partIds[name] = node.id;
+        for (const pseudo of node.pseudos) for (const name of pseudo.parts) partIds[name] = pseudo.id;
+      }
       return {
         id: fixture.id, state,
         context: {
@@ -291,7 +295,7 @@ export async function createSnapshotCapture(page: Page) {
           viewport: { width: innerWidth, height: innerHeight }, config: fixture.config ?? null, keys: fixture.keys ?? [],
         },
         proof: { status: witnesses.length ? "verified" : "unverified", witnesses },
-        nodes,
+        parts: partIds, nodes,
       } satisfies SnapshotCase;
     }, {
       fixture: {
