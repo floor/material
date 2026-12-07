@@ -984,7 +984,7 @@ export const bindings: FixtureBinding[] = [
     ["period-unselected-label/input/pressed", "Pressed unselected period label · md.comp.time-input.period-selector.unselected.pressed.label-text.color", "colour", "input/period-unselected/pressed/light", css("restPeriod", "color"), "TimeInputTokens.PeriodSelectorUnselectedPressedLabelTextColor", "input"],
     ["separator-colour/dial", "Separator tone · md.comp.time-picker.time-selector.separator.color", "colour", "dial/base/light", css("separator", "color"), "TimePickerTokens.TimeSelectorSeparatorColor", "dial"],
     ["separator-colour/input", "Separator tone · md.comp.time-input.time-input-field.separator.color", "colour", "input/base/light", css("separator", "color"), "TimeInputTokens.TimeFieldSeparatorColor", "input"],
-    ["separator-width", "Separator width · md.comp.time-pickers.separator.width", "size", "dial/base/light", css("separator", "width")],
+    ["separator-width", "Separator width · md.comp.time-pickers.separator.width", "size", "input/scroll", css("separator", "width")],
     ["supporting-colour/input", "Supporting text tone · md.comp.time-input.time-input-field.supporting-text.color", "colour", "input/base/light", css("inputLabel", "color"), "TimeInputTokens.TimeFieldSupportingTextColor", "input"],
     ["time-selector-shape/dial", "Time selector shape · md.comp.time-picker.time-selector.container.shape", "shape", "dial/base/light", corner("hours"), "TimePickerTokens.TimeSelectorContainerShape", "dial"],
     ["track-colour/dial", "Dial track tone · md.comp.time-picker.clock-dial.selector.track.container.color", "colour", "dial/base/light", colour("track"), "TimePickerTokens.ClockDialSelectorTrackContainerColor", "dial"],
