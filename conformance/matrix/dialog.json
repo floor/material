@@ -230,10 +230,10 @@
           }
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
-        "note": "The measured value could not be assigned a unique role.",
+        "note": "",
         "issue": null
       },
       {
@@ -887,10 +887,10 @@
           }
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
-        "note": "The measured colour does not resolve to a unique theme role across all three themes.",
+        "note": "",
         "issue": null
       },
       {
@@ -1022,7 +1022,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "ee18f47ae745f66aaff20608dee4f08bb237b31cf3fa21b1347a782182556d85",
-    "measurementHash": "361746b7cbc97268ab1e625e6f662e998cf394c823211738a1acea94b4e83509"
+    "inputHash": "9c024d13a0efc71a42ebea46892232183ac0b0cef429c097520e5e22c5273b86",
+    "measurementHash": "0c4a867f577bedea3c149dd98c1d3fac73a34da9718778cfed073d1406d83178"
   }
 }
