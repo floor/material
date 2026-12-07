@@ -4644,6 +4644,12 @@
     "section": "Tokens & specs · Slider · Slider active track color",
     "read": "2026-11-26"
   },
+  "slider/active-opacity/xs": {
+    "value": "1",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Measurements",
+    "read": "2026-12-06"
+  },
   "slider/active-track-height/l": {
     "value": "56dp",
     "url": "https://m3.material.io/components/sliders/specs",
@@ -4710,10 +4716,28 @@
     "section": "Measurements",
     "read": "2026-12-06"
   },
+  "slider/focus-active-colour/xs": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Measurements",
+    "read": "2026-12-06"
+  },
+  "slider/focus-handle-colour/xs": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Measurements",
+    "read": "2026-12-06"
+  },
   "slider/focus-handle-width/xs": {
     "value": "2dp",
     "url": "https://m3.material.io/components/sliders/specs",
     "section": "Padding and size measurements for common sliders",
+    "read": "2026-12-06"
+  },
+  "slider/focus-inactive-colour/xs": {
+    "value": "SecondaryContainer",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Measurements",
     "read": "2026-12-06"
   },
   "slider/handle-colour/xs": {
@@ -4785,14 +4809,44 @@
     "section": "Padding and size measurements for common sliders",
     "read": "2026-12-06"
   },
+  "slider/hover-handle-colour/xs": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Measurements",
+    "read": "2026-12-06"
+  },
   "slider/hover-handle-width/xs": {
     "value": "4dp",
     "url": "https://m3.material.io/components/sliders/specs",
     "section": "Padding and size measurements for common sliders",
     "read": "2026-12-06"
   },
+  "slider/icon-size/l": {
+    "value": "24dp",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Padding and size measurements for XS, S, M, L, and XL sliders",
+    "read": "2026-12-06"
+  },
+  "slider/icon-size/m": {
+    "value": "24dp",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Padding and size measurements for XS, S, M, L, and XL sliders",
+    "read": "2026-12-06"
+  },
+  "slider/icon-size/xl": {
+    "value": "32dp",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Padding and size measurements for XS, S, M, L, and XL sliders",
+    "read": "2026-12-06"
+  },
   "slider/inactive-colour/xs": {
     "value": "SecondaryContainer",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Measurements",
+    "read": "2026-12-06"
+  },
+  "slider/inactive-opacity/xs": {
+    "value": "1",
     "url": "https://m3.material.io/components/sliders/specs",
     "section": "Measurements",
     "read": "2026-12-06"
@@ -4827,8 +4881,38 @@
     "section": "Padding and size measurements for XS, S, M, L, and XL sliders",
     "read": "2026-12-02"
   },
+  "slider/pressed-active-colour/xs": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Measurements",
+    "read": "2026-12-06"
+  },
+  "slider/pressed-handle-colour/xs": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Measurements",
+    "read": "2026-12-06"
+  },
   "slider/pressed-handle-width/xs": {
     "value": "2dp",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Padding and size measurements for common sliders",
+    "read": "2026-12-06"
+  },
+  "slider/pressed-inactive-colour/xs": {
+    "value": "SecondaryContainer",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Measurements",
+    "read": "2026-12-06"
+  },
+  "slider/stop-colour/xs": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Measurements",
+    "read": "2026-12-06"
+  },
+  "slider/stop-size/xs": {
+    "value": "4dp",
     "url": "https://m3.material.io/components/sliders/specs",
     "section": "Padding and size measurements for common sliders",
     "read": "2026-12-06"
@@ -4862,6 +4946,18 @@
     "url": "https://m3.material.io/components/sliders/specs",
     "section": "Padding and size measurements for XS, S, M, L, and XL sliders",
     "read": "2026-12-02"
+  },
+  "slider/value-colour/xs": {
+    "value": "InverseSurface",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Measurements",
+    "read": "2026-12-06"
+  },
+  "slider/value-label-colour/xs": {
+    "value": "InverseOnSurface",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Measurements",
+    "read": "2026-12-06"
   },
   "snackbar/supporting-text-colour/default/rest": {
     "value": "InverseOnSurface",
