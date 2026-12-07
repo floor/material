@@ -1,9 +1,277 @@
 {
+  "app-bar/container-colour/small": {
+    "value": "Surface",
+    "url": "https://m3.material.io/components/app-bars/specs",
+    "section": "Tokens & specs · App bar - Common · App bar container color",
+    "read": "2026-12-07",
+    "token": "md.comp.app-bar.container.color"
+  },
+  "app-bar/container-elevation/small": {
+    "value": "Level0",
+    "url": "https://m3.material.io/components/app-bars/specs",
+    "section": "Tokens & specs · App bar - Common · App bar container elevation",
+    "read": "2026-12-07",
+    "token": "md.comp.app-bar.container.elevation",
+    "resolved": {
+      "elevation": "0dp"
+    }
+  },
   "app-bar/container-height/centre": {
     "value": "64dp",
     "url": "https://m3.material.io/components/app-bars/specs",
     "section": "Tokens & specs · App bar - Size - Small · App bar small container height",
-    "read": "2026-11-26"
+    "read": "2026-12-07",
+    "token": "md.comp.app-bar.small.container.height"
+  },
+  "app-bar/container-height/large": {
+    "value": "152dp",
+    "url": "https://m3.material.io/components/app-bars/specs",
+    "section": "Tokens & specs · App bar - Size - Large (baseline) · App bar large container height",
+    "read": "2026-12-07",
+    "token": "md.comp.app-bar.large.container.height"
+  },
+  "app-bar/container-height/large-flexible": {
+    "value": "120dp",
+    "url": "https://m3.material.io/components/app-bars/specs",
+    "section": "Tokens & specs · App bar - Size - Large Flexible · App bar large flexible container height",
+    "read": "2026-12-07",
+    "token": "md.comp.app-bar.large-flexible.container.height"
+  },
+  "app-bar/container-height/large-flexible/with-subtitle": {
+    "value": "152dp",
+    "url": "https://m3.material.io/components/app-bars/specs",
+    "section": "Tokens & specs · App bar - Size - Large Flexible · App bar large flexible container height with subtitle",
+    "read": "2026-12-07",
+    "token": "md.comp.app-bar.large-flexible.with-subtitle.container.height"
+  },
+  "app-bar/container-height/medium": {
+    "value": "112dp",
+    "url": "https://m3.material.io/components/app-bars/specs",
+    "section": "Tokens & specs · App bar - Size - Medium (baseline) · App bar medium container height",
+    "read": "2026-12-07",
+    "token": "md.comp.app-bar.medium.container.height"
+  },
+  "app-bar/container-height/medium-flexible": {
+    "value": "112dp",
+    "url": "https://m3.material.io/components/app-bars/specs",
+    "section": "Tokens & specs · App bar - Size - Medium Flexible · App bar medium flexible container height",
+    "read": "2026-12-07",
+    "token": "md.comp.app-bar.medium-flexible.container.height"
+  },
+  "app-bar/container-height/medium-flexible/with-subtitle": {
+    "value": "136dp",
+    "url": "https://m3.material.io/components/app-bars/specs",
+    "section": "Tokens & specs · App bar - Size - Medium Flexible · App bar medium flexible container height with subtitle",
+    "read": "2026-12-07",
+    "token": "md.comp.app-bar.medium-flexible.with-subtitle.container.height"
+  },
+  "app-bar/container-height/small": {
+    "value": "64dp",
+    "url": "https://m3.material.io/components/app-bars/specs",
+    "section": "Tokens & specs · App bar - Size - Small · App bar small container height",
+    "read": "2026-12-07",
+    "token": "md.comp.app-bar.small.container.height"
+  },
+  "app-bar/container-shape/small": {
+    "value": "CornerNone",
+    "url": "https://m3.material.io/components/app-bars/specs",
+    "section": "Tokens & specs · App bar - Common · App bar container shape",
+    "read": "2026-12-07",
+    "token": "md.comp.app-bar.container.shape",
+    "resolved": {
+      "radius": "0dp"
+    }
+  },
+  "app-bar/leading-icon-colour/small": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/app-bars/specs",
+    "section": "Tokens & specs · App bar - Common · App bar leading icon",
+    "read": "2026-12-07",
+    "token": "md.comp.app-bar.leading-icon.color"
+  },
+  "app-bar/leading-icon-size/large": {
+    "value": "24dp",
+    "url": "https://m3.material.io/components/app-bars/specs",
+    "section": "Tokens & specs · App bar - Size - Large (baseline) · App bar large icon button size",
+    "read": "2026-12-07",
+    "token": "md.comp.app-bar.large.icon.size"
+  },
+  "app-bar/leading-icon-size/medium": {
+    "value": "24dp",
+    "url": "https://m3.material.io/components/app-bars/specs",
+    "section": "Tokens & specs · App bar - Size - Medium (baseline) · App bar medium icon button size",
+    "read": "2026-12-07",
+    "token": "md.comp.app-bar.medium.icon.size"
+  },
+  "app-bar/leading-icon-size/small": {
+    "value": "24dp",
+    "url": "https://m3.material.io/components/app-bars/specs",
+    "section": "Tokens & specs · App bar - Size - Small · App bar small icon button size",
+    "read": "2026-12-07",
+    "token": "md.comp.app-bar.small.icon.size"
+  },
+  "app-bar/leading-inset/small": {
+    "value": "4dp",
+    "url": "https://m3.material.io/components/app-bars/specs",
+    "section": "Tokens & specs · App bar - Common · App bar left padding",
+    "read": "2026-12-07",
+    "token": "md.comp.app-bar.leading-space"
+  },
+  "app-bar/scroll-colour/small": {
+    "value": "SurfaceContainer",
+    "url": "https://m3.material.io/components/app-bars/specs",
+    "section": "Tokens & specs · App bar - Common · App bar container color on scroll",
+    "read": "2026-12-07",
+    "token": "md.comp.app-bar.on-scroll.container.color"
+  },
+  "app-bar/scroll-elevation/large-flexible": {
+    "value": "Level2",
+    "url": "https://m3.material.io/components/app-bars/specs",
+    "section": "Tokens & specs · App bar - Common · App bar container elevation on scroll",
+    "read": "2026-12-07",
+    "token": "md.comp.app-bar.on-scroll.container.elevation",
+    "resolved": {
+      "elevation": "3dp"
+    }
+  },
+  "app-bar/scroll-elevation/medium-flexible": {
+    "value": "Level2",
+    "url": "https://m3.material.io/components/app-bars/specs",
+    "section": "Tokens & specs · App bar - Common · App bar container elevation on scroll",
+    "read": "2026-12-07",
+    "token": "md.comp.app-bar.on-scroll.container.elevation",
+    "resolved": {
+      "elevation": "3dp"
+    }
+  },
+  "app-bar/scroll-elevation/small": {
+    "value": "Level2",
+    "url": "https://m3.material.io/components/app-bars/specs",
+    "section": "Tokens & specs · App bar - Common · App bar container elevation on scroll",
+    "read": "2026-12-07",
+    "token": "md.comp.app-bar.on-scroll.container.elevation",
+    "resolved": {
+      "elevation": "3dp"
+    }
+  },
+  "app-bar/subtitle-colour/medium-flexible": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/app-bars/specs",
+    "section": "Tokens & specs · App bar - Common · App bar subtitle text",
+    "read": "2026-12-07",
+    "token": "md.comp.app-bar.subtitle.color"
+  },
+  "app-bar/subtitle-type/large-flexible": {
+    "value": "TitleMedium",
+    "url": "https://m3.material.io/components/app-bars/specs",
+    "section": "Tokens & specs · App bar - Size - Large Flexible · App bar large Subtitle font",
+    "read": "2026-12-07",
+    "token": "md.comp.app-bar.large-flexible.subtitle.font",
+    "resolved": {
+      "size": "16pt",
+      "weight": "500",
+      "lineHeight": "24pt",
+      "tracking": "0.15pt"
+    }
+  },
+  "app-bar/subtitle-type/medium-flexible": {
+    "value": "LabelLarge",
+    "url": "https://m3.material.io/components/app-bars/specs",
+    "section": "Tokens & specs · App bar - Size - Medium Flexible · App bar medium Subtitle font",
+    "read": "2026-12-07",
+    "token": "md.comp.app-bar.medium-flexible.subtitle.font",
+    "resolved": {
+      "size": "14pt",
+      "weight": "500",
+      "lineHeight": "20pt",
+      "tracking": "0.1pt"
+    }
+  },
+  "app-bar/title-colour/small": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/app-bars/specs",
+    "section": "Tokens & specs · App bar - Common · App bar title text",
+    "read": "2026-12-07",
+    "token": "md.comp.app-bar.title.color"
+  },
+  "app-bar/title-type/large": {
+    "value": "HeadlineMedium",
+    "url": "https://m3.material.io/components/app-bars/specs",
+    "section": "Tokens & specs · App bar - Size - Large (baseline) · App bar large title font",
+    "read": "2026-12-07",
+    "token": "md.comp.app-bar.large.title.font",
+    "resolved": {
+      "size": "28pt",
+      "weight": "400",
+      "lineHeight": "36pt",
+      "tracking": "0pt"
+    }
+  },
+  "app-bar/title-type/large-flexible": {
+    "value": "DisplaySmall",
+    "url": "https://m3.material.io/components/app-bars/specs",
+    "section": "Tokens & specs · App bar - Size - Large Flexible · App bar large Title font",
+    "read": "2026-12-07",
+    "token": "md.comp.app-bar.large-flexible.title.font",
+    "resolved": {
+      "size": "36pt",
+      "weight": "400",
+      "lineHeight": "44pt",
+      "tracking": "0pt"
+    }
+  },
+  "app-bar/title-type/medium": {
+    "value": "HeadlineSmall",
+    "url": "https://m3.material.io/components/app-bars/specs",
+    "section": "Tokens & specs · App bar - Size - Medium (baseline) · App bar medium title font",
+    "read": "2026-12-07",
+    "token": "md.comp.app-bar.medium.title.font",
+    "resolved": {
+      "size": "24pt",
+      "weight": "400",
+      "lineHeight": "32pt",
+      "tracking": "0pt"
+    }
+  },
+  "app-bar/title-type/medium-flexible": {
+    "value": "HeadlineMedium",
+    "url": "https://m3.material.io/components/app-bars/specs",
+    "section": "Tokens & specs · App bar - Size - Medium Flexible · App bar medium Title font",
+    "read": "2026-12-07",
+    "token": "md.comp.app-bar.medium-flexible.title.font",
+    "resolved": {
+      "size": "28pt",
+      "weight": "400",
+      "lineHeight": "36pt",
+      "tracking": "0pt"
+    }
+  },
+  "app-bar/title-type/small": {
+    "value": "TitleLarge",
+    "url": "https://m3.material.io/components/app-bars/specs",
+    "section": "Tokens & specs · App bar - Size - Small · App bar small title font",
+    "read": "2026-12-07",
+    "token": "md.comp.app-bar.small.title.font",
+    "resolved": {
+      "size": "22pt",
+      "weight": "400",
+      "lineHeight": "28pt",
+      "tracking": "0pt"
+    }
+  },
+  "app-bar/trailing-icon-colour/small": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/app-bars/specs",
+    "section": "Tokens & specs · App bar - Common · App bar trailing icon",
+    "read": "2026-12-07",
+    "token": "md.comp.app-bar.trailing-icon.color"
+  },
+  "app-bar/trailing-icon-size/common": {
+    "value": "24dp",
+    "url": "https://m3.material.io/components/app-bars/specs",
+    "section": "Tokens & specs · App bar - Common · App bar icon size",
+    "read": "2026-12-07",
+    "token": "md.comp.app-bar.icon.size"
   },
   "badge/container-corner/small/rest": {
     "value": "CornerFull",
@@ -11114,5 +11382,33 @@
     "section": "Tokens & specs · Date picker - Modal · Label text · Year selection year unselected label text color",
     "read": "2026-12-06",
     "token": "md.comp.date-picker.modal.year-selection.year.unselected.label-text.color"
+  },
+  "top-app-bar/leading-space/small/rest": {
+    "value": "4dp",
+    "url": "https://m3.material.io/components/app-bars/specs",
+    "section": "Tokens & specs · App bar - Common · App bar left padding",
+    "read": "2026-12-07",
+    "token": "md.comp.app-bar.leading-space"
+  },
+  "top-app-bar/trailing-icon-gap/small-compact/rest": {
+    "value": "0dp",
+    "url": "https://m3.material.io/components/app-bars/specs",
+    "section": "Tokens & specs · App bar - Common · App bar icon spacing",
+    "read": "2026-12-07",
+    "token": "md.comp.app-bar.icon-button-space"
+  },
+  "top-app-bar/trailing-icon-gap/small/rest": {
+    "value": "0dp",
+    "url": "https://m3.material.io/components/app-bars/specs",
+    "section": "Tokens & specs · App bar - Common · App bar icon spacing",
+    "read": "2026-12-07",
+    "token": "md.comp.app-bar.icon-button-space"
+  },
+  "top-app-bar/trailing-space/small/rest": {
+    "value": "4dp",
+    "url": "https://m3.material.io/components/app-bars/specs",
+    "section": "Tokens & specs · App bar - Common · App bar right padding",
+    "read": "2026-12-07",
+    "token": "md.comp.app-bar.trailing-space"
   }
 }
