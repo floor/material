@@ -348,3 +348,12 @@ test("qualifies inherited paint with a verified hold on its originating control"
   const release = { ...fixture, stateWitnesses: [{ ...witnesses[0]!, selector: ".control.active" }, witnesses[1]!] };
   expect(bindProbeTokens({ ...probe, cases: [release] })[0]?.state).toBe("review");
 });
+
+test("the snapshot keeps scrolled app bar paint outside the baseline context", () => {
+  const cases = snapshotCases({
+    schema: 1, component: "top-app-bar", engine: "chromium", complete: true, exit: 0, caseCount: 1,
+    theme: { kind: "control", source: null, css: [] },
+    cases: [{ id: "medium/scrolled", state: "rest", proof: { status: "verified" }, context: { config: { scrolled: true } }, nodes: [] }],
+  });
+  expect(cases[0]?.context).toEqual({ scope: "on-scroll" });
+});
