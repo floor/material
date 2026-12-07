@@ -1,0 +1,53 @@
+export const HEAP_MARKDOWN = "HEAP.md";
+export const HEAP_JSON = "heap-budgets.json";
+export const HEAP_CALCULATION = "After warm-up and teardown, collect garbage twice and read the used JavaScript heap through Chromium DevTools Protocol. Mount the idle instances, repeat the collection and reading, and divide the heap increase by the instance count.";
+export const HEAP_COMMAND = "bun run build && bun run heap-budgets:check --write";
+
+interface IdleMeasurement {
+  bytes: number;
+  ceilingBytes: number;
+  pass: boolean;
+}
+
+export interface HeapBudgetReport {
+  version: string;
+  method: { browser: string; trials: number; calculation: string; statistic: "median"; command: string };
+  components: {
+    component: string;
+    instances: number;
+    factory: IdleMeasurement;
+    element: IdleMeasurement;
+  }[];
+}
+
+export function idleMeasurement(bytes: number, ceilingBytes: number): IdleMeasurement {
+  return { bytes, ceilingBytes, pass: bytes <= ceilingBytes };
+}
+
+export function formatIdle({ bytes, ceilingBytes }: IdleMeasurement): string {
+  return `${bytes.toFixed(1)}/${ceilingBytes}`;
+}
+
+export function renderHeapMarkdown(report: HeapBudgetReport): string {
+  const { version, method, components } = report;
+  const formatCell = (value: IdleMeasurement) => `${formatIdle(value)} (${value.pass ? "pass" : "fail"})`;
+  return [
+    "# Idle JavaScript heap",
+    "",
+    `Measured for material ${version}. Figures are bytes per idle instance, shown as measured / ceiling.`,
+    "",
+    "| Component | Instances per trial | Factory | Custom element |",
+    "| --- | ---: | ---: | ---: |",
+    ...components.map(({ component, instances, factory, element }) =>
+      `| ${component} | ${instances} | ${formatCell(factory)} | ${formatCell(element)} |`),
+    "",
+    "## Method",
+    "",
+    `Headless Chromium (${method.browser}), with ${method.trials} trials for each component and API. The instance count is listed per row.`,
+    method.calculation,
+    `The table reports the ${method.statistic} of those trials. The pass or fail verdict uses the full-precision median.`,
+    "",
+    `Repeat from this release checkout with \`${method.command}\`.`,
+    "",
+  ].join("\n");
+}

@@ -17,15 +17,31 @@
 //   mask or false-fail JS data leaks).
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
+import { mkdir } from "node:fs/promises";
 import { join, relative, resolve } from "node:path";
 import type { CDPSession, Page } from "playwright";
 import { launchChromium } from "./browser-profile";
+import {
+  formatIdle, HEAP_CALCULATION, HEAP_COMMAND, HEAP_JSON, HEAP_MARKDOWN, idleMeasurement, renderHeapMarkdown,
+  type HeapBudgetReport,
+} from "./heap-budget-report";
 
 const root = resolve(import.meta.dir, "..");
 const distDir = join(root, "dist");
 const smoke = process.argv.includes("--smoke");
 const reportOnly = process.argv.includes("--report");
 const trials = smoke ? 1 : 3;
+const write = process.argv.includes("--write");
+assert(!write || (!smoke && !reportOnly), "--write requires a full heap budget run");
+const version = process.argv.find(arg => arg.startsWith("--version="))?.slice("--version=".length);
+const output = process.argv.find(arg => arg.startsWith("--output-dir="))?.slice("--output-dir=".length);
+assert(write || (version === undefined && output === undefined), "Report options require --write");
+const report: HeapBudgetReport | undefined = write ? {
+  version: version ?? (await Bun.file(join(root, "package.json")).json()).version,
+  method: { browser: "", trials, calculation: HEAP_CALCULATION, statistic: "median", command: HEAP_COMMAND },
+  components: [],
+} : undefined;
+if (report) assert.match(report.version, /^\d+\.\d+\.\d+(?:-next\.\d+)?$/, "Expected a report version");
 const teardownWaitMs = smoke ? 100 : 400;
 
 interface ComponentBudget {
@@ -551,6 +567,7 @@ try {
     for (let trial = 1; trial <= trials; trial++) {
       // Factory idle + repeated cycle (round1 -> round2)
       await withFreshPage("factory", async (page, cdp) => {
+        if (report && !report.method.browser) report.method.browser = (await cdp.send("Browser.getVersion")).product;
         await page.evaluate(
           ([id, cnt]) => (window as unknown as WindowBench).heapBench.mount(id, cnt, false),
           [spec.id, warmup] as const,
@@ -632,11 +649,13 @@ try {
     const medElR2R1Data = median(elR2R1Data);
     const medElR2R1Code = median(elR2R1Code);
     const facSubDelta = medFacSub - medFacIdle;
+    const factory = idleMeasurement(medFacIdle, spec.factoryIdleMaxB);
+    const element = idleMeasurement(medElIdle, spec.elementIdleMaxB);
+    report?.components.push({ component: spec.id, instances: n, factory, element });
 
     console.log(
       `[instance] ${spec.id.padEnd(10)} n=${String(n).padStart(4)} ` +
-        `fac=${medFacIdle.toFixed(1)}/${spec.factoryIdleMaxB} ` +
-        `el=${medElIdle.toFixed(1)}/${spec.elementIdleMaxB} ` +
+        `fac=${formatIdle(factory)} el=${formatIdle(element)} ` +
         `facSubΔ=${facSubDelta.toFixed(1)}/${FACTORY_SUB_DELTA_MAX_B} ` +
         `r2-r1[data(F/E)=${medFacR2R1Data}/${medElR2R1Data} ` +
         `code(F/E)=${medFacR2R1Code}/${medElR2R1Code} ` +
@@ -644,10 +663,10 @@ try {
     );
 
     if (!smoke && !reportOnly) {
-      if (medFacIdle > spec.factoryIdleMaxB) {
+      if (!factory.pass) {
         failures.push(`${spec.id} factory idle ${medFacIdle.toFixed(1)} B > ${spec.factoryIdleMaxB} B`);
       }
-      if (medElIdle > spec.elementIdleMaxB) {
+      if (!element.pass) {
         failures.push(`${spec.id} element idle ${medElIdle.toFixed(1)} B > ${spec.elementIdleMaxB} B`);
       }
       if (facSubDelta > FACTORY_SUB_DELTA_MAX_B) {
@@ -789,6 +808,12 @@ try {
     failures.push(`batch surviving m-button elements ${maxBatchSurv} !== 0`);
   }
 
+  if (report) {
+    const directory = output ? resolve(output) : root;
+    await mkdir(directory, { recursive: true });
+    await Bun.write(join(directory, HEAP_MARKDOWN), renderHeapMarkdown(report));
+    await Bun.write(join(directory, HEAP_JSON), `${JSON.stringify(report, null, 2)}\n`);
+  }
   assert.deepEqual(failures, [], `Heap budget violations:\n${failures.join("\n")}`);
   console.log("Heap budgets check passed.");
 } finally {
