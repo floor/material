@@ -1,5 +1,8 @@
+import { chipCoverageSpecs } from "./chips-coverage";
+import { datePickerCoverageSpecs } from "./datepicker-bindings";
 import { listCoverageSpecs } from "./list-bindings";
 import { menuCoverageSpecs } from "./menu-bindings";
+import { selectCoverageSpecs } from "./select-bindings";
 import { textFieldCoverageSpecs } from "./text-field-bindings";
 import type { FixtureBinding, Probe, RowBinding, RowSpec } from "./matrix-types";
 
@@ -149,6 +152,35 @@ const groupHeights = ["standard", "connected/round", "connected/square"].flatMap
     `Button${token}Tokens.ContainerHeight`, `${variant.replace("/", " ")}, size ${size}`,
   ]),
 );
+const groupGeometry = buttonSizes.flatMap(([size, token]): Spec[] => {
+  const button = `Button${token}Tokens`;
+  const standard = `standard/${size}/rest`;
+  const small = (symbol: string) => size === "s" ? `ConnectedButtonGroupSmallTokens.${symbol}` : undefined;
+  return [
+    ...(size === "s" ? [] : [[`gap/standard/${size}`, "Button gap", "spacing", standard, css("group", "columnGap"), undefined, `standard, size ${size}`] as Spec]),
+    [size === "s" ? "gap/connected" : `gap/connected/${size}`, "Button gap", "spacing", `connected/round/${size}/rest`, css("group", "columnGap"), small("BetweenSpace"), `connected, size ${size}`],
+    [`round-corner/standard/${size}`, "Round item corner", "shape", standard, corner("middle"), `${button}.ContainerShapeRound`, `standard round, size ${size}`],
+    [`square-corner/standard/${size}`, "Square item corner", "shape", `standard/square/${size}/rest`, corner("middle"), `${button}.ContainerShapeSquare`, `standard square, size ${size}`],
+    [`pressed-corner/standard/${size}`, "Pressed item corner", "shape", `standard/${size}/pressed (middle)`, corner("middle"), `${button}.PressedContainerShape`, `standard, size ${size}`],
+    [`width-change/standard/${size}/pressed`, "Pressed item width change", "size", `standard/${size}/pressed (middle)`,
+      css("middle", "pressedWidthChange"), undefined, `standard, size ${size}`],
+    [`padding-start/standard/${size}`, "Item start padding", "spacing", standard, css("middle", "paddingLeft"), `${button}.LeadingSpace`, `standard, size ${size}`],
+    [`padding-end/standard/${size}`, "Item end padding", "spacing", standard, css("middle", "paddingRight"), `${button}.TrailingSpace`, `standard, size ${size}`],
+    [`icon-size/standard/${size}`, "Item icon size", "size", `standard/${size}/label icon`, width("middleIcon"), `${button}.IconSize`, `standard, size ${size}`],
+    [`icon-gap/standard/${size}`, "Item icon-to-label gap", "spacing", `standard/${size}/label icon`, css("middle", "columnGap"), `${button}.IconLabelSpace`, `standard, size ${size}`],
+    [`outline/standard/${size}`, "Outlined item stroke", "shape", `standard/${size}/outlined`, css("middle", "borderTopWidth"), `${button}.OutlinedOutlineWidth`, `standard, size ${size}`],
+    ...(["round", "square"] as const).flatMap((shape): Spec[] => [
+      [`selected-corner/standard/${shape}/${size}`, "Selected item corner", "shape", `standard/${shape}/${size}/selected`, corner("first"),
+        `${button}.SelectedContainerShape${shape === "round" ? "Round" : "Square"}`, `standard ${shape}, size ${size}`],
+      [`outer-start/connected/${shape}/${size}`, "Leading outer corner", "shape", `connected/${shape}/${size}/rest`, corner("first"), undefined, `connected ${shape}, size ${size}`],
+      [`outer-end/connected/${shape}/${size}`, "Trailing outer corner", "shape", `connected/${shape}/${size}/rest`, css("last", "borderTopRightRadius"), undefined, `connected ${shape}, size ${size}`],
+      [`inner-corner/connected/${shape}/${size}`, "Resting inner corner", "shape", `connected/${shape}/${size}/rest`, corner("middle"),
+        shape === "round" ? small("InnerCornerCornerSize") : undefined, `connected ${shape}, size ${size}`],
+      [`selected-inner/connected/${shape}/${size}`, "Selected inner corner", "shape", `connected/${shape}/${size}/selected`, css("first", "innerRadiusPercent"),
+        shape === "round" ? small("SelectedInnerCornerCornerSizePercent") : undefined, `connected ${shape}, size ${size}`],
+    ]),
+  ];
+});
 const iconHeights = buttonSizes.map(([size, token]): Spec => [
   `container-height/${size}`, "Container height", "size", `filled/${size}/rest`, height("root"),
   `${token}IconButtonTokens.ContainerHeight`, `filled, size ${size}`,
@@ -231,8 +263,8 @@ const cards = cardVariants.flatMap(([variant, token]): Spec[] => [
 ]);
 const chips = [["assist", "Assist"], ["filter", "Filter"], ["input", "Input"], ["suggestion", "Suggestion"]] as const;
 const chipSizes = chips.flatMap(([variant, token]): Spec[] => [
-  [`container-height/${variant}`, "Container height", "size", `${variant}/rest`, height("chip"), `${token}ChipTokens.ContainerHeight`, variant],
-  [`container-corner/${variant}`, "Container corner radius", "shape", `${variant}/rest`, corner("chip"), `${token}ChipTokens.ContainerShape`, variant],
+  [`container-height/${variant}`, `Container height · md.comp.${variant}-chip.container.height`, "size", `${variant}/rest`, height("chip"), `${token}ChipTokens.ContainerHeight`, variant],
+  [`container-corner/${variant}`, `Container corner radius · md.comp.${variant}-chip.container.shape`, "shape", `${variant}/rest`, corner("chip"), `${token}ChipTokens.ContainerShape`, variant],
 ]);
 const chipSpacing = (["assist", "filter", "suggestion"] as const).flatMap((variant): Spec[] => [
   [`leading-padding/${variant}`, "Leading padding without an icon", "spacing", `${variant}/rest`, css("action", "paddingLeft"), undefined, variant],
@@ -242,7 +274,7 @@ const chipSpacing = (["assist", "filter", "suggestion"] as const).flatMap((varia
 ]);
 const chipGlyphs = chips.map(([variant]): Spec => [
   variant === "assist" ? "leading-icon-glyph-size/assist" : `icon-size/${variant}`,
-  "Leading icon glyph width", "size", `${variant}/icon/rest`, width("leading glyph"), "ChipsTokens.LeadingIconSize", variant,
+  `Leading icon glyph width · md.comp.${variant === "assist" ? "assist-chip.with-icon.icon.size" : variant === "filter" ? "filter-chip.with-icon.icon.size" : variant === "input" ? "input-chip.with-leading-icon.leading-icon.size" : "suggestion-chip.with-leading-icon.leading-icon.size"}`, "size", `${variant}/icon/rest`, width("leading glyph"), "ChipsTokens.LeadingIconSize", variant,
 ]);
 const fabSizes = [["default", "Baseline"], ["medium", "Medium"], ["large", "Large"]] as const;
 const fabGeometry = fabSizes.flatMap(([size, token]): Spec[] => [
@@ -306,15 +338,21 @@ export const bindings: FixtureBinding[] = [
     ["item-size/standard/rest", "Per-item size", "size", "standard/mixed-options", different("first", "middle", "height")],
     ["item-width/standard/rest", "Per-item width option", "size", "standard/mixed-options", present("wideItem")],
     ...groupHeights,
+    ...groupGeometry,
+    ["group-height/standard/s", "Group height", "size", "standard/s/rest", height("group"), "ButtonGroupSmallTokens.ContainerHeight", "standard, size s"],
+    ["group-height/connected/s", "Group height", "size", "connected/round/s/rest", height("group"), "ConnectedButtonGroupSmallTokens.ContainerHeight", "connected, size s"],
+    ["single-corner/connected/s", "Single round connected item", "shape", "connected/round/s/single", corner("first"), "ConnectedButtonGroupSmallTokens.ContainerShape", "connected round, size s"],
+    ...(["xs", "s"] as const).map((size): Spec =>
+      [`minimum-width/connected/${size}`, "Minimum item width", "size", `connected/m/min width ${size}`, css("first", "minWidth"), undefined, `connected, size ${size}`],
+    ),
     ...["standard", "connected"].map((kind): Spec =>
       [`button-height/${kind}/s/density-minus-3`, "Button height at density −3", "density",
         `${kind}/s/density -3`, height("middle"), undefined, `${kind}, size s`],
     ),
     ["gap/standard", "Button gap", "spacing", "standard/s/rest", css("group", "columnGap"), "ButtonGroupSmallTokens.BetweenSpace", "standard"],
-    ["gap/connected", "Button gap", "spacing", "connected/round/s/rest", css("group", "columnGap"), undefined, "connected"],
     ...(["xs", "s", "m", "l", "xl"] as const).map((size): Spec => [
       `pressed-corner/${size}`, "Pressed inner corner", "shape",
-      `connected/${size}/pressed (middle)`, corner("middle"), undefined, `connected, size ${size}`,
+      `connected/${size}/pressed (middle)`, corner("middle"), size === "s" ? "ConnectedButtonGroupSmallTokens.PressedInnerCornerCornerSize" : undefined, `connected, size ${size}`,
     ]),
   ]),
   fixture("card", "Card", [
@@ -374,21 +412,19 @@ export const bindings: FixtureBinding[] = [
     ["selected-corner/input-compat-3-16/selected", "Selected input chip corner radius in 3.16 compatibility", "shape", "input/selected/compat-3.16", corner("chip")],
     ["selected-focus-ring-corner/filter/focus", "Selected filter chip focus ring radius", "focus", "filter/selected/focus", corner("focus ring")],
     ["selected-focus-ring-corner/filter-compat-3-16/focus", "Selected filter chip focus ring radius in 3.16 compatibility", "focus", "filter/selected/focus/compat-3.16", corner("focus ring")],
-    ["selected-colour/filter", "Selected container tone", "colour", "filter/selected/rest", colour("chip"), "FilterChipTokens.FlatSelectedContainerColor", "filter"],
-    ["icon-size/assist", "Leading icon size", "size", "assist/icon/rest", width("leading icon"), "AssistChipTokens.IconSize", "assist"],
-    ["avatar-size/input", "Avatar size", "size", "input/avatar/rest", width("avatar"), "InputChipTokens.AvatarSize", "input"],
-    ["avatar-corner/input", "Avatar corner radius", "shape", "input/avatar/rest",
+    ["selected-colour/filter", "Selected container tone · md.comp.filter-chip.flat.selected.container.color", "colour", "filter/selected/rest", colour("chip"), "FilterChipTokens.FlatSelectedContainerColor", "filter"],
+    ["icon-size/assist", "Leading icon size · md.comp.assist-chip.with-icon.icon.size", "size", "assist/icon/rest", width("leading icon"), "AssistChipTokens.IconSize", "assist"],
+    ["avatar-size/input", "Avatar size · md.comp.input-chip.with-avatar.avatar.size", "size", "input/avatar/rest", width("avatar"), "InputChipTokens.AvatarSize", "input"],
+    ["avatar-corner/input", "Avatar corner radius · md.comp.input-chip.with-avatar.avatar.shape", "shape", "input/avatar/rest",
       { part: "avatar", style: "borderTopLeftRadius", resolveRadiusPercent: true }, "InputChipTokens.AvatarShape", "input"],
     ["leading-padding-avatar/input", "Leading padding with an avatar", "spacing", "input/avatar/rest", css("action", "paddingLeft"), undefined, "input"],
-    ["trailing-icon-size/input", "Trailing icon glyph width", "size", "input/trailing/rest", width("trailing icon"), "ChipsTokens.TrailingIconSize", "input"],
+    ["trailing-icon-size/input", "Trailing icon glyph width · md.comp.input-chip.with-trailing-icon.trailing-icon.size", "size", "input/trailing/rest", width("trailing icon"), "ChipsTokens.TrailingIconSize", "input"],
+    ...chipCoverageSpecs,
   ]),
   fixture("date-picker", "Date picker", [
     ["confirmation-footer/docked-day/rest", "Built-in confirmation footer", "other", "docked/single/day/light", present("confirm")],
-    ["container-height/docked-day/rest", "Docked day picker height", "size", "docked/single/day/light", height("surface")],
-    ["modal-width", "Modal width", "size", "modal/single/day/light", width("surface"), "DatePickerModalTokens.ContainerWidth"],
-    ["modal-corner", "Modal corner radius", "shape", "modal/single/day/light", corner("surface"), "DatePickerModalTokens.ContainerShape"],
-    ["modal-colour", "Modal tone", "colour", "modal/single/day/light", colour("surface"), "DatePickerModalTokens.ContainerColor"],
-    ["year-width", "Selected year indicator width", "size", "modal/single/year/light", css("selectedYearInk", "width"), "DatePickerModalTokens.SelectionYearContainerWidth"],
+    ["container-height/docked-day/rest", "Docked day picker height", "size", "docked/single/day/light", height("surface")], // md.comp.date-picker.docked.container.height
+    ...datePickerCoverageSpecs,
   ], "datepicker"),
   fixture("dialog", "Dialog", [
     ["container-width/full-screen/rest", "Full-screen container width at 360px", "size", "360/fullscreen/light/rest", width("dialog")],
@@ -608,24 +644,7 @@ export const bindings: FixtureBinding[] = [
       "OutlinedSegmentedButtonTokens.UnselectedLabelTextColor"],
   ]),
   fixture("select", "Select", [
-    ["option-height/filled/popup-inline", "Inline popup option height", "size", "filled/light/popup", height("option")],
-    ["option-height/filled/popup-top-layer", "Top-layer popup option height", "size", "filled/popup-top", height("option")],
-    ["menu-container-shape/filled/popup", "Popup corner radius", "shape", "filled/light/popup", corner("popup")],
-    ["trailing-icon-colour/filled/focus", "Focused trailing icon tone", "colour", "filled/light/focus", css("indicatorIcon", "color"), "FilledAutocompleteTokens.TextFieldFocusTrailingIconColor"],
-    ["trailing-icon-colour/filled/error-focus", "Error focus trailing icon tone", "colour", "filled/light/error-focus", css("indicatorIcon", "color"), "FilledAutocompleteTokens.TextFieldErrorFocusTrailingIconColor"],
-    ["option-height/outlined/popup-inline", "Inline popup option height", "size", "outlined/light/popup", height("option")],
-    ["option-height/outlined/popup-top-layer", "Top-layer popup option height", "size", "outlined/popup-top", height("option")],
-    ["menu-container-shape/outlined/popup", "Popup corner radius", "shape", "outlined/light/popup", corner("popup")],
-    ["trailing-icon-colour/outlined/focus", "Focused trailing icon tone", "colour", "outlined/light/focus", css("indicatorIcon", "color"), "OutlinedAutocompleteTokens.TextFieldFocusTrailingIconColor"],
-    ["trailing-icon-colour/outlined/error-focus", "Error focus trailing icon tone", "colour", "outlined/light/error-focus", css("indicatorIcon", "color"), "OutlinedAutocompleteTokens.TextFieldErrorFocusTrailingIconColor"],
-    ["menu-container-colour/filled/popup", "Popup tone", "colour", "filled/light/popup", colour("popup"), "FilledAutocompleteTokens.MenuContainerColor"],
-    ["label-colour/outlined/hover", "Hovered outlined label tone", "colour", "outlined/light/hover", css("label", "color"), "OutlinedAutocompleteTokens.FieldHoverLabelTextColor"],
-    ["field-height/filled", "Field height", "size", "filled/light/rest", height("field"), undefined, "filled"],
-    ["trailing-icon/filled", "Trailing icon size", "size", "filled/light/rest", width("indicatorIcon"), "FilledAutocompleteTokens.TextFieldTrailingIconSize", "filled"],
-    ["field-height/outlined", "Field height", "size", "outlined/light/rest", height("field"), undefined, "outlined"],
-    ["field-colour/outlined", "Field tone", "colour", "outlined/light/rest", colour("field"), undefined, "outlined"],
-    ["trailing-icon/outlined", "Trailing icon size", "size", "outlined/light/rest", width("indicatorIcon"), "OutlinedAutocompleteTokens.TextFieldTrailingIconSize", "outlined"],
-    ["menu-container-colour/outlined/popup", "Popup tone", "colour", "outlined/light/popup", colour("popup"), "OutlinedAutocompleteTokens.MenuContainerColor", "outlined"],
+    ...selectCoverageSpecs,
   ]),
   fixture("side-sheet", "Side sheet", [
     ["headline-colour/standard/rest", "Headline tone", "colour", "standard/ltr/start/light", css("title", "color")],

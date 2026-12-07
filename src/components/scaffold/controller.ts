@@ -42,6 +42,12 @@ export const labelPane = (cell: HTMLElement, label: string | null): void => {
 export const paneOrder = (layout: ScaffoldLayout, side: "leading" | "trailing"): ScaffoldPane[] =>
   layout === "supporting-pane" && side === "leading" ? [...PANES[layout]].reverse() : PANES[layout];
 
+// The CSS flags carry the fit independently of zoom and probe padding.
+export const readFit = (style: CSSStyleDeclaration): boolean =>
+  style.getPropertyValue(`--${PREFIX}-scaffold-fit`).trim() === "1px";
+export const readExtra = (style: CSSStyleDeclaration): boolean =>
+  style.getPropertyValue(`--${PREFIX}-scaffold-third-fit`).trim() === "1px";
+
 /** The nodes of a scaffold the controller works on, whoever made them. */
 export interface ScaffoldTree {
   /** Carries `data-layout`, `data-pane` and `data-supporting`. */
@@ -180,12 +186,6 @@ export const createController = (
     (cells.get(selected) as HTMLElement).focus({ preventScroll: true });
   };
 
-  // Observe the sentinel's box, but read the CSS flag. Zoom can round
-  // the computed block size without changing which panes fit.
-  const readFit = (style: CSSStyleDeclaration): boolean =>
-    style.getPropertyValue(`--${PREFIX}-scaffold-fit`).trim() === "1px";
-  const readExtra = (style: CSSStyleDeclaration): boolean =>
-    style.getPropertyValue(`--${PREFIX}-scaffold-third-fit`).trim() === "1px";
   const laidOut = (): boolean => state.getClientRects().length > 0;
   let lastSize: ScaffoldSize | null = null;
   let lastFit = false;
@@ -503,11 +503,19 @@ export const createController = (
       const movingCell = cells.get(movingName) as HTMLElement;
       const top = movingCell.scrollTop;
       const left = movingCell.scrollLeft;
-      const reference = movingName === firstName ? (paneGroup(secondName)[0] ?? null) : cells.get("extra") ?? null;
-      const move = (grid as unknown as { moveBefore?: (node: Node, child: Node | null) => void }).moveBefore;
-      for (const node of movingNodes) {
-        if (typeof move === "function") move.call(grid, node, reference);
-        else grid.insertBefore(node, reference);
+      const second = paneGroup(secondName)[0] ?? null;
+      const reference = movingName === firstName ? second : cells.get("extra") ?? null;
+      const moveBefore = (grid as unknown as { moveBefore?: (node: Node, child: Node | null) => void }).moveBefore;
+      const move = (node: HTMLElement, before: HTMLElement | null) => {
+        if (typeof moveBefore === "function") moveBefore.call(grid, node, before);
+        else grid.insertBefore(node, before);
+      };
+      for (const node of movingNodes) move(node, reference);
+      const handle = grid.querySelector<HTMLElement>(`:scope > .${PREFIX}-scaffold__handle`);
+      if (handle && handle.nextElementSibling !== second) {
+        const keepFocus = active() === handle;
+        move(handle, second);
+        if (keepFocus && active() !== handle) handle.focus({ preventScroll: true });
       }
       movingCell.scrollTop = top;
       movingCell.scrollLeft = left;

@@ -1624,6 +1624,13 @@
       "BaseComponent"
     ]
   },
+  "ScaffoldConfig.snapAnchors": {
+    "kind": "union",
+    "members": [
+      "boolean",
+      "readonly ScaffoldSnapAnchor[]"
+    ]
+  },
   "ScaffoldConfig.supportingPosition": {
     "kind": "union",
     "members": [
@@ -1651,11 +1658,33 @@
       "undefined"
     ]
   },
+  "ScaffoldElement.handleLabel": {
+    "kind": "union",
+    "members": [
+      "string",
+      "undefined"
+    ]
+  },
   "ScaffoldElement.navigation": {
     "kind": "union",
     "members": [
       "\"auto\"",
       "null"
+    ]
+  },
+  "ScaffoldElement.paneWidth": {
+    "kind": "union",
+    "members": [
+      "number",
+      "undefined"
+    ]
+  },
+  "ScaffoldElement.snapAnchors": {
+    "kind": "union",
+    "members": [
+      "boolean",
+      "readonly ScaffoldSnapAnchor[]",
+      "undefined"
     ]
   },
   "ScaffoldElement.twoPaneMinWidth": {
@@ -1738,6 +1767,20 @@
       "\"supporting-top\""
     ]
   },
+  "ScaffoldPaneResizeDetail.anchor": {
+    "kind": "union",
+    "members": [
+      "ScaffoldSnapAnchor",
+      "null"
+    ]
+  },
+  "ScaffoldPaneResizeDetail.phase": {
+    "kind": "union",
+    "members": [
+      "\"commit\"",
+      "\"drag\""
+    ]
+  },
   "ScaffoldRegion": {
     "kind": "union",
     "members": [
@@ -1745,6 +1788,21 @@
       "\"leading\"",
       "\"top\"",
       "\"trailing\""
+    ]
+  },
+  "ScaffoldResizeMode": {
+    "kind": "union",
+    "members": [
+      "\"persistent\"",
+      "\"temporary\""
+    ]
+  },
+  "ScaffoldResizeToggle": {
+    "kind": "union",
+    "members": [
+      "\"double-tap\"",
+      "\"long-press\"",
+      "\"tap\""
     ]
   },
   "ScaffoldSize": {
@@ -1755,6 +1813,20 @@
       "\"extra-large\"",
       "\"large\"",
       "\"medium\""
+    ]
+  },
+  "ScaffoldSnapAnchor": {
+    "kind": "union",
+    "members": [
+      "\"center\"",
+      "number"
+    ]
+  },
+  "ScaffoldTreeOptions.handleLabel": {
+    "kind": "union",
+    "members": [
+      "null",
+      "string"
     ]
   },
   "ScaffoldTreeOptions.layout": {

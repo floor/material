@@ -14,10 +14,11 @@ import { PREFIX } from "../../core/config";
 import type { ComponentSpec } from "../../elements/adapter";
 import { applyStyles, DEFAULT_PREFIX, registerStyles, styleText } from "../../elements/styles";
 import { createController, labelPane, marginsOf, paneLabel, paneOrder, PANES, SUPPORTING_POSITIONS, type ScaffoldController } from "./controller";
+import { createDragHandle, controlledPaneOf, defaultHandleLabel, parsePaneWidth, parseResizeMode, parseResizeToggle, parseSnapAnchors, type DragHandleController, type DragHandleOptions } from "./drag-handle";
 import { createPaneBannerRoles, declaredPaneBars, paneBarSlots, PANE_BARS, PANE_BAR_EDGES } from "./pane-bars";
 import { EXTRA_WIDTH, EXTRA_WIDTH_OPTION, FIXED_PANE_WIDTH, frameLayoutWidth, mediumTwoPaneThreshold, paneWidth, paneWidths, TWO_PANE_MIN_WIDTH, warnPaneWidth, WIDTHS_ATTRIBUTE, widthKey, type PaneWidths } from "./pane-widths";
 import { acquirePaneWidths } from "./width-sheets";
-import type { ScaffoldEvents, ScaffoldLayout, ScaffoldMargins, ScaffoldPane, ScaffoldPaneRequest, ScaffoldRulers, ScaffoldSize } from "./types";
+import type { ScaffoldEvents, ScaffoldLayout, ScaffoldMargins, ScaffoldPane, ScaffoldPaneRequest, ScaffoldPaneResizeDetail, ScaffoldResizeMode, ScaffoldResizeToggle, ScaffoldRulers, ScaffoldSize, ScaffoldSnapAnchor } from "./types";
 
 const BLOCK = `${PREFIX}-scaffold`;
 const HOST = "host:scaffold";
@@ -49,6 +50,9 @@ export interface ScaffoldTreeOptions {
   /** The name of a pane for assistive technology, by pane. */
   labels?: Partial<Record<ScaffoldPane, string | null>>;
   widths?: PaneWidths;
+  resizable?: boolean;
+  paneWidth?: number;
+  handleLabel?: string | null;
   margins?: string | null;
   safeAreas?: boolean;
   /** Aligns all panes to the pane-bar rows even when only one pane has a bar. */
@@ -82,21 +86,39 @@ export const scaffoldTree = (options: ScaffoldTreeOptions = {}): string => {
       `<div class="${BLOCK}__pane ${BLOCK}__pane--${name}" tabindex="-1"${naming}><slot name="${name}"></slot></div>` +
       bar("bottom");
   };
-  const geometry = options.widths && PANES[layout].length > 1 ? ` ${WIDTHS_ATTRIBUTE}="${escape(widthKey(options.widths))}"` : "";
+  const twoPanes = PANES[layout].length > 1;
+  const geometry = options.widths && twoPanes ? ` ${WIDTHS_ATTRIBUTE}="${escape(widthKey(options.widths))}"` : "";
+  const resizable = options.resizable && twoPanes;
+  const userWidth = resizable ? parsePaneWidth(options.paneWidth) : undefined;
+  const resizeAttrs = resizable
+    ? ` data-resizable=""${userWidth !== undefined ? ` data-user-width=""${layout !== "split-pane" && userWidth === 0 ? ' data-collapsed="true"' : ""}` : ""}`
+    : "";
+  const controlled = controlledPaneOf(layout);
+  const controlledLabel = controlled ? paneLabel(layout, controlled, options.labels?.[controlled]) : null;
+  const handleHtml = resizable
+    ? `<div class="${BLOCK}__handle" role="separator" tabindex="0" aria-orientation="vertical" aria-label="${escape(options.handleLabel?.trim() || defaultHandleLabel(layout, controlledLabel))}"><span class="${BLOCK}__handle-pill" aria-hidden="true"></span></div>`
+    : "";
+  const ordered = paneOrder(layout, side);
+  const body = ordered.length > 1 && handleHtml
+    ? cell(ordered[0]!) + handleHtml + cell(ordered[1]!)
+    : ordered.map(cell).join("");
   const align = options.alignPaneBars ? ` data-align-pane-bars=""` : "";
   const marginMode = marginsOf(options.margins);
   const marginAttr = marginMode !== "standard" ? ` data-margins="${marginMode}"` : "";
   const safeAttr = options.safeAreas ? ` data-safe-areas=""` : "";
-  const order = paneOrder(layout, side);
-  const extra = order.length === 2 && options.extraOpen;
+  const extra = ordered.length === 2 && options.extraOpen;
   const extraWidth = extra ? paneWidth(options.extraWidth) : undefined;
   const extraAttr = extra ? ' data-extra-open=""' : "";
-  const widthAttr = extraWidth === undefined ? "" : ` style="${EXTRA_WIDTH_OPTION}:${extraWidth}px"`;
+  const inlineWidths = [
+    userWidth === undefined ? "" : `--${PREFIX}-scaffold-user-width:${userWidth}px`,
+    extraWidth === undefined ? "" : `${EXTRA_WIDTH_OPTION}:${extraWidth}px`,
+  ].filter(Boolean).join(";");
+  const widthAttr = inlineWidths ? ` style="${inlineWidths}"` : "";
   const navAttr = options.navigation === "auto" ? ' data-navigation="auto"' : "";
-  return `<div class="${BLOCK}" data-layout="${layout}" data-pane="${paneOf(layout, options.pane)}"${layout === "supporting-pane" ? ` data-supporting="${side}"` : ""}${geometry}${align}${marginAttr}${safeAttr}${navAttr}${extraAttr}${widthAttr}>` +
+  return `<div class="${BLOCK}" data-layout="${layout}" data-pane="${paneOf(layout, options.pane)}"${layout === "supporting-pane" ? ` data-supporting="${side}"` : ""}${geometry}${resizeAttrs}${align}${marginAttr}${safeAttr}${navAttr}${extraAttr}${widthAttr}>` +
     region("leading") + region("top") +
     `<div class="${BLOCK}__area"><div class="${BLOCK}__panes"><div class="${BLOCK}__grid"><div class="${BLOCK}__state"></div>` +
-    order.map(cell).join("") + (extra ? cell("extra") : "") +
+    body + (extra ? cell("extra") : "") +
     `</div></div></div>` + region("trailing") + region("bottom") + `</div>`;
 };
 
@@ -230,6 +252,7 @@ const adoptPageRules = (host: HTMLElement): void => {
 export type ScaffoldPaneRequestEvent = CustomEvent<{ pane: ScaffoldPane; from: ScaffoldPane }>;
 export type ScaffoldPaneChangeEvent = CustomEvent<{ pane: ScaffoldPane; visible: ScaffoldPane[] }>;
 export type ScaffoldSizeChangeEvent = CustomEvent<{ size: ScaffoldSize }>;
+export type ScaffoldPaneResizeEvent = CustomEvent<ScaffoldPaneResizeDetail>;
 
 export interface ScaffoldElement extends HTMLElement {
   /** The layout, reflected by the `layout` attribute. */
@@ -242,6 +265,18 @@ export interface ScaffoldElement extends HTMLElement {
   twoPaneMinWidth: number | undefined;
   /** The optional fixed pane width in CSS pixels. */
   fixedPaneWidth: number | undefined;
+  /** Whether the drag handle is enabled. */
+  resizable: boolean;
+  /** Persistent or temporary resize mode. */
+  resizeMode: ScaffoldResizeMode;
+  /** Controlled pane width in CSS pixels (`0` when collapsed). */
+  paneWidth: number | undefined;
+  /** Snap anchors (`true`, `false`, or array of pixel widths / `"center"`). */
+  snapAnchors: boolean | readonly ScaffoldSnapAnchor[] | undefined;
+  /** Gesture that toggles layout sizes on the handle. */
+  resizeToggle: ScaffoldResizeToggle;
+  /** Accessible name of the drag handle. */
+  handleLabel: string | undefined;
   /** Request the optional trailing pane when the extra-large scaffold has room. */
   extraOpen: boolean;
   /** Width of the extra pane in CSS pixels. */
@@ -268,9 +303,14 @@ export interface ScaffoldElement extends HTMLElement {
   show: (pane: ScaffoldPane) => boolean;
   /** Asks, then shows the layout's first pane. */
   dismiss: () => boolean;
+  /** Current user-resized pane width in px (`0` when collapsed), or `null` at default. */
+  getPaneWidth: () => number | null;
+  /** Programmatically sets or resets (`null`) the controlled pane width. */
+  setPaneWidth: (width: number | null) => void;
 }
 
 const TAG = "scaffold";
+const RESIZE_ATTRIBUTES = ["resizable", "resize-mode", "pane-width", "snap-anchors", "resize-toggle", "handle-label"] as const;
 
 const text = { type: "string" } as const;
 const number = { type: "number" } as const;
@@ -288,6 +328,7 @@ export const scaffoldSpec = {
   attributes: {
     layout: text, pane: text, "supporting-position": text,
     [TWO_PANE_MIN_WIDTH]: number, [FIXED_PANE_WIDTH]: number,
+    resizable: boolean, "resize-mode": text, "pane-width": number, "snap-anchors": text, "resize-toggle": text, "handle-label": text,
     [ALIGN_PANE_BARS]: boolean,
     /** Declare a bar to render it before upgrade. A declaration reserves its row even without a child. */
     [PANE_BARS]: { type: "tokens" },
@@ -300,7 +341,12 @@ export const scaffoldSpec = {
     "list-label": text, "detail-label": text, "main-label": text, "supporting-label": text, "feed-label": text, "primary-label": text, "secondary-label": text,
   },
   properties: { pane: {} },
-  events: { panerequest: {} as { detail: (payload: never) => Pick<ScaffoldPaneRequest, "pane" | "from"> }, panechange: {} as { detail: (payload: never) => ScaffoldEvents["panechange"] }, sizechange: {} as { detail: (payload: never) => ScaffoldEvents["sizechange"] } },
+  events: {
+    panerequest: {} as { detail: (payload: never) => Pick<ScaffoldPaneRequest, "pane" | "from"> },
+    panechange: {} as { detail: (payload: never) => ScaffoldEvents["panechange"] },
+    sizechange: {} as { detail: (payload: never) => ScaffoldEvents["sizechange"] },
+    paneresize: {} as { detail: (payload: never) => ScaffoldPaneResizeDetail },
+  },
   slots: [
     "leading", "top", "trailing", "bottom",
     "list", "detail", "main", "supporting", "feed", "primary", "secondary", "extra",
@@ -315,6 +361,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
     static observedAttributes = Object.keys(scaffoldSpec.attributes);
 
     #controller: ScaffoldController | null = null;
+    #dragHandle: DragHandleController | null = null;
     #tree: HTMLElement | null = null;
     #reflection: readonly [string, string] | null = null;
     #widths: { key: string; navigation: boolean; release?: () => void } | undefined;
@@ -335,7 +382,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
     connectedCallback(): void {
       // A property set before the element was defined shadows the accessor.
       const self = this as unknown as Record<string, unknown>;
-      for (const name of ["layout", "pane", "supportingPosition", "twoPaneMinWidth", "fixedPaneWidth", "extraOpen", "extraWidth", "margins", "safeAreas", "measureRulers", "alignPaneBars", "paneBars", "navigation"]) {
+      for (const name of ["layout", "pane", "supportingPosition", "twoPaneMinWidth", "fixedPaneWidth", "resizable", "resizeMode", "paneWidth", "snapAnchors", "resizeToggle", "handleLabel", "extraOpen", "extraWidth", "margins", "safeAreas", "measureRulers", "alignPaneBars", "paneBars", "navigation"]) {
         if (Object.hasOwn(this, name)) {
           const value = self[name];
           delete self[name];
@@ -347,6 +394,8 @@ const createScaffoldClass = (): CustomElementConstructor => {
     }
 
     disconnectedCallback(): void {
+      this.#dragHandle?.destroy();
+      this.#dragHandle = null;
       this.#childObserver?.disconnect();
       this.#childObserver = null;
       this.#paneBanners.clear();
@@ -401,11 +450,19 @@ const createScaffoldClass = (): CustomElementConstructor => {
         this.#syncNavSwap(controller.getSize());
       } else if (name === "supporting-position") {
         // As written, so that a side that is not one is said; on another layout a side is not a fault.
-        if (this.layout === "supporting-pane") controller.setSupportingPosition((value ?? "trailing") as Side);
+        if (this.layout === "supporting-pane") {
+          controller.setSupportingPosition((value ?? "trailing") as Side);
+          this.#dragHandle?.syncLayout();
+        }
+      } else if ((RESIZE_ATTRIBUTES as readonly string[]).includes(name)) {
+        this.#syncResize(name);
       } else {
         const pane = name.slice(0, -6) as ScaffoldPane;
         const cell = this.#cell(pane);
         if (cell) this.#labelCell(cell, this.layout, pane, value);
+        if (this.#dragHandle && pane === controlledPaneOf(this.layout)) {
+          this.#dragHandle.update({ controlledPaneLabel: paneLabel(this.layout, pane, value) });
+        }
       }
     }
 
@@ -443,6 +500,128 @@ const createScaffoldClass = (): CustomElementConstructor => {
     }
     set fixedPaneWidth(value: number | undefined) {
       this.#setWidth(FIXED_PANE_WIDTH, value);
+    }
+
+    get resizable(): boolean {
+      return this.hasAttribute("resizable");
+    }
+    set resizable(value: boolean) {
+      if (value) this.setAttribute("resizable", "");
+      else this.removeAttribute("resizable");
+    }
+
+    get resizeMode(): ScaffoldResizeMode {
+      return parseResizeMode(this.getAttribute("resize-mode"));
+    }
+    set resizeMode(value: ScaffoldResizeMode) {
+      this.setAttribute("resize-mode", value);
+    }
+
+    get paneWidth(): number | undefined {
+      return parsePaneWidth(this.getAttribute("pane-width"));
+    }
+    set paneWidth(value: number | undefined) {
+      const parsed = parsePaneWidth(value);
+      if (parsed === undefined) this.removeAttribute("pane-width");
+      else this.setAttribute("pane-width", String(parsed));
+    }
+
+    get snapAnchors(): boolean | readonly ScaffoldSnapAnchor[] | undefined {
+      if (!this.hasAttribute("snap-anchors")) return undefined;
+      return parseSnapAnchors(this.getAttribute("snap-anchors")) ?? false;
+    }
+    set snapAnchors(value: boolean | readonly ScaffoldSnapAnchor[] | undefined) {
+      if (value === undefined || value === false) this.removeAttribute("snap-anchors");
+      else if (value === true) this.setAttribute("snap-anchors", "true");
+      else this.setAttribute("snap-anchors", value.join(","));
+    }
+
+    get resizeToggle(): ScaffoldResizeToggle {
+      return parseResizeToggle(this.getAttribute("resize-toggle"));
+    }
+    set resizeToggle(value: ScaffoldResizeToggle) {
+      this.setAttribute("resize-toggle", value);
+    }
+
+    get handleLabel(): string | undefined {
+      return this.getAttribute("handle-label") ?? undefined;
+    }
+    set handleLabel(value: string | undefined) {
+      if (value === undefined) this.removeAttribute("handle-label");
+      else this.setAttribute("handle-label", value);
+    }
+
+    getPaneWidth(): number | null {
+      return this.#dragHandle?.getPaneWidth() ?? null;
+    }
+
+    setPaneWidth(width: number | null): void {
+      this.#dragHandle?.setPaneWidth(width);
+    }
+
+    #ensureHandle(tree: HTMLElement): HTMLElement {
+      const existing = tree.querySelector<HTMLElement>(`.${BLOCK}__handle`);
+      if (existing) return existing;
+      const grid = tree.querySelector<HTMLElement>(`.${BLOCK}__grid`) as HTMLElement;
+      const handle = this.ownerDocument.createElement("div");
+      handle.className = `${BLOCK}__handle`;
+      handle.setAttribute("role", "separator");
+      handle.tabIndex = 0;
+      handle.setAttribute("aria-orientation", "vertical");
+      const controlled = controlledPaneOf(this.layout);
+      const controlledLabel = controlled ? paneLabel(this.layout, controlled, this.getAttribute(`${controlled}-label`)) : null;
+      handle.setAttribute("aria-label", this.getAttribute("handle-label")?.trim() || defaultHandleLabel(this.layout, controlledLabel));
+      const pill = this.ownerDocument.createElement("span");
+      pill.className = `${BLOCK}__handle-pill`;
+      pill.setAttribute("aria-hidden", "true");
+      handle.append(pill);
+      const panes = grid.querySelectorAll<HTMLElement>(`.${BLOCK}__pane`);
+      if (panes.length > 1) {
+        const first = panes[0]!;
+        const bottom = first.nextElementSibling;
+        (bottom?.classList.contains(`${BLOCK}__pane-bar--bottom`) ? bottom : first).after(handle);
+      }
+      else grid.append(handle);
+      return handle;
+    }
+
+    #syncResize(changedAttr?: string): void {
+      const tree = this.#tree;
+      if (!tree) return;
+      const layout = this.layout;
+      const twoPanes = PANES[layout].length > 1;
+      const resizable = this.hasAttribute("resizable") && twoPanes;
+      const controlled = controlledPaneOf(layout);
+      const controlledPaneLabel = controlled ? paneLabel(layout, controlled, this.getAttribute(`${controlled}-label`)) : null;
+      if (!this.#dragHandle && resizable) {
+        const part = (name: string): HTMLElement => tree.querySelector(`.${BLOCK}__${name}`) as HTMLElement;
+        const cells = new Map(PANES[layout].map((name) => [name, part(`pane--${name}`)]));
+        const handle = this.#ensureHandle(tree);
+        const initial: DragHandleOptions = {
+          resizable,
+          resizeMode: parseResizeMode(this.getAttribute("resize-mode")),
+          paneWidth: this.hasAttribute("pane-width") ? (parsePaneWidth(this.getAttribute("pane-width")) ?? null) : null,
+          snapAnchors: this.hasAttribute("snap-anchors") ? (parseSnapAnchors(this.getAttribute("snap-anchors")) ?? false) : false,
+          resizeToggle: parseResizeToggle(this.getAttribute("resize-toggle")),
+          handleLabel: this.getAttribute("handle-label"),
+          controlledPaneLabel,
+        };
+        this.#dragHandle = createDragHandle(
+          { root: tree, panes: part("panes"), grid: part("grid"), state: part("state"), cells, handle },
+          layout,
+          initial,
+          (detail) => this.dispatchEvent(new CustomEvent("paneresize", { detail, bubbles: true, composed: true })),
+        );
+      } else if (this.#dragHandle) {
+        const patch: DragHandleOptions = { controlledPaneLabel };
+        if (!changedAttr || changedAttr === "resizable") patch.resizable = resizable;
+        if (!changedAttr || changedAttr === "resize-mode") patch.resizeMode = parseResizeMode(this.getAttribute("resize-mode"));
+        if (changedAttr === "pane-width") patch.paneWidth = this.hasAttribute("pane-width") ? (parsePaneWidth(this.getAttribute("pane-width")) ?? null) : null;
+        if (!changedAttr || changedAttr === "snap-anchors") patch.snapAnchors = this.hasAttribute("snap-anchors") ? (parseSnapAnchors(this.getAttribute("snap-anchors")) ?? false) : false;
+        if (!changedAttr || changedAttr === "resize-toggle") patch.resizeToggle = parseResizeToggle(this.getAttribute("resize-toggle"));
+        if (!changedAttr || changedAttr === "handle-label") patch.handleLabel = this.getAttribute("handle-label");
+        this.#dragHandle.update(patch);
+      }
     }
 
     get paneBars(): readonly string[] {
@@ -487,6 +666,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
       if (width !== undefined) tree.style.setProperty(EXTRA_WIDTH_OPTION, `${width}px`);
       else tree.style.removeProperty(EXTRA_WIDTH_OPTION);
       this.#controller?.setExtraOpen(this.extraOpen);
+      this.#dragHandle?.syncLayout();
     }
 
     get margins(): ScaffoldMargins {
@@ -736,7 +916,6 @@ const createScaffoldClass = (): CustomElementConstructor => {
       if (this.hasAttribute("safe-areas")) tree.setAttribute("data-safe-areas", "");
       else tree.removeAttribute("data-safe-areas");
     }
-
     #warnWidth(): void {
       if (this.#warnedWidth) return;
       this.#warnedWidth = true;
@@ -889,6 +1068,8 @@ const createScaffoldClass = (): CustomElementConstructor => {
       const root = this.shadowRoot as ShadowRoot;
       const layout = this.layout;
       const names = PANES[layout];
+      this.#dragHandle?.destroy();
+      this.#dragHandle = null;
       this.#controller?.destroy();
 
       // This layout's tree with all its cells is kept, whatever their order and
@@ -979,6 +1160,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
       if (layout === "supporting-pane") controller.setSupportingPosition((this.getAttribute("supporting-position") ?? "trailing") as Side);
       const pane = this.getAttribute("pane");
       if (pane !== null && pane !== controller.getPane()) this.#reflect("pane", controller.getPane());
+      if (this.hasAttribute("resizable")) this.#syncResize();
     }
   }
   return Scaffold;
