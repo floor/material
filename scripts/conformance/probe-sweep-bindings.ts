@@ -155,8 +155,11 @@ export function sweepComponent(
     }
   }
 
+  const unverifiedCases = verified ? snapshot.cases.filter(row => row.proof.status !== "verified")
+    .map(row => ({ case: row.id, state: row.state })) : [];
+  const capturedCases = verified ? snapshot.caseCount : 0;
   const unattributedReviewed = inventory.filter(row => row.tokens.size === 0).map(row => row.id);
-  return { component, fixture, verified, protectedTokens: knownTokens.size, unattributedReviewed, candidates, contradictions, review, remaining, declaredGaps,
+  return { component, fixture, verified, capturedCases, unverifiedCases, protectedTokens: knownTokens.size, unattributedReviewed, candidates, contradictions, review, remaining, declaredGaps,
     permutation: { attempted: permutations, falseBindings: unrestrictedFalse.length,
       reviewedAttempts: reviewedPermutations, reviewedFalseBindings: reviewedFalse.length,
       unrestricted: unrestrictedFalse, reviewed: reviewedFalse },
@@ -262,7 +265,8 @@ if (import.meta.main) {
     }
     for (const row of result.review) increment(remainingByCause, `review: ${row.reason}`);
     increment(remainingByCause, "binding-ready: Awaiting real-theme measurement", result.candidates.length);
-    totals.push({ component: id, verified: result.verified, bindingReady: result.candidates.length, newlyMeasured: 0,
+    totals.push({ component: id, verified: result.verified, capturedCases: result.capturedCases,
+      unverifiedCases: result.unverifiedCases.length, bindingReady: result.candidates.length, newlyMeasured: 0,
       review: result.review.length, remaining: result.remaining.length, contradictions: result.contradictions.length,
       permutation: result.permutation, removal: result.removal,
       reviewedLiteralEvidence: reviewedLiterals?.reviewedLiteralEvidence.length ?? 0,
@@ -279,6 +283,8 @@ if (import.meta.main) {
     figuresComplete: failures.length === 0 && totals.every(row => row.verified),
     receivedFixtures: totals.filter(row => row.verified).length,
     expectedFixtures: totals.length,
+    capturedCases: totals.reduce((sum, row) => sum + row.capturedCases, 0),
+    unverifiedCases: totals.reduce((sum, row) => sum + row.unverifiedCases, 0),
     newlyMeasured: 0,
     bindingReady: totals.reduce((sum, row) => sum + row.bindingReady, 0),
     reviewQueue: totals.reduce((sum, row) => sum + row.review, 0),
