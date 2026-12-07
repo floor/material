@@ -18,10 +18,12 @@
  * and call `defineScaffold()`.
  * @module components/scaffold/server
  */
+import { declaredPaneBars, PANE_BARS } from "./pane-bars";
 import { getHTMLPolicy } from "../../core/dom/html";
 import { DEFAULT_PREFIX, styleText } from "../../elements/styles";
 import { SCAFFOLD_HOST_STYLES, scaffoldPageRules, scaffoldTree, type ScaffoldTreeOptions } from "./element";
-import { FIXED_PANE_WIDTH, paneWidth, paneWidthRules, paneWidths, TWO_PANE_MIN_WIDTH, warnPaneWidth, WIDTHS_ATTRIBUTE, widthKey } from "./pane-widths";
+import { parsePaneWidth } from "./drag-handle";
+import { EXTRA_WIDTH, FIXED_PANE_WIDTH, paneWidth, paneWidthRules, paneWidths, TWO_PANE_MIN_WIDTH, warnPaneWidth, WIDTHS_ATTRIBUTE, widthKey } from "./pane-widths";
 import type { ScaffoldPane } from "./types";
 
 /**
@@ -102,7 +104,7 @@ const snapshot = (attributes: ScaffoldRenderAttributes): ReadonlyMap<string, str
     seen.add(name);
     const value = attributes[key];
     if (value === false || value === null || value === undefined) continue;
-    if (name === TWO_PANE_MIN_WIDTH || name === FIXED_PANE_WIDTH) {
+    if (name === TWO_PANE_MIN_WIDTH || name === FIXED_PANE_WIDTH || name === EXTRA_WIDTH) {
       const width = paneWidth(value);
       if (width !== undefined) values.set(name, String(width));
       else if (!warnedWidth) {
@@ -128,7 +130,7 @@ const attributeText = (values: ReadonlyMap<string, string>): string =>
 /** What `scaffoldTree` reads of the same snapshot. */
 const treeOptions = (values: ReadonlyMap<string, string>): ScaffoldTreeOptions => {
   const labels: Partial<Record<ScaffoldPane, string>> = {};
-  for (const pane of ["list", "detail", "main", "supporting", "feed", "primary", "secondary"] as const) {
+  for (const pane of ["list", "detail", "main", "supporting", "feed", "primary", "secondary", "extra"] as const) {
     const label = values.get(`${pane}-label`);
     if (label !== undefined) labels[pane] = label;
   }
@@ -137,14 +139,24 @@ const treeOptions = (values: ReadonlyMap<string, string>): ScaffoldTreeOptions =
   const fixed = values.get(FIXED_PANE_WIDTH);
   const widths = layout === "feed" || layout === "single-pane" || (min === undefined && fixed === undefined)
     ? undefined : paneWidths(min, fixed);
+  const resizable = values.has("resizable");
+  const initialPaneWidth = resizable ? parsePaneWidth(values.get("pane-width")) : undefined;
   return {
     layout,
     pane: values.get("pane"),
     supportingPosition: values.get("supporting-position"),
     labels,
     widths,
+    resizable,
+    paneWidth: initialPaneWidth,
+    handleLabel: values.get("handle-label"),
     margins: values.get("margins"),
     safeAreas: values.has("safe-areas"),
+    alignPaneBars: values.has("align-pane-bars"),
+    paneBars: declaredPaneBars(values.get(PANE_BARS)),
+    extraOpen: values.has("extra-open"),
+    extraWidth: paneWidth(values.get(EXTRA_WIDTH)),
+    navigation: values.get("navigation"),
   };
 };
 
@@ -184,8 +196,10 @@ const sheetText = (): string => {
 const writeRoot = (values: ReadonlyMap<string, string>): string => {
   const options = treeOptions(values);
   const { widths } = options;
-  const marker = widths ? ` ${WIDTHS_ATTRIBUTE}="${widthKey(widths)}"` : "";
-  const rules = widths ? paneWidthRules(widths) : "";
+  const navigation = options.navigation === "auto";
+  const navMarker = navigation ? " data-scaffold-nav-widths" : "";
+  const marker = widths ? ` ${WIDTHS_ATTRIBUTE}="${widthKey(widths)}"${navMarker}` : "";
+  const rules = widths ? paneWidthRules(widths, navigation) : "";
   return `<style${marker}>${SCAFFOLD_HOST_STYLES}\n${sheetText()}${rules}</style>${scaffoldTree(options)}`;
 };
 
@@ -216,14 +230,16 @@ export function scaffoldTemplate(attributes: ScaffoldRenderAttributes = {}, opti
  * shadow root. It is rendered on the client too, so a framework's hydration
  * compares it.
  */
-export function scaffoldPageStyle(prefix: string = DEFAULT_PREFIX): string {
+export function scaffoldPageStyle(prefix: string = DEFAULT_PREFIX, paneBars?: string): string {
   if (typeof prefix !== "string" || !PREFIX.test(prefix)) throw new TypeError("Invalid tag prefix");
-  return `<style>${scaffoldPageRules(prefix)}</style>`;
+  return `<style>${scaffoldPageRules(prefix, paneBars)}</style>`;
 }
 
 /**
  * A whole `<m-scaffold>`, ready to be put in a page: the host with what the app
- * gave, its declarative root, the page rule and the app's children.
+ * gave, its declarative root, the page rule and the app's children. Declare
+ * bar slots with `"pane-bars": "list-top detail-top"` to show them before
+ * upgrade. An empty declared slot still reserves its pane's place in that row.
  */
 export function renderScaffold(attributes: ScaffoldRenderAttributes = {}, children = "", options: ScaffoldRenderOptions = {}): string {
   const { prefix, trusted } = optionsOf(options);
@@ -231,7 +247,7 @@ export function renderScaffold(attributes: ScaffoldRenderAttributes = {}, childr
   const values = snapshot(attributes);
   const light = throughPolicy(body);
   const tag = `${prefix}-${TAG}`;
-  return `<${tag}${attributeText(values)}>${writeTemplate(values)}${scaffoldPageStyle(prefix)}${light}${trusted}</${tag}>`;
+  return `<${tag}${attributeText(values)}>${writeTemplate(values)}${scaffoldPageStyle(prefix, values.get(PANE_BARS))}${light}${trusted}</${tag}>`;
 }
 
 type Framework = "react" | "vue" | "solid";

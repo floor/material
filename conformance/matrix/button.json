@@ -4,6 +4,190 @@
     "name": "Button",
     "properties": [
       {
+        "id": "button/container-colour/baseline/rest",
+        "property": "Container tone",
+        "aspect": "colour",
+        "variant": "filled, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Color - Filled · Button filled container color",
+          "read": "2026-11-26",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": "Primary",
+          "file": "BaselineButtonTokens.kt",
+          "symbol": "ContainerColor",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/BaselineButtonTokens.kt#L24",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The baseline token is compared at the default Small size. This is separate from the expressive size-specific token comparison.",
+        "issue": null
+      },
+      {
+        "id": "button/container-colour/elevated/rest",
+        "property": "Container tone",
+        "aspect": "colour",
+        "variant": "elevated",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "SurfaceContainerLow",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Color - Elevated · Button elevated container color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#F7F2FA",
+            "dark": "#1D1B20",
+            "seed": "#EFF5EF"
+          }
+        },
+        "compose": {
+          "value": "SurfaceContainerLow",
+          "file": "ElevatedButtonTokens.kt",
+          "symbol": "ContainerColor",
+          "line": 22,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ElevatedButtonTokens.kt#L22",
+          "resolved": {
+            "light": "#F7F2FA",
+            "dark": "#1D1B20",
+            "seed": "#EFF5EF"
+          }
+        },
+        "material": {
+          "value": "SurfaceContainerLow",
+          "engines": null,
+          "resolved": {
+            "light": "#F7F2FA",
+            "dark": "#1D1B20",
+            "seed": "#EFF5EF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/container-colour/elevated/selected",
+        "property": "Toggle container colour",
+        "aspect": "colour",
+        "variant": "elevated",
+        "state": "selected",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": "Primary",
+          "file": "ElevatedButtonTokens.kt",
+          "symbol": "SelectedContainerColor",
+          "line": 82,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ElevatedButtonTokens.kt#L82",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/container-colour/elevated/unselected",
+        "property": "Toggle container colour",
+        "aspect": "colour",
+        "variant": "elevated",
+        "state": "unselected",
+        "density": 0,
+        "spec": {
+          "value": "SurfaceContainerLow",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#F7F2FA",
+            "dark": "#1D1B20",
+            "seed": "#EFF5EF"
+          }
+        },
+        "compose": {
+          "value": "SurfaceContainerLow",
+          "file": "ElevatedButtonTokens.kt",
+          "symbol": "UnselectedContainerColor",
+          "line": 106,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ElevatedButtonTokens.kt#L106",
+          "resolved": {
+            "light": "#F7F2FA",
+            "dark": "#1D1B20",
+            "seed": "#EFF5EF"
+          }
+        },
+        "material": {
+          "value": "SurfaceContainerLow",
+          "engines": null,
+          "resolved": {
+            "light": "#F7F2FA",
+            "dark": "#1D1B20",
+            "seed": "#EFF5EF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "button/container-colour/filled",
         "property": "Container tone",
         "aspect": "colour",
@@ -47,6 +231,615 @@
           "compose": "match"
         },
         "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/container-colour/filled-baseline/selected",
+        "property": "Toggle container colour",
+        "aspect": "colour",
+        "variant": "filled",
+        "state": "selected",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": "Primary",
+          "file": "BaselineButtonTokens.kt",
+          "symbol": "SelectedContainerColor",
+          "line": 105,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/BaselineButtonTokens.kt#L105",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The baseline token is compared with the resting filled toggle. The released filled toggle uses the corresponding FilledButtonTokens role.",
+        "issue": null
+      },
+      {
+        "id": "button/container-colour/filled-baseline/unselected",
+        "property": "Toggle container colour",
+        "aspect": "colour",
+        "variant": "filled",
+        "state": "unselected",
+        "density": 0,
+        "spec": {
+          "value": "SurfaceContainer",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#F3EDF7",
+            "dark": "#211F26",
+            "seed": "#EAEFEA"
+          }
+        },
+        "compose": {
+          "value": "SurfaceContainer",
+          "file": "BaselineButtonTokens.kt",
+          "symbol": "UnselectedContainerColor",
+          "line": 138,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/BaselineButtonTokens.kt#L138",
+          "resolved": {
+            "light": "#F3EDF7",
+            "dark": "#211F26",
+            "seed": "#EAEFEA"
+          }
+        },
+        "material": {
+          "value": "SurfaceContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#F3EDF7",
+            "dark": "#211F26",
+            "seed": "#EAEFEA"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The baseline token is compared with the resting filled toggle. The released filled toggle uses the corresponding FilledButtonTokens role.",
+        "issue": null
+      },
+      {
+        "id": "button/container-colour/filled/selected",
+        "property": "Toggle container colour",
+        "aspect": "colour",
+        "variant": "filled",
+        "state": "selected",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": "Primary",
+          "file": "FilledButtonTokens.kt",
+          "symbol": "SelectedContainerColor",
+          "line": 82,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledButtonTokens.kt#L82",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/container-colour/filled/unselected",
+        "property": "Toggle container colour",
+        "aspect": "colour",
+        "variant": "filled",
+        "state": "unselected",
+        "density": 0,
+        "spec": {
+          "value": "SurfaceContainer",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#F3EDF7",
+            "dark": "#211F26",
+            "seed": "#EAEFEA"
+          }
+        },
+        "compose": {
+          "value": "SurfaceContainer",
+          "file": "FilledButtonTokens.kt",
+          "symbol": "UnselectedContainerColor",
+          "line": 106,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledButtonTokens.kt#L106",
+          "resolved": {
+            "light": "#F3EDF7",
+            "dark": "#211F26",
+            "seed": "#EAEFEA"
+          }
+        },
+        "material": {
+          "value": "SurfaceContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#F3EDF7",
+            "dark": "#211F26",
+            "seed": "#EAEFEA"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/container-colour/outlined/selected",
+        "property": "Toggle container colour",
+        "aspect": "colour",
+        "variant": "outlined",
+        "state": "selected",
+        "density": 0,
+        "spec": {
+          "value": "InverseSurface",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#322F35",
+            "dark": "#E6E0E9",
+            "seed": "#2C322E"
+          }
+        },
+        "compose": {
+          "value": "InverseSurface",
+          "file": "OutlinedButtonTokens.kt",
+          "symbol": "SelectedContainerColor",
+          "line": 70,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedButtonTokens.kt#L70",
+          "resolved": {
+            "light": "#322F35",
+            "dark": "#E6E0E9",
+            "seed": "#2C322E"
+          }
+        },
+        "material": {
+          "value": "InverseSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#322F35",
+            "dark": "#E6E0E9",
+            "seed": "#2C322E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/container-colour/tonal",
+        "property": "Container tone",
+        "aspect": "colour",
+        "variant": "tonal",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "SecondaryContainer",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Color - Tonal · Button tonal container color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#E8DEF8",
+            "dark": "#4A4458",
+            "seed": "#CFE9D9"
+          }
+        },
+        "compose": {
+          "value": "SecondaryContainer",
+          "file": "TonalButtonTokens.kt",
+          "symbol": "ContainerColor",
+          "line": 22,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TonalButtonTokens.kt#L22",
+          "resolved": {
+            "light": "#E8DEF8",
+            "dark": "#4A4458",
+            "seed": "#CFE9D9"
+          }
+        },
+        "material": {
+          "value": "SecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#E8DEF8",
+            "dark": "#4A4458",
+            "seed": "#CFE9D9"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The released tonal button uses FilledTonalButtonTokens for its container and shared content. The corresponding TonalButtonTokens value agrees and is compared to the same part in the default tonal fixture.",
+        "issue": null
+      },
+      {
+        "id": "button/container-colour/tonal/rest",
+        "property": "Container tone",
+        "aspect": "colour",
+        "variant": "tonal",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "SecondaryContainer",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Color - Tonal · Button tonal container color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#E8DEF8",
+            "dark": "#4A4458",
+            "seed": "#CFE9D9"
+          }
+        },
+        "compose": {
+          "value": "SecondaryContainer",
+          "file": "FilledTonalButtonTokens.kt",
+          "symbol": "ContainerColor",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledTonalButtonTokens.kt#L24",
+          "resolved": {
+            "light": "#E8DEF8",
+            "dark": "#4A4458",
+            "seed": "#CFE9D9"
+          }
+        },
+        "material": {
+          "value": "SecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#E8DEF8",
+            "dark": "#4A4458",
+            "seed": "#CFE9D9"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/container-colour/tonal/selected",
+        "property": "Toggle container colour",
+        "aspect": "colour",
+        "variant": "tonal",
+        "state": "selected",
+        "density": 0,
+        "spec": {
+          "value": "Secondary",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "compose": {
+          "value": "Secondary",
+          "file": "TonalButtonTokens.kt",
+          "symbol": "SelectedContainerColor",
+          "line": 76,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TonalButtonTokens.kt#L76",
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "material": {
+          "value": "Secondary",
+          "engines": null,
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/container-colour/tonal/unselected",
+        "property": "Toggle container colour",
+        "aspect": "colour",
+        "variant": "tonal",
+        "state": "unselected",
+        "density": 0,
+        "spec": {
+          "value": "SecondaryContainer",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#E8DEF8",
+            "dark": "#4A4458",
+            "seed": "#CFE9D9"
+          }
+        },
+        "compose": {
+          "value": "SecondaryContainer",
+          "file": "TonalButtonTokens.kt",
+          "symbol": "UnselectedContainerColor",
+          "line": 103,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TonalButtonTokens.kt#L103",
+          "resolved": {
+            "light": "#E8DEF8",
+            "dark": "#4A4458",
+            "seed": "#CFE9D9"
+          }
+        },
+        "material": {
+          "value": "SecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#E8DEF8",
+            "dark": "#4A4458",
+            "seed": "#CFE9D9"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/container-elevation/baseline/rest",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "variant": "filled, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Level0",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Color - Filled · Button filled elevation",
+          "read": "2026-11-26",
+          "resolved": {
+            "elevation": "0dp"
+          }
+        },
+        "compose": {
+          "value": "Level0",
+          "file": "BaselineButtonTokens.kt",
+          "symbol": "ContainerElevation",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/BaselineButtonTokens.kt#L27",
+          "resolved": {
+            "elevation": "0.0dp"
+          }
+        },
+        "material": {
+          "value": "Level0",
+          "engines": null,
+          "resolved": {
+            "elevation": "0dp",
+            "shadow": "none"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The baseline token is compared at the default Small size. This is separate from the expressive size-specific token comparison.",
+        "issue": null
+      },
+      {
+        "id": "button/container-elevation/elevated/rest",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "variant": "elevated",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Level1",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Color - Elevated · Button elevated elevation",
+          "read": "2026-12-06",
+          "resolved": {
+            "elevation": "1dp"
+          }
+        },
+        "compose": {
+          "value": "Level1",
+          "file": "ElevatedButtonTokens.kt",
+          "symbol": "ContainerElevation",
+          "line": 25,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ElevatedButtonTokens.kt#L25",
+          "resolved": {
+            "elevation": "1.0dp"
+          }
+        },
+        "material": {
+          "value": "Level1",
+          "engines": null,
+          "resolved": {
+            "elevation": "1dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 1px 3px 1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/container-elevation/tonal",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "variant": "tonal",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Level0",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Color - Tonal · Button tonal elevation",
+          "read": "2026-12-06",
+          "resolved": {
+            "elevation": "0dp"
+          }
+        },
+        "compose": {
+          "value": "Level0",
+          "file": "TonalButtonTokens.kt",
+          "symbol": "ContainerElevation",
+          "line": 25,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TonalButtonTokens.kt#L25",
+          "resolved": {
+            "elevation": "0.0dp"
+          }
+        },
+        "material": {
+          "value": "Level0",
+          "engines": null,
+          "resolved": {
+            "elevation": "0dp",
+            "shadow": "none"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The released tonal button uses FilledTonalButtonTokens for its container and shared content. The corresponding TonalButtonTokens value agrees and is compared to the same part in the default tonal fixture.",
+        "issue": null
+      },
+      {
+        "id": "button/container-elevation/tonal/rest",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "variant": "tonal",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Level0",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Color - Tonal · Button tonal elevation",
+          "read": "2026-12-06",
+          "resolved": {
+            "elevation": "0dp"
+          }
+        },
+        "compose": {
+          "value": "Level0",
+          "file": "FilledTonalButtonTokens.kt",
+          "symbol": "ContainerElevation",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledTonalButtonTokens.kt#L27",
+          "resolved": {
+            "elevation": "0.0dp"
+          }
+        },
+        "material": {
+          "value": "Level0",
+          "engines": null,
+          "resolved": {
+            "elevation": "0dp",
+            "shadow": "none"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/container-height/baseline/rest",
+        "property": "Container height",
+        "aspect": "size",
+        "variant": "filled, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "40dp",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Small · Button small container height",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "40.0dp",
+          "file": "BaselineButtonTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 30,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/BaselineButtonTokens.kt#L30"
+        },
+        "material": {
+          "value": "40px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The baseline token is compared at the default Small size. This is separate from the expressive size-specific token comparison.",
         "issue": null
       },
       {
@@ -670,6 +1463,37 @@
         "issue": null
       },
       {
+        "id": "button/container-height/tonal-baseline/rest",
+        "property": "Container height",
+        "aspect": "size",
+        "variant": "tonal, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "40dp",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Small · Button small container height",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "40.0dp",
+          "file": "FilledTonalButtonTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 30,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledTonalButtonTokens.kt#L30"
+        },
+        "material": {
+          "value": "40px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The baseline token is compared at the default Small size. This is separate from the expressive size-specific token comparison.",
+        "issue": null
+      },
+      {
         "id": "button/container-height/tonal/l",
         "property": "Container height",
         "aspect": "size",
@@ -1004,6 +1828,819 @@
         "issue": null
       },
       {
+        "id": "button/icon-colour/baseline/rest",
+        "property": "Icon colour",
+        "aspect": "colour",
+        "variant": "filled, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimary",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Color - Filled · Button filled icon color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": "OnPrimary",
+          "file": "BaselineButtonTokens.kt",
+          "symbol": "IconColor",
+          "line": 72,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/BaselineButtonTokens.kt#L72",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The baseline token is compared at the default Small size. This is separate from the expressive size-specific token comparison.",
+        "issue": null
+      },
+      {
+        "id": "button/icon-colour/elevated/rest",
+        "property": "Icon colour",
+        "aspect": "colour",
+        "variant": "elevated",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Color - Elevated · Button elevated icon color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": "Primary",
+          "file": "ElevatedButtonTokens.kt",
+          "symbol": "IconColor",
+          "line": 61,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ElevatedButtonTokens.kt#L61",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/icon-colour/elevated/selected",
+        "property": "Toggle icon colour",
+        "aspect": "colour",
+        "variant": "elevated",
+        "state": "selected",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimary",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": "OnPrimary",
+          "file": "ElevatedButtonTokens.kt",
+          "symbol": "SelectedIconColor",
+          "line": 97,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ElevatedButtonTokens.kt#L97",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/icon-colour/elevated/unselected",
+        "property": "Toggle icon colour",
+        "aspect": "colour",
+        "variant": "elevated",
+        "state": "unselected",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": "Primary",
+          "file": "ToggleButton.kt",
+          "symbol": "UnselectedPressedLabelTextColor",
+          "line": 1022,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ToggleButton.kt#L1016-L1023",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The released elevated toggle supplies Primary to all unchecked content, including an icon without a tint override.",
+        "issue": null
+      },
+      {
+        "id": "button/icon-colour/filled-baseline/selected",
+        "property": "Toggle icon colour",
+        "aspect": "colour",
+        "variant": "filled",
+        "state": "selected",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimary",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": "OnPrimary",
+          "file": "BaselineButtonTokens.kt",
+          "symbol": "SelectedIconColor",
+          "line": 126,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/BaselineButtonTokens.kt#L126",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The baseline token is compared with the resting filled toggle. The released filled toggle uses the corresponding FilledButtonTokens role.",
+        "issue": null
+      },
+      {
+        "id": "button/icon-colour/filled-baseline/unselected",
+        "property": "Toggle icon colour",
+        "aspect": "colour",
+        "variant": "filled",
+        "state": "unselected",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": "OnSurfaceVariant",
+          "file": "BaselineButtonTokens.kt",
+          "symbol": "UnselectedIconColor",
+          "line": 153,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/BaselineButtonTokens.kt#L153",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The baseline token is compared with the resting filled toggle. The released filled toggle uses the corresponding FilledButtonTokens role.",
+        "issue": null
+      },
+      {
+        "id": "button/icon-colour/filled/rest",
+        "property": "Icon colour",
+        "aspect": "colour",
+        "variant": "filled",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimary",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Color - Filled · Button filled icon color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": "OnPrimary",
+          "file": "FilledButtonTokens.kt",
+          "symbol": "IconColor",
+          "line": 61,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledButtonTokens.kt#L61",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/icon-colour/filled/selected",
+        "property": "Toggle icon colour",
+        "aspect": "colour",
+        "variant": "filled",
+        "state": "selected",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimary",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": "OnPrimary",
+          "file": "FilledButtonTokens.kt",
+          "symbol": "SelectedIconColor",
+          "line": 97,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledButtonTokens.kt#L97",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/icon-colour/filled/unselected",
+        "property": "Toggle icon colour",
+        "aspect": "colour",
+        "variant": "filled",
+        "state": "unselected",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": "OnSurfaceVariant",
+          "file": "FilledButtonTokens.kt",
+          "symbol": "UnselectedIconColor",
+          "line": 121,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledButtonTokens.kt#L121",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/icon-colour/outlined/rest",
+        "property": "Icon colour",
+        "aspect": "colour",
+        "variant": "outlined",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Color - Outlined · Button outlined icon color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": "OnSurfaceVariant",
+          "file": "OutlinedButtonTokens.kt",
+          "symbol": "IconColor",
+          "line": 52,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedButtonTokens.kt#L52",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/icon-colour/outlined/selected",
+        "property": "Toggle icon colour",
+        "aspect": "colour",
+        "variant": "outlined",
+        "state": "selected",
+        "density": 0,
+        "spec": {
+          "value": "InverseOnSurface",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
+          }
+        },
+        "compose": {
+          "value": "InverseOnSurface",
+          "file": "OutlinedButtonTokens.kt",
+          "symbol": "SelectedIconColor",
+          "line": 88,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedButtonTokens.kt#L88",
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
+          }
+        },
+        "material": {
+          "value": "InverseOnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/icon-colour/outlined/unselected",
+        "property": "Toggle icon colour",
+        "aspect": "colour",
+        "variant": "outlined",
+        "state": "unselected",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": "OnSurfaceVariant",
+          "file": "OutlinedButtonTokens.kt",
+          "symbol": "UnselectedIconColor",
+          "line": 121,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedButtonTokens.kt#L121",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/icon-colour/text/rest",
+        "property": "Icon colour",
+        "aspect": "colour",
+        "variant": "text",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Color - Text · Button text icon color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": "Primary",
+          "file": "Button.kt",
+          "symbol": "defaultTextButtonColors",
+          "line": 1408,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Button.kt#L1408-L1418",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The released text button provides Primary as its content colour. An icon without a tint override inherits that colour.",
+        "issue": null
+      },
+      {
+        "id": "button/icon-colour/tonal",
+        "property": "Icon colour",
+        "aspect": "colour",
+        "variant": "tonal",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Color - Tonal · Button tonal icon color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": "OnSecondaryContainer",
+          "file": "TonalButtonTokens.kt",
+          "symbol": "IconColor",
+          "line": 61,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TonalButtonTokens.kt#L61",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The released tonal button uses FilledTonalButtonTokens for its container and shared content. The corresponding TonalButtonTokens value agrees and is compared to the same part in the default tonal fixture.",
+        "issue": null
+      },
+      {
+        "id": "button/icon-colour/tonal/rest",
+        "property": "Icon colour",
+        "aspect": "colour",
+        "variant": "tonal",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Color - Tonal · Button tonal icon color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": "OnSecondaryContainer",
+          "file": "FilledTonalButtonTokens.kt",
+          "symbol": "IconColor",
+          "line": 81,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledTonalButtonTokens.kt#L81",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/icon-colour/tonal/selected",
+        "property": "Toggle icon colour",
+        "aspect": "colour",
+        "variant": "tonal",
+        "state": "selected",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondary",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#332D41",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": "OnSecondary",
+          "file": "TonalButtonTokens.kt",
+          "symbol": "SelectedIconColor",
+          "line": 91,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TonalButtonTokens.kt#L91",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#332D41",
+            "seed": "#FFFFFF"
+          }
+        },
+        "material": {
+          "value": "OnSecondary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#332D41",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/icon-colour/tonal/unselected",
+        "property": "Toggle icon colour",
+        "aspect": "colour",
+        "variant": "tonal",
+        "state": "unselected",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": "OnSecondaryContainer",
+          "file": "TonalButtonTokens.kt",
+          "symbol": "UnselectedIconColor",
+          "line": 118,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TonalButtonTokens.kt#L118",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/icon-label-gap/baseline/rest",
+        "property": "Icon to label space",
+        "aspect": "spacing",
+        "variant": "filled, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "8dp",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Small · Button small between icon label space",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "8.0dp",
+          "file": "BaselineButtonTokens.kt",
+          "symbol": "IconLabelSpace",
+          "line": 75,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/BaselineButtonTokens.kt#L75"
+        },
+        "material": {
+          "value": "8px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The baseline token is compared at the default Small size. This is separate from the expressive size-specific token comparison.",
+        "issue": null
+      },
+      {
         "id": "button/icon-label-gap/l",
         "property": "Icon to label space",
         "aspect": "spacing",
@@ -1159,6 +2796,37 @@
         "issue": null
       },
       {
+        "id": "button/icon-size/baseline/rest",
+        "property": "Icon size",
+        "aspect": "size",
+        "variant": "filled, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "20dp",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Small · Button small icon size",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "18dp",
+          "file": "Button.kt",
+          "symbol": "IconSize",
+          "line": 1081,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Button.kt#L1079-L1086"
+        },
+        "material": {
+          "value": "20px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "The released baseline icon-size helper uses an 18 dp literal. The expressive Small icon-size helper is a separate API.",
+        "issue": null
+      },
+      {
         "id": "button/icon-size/l",
         "property": "Icon size",
         "aspect": "size",
@@ -1252,6 +2920,37 @@
         "issue": null
       },
       {
+        "id": "button/icon-size/tonal-baseline/rest",
+        "property": "Icon size",
+        "aspect": "size",
+        "variant": "tonal, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "20dp",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Small · Button small icon size",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "18dp",
+          "file": "Button.kt",
+          "symbol": "IconSize",
+          "line": 1081,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Button.kt#L1079-L1086"
+        },
+        "material": {
+          "value": "20px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "The released baseline icon-size helper uses an 18 dp literal. The expressive Small icon-size helper is a separate API.",
+        "issue": null
+      },
+      {
         "id": "button/icon-size/xl",
         "property": "Icon size",
         "aspect": "size",
@@ -1314,6 +3013,834 @@
         "issue": null
       },
       {
+        "id": "button/label-colour/baseline/rest",
+        "property": "Label colour",
+        "aspect": "colour",
+        "variant": "filled, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimary",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Color - Filled · Button filled label color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": "OnPrimary",
+          "file": "BaselineButtonTokens.kt",
+          "symbol": "LabelTextColor",
+          "line": 81,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/BaselineButtonTokens.kt#L81",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The baseline token is compared at the default Small size. This is separate from the expressive size-specific token comparison.",
+        "issue": null
+      },
+      {
+        "id": "button/label-colour/elevated/rest",
+        "property": "Label colour",
+        "aspect": "colour",
+        "variant": "elevated",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Color - Elevated · Button elevated label color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": "Primary",
+          "file": "ElevatedButtonTokens.kt",
+          "symbol": "LabelTextColor",
+          "line": 64,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ElevatedButtonTokens.kt#L64",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/label-colour/elevated/selected",
+        "property": "Toggle label colour",
+        "aspect": "colour",
+        "variant": "elevated",
+        "state": "selected",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimary",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": "OnPrimary",
+          "file": "ElevatedButtonTokens.kt",
+          "symbol": "LabelTextSelectedColor",
+          "line": 67,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ElevatedButtonTokens.kt#L67",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/label-colour/elevated/unselected",
+        "property": "Toggle label colour",
+        "aspect": "colour",
+        "variant": "elevated",
+        "state": "unselected",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": "Primary",
+          "file": "ElevatedButtonTokens.kt",
+          "symbol": "LabelTextUnselectedColor",
+          "line": 70,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ElevatedButtonTokens.kt#L70",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/label-colour/filled-baseline/selected",
+        "property": "Toggle label colour",
+        "aspect": "colour",
+        "variant": "filled",
+        "state": "selected",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimary",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": "OnPrimary",
+          "file": "BaselineButtonTokens.kt",
+          "symbol": "LabelTextSelectedColor",
+          "line": 84,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/BaselineButtonTokens.kt#L84",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The baseline token is compared with the resting filled toggle. The released filled toggle uses the corresponding FilledButtonTokens role.",
+        "issue": null
+      },
+      {
+        "id": "button/label-colour/filled-baseline/unselected",
+        "property": "Toggle label colour",
+        "aspect": "colour",
+        "variant": "filled",
+        "state": "unselected",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": "OnSurfaceVariant",
+          "file": "BaselineButtonTokens.kt",
+          "symbol": "LabelTextUnselectedColor",
+          "line": 87,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/BaselineButtonTokens.kt#L87",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The baseline token is compared with the resting filled toggle. The released filled toggle uses the corresponding FilledButtonTokens role.",
+        "issue": null
+      },
+      {
+        "id": "button/label-colour/filled/rest",
+        "property": "Label colour",
+        "aspect": "colour",
+        "variant": "filled",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimary",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Color - Filled · Button filled label color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": "OnPrimary",
+          "file": "FilledButtonTokens.kt",
+          "symbol": "LabelTextColor",
+          "line": 64,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledButtonTokens.kt#L64",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/label-colour/filled/selected",
+        "property": "Toggle label colour",
+        "aspect": "colour",
+        "variant": "filled",
+        "state": "selected",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimary",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": "OnPrimary",
+          "file": "FilledButtonTokens.kt",
+          "symbol": "LabelTextSelectedColor",
+          "line": 67,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledButtonTokens.kt#L67",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/label-colour/filled/unselected",
+        "property": "Toggle label colour",
+        "aspect": "colour",
+        "variant": "filled",
+        "state": "unselected",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": "OnSurfaceVariant",
+          "file": "FilledButtonTokens.kt",
+          "symbol": "LabelTextUnselectedColor",
+          "line": 70,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledButtonTokens.kt#L70",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/label-colour/outlined/rest",
+        "property": "Label colour",
+        "aspect": "colour",
+        "variant": "outlined",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Color - Outlined · Button outlined label color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": "OnSurfaceVariant",
+          "file": "OutlinedButtonTokens.kt",
+          "symbol": "LabelTextColor",
+          "line": 55,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedButtonTokens.kt#L55",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/label-colour/outlined/selected",
+        "property": "Toggle label colour",
+        "aspect": "colour",
+        "variant": "outlined",
+        "state": "selected",
+        "density": 0,
+        "spec": {
+          "value": "InverseOnSurface",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
+          }
+        },
+        "compose": {
+          "value": "InverseOnSurface",
+          "file": "OutlinedButtonTokens.kt",
+          "symbol": "SelectedLabelTextColor",
+          "line": 91,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedButtonTokens.kt#L91",
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
+          }
+        },
+        "material": {
+          "value": "InverseOnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/label-colour/outlined/unselected",
+        "property": "Toggle label colour",
+        "aspect": "colour",
+        "variant": "outlined",
+        "state": "unselected",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": "OnSurfaceVariant",
+          "file": "OutlinedButtonTokens.kt",
+          "symbol": "UnselectedLabelTextColor",
+          "line": 124,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedButtonTokens.kt#L124",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/label-colour/text/rest",
+        "property": "Label colour",
+        "aspect": "colour",
+        "variant": "text",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Color - Text · Button text label color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": "Primary",
+          "file": "Button.kt",
+          "symbol": "defaultTextButtonColors",
+          "line": 1408,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Button.kt#L1408-L1418",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The released text button uses Primary for enabled content in place of the generated label-colour token.",
+        "issue": null
+      },
+      {
+        "id": "button/label-colour/tonal",
+        "property": "Label colour",
+        "aspect": "colour",
+        "variant": "tonal",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Color - Tonal · Button tonal label color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": "OnSecondaryContainer",
+          "file": "TonalButtonTokens.kt",
+          "symbol": "LabelTextColor",
+          "line": 64,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TonalButtonTokens.kt#L64",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The released tonal button uses FilledTonalButtonTokens for its container and shared content. The corresponding TonalButtonTokens value agrees and is compared to the same part in the default tonal fixture.",
+        "issue": null
+      },
+      {
+        "id": "button/label-colour/tonal/rest",
+        "property": "Label colour",
+        "aspect": "colour",
+        "variant": "tonal",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Color - Tonal · Button tonal label color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": "OnSecondaryContainer",
+          "file": "FilledTonalButtonTokens.kt",
+          "symbol": "LabelTextColor",
+          "line": 59,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledTonalButtonTokens.kt#L59",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/label-colour/tonal/selected",
+        "property": "Toggle label colour",
+        "aspect": "colour",
+        "variant": "tonal",
+        "state": "selected",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondary",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#332D41",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": "OnSecondary",
+          "file": "TonalButtonTokens.kt",
+          "symbol": "SelectedLabelTextColor",
+          "line": 94,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TonalButtonTokens.kt#L94",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#332D41",
+            "seed": "#FFFFFF"
+          }
+        },
+        "material": {
+          "value": "OnSecondary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#332D41",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/label-colour/tonal/unselected",
+        "property": "Toggle label colour",
+        "aspect": "colour",
+        "variant": "tonal",
+        "state": "unselected",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": "OnSecondaryContainer",
+          "file": "TonalButtonTokens.kt",
+          "symbol": "UnselectedLabelTextColor",
+          "line": 121,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TonalButtonTokens.kt#L121",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/outline-colour/outlined/rest",
+        "property": "Outline colour",
+        "aspect": "colour",
+        "variant": "outlined",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OutlineVariant",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Color - Outlined · Button outlined outline color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
+          }
+        },
+        "compose": {
+          "value": "OutlineVariant",
+          "file": "OutlinedButtonTokens.kt",
+          "symbol": "OutlineColor",
+          "line": 58,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedButtonTokens.kt#L58",
+          "resolved": {
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
+          }
+        },
+        "material": {
+          "value": "OutlineVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "button/outline-width/outlined",
         "property": "Outline width",
         "aspect": "shape",
@@ -1342,6 +3869,347 @@
           "compose": "match"
         },
         "note": "The released button border uses the shared small outline token.",
+        "issue": null
+      },
+      {
+        "id": "button/outline-width/outlined/l",
+        "property": "Outline width",
+        "aspect": "size",
+        "variant": "outlined, size l",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "2dp",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Large · Button large outline width",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "1dp",
+          "file": "Button.kt",
+          "symbol": "outlinedButtonBorder",
+          "line": 1528,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Button.kt#L1528-L1533"
+        },
+        "material": {
+          "value": "2px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "The released outlined button uses the shared small outline token for every size.",
+        "issue": null
+      },
+      {
+        "id": "button/outline-width/outlined/s",
+        "property": "Small outline width",
+        "aspect": "size",
+        "variant": "outlined, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "1dp",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Small · Button small outline width",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "1.0dp",
+          "file": "ButtonSmallTokens.kt",
+          "symbol": "OutlinedOutlineWidth",
+          "line": 42,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonSmallTokens.kt#L42"
+        },
+        "material": {
+          "value": "1px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/outline-width/outlined/xl",
+        "property": "Outline width",
+        "aspect": "size",
+        "variant": "outlined, size xl",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "3dp",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Xlarge · Button xlarge outline width",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "1dp",
+          "file": "Button.kt",
+          "symbol": "outlinedButtonBorder",
+          "line": 1528,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Button.kt#L1528-L1533"
+        },
+        "material": {
+          "value": "3px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "The released outlined button uses the shared small outline token for every size.",
+        "issue": null
+      },
+      {
+        "id": "button/outline-width/outlined/xs",
+        "property": "Outline width",
+        "aspect": "size",
+        "variant": "outlined, size xs",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "1dp",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Xsmall · Button xsmall outline width",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "1dp",
+          "file": "Button.kt",
+          "symbol": "outlinedButtonBorder",
+          "line": 1528,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Button.kt#L1528-L1533"
+        },
+        "material": {
+          "value": "1px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The released outlined button uses the shared small outline token for every size.",
+        "issue": null
+      },
+      {
+        "id": "button/padding-end/baseline/rest",
+        "property": "Content end padding",
+        "aspect": "spacing",
+        "variant": "filled, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Small · Button small trailing space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "24.0dp",
+          "file": "BaselineButtonTokens.kt",
+          "symbol": "TrailingSpace",
+          "line": 135,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/BaselineButtonTokens.kt#L135"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "The baseline token is compared at the default Small size. This is separate from the expressive size-specific token comparison.",
+        "issue": null
+      },
+      {
+        "id": "button/padding-end/l",
+        "property": "Content end padding",
+        "aspect": "spacing",
+        "variant": "filled, size l",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "48dp",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Large · Button large trailing space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "48.0dp",
+          "file": "ButtonLargeTokens.kt",
+          "symbol": "TrailingSpace",
+          "line": 54,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonLargeTokens.kt#L54"
+        },
+        "material": {
+          "value": "48px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/padding-end/m",
+        "property": "Content end padding",
+        "aspect": "spacing",
+        "variant": "filled, size m",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "24dp",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Medium · Button medium trailing space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "24.0dp",
+          "file": "ButtonMediumTokens.kt",
+          "symbol": "TrailingSpace",
+          "line": 54,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonMediumTokens.kt#L54"
+        },
+        "material": {
+          "value": "24px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/padding-end/s",
+        "property": "Content end padding",
+        "aspect": "spacing",
+        "variant": "filled, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Small · Button small trailing space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "16.0dp",
+          "file": "ButtonSmallTokens.kt",
+          "symbol": "TrailingSpace",
+          "line": 54,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonSmallTokens.kt#L54"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/padding-end/xl",
+        "property": "Content end padding",
+        "aspect": "spacing",
+        "variant": "filled, size xl",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "64dp",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Xlarge · Button xlarge trailing space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "64.0dp",
+          "file": "ButtonXLargeTokens.kt",
+          "symbol": "TrailingSpace",
+          "line": 54,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonXLargeTokens.kt#L54"
+        },
+        "material": {
+          "value": "64px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/padding-end/xs",
+        "property": "Content end padding",
+        "aspect": "spacing",
+        "variant": "filled, size xs",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "12dp",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Xsmall · Button xsmall trailing space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "12dp",
+          "file": "Button.kt",
+          "symbol": "ExtraSmallContentPadding",
+          "line": 959,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Button.kt#L959-L965"
+        },
+        "material": {
+          "value": "12px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The released extra-small content-padding helper uses 12 dp at the end in place of the generated trailing-space value.",
+        "issue": null
+      },
+      {
+        "id": "button/padding-start/baseline/rest",
+        "property": "Content start padding",
+        "aspect": "spacing",
+        "variant": "filled, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Small · Button small leading space",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "24.0dp",
+          "file": "BaselineButtonTokens.kt",
+          "symbol": "LeadingSpace",
+          "line": 90,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/BaselineButtonTokens.kt#L90"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "The baseline token is compared at the default Small size. This is separate from the expressive size-specific token comparison.",
         "issue": null
       },
       {
@@ -1497,6 +4365,766 @@
           "compose": "match"
         },
         "note": "The released size helper sets its own padding.",
+        "issue": null
+      },
+      {
+        "id": "button/round-corner/baseline/rest",
+        "property": "Round corner radius",
+        "aspect": "shape",
+        "variant": "filled, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Button corner radius",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "BaselineButtonTokens.kt",
+          "symbol": "ContainerShapeRound",
+          "line": 33,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/BaselineButtonTokens.kt#L33",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "20px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The baseline token is compared at the default Small size. This is separate from the expressive size-specific token comparison.",
+        "issue": null
+      },
+      {
+        "id": "button/round-corner/l",
+        "property": "Round corner radius",
+        "aspect": "shape",
+        "variant": "filled, size l",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Button corner radius",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "ButtonLargeTokens.kt",
+          "symbol": "ContainerShapeRound",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonLargeTokens.kt#L27",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "48px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/round-corner/m",
+        "property": "Round corner radius",
+        "aspect": "shape",
+        "variant": "filled, size m",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Button corner radius",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "ButtonMediumTokens.kt",
+          "symbol": "ContainerShapeRound",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonMediumTokens.kt#L27",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "28px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/round-corner/s",
+        "property": "Round corner radius",
+        "aspect": "shape",
+        "variant": "filled, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Button corner radius",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "ButtonSmallTokens.kt",
+          "symbol": "ContainerShapeRound",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonSmallTokens.kt#L27",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "20px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/round-corner/tonal-baseline/rest",
+        "property": "Round corner radius",
+        "aspect": "shape",
+        "variant": "tonal, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Button corner radius",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "FilledTonalButtonTokens.kt",
+          "symbol": "ContainerShape",
+          "line": 33,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledTonalButtonTokens.kt#L33",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "20px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The baseline token is compared at the default Small size. This is separate from the expressive size-specific token comparison.",
+        "issue": null
+      },
+      {
+        "id": "button/round-corner/xl",
+        "property": "Round corner radius",
+        "aspect": "shape",
+        "variant": "filled, size xl",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Button corner radius",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "ButtonXLargeTokens.kt",
+          "symbol": "ContainerShapeRound",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonXLargeTokens.kt#L27",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "68px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/round-corner/xs",
+        "property": "Round corner radius",
+        "aspect": "shape",
+        "variant": "filled, size xs",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Button corner radius",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "ButtonXSmallTokens.kt",
+          "symbol": "ContainerShapeRound",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonXSmallTokens.kt#L27",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "16px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/selected-corner/baseline-round/selected",
+        "property": "Selected corner from round",
+        "aspect": "shape",
+        "variant": "filled, size s",
+        "state": "selected",
+        "density": 0,
+        "spec": {
+          "value": "CornerMedium",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "When selected",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "12dp"
+          }
+        },
+        "compose": {
+          "value": "CornerMedium",
+          "file": "BaselineButtonTokens.kt",
+          "symbol": "SelectedContainerShapeSquare",
+          "line": 111,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/BaselineButtonTokens.kt#L111",
+          "resolved": {
+            "radius": "12.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerMedium",
+          "engines": null,
+          "resolved": {
+            "radius": "12px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The baseline token is compared with the Small filled toggle at rest. The released toggle defaults use the size-specific shape helpers.",
+        "issue": null
+      },
+      {
+        "id": "button/selected-corner/baseline-square/selected",
+        "property": "Selected corner from square",
+        "aspect": "shape",
+        "variant": "filled, size s",
+        "state": "selected",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "When selected",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "BaselineButtonTokens.kt",
+          "symbol": "SelectedContainerShapeRound",
+          "line": 108,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/BaselineButtonTokens.kt#L108",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerMedium",
+          "engines": null,
+          "resolved": {
+            "radius": "12px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "drift"
+        },
+        "note": "The baseline token is compared with the Small filled toggle at rest. The released toggle defaults use the size-specific shape helpers.",
+        "issue": null
+      },
+      {
+        "id": "button/selected-corner/round-l/selected",
+        "property": "Selected corner from round",
+        "aspect": "shape",
+        "variant": "filled, size l",
+        "state": "selected",
+        "density": 0,
+        "spec": {
+          "value": "CornerExtraLarge",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "When selected",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "28dp"
+          }
+        },
+        "compose": {
+          "value": "CornerExtraLarge",
+          "file": "ButtonLargeTokens.kt",
+          "symbol": "SelectedContainerShapeSquare",
+          "line": 51,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonLargeTokens.kt#L51",
+          "resolved": {
+            "radius": "28.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerExtraLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "28px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/selected-corner/round-m/selected",
+        "property": "Selected corner from round",
+        "aspect": "shape",
+        "variant": "filled, size m",
+        "state": "selected",
+        "density": 0,
+        "spec": {
+          "value": "CornerLarge",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "When selected",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "16dp"
+          }
+        },
+        "compose": {
+          "value": "CornerLarge",
+          "file": "ButtonMediumTokens.kt",
+          "symbol": "SelectedContainerShapeSquare",
+          "line": 51,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonMediumTokens.kt#L51",
+          "resolved": {
+            "radius": "16.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "16px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/selected-corner/round-xl/selected",
+        "property": "Selected corner from round",
+        "aspect": "shape",
+        "variant": "filled, size xl",
+        "state": "selected",
+        "density": 0,
+        "spec": {
+          "value": "CornerExtraLarge",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "When selected",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "28dp"
+          }
+        },
+        "compose": {
+          "value": "CornerExtraLarge",
+          "file": "ButtonXLargeTokens.kt",
+          "symbol": "SelectedContainerShapeSquare",
+          "line": 51,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonXLargeTokens.kt#L51",
+          "resolved": {
+            "radius": "28.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerExtraLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "28px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/selected-corner/round-xs/selected",
+        "property": "Selected corner from round",
+        "aspect": "shape",
+        "variant": "filled, size xs",
+        "state": "selected",
+        "density": 0,
+        "spec": {
+          "value": "CornerMedium",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "When selected",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "12dp"
+          }
+        },
+        "compose": {
+          "value": "CornerMedium",
+          "file": "ButtonXSmallTokens.kt",
+          "symbol": "SelectedContainerShapeSquare",
+          "line": 51,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonXSmallTokens.kt#L51",
+          "resolved": {
+            "radius": "12.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerMedium",
+          "engines": null,
+          "resolved": {
+            "radius": "12px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/selected-corner/square-l/selected",
+        "property": "Selected corner from square",
+        "aspect": "shape",
+        "variant": "filled, size l",
+        "state": "selected",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "When selected",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "ButtonLargeTokens.kt",
+          "symbol": "SelectedContainerShapeRound",
+          "line": 48,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonLargeTokens.kt#L48",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "48px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/selected-corner/square-m/selected",
+        "property": "Selected corner from square",
+        "aspect": "shape",
+        "variant": "filled, size m",
+        "state": "selected",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "When selected",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "ButtonMediumTokens.kt",
+          "symbol": "SelectedContainerShapeRound",
+          "line": 48,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonMediumTokens.kt#L48",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "28px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/selected-corner/square-s/selected",
+        "property": "Selected corner from square",
+        "aspect": "shape",
+        "variant": "filled, size s",
+        "state": "selected",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "When selected",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "ButtonSmallTokens.kt",
+          "symbol": "SelectedContainerShapeRound",
+          "line": 48,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonSmallTokens.kt#L48",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerMedium",
+          "engines": null,
+          "resolved": {
+            "radius": "12px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/selected-corner/square-xl/selected",
+        "property": "Selected corner from square",
+        "aspect": "shape",
+        "variant": "filled, size xl",
+        "state": "selected",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "When selected",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "ButtonXLargeTokens.kt",
+          "symbol": "SelectedContainerShapeRound",
+          "line": 48,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonXLargeTokens.kt#L48",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "68px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/selected-corner/square-xs/selected",
+        "property": "Selected corner from square",
+        "aspect": "shape",
+        "variant": "filled, size xs",
+        "state": "selected",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "When selected",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "ButtonXSmallTokens.kt",
+          "symbol": "SelectedContainerShapeRound",
+          "line": 48,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonXSmallTokens.kt#L48",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "16px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/square-corner/baseline/rest",
+        "property": "Square corner radius",
+        "aspect": "shape",
+        "variant": "filled, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerMedium",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Button corner radius",
+          "read": "2026-11-26",
+          "resolved": {
+            "radius": "12dp"
+          }
+        },
+        "compose": {
+          "value": "CornerMedium",
+          "file": "BaselineButtonTokens.kt",
+          "symbol": "ContainerShapeSquare",
+          "line": 36,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/BaselineButtonTokens.kt#L36",
+          "resolved": {
+            "radius": "12.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerMedium",
+          "engines": null,
+          "resolved": {
+            "radius": "12px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The baseline token is compared at the default Small size. This is separate from the expressive size-specific token comparison.",
         "issue": null
       },
       {
@@ -1702,7 +5330,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "52e275d9e83194cf287b987a542951a012077c64c3eaff77efdcabc5df87f613",
-    "measurementHash": "44e82f28a2e7c6c91f16457762ae66c5fb206e82c3bb7900daa96deb683eb23b"
+    "inputHash": "8bd2ddefd8c4c2629e7d78facf3e98a2060e63ef58bf95a091eff0550ae60a01",
+    "measurementHash": "5b25dae53618b5dfcdb76d3f2b68097b3c27a6f03d09966cc2ced8f0eaf2bc09"
   }
 }

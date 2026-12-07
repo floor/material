@@ -19,3 +19,9 @@ test("shadow colour does not change the measured elevation level", () => {
   expect(elevationRole("none")).toBe("Level0");
   expect(elevationRole("rgb(0, 0, 0) 0px 1px 3px 0px")).toBeNull();
 });
+
+test("canonical elevation geometry identifies levels three through five", () => {
+  expect(elevationRole("rgb(0, 0, 0) 0px 1px 3px 0px, rgb(0, 0, 0) 0px 4px 8px 3px")).toBe("Level3");
+  expect(elevationRole("0px 2px 3px 0px rgba(0, 0, 0, 0.3), 0px 6px 10px 4px rgba(0, 0, 0, 0.15)")).toBe("Level4");
+  expect(elevationRole("rgb(0, 0, 0) 0px 4px 4px 0px, rgb(0, 0, 0) 0px 8px 12px 6px")).toBe("Level5");
+});

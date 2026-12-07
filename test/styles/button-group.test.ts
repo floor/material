@@ -56,16 +56,19 @@ describe('button group stylesheet', () => {
     expect(value(all, '--mtrl-button-shape-pressed')).toBe('var(--mtrl-button-group-pressed-corner)');
     expect(value(all, '--mtrl-button-shape-selected')).toBe('var(--mtrl-button-group-radius)');
     expect(value('.mtrl-button-group--connected > .mtrl-button-group__button--first', '--mtrl-button-shape'))
-      .toBe('var(--mtrl-button-group-radius) var(--mtrl-button-group-inner-corner) var(--mtrl-button-group-inner-corner) var(--mtrl-button-group-radius)');
+      .toBe('var(--mtrl-button-group-rest-outer-corner) var(--mtrl-button-group-inner-corner) var(--mtrl-button-group-inner-corner) var(--mtrl-button-group-rest-outer-corner)');
     expect(value('.mtrl-button-group--connected > .mtrl-button-group__button--last', '--mtrl-button-shape-pressed'))
       .toBe('var(--mtrl-button-group-pressed-corner) var(--mtrl-button-group-radius) var(--mtrl-button-group-radius) var(--mtrl-button-group-pressed-corner)');
     expect(value('.mtrl-button-group--connected.mtrl-button-group--vertical > .mtrl-button-group__button--first', '--mtrl-button-shape'))
-      .toBe('var(--mtrl-button-group-radius) var(--mtrl-button-group-radius) var(--mtrl-button-group-inner-corner) var(--mtrl-button-group-inner-corner)');
+      .toBe('var(--mtrl-button-group-rest-outer-corner) var(--mtrl-button-group-rest-outer-corner) var(--mtrl-button-group-inner-corner) var(--mtrl-button-group-inner-corner)');
   });
 
-  test('square connected groups use the inner corner size outside too', () => {
-    const outer = '.mtrl-button-group--connected.mtrl-button-group--square > .mtrl-button-group__button--first, .mtrl-button-group--connected.mtrl-button-group--square > .mtrl-button-group__button--last, .mtrl-button-group--connected.mtrl-button-group--square > .mtrl-button-group__button--single';
-    expect(value(outer, '--mtrl-button-shape')).toBe('var(--mtrl-button-group-inner-corner)');
+  test('square connected groups keep the XS outer corner at 4dp', () => {
+    const group = '.mtrl-button-group--connected.mtrl-button-group--square';
+    const outer = '--mtrl-button-group-rest-outer-corner';
+    expect(value('.mtrl-button-group--connected', outer)).toBe('var(--mtrl-button-group-radius)');
+    expect(value(group, outer)).toBe('var(--mtrl-button-group-inner-corner)');
+    expect(value(`${group}.mtrl-button-group--size-xs`, outer)).toBe('var(--mtrl-sys-shape-corner-extra-small, 4px)');
   });
 
   test('xs and s connected groups keep a 48dp minimum width', () => {

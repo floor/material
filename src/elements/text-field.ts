@@ -29,7 +29,7 @@ import createTextField from "../components/text-field";
 import { checkTrailingLabel } from "../components/text-field/api";
 import type { TextFieldComponent, TextFieldConfig, TextFieldTrailingPayload } from "../components/text-field/types";
 import { defineElement, type AttributeValue, type DefineOptions, type ElementHost, type ElementInstance, type ElementSpec } from "./define";
-import { keepingText, TEXT_ORIGIN } from "./keep-text";
+import { keepingFloatedLabel, keepingText, retainFloatedLabel, TEXT_ORIGIN } from "./keep-text";
 
 /** The text field, with the methods the element adds to it. */
 export type TextFieldElementComponent = TextFieldComponent & {
@@ -205,7 +205,7 @@ const textFieldSpec = {
       state: true,
     },
   },
-  keep: keepingText(canKeepText, host => { upgradedText.add(host); }),
+  keep: keepingFloatedLabel(keepingText(canKeepText, host => { upgradedText.add(host); })),
   form: {
     value: (c) => c.getValue(),
     control: (c) => c.input,
@@ -217,6 +217,7 @@ const textFieldSpec = {
     disable: (c, disabled) => void (disabled ? c.disable() : c.enable()),
   },
   setup: (host, c) => {
+    retainFloatedLabel(host, c.element);
     // The rendered input records its original type before any script can
     // switch it. The marker also distinguishes older markup at upgrade.
     c.input.setAttribute(TEXT_ORIGIN, acceptsState(host, c) ? "editable" : "protected");

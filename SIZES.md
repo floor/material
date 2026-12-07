@@ -9,7 +9,7 @@ loads on demand. `vs core` is the gzipped delta against the `core` kernel
 (`pipe`, `createBase`, `withElement`) that every component starts from. A
 scenario that carries another component's code fails the run, not this table.
 
-Measured at 536eb037e on 2026-12-05. Regenerate with
+Measured at 1fec701f on 2026-12-06. Regenerate with
 `bun run size --markdown > SIZES.md` on the release candidate.
 
 <!-- size-table -->
@@ -17,7 +17,7 @@ Measured at 536eb037e on 2026-12-05. Regenerate with
 | --- | ---: | ---: | ---: | ---: |
 | core | 9.3 KB | 3.8 KB | — |  |
 | badge | 17.1 KB | 6.0 KB | +2.2 KB |  |
-| bottom-app-bar | 12.9 KB | 4.9 KB | +1.1 KB |  |
+| bottom-app-bar | 13.0 KB | 5.0 KB | +1.2 KB |  |
 | bottom-sheet | 23.5 KB | 8.9 KB | +5.1 KB |  |
 | side-sheet | 19.9 KB | 7.4 KB | +3.7 KB |  |
 | button | 23.3 KB | 8.5 KB | +4.8 KB | +7.8 KB |
@@ -26,7 +26,7 @@ Measured at 536eb037e on 2026-12-05. Regenerate with
 | carousel | 49.8 KB | 19.3 KB | +15.6 KB |  |
 | checkbox | 18.5 KB | 6.5 KB | +2.8 KB |  |
 | chips | 30.2 KB | 10.1 KB | +6.3 KB |  |
-| datepicker | 43.2 KB | 15.3 KB | +11.5 KB |  |
+| datepicker | 43.5 KB | 15.4 KB | +11.6 KB |  |
 | dialog | 39.4 KB | 13.4 KB | +9.7 KB | +7.8 KB |
 | divider | 11.5 KB | 4.5 KB | +0.7 KB |  |
 | drawer | 31.8 KB | 11.5 KB | +7.8 KB |  |
@@ -44,15 +44,15 @@ Measured at 536eb037e on 2026-12-05. Regenerate with
 | radios | 16.9 KB | 5.9 KB | +2.2 KB |  |
 | search | 35.7 KB | 12.2 KB | +8.5 KB |  |
 | segmented-button | 17.5 KB | 6.7 KB | +3.0 KB |  |
-| select | 44.5 KB | 14.7 KB | +10.9 KB | +13.2 KB |
+| select | 44.8 KB | 14.8 KB | +11.0 KB | +13.2 KB |
 | slider | 38.1 KB | 13.5 KB | +9.7 KB |  |
 | snackbar | 38.4 KB | 13.6 KB | +9.8 KB | +7.8 KB |
 | switch | 20.9 KB | 7.1 KB | +3.3 KB |  |
 | tabs | 43.3 KB | 14.5 KB | +10.8 KB | +7.8 KB |
-| text-field | 30.7 KB | 9.8 KB | +6.1 KB |  |
+| text-field | 30.9 KB | 9.9 KB | +6.1 KB |  |
 | timepicker | 49.3 KB | 17.4 KB | +13.7 KB |  |
-| top-app-bar | 14.9 KB | 5.6 KB | +1.8 KB |  |
+| top-app-bar | 15.1 KB | 5.7 KB | +1.9 KB |  |
 | tooltip | 20.9 KB | 7.5 KB | +3.8 KB |  |
 | toolbar | 34.9 KB | 12.3 KB | +8.6 KB | +7.8 KB |
-| all | 480.1 KB | 155.3 KB | +151.5 KB | +2.4 KB |
+| all | 483.1 KB | 155.8 KB | +152.0 KB | +2.4 KB |
 <!-- /size-table -->

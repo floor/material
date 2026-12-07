@@ -32,7 +32,7 @@ Once the elements are registered ([below](#use-it-your-way)), these controls tak
 
 <!-- install -->
 ```bash
-npm install material
+npm install material@next
 ```
 <!-- /install -->
 
@@ -742,7 +742,7 @@ A server-rendered page sends each element as its tag and light DOM, and the elem
 
 With a bundler, import `material/elements/preupgrade.css`. For an opt-in component such as segmented-button, also load its own stylesheet (`material/styles/segmented-button`) before first paint. What the stylesheet does, its per-element files and its limits are in the [Server rendering guide](https://md3.io/docs/server-rendering/#avoiding-layout-shift); attributes, events, slots and forms are in the [Web Components guide](https://md3.io/docs/web-components/).
 
-An app bar (`<m-app-bar>` or `<m-top-app-bar>`) is positioned absolutely by default, so its pre-upgrade host is out of flow too. A page that places the bar in flow with `::part(top-app-bar)` must pair that rule with `:not(:defined)` so the undefined host reserves its height before upgrade, as the scaffold does for its top slot:
+An app bar (`<m-app-bar>` or `<m-top-app-bar>`) is out of flow by default. After upgrade, the bar surface provides the layout box and the host uses `display: contents`. A page that places the bar in flow with `::part(top-app-bar)` must pair that rule with `:not(:defined)` so the undefined host reserves its height before upgrade, as the scaffold does for its top slot:
 
 ```css
 m-app-bar::part(top-app-bar),
@@ -750,6 +750,8 @@ m-app-bar:not(:defined) {
   position: static;
 }
 ```
+
+If your in-flow layout styles or measures the host box itself, also set `display: block` on the host.
 
 The API for writing elements of your own is experimental and may change in a minor release. The elements material defines, and their attributes, properties and events, are not.
 
@@ -1279,7 +1281,7 @@ What a bundler keeps, minified and gzipped (kB is 1,000 bytes), measured from th
 | `createButton` from `material`, with code splitting: the initial chunks (the progress indicator loads on demand) | 8.7 kB |
 | `createButton`, without code splitting (the progress indicator included) | 16.1 kB |
 | `createButton`, `createTextField` and `createCheckbox`, without code splitting | 22.8 kB |
-| Everything the root exports (`export * from 'material'`), without code splitting | 157.8 kB |
+| Everything the root exports (`export * from 'material'`), without code splitting | 158.2 kB |
 | `material/styles/base` | 3.1 kB |
 | `material/styles/base-lite` | 1.7 kB |
 | `material/styles/base` and `material/styles/button` | 5.8 kB |

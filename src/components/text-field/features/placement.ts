@@ -177,8 +177,11 @@ export const withPlacement =
         // Size the notch to the floated label and open it while the label floats
         if (isOutlined) ensureOutline();
         // Both variants: the stylesheet's mirror follows --rtl where an
-        // ancestor's `dir` cannot reach, inside a shadow root
+        // ancestor's `dir` cannot reach, inside a shadow root or CSS-only RTL.
+        // `data-mtrl-dir` hands off from the pre-upgrade centred-pivot inset
+        // to the live transform-only origin once computed direction is known.
         element.classList.toggle(`${PREFIX}-${COMPONENT}--rtl`, rtl);
+        element.setAttribute("data-mtrl-dir", rtl ? "rtl" : "ltr");
         if (outline && notch) {
           syncNotchLabel(labelEl);
           if (labelWidth > 0) notch.style.width = `${labelWidth * FLOATED_LABEL_SCALE + NOTCH_PADDING * 2}px`;
@@ -258,8 +261,8 @@ export const withPlacement =
       has("with-leading-icon") ||
       component.element.querySelector(`.${PREFIX}-${COMPONENT}__prefix, .${PREFIX}-${COMPONENT}__suffix`) !== null;
     // Unless it is in a shadow root, where an ancestor's `dir` does not reach
-    // the stylesheet: there one measure sets --rtl. Asked in the
-    // batch, as the field has no root yet.
+    // the stylesheet: there one measure sets --rtl and data-mtrl-dir so the
+    // float transition stays transform-only in CSS-inherited RTL as well.
     const inShadowRoot = (): (() => void) => (shadowHost(component.element.getRootNode()) ? measure() : () => {});
     if (needsPlacement) schedulePositionUpdate();
     else schedule(inShadowRoot);

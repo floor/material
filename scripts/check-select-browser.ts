@@ -6,8 +6,8 @@
  * - The menu is the field's width, whatever the layer (Compose
  *   `exposedDropdownSize(matchAnchorWidth = true)`), and never under the
  *   112dp the site gives a menu ("Container width 112dp min").
- * - The selected option's mark is at the item's end, clear of its text, in
- *   both directions.
+ * - The selected option has one painted check at the item's inline start,
+ *   clear of its text, in both directions.
  * - The selected option has the M3 colours in every layer:
  *   `md.comp.menu.list-item.selected.container.color` is secondary-container,
  *   `…selected.label-text.color` on-secondary-container (m3.material.io token
@@ -34,16 +34,15 @@ type Row = {
   field: number;
   menu: { width: number; start: number; end: number };
   surface: { background: string; expected: string; radius: string; expressive: boolean };
-  mark: { end: number; overlap: number } | null;
+  mark: { width: number; height: number; gap: number; painted: boolean } | null;
+  trailing: string;
   selected: { background: string; color: string; borderRadius: string };
   roles: { background: string; color: string };
 };
 
 export async function checkSelectMenu(page: Page, api: "factory" | "factory-top" | "element"): Promise<void> {
   const rows = await page.evaluate(async (api) => {
-    // The selected option's label is long enough to reach the mark if the
-    // mark's room were not reserved: at zero reserve it truncates under the
-    // mark, which the clipped-text check catches (proven in the review).
+    // A long label exercises the space reserved beside the check when the text clips.
     const options = [
       { id: "cat", text: "Cat, a selected option whose label is long enough to reach the trailing mark" },
       { id: "dog", text: "Dog" },
@@ -118,23 +117,17 @@ export async function checkSelectMenu(page: Page, api: "factory" | "factory-top"
       const menu = menuElement.getBoundingClientRect();
       const surface = getComputedStyle(menuElement);
       const item = scope.querySelector(".mtrl-menu__item--selected") as HTMLElement;
-      const box = item.getBoundingClientRect();
       const style = getComputedStyle(item);
-      const after = getComputedStyle(item, "::after");
-      // The mark's room is reserved on the content row, whose padding ends
-      // under the mark, while the label's own box stops 12px clear of it.
-      // Measure the option label's text and clip it to the label's box, the
-      // way the stylesheet clips it (overflow hidden, ellipsis): the item's
-      // padded content box is not text.
+      const check = item.querySelector(".mtrl-menu__item-check");
+      const checkBox = check?.getBoundingClientRect();
+      const checkStyle = check ? getComputedStyle(check) : null;
+      // Range bounds can include truncated text, so clip to the painted label.
       const label = item.querySelector(".mtrl-menu__item-label .mtrl-menu__item-text") ?? item.querySelector(".mtrl-menu__item-text") ?? item;
       const range = document.createRange();
       range.selectNodeContents(label);
       const rawText = range.getBoundingClientRect();
       const labelBox = label.getBoundingClientRect();
       const text = { left: Math.max(rawText.left, labelBox.left), right: Math.min(rawText.right, labelBox.right) };
-      // The mark's box, from its own used left, margin and width inside the item
-      const left = box.left + parseFloat(after.left) + parseFloat(after.marginLeft);
-      const right = left + parseFloat(after.width);
       rows.push({
         name: `${dir}, ${width}px${baseline ? " (baseline)" : ""}`,
         baseline,
@@ -146,7 +139,13 @@ export async function checkSelectMenu(page: Page, api: "factory" | "factory-top"
           radius: surface.borderTopLeftRadius,
           expressive,
         },
-        mark: after.content === "none" ? null : { end: round(rtl ? left - box.left : box.right - right), overlap: round(Math.max(0, Math.min(text.right, right) - Math.max(text.left, left))) },
+        mark: checkBox && checkStyle ? {
+          width: round(checkBox.width),
+          height: round(checkBox.height),
+          gap: round(rtl ? checkBox.left - text.right : text.left - checkBox.right),
+          painted: checkStyle.maskImage !== "none" && checkStyle.backgroundColor === style.color,
+        } : null,
+        trailing: getComputedStyle(item, "::after").content,
         selected: { background: style.backgroundColor, color: style.color, borderRadius: style.borderRadius },
         roles: baseline
           ? { background: role("secondary-container"), color: role("on-secondary-container") }
@@ -176,23 +175,25 @@ export async function checkSelectMenu(page: Page, api: "factory" | "factory-top"
       expect(row.menu.start === 0, `${row.name}: the menu starts at the field's start edge (${row.menu.start})`);
       expect(row.menu.end === 0, `${row.name}: the menu ends at the field's end edge (${row.menu.end})`);
     }
+    expect(row.mark !== null, `${row.name}: the selected option has a leading check`);
+    if (row.mark) {
+      const size = row.baseline ? 24 : 20;
+      expect(row.mark.width === size && row.mark.height === size, `${row.name}: the check measures ${size}px (${row.mark.width} × ${row.mark.height}px)`);
+      expect(row.mark.painted, `${row.name}: the leading check is painted in the selected option's text colour`);
+      expect(row.mark.gap >= 11.9, `${row.name}: the check precedes the label with a 12px gap (${row.mark.gap}px)`);
+    }
+    expect(row.trailing === "none" || row.trailing === "normal", `${row.name}: the selected option has no second trailing check`);
     if (row.baseline) {
-      expect(row.mark !== null, `${row.name}: the baseline selected option has a mark`);
-      if (row.mark) {
-        expect(row.mark.end === 12, `${row.name}: the mark is 12px from the item's end (${row.mark.end})`);
-        expect(row.mark.overlap === 0, `${row.name}: the mark is clear of the option's text (${row.mark.overlap}px over it)`);
-      }
       expect(row.selected.background === row.roles.background, `${row.name}: the baseline selected option is on secondary-container (${row.selected.background})`);
       expect(row.selected.color === row.roles.color, `${row.name}: the baseline selected option's text is on-secondary-container (${row.selected.color})`);
     } else {
-      expect(row.mark === null, `${row.name}: the vertical selected option suppresses the trailing mark`);
       expect(row.selected.borderRadius === "12px", `${row.name}: the vertical selected option rounds to 12px (${row.selected.borderRadius})`);
       expect(row.selected.background === row.roles.background, `${row.name}: the vertical selected option is on tertiary-container (${row.selected.background})`);
       expect(row.selected.color === row.roles.color, `${row.name}: the vertical selected option's text is on-tertiary-container (${row.selected.color})`);
     }
   }
   assert.deepEqual(failures, [], `${failures.length} of the select menu assertions failed`);
-  console.log(`Passed select menu (${api}): 8 default vertical selects (100 to 400px, tertiary-container, 12px radius, no trailing mark) and 2 baseline selects (secondary-container, 12px trailing mark), left to right and right to left.`);
+  console.log(`Passed select menu (${api}): 8 default vertical selects (100 to 400px, tertiary-container, 12px radius, 20px leading check) and 2 baseline selects (secondary-container, 24px leading check), left to right and right to left.`);
 }
 
 /**
