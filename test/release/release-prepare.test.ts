@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 import { matrixMeasurementHash, sourceHash } from "../../scripts/check-matrix-provenance";
+import { HEAP_JSON, HEAP_MARKDOWN, renderHeapMarkdown, type HeapBudgetReport } from "../../scripts/heap-budget-report";
 import { buildReleaseTables, tableDiffs, tableRowDiffs } from "../../scripts/release-tables";
 import { README_SIZE_ROWS } from "../../scripts/readme-sizes";
 
@@ -289,7 +290,7 @@ describe("release:prepare refuses to write outside its own files", () => {
       await writeFile(join(root, "tools/size.ts"), `import { writeFileSync } from "node:fs";\nwriteFileSync("size-ran.txt", "the dry run measured");\n`);
       await writeFile(join(root, "package.json"), `${JSON.stringify({
         name: "fixture", version: "1.0.0",
-        scripts: { size: "bun run ./tools/size.ts", "size:check": "bun run ./tools/size.ts" },
+        scripts: { size: "bun run ./tools/size.ts", "size:check": "bun run ./tools/size.ts", "heap-budgets:check": "bun run ./tools/size.ts" },
       }, null, 2)}\n`);
 
       const child = spawnPrepare(root, ["--analysis", join(root, "analysis"),
@@ -344,13 +345,23 @@ describe("release:prepare refuses to write outside its own files", () => {
   test("a clean tree warns about a missing recent nightly and writes one release commit", async () => {
     const root = await fixture();
     try {
+      const report: HeapBudgetReport = await Bun.file(HEAP_JSON).json();
+      report.version = "1.1.0";
+      await writeFile(join(root, "analysis", HEAP_JSON), JSON.stringify(report));
+      await writeFile(join(root, "analysis", HEAP_MARKDOWN), renderHeapMarkdown(report));
+      const manifestFile = join(root, "package.json");
+      const manifest = JSON.parse(await readFile(manifestFile, "utf8"));
+      manifest.scripts = { "heap-budgets:check": "bun -e 'throw Error(\"unexpected measurement\")'" };
+      await writeFile(manifestFile, JSON.stringify(manifest));
+      await git(root, "add", "package.json", `analysis/${HEAP_JSON}`, `analysis/${HEAP_MARKDOWN}`);
+      await git(root, "commit", "-qm", "prepare heap report fixture");
       const child = spawnPrepare(root, ["--analysis", join(root, "analysis"),
         "--version", "1.1.0", "--date", "2026-11-28", "--skip-measure", "--trailer", "Agent: fixture"], "stale");
       const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
       expect(stderr).toContain("No successful scheduled combined stylesheet pin run on main in the last 36 hours");
       expect(code).toBe(0);
       expect(stdout).toContain("release:prepare wrote");
-      expect((await git(root, "rev-list", "--count", "HEAD")).trim()).toBe("3");
+      expect((await git(root, "rev-list", "--count", "HEAD")).trim()).toBe("4");
       const log = await git(root, "log", "-1", "--format=%s%n%b");
       expect(log).toContain("release: bump material to 1.1.0");
       expect(log).toContain("Agent: fixture");
@@ -358,6 +369,8 @@ describe("release:prepare refuses to write outside its own files", () => {
       expect(await readFile(join(root, "CHANGELOG.md"), "utf8")).toContain("## [1.1.0] - 2026-11-28");
       expect(await readFile(join(root, ".changes/one.md"), "utf8").catch(() => null)).toBeNull();
       expect(JSON.parse(await readFile(join(root, "conformance/matrix.json"), "utf8")).material).toBe("1.1.0");
+      expect(JSON.parse(await git(root, "show", `HEAD:${HEAP_JSON}`))).toEqual(report);
+      expect(await git(root, "show", `HEAD:${HEAP_MARKDOWN}`)).toBe(renderHeapMarkdown(report));
     } finally {
       await rm(root, { recursive: true, force: true });
     }
