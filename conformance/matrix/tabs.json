@@ -639,46 +639,6 @@
         "issue": null
       },
       {
-        "id": "tabs/m3/primary-navigation-tab/with-label-text/label-text/font",
-        "property": "Label text font",
-        "aspect": "typography",
-        "m3Token": "md.comp.primary-navigation-tab.with-label-text.label-text.font",
-        "case": "primary-stacked/light/ltr/unselected/rest/0",
-        "element": "label",
-        "variant": "primary",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "Google Sans Text",
-          "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs · md.comp.primary-navigation-tab.with-label-text.label-text.font",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null,
-          "resolved": {
-            "size": "14px",
-            "weight": "500",
-            "lineHeight": "20px",
-            "tracking": "0.1px"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null
-      },
-      {
         "id": "tabs/m3/primary-navigation-tab/with-label-text/label-text/line-height",
         "property": "Label text line height",
         "aspect": "typography",
@@ -712,10 +672,10 @@
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "no-value",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
       },
       {
@@ -752,10 +712,10 @@
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "no-value",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
       },
       {
@@ -792,10 +752,10 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "no-value",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
       },
       {
@@ -832,10 +792,10 @@
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "no-value",
           "compose": "no-value"
         },
-        "note": "",
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
       },
       {
@@ -874,45 +834,6 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
-      },
-      {
-        "id": "tabs/m3/secondary-navigation-tab/container/shadow-color",
-        "property": "Container shadow color",
-        "aspect": "colour",
-        "m3Token": "md.comp.secondary-navigation-tab.container.shadow-color",
-        "case": "secondary-stacked/light/ltr/unselected/rest/0",
-        "element": "item",
-        "variant": "secondary",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "Shadow",
-          "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs · md.comp.secondary-navigation-tab.container.shadow-color",
-          "read": "2026-12-06",
-          "resolved": {
-            "light": "#000000",
-            "dark": "#000000",
-            "seed": "#000000"
-          }
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "No measurable shadow colour",
-          "engines": null
-        },
-        "status": {
-          "spec": "no-value",
-          "compose": "no-value"
-        },
-        "note": "The outer shadow is absent or does not carry one colour across its layers.",
         "issue": null
       },
       {
@@ -1153,46 +1074,6 @@
         "issue": null
       },
       {
-        "id": "tabs/m3/secondary-navigation-tab/label-text/font",
-        "property": "Label text font",
-        "aspect": "typography",
-        "m3Token": "md.comp.secondary-navigation-tab.label-text.font",
-        "case": "secondary-stacked/light/ltr/unselected/rest/0",
-        "element": "label",
-        "variant": "secondary",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "Google Sans Text",
-          "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs · md.comp.secondary-navigation-tab.label-text.font",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null,
-          "resolved": {
-            "size": "14px",
-            "weight": "500",
-            "lineHeight": "20px",
-            "tracking": "0.1px"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null
-      },
-      {
         "id": "tabs/m3/secondary-navigation-tab/label-text/size",
         "property": "Label text size",
         "aspect": "typography",
@@ -1226,10 +1107,10 @@
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "no-value",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
       },
       {
@@ -1266,10 +1147,10 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "no-value",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
       },
       {
@@ -1306,10 +1187,10 @@
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "no-value",
           "compose": "no-value"
         },
-        "note": "",
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
       },
       {
@@ -1525,7 +1406,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "b441e662ab5df37315734f258786d0e59f4506bcad7ad0a8550888db3f3078a1",
-    "measurementHash": "02a095c4611d58b2640c84d4a77af5d737f734f5d54e0f02648d4fd269ddbaad"
+    "inputHash": "4a228b7c78b3206bacbbed321800280eaea5fec6f0b5299f2a28dd2f86095bfe",
+    "measurementHash": "b7398e30de6e87713224c9a75b23f1d3e58f0dbb1f2be2d1e9e00bbd055d148d"
   }
 }

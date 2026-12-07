@@ -631,45 +631,6 @@
         "issue": null
       },
       {
-        "id": "navigation-drawer/m3/navigation-drawer/label-text/font",
-        "property": "Label text font",
-        "aspect": "typography",
-        "m3Token": "md.comp.navigation-drawer.label-text.font",
-        "case": "standard/light/ltr/selected/rest/0",
-        "element": "label",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "Google Sans Text",
-          "url": "https://m3.material.io/components/navigation-drawer/specs",
-          "section": "Tokens & specs · md.comp.navigation-drawer.label-text.font",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null,
-          "resolved": {
-            "size": "14px",
-            "weight": "500",
-            "lineHeight": "20px",
-            "tracking": "0.1px"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null
-      },
-      {
         "id": "navigation-drawer/m3/navigation-drawer/label-text/line-height",
         "property": "Label text line height",
         "aspect": "typography",
@@ -702,10 +663,10 @@
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "no-value",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
       },
       {
@@ -741,10 +702,10 @@
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "no-value",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
       },
       {
@@ -780,10 +741,10 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "no-value",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
       },
       {
@@ -819,10 +780,10 @@
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "no-value",
           "compose": "no-value"
         },
-        "note": "",
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
       },
       {
@@ -910,7 +871,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "e96f59cbc6b3d45f16ae38a4988bde75242f86896c2a1849b685293552401828",
-    "measurementHash": "635eeaf5c059e79838098e28de9d9fccb33184f04a321e885c23dfe3e84d1f05"
+    "inputHash": "f875d1cba519d68c72f4fd8e39a85218d8219a2d33f531e64544ce836428c098",
+    "measurementHash": "3abcbc10f171763f762931d9496025573bd0b7a2b5b51a8fef7077d4afa38854"
   }
 }

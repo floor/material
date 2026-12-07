@@ -555,44 +555,6 @@
         "issue": null
       },
       {
-        "id": "carousel/m3/carousel-item/container/shadow-color",
-        "property": "Container shadow color",
-        "aspect": "colour",
-        "m3Token": "md.comp.carousel-item.container.shadow-color",
-        "case": "multi-browse/base/light",
-        "element": "first",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "Shadow",
-          "url": "https://m3.material.io/components/carousel/specs",
-          "section": "Tokens & specs · md.comp.carousel-item.container.shadow-color",
-          "read": "2026-12-06",
-          "resolved": {
-            "light": "#000000",
-            "dark": "#000000",
-            "seed": "#000000"
-          }
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "No measurable shadow colour",
-          "engines": null
-        },
-        "status": {
-          "spec": "no-value",
-          "compose": "no-value"
-        },
-        "note": "The outer shadow is absent or does not carry one colour across its layers.",
-        "issue": null
-      },
-      {
         "id": "carousel/m3/carousel-item/container/shape",
         "property": "Container shape",
         "aspect": "shape",
@@ -775,82 +737,6 @@
         "issue": null
       },
       {
-        "id": "carousel/m3/carousel-item/focus/state-layer/color",
-        "property": "State layer color",
-        "aspect": "colour",
-        "m3Token": "md.comp.carousel-item.focus.state-layer.color",
-        "case": "multi-browse/focus",
-        "element": "firstLayer",
-        "state": "focus",
-        "density": 0,
-        "spec": {
-          "value": "OnSurface",
-          "url": "https://m3.material.io/components/carousel/specs",
-          "section": "Tokens & specs · md.comp.carousel-item.focus.state-layer.color",
-          "read": "2026-12-06",
-          "resolved": {
-            "light": "#1D1B20",
-            "dark": "#E6E0E9",
-            "seed": "#171D1A"
-          }
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "transparent",
-          "engines": null,
-          "resolved": {
-            "light": "#00000000",
-            "dark": "#00000000",
-            "seed": "#00000000"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "carousel/m3/carousel-item/focus/state-layer/opacity",
-        "property": "State layer opacity",
-        "aspect": "colour",
-        "m3Token": "md.comp.carousel-item.focus.state-layer.opacity",
-        "case": "multi-browse/focus",
-        "element": "firstLayer",
-        "state": "focus",
-        "density": 0,
-        "spec": {
-          "value": "0.1",
-          "url": "https://m3.material.io/components/carousel/specs",
-          "section": "Tokens & specs · md.comp.carousel-item.focus.state-layer.opacity",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "0",
-          "engines": null
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
         "id": "carousel/m3/carousel-item/hover/container/elevation",
         "property": "Container elevation",
         "aspect": "elevation",
@@ -879,82 +765,6 @@
             "elevation": "0dp",
             "shadow": "none"
           }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "carousel/m3/carousel-item/hover/state-layer/color",
-        "property": "State layer color",
-        "aspect": "colour",
-        "m3Token": "md.comp.carousel-item.hover.state-layer.color",
-        "case": "multi-browse/hover",
-        "element": "firstLayer",
-        "state": "hover",
-        "density": 0,
-        "spec": {
-          "value": "OnSurface",
-          "url": "https://m3.material.io/components/carousel/specs",
-          "section": "Tokens & specs · md.comp.carousel-item.hover.state-layer.color",
-          "read": "2026-12-06",
-          "resolved": {
-            "light": "#1D1B20",
-            "dark": "#E6E0E9",
-            "seed": "#171D1A"
-          }
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "transparent",
-          "engines": null,
-          "resolved": {
-            "light": "#00000000",
-            "dark": "#00000000",
-            "seed": "#00000000"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "carousel/m3/carousel-item/hover/state-layer/opacity",
-        "property": "State layer opacity",
-        "aspect": "colour",
-        "m3Token": "md.comp.carousel-item.hover.state-layer.opacity",
-        "case": "multi-browse/hover",
-        "element": "firstLayer",
-        "state": "hover",
-        "density": 0,
-        "spec": {
-          "value": "0.08",
-          "url": "https://m3.material.io/components/carousel/specs",
-          "section": "Tokens & specs · md.comp.carousel-item.hover.state-layer.opacity",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "0",
-          "engines": null
         },
         "status": {
           "spec": "drift",
@@ -995,82 +805,6 @@
         },
         "status": {
           "spec": "match",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "carousel/m3/carousel-item/pressed/state-layer/color",
-        "property": "State layer color",
-        "aspect": "colour",
-        "m3Token": "md.comp.carousel-item.pressed.state-layer.color",
-        "case": "multi-browse/pressed",
-        "element": "firstLayer",
-        "state": "pressed",
-        "density": 0,
-        "spec": {
-          "value": "OnSurface",
-          "url": "https://m3.material.io/components/carousel/specs",
-          "section": "Tokens & specs · md.comp.carousel-item.pressed.state-layer.color",
-          "read": "2026-12-06",
-          "resolved": {
-            "light": "#1D1B20",
-            "dark": "#E6E0E9",
-            "seed": "#171D1A"
-          }
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "transparent",
-          "engines": null,
-          "resolved": {
-            "light": "#00000000",
-            "dark": "#00000000",
-            "seed": "#00000000"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "carousel/m3/carousel-item/pressed/state-layer/opacity",
-        "property": "State layer opacity",
-        "aspect": "colour",
-        "m3Token": "md.comp.carousel-item.pressed.state-layer.opacity",
-        "case": "multi-browse/pressed",
-        "element": "firstLayer",
-        "state": "pressed",
-        "density": 0,
-        "spec": {
-          "value": "0.1",
-          "url": "https://m3.material.io/components/carousel/specs",
-          "section": "Tokens & specs · md.comp.carousel-item.pressed.state-layer.opacity",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "0",
-          "engines": null
-        },
-        "status": {
-          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
@@ -1203,7 +937,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "7fe781be30b3b1fc3fdf3d6baf7f50a90c18bdb6bc1c65c014a12c7980255836",
-    "measurementHash": "65cd1c7ba8db84a799f81e52b3fb4cc5a81bb53640785352664d1db895961e2f"
+    "inputHash": "84e259e9b3d5b94ea986c42373926c54a7799402e13c99fdd21864045d0d47e8",
+    "measurementHash": "a5a8b79237325e8be4450d1369ea77ec455c5261b48b98779203810c13109d0d"
   }
 }

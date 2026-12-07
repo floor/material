@@ -567,45 +567,6 @@
         "issue": null
       },
       {
-        "id": "side-sheet/m3/sheet/side/docked/headline/font",
-        "property": "Headline font",
-        "aspect": "typography",
-        "m3Token": "md.comp.sheet.side.docked.headline.font",
-        "case": "standard/ltr/end/light",
-        "element": "title",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "Google Sans",
-          "url": "https://m3.material.io/components/side-sheets/specs",
-          "section": "Tokens & specs · md.comp.sheet.side.docked.headline.font",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "TitleLarge",
-          "engines": null,
-          "resolved": {
-            "size": "22px",
-            "weight": "400",
-            "lineHeight": "28px",
-            "tracking": "0px"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
         "id": "side-sheet/m3/sheet/side/docked/headline/line-height",
         "property": "Headline line height",
         "aspect": "typography",
@@ -628,7 +589,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "TitleLarge",
+          "value": "28px",
           "engines": null,
           "resolved": {
             "size": "22px",
@@ -667,7 +628,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "TitleLarge",
+          "value": "22px",
           "engines": null,
           "resolved": {
             "size": "22px",
@@ -706,7 +667,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "TitleLarge",
+          "value": "0",
           "engines": null,
           "resolved": {
             "size": "22px",
@@ -996,7 +957,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "d20d0bc772d3d7e8193c627eae0f9d6091ede225686347007068e1c64a27bd90",
-    "measurementHash": "7f691e0d0502e9145a49ff7bec408507877762f2b3fe8cf29573fb8615615782"
+    "inputHash": "f7782fd017572b64aa5a0405a6dd2dc78d4ad0db97d0c005bfd86faa791d9a37",
+    "measurementHash": "334038575bab45d4ee8e2da9575092a3c1d027c35dfb675d89cf82875a105303"
   }
 }

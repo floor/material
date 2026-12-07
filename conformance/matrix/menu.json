@@ -4283,45 +4283,6 @@
         "issue": null
       },
       {
-        "id": "menu/m3/menu/list-item/label-text/font",
-        "property": "Label text font",
-        "aspect": "typography",
-        "m3Token": "md.comp.menu.list-item.label-text.font",
-        "case": "standard/light/unselected/rest",
-        "element": "label",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "Google Sans Text",
-          "url": "https://m3.material.io/components/menus/specs",
-          "section": "Tokens & specs · md.comp.menu.list-item.label-text.font",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "BodyLarge",
-          "engines": null,
-          "resolved": {
-            "size": "16px",
-            "weight": "400",
-            "lineHeight": "24px",
-            "tracking": "0.5px"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
         "id": "menu/m3/menu/list-item/label-text/line-height",
         "property": "Label text line height",
         "aspect": "typography",
@@ -4344,7 +4305,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyLarge",
+          "value": "24px",
           "engines": null,
           "resolved": {
             "size": "16px",
@@ -4383,7 +4344,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyLarge",
+          "value": "16px",
           "engines": null,
           "resolved": {
             "size": "16px",
@@ -4422,7 +4383,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyLarge",
+          "value": "0.5px",
           "engines": null,
           "resolved": {
             "size": "16px",
@@ -4929,7 +4890,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyLarge",
+          "value": "24px",
           "engines": null,
           "resolved": {
             "size": "16px",
@@ -4968,7 +4929,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyLarge",
+          "value": "16px",
           "engines": null,
           "resolved": {
             "size": "16px",
@@ -5007,7 +4968,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyLarge",
+          "value": "0.5px",
           "engines": null,
           "resolved": {
             "size": "16px",
@@ -5085,7 +5046,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyMedium",
+          "value": "20px",
           "engines": null,
           "resolved": {
             "size": "14px",
@@ -5124,7 +5085,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyMedium",
+          "value": "14px",
           "engines": null,
           "resolved": {
             "size": "14px",
@@ -5163,7 +5124,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyMedium",
+          "value": "0.25px",
           "engines": null,
           "resolved": {
             "size": "14px",
@@ -5241,7 +5202,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "LabelSmall",
+          "value": "16px",
           "engines": null,
           "resolved": {
             "size": "11px",
@@ -5280,7 +5241,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "LabelSmall",
+          "value": "11px",
           "engines": null,
           "resolved": {
             "size": "11px",
@@ -5319,7 +5280,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "LabelSmall",
+          "value": "0.5px",
           "engines": null,
           "resolved": {
             "size": "11px",
@@ -7832,7 +7793,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "d785faf46c4938cfd35ec0b6f184a62aa99639f52fc745c9d0459c396e01dae2",
-    "measurementHash": "7f061b17133a3fae5da70a6739be9fb537ca0452e42e5337cdea8a86aa821f11"
+    "inputHash": "e2e38b3a110dff3e2126022ca2edf0b5c2c90d38e58aacc4b596e0bcbd6c2818",
+    "measurementHash": "225b5d381f34055717eb184ff637c19f779e3b3e07b685a898d43958a128c39d"
   }
 }

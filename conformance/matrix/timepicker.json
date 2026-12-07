@@ -1805,46 +1805,6 @@
         "issue": null
       },
       {
-        "id": "timepicker/m3/time-input/headline/font",
-        "property": "Headline font",
-        "aspect": "typography",
-        "m3Token": "md.comp.time-input.headline.font",
-        "case": "input/base/light",
-        "element": "title",
-        "variant": "input",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "Google Sans Text",
-          "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs · md.comp.time-input.headline.font",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "LabelMedium",
-          "engines": null,
-          "resolved": {
-            "size": "12px",
-            "weight": "500",
-            "lineHeight": "16px",
-            "tracking": "0.5px"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
         "id": "timepicker/m3/time-input/headline/line-height",
         "property": "Headline line height",
         "aspect": "typography",
@@ -1868,7 +1828,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "LabelMedium",
+          "value": "16px",
           "engines": null,
           "resolved": {
             "size": "12px",
@@ -1908,7 +1868,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "LabelMedium",
+          "value": "12px",
           "engines": null,
           "resolved": {
             "size": "12px",
@@ -1948,7 +1908,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "LabelMedium",
+          "value": "0.5px",
           "engines": null,
           "resolved": {
             "size": "12px",
@@ -2042,46 +2002,6 @@
         "issue": null
       },
       {
-        "id": "timepicker/m3/time-input/period-selector/label-text/font",
-        "property": "Label text font",
-        "aspect": "typography",
-        "m3Token": "md.comp.time-input.period-selector.label-text.font",
-        "case": "input/base/light",
-        "element": "restPeriod",
-        "variant": "input",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "Google Sans Text",
-          "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs · md.comp.time-input.period-selector.label-text.font",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "TitleMedium",
-          "engines": null,
-          "resolved": {
-            "size": "16px",
-            "weight": "500",
-            "lineHeight": "24px",
-            "tracking": "0.15px"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
         "id": "timepicker/m3/time-input/period-selector/label-text/line-height",
         "property": "Label text line height",
         "aspect": "typography",
@@ -2105,7 +2025,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "TitleMedium",
+          "value": "24px",
           "engines": null,
           "resolved": {
             "size": "16px",
@@ -2145,7 +2065,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "TitleMedium",
+          "value": "16px",
           "engines": null,
           "resolved": {
             "size": "16px",
@@ -2185,7 +2105,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "TitleMedium",
+          "value": "0.15px",
           "engines": null,
           "resolved": {
             "size": "16px",
@@ -3139,46 +3059,6 @@
         "issue": null
       },
       {
-        "id": "timepicker/m3/time-input/time-input-field/label-text/font",
-        "property": "Label text font",
-        "aspect": "typography",
-        "m3Token": "md.comp.time-input.time-input-field.label-text.font",
-        "case": "input/base/light",
-        "element": "hours",
-        "variant": "input",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "Google Sans",
-          "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs · md.comp.time-input.time-input-field.label-text.font",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "DisplayMedium",
-          "engines": null,
-          "resolved": {
-            "size": "45px",
-            "weight": "400",
-            "lineHeight": "52px",
-            "tracking": "0px"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
         "id": "timepicker/m3/time-input/time-input-field/label-text/line-height",
         "property": "Label text line height",
         "aspect": "typography",
@@ -3202,7 +3082,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "DisplayMedium",
+          "value": "52px",
           "engines": null,
           "resolved": {
             "size": "45px",
@@ -3242,7 +3122,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "DisplayMedium",
+          "value": "45px",
           "engines": null,
           "resolved": {
             "size": "45px",
@@ -3282,7 +3162,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "DisplayMedium",
+          "value": "0",
           "engines": null,
           "resolved": {
             "size": "45px",
@@ -3383,46 +3263,6 @@
         "issue": null
       },
       {
-        "id": "timepicker/m3/time-input/time-input-field/separator/font",
-        "property": "Separator font",
-        "aspect": "typography",
-        "m3Token": "md.comp.time-input.time-input-field.separator.font",
-        "case": "input/base/light",
-        "element": "separator",
-        "variant": "input",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "Google Sans",
-          "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs · md.comp.time-input.time-input-field.separator.font",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "DisplayLarge",
-          "engines": null,
-          "resolved": {
-            "size": "57px",
-            "weight": "400",
-            "lineHeight": "64px",
-            "tracking": "-0.25px"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
         "id": "timepicker/m3/time-input/time-input-field/separator/line-height",
         "property": "Separator line height",
         "aspect": "typography",
@@ -3446,7 +3286,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "DisplayLarge",
+          "value": "64px",
           "engines": null,
           "resolved": {
             "size": "57px",
@@ -3486,7 +3326,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "DisplayLarge",
+          "value": "57px",
           "engines": null,
           "resolved": {
             "size": "57px",
@@ -3526,7 +3366,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "DisplayLarge",
+          "value": "-0.25px",
           "engines": null,
           "resolved": {
             "size": "57px",
@@ -3627,46 +3467,6 @@
         "issue": null
       },
       {
-        "id": "timepicker/m3/time-input/time-input-field/supporting-text/font",
-        "property": "Supporting text font",
-        "aspect": "typography",
-        "m3Token": "md.comp.time-input.time-input-field.supporting-text.font",
-        "case": "input/base/light",
-        "element": "inputLabel",
-        "variant": "input",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "Google Sans Text",
-          "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs · md.comp.time-input.time-input-field.supporting-text.font",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "BodySmall",
-          "engines": null,
-          "resolved": {
-            "size": "12px",
-            "weight": "400",
-            "lineHeight": "16px",
-            "tracking": "0.4px"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
         "id": "timepicker/m3/time-input/time-input-field/supporting-text/line-height",
         "property": "Supporting text line height",
         "aspect": "typography",
@@ -3690,7 +3490,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodySmall",
+          "value": "16px",
           "engines": null,
           "resolved": {
             "size": "12px",
@@ -3730,7 +3530,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodySmall",
+          "value": "12px",
           "engines": null,
           "resolved": {
             "size": "12px",
@@ -3770,7 +3570,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodySmall",
+          "value": "0.4px",
           "engines": null,
           "resolved": {
             "size": "12px",
@@ -3871,46 +3671,6 @@
         "issue": null
       },
       {
-        "id": "timepicker/m3/time-picker/clock-dial/label-text/font",
-        "property": "Clock dial label text font",
-        "aspect": "typography",
-        "m3Token": "md.comp.time-picker.clock-dial.label-text.font",
-        "case": "dial/base/light",
-        "element": "dialRest",
-        "variant": "dial",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "Google Sans Text",
-          "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs · md.comp.time-picker.clock-dial.label-text.font",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "BodyLarge",
-          "engines": null,
-          "resolved": {
-            "size": "16px",
-            "weight": "400",
-            "lineHeight": "24px",
-            "tracking": "0.5px"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
         "id": "timepicker/m3/time-picker/clock-dial/label-text/line-height",
         "property": "Clock dial label text line height",
         "aspect": "typography",
@@ -3934,7 +3694,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyLarge",
+          "value": "24px",
           "engines": null,
           "resolved": {
             "size": "16px",
@@ -3974,7 +3734,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyLarge",
+          "value": "16px",
           "engines": null,
           "resolved": {
             "size": "16px",
@@ -4014,7 +3774,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyLarge",
+          "value": "0.5px",
           "engines": null,
           "resolved": {
             "size": "16px",
@@ -4484,46 +4244,6 @@
         "issue": null
       },
       {
-        "id": "timepicker/m3/time-picker/headline/font",
-        "property": "Headline font",
-        "aspect": "typography",
-        "m3Token": "md.comp.time-picker.headline.font",
-        "case": "dial/base/light",
-        "element": "title",
-        "variant": "dial",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "Google Sans Text",
-          "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs · md.comp.time-picker.headline.font",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "LabelMedium",
-          "engines": null,
-          "resolved": {
-            "size": "12px",
-            "weight": "500",
-            "lineHeight": "16px",
-            "tracking": "0.5px"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
         "id": "timepicker/m3/time-picker/headline/line-height",
         "property": "Headline line height",
         "aspect": "typography",
@@ -4547,7 +4267,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "LabelMedium",
+          "value": "16px",
           "engines": null,
           "resolved": {
             "size": "12px",
@@ -4587,7 +4307,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "LabelMedium",
+          "value": "12px",
           "engines": null,
           "resolved": {
             "size": "12px",
@@ -4627,7 +4347,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "LabelMedium",
+          "value": "0.5px",
           "engines": null,
           "resolved": {
             "size": "12px",
@@ -4721,46 +4441,6 @@
         "issue": null
       },
       {
-        "id": "timepicker/m3/time-picker/period-selector/label-text/font",
-        "property": "Label text font",
-        "aspect": "typography",
-        "m3Token": "md.comp.time-picker.period-selector.label-text.font",
-        "case": "dial/base/light",
-        "element": "restPeriod",
-        "variant": "dial",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "Google Sans Text",
-          "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs · md.comp.time-picker.period-selector.label-text.font",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "TitleMedium",
-          "engines": null,
-          "resolved": {
-            "size": "16px",
-            "weight": "500",
-            "lineHeight": "24px",
-            "tracking": "0.15px"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
         "id": "timepicker/m3/time-picker/period-selector/label-text/line-height",
         "property": "Label text line height",
         "aspect": "typography",
@@ -4784,7 +4464,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "TitleMedium",
+          "value": "24px",
           "engines": null,
           "resolved": {
             "size": "16px",
@@ -4824,7 +4504,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "TitleMedium",
+          "value": "16px",
           "engines": null,
           "resolved": {
             "size": "16px",
@@ -5480,46 +5160,6 @@
         "issue": null
       },
       {
-        "id": "timepicker/m3/time-picker/time-selector/label-text/font",
-        "property": "Label text font",
-        "aspect": "typography",
-        "m3Token": "md.comp.time-picker.time-selector.label-text.font",
-        "case": "dial/base/light",
-        "element": "hours",
-        "variant": "dial",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "Google Sans",
-          "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs · md.comp.time-picker.time-selector.label-text.font",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "DisplayLarge",
-          "engines": null,
-          "resolved": {
-            "size": "57px",
-            "weight": "400",
-            "lineHeight": "64px",
-            "tracking": "-0.25px"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
         "id": "timepicker/m3/time-picker/time-selector/label-text/line-height",
         "property": "Label text line height",
         "aspect": "typography",
@@ -5543,7 +5183,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "DisplayLarge",
+          "value": "64px",
           "engines": null,
           "resolved": {
             "size": "57px",
@@ -5583,7 +5223,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "DisplayLarge",
+          "value": "57px",
           "engines": null,
           "resolved": {
             "size": "57px",
@@ -5623,7 +5263,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "DisplayLarge",
+          "value": "-0.25px",
           "engines": null,
           "resolved": {
             "size": "57px",
@@ -5944,46 +5584,6 @@
         "issue": null
       },
       {
-        "id": "timepicker/m3/time-picker/time-selector/separator/font",
-        "property": "Separator font",
-        "aspect": "typography",
-        "m3Token": "md.comp.time-picker.time-selector.separator.font",
-        "case": "dial/base/light",
-        "element": "separator",
-        "variant": "dial",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "Google Sans",
-          "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs · md.comp.time-picker.time-selector.separator.font",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "DisplayLarge",
-          "engines": null,
-          "resolved": {
-            "size": "57px",
-            "weight": "400",
-            "lineHeight": "64px",
-            "tracking": "-0.25px"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
         "id": "timepicker/m3/time-picker/time-selector/separator/line-height",
         "property": "Separator line height",
         "aspect": "typography",
@@ -6007,7 +5607,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "DisplayLarge",
+          "value": "64px",
           "engines": null,
           "resolved": {
             "size": "57px",
@@ -6047,7 +5647,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "DisplayLarge",
+          "value": "57px",
           "engines": null,
           "resolved": {
             "size": "57px",
@@ -6087,7 +5687,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "DisplayLarge",
+          "value": "-0.25px",
           "engines": null,
           "resolved": {
             "size": "57px",
@@ -8635,7 +8235,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "81d5ce8042a86a3ff101a979f88ac21f13bbfeb0e2cfda3f1f9ac4daf71fc125",
-    "measurementHash": "47d1bf41e6dc2e817fd16926cad89e0a9db961b4deedf3225deccebbcbd87e8f"
+    "inputHash": "de828956c08b84ecfe0ba9f9a0e506cabd398ebbc6779b2df11cc3dc93b761ee",
+    "measurementHash": "795d34a046c57e02487f7bd18e4512205c8caeccc20c68e4aa31ca6e415361eb"
   }
 }

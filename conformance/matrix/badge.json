@@ -315,45 +315,6 @@
         "issue": null
       },
       {
-        "id": "badge/m3/badge/large/label-text/font",
-        "property": "Label text font",
-        "aspect": "typography",
-        "m3Token": "md.comp.badge.large.label-text.font",
-        "case": "large/base/light",
-        "element": "badge",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "Google Sans Text",
-          "url": "https://m3.material.io/components/badges/specs",
-          "section": "Tokens & specs · md.comp.badge.large.label-text.font",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "LabelSmall",
-          "engines": null,
-          "resolved": {
-            "size": "11px",
-            "weight": "500",
-            "lineHeight": "16px",
-            "tracking": "0.5px"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
         "id": "badge/m3/badge/large/label-text/line-height",
         "property": "Label text line height",
         "aspect": "typography",
@@ -376,7 +337,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "LabelSmall",
+          "value": "16px",
           "engines": null,
           "resolved": {
             "size": "11px",
@@ -415,7 +376,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "LabelSmall",
+          "value": "11px",
           "engines": null,
           "resolved": {
             "size": "11px",
@@ -454,7 +415,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "LabelSmall",
+          "value": "0.5px",
           "engines": null,
           "resolved": {
             "size": "11px",
@@ -512,7 +473,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "f673fff05985301913f5be1a773179e0bff631e054b5c195a54da2e4e8001714",
-    "measurementHash": "83027f69fafdd0937d4d7fc199d3a5205a816973d75d415285d47774fd528d02"
+    "inputHash": "857907c0d978044f5655106fc2e7e184526c750fa76057a91e43db11e59bd636",
+    "measurementHash": "2db2aaeb450876068f5bbd2c4cc2baa82a814bd334c5a799fa78c8d739b8cd4a"
   }
 }

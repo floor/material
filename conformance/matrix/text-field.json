@@ -5624,46 +5624,6 @@
         "issue": null
       },
       {
-        "id": "text-field/m3/filled-autocomplete/text-field/input-text/font",
-        "property": "Input text font",
-        "aspect": "typography",
-        "m3Token": "md.comp.filled-autocomplete.text-field.input-text.font",
-        "case": "filled/coverage/rest",
-        "element": "input",
-        "variant": "filled",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "Google Sans Text",
-          "url": "https://m3.material.io/components/text-fields/specs",
-          "section": "Tokens & specs · md.comp.filled-autocomplete.text-field.input-text.font",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "BodyLarge",
-          "engines": null,
-          "resolved": {
-            "size": "16px",
-            "weight": "400",
-            "lineHeight": "24px",
-            "tracking": "0.5px"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
         "id": "text-field/m3/filled-autocomplete/text-field/input-text/line-height",
         "property": "Input text line height",
         "aspect": "typography",
@@ -5687,7 +5647,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyLarge",
+          "value": "24px",
           "engines": null,
           "resolved": {
             "size": "16px",
@@ -5727,7 +5687,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyLarge",
+          "value": "16px",
           "engines": null,
           "resolved": {
             "size": "16px",
@@ -5767,7 +5727,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyLarge",
+          "value": "0.5px",
           "engines": null,
           "resolved": {
             "size": "16px",
@@ -5868,46 +5828,6 @@
         "issue": null
       },
       {
-        "id": "text-field/m3/filled-autocomplete/text-field/label-text/font",
-        "property": "Label text font",
-        "aspect": "typography",
-        "m3Token": "md.comp.filled-autocomplete.text-field.label-text.font",
-        "case": "filled/coverage/rest",
-        "element": "label",
-        "variant": "filled",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "Google Sans Text",
-          "url": "https://m3.material.io/components/text-fields/specs",
-          "section": "Tokens & specs · md.comp.filled-autocomplete.text-field.label-text.font",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null,
-          "resolved": {
-            "size": "16px",
-            "weight": "400",
-            "lineHeight": "21.3333px",
-            "tracking": "0.5px"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null
-      },
-      {
         "id": "text-field/m3/filled-autocomplete/text-field/label-text/line-height",
         "property": "Label text line height",
         "aspect": "typography",
@@ -5941,10 +5861,10 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "no-value",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
       },
       {
@@ -5981,10 +5901,10 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "no-value",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
       },
       {
@@ -6021,10 +5941,10 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "no-value",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
       },
       {
@@ -6061,10 +5981,10 @@
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "no-value",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
       },
       {
@@ -6101,10 +6021,10 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "no-value",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
       },
       {
@@ -6141,10 +6061,10 @@
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "no-value",
           "compose": "no-value"
         },
-        "note": "",
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
       },
       {
@@ -6270,46 +6190,6 @@
         "issue": null
       },
       {
-        "id": "text-field/m3/filled-autocomplete/text-field/supporting-text/font",
-        "property": "Supporting text font",
-        "aspect": "typography",
-        "m3Token": "md.comp.filled-autocomplete.text-field.supporting-text.font",
-        "case": "filled/coverage/rest",
-        "element": "helper",
-        "variant": "filled",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "Google Sans Text",
-          "url": "https://m3.material.io/components/text-fields/specs",
-          "section": "Tokens & specs · md.comp.filled-autocomplete.text-field.supporting-text.font",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "BodySmall",
-          "engines": null,
-          "resolved": {
-            "size": "12px",
-            "weight": "400",
-            "lineHeight": "16px",
-            "tracking": "0.4px"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
         "id": "text-field/m3/filled-autocomplete/text-field/supporting-text/line-height",
         "property": "Supporting text line height",
         "aspect": "typography",
@@ -6333,7 +6213,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodySmall",
+          "value": "16px",
           "engines": null,
           "resolved": {
             "size": "12px",
@@ -6373,7 +6253,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodySmall",
+          "value": "12px",
           "engines": null,
           "resolved": {
             "size": "12px",
@@ -6413,7 +6293,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodySmall",
+          "value": "0.4px",
           "engines": null,
           "resolved": {
             "size": "12px",
@@ -6582,46 +6462,6 @@
         "issue": null
       },
       {
-        "id": "text-field/m3/filled-text-field/input-text/font",
-        "property": "Input text font",
-        "aspect": "typography",
-        "m3Token": "md.comp.filled-text-field.input-text.font",
-        "case": "filled/coverage/rest",
-        "element": "input",
-        "variant": "filled",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "Google Sans Text",
-          "url": "https://m3.material.io/components/text-fields/specs",
-          "section": "Tokens & specs · md.comp.filled-text-field.input-text.font",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "BodyLarge",
-          "engines": null,
-          "resolved": {
-            "size": "16px",
-            "weight": "400",
-            "lineHeight": "24px",
-            "tracking": "0.5px"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
         "id": "text-field/m3/filled-text-field/input-text/line-height",
         "property": "Input text line height",
         "aspect": "typography",
@@ -6645,7 +6485,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyLarge",
+          "value": "24px",
           "engines": null,
           "resolved": {
             "size": "16px",
@@ -6685,7 +6525,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyLarge",
+          "value": "16px",
           "engines": null,
           "resolved": {
             "size": "16px",
@@ -6725,7 +6565,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyLarge",
+          "value": "0.5px",
           "engines": null,
           "resolved": {
             "size": "16px",
@@ -6782,46 +6622,6 @@
         "issue": null
       },
       {
-        "id": "text-field/m3/filled-text-field/label-text/font",
-        "property": "Label text font",
-        "aspect": "typography",
-        "m3Token": "md.comp.filled-text-field.label-text.font",
-        "case": "filled/coverage/rest",
-        "element": "label",
-        "variant": "filled",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "Google Sans Text",
-          "url": "https://m3.material.io/components/text-fields/specs",
-          "section": "Tokens & specs · md.comp.filled-text-field.label-text.font",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null,
-          "resolved": {
-            "size": "16px",
-            "weight": "400",
-            "lineHeight": "21.3333px",
-            "tracking": "0.5px"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null
-      },
-      {
         "id": "text-field/m3/filled-text-field/label-text/line-height",
         "property": "Label text line height",
         "aspect": "typography",
@@ -6855,10 +6655,10 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "no-value",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
       },
       {
@@ -6895,10 +6695,10 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "no-value",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
       },
       {
@@ -6935,10 +6735,10 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "no-value",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
       },
       {
@@ -6975,10 +6775,10 @@
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "no-value",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
       },
       {
@@ -7015,10 +6815,10 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "no-value",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
       },
       {
@@ -7055,50 +6855,10 @@
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "no-value",
           "compose": "no-value"
         },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "text-field/m3/filled-text-field/supporting-text/font",
-        "property": "Supporting text font",
-        "aspect": "typography",
-        "m3Token": "md.comp.filled-text-field.supporting-text.font",
-        "case": "filled/coverage/rest",
-        "element": "helper",
-        "variant": "filled",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "Google Sans Text",
-          "url": "https://m3.material.io/components/text-fields/specs",
-          "section": "Tokens & specs · md.comp.filled-text-field.supporting-text.font",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "BodySmall",
-          "engines": null,
-          "resolved": {
-            "size": "12px",
-            "weight": "400",
-            "lineHeight": "16px",
-            "tracking": "0.4px"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
       },
       {
@@ -7125,7 +6885,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodySmall",
+          "value": "16px",
           "engines": null,
           "resolved": {
             "size": "12px",
@@ -7165,7 +6925,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodySmall",
+          "value": "12px",
           "engines": null,
           "resolved": {
             "size": "12px",
@@ -7205,7 +6965,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodySmall",
+          "value": "0.4px",
           "engines": null,
           "resolved": {
             "size": "12px",
@@ -9399,46 +9159,6 @@
         "issue": null
       },
       {
-        "id": "text-field/m3/outlined-autocomplete/text-field/input-text/font",
-        "property": "Input text font",
-        "aspect": "typography",
-        "m3Token": "md.comp.outlined-autocomplete.text-field.input-text.font",
-        "case": "outlined/coverage/rest",
-        "element": "input",
-        "variant": "outlined",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "Google Sans Text",
-          "url": "https://m3.material.io/components/text-fields/specs",
-          "section": "Tokens & specs · md.comp.outlined-autocomplete.text-field.input-text.font",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "BodyLarge",
-          "engines": null,
-          "resolved": {
-            "size": "16px",
-            "weight": "400",
-            "lineHeight": "24px",
-            "tracking": "0.5px"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
         "id": "text-field/m3/outlined-autocomplete/text-field/input-text/line-height",
         "property": "Input text line height",
         "aspect": "typography",
@@ -9462,7 +9182,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyLarge",
+          "value": "24px",
           "engines": null,
           "resolved": {
             "size": "16px",
@@ -9502,7 +9222,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyLarge",
+          "value": "16px",
           "engines": null,
           "resolved": {
             "size": "16px",
@@ -9542,7 +9262,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyLarge",
+          "value": "0.5px",
           "engines": null,
           "resolved": {
             "size": "16px",
@@ -9643,46 +9363,6 @@
         "issue": null
       },
       {
-        "id": "text-field/m3/outlined-autocomplete/text-field/label-text/font",
-        "property": "Label text font",
-        "aspect": "typography",
-        "m3Token": "md.comp.outlined-autocomplete.text-field.label-text.font",
-        "case": "outlined/coverage/rest",
-        "element": "label",
-        "variant": "outlined",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "Google Sans Text",
-          "url": "https://m3.material.io/components/text-fields/specs",
-          "section": "Tokens & specs · md.comp.outlined-autocomplete.text-field.label-text.font",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "BodyLarge",
-          "engines": null,
-          "resolved": {
-            "size": "16px",
-            "weight": "400",
-            "lineHeight": "24px",
-            "tracking": "0.5px"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
         "id": "text-field/m3/outlined-autocomplete/text-field/label-text/line-height",
         "property": "Label text line height",
         "aspect": "typography",
@@ -9706,7 +9386,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyLarge",
+          "value": "24px",
           "engines": null,
           "resolved": {
             "size": "16px",
@@ -9746,7 +9426,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyLarge",
+          "value": "24px",
           "engines": null,
           "resolved": {
             "size": "16px",
@@ -9786,7 +9466,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyLarge",
+          "value": "16px",
           "engines": null,
           "resolved": {
             "size": "16px",
@@ -9826,7 +9506,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyLarge",
+          "value": "16px",
           "engines": null,
           "resolved": {
             "size": "16px",
@@ -9866,7 +9546,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyLarge",
+          "value": "0.5px",
           "engines": null,
           "resolved": {
             "size": "16px",
@@ -10123,46 +9803,6 @@
         "issue": null
       },
       {
-        "id": "text-field/m3/outlined-autocomplete/text-field/supporting-text/font",
-        "property": "Supporting text font",
-        "aspect": "typography",
-        "m3Token": "md.comp.outlined-autocomplete.text-field.supporting-text.font",
-        "case": "outlined/coverage/rest",
-        "element": "helper",
-        "variant": "outlined",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "Google Sans Text",
-          "url": "https://m3.material.io/components/text-fields/specs",
-          "section": "Tokens & specs · md.comp.outlined-autocomplete.text-field.supporting-text.font",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "BodySmall",
-          "engines": null,
-          "resolved": {
-            "size": "12px",
-            "weight": "400",
-            "lineHeight": "16px",
-            "tracking": "0.4px"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
         "id": "text-field/m3/outlined-autocomplete/text-field/supporting-text/line-height",
         "property": "Supporting text line height",
         "aspect": "typography",
@@ -10186,7 +9826,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodySmall",
+          "value": "16px",
           "engines": null,
           "resolved": {
             "size": "12px",
@@ -10226,7 +9866,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodySmall",
+          "value": "12px",
           "engines": null,
           "resolved": {
             "size": "12px",
@@ -10266,7 +9906,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodySmall",
+          "value": "0.4px",
           "engines": null,
           "resolved": {
             "size": "12px",
@@ -10401,46 +10041,6 @@
         "issue": null
       },
       {
-        "id": "text-field/m3/outlined-text-field/input-text/font",
-        "property": "Input text font",
-        "aspect": "typography",
-        "m3Token": "md.comp.outlined-text-field.input-text.font",
-        "case": "outlined/coverage/rest",
-        "element": "input",
-        "variant": "outlined",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "Google Sans Text",
-          "url": "https://m3.material.io/components/text-fields/specs",
-          "section": "Tokens & specs · md.comp.outlined-text-field.input-text.font",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "BodyLarge",
-          "engines": null,
-          "resolved": {
-            "size": "16px",
-            "weight": "400",
-            "lineHeight": "24px",
-            "tracking": "0.5px"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
         "id": "text-field/m3/outlined-text-field/input-text/line-height",
         "property": "Input text line height",
         "aspect": "typography",
@@ -10464,7 +10064,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyLarge",
+          "value": "24px",
           "engines": null,
           "resolved": {
             "size": "16px",
@@ -10504,7 +10104,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyLarge",
+          "value": "16px",
           "engines": null,
           "resolved": {
             "size": "16px",
@@ -10544,7 +10144,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyLarge",
+          "value": "0.5px",
           "engines": null,
           "resolved": {
             "size": "16px",
@@ -10601,46 +10201,6 @@
         "issue": null
       },
       {
-        "id": "text-field/m3/outlined-text-field/label-text/font",
-        "property": "Label text font",
-        "aspect": "typography",
-        "m3Token": "md.comp.outlined-text-field.label-text.font",
-        "case": "outlined/coverage/rest",
-        "element": "label",
-        "variant": "outlined",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "Google Sans Text",
-          "url": "https://m3.material.io/components/text-fields/specs",
-          "section": "Tokens & specs · md.comp.outlined-text-field.label-text.font",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "BodyLarge",
-          "engines": null,
-          "resolved": {
-            "size": "16px",
-            "weight": "400",
-            "lineHeight": "24px",
-            "tracking": "0.5px"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
         "id": "text-field/m3/outlined-text-field/label-text/line-height",
         "property": "Label text line height",
         "aspect": "typography",
@@ -10664,7 +10224,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyLarge",
+          "value": "24px",
           "engines": null,
           "resolved": {
             "size": "16px",
@@ -10704,7 +10264,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyLarge",
+          "value": "24px",
           "engines": null,
           "resolved": {
             "size": "16px",
@@ -10744,7 +10304,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyLarge",
+          "value": "16px",
           "engines": null,
           "resolved": {
             "size": "16px",
@@ -10784,7 +10344,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyLarge",
+          "value": "16px",
           "engines": null,
           "resolved": {
             "size": "16px",
@@ -10824,7 +10384,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyLarge",
+          "value": "0.5px",
           "engines": null,
           "resolved": {
             "size": "16px",
@@ -10881,46 +10441,6 @@
         "issue": null
       },
       {
-        "id": "text-field/m3/outlined-text-field/supporting-text/font",
-        "property": "Supporting text font",
-        "aspect": "typography",
-        "m3Token": "md.comp.outlined-text-field.supporting-text.font",
-        "case": "outlined/coverage/rest",
-        "element": "helper",
-        "variant": "outlined",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "Google Sans Text",
-          "url": "https://m3.material.io/components/text-fields/specs",
-          "section": "Tokens & specs · md.comp.outlined-text-field.supporting-text.font",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "BodySmall",
-          "engines": null,
-          "resolved": {
-            "size": "12px",
-            "weight": "400",
-            "lineHeight": "16px",
-            "tracking": "0.4px"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
         "id": "text-field/m3/outlined-text-field/supporting-text/line-height",
         "property": "Supporting text line height",
         "aspect": "typography",
@@ -10944,7 +10464,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodySmall",
+          "value": "16px",
           "engines": null,
           "resolved": {
             "size": "12px",
@@ -10984,7 +10504,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodySmall",
+          "value": "12px",
           "engines": null,
           "resolved": {
             "size": "12px",
@@ -11024,7 +10544,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodySmall",
+          "value": "0.4px",
           "engines": null,
           "resolved": {
             "size": "12px",
@@ -14069,7 +13589,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "d9d30c193c7aee1eba8db70d4e6df4be8d46b05fe243a39e24749519090c7dc2",
-    "measurementHash": "f94394a5d29ffff0bfe5f4ef16ef9d894b17371cd9e2b04a883aaa3c43717fcd"
+    "inputHash": "82ce71adec010f8d6b260c920a285f57162c1dc5150c7936063781143122f025",
+    "measurementHash": "dd731e253fdbc93ed3f5674e87844a06f54a73f91af4569f2b6c3b2195a91235"
   }
 }

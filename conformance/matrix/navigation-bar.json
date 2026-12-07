@@ -1531,44 +1531,6 @@
         "issue": null
       },
       {
-        "id": "navigation-bar/m3/nav-bar/container/shadow-color",
-        "property": "Container shadow color",
-        "aspect": "colour",
-        "m3Token": "md.comp.nav-bar.container.shadow-color",
-        "case": "vertical/light/ltr/selected/rest/0",
-        "element": "container",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "Shadow",
-          "url": "https://m3.material.io/components/navigation-bar/specs",
-          "section": "Tokens & specs · md.comp.nav-bar.container.shadow-color",
-          "read": "2026-12-06",
-          "resolved": {
-            "light": "#000000",
-            "dark": "#000000",
-            "seed": "#000000"
-          }
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "No measurable shadow colour",
-          "engines": null
-        },
-        "status": {
-          "spec": "no-value",
-          "compose": "no-value"
-        },
-        "note": "The outer shadow is absent or does not carry one colour across its layers.",
-        "issue": null
-      },
-      {
         "id": "navigation-bar/m3/nav-bar/container/shape",
         "property": "Container shape",
         "aspect": "shape",
@@ -1715,44 +1677,6 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
-      },
-      {
-        "id": "navigation-bar/m3/navigation-bar/container/shadow-color",
-        "property": "Container shadow color",
-        "aspect": "colour",
-        "m3Token": "md.comp.navigation-bar.container.shadow-color",
-        "case": "vertical/light/ltr/selected/rest/0",
-        "element": "container",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "Shadow",
-          "url": "https://m3.material.io/components/navigation-bar/specs",
-          "section": "Tokens & specs · md.comp.navigation-bar.container.shadow-color",
-          "read": "2026-12-06",
-          "resolved": {
-            "light": "#000000",
-            "dark": "#000000",
-            "seed": "#000000"
-          }
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "No measurable shadow colour",
-          "engines": null
-        },
-        "status": {
-          "spec": "no-value",
-          "compose": "no-value"
-        },
-        "note": "The outer shadow is absent or does not carry one colour across its layers.",
         "issue": null
       },
       {
@@ -2000,45 +1924,6 @@
         "issue": null
       },
       {
-        "id": "navigation-bar/m3/navigation-bar/label-text/font",
-        "property": "Label text font",
-        "aspect": "typography",
-        "m3Token": "md.comp.navigation-bar.label-text.font",
-        "case": "vertical/light/ltr/selected/rest/0",
-        "element": "label",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "Google Sans Text",
-          "url": "https://m3.material.io/components/navigation-bar/specs",
-          "section": "Tokens & specs · md.comp.navigation-bar.label-text.font",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "LabelMedium",
-          "engines": null,
-          "resolved": {
-            "size": "12px",
-            "weight": "500",
-            "lineHeight": "16px",
-            "tracking": "0.5px"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
         "id": "navigation-bar/m3/navigation-bar/label-text/line-height",
         "property": "Label text line height",
         "aspect": "typography",
@@ -2061,7 +1946,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "LabelMedium",
+          "value": "16px",
           "engines": null,
           "resolved": {
             "size": "12px",
@@ -2100,7 +1985,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "LabelMedium",
+          "value": "12px",
           "engines": null,
           "resolved": {
             "size": "12px",
@@ -2139,7 +2024,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "LabelMedium",
+          "value": "0.5px",
           "engines": null,
           "resolved": {
             "size": "12px",
@@ -2230,7 +2115,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "a373ad86e114618da2d2f27fe57456fc5f6f7a8b07472909fe302c75160d13b4",
-    "measurementHash": "a41e26c6b3c80a4227c8fc4f86ed5e0996d261a3b05bb48f63521d3dd480b560"
+    "inputHash": "d35d933512a446f673dca700ece4a02209e0630c34a537c545c8d65f3e1cc42f",
+    "measurementHash": "3d73016cf701f1ad92a76fe7019235e5e5946632c1f9302616ba61de1c3856db"
   }
 }

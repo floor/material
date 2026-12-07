@@ -768,8 +768,12 @@
   "segmented-button": {
     "OutlinedSegmentedButtonTokens.kt": {
       "unmeasured": [
-        "SelectedIconColor"
-      ]
+        "SelectedIconColor",
+        "LabelTextFont"
+      ],
+      "unmeasuredNotes": {
+        "LabelTextFont": "The pin publishes the composite label-text.font as the literal placeholder \"Font\", so the generated row is manual and the Compose LabelTextFont has no exact matrix reference."
+      }
     }
   },
   "select": {

@@ -789,44 +789,6 @@
         "issue": null
       },
       {
-        "id": "switch/m3/switch/handle/shadow-color",
-        "property": "Handle shadow color",
-        "aspect": "colour",
-        "m3Token": "md.comp.switch.handle.shadow-color",
-        "case": "unselected/rest",
-        "element": "thumb",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "Shadow",
-          "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs · md.comp.switch.handle.shadow-color",
-          "read": "2026-12-06",
-          "resolved": {
-            "light": "#000000",
-            "dark": "#000000",
-            "seed": "#000000"
-          }
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "No measurable shadow colour",
-          "engines": null
-        },
-        "status": {
-          "spec": "no-value",
-          "compose": "no-value"
-        },
-        "note": "The outer shadow is absent or does not carry one colour across its layers.",
-        "issue": null
-      },
-      {
         "id": "switch/m3/switch/handle/width",
         "property": "Handle width",
         "aspect": "size",
@@ -2781,7 +2743,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "f86869b300c69aaf0579818952817714fd188dcd31f787cdbef3a72f84e450fb",
-    "measurementHash": "451be1f84279f72c90ddf4f86a356c34084a530e8b48e54df52f8e4ec4f66ba1"
+    "inputHash": "ca7170a79d1c2001e27479d5274e6f7415ca23ce1b6d4be5a28b343dfcbeef6a",
+    "measurementHash": "37d8b36b3f1cbc6530288dc727031fc7f33df813bdc1a96ab47335c1cc9b0600"
   }
 }
