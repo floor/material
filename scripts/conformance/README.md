@@ -88,6 +88,11 @@ Use `branded.lowered.container` to qualify the part by variant and emphasis.
 App Bar tables use the `on-scroll` scope for scrolled cases. Subtitle
 tokens and container heights with subtitles use the `with-subtitle`
 scope. Flexible variants require their own case.
+Bottom and side sheet names share the `md.comp.sheet` namespace. Their
+family segment selects the catalogue family, and docked cases use the
+ordinary table entries. Detached tokens require a `detached` scope.
+Sheet tokens that specify a standard or modal variant require that variant
+in the case.
 Use the optional `approved` map from a full M3 token ID to an existing public
 row ID for a reviewed legacy alias. The matrix also recognizes explicit M3
 IDs in existing spec entries and equivalent Compose case/probe bindings.

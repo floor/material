@@ -139,10 +139,18 @@ function parse(token: SpineToken): { match: TokenMatch; tail: string } | undefin
   const [, , name, ...parts] = token.token.split(".");
   const rail = name === "nav-rail" || name === "navigation-rail";
   const appBar = name === "app-bar";
+  const sheet = name === "sheet";
   const brandedFab = (name === "fab" || name === "extended-fab") && parts.includes("branded");
   const setVariant = token.set?.split(", ").find(part => variants.has(part));
   const embeddedVariant = /^(filled|outlined)-(?:text-field|select|autocomplete)$/.exec(name ?? "")?.[1];
   const match: TokenMatch = { state: "rest", variant: setVariant ?? embeddedVariant };
+  if (sheet) {
+    const family = parts.shift();
+    if ((family !== "bottom" && family !== "side") || (token.set && token.set !== family)) return;
+    if (parts[0] === "docked" || parts[0] === "detached") {
+      if (parts.shift() === "detached") match.scope = "detached";
+    }
+  }
   const tail: string[] = [];
   let interaction = false;
   for (const raw of parts) {
@@ -158,6 +166,7 @@ function parse(token: SpineToken): { match: TokenMatch; tail: string } | undefin
       match.state = state;
       interaction = true;
     } else if (variants.has(part) || (rail && railModes.has(part)) || (appBar && flexibleAppBars.has(part)) ||
+      (sheet && part === "modal") ||
       (brandedFab && part === "branded")) {
       if (match.variant && match.variant !== part) return;
       match.variant = part;
@@ -193,13 +202,14 @@ function parse(token: SpineToken): { match: TokenMatch; tail: string } | undefin
   return { match, tail: tail.join(".") };
 }
 
-function caseFor(tables: ComponentTables, match: TokenMatch): { fixtureCase: string } | { reason: string } {
+function caseFor(tables: ComponentTables, match: TokenMatch, componentId: string): { fixtureCase: string } | { reason: string } {
   const ranked = tables.cases.flatMap(entry => {
     const expected = entry.match;
     if ((expected.state ?? "rest") !== match.state || expected.toggle !== match.toggle ||
       expected.orientation !== match.orientation || expected.scope !== match.scope ||
       expected.emphasis !== match.emphasis) return [];
-    if (match.variant && (railModes.has(match.variant) || flexibleAppBars.has(match.variant) || match.variant === "branded") &&
+    if (match.variant && (railModes.has(match.variant) || flexibleAppBars.has(match.variant) || match.variant === "branded" ||
+      componentId.endsWith("-sheet")) &&
       expected.variant !== match.variant) return [];
     if (match.group && expected.group !== match.group && (railControls.has(match.group) || railLimits.has(match.group) ||
       (controls.has(match.group) && match.state !== "rest"))) return [];
@@ -266,7 +276,7 @@ export function generateComponentRows(componentId: string, tables = loadComponen
       addManual(`no resolved M3 value${source.value ? ` for ${source.value}` : ""}`);
       continue;
     }
-    const selected = caseFor(tables, match);
+    const selected = caseFor(tables, match, componentId);
     if ("reason" in selected) { addManual(`${selected.reason} for ${JSON.stringify(match)}`); continue; }
     const part = partFor(tables.parts, property.part, tail, match);
     if (!part) { addManual(`no fixture part for "${property.part}" in ${JSON.stringify(match)}`); continue; }
@@ -278,12 +288,17 @@ export function generateComponentRows(componentId: string, tables = loadComponen
       }
       probeMatch = { ...match, group: `${part}-button` };
     }
+    const probe = property.probe(part, probeMatch);
+    if ("box" in probe && spec.value.endsWith("%")) {
+      addManual("percentage box measurement needs a reference box");
+      continue;
+    }
     rows.push({
       key: `m3/${token.slice("md.comp.".length).replaceAll(".", "/")}`,
       property: propertyOf(tail),
       aspect: property.aspect,
       case: selected.fixtureCase,
-      probe: property.probe(part, probeMatch),
+      probe,
       ...(match.variant && { variant: match.variant }),
       token: composeToken(source),
       m3Token: token,

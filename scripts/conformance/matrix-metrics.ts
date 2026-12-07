@@ -89,9 +89,11 @@ export function shadowColour(value: string): string | null {
 }
 
 export function elevationRole(value: string): ElevationLevel | null {
-  const geometry = value.replace(shadowPaint, "")
-    .split(",").map(layer => layer.trim().replace(/\s+/g, " ")).filter(layer => !isDockedGuard(layer)).join(", ");
-  if (geometry === "none" || geometry === "0dp") return "Level0";
+  const layers = value.replace(shadowPaint, "")
+    .split(",").map(layer => layer.trim().replace(/\s+/g, " "));
+  const elevation = layers.filter(layer => !isDockedGuard(layer));
+  const geometry = elevation.join(", ");
+  if (!elevation.length || geometry === "none" || geometry === "0dp") return "Level0";
   if (/^Level ?[0-5]$/.test(value)) return value.replace(" ", "") as ElevationLevel;
   return Object.hasOwn(elevationShadows, geometry) ? elevationShadows[geometry]! : null;
 }
