@@ -171,7 +171,7 @@ for (const size of SIZES) {
     },
     config: { variant: "filled", size },
     parts: [{ name: "trailing layer", selector: ".mtrl-split-button__trailing" }],
-    properties: ["--mtrl-split-button-selected-opacity", "backgroundColor", "backgroundImage"],
+    properties: ["--mtrl-split-button-selected-opacity", "backgroundColor", "backgroundImage", "borderTopLeftRadius"],
   });
 }
 
