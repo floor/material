@@ -8125,6 +8125,18 @@
     "section": "Vertical dial time picker padding and size measurements",
     "read": "2026-12-02"
   },
+  "timepicker/dial-label-font": {
+    "value": "BodyLarge",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07",
+    "resolved": {
+      "size": "16pt",
+      "weight": "400",
+      "lineHeight": "24pt",
+      "tracking": "0.5pt"
+    }
+  },
   "timepicker/dial-selected-colour": {
     "value": "OnPrimary",
     "url": "https://m3.material.io/components/time-pickers/specs",
@@ -8212,6 +8224,18 @@
     "section": "Measurements",
     "read": "2026-12-07"
   },
+  "timepicker/field-font/input": {
+    "value": "DisplayMedium",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07",
+    "resolved": {
+      "size": "45pt",
+      "weight": "400",
+      "lineHeight": "52pt",
+      "tracking": "0pt"
+    }
+  },
   "timepicker/field-label-colour/input": {
     "value": "OnSurface",
     "url": "https://m3.material.io/components/time-pickers/specs",
@@ -8272,6 +8296,30 @@
     "section": "Measurements",
     "read": "2026-12-07"
   },
+  "timepicker/headline-font/dial": {
+    "value": "LabelMedium",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07",
+    "resolved": {
+      "size": "12pt",
+      "weight": "500",
+      "lineHeight": "16pt",
+      "tracking": "0.5pt"
+    }
+  },
+  "timepicker/headline-font/input": {
+    "value": "LabelMedium",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07",
+    "resolved": {
+      "size": "12pt",
+      "weight": "500",
+      "lineHeight": "16pt",
+      "tracking": "0.5pt"
+    }
+  },
   "timepicker/hours-label-colour/dial": {
     "value": "OnPrimaryContainer",
     "url": "https://m3.material.io/components/time-pickers/specs",
@@ -8319,6 +8367,30 @@
     "url": "https://m3.material.io/components/time-pickers/specs",
     "section": "Measurements",
     "read": "2026-12-07"
+  },
+  "timepicker/period-font/dial": {
+    "value": "TitleMedium",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07",
+    "resolved": {
+      "size": "16pt",
+      "weight": "500",
+      "lineHeight": "24pt",
+      "tracking": "0.15pt"
+    }
+  },
+  "timepicker/period-font/input": {
+    "value": "TitleMedium",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07",
+    "resolved": {
+      "size": "16pt",
+      "weight": "500",
+      "lineHeight": "24pt",
+      "tracking": "0.15pt"
+    }
   },
   "timepicker/period-height/dial-horizontal": {
     "value": "38dp",
@@ -8506,6 +8578,18 @@
     "section": "Time picker input padding and size measurements",
     "read": "2026-12-02"
   },
+  "timepicker/selector-font/dial": {
+    "value": "DisplayLarge",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07",
+    "resolved": {
+      "size": "57pt",
+      "weight": "400",
+      "lineHeight": "64pt",
+      "tracking": "-0.25pt"
+    }
+  },
   "timepicker/separator-colour/dial": {
     "value": "OnSurface",
     "url": "https://m3.material.io/components/time-pickers/specs",
@@ -8518,6 +8602,30 @@
     "section": "Measurements",
     "read": "2026-12-07"
   },
+  "timepicker/separator-font/dial": {
+    "value": "DisplayLarge",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07",
+    "resolved": {
+      "size": "57pt",
+      "weight": "400",
+      "lineHeight": "64pt",
+      "tracking": "-0.25pt"
+    }
+  },
+  "timepicker/separator-font/input": {
+    "value": "DisplayLarge",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07",
+    "resolved": {
+      "size": "57pt",
+      "weight": "400",
+      "lineHeight": "64pt",
+      "tracking": "-0.25pt"
+    }
+  },
   "timepicker/separator-width": {
     "value": "16dp",
     "url": "https://m3.material.io/components/time-pickers/specs",
@@ -8529,6 +8637,18 @@
     "url": "https://m3.material.io/components/time-pickers/specs",
     "section": "Measurements",
     "read": "2026-12-07"
+  },
+  "timepicker/supporting-font/input": {
+    "value": "BodySmall",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07",
+    "resolved": {
+      "size": "12pt",
+      "weight": "400",
+      "lineHeight": "16pt",
+      "tracking": "0.4pt"
+    }
   },
   "timepicker/time-field-height/input": {
     "value": "72dp",
