@@ -40,15 +40,52 @@ export const snapshot = (p: MeasurementPage, hosts: string, siblings: string): P
       };
       // What the host shows in the page: its box, and the boxes of what its
       // shadow root renders, which may sit outside it (the top app bar's
-      // absolute bar). Not what is hidden, fixed to the viewport or in the top
-      // layer, which appears over the page rather than moving it; and clipped
-      // to the viewport, where a closed drawer's sheet waits off-screen.
+      // absolute bar). A zero-area host can still paint that bar on its
+      // generated boxes; those boxes count too, or the score reads an empty
+      // host against the upgraded bar. Not what is hidden, fixed to the
+      // viewport or in the top layer, which appears over the page rather than
+      // moving it; and clipped to the viewport, where a closed drawer's sheet
+      // waits off-screen.
       const inPage = (element: Element): boolean =>
         element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
         getComputedStyle(element).position !== "fixed" &&
         !element.matches(":modal, :popover-open");
+      // A generated box has no element. Copy the properties that place it onto
+      // a probe, read that, and remove the probe before anything else is read.
+      const generatedBox = (host: Element, which: "::before" | "::after"): Box | null => {
+        const style = getComputedStyle(host, which);
+        if (style.content === "none" || style.display === "none" || style.visibility === "hidden" || Number(style.opacity) === 0) return null;
+        const probe = document.createElement("span");
+        probe.style.pointerEvents = "none";
+        probe.style.visibility = "hidden";
+        probe.style.position = style.position;
+        probe.style.display = style.display;
+        probe.style.width = style.width;
+        probe.style.height = style.height;
+        probe.style.margin = style.margin;
+        probe.style.inset = style.inset;
+        probe.style.top = style.top;
+        probe.style.right = style.right;
+        probe.style.bottom = style.bottom;
+        probe.style.left = style.left;
+        probe.style.transform = style.transform;
+        probe.style.translate = style.translate;
+        host.append(probe);
+        const rect = probe.getBoundingClientRect();
+        probe.remove();
+        if (rect.width <= 0 || rect.height <= 0) return null;
+        return { x: rect.x, y: rect.y, w: rect.width, h: rect.height };
+      };
       const visual = (host: Element): Box => {
-        const boxes = [host, ...Array.from(host.shadowRoot?.children ?? [])].filter(inPage).map(box)
+        const own = box(host);
+        const raw = [host, ...Array.from(host.shadowRoot?.children ?? [])].filter(inPage).map(box);
+        if (own.w === 0 || own.h === 0) {
+          for (const which of ["::before", "::after"] as const) {
+            const generated = generatedBox(host, which);
+            if (generated) raw.push(generated);
+          }
+        }
+        const boxes = raw
           .filter((b) => b.w > 0 && b.h > 0)
           .map((b) => {
             const x = Math.max(b.x, 0);

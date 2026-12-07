@@ -1,5 +1,6 @@
 import { installGlobals } from "../../dom-globals";
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { createHash } from "node:crypto";
+import { afterEach, beforeEach, describe, expect, setSystemTime, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import createDatePicker from "../../../src/components/datepicker";
 import type { DatePickerComponent, DatePickerConfig } from "../../../src/components/datepicker";
@@ -548,4 +549,94 @@ test("uses Material action controls and keeps month and year choices as picker i
   expect(query<HTMLButtonElement>(picker, '[data-action="year"]').disabled).toBe(true);
   click(picker, '[data-action="month"]');
   expect(picker.calendar.getCurrentView()).toBe("day");
+});
+
+test("builds the calendar on the first open, not at creation; destroy works before and after", () => {
+  const preDestroy = mount({ variant: "docked" });
+  expect(preDestroy.element.querySelector("dialog")!.children.length).toBe(0);
+  expect(preDestroy.element.querySelector("[data-date]")).toBeNull();
+  preDestroy.destroy();
+
+  const docked = mount({ variant: "docked" });
+  expect(docked.element.querySelector("dialog")!.children.length).toBe(0);
+  docked.open();
+  expect(docked.isOpen()).toBe(true);
+  expect(docked.element.querySelector("[data-date]")).not.toBeNull();
+  expect(docked.element.querySelector('[role="grid"]')).not.toBeNull();
+  docked.destroy();
+
+  const modal = mount({ variant: "modal" });
+  expect(modal.element.querySelector("dialog")!.children.length).toBe(0);
+  modal.open();
+  expect(modal.isOpen()).toBe(true);
+  expect(modal.element.querySelector("#" + modal.element.querySelector("dialog")!.getAttribute("aria-labelledby"))).not.toBeNull();
+  modal.destroy();
+});
+
+// Snapshots were recorded by running this test against the factory at
+// 1233c25ca35d2a31fbc3619c9d99c2e66bc223c7, before deferring the calendar.
+const firstOpenActions: Record<string, (picker: DatePickerComponent) => void> = {
+  "no calls": () => {},
+  setValue: picker => { picker.setValue("2026-06-15"); },
+  setMinDate: picker => { picker.setMinDate("2026-09-20"); },
+  setMaxDate: picker => { picker.setMaxDate("2026-09-10"); },
+  goToDate: picker => { picker.calendar.goToDate(new Date(2026, 7, 10)); },
+  nextMonth: picker => { picker.calendar.nextMonth(); },
+  prevYear: picker => { picker.calendar.prevYear(); },
+  showYearView: picker => { picker.calendar.showYearView(); },
+  "disable then enable": picker => { picker.disable(); picker.open(); picker.enable(); },
+  "setReadOnly then clear": picker => { picker.setReadOnly(true); picker.open(); picker.setReadOnly(false); },
+  "navigate then set a bound": picker => {
+    picker.calendar.goToDate(new Date(2026, 7, 10));
+    picker.setMinDate("2026-01-05");
+  },
+  "set value, navigate, then set a bound": picker => {
+    picker.setValue("2026-06-15");
+    picker.calendar.nextMonth();
+    picker.setMaxDate("2026-12-20");
+  },
+  "combined calls": picker => {
+    picker.setMinDate("2026-01-05");
+    picker.setMaxDate("2026-12-20");
+    picker.setValue("2026-06-15");
+    picker.calendar.goToDate(new Date(2026, 7, 10));
+    picker.calendar.nextMonth();
+    picker.calendar.prevYear();
+    picker.calendar.showYearView();
+    picker.disable();
+    picker.enable();
+    picker.setReadOnly(true);
+    picker.setReadOnly(false);
+  },
+};
+
+describe("first-open parity with the eager date picker", () => {
+  for (const variant of ["docked", "modal", "modal-input", "fullscreen"] as const) {
+    for (const [sequence, prepare] of Object.entries(firstOpenActions)) {
+      test(`${variant}, ${sequence}`, () => {
+        setSystemTime(new Date(2026, 8, 1, 12));
+        try {
+          const picker = mount({ variant, locale: "en-US" });
+          prepare(picker);
+          picker.open();
+
+          const dialog = query(picker, "dialog");
+          const focused = document.activeElement;
+          const nameFrom = dialog.getAttribute("aria-labelledby");
+          const normalize = (html: string) => html.replace(/mtrl-datepicker-\d+/g, "mtrl-datepicker-N");
+          const html = normalize(dialog.innerHTML);
+          expect(picker.isOpen()).toBe(true);
+          expect(dialog.contains(focused)).toBe(true);
+          expect({
+            name: nameFrom ? document.getElementById(nameFrom)?.textContent : dialog.getAttribute("aria-label"),
+            focus: normalize((focused!.cloneNode(false) as Element).outerHTML),
+            htmlBytes: Buffer.byteLength(html),
+            htmlSha256: createHash("sha256").update(html).digest("hex"),
+          }).toMatchSnapshot();
+        } finally {
+          setSystemTime();
+        }
+      });
+    }
+  }
 });
