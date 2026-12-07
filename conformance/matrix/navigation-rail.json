@@ -2184,7 +2184,7 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": "#1123"
       },
       {
         "id": "navigation-rail/m3/navigation-rail/active/pressed/icon/color",
@@ -2683,8 +2683,7 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": "#1123"
       },
       {
         "id": "navigation-rail/m3/navigation-rail/inactive/focus/label-text/color",
@@ -2727,8 +2726,7 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": "#1123"
       },
       {
         "id": "navigation-rail/m3/navigation-rail/inactive/focus/state-layer/color",
@@ -2771,8 +2769,7 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": "#1123"
       },
       {
         "id": "navigation-rail/m3/navigation-rail/inactive/hover/icon/color",
@@ -2815,8 +2812,7 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": "#1123"
       },
       {
         "id": "navigation-rail/m3/navigation-rail/inactive/hover/label-text/color",
@@ -2859,8 +2855,7 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": "#1123"
       },
       {
         "id": "navigation-rail/m3/navigation-rail/inactive/hover/state-layer/color",
@@ -2903,8 +2898,7 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": "#1123"
       },
       {
         "id": "navigation-rail/m3/navigation-rail/inactive/icon/color",
@@ -3033,8 +3027,7 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": "#1123"
       },
       {
         "id": "navigation-rail/m3/navigation-rail/inactive/pressed/label-text/color",
@@ -3077,8 +3070,7 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": "#1123"
       },
       {
         "id": "navigation-rail/m3/navigation-rail/inactive/pressed/state-layer/color",
@@ -3121,8 +3113,7 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": "#1123"
       },
       {
         "id": "navigation-rail/m3/navigation-rail/label-text/font-size",
@@ -4500,7 +4491,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "43fefd32ae9a0cf0586bfe778cfce74bb1ff2d5b82345e8a8a3d6452394bf8e9",
-    "measurementHash": "13796781fe6a0bddccbfdfc1554e618a4f9a35e4147b917007aebc83c45db497"
+    "inputHash": "a46bf80ccb69bc375124f88d3dd35530ea3318886e6bdf3992bf9a86110c145a",
+    "measurementHash": "680661ac8f809b124a1095aa7a5e1e0d7be9cee47f9fba13e42853a6e7181c8a"
   }
 }
