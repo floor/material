@@ -57,6 +57,7 @@ const SHARDS: Readonly<Record<string, readonly string[]>> = {
   "container-10": ["carousel-engine"],
   "adapters": ["adapters"],
   "bottom-app-bar-toolbar": ["bottom-app-bar-toolbar"],
+  "layout-count": ["layout-count"],
 };
 
 export function browserShards(selected: readonly Group[]) {
@@ -158,6 +159,7 @@ export const GROUPS: readonly Group[] = [
   { group: "ssr-a", browsers: "chromium", checks: ["ssr:check:a"] },
   { group: "ssr-b", browsers: "firefox webkit", checks: ["ssr:check:b"] },
   { group: "ssr-upgrade", browsers: "chromium webkit", checks: ["ssr-upgrade:check"] },
+  { group: "layout-count", browsers: "chromium", checks: ["layout-count:check"] },
 ];
 
 /**
