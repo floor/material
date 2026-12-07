@@ -365,10 +365,12 @@ test("chip family, variant and attachment select the measured paint", () => {
   expect(row("filter-chip.selected.pressed.state-layer.color")).toMatchObject({
     case: "filter/selected/pressed", probe: { part: "ripple", style: "backgroundColor" },
   });
-  expect(row("input-chip.with-avatar.disabled.avatar.opacity")).toMatchObject({
-    case: "input/avatar/disabled", probe: { part: "avatar", read: "opacity", paint: "color" },
-  });
-  expect(row("chips.filter.elevated.container.elevation")?.case).toBe("filter/elevated/rest");
+  expect(row("input-chip.with-avatar.disabled.avatar.opacity")).toBeUndefined();
+  expect(manual.find(entry => entry.token === "md.comp.input-chip.with-avatar.disabled.avatar.opacity")?.reason)
+    .toContain("no matching fixture case");
+  expect(row("chips.filter.elevated.container.elevation")).toBeUndefined();
+  expect(manual.find(entry => entry.token === "md.comp.chips.filter.elevated.container.elevation")?.reason)
+    .toContain("no matching fixture case");
   expect(row("suggestion-chip.label-text.tracking")?.spec.value).toBe("0pt");
   expect(manual.some(entry => entry.token === "md.comp.chips.selected.outline.width")).toBe(true);
 });
@@ -423,13 +425,14 @@ test("nested picker and dialog tokens use the fixture for their actual family an
 
 test("menu colour sets and list content resolve to the matching fixture parts", () => {
   const menu = generateComponentRows("menu").rows;
-  const list = generateComponentRows("list").rows;
+  const listResult = generateComponentRows("list");
+  const list = listResult.rows;
   expect(menu.find(row => row.m3Token === "md.comp.menus.vibrant.menu-item.leading-icon.color")).toMatchObject({
     case: "vibrant/light/unselected/rest", probe: { part: "icon", style: "color" },
   });
-  expect(list.find(row => row.m3Token === "md.comp.list.list-item.overline.color")).toMatchObject({
-    case: "standard/light/unselected/rest", probe: { part: "overline", style: "color" },
-  });
+  expect(list.find(row => row.m3Token === "md.comp.list.list-item.overline.color")).toBeUndefined();
+  expect(listResult.manual.find(entry => entry.token === "md.comp.list.list-item.overline.color")?.reason)
+    .toContain("no matching fixture case");
   expect(list.find(row => row.m3Token === "md.comp.list.reorder.list-item.overline.color")).toBeUndefined();
   expect(list.find(row => row.m3Token === "md.comp.list.reveal.list-item.segmented.container.shape")).toBeUndefined();
   expect(list.find(row => row.m3Token === "md.comp.list.list-item.leading-image.expressive.shape")).toMatchObject({
