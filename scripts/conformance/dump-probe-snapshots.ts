@@ -6,6 +6,7 @@ import { createInterface } from "node:readline";
 import { once } from "node:events";
 import { parseArgs } from "node:util";
 import { entries } from "./entries";
+import { colourProbeTheme } from "./colour-probe-theme";
 
 const { values } = parseArgs({
   options: {
@@ -15,11 +16,12 @@ const { values } = parseArgs({
     case: { type: "string" },
     cases: { type: "string" },
     control: { type: "boolean" },
+    "colour-probe": { type: "boolean" },
   },
 });
 const styles = values["styles-dir"];
 const out = values.out;
-if (!styles || !out || !isAbsolute(styles) || !isAbsolute(out) || (values.case && values.cases)) {
+if (!styles || !out || !isAbsolute(styles) || !isAbsolute(out) || (values.case && values.cases) || (values.control && values["colour-probe"])) {
   throw new Error("Usage: bun run scripts/conformance/dump-probe-snapshots.ts --styles-dir=<absolute> --out=<absolute> [--components=button,select] [--case=<fragment> | --cases=<JSON>]");
 }
 const picked = values.components?.split(",") ?? [...entries.keys()];
@@ -32,6 +34,11 @@ const css = await Promise.all(cssFiles.map(async file => ({
   file, sha256: createHash("sha256").update(await Bun.file(join(styles, file)).bytes()).digest("hex"),
 })));
 const source = await Bun.file(join(styles, "source-hash")).text().catch(() => null);
+const colour = values["colour-probe"] ? JSON.stringify(colourProbeTheme.hexByRole) : undefined;
+const colourReceipt = colour && {
+  hexByRole: colourProbeTheme.hexByRole,
+  sha256: createHash("sha256").update(colour).digest("hex"),
+};
 const filter = values.case !== undefined ? [`--case=${values.case}`] : values.cases !== undefined ? [`--cases=${values.cases}`] : [];
 await mkdir(out, { recursive: true });
 const scratch = process.env.TMPDIR;
@@ -43,7 +50,12 @@ try {
   for (const component of picked) {
     const raw = join(staging, `${component}.jsonl`);
     const captured = Bun.spawn([process.execPath, join(import.meta.dir, entries.get(component)! + ".ts"), ...filter], {
-      env: { ...process.env, MATERIAL_CONFORMANCE_SNAPSHOT_FILE: raw, MATERIAL_CONFORMANCE_PROBE_STYLES: styles },
+      env: {
+        ...process.env,
+        MATERIAL_CONFORMANCE_SNAPSHOT_FILE: raw,
+        MATERIAL_CONFORMANCE_PROBE_STYLES: styles,
+        MATERIAL_CONFORMANCE_COLOUR_PROBE: colour,
+      },
       stdout: "ignore", stderr: "inherit",
     });
     const timer = setTimeout(() => captured.kill("SIGTERM"), 900_000);
@@ -56,7 +68,9 @@ try {
     const header = JSON.stringify({
       schema: 1, component, fixture: entries.get(component), engine: "chromium",
       selection: { fragment: values.case ?? null, cases: values.cases ? JSON.parse(values.cases) : null },
-      theme: { kind: values.control ? "control" : "probe", source: source?.trim() ?? null, css },
+      theme: { kind: values.control ? "control" : "probe", source: source?.trim() ?? null, css,
+        ...(colourReceipt && { colour: colourReceipt }),
+      },
     });
     await write(header.slice(0, -1) + ',"cases":[\n');
     if (await Bun.file(raw).exists()) {
