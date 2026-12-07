@@ -28,7 +28,7 @@ Set `caret: true` in the factory options or add the `caret` attribute to `<m-too
 
 The segmented button is back as an opt-in entry, deprecated from the start.
 
-The factory comes from `material/components/segmented-button`. Its stylesheet, `material/styles/segmented-button`, sits on top of the theme from `material/styles/base`, as the README shows. Register the element with `defineSegmentedButton` from `material/components/segmented-button/element`. The framework components are at `material/react/segmented-button` and the Vue, Solid and Svelte counterparts.
+The factory comes from `material/components/segmented-button`. Its stylesheet, `material/styles/segmented-button`, sits on top of the theme from `material/styles/base`, as the [3.16 to 3.17 notes](#316-to-317-readme-notes-2026-12-06) show. Register the element with `defineSegmentedButton` from `material/components/segmented-button/element`. The framework components are at `material/react/segmented-button` and the Vue, Solid and Svelte counterparts.
 
 The element's shadow root imports no CSS by itself. Direct element users import `material/elements/css/segmented-button` and `material/elements/css/ripple` before defining it. They load the theme from `material/styles/base` as well; the framework adapters already do. In a server render, import `material/components/segmented-button/server` once: the default framework renderer throws for the tag without it. On such a page, load `material/styles/segmented-button` too, so the host keeps its size before upgrade (164.53 × 40 px in Chromium and WebKit).
 
@@ -112,7 +112,7 @@ For a browser factory screen that needs the legacy contract, the experimental `m
 
 This compatibility entry preserves native Tab order, live action/FAB containers, chaining, visibility callbacks and the strict per-event auto-hide threshold. It is absent from the root export and has no element, framework adapter or SSR registration. Existing applications can keep the legacy entry while migrating.
 
-See the [usage example and measured costs](README.md#bottom-app-bar-compatibility-entry). The compatibility entry costs more than the legacy bar; it does not reduce the root or default bundle.
+See the [usage example](#bottom-app-bar-compatibility-entry) and [measured costs](https://github.com/floor/material/blob/v3.17.2/README.md#measured-entry-cost). The compatibility entry costs more than the legacy bar; it does not reduce the root or default bundle.
 
 ## 1. Replace retired themes first
 
@@ -221,3 +221,144 @@ Core helpers left the root: for example, import `pipe` from `material/core/compo
 Replace `core/compose/features` with `core/compose`; nested component folders such as `components/chips/chip` no longer resolve. Use public component factories instead.
 
 See the [full 3.0.0 migration notes](CHANGELOG.md#migrating-from-010x) for event payload and other behavioral changes beyond these names, and the [older migration notes](CHANGELOG.md#migrating-from-09x) if starting before 0.10.
+
+## 3.16 to 3.17 README notes (2026-12-06)
+
+For an input chip that acts or removes an item without toggling selection, pass `selectable: false` to `createInputChip`. For an input `<m-chip>`, set `selectable="false"`. The main action is a button and the remove button stays available.
+
+Set `--mtrl-tabs-container-color: transparent` on the tab group to restore its transparent container. Set `--mtrl-tabs-label-line-height: 1.2` to restore the old label line height of 16.8 px at the default font size.
+
+At desktop widths, `small` is capped at 360 px. Both `medium` and `large` are capped at 560 px. The `large` size is deprecated. Use `fullscreen` for more room.
+
+Three names change, additively:
+
+- **App bar.** The primary factory is `createAppBar`. The element is `<m-app-bar>` and the adapters are `AppBar`. The old factory `createTopAppBar` stays exported and working, marked deprecated. So do the old types, the `<m-top-app-bar>` element and the `TopAppBar` adapters. No CSS class or token is renamed.
+- **Navigation drawer.** The primary factory is `createNavigationDrawer`. The elements are `<m-navigation-drawer>` and `<m-navigation-drawer-item>`. The adapters are `NavigationDrawer` and `NavigationDrawerItem`. The old factory `createDrawer`, the old types, the `<m-drawer>` elements and the old adapters stay exported and working, marked deprecated.
+- **Bottom app bar.** It is deprecated: Material Design 3 Expressive replaces it with the docked toolbar. Use `createToolbar` with `placement="bottom"`. A centred FAB, adding a FAB after creation, a custom transition duration and a custom tag are not yet available there. The bottom app bar's code does not change.
+
+The segmented button is an opt-in entry, deprecated from the start: Material 3 Expressive no longer recommends segmented buttons. New code uses the connected button group, `<m-button-group kind="connected">`. The segmented button logs no warning.
+
+```ts
+import { createSegmentedButton } from 'material/components/segmented-button';
+import 'material/styles/base';
+import 'material/styles/segmented-button';
+```
+
+The segmented button's stylesheet sits on top of the theme. Load the theme from `material/styles/base`, or load the all-in-one `material/styles`.
+Each segment is a native button: Tab moves between segments, and Space or Enter selects.
+Register the optional element with `defineSegmentedButton` from `material/components/segmented-button/element`.
+
+The general server renderer draws a declarative shadow root for the segmented button. Load the base theme in the page and register the component’s shadow stylesheet from `material/elements/css/segmented-button` in the browser. Framework adapters that emit light DOM use the standalone stylesheet from the example above.
+
+### Flexible app bars
+
+Choose `medium-flexible` or `large-flexible` for an Expressive layout. Both support a two-line title, an optional subtitle and an image. In the factory, use `titleAlign: 'center'` to center the text. On the element, use `headline-align="center"`. Use `slot="image"` for the element's image. Material 3 no longer recommends the baseline medium and large layouts for new designs. Both remain supported.
+
+### App bar insets
+
+Small edge icon buttons are 48 dp with a 4 dp inset from the bar's edges.
+Without a leading control, the title starts 16 dp from the edge. Medium and large
+titles use the same 16 dp inset on their own row. Use `insetLayout: "wide"` or
+`inset-layout="wide"` for the wider 3.16 insets and 40 dp edge controls.
+
+### App bar scroll target
+
+The bar follows the window's scrolling by default. To follow a scrolling element, give the factory `scrollTarget`. It takes the element itself, or a selector such as `"#list"`. On the element, the `scroll-target` attribute takes the id alone, `list`.
+
+A selector names the first element that matches it in the bar's document. It is read when the bar is created and again on every scroll, so an element rendered later is found. It does not reach into a shadow tree: pass the element there. With `scrollable: false` the bar follows nothing and the target is ignored.
+
+### Split-button chevron alignment
+
+A closed split button offsets its chevron toward the leading edge for optical
+alignment. Set `chevronAlignment: "center"` on the factory to keep the 3.16
+placement. On `<m-split-button>`, use `chevron-alignment="center"`.
+The chevron is centered while the menu is open.
+
+### Keep the 3.16 appearance
+
+Load the migration CSS after the component styles and import its runtime.
+
+```ts
+import "material/compat/3.16.css";
+import "material/compat/3.16";
+```
+
+For custom elements, use `material/compat/3.16-elements` as the runtime import.
+Import it before defining elements or rendering their shadow roots on the server.
+For linked SSR, preserve the distribution layout so the optional sheet resolves
+at `../../compat/3.16.css` relative to `cssBase`.
+
+Set `data-material-compat="3.16"` on the document or a section to restore
+selected 3.16 defaults. See the [3.16 appearance guide](MIGRATING.md#316-appearance)
+for the restored values.
+
+The time picker element registers its dial properties when it builds. A JavaScript registration already present in the document keeps its descriptors. A picker moved into another document in the same task keeps its existing build. Its dial can jump if the destination document has no dial property registrations.
+
+Explicit component settings and the tabs' CSS overrides still win. On custom
+elements, use `caret="false"` or `compact-close="false"` to select the 3.17
+style. A clickable card selects it with `ripple`.
+
+For a wrapper inside an app's shadow root, load the migration CSS in that root
+as well so its compatibility attribute applies.
+
+**Drawer section limits.** Compatibility restores the 12 px child indent and
+earlier height-and-fade timing within the preview reveal. A section without a
+destination responds to pointer clicks and shows hover and press feedback in
+either mode. Its chevron is the only tab stop. Use the latest 3.16.x release
+for the full-row tab stop and earlier reveal structure.
+
+### Chip hit targets
+
+The remove target on an input chip or a removable filter chip is 30 px wide. A 48 px target would require a wider chip. Chip rows use up to half their gap for touch targets. A standalone chip keeps a 48 px primary target height, and its remove target stays inside the chip. Set `--mtrl-chips-row-gap` to change the gap and target height together after upgrade.
+
+### Progress stop indicator
+
+Add `hide-stop-indicator` to `<m-progress>` to hide the dot at the end of a
+linear determinate track. Change the attribute or set the element's
+`showStopIndicator` property to toggle the dot after mounting. For factory
+instances, use `showStopIndicator: false` at creation or call
+`setStopIndicator(false)` afterwards. Keep the dot when the track needs it
+for contrast.
+
+### Factory control labels
+
+Checkbox, Switch, TextField and Slider factories accept `controlLabelOnly: true`
+to put `ariaLabel` only on the real input or slider handle. The option defaults
+to false; omitted/false output is unchanged.
+
+Opting in omits the generated wrapper's `aria-label`, changing its serialized
+HTML and wrapper `[aria-label]` selectors. The control keeps its name, focus
+and form behavior. Authored custom-element host labels remain unchanged, so
+duplicate host names remain a known limitation.
+
+## README compatibility notes (2026-12-06)
+
+### Bottom app bar compatibility entry
+
+The experimental `material/components/bottom-app-bar-toolbar` entry provides a bottom app bar factory with docked-toolbar styling and the legacy bar's API. Import `material/styles/bottom-app-bar-toolbar` alongside the base stylesheet, even when the page already loads the full stylesheet.
+
+```typescript
+import createBottomAppBarToolbar from 'material/components/bottom-app-bar-toolbar';
+import 'material/styles/base';
+import 'material/styles/bottom-app-bar-toolbar';
+
+const save = document.createElement('button');
+save.type = 'button';
+save.textContent = 'Save';
+
+const bar = createBottomAppBarToolbar({ autoHide: true });
+bar.addAction(save);
+document.body.append(bar.element);
+```
+
+Choose the entry according to the API your screen needs:
+
+| Need | Entry |
+| --- | --- |
+| A new screen using the docked toolbar API | `material/components/toolbar`, configured with `variant: 'docked'` and `placement: 'bottom'` |
+| A factory screen retaining legacy chaining, native Tab order, live action containers, a centred or late-added FAB, or custom transition duration | `material/components/bottom-app-bar-toolbar` with its explicit stylesheet |
+| An existing bottom app bar using elements, framework adapters or SSR | Keep the legacy bottom app bar; the experimental entry is a browser factory only |
+
+The compatibility factory is absent from the root export. It preserves the legacy geometry and visibility callbacks, including auto-hide after a single scroll event moves more than 10px. It has no element, framework adapter or SSR registration of its own.
+
+The legacy `createBottomAppBar` is deprecated in 3.x in favour of the docked toolbar. It remains available with its existing behaviour; nothing is removed. The [migration note](MIGRATING.md#bottom-app-bar-in-3x) explains the API differences and the compatibility option.

@@ -345,8 +345,8 @@ export const checksOfScript = (file: string, scripts: Readonly<Record<string, st
 export const classify = (file: string, components: ReadonlySet<string>, scripts: Readonly<Record<string, string>>):
   { kind: "none" } | { kind: "full"; why: string } | { kind: "component"; name: string } | { kind: "checks"; checks: string[] } => {
   if (NEUTRAL.has(file)) return { kind: "none" };
-  // README.md and npm-readme.md hold examples a browser check runs.
-  if (file === "README.md" || file === "npm-readme.md") return { kind: "checks", checks: ["readme-browser:check"] };
+  // README.md holds examples a browser check runs.
+  if (file === "README.md") return { kind: "checks", checks: ["readme-browser:check"] };
   if (file.endsWith(".md") || file.startsWith("docs/") || file.startsWith(".changes/") || file.startsWith(".github/ISSUE_TEMPLATE/")) return { kind: "none" };
   // Unit tests run whole in their own job.
   if (file.startsWith("test/")) return { kind: "none" };
