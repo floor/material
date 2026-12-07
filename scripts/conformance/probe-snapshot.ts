@@ -35,9 +35,16 @@ export type SnapshotNode = {
   paint: Paint;
   pseudos: SnapshotPseudo[];
 };
+export type DeclaredProbeGap = {
+  part: string;
+  reason: string;
+  disposition: "literal" | "fixture-gap";
+};
+
 export type SnapshotCase = {
   id: string;
   state: NonNullable<Case["state"]>;
+  declaredGaps?: readonly DeclaredProbeGap[];
   context: {
     scheme: NonNullable<Case["scheme"]>;
     density: number;
@@ -304,6 +311,18 @@ export async function createSnapshotCapture(page: Page) {
       },
       evidence,
     });
-    return snapshot;
+    // Older fixture producers put declarations in config. Preserve their
+    // mount data and expose the same declarations at the binder's case field.
+    const { config } = fixture;
+    const declaredGaps = fixture.declaredGaps ??
+      (config && typeof config === "object" && "declaredGaps" in config ? config.declaredGaps : undefined);
+    if (declaredGaps === undefined) return snapshot;
+    if (!Array.isArray(declaredGaps) || declaredGaps.some(gap =>
+      !gap || typeof gap.part !== "string" || !gap.part.trim() ||
+      typeof gap.reason !== "string" || !gap.reason.trim() ||
+      (gap.disposition !== "literal" && gap.disposition !== "fixture-gap"))) {
+      throw new Error(`${fixture.id}: invalid declaredGaps`);
+    }
+    return { ...snapshot, declaredGaps } satisfies SnapshotCase;
   };
 }

@@ -48,7 +48,7 @@ import { settle } from "../browser-settle";
 import { THEME_ROLES } from "../../src/core/theme/tokens";
 import { matrixSeed, parseColour, type ThemePalettes } from "./matrix-colours";
 import { pascal, shapeOverrides, typographyRoles, type TypographyDetails } from "./matrix-metrics";
-import { createSnapshotCapture, type SnapshotCase } from "./probe-snapshot";
+import { createSnapshotCapture, type DeclaredProbeGap, type SnapshotCase } from "./probe-snapshot";
 import { driveState, readState, stateProperties, type State, type StateProbe, type StateReading } from "./state-driver";
 export type { State } from "./state-driver";
 
@@ -105,6 +105,8 @@ export type Case = {
   mount: (mtrl: Record<string, (...args: never[]) => unknown>, host: HTMLElement, config?: unknown) => void;
   /** The case's data for `mount`. */
   config?: unknown;
+  /** Parts unavailable at this case's captured state, for the probe binder. */
+  declaredGaps?: readonly DeclaredProbeGap[];
   /** The parts to read, relative to the mount root. */
   parts: Part[];
   state?: State;
