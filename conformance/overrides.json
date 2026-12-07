@@ -2276,6 +2276,14 @@
       }
     }
   },
+  "navigation-rail/item-gap/expanded": {
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/components/navigation-rail/specs",
+      "section": "Tokens & specs · Nav rail - Expanded · md.comp.nav-rail.expanded.between-item-space",
+      "read": "2026-12-06"
+    }
+  },
   "navigation-rail/item-height/expanded": {
     "reason": "The expanded (wide) rail item's height is its start-icon indicator height: AnimatedNavigationItem's start-icon layout sizes the item from the indicator ripple placeable (NavigationItem.kt:1135-1141), whose height is the indicator height; the wide rail pads it by ItemStartIconIndicatorVerticalPadding = (NavigationRailHorizontalItemTokens.ActiveIndicatorHeight - IconSize) / 2 (WideNavigationRail.kt:1423-1425) and lays the item out with the horizontal tokens (WideNavigationRail.kt:819-834). NavigationRailHorizontalItemTokens.ActiveIndicatorHeight is 56.0 dp at the pin. The 64 dp container height belongs to the collapsed top-icon item.",
     "compose": {
@@ -2316,14 +2324,6 @@
       "symbol": null,
       "line": null,
       "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-    }
-  },
-  "progress/height/linear": {
-    "spec": {
-      "value": "4dp",
-      "url": "https://m3.material.io/components/progress-indicators/specs",
-      "section": "Configurations",
-      "read": "2026-11-26"
     }
   },
   "radios/focus/unselected": {
