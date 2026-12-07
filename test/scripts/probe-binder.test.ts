@@ -197,3 +197,18 @@ test("derives case coordinates from the serialized mount configuration", () => {
     { variant: "outlined", scope: "error" }, { variant: "filled", scope: "popup" },
   ]);
 });
+
+test("interaction colour needs a positive state selector and unambiguous declarations", () => {
+  const ordinary = input.cases[0]!;
+  const target = { ...labelTarget, state: "hover" as const };
+  const exact = { ...input.sidecar[0]!, selector: ".control:hover .control__label" };
+  const conflict = { ...exact, selector: ".select.control:hover .control__label", role: iconTarget.role! };
+  const paint = { ...label, selectors: [...label.selectors, exact.selector, conflict.selector, ".control:not(:hover) .control__label"] };
+  const fixture = { ...ordinary, state: "hover" as const, elements: [paint] };
+  const checks = { ...input, targets: [target], cases: [fixture] };
+  expect(bindProbeTokens({ ...checks, sidecar: [exact] })[0]?.state).toBe("bound");
+  expect(bindProbeTokens({ ...checks, sidecar: [exact, conflict] })[0]?.state).toBe("review");
+  expect(bindProbeTokens({ ...checks, sidecar: [input.sidecar[0]!] })[0]?.state).toBe("review");
+  expect(bindProbeTokens({ ...checks, sidecar: [{ ...exact, selector: ".control:not(:hover) .control__label" }] })[0]?.state)
+    .toBe("review");
+});
