@@ -13,24 +13,29 @@
 // explained by that shift alone. Any other failure stays active as a
 // regression, and a listed row that passes the full predicate is stale.
 
+/** Floated label CSS scale factor (`transform: scale(0.75)`). */
+export const FLOATED_LABEL_SCALE = 0.75;
+
 /**
- * Row keys (`<engine> <case name>`) mapped to their documented #1066 signed
- * pre-upgrade inline-end inset shift (`beforeRightInset - settledRightInset`,
- * in CSS px — positive means shifted away from the RTL inline-end edge).
+ * Expected #1066 signed pre-upgrade inline-end inset shift from the measured
+ * settled (scaled) label width. Anchoring `scale(0.75)` at `left` instead of
+ * `right` shifts the inline-end edge by `W * (1 - 0.75) = settledWidth * (1 - 0.75) / 0.75`,
+ * which holds under any system font (DejaVu Sans, Liberation Sans, etc.).
  */
-export const KNOWN_FIRST_PAINT_SHIFTS: ReadonlyMap<string, number> = new Map([
-  ["chromium SSR css-rtl text-field filled floated", 26.97],
-  ["chromium SSR css-rtl text-field outlined floated", 26.97],
-  ["chromium SSR css-rtl select filled floated", 30.68],
-  ["chromium SSR css-rtl select outlined floated", 30.68],
-  ["webkit SSR css-rtl text-field filled floated", 29.75],
-  ["webkit SSR css-rtl text-field outlined floated", 29.80],
-  ["webkit SSR css-rtl select filled floated", 35.00],
-  ["webkit SSR css-rtl select outlined floated", 34.92],
-]);
+export const expectedFirstPaintShift = (settledLabelWidth: number): number =>
+  settledLabelWidth * ((1 - FLOATED_LABEL_SCALE) / FLOATED_LABEL_SCALE);
 
 /** Row keys: `<engine> <case name>`, as the check prints them. */
-export const KNOWN_FIRST_PAINT = new Set(KNOWN_FIRST_PAINT_SHIFTS.keys());
+export const KNOWN_FIRST_PAINT: ReadonlySet<string> = new Set([
+  "chromium SSR css-rtl text-field filled floated",
+  "chromium SSR css-rtl text-field outlined floated",
+  "chromium SSR css-rtl select filled floated",
+  "chromium SSR css-rtl select outlined floated",
+  "webkit SSR css-rtl text-field filled floated",
+  "webkit SSR css-rtl text-field outlined floated",
+  "webkit SSR css-rtl select filled floated",
+  "webkit SSR css-rtl select outlined floated",
+]);
 
 export type FirstPaintReadings = {
   /** The server paint against the first frame after the upgrade. */
@@ -45,6 +50,8 @@ export type FirstPaintReadings = {
   settledRightInset: number;
   /** The inset a correct label paints (both before upgrade and once settled). */
   expectedRightInset: number;
+  /** The measured settled (scaled) label bounding-box width, in CSS px. */
+  settledLabelWidth: number;
   /**
    * Largest geometry delta outside the label's inline-axis position (`x`):
    * label `y`, `width`, `height`, and trailing icon box across first-frame and settled.
@@ -79,8 +86,7 @@ const SHIFT_TOLERANCE = 2;
  * passes. Every other failure on a listed row returns `regression`.
  */
 export function knownFirstPaintVerdict(key: string, readings: FirstPaintReadings): KnownVerdict {
-  const documentedShift = KNOWN_FIRST_PAINT_SHIFTS.get(key);
-  if (documentedShift === undefined) return { kind: "not-known" };
+  if (!KNOWN_FIRST_PAINT.has(key)) return { kind: "not-known" };
 
   const beforeInsetOk = Math.abs(readings.beforeRightInset - readings.expectedRightInset) <= INSET_LIMIT;
   const settledInsetOk = Math.abs(readings.settledRightInset - readings.expectedRightInset) <= INSET_LIMIT;
@@ -110,11 +116,19 @@ export function knownFirstPaintVerdict(key: string, readings: FirstPaintReadings
     };
   }
 
-  const signedShift = readings.beforeRightInset - readings.settledRightInset;
-  if (signedShift <= 0 || Math.abs(signedShift - documentedShift) > SHIFT_TOLERANCE) {
+  if (!(readings.settledLabelWidth > 0)) {
     return {
       kind: "regression",
-      reason: `pre-upgrade inset shift ${signedShift.toFixed(2)}px does not match documented #1066 shift +${documentedShift.toFixed(2)}px (±${SHIFT_TOLERANCE}px)`,
+      reason: `invalid settled label width (${readings.settledLabelWidth}) for #1066 shift check`,
+    };
+  }
+
+  const expectedShift = expectedFirstPaintShift(readings.settledLabelWidth);
+  const signedShift = readings.beforeRightInset - readings.settledRightInset;
+  if (signedShift <= 0 || Math.abs(signedShift - expectedShift) > SHIFT_TOLERANCE) {
+    return {
+      kind: "regression",
+      reason: `pre-upgrade inset shift ${signedShift.toFixed(2)}px does not match expected #1066 shift +${expectedShift.toFixed(2)}px (±${SHIFT_TOLERANCE}px from settledLabelWidth=${readings.settledLabelWidth.toFixed(2)}px)`,
     };
   }
 
