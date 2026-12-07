@@ -3,6 +3,8 @@ import {
   bindProbeTokens, permuteProbeRoles, removeProbePart, type BinderInput, type BindingTarget, type ProbeElement,
 } from "../../scripts/conformance/probe-bindings";
 
+import { proveProbeBindings } from "../../scripts/conformance/probe-proof-bindings";
+
 const label: ProbeElement = {
   id: "label", partNames: ["label"], selectors: [".control__label"],
   styles: { color: "rgb(11, 22, 33)" }, ownText: true,
@@ -128,4 +130,20 @@ describe("probe binder", () => {
     const first = input.roles[0]!;
     expect(() => bindProbeTokens({ ...input, roles: [first, { ...first, id: "duplicate" }] })).toThrow(/collision/);
   });
+});
+
+test("proof checks reviewed identities and refuses vacuous controls", () => {
+  const reviewed = [
+    { token: labelTarget.token, case: "filled/rest", element: "label", property: "color" },
+    { token: iconTarget.token, case: "filled/rest", element: "icon", property: "color" },
+  ];
+  const removal = { component: "button", part: "label-text" };
+  const report = proveProbeBindings(input, reviewed, removal);
+  expect(report.passed).toBe(true);
+  expect(report.permutation).toEqual({ attempted: 2, falseBindingRate: 0, falseBindings: [] });
+  expect(report.removal).toEqual({ ...removal, affected: 1, removedElements: 1, failures: [] });
+  expect(proveProbeBindings(input, [], removal).passed).toBe(false);
+  expect(proveProbeBindings(input, reviewed, { component: "select", part: "label-text" }).passed).toBe(false);
+  const wrong = [{ ...reviewed[0]!, property: "background-color" }];
+  expect(proveProbeBindings(input, wrong, removal).reviewed.identical).toBe(0);
 });
