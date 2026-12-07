@@ -7,7 +7,7 @@ type State = "rest" | "hover" | "focus-visible" | "pressed" | "dragged" | "disab
 export type ProbeRole = {
   id: string;
   kind: RoleKind;
-  markers: readonly { value: string; property?: string; channel?: Channel }[];
+  markers: readonly { value: string; property?: string; channel?: Channel; witnessRole?: string }[];
 };
 
 /** A resolver role and its part, property and context from the M3 token grammar. */
@@ -17,6 +17,7 @@ export type BindingTarget = {
   role?: string;
   part: string;
   property: string;
+  alternateProperty?: string;
   state: State;
   context?: Readonly<Record<string, string>>;
 };
@@ -93,13 +94,9 @@ function colour(value: string) {
 function readValue(raw: string, channel: Channel): string | undefined {
   const value = raw.trim();
   if (channel === "css") return value;
+  if (channel === "alpha" && /^(?:0|1|0?\.\d+)$/.test(value)) return String(Number(value));
   const parsed = colour(value);
   return parsed && (channel === "rgb" ? parsed.hex : String(parsed.opacity));
-}
-
-function markerValue(raw: string, channel: Channel): string | undefined {
-  if (channel === "alpha" && /^(?:0|1|0?\.\d+)$/.test(raw.trim())) return String(Number(raw));
-  return readValue(raw, channel);
 }
 
 function visibleLine(element: ProbeElement, prefix: string): boolean {
@@ -163,9 +160,9 @@ function validateRoles(roles: readonly ProbeRole[]): Map<string, ProbeRole> {
     const keys = role.markers.map(marker => {
       const property = cssProperty(marker.property ?? "");
       const channel = marker.channel ?? "css";
-      const value = markerValue(marker.value, channel);
+      const value = readValue(marker.value, channel);
       if (!value || cssDefault(value, property, channel)) throw new Error(`Default or invalid probe value for ${role.id}: ${marker.value}`);
-      return JSON.stringify([property, channel, value]);
+      return JSON.stringify([property, channel, value, marker.witnessRole]);
     }).sort();
     const signature = JSON.stringify([role.kind, keys]);
     if (signatures.has(signature)) throw new Error(`Probe value collision for ${role.id}`);
@@ -264,7 +261,7 @@ function inheritedColourCandidate(
   const value = raw && colour(raw);
   if (!element.parent || !element.visible || !(element.box.width > 0 && element.box.height > 0) ||
       role.kind !== "colour" || role.markers.length !== 1 || marker?.channel !== "rgb" ||
-      !value || value.opacity <= 0 || markerValue(marker.value, "rgb") !== value.hex || cssDefault(value.hex, "color", "rgb")) return;
+      !value || value.opacity <= 0 || readValue(marker.value, "rgb") !== value.hex || cssDefault(value.hex, "color", "rgb")) return;
   const part = partName(target.part);
   const paintedElement = painted(element, "color", "colour", raw, part) ? element.id
     : /(?:^|[.-])icon$/.test(part) ? inheritedSvgPaint(element, value, dom.children) : undefined;
@@ -316,10 +313,8 @@ export function bindProbeTokens(input: BinderInput): BindingResult[] {
     const cases = casesByComponent.get(target.component)?.filter(fixture => inContext(fixture, target) && fixture.entered) ?? [];
     if (!cases.length) return result("fixture-gap", "No matching case with verified state");
     const grammarPart = partName(target.part);
-    const property = cssProperty(target.property);
-    const candidateRole = target.role ? roles.get(target.role) : undefined;
-    const role = candidateRole?.markers.some(marker => cssProperty(marker.property ?? property) === property)
-      ? candidateRole : undefined;
+    const properties = [target.property, target.alternateProperty].filter(name => name !== undefined).map(cssProperty);
+    const role = target.role ? roles.get(target.role) : undefined;
     const matches: BindingCandidate[] = [];
     const roleOnly: BindingCandidate[] = [];
     let namedPart = false;
@@ -327,39 +322,45 @@ export function bindProbeTokens(input: BinderInput): BindingResult[] {
     for (const fixture of cases) {
       for (const element of fixture.elements) {
         const evidence = evidenceFor(element, sidecar).filter(row => partName(row.part) === grammarPart);
-        const partSelector = property === "color" ? inheritedPartSelector(element, grammarPart) : undefined;
+        const partSelector = properties.includes("color") ? inheritedPartSelector(element, grammarPart) : undefined;
         const namesPart = element.partNames.some(name => partName(name) === grammarPart) || evidence.length > 0 || !!partSelector;
         namedPart ||= namesPart;
         if (!role) continue;
-        const selectors: string[] = [];
-        let witnessed = true;
-        const roleMatches = role.markers.every(marker => {
-          const key = cssProperty(marker.property ?? property);
-          const channel = marker.channel ?? "css";
-          const expected = markerValue(marker.value, channel);
-          const actual = propertyValue(element.styles, key);
-          if (!expected || cssDefault(expected, key, channel) || actual === undefined ||
-            !painted(element, key, role.kind, actual, grammarPart) || readValue(actual, channel) !== expected) return false;
-          const declarations = evidence.filter(row => cssProperty(row.property) === key &&
-            (row.channel === undefined || row.channel === channel) && witnessesForState(row.selector, target.state));
-          const witnesses = declarations.filter(row => row.role === role.id);
-          // When state-qualified declarations disagree, the sidecar does not establish which state rule won.
-          witnessed &&= witnesses.length > 0 && (target.state === "rest" || declarations.every(row => row.role === role.id));
-          selectors.push(...witnesses.map(row => row.selector));
-          return true;
-        });
-        const scopedPart = partSelector && (target.state === "rest" ? partSelector : inheritedPartSelector(element, grammarPart, target.state));
-        if ((!roleMatches || !witnessed) && scopedPart) {
-          const inherited = inheritedColourCandidate(fixture, element, target, role, scopedPart, domByCase.get(fixture)!, sidecar);
-          if (inherited) {
-            matches.push(inherited);
-            continue;
+        for (const property of properties) {
+          if (!role.markers.some(marker => cssProperty(marker.property ?? property) === property)) continue;
+          const selectors: string[] = [];
+          let witnessed = true;
+          const roleMatches = role.markers.every(marker => {
+            const key = cssProperty(marker.property ?? property);
+            const channel = marker.channel ?? "css";
+            const expected = readValue(marker.value, channel);
+            const actual = propertyValue(element.styles, key);
+            if (!expected || cssDefault(expected, key, channel) || actual === undefined ||
+              !painted(element, key, role.kind, actual, grammarPart) || readValue(actual, channel) !== expected) return false;
+            const declarations = evidence.filter(row => cssProperty(row.property) === key &&
+              (row.channel === undefined || row.channel === channel || (key === "opacity" && channel === "alpha" && row.channel === "css")) &&
+              witnessesForState(row.selector, target.state));
+            const reference = marker.witnessRole ?? role.id;
+            const witnesses = declarations.filter(row => row.role === reference);
+            // Qualified tuple members and interaction declarations must agree on the authored role.
+            witnessed &&= witnesses.length > 0 &&
+              ((target.state === "rest" && !marker.witnessRole) || declarations.every(row => row.role === reference));
+            selectors.push(...witnesses.map(row => row.selector));
+            return true;
+          });
+          const scopedPart = property === "color" && partSelector && (target.state === "rest" ? partSelector : inheritedPartSelector(element, grammarPart, target.state));
+          if ((!roleMatches || !witnessed) && scopedPart) {
+            const inherited = inheritedColourCandidate(fixture, element, target, role, scopedPart, domByCase.get(fixture)!, sidecar);
+            if (inherited) {
+              matches.push(inherited);
+              continue;
+            }
           }
+          if (!roleMatches) continue;
+          const ownName = element.partNames.find(name => partName(name) === grammarPart);
+          if (witnessed) matches.push(asCandidate(fixture, element, property, selectors, ownName ?? evidence[0]!.part));
+          else roleOnly.push(asCandidate(fixture, element, property, [], element.partNames[0] ?? element.id));
         }
-        if (!roleMatches) continue;
-        const ownName = element.partNames.find(name => partName(name) === grammarPart);
-        if (witnessed) matches.push(asCandidate(fixture, element, property, selectors, ownName ?? evidence[0]!.part));
-        else roleOnly.push(asCandidate(fixture, element, property, [], element.partNames[0] ?? element.id));
       }
     }
 

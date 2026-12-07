@@ -21,7 +21,7 @@ export function probePaintProperty(probe: Probe): string | undefined {
 }
 
 /** Use pinned reference roles and the matrix grammar without consulting case tables. */
-export function resolveProbeTargets(components: ReadonlySet<string>) {
+export function resolveProbeTargets(components: ReadonlySet<string>, runtimeState = false) {
   const targets: BindingTarget[] = [];
   const bypass: Bypass[] = [];
   for (const resolution of resolveCatalogue()) {
@@ -46,7 +46,8 @@ export function resolveProbeTargets(components: ReadonlySet<string>) {
       literal("Elevation level uses the stock shadow reading");
       continue;
     }
-    if (/^md\.sys\.state\.[a-z-]+\.state-layer-opacity$/.test(reference)) {
+    const stateLayerOpacity = /^md\.sys\.state\.[a-z-]+\.state-layer-opacity$/.test(reference);
+    if (stateLayerOpacity && !runtimeState) {
       literal("State-layer opacity uses the declared paint channel");
       continue;
     }
@@ -69,7 +70,9 @@ export function resolveProbeTargets(components: ReadonlySet<string>) {
       continue;
     }
     const context = Object.fromEntries(Object.entries(coordinates).filter(([, value]) => value !== undefined));
-    targets.push({ component, token, role: reference, part: rule.part, property, state: interaction, context });
+    targets.push({ component, token, role: reference, part: rule.part, property, state: interaction, context,
+      ...(stateLayerOpacity && property === "background-color" && { alternateProperty: "opacity" }),
+    });
   }
   return { targets, bypass };
 }

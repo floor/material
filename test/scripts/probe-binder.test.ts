@@ -258,3 +258,38 @@ test("delegates inherited icon paint only to a visible currentColor SVG descenda
   });
   expect(run([parent, wrapper, { ...path, visible: false }])?.state).toBe("literal");
 });
+
+test("state-layer alpha reads either a CSS opacity or a painted background alpha", () => {
+  const role = { id: "hover", kind: "opacity" as const, markers: [{ value: "0.081", channel: "alpha" as const }] };
+  const target = { ...labelTarget, role: role.id, state: "hover" as const,
+    part: "state-layer", property: "background-color", alternateProperty: "opacity" };
+  const selector = ".control:hover::before";
+  const layer = { ...label, selectors: [selector], partNames: ["state-layer"], ownText: false };
+  const fixture = { ...input.cases[0]!, state: "hover" as const };
+  for (const [property, value, channel] of [
+    ["opacity", "0.081", "css"], ["background-color", "color(srgb 0.1 0.2 0.3 / 0.081)", "alpha"],
+  ] as const) {
+    const styles = { "background-color": "rgb(11, 22, 33)", [property]: value };
+    const sidecar = [{ selector, property, role: role.id, part: "state-layer", channel }];
+    const cases = [{ ...fixture, elements: [{ ...layer, styles }] }];
+    expect(bindProbeTokens({ roles: [role], targets: [target], sidecar, cases })[0]?.candidates[0]?.property).toBe(property);
+  }
+});
+
+test("colliding typography tuples need independent citations for all of their metrics", () => {
+  const values = { "font-size": "14.01px", "font-weight": "501" };
+  const roles: BinderInput["roles"] = ["label-large", "title-small"].map(id => ({
+    id, kind: "typography", markers: Object.entries(values).map(([property, value]) => ({
+      property, value, witnessRole: id + "." + property,
+    })),
+  }));
+  const cases = [{ ...input.cases[0]!, elements: [{ ...label, styles: values }] }];
+  const witness = (role: BinderInput["roles"][number]) => role.markers.map(marker => ({
+    selector: label.selectors[0]!, part: labelTarget.part, role: marker.witnessRole!, property: marker.property!,
+  }));
+  const target = { ...labelTarget, property: "font-size", role: roles[0]!.id };
+  expect(bindProbeTokens({ roles, cases, targets: [target], sidecar: witness(roles[0]!) })[0]?.state).toBe("bound");
+  expect(bindProbeTokens({ roles, cases, targets: [{ ...target, role: roles[1]!.id }], sidecar: witness(roles[0]!) })[0]?.state)
+    .toBe("review");
+  expect(bindProbeTokens({ roles, cases, targets: [target], sidecar: roles.flatMap(witness) })[0]?.state).toBe("review");
+});

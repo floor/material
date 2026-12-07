@@ -3,6 +3,7 @@ import type { ProbeRole, SassWitness } from "./probe-bindings";
 import { proveProbeBindings } from "./probe-proof-bindings";
 import { resolveProbeTargets } from "./probe-resolver-bindings";
 import { reviewedProbeBindings, type PublishedRow } from "./probe-reviewed-bindings";
+import { runtimeBindingTarget, runtimeProbeRoles, type RuntimeProbeManifest } from "./probe-runtime-bindings";
 import { snapshotCases, type ProbeSnapshot, type ProbeStylesheet } from "./probe-snapshot-bindings";
 
 export type WitnessBuild = {
@@ -13,7 +14,8 @@ export type WitnessBuild = {
 
 type ProofScope =
   | { kind: "full"; roles: readonly ProbeRole[] }
-  | { kind: "colour" | "runtime" };
+  | { kind: "colour" | "runtime" }
+  | { kind: "manifest"; manifest: RuntimeProbeManifest };
 
 const colourPrefix = "md.sys.color.";
 const shapePrefix = "md.sys.shape.corner.";
@@ -63,11 +65,13 @@ export function provePublishedComponent(
   verifyWitnessBuild(snapshot, witnesses);
   const component = snapshot.component;
   const cases = snapshotCases(snapshot);
-  const resolved = resolveProbeTargets(new Set([component]));
-  const targets = scope.kind === "full" ? resolved.targets : resolved.targets.filter(target =>
-    target.role?.startsWith(colourPrefix) || (scope.kind === "runtime" && target.role?.startsWith(shapePrefix)));
-  const roles = scope.kind === "full" ? scope.roles : snapshotColourRoles(snapshot);
-  const proofRoles = scope.kind === "runtime" ? [...roles, ...snapshotShapeRoles(snapshot)] : roles;
+  const resolved = resolveProbeTargets(new Set([component]), scope.kind === "manifest");
+  const targets = scope.kind === "manifest" ? resolved.targets.map(runtimeBindingTarget)
+    : scope.kind === "full" ? resolved.targets : resolved.targets.filter(target =>
+      target.role?.startsWith(colourPrefix) || (scope.kind === "runtime" && target.role?.startsWith(shapePrefix)));
+  const proofRoles = scope.kind === "manifest" ? runtimeProbeRoles(snapshot, scope.manifest)
+    : scope.kind === "full" ? scope.roles
+      : scope.kind === "runtime" ? [...snapshotColourRoles(snapshot), ...snapshotShapeRoles(snapshot)] : snapshotColourRoles(snapshot);
   if (!proofRoles.length) throw new Error("Binding proof requires probe role markers");
   const { reviewed, unavailable } = reviewedProbeBindings(component, published, targets, cases);
   const proof = proveProbeBindings({ cases, targets, roles: proofRoles, sidecar: witnesses.sidecar }, reviewed,
