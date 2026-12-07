@@ -1602,6 +1602,16 @@
       "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AlertDialog.kt#L420"
     }
   },
+  "dialog/scrim-colour/basic": {
+    "reason": "The dialogs page carries no scrim token; the scrim is the Compose basic dialog's own.",
+    "compose": {
+      "value": "Scrim",
+      "file": "ScrimTokens.kt",
+      "symbol": "ContainerColor",
+      "line": 22,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ScrimTokens.kt#L22"
+    }
+  },
   "divider/thickness/horizontal": {
     "spec": {
       "value": "1dp",

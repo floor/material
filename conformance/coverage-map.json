@@ -481,30 +481,24 @@
   "dialog": {
     "DialogTokens.kt": {
       "unmeasured": [
-        "ActionFocusLabelTextColor",
-        "ActionHoverLabelTextColor",
-        "ActionLabelTextColor",
-        "ActionLabelTextFont",
-        "ActionPressedLabelTextColor",
-        "ContainerElevation",
-        "HeadlineColor",
-        "HeadlineFont",
         "IconColor",
-        "IconSize",
-        "SupportingTextColor",
-        "SupportingTextFont"
-      ]
+        "IconSize"
+      ],
+      "unmeasuredNotes": {
+        "IconColor": "The fixture mounts no header icon; the dialog's own table gives the with-icon colour nowhere to read",
+        "IconSize": "The fixture mounts no header icon; the dialog's own table gives the with-icon size nowhere to read"
+      }
     },
     "DividerTokens.kt": {
-      "unmeasured": [
-        "Color"
-      ]
+      "unmeasured": []
     },
     "ScrimTokens.kt": {
       "unmeasured": [
-        "ContainerColor",
         "ContainerOpacity"
-      ]
+      ],
+      "unmeasuredNotes": {
+        "ContainerOpacity": "The scrim paints its 0.32 in the colour itself, so no element opacity carries it"
+      }
     }
   },
   "divider": {

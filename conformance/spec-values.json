@@ -2068,6 +2068,93 @@
     "section": "Tokens & specs · Dialog - Basic · Dialog container color",
     "read": "2026-11-26"
   },
+  "dialog/action-focus-label-colour/basic": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/dialogs/specs",
+    "section": "Tokens & specs · Dialog - Basic · md.comp.dialog.action.focus.label-text.color",
+    "read": "2026-12-07"
+  },
+  "dialog/action-hover-label-colour/basic": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/dialogs/specs",
+    "section": "Tokens & specs · Dialog - Basic · md.comp.dialog.action.hover.label-text.color",
+    "read": "2026-12-07"
+  },
+  "dialog/action-label-colour/basic": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/dialogs/specs",
+    "section": "Tokens & specs · Dialog - Basic · md.comp.dialog.action.label-text.color",
+    "read": "2026-12-07"
+  },
+  "dialog/action-pressed-label-colour/basic": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/dialogs/specs",
+    "section": "Tokens & specs · Dialog - Basic · md.comp.dialog.action.pressed.label-text.color",
+    "read": "2026-12-07"
+  },
+  "dialog/action-typography/basic": {
+    "value": "LabelLarge",
+    "url": "https://m3.material.io/components/dialogs/specs",
+    "section": "Tokens & specs · Dialog - Basic · md.comp.dialog.action.label-text.type",
+    "read": "2026-12-07",
+    "resolved": {
+      "size": "14pt",
+      "weight": "500",
+      "lineHeight": "20pt",
+      "tracking": "0.1pt"
+    }
+  },
+  "dialog/container-elevation/basic": {
+    "value": "Level3",
+    "url": "https://m3.material.io/components/dialogs/specs",
+    "section": "Tokens & specs · Dialog - Basic · md.comp.dialog.container.elevation",
+    "read": "2026-12-07",
+    "resolved": {
+      "elevation": "6dp"
+    }
+  },
+  "dialog/divider-colour/basic": {
+    "value": "Outline",
+    "url": "https://m3.material.io/components/dialogs/specs",
+    "section": "Tokens & specs · Dialog - Basic · md.comp.dialog.with-divider.divider.color",
+    "read": "2026-12-07"
+  },
+  "dialog/headline-colour/basic": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/dialogs/specs",
+    "section": "Tokens & specs · Dialog - Basic · md.comp.dialog.headline.color",
+    "read": "2026-12-07"
+  },
+  "dialog/headline-typography/basic": {
+    "value": "HeadlineSmall",
+    "url": "https://m3.material.io/components/dialogs/specs",
+    "section": "Tokens & specs · Dialog - Basic · md.comp.dialog.headline.type",
+    "read": "2026-12-07",
+    "resolved": {
+      "size": "24pt",
+      "weight": "400",
+      "lineHeight": "32pt",
+      "tracking": "0pt"
+    }
+  },
+  "dialog/supporting-colour/basic": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/dialogs/specs",
+    "section": "Tokens & specs · Dialog - Basic · md.comp.dialog.supporting-text.color",
+    "read": "2026-12-07"
+  },
+  "dialog/supporting-typography/basic": {
+    "value": "BodyMedium",
+    "url": "https://m3.material.io/components/dialogs/specs",
+    "section": "Tokens & specs · Dialog - Basic · md.comp.dialog.supporting-text.type",
+    "read": "2026-12-07",
+    "resolved": {
+      "size": "14pt",
+      "weight": "400",
+      "lineHeight": "20pt",
+      "tracking": "0.25pt"
+    }
+  },
   "divider/colour/horizontal": {
     "value": "OutlineVariant",
     "url": "https://m3.material.io/components/divider/specs",

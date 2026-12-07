@@ -3,8 +3,7 @@
   "read": "2026-11-26",
   "updated": "2026-12-07",
   "updatedPages": [
-    "https://m3.material.io/components/text-fields/specs",
-    "https://m3.material.io/components/date-pickers/specs"
+    "https://m3.material.io/components/dialogs/specs"
   ],
   "pages": {
     "https://m3.material.io/components/app-bars/specs": [
@@ -327,7 +326,18 @@
       "Full-screen dialog color",
       "Measurements",
       "Tokens & specs \u00b7 Dialog - Basic \u00b7 Dialog container color",
-      "Tokens & specs \u00b7 Dialog - Basic \u00b7 Dialog supporting text tracking"
+      "Tokens & specs \u00b7 Dialog - Basic \u00b7 Dialog supporting text tracking",
+      "Tokens & specs \u00b7 Dialog - Basic \u00b7 md.comp.dialog.action.focus.label-text.color",
+      "Tokens & specs \u00b7 Dialog - Basic \u00b7 md.comp.dialog.action.hover.label-text.color",
+      "Tokens & specs \u00b7 Dialog - Basic \u00b7 md.comp.dialog.action.label-text.color",
+      "Tokens & specs \u00b7 Dialog - Basic \u00b7 md.comp.dialog.action.label-text.type",
+      "Tokens & specs \u00b7 Dialog - Basic \u00b7 md.comp.dialog.action.pressed.label-text.color",
+      "Tokens & specs \u00b7 Dialog - Basic \u00b7 md.comp.dialog.container.elevation",
+      "Tokens & specs \u00b7 Dialog - Basic \u00b7 md.comp.dialog.headline.color",
+      "Tokens & specs \u00b7 Dialog - Basic \u00b7 md.comp.dialog.headline.type",
+      "Tokens & specs \u00b7 Dialog - Basic \u00b7 md.comp.dialog.supporting-text.color",
+      "Tokens & specs \u00b7 Dialog - Basic \u00b7 md.comp.dialog.supporting-text.type",
+      "Tokens & specs \u00b7 Dialog - Basic \u00b7 md.comp.dialog.with-divider.divider.color"
     ],
     "https://m3.material.io/components/divider/specs": [
       "Tokens & specs",
