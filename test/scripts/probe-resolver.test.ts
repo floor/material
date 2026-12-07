@@ -70,18 +70,20 @@ test("Sass witnesses require the measured stylesheet and omit guarded and unknow
     schema: 1 as const, component: "button", engine: "chromium" as const, complete: true, exit: 0, caseCount: 0, cases: [], theme,
   };
   const role = "md.sys.color.primary";
-  const ruler = {
-    schema: 1 as const, sourceHash: "source", sheetDigests: {
-      button: { normal: "a", traced: "b" }, select: { normal: "c", traced: "d" },
-    },
-    sheets: {
-      button: { ".button": { "background-color": [{ role, part: "container" }, { role }, { role, part: "container", guards: ["@supports"] }] } },
-      select: { ".select": { "background-color": [{ role, part: "container" }] } },
+  const trace = {
+    schema: 1 as const, sourceHash: "source", deliveries: {
+      "elements/css/button.css": { sha256: "a", sheets: {
+        button: { ".button": { "background-color": [{ role, part: "container" }, { role }, { role, part: "container", guards: ["@supports"] }] } },
+      } },
+      "elements/css/select.css": { sha256: "c", sheets: {
+        select: { ".select": { "background-color": [{ role, part: "container" }] } },
+      } },
     },
   };
-  expect(sassWitnesses(snapshot, ruler)).toEqual({
-    witnesses: { css: theme.css, sidecar: [{ selector: ".button", property: "background-color", role, part: "container" }] },
-    unmatchedSheets: ["elements/css/select.css"],
+  expect(sassWitnesses(snapshot, trace, ["elements/css/button.css"])).toEqual({
+    css: theme.css, sidecar: [{ selector: ".button", property: "background-color", role, part: "container" }],
   });
-  expect(() => sassWitnesses(snapshot, { ...ruler, sourceHash: "another" })).toThrow("does not match the probe snapshot");
+  expect(() => sassWitnesses(snapshot, trace, ["elements/css/select.css"])).toThrow("delivery does not match");
+  expect(() => sassWitnesses(snapshot, { ...trace, sourceHash: "another" }, ["elements/css/button.css"]))
+    .toThrow("source does not match");
 });
