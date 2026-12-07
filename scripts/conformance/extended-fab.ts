@@ -34,7 +34,7 @@ const properties = [
   "opacity", "content", "display",
 ];
 
-type MountOptions = { variant?: string; size?: string };
+type MountOptions = { variant?: string; size?: string; disabled?: boolean };
 
 /** Each themed page mounts its own icon. */
 const mount = (mtrl: Record<string, (...args: never[]) => unknown>, host: HTMLElement, config?: unknown) => {
@@ -42,7 +42,7 @@ const mount = (mtrl: Record<string, (...args: never[]) => unknown>, host: HTMLEl
   const create = mtrl.createExtendedFab as unknown as (settings: Record<string, unknown>) => { element: HTMLElement };
   const icon = `<svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true"><path fill="currentColor" d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg>`;
   const settings: Record<string, unknown> = { icon, text: "Create", ariaLabel: "Create" };
-  for (const key of ["variant", "size"] as const) {
+  for (const key of ["variant", "size", "disabled"] as const) {
     if (options[key] !== undefined) settings[key] = options[key];
   }
   host.append(create(settings).element);
@@ -50,9 +50,33 @@ const mount = (mtrl: Record<string, (...args: never[]) => unknown>, host: HTMLEl
 
 const cases: Case[] = [];
 
-// The three sizes, with the label's type in each.
+// The three sizes, with the label's type in each, plus the box's own shadow
+// reading at rest (the elevation tokens name that shadow).
+const restProbe: StateProbe = {
+  target: { selector: ".mtrl-extended-fab" },
+  elevation: "root",
+};
 for (const size of SIZES) {
-  cases.push({ id: `size/${size}/rest`, mount, config: { size }, parts, properties });
+  cases.push({ id: `size/${size}/rest`, mount, config: { size }, parts, properties, stateProbe: restProbe });
+}
+
+// Disabled, at every size: the control is really disabled and the layer and
+// shadow are read through the same probe.
+const disabledProbe: StateProbe = {
+  target: { selector: ".mtrl-extended-fab" },
+  layer: { part: "state layer" },
+  elevation: "root",
+};
+for (const size of SIZES) {
+  cases.push({
+    id: `primary-container/${size}/disabled`,
+    state: "disabled",
+    mount,
+    config: { variant: "primary-container", size, disabled: true },
+    parts,
+    properties,
+    stateProbe: disabledProbe,
+  });
 }
 
 // The six colour styles, light and dark.
