@@ -73,7 +73,7 @@ export type BindingResult = {
 };
 
 const cssProperty = (name: string) => name.replace(/[A-Z]/g, letter => "-" + letter.toLowerCase());
-const partName = (name: string) => name.trim().toLowerCase().replace(/_/g, "-")
+const partName = (name: string) => name.trim().toLowerCase().replace(/[\s_]+/g, "-")
   .replace(/(^|\.)label-text(?=\.|$)/g, "$1label");
 
 const propertyValue = (styles: ProbeElement["styles"], property: string) =>

@@ -56,7 +56,7 @@ export function resolveProbeTargets(components: ReadonlySet<string>) {
       literal("Unrecognised or ambiguous token grammar");
       continue;
     }
-    const { state: interaction = "rest", ...coordinates } = grammar.match;
+    const { state: interaction = "rest", partGroup: _, ...coordinates } = grammar.match;
     if (!supportedState.has(interaction)) {
       literal("No supported interaction state");
       continue;
