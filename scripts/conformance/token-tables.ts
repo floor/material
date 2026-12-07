@@ -20,8 +20,9 @@ export type ComponentTables = {
   /** Token parts name Case.parts entries. Qualify by group, orientation, scope and state or by FAB variant and emphasis. */
   parts: Record<string, string>;
   /** Omitted state means rest. Toggle, orientation, scope and emphasis match exactly.
+   * A property list restricts a case to those parsed tails.
    * FAB variant and size also match exactly, with a default-color fallback for baseline rest geometry. */
-  cases: Array<{ match: TokenMatch; fixtureCase: string }>;
+  cases: Array<{ match: TokenMatch; fixtureCase: string; properties?: readonly string[] }>;
   /** Shared probe rules for properties implemented with a different CSS primitive. */
   propertyAliases?: Record<string, string>;
   /** Optional suffixes the component cannot map safely with the current fixtures. */
