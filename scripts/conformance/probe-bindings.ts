@@ -35,11 +35,14 @@ export type ProbeElement = {
   currentColourSvg?: readonly ("fill" | "stroke")[];
 };
 
+export type ProbeStateWitness = { kind: string; node: string | null; selector: string | null };
+
 export type ProbeCase = {
   component: string;
   id: string;
   state: State;
   entered: boolean;
+  stateWitnesses?: readonly ProbeStateWitness[];
   context?: Readonly<Record<string, string>>;
   elements: readonly ProbeElement[];
 };
@@ -69,6 +72,7 @@ export type BindingCandidate = {
   part: string;
   property: string;
   selectors: readonly string[];
+  interaction?: Pick<ProbeStateWitness, "node" | "selector">;
   inheritance?: { ancestor: string; paintedElement: string; partSelector: string };
 };
 
@@ -270,6 +274,28 @@ function indexedElements(fixture: ProbeCase) {
   return { nodes, children };
 }
 
+function stateWitnessOnPath(fixture: ProbeCase, element: ProbeElement, nodes: ReadonlyMap<string, ProbeElement>) {
+  const witnesses = fixture.stateWitnesses;
+  if (fixture.state === "rest" || fixture.state === "disabled" || !witnesses?.length) return;
+  const within = (start: string, root: string) => {
+    for (let node = nodes.get(start); node; node = nodes.get(node.parent ?? "")) {
+      if (node.id === root) return true;
+    }
+    return false;
+  };
+  return witnesses.find(({ kind, node, selector }) =>
+    kind === "fixture" && !!node && !!selector && witnessesForState(selector, fixture.state) &&
+    witnesses.some(witness => witness.kind === "native" && witness.node === node) &&
+    within(element.id, node));
+}
+
+function paintWitnesses(declarations: readonly SassWitness[], state: State, interaction?: ProbeStateWitness) {
+  const qualified = declarations.filter(row => witnessesForState(row.selector, state));
+  if (qualified.length || !interaction) return { declarations: qualified };
+  const { node, selector } = interaction;
+  return { declarations, interaction: { node, selector } };
+}
+
 function inheritedSvgPaint(
   element: ProbeElement,
   value: NonNullable<ReturnType<typeof colour>>,
@@ -292,6 +318,7 @@ function inheritedColourCandidate(
   partSelector: string,
   dom: ReturnType<typeof indexedElements>,
   sidecar: ReadonlyMap<string, SassWitness[]>,
+  interaction?: ProbeStateWitness,
 ): BindingCandidate | undefined {
   const marker = role.markers[0];
   const raw = propertyValue(element.styles, "color");
@@ -310,10 +337,13 @@ function inheritedColourCandidate(
     if (!sameColour(ancestor, value)) return;
     const declarations = colourDeclarations(ancestor);
     if (!declarations.length) continue;
-    const scoped = declarations.filter(row => witnessesForState(row.selector, target.state));
-    if (!scoped.length || scoped.some(row => row.role !== role.id)) return;
+    const sourceInteraction = interaction?.node === ancestor.id ? interaction : undefined;
+    if (!witnessesForState(partSelector, target.state) && !sourceInteraction) return;
+    const scoped = paintWitnesses(declarations, target.state, sourceInteraction);
+    if (!scoped.declarations.length || scoped.declarations.some(row => row.role !== role.id)) return;
     return {
-      ...asCandidate(fixture, element, "color", [partSelector, ...scoped.map(row => row.selector)], part),
+      ...asCandidate(fixture, element, "color", [partSelector, ...scoped.declarations.map(row => row.selector)], part),
+      ...(scoped.interaction && { interaction: scoped.interaction }),
       inheritance: { ancestor: ancestor.id, paintedElement, partSelector },
     };
   }
@@ -358,7 +388,9 @@ export function bindProbeTokens(input: BinderInput): BindingResult[] {
     let namedPart = false;
 
     for (const fixture of cases) {
+      const dom = domByCase.get(fixture)!;
       for (const element of fixture.elements) {
+        const interaction = stateWitnessOnPath(fixture, element, dom.nodes);
         const evidence = evidenceFor(element, sidecar).filter(row => partName(row.part) === grammarPart);
         const partSelector = properties.includes("color") ? inheritedPartSelector(element, grammarPart, "rest", parts) : undefined;
         const namesPart = element.partNames.some(name => partName(name) === grammarPart) || evidence.length > 0 || !!partSelector;
@@ -368,6 +400,7 @@ export function bindProbeTokens(input: BinderInput): BindingResult[] {
           if (!role.markers.some(marker => cssProperty(marker.property ?? property) === property)) continue;
           const selectors: string[] = [];
           let witnessed = true;
+          let interactionUsed: BindingCandidate["interaction"];
           const roleMatches = role.markers.every(marker => {
             const key = cssProperty(marker.property ?? property);
             const channel = marker.channel ?? "css";
@@ -375,9 +408,11 @@ export function bindProbeTokens(input: BinderInput): BindingResult[] {
             const actual = propertyValue(element.styles, key);
             if (!expected || cssDefault(expected, key, channel) || actual === undefined ||
               !painted(element, key, role.kind, actual, grammarPart) || readValue(actual, channel) !== expected) return false;
-            const declarations = evidence.filter(row => cssProperty(row.property) === key &&
-              (row.channel === undefined || row.channel === channel || (key === "opacity" && channel === "alpha" && row.channel === "css")) &&
-              witnessesForState(row.selector, target.state));
+            const propertyEvidence = evidence.filter(row => cssProperty(row.property) === key &&
+              (row.channel === undefined || row.channel === channel || (key === "opacity" && channel === "alpha" && row.channel === "css")));
+            const paint = paintWitnesses(propertyEvidence, target.state, interaction?.node === element.id ? interaction : undefined);
+            interactionUsed ??= paint.interaction;
+            const declarations = paint.declarations;
             const reference = marker.witnessRole ?? role.id;
             const witnesses = declarations.filter(row => row.role === reference);
             // Qualified tuple members and interaction declarations must agree on the authored role.
@@ -386,9 +421,10 @@ export function bindProbeTokens(input: BinderInput): BindingResult[] {
             selectors.push(...witnesses.map(row => row.selector));
             return true;
           });
-          const scopedPart = property === "color" && partSelector && (target.state === "rest" ? partSelector : inheritedPartSelector(element, grammarPart, target.state, parts));
+          const scopedPart = property === "color" && partSelector &&
+            (inheritedPartSelector(element, grammarPart, target.state, parts) ?? (interaction ? partSelector : undefined));
           if ((!roleMatches || !witnessed) && scopedPart) {
-            const inherited = inheritedColourCandidate(fixture, element, target, role, scopedPart, domByCase.get(fixture)!, sidecar);
+            const inherited = inheritedColourCandidate(fixture, element, target, role, scopedPart, dom, sidecar, interaction);
             if (inherited) {
               matches.push(inherited);
               continue;
@@ -396,7 +432,10 @@ export function bindProbeTokens(input: BinderInput): BindingResult[] {
           }
           if (!roleMatches) continue;
           const ownName = element.partNames.find(name => partName(name) === grammarPart);
-          if (witnessed) matches.push(asCandidate(fixture, element, property, selectors, ownName ?? evidence[0]!.part));
+          if (witnessed) matches.push({
+            ...asCandidate(fixture, element, property, selectors, ownName ?? evidence[0]!.part),
+            ...(interactionUsed && { interaction: interactionUsed }),
+          });
           else roleOnly.push(asCandidate(fixture, element, property, [], element.partNames[0] ?? element.id));
         }
       }
