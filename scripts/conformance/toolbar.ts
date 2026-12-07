@@ -92,7 +92,12 @@ for (const mode of ["floating","docked"] as const) {
       const state = options.state ?? "rest";
       const iconPress = state === "pressed" && options.target === "icon";
       cases.push({
-        id: `${mode}/${color}/${id}`, config: { mode, color, direction: "ltr", ...options } satisfies Config,
+        id: `${mode}/${color}/${id}`,
+        config: {
+          mode, color, direction: "ltr", variant: color,
+          ...(options.selected === true && { toggle: true }),
+          ...options,
+        } satisfies Config,
         mount, parts: [
           part("stateTarget", target), ...parts, ...interaction("verifiedState", target, state),
           ...(iconPress ? [part("iconRipple", iconRipple)] : []),
