@@ -180,8 +180,8 @@ function evidenceFor(element: ProbeElement, sidecar: ReadonlyMap<string, SassWit
 }
 
 function inContext(fixture: ProbeCase, target: BindingTarget): boolean {
-  return fixture.state === target.state &&
-    Object.entries(target.context ?? {}).every(([key, value]) => fixture.context?.[key] === value);
+  return fixture.state === target.state && fixture.context?.toggle === target.context?.toggle &&
+    fixture.context?.scope === target.context?.scope && Object.entries(target.context ?? {}).every(([key, value]) => fixture.context?.[key] === value);
 }
 
 function asCandidate(fixture: ProbeCase, element: ProbeElement, property: string, selectors: string[], part: string): BindingCandidate {

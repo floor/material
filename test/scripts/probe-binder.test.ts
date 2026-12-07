@@ -174,3 +174,26 @@ test("property-qualified role markers cannot bypass the token's paint property",
   const target = { ...labelTarget, property: "background-color" };
   expect(bindProbeTokens({ ...input, targets: [target], roles: [role] })[0]?.state).toBe("literal");
 });
+
+test("matches ordinary and unscoped tokens only to ordinary and unscoped cases", () => {
+  const original = input.cases[0]!;
+  const cases = [
+    { ...original, id: "selected", context: { variant: "filled", toggle: "selected" } },
+    { ...original, id: "error", context: { variant: "filled", scope: "error" } },
+    original,
+  ];
+  expect(bindProbeTokens({ ...input, cases })[0]?.candidates.map(candidate => candidate.case)).toEqual(["filled/rest"]);
+});
+
+test("derives case coordinates from the serialized mount configuration", () => {
+  const cases = snapshotCases({
+    schema: 1, component: "select", engine: "chromium", complete: true, exit: 0, caseCount: 2,
+    cases: [
+      { id: "error", state: "focus", proof: { status: "verified" }, context: { config: { variant: "outlined", error: true } }, nodes: [] },
+      { id: "popup", state: "rest", proof: { status: "verified" }, context: { config: { variant: "filled", popup: true } }, nodes: [] },
+    ],
+  });
+  expect(cases.map(fixture => fixture.context)).toEqual([
+    { variant: "outlined", scope: "error" }, { variant: "filled", scope: "popup" },
+  ]);
+});
