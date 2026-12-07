@@ -190,7 +190,7 @@ test("branded lowered FAB tokens require a lowered case in both families", () =>
 test("navigation tab set labels select their own fixture variant", () => {
   const { rows } = generateComponentRows("tabs");
   const secondary = rows.filter(row => row.m3Token.startsWith("md.comp.secondary-navigation-tab."));
-  expect(secondary).toHaveLength(20);
+  expect(secondary).toHaveLength(18);
   expect(secondary.every(row => row.variant === "secondary" && row.case.startsWith("secondary-stacked/"))).toBe(true);
   expect(rows.filter(row => row.variant === "primary").every(row => row.case.startsWith("primary-stacked/"))).toBe(true);
   const onlyPrimary = generateComponentRows("tabs", {
@@ -456,4 +456,27 @@ test("rail spacing, switch paint, and sheet subjects retain their measurement co
     case: "standard/ltr/end/light", probe: { part: "title", style: "color" },
   });
   expect(row("side-sheet", "sheet.side.detached.container.shape")).toBeUndefined();
+});
+
+test("font-family tokens and unresolved typography placeholders stay manual", () => {
+  const fonts = generateComponentRows("badge");
+  expect(fonts.manual).toContainEqual({
+    token: "md.comp.badge.large.label-text.font",
+    reason: "font-family comparison needs a shared font contract",
+  });
+  const segmented = generateComponentRows("segmented-button");
+  for (const property of ["font", "line-height", "size", "weight", "tracking", "type"]) {
+    expect(segmented.manual.find(row => row.token === `md.comp.outlined-segmented-button.label-text.${property}`)?.reason)
+      .toMatch(/^no resolved M3 value/);
+  }
+});
+
+test("qualified paint tokens stay manual where the fixture cannot sample a layer", () => {
+  const card = generateComponentRows("card");
+  expect(card.manual.some(row => row.token === "md.comp.filled-card.container.shadow-color")).toBe(true);
+  expect(card.rows.some(row => row.m3Token === "md.comp.elevated-card.container.shadow-color")).toBe(true);
+  expect(card.manual.some(row => row.token === "md.comp.filled-card.focus.state-layer.opacity")).toBe(true);
+  expect(card.rows.some(row => row.m3Token === "md.comp.filled-card.hover.state-layer.opacity")).toBe(true);
+  expect(generateComponentRows("slider").rows.some(row => row.m3Token.includes(".state-layer."))).toBe(false);
+  expect(generateComponentRows("tabs").manual.some(row => row.token === "md.comp.secondary-navigation-tab.container.shadow-color")).toBe(true);
 });

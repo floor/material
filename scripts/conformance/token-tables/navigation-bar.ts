@@ -29,6 +29,9 @@ const tables: ComponentTables = {
     { match: { state: "disabled" }, fixtureCase: "vertical/light/ltr/unselected/disabled/0" },
     { match: { state: "rest" }, fixtureCase: "vertical/light/ltr/selected/rest/0" },
   ],
+  manual: [
+    { suffix: "container.shadow-color", reason: "The navigation bar at rest has no elevation shadow paint." },
+  ],
 };
 
 export default tables;

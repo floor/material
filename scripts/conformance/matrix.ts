@@ -12,7 +12,7 @@ import {
 } from "./matrix-store";
 import { bindings, matrixRowId } from "./matrix-bindings";
 import { colourThemes, parseColour, readColourRoles, type ResolvedColours, type ThemePalettes } from "./matrix-colours";
-import { elevationRole, measureMetric, metricProbe, shadowColour } from "./matrix-metrics";
+import { elevationRole, measureMetric, metricProbe, shadowColour, typographyScalar } from "./matrix-metrics";
 import { matrixTokens } from "./matrix-reference";
 import type { CaseResult, Engine, PartResult } from "./measure";
 import type { ComposeReference, FixtureBinding, Override, Probe, ReferenceDetails, RowBinding, SpecReference, Status } from "./matrix-types";
@@ -579,9 +579,17 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
         // A weight probe compares the property itself, even when several type
         // roles share the same metrics.
         const weightOnly = metric.kind === "typography" && metric.style === "fontWeight";
+        const scalar = (reference: SpecReference | ComposeReference) =>
+          row.m3Token && metric.kind === "typography" && !reference.resolved
+            ? typographyScalar(metric.style, reference.value) : undefined;
+        const scalarSpec = scalar(spec) !== undefined;
         const metricStatus = (reference: SpecReference | ComposeReference, fromSpec: boolean): Status => {
           const details = reference.resolved;
           if (!details) {
+            const expectedScalar = scalar(reference);
+            if (expectedScalar !== undefined) {
+              return values.every(([, value]) => typographyScalar(metric.style, value) === expectedScalar) ? "match" : "drift";
+            }
             if (metric.kind === "shape" && row.m3Token && reference.value) {
               // Compose stores percentage points as floats in named Percent tokens.
               const hasPercentSymbol = "symbol" in reference && reference.symbol?.endsWith("Percent");
@@ -626,11 +634,11 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
           }
           throw new Error(`${id}: unsupported resolved reference for ${metric.style}`);
         };
-        const note = !weightOnly && result.role === null ? "The measured value could not be assigned a unique role." : "";
+        const note = !weightOnly && !scalarSpec && result.role === null ? "The measured value could not be assigned a unique role." : "";
         component.properties.push({
           ...metadata, spec, compose,
           material: {
-            value: weightOnly ? primaryValue : result.role ?? primaryValue,
+            value: weightOnly || scalarSpec ? primaryValue : result.role ?? primaryValue,
             engines: engineValues,
             resolved: result.resolved,
           },

@@ -43,6 +43,20 @@ export function typeMetrics(style: Record<string, string>): TypographyDetails {
   };
 }
 
+/** M3 expresses individual type dimensions in pt or sp; the web matrix compares CSS px. */
+export function typographyScalar(style: string, value: string | null): number | undefined {
+  const reading = value?.trim();
+  if (style === "fontWeight") {
+    if (reading === "normal") return 400;
+    if (reading === "bold") return 700;
+    return reading && /^\d+(?:\.\d+)?$/.test(reading) ? Number(reading) : undefined;
+  }
+  if (style !== "fontSize" && style !== "lineHeight" && style !== "letterSpacing") return;
+  if (style === "letterSpacing" && (reading === "normal" || reading === "0")) return 0;
+  const length = /^([+-]?\d+(?:\.\d+)?)\s*(?:px|pt|dp|sp)$/.exec(reading ?? "");
+  if (length) return Number(length[1]);
+}
+
 export function identifyTypography(readings: TypographyDetails[], nominal: Record<string, TypographyDetails>): string | null {
   const props = ["size", "weight", "lineHeight", "tracking"] as const;
   const matches = Object.keys(nominal).filter(role => readings.every(reading =>

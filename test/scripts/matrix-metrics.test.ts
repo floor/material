@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { elevationRole, shadowColour, identifyTypography } from "../../scripts/conformance/matrix-metrics";
+import { elevationRole, shadowColour, identifyTypography, typographyScalar } from "../../scripts/conformance/matrix-metrics";
 
 const bodyMedium = { size: "14px", weight: "400", lineHeight: "20px", tracking: "0.25px" };
 const titleSmall = { size: "14px", weight: "500", lineHeight: "20px", tracking: "0.1px" };
@@ -43,4 +43,15 @@ test("outer shadow paint ignores per-layer alpha and the docked guard", () => {
   expect(shadowColour(`${dark}, ${light}, ${guard}`)).toBe("#0A141E");
   expect(shadowColour(`${dark}, rgba(50, 60, 70, 0.15) 0px 4px 8px 3px`)).toBeNull();
   expect(shadowColour("none")).toBeNull();
+});
+
+
+test("scalar typography compares the CSS property without treating a typescale role as a length", () => {
+  expect(typographyScalar("letterSpacing", "-0.25pt")).toBe(typographyScalar("letterSpacing", "-0.25px"));
+  expect(typographyScalar("letterSpacing", "0pt")).toBe(typographyScalar("letterSpacing", "normal"));
+  expect(typographyScalar("fontSize", "14pt")).toBe(typographyScalar("fontSize", "14px"));
+  expect(typographyScalar("lineHeight", "20pt")).not.toBe(typographyScalar("lineHeight", "24px"));
+  expect(typographyScalar("fontWeight", "normal")).toBe(typographyScalar("fontWeight", "400"));
+  expect(typographyScalar("fontSize", "LabelSmall")).toBeUndefined();
+  expect(typographyScalar("fontFamily", "Google Sans")).toBeUndefined();
 });

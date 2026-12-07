@@ -118,8 +118,10 @@ export function pinnedComponentIds(): string[] {
   return [...pinnedSpine().keys()].sort();
 }
 
+const typographyPlaceholders = /^(?:font|line-?height|size|weight|tracking|type)$/i;
+
 function specValue(value: string | null): string | null {
-  if (!value) return null;
+  if (!value || typographyPlaceholders.test(value.trim())) return null;
   const shadow = /^md\.sys\.elevation\.(level[0-5])$/.exec(value)?.[1];
   if (shadow) return pascal(shadow);
   const shape = /^md\.sys\.shape\.corner(?:-value)?\.([a-z-]+)$/.exec(value)?.[1];
@@ -424,6 +426,10 @@ export function generateComponentRows(componentId: string, tables = loadComponen
       addManual(`no resolved M3 value${source.value ? ` for ${source.value}` : ""}`);
       continue;
     }
+    if (/^Google Sans(?: Text)?$/i.test(spec.value)) {
+      addManual("font-family comparison needs a shared font contract");
+      continue;
+    }
     const selected = caseFor(tables, match, componentId, tail);
     if ("reason" in selected) { addManual(`${selected.reason} for ${JSON.stringify(match)}`); continue; }
     const part = partFor(tables.parts, property.part, tail, match, componentId);
@@ -437,6 +443,10 @@ export function generateComponentRows(componentId: string, tables = loadComponen
       probeMatch = { ...match, group: `${part}-button` };
     }
     let probe = property.probe(part, probeMatch);
+    if ("style" in probe && probe.style === "fontFamily") {
+      addManual("font-family comparison needs a shared font contract");
+      continue;
+    }
     if ("relativeTo" in probe) {
       const relativeTo = partFor(tables.parts, probe.relativeTo, probe.relativeTo, match, componentId);
       if (!relativeTo) {

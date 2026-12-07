@@ -3,12 +3,11 @@ import type { ComponentTables } from "../token-tables";
 /**
  * The slider fixture renders the standard, discrete, centered, range and
  * vertical presentations at five sizes. The shared table has no handle, track
- * or stop rule, so those tokens stay manual; icon and state-layer tails map.
+ * or stop rule, so those tokens stay manual. The handle exposes icon paint.
  */
 const tables: ComponentTables = {
   parts: {
     icon: "insetIcon",
-    "state-layer": "handleInk",
     container: "root",
   },
   cases: [
@@ -23,6 +22,8 @@ const tables: ComponentTables = {
     { match: { state: "rest" }, fixtureCase: "m/rest/light" },
   ],
   manual: [
+    { suffix: "state-layer.color", reason: "The fixture cannot isolate state-layer paint from the slider handle." },
+    { suffix: "state-layer.opacity", reason: "The fixture cannot isolate state-layer opacity from the slider handle." },
     { suffix: "handle.width", reason: "The shared table has no handle rule; the fixture reads the painted handle box through the handleInk part." },
     { suffix: "handle.height", reason: "The shared table has no handle rule; the fixture reads the painted handle box through the handleInk part." },
     { suffix: "handle.shape", reason: "The shared table has no handle shape rule; the handle is a full-radius dot." },

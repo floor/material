@@ -39,6 +39,7 @@ const tables: ComponentTables = {
     "md.comp.switch.track.width": "switch/track-width",
   },
   manual: [
+    { suffix: "handle.shadow-color", reason: "The handle at rest has no elevation shadow paint." },
     { suffix: "unselected.icon.color", reason: "The regular switch fixture mounts only the selected glyph, including in its disabled cases." },
     { suffix: "unselected.icon.size", reason: "The regular switch fixture mounts only the selected glyph." },
     { suffix: "unselected.icon.opacity", reason: "The regular switch fixture mounts only the selected glyph." },

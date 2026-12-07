@@ -19,6 +19,9 @@ const tables: ComponentTables = {
     { match: { state: "pressed" }, fixtureCase: "multi-browse/pressed" },
     { match: { state: "rest" }, fixtureCase: "multi-browse/base/light" },
   ],
+  manual: [
+    { suffix: "carousel-item.container.shadow-color", reason: "The carousel item at rest has no elevation shadow paint." },
+  ],
 };
 
 export default tables;
