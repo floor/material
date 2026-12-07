@@ -1,6 +1,15 @@
 {
-  "note": "Generated differences (rows with an m3Token) whose non-match a hand check confirmed real. Every other generated drift row is written with candidate: true until its id is listed here.",
+  "note": "Generated differences (rows with an m3Token) whose non-match a hand check confirmed real. Every other generated drift row is written with candidate: true until its id is listed here; a listed entry's issue is carried on the row.",
   "confirmed": [
-    "navigation-rail/m3/navigation-rail/active/label-text/weight"
+    { "id": "navigation-rail/m3/navigation-rail/active/label-text/weight", "issue": "#1123" },
+    { "id": "navigation-rail/m3/navigation-rail/inactive/hover/icon/color", "issue": "#1123" },
+    { "id": "navigation-rail/m3/navigation-rail/inactive/hover/label-text/color", "issue": "#1123" },
+    { "id": "navigation-rail/m3/navigation-rail/inactive/hover/state-layer/color", "issue": "#1123" },
+    { "id": "navigation-rail/m3/navigation-rail/inactive/focus/icon/color", "issue": "#1123" },
+    { "id": "navigation-rail/m3/navigation-rail/inactive/focus/label-text/color", "issue": "#1123" },
+    { "id": "navigation-rail/m3/navigation-rail/inactive/focus/state-layer/color", "issue": "#1123" },
+    { "id": "navigation-rail/m3/navigation-rail/inactive/pressed/icon/color", "issue": "#1123" },
+    { "id": "navigation-rail/m3/navigation-rail/inactive/pressed/label-text/color", "issue": "#1123" },
+    { "id": "navigation-rail/m3/navigation-rail/inactive/pressed/state-layer/color", "issue": "#1123" }
   ]
 }
