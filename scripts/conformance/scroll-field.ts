@@ -27,10 +27,22 @@ function add(id: string, config: ScrollConfig, state: State = "rest") {
   const other = `${target} .mtrl-time-picker__scroll-item:not([data-selected], [data-disabled])`;
   const marker = state === "dragged" ? { selector: target + "[data-dragging]", document: true }
     : state === "rest" ? { selector: selected, document: true } : undefined;
+  const readsComposite = config.unit === "hour" && (state === "rest" || state === "hover");
   cases.push({
     id, mount, config, scheme: config.scheme, state, before: 180,
+    // The audited token is unqualified (rest). The actual hover paint is a
+    // colour mix on the container, with no independent state-layer box.
+    ...(readsComposite && state === "rest" && {
+      declaredGaps: [{
+        part: "state-layer",
+        reason: "Scroll Field mixes hover colour into the container background; no independent state layer is painted.",
+        disposition: "fixture-gap" as const,
+      }],
+    }),
     parts: [
-      part("container", target), part("scroll-list", `${target} .mtrl-time-picker__scroll-list`),
+      part("container", target),
+      ...(readsComposite ? [part("state-layer composite", target)] : []),
+      part("scroll-list", `${target} .mtrl-time-picker__scroll-list`),
       part("selected-label", `${selected} .mtrl-time-picker__scroll-label`),
       part("unselected-label", `${other} .mtrl-time-picker__scroll-label`),
       part("disabled-label", `${target} [data-disabled] .mtrl-time-picker__scroll-label`),
