@@ -227,3 +227,33 @@ test("uses the authored WebKit text fill only when the element paints text", () 
   expect(bindProbeTokens({ ...withElement({ ...text, ownText: false }), targets: [target], sidecar: [fills] })[0]?.state)
     .toBe("literal");
 });
+
+test("binds inherited text colour through a witnessed ancestor and a separate part selector", () => {
+  const parent = { ...label, id: "parent", partNames: ["container"], selectors: [".control:hover"], ownText: false };
+  const middle = { ...parent, id: "middle", parent: parent.id, selectors: [] };
+  const text = { ...label, id: "text", parent: middle.id, partNames: ["text"], selectors: [".control__text"] };
+  const sidecar = [{ ...input.sidecar[0]!, selector: ".control:hover", part: "container" }];
+  const target = { ...labelTarget, state: "hover" as const };
+  const fixture = { ...input.cases[0]!, state: "hover" as const };
+  const run = (elements: ProbeElement[]) => bindProbeTokens({ ...input, sidecar, targets: [target], cases: [{ ...fixture, elements }] })[0];
+  expect(run([parent, middle, text])?.candidates[0]).toMatchObject({
+    element: "text", inheritance: { ancestor: "parent", paintedElement: "text", partSelector: ".control__text" },
+  });
+  const unrelated = { ...middle, styles: { color: "rgb(11, 22, 33)" }, selectors: [".section"] };
+  expect(run([parent, { ...unrelated, styles: icon.styles }, text])?.state).toBe("review");
+  expect(run([parent, middle, { ...text, selectors: [".unrelated__caption"] }])?.state).toBe("fixture-gap");
+  expect(run([{ ...parent, selectors: [".control"] }, middle, text])?.state).toBe("review");
+});
+
+test("delegates inherited icon paint only to a visible currentColor SVG descendant", () => {
+  const parent = { ...icon, id: "parent", selectors: [".control"], partNames: ["container"], currentColourSvg: undefined };
+  const wrapper = { ...icon, parent: parent.id, currentColourSvg: undefined };
+  const path = { ...icon, id: "path", parent: wrapper.id, partNames: [], selectors: [] };
+  const sidecar = [{ ...input.sidecar[1]!, selector: ".control", part: "container" }];
+  const fixture = { ...input.cases[0]!, elements: [parent, wrapper, path] };
+  const run = (elements: ProbeElement[]) => bindProbeTokens({ ...input, sidecar, targets: [iconTarget], cases: [{ ...fixture, elements }] })[0];
+  expect(run(fixture.elements)?.candidates[0]).toMatchObject({
+    element: "icon", inheritance: { ancestor: "parent", paintedElement: "path", partSelector: ".control__icon" },
+  });
+  expect(run([parent, wrapper, { ...path, visible: false }])?.state).toBe("literal");
+});

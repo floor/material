@@ -3,6 +3,7 @@ import type { ProbeCase, ProbeElement } from "./probe-bindings";
 type Paint = { visible: boolean; opacity: number; width: number | null; height: number | null };
 type PaintedNode = {
   id: string;
+  parent?: string | null;
   parts: readonly string[];
   selectors: readonly string[];
   style: Readonly<Record<string, string>>;
@@ -40,6 +41,7 @@ export type ProbeSnapshot = {
 function toProbeElement(node: PaintedNode): ProbeElement {
   return {
     id: node.id,
+    parent: node.parent,
     partNames: node.parts,
     selectors: node.selectors,
     styles: node.style,
