@@ -186,6 +186,41 @@ test("branded lowered FAB tokens require a lowered case in both families", () =>
   }
 });
 
+test("App Bar tokens distinguish text and icon parts, scrolled paint and flexible height", () => {
+  const appBar: ComponentTables = {
+    parts: {
+      container: "root", title: "title", subtitle: "subtitle",
+      "leading-icon": "leadingGlyph", "trailing-icon": "trailingGlyph",
+    },
+    cases: [
+      { match: {}, fixtureCase: "small/rest/light" },
+      { match: { size: "s" }, fixtureCase: "small/rest/light" },
+      { match: { scope: "on-scroll" }, fixtureCase: "small/scrolled/light" },
+      { match: { scope: "with-subtitle" }, fixtureCase: "small/subtitle" },
+      { match: { variant: "large-flexible" }, fixtureCase: "small/large-flexible" },
+      { match: { variant: "large-flexible", scope: "with-subtitle" }, fixtureCase: "large-flexible/subtitle" },
+    ],
+  };
+  const { rows, manual } = generateComponentRows("app-bar", appBar);
+  const row = (tail: string) => rows.find(entry => entry.m3Token === `md.comp.app-bar.${tail}`);
+  expect(row("title.color")?.probe).toEqual({ part: "title", style: "color" });
+  expect(row("small.title.font")?.probe).toEqual({ part: "title", style: "fontSize" });
+  expect(row("leading-icon.color")?.probe).toEqual({ part: "leadingGlyph", style: "color" });
+  expect(row("trailing-icon.color")?.probe).toEqual({ part: "trailingGlyph", style: "color" });
+  expect(row("on-scroll.container.color")).toMatchObject({
+    case: "small/scrolled/light", probe: { part: "root", style: "backgroundColor" },
+  });
+  expect(row("on-scroll.container.elevation")?.case).toBe("small/scrolled/light");
+  expect(row("subtitle.color")?.case).toBe("small/subtitle");
+  expect(row("large-flexible.container.height")?.case).toBe("small/large-flexible");
+  expect(row("large-flexible.with-subtitle.container.height")).toMatchObject({
+    case: "large-flexible/subtitle", probe: { part: "root", box: "height" },
+  });
+  expect(row("large-flexible.subtitle.font")?.case).toBe("large-flexible/subtitle");
+  expect(manual.find(entry => entry.token === "md.comp.app-bar.medium-flexible.title.font")?.reason)
+    .toContain("no matching fixture case");
+});
+
 test("catalogue role names are usable and unresolved system values stay manual", () => {
   expect(generatedTokenSpec("toolbar", "md.comp.toolbar.vibrant.container.shape")?.value).toBe("CornerFull");
   const scrollField = generateComponentRows("scroll-field", {

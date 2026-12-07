@@ -4,7 +4,7 @@ export type TokenState = "rest" | "hover" | "focus-visible" | "pressed" | "dragg
 export type TokenMatch = {
   group?: string;
   orientation?: "horizontal" | "vertical";
-  scope?: "modal" | "full-width" | "no-label" | "short";
+  scope?: "modal" | "full-width" | "no-label" | "short" | "on-scroll" | "with-subtitle";
   emphasis?: "lowered";
   variant?: string;
   size?: string;
@@ -72,7 +72,11 @@ export const PROPERTY_TABLE: Readonly<Record<string, PropertyRule>> = {
     part: "container", aspect: "colour", probe: part => ({ part, style: "boxShadow", shadowColour: true }),
   },
   "label-text.color": labelColour,
+  "title.color": style("title", "colour", "color"),
+  "subtitle.color": style("subtitle", "colour", "color"),
   "icon.color": iconColour,
+  "leading-icon.color": style("leading-icon", "colour", "color"),
+  "trailing-icon.color": style("trailing-icon", "colour", "color"),
   "state-layer.color": style("state-layer", "colour", "backgroundColor"),
   "outline.color": style("container", "colour", "borderTopColor"),
   "outline.width": style("container", "size", "borderTopWidth"),
@@ -117,6 +121,8 @@ export const PROPERTY_TABLE: Readonly<Record<string, PropertyRule>> = {
   },
   "label-text": labelSize,
   "label-text.font": style("label-text", "typography", "fontFamily"),
+  "title.font": style("title", "typography", "fontSize"),
+  "subtitle.font": style("subtitle", "typography", "fontSize"),
   "label-text.size": labelSize,
   "label-text.weight": style("label-text", "typography", "fontWeight"),
   "label-text.line-height": style("label-text", "typography", "lineHeight"),

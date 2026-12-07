@@ -85,6 +85,9 @@ case matches. For example, an expanded modal rail uses
 orientation, scope, state order, as in `item.horizontal.full-width.leading-space`.
 Branded lowered FAB tokens use `{ variant: "branded", emphasis: "lowered" }`.
 Use `branded.lowered.container` to qualify the part by variant and emphasis.
+App Bar tables use the `on-scroll` scope for scrolled cases. Subtitle
+tokens and container heights with subtitles use the `with-subtitle`
+scope. Flexible variants require their own case.
 Use the optional `approved` map from a full M3 token ID to an existing public
 row ID for a reviewed legacy alias. The matrix also recognizes explicit M3
 IDs in existing spec entries and equivalent Compose case/probe bindings.
