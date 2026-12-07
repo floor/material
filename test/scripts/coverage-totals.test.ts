@@ -16,9 +16,9 @@ describe("conformance coverage totals", () => {
     const applicable = measured + unmeasured;
     expect(tokens).toBe(applicable + notApplicable);
     expect(coveragePercent).toBe(Math.round(10_000 * measured / applicable) / 100);
-    expect(measured).toBe(1542);
+    expect(measured).toBe(1608);
     expect(applicable).toBe(2_113);
-    expect(coveragePercent).toBe(72.98);
+    expect(coveragePercent).toBe(76.1);
   });
 
   test.each(["DragHandleTokens.kt", "ScrimTokens.kt"])(

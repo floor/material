@@ -787,7 +787,6 @@
   "segmented-button": {
     "OutlinedSegmentedButtonTokens.kt": {
       "unmeasured": [
-        "DisabledOutlineOpacity",
         "SelectedIconColor"
       ]
     }
