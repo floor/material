@@ -4,6 +4,7 @@ import {
 } from "../../scripts/conformance/probe-bindings";
 
 import { proveProbeBindings } from "../../scripts/conformance/probe-proof-bindings";
+import { snapshotCases } from "../../scripts/conformance/probe-snapshot-bindings";
 
 const label: ProbeElement = {
   id: "label", partNames: ["label"], selectors: [".control__label"],
@@ -12,7 +13,7 @@ const label: ProbeElement = {
 };
 const icon: ProbeElement = {
   id: "icon", partNames: ["icon"], selectors: [".control__icon"],
-  styles: { color: "rgb(22, 33, 44)" }, currentColourSvg: true,
+  styles: { color: "rgb(22, 33, 44)" }, currentColourSvg: ["fill"],
   box: { width: 16, height: 16 }, visible: true,
 };
 const labelTarget: BindingTarget = {
@@ -146,4 +147,24 @@ test("proof checks reviewed identities and refuses vacuous controls", () => {
   expect(proveProbeBindings(input, reviewed, { component: "select", part: "label-text" }).passed).toBe(false);
   const wrong = [{ ...reviewed[0]!, property: "background-color" }];
   expect(proveProbeBindings(input, wrong, removal).reviewed.identical).toBe(0);
+});
+
+test("snapshot adaptation keeps pseudo paint, selectors and failed state proof separate", () => {
+  const cases = snapshotCases({
+    schema: 1, component: "select", engine: "chromium", complete: true, exit: 0, caseCount: 1,
+    cases: [{
+      id: "outlined/light/focus", state: "focus", proof: { status: "unverified" }, context: { variant: "outlined" },
+      nodes: [{
+        id: "0", parts: ["field"], selectors: [".field"], style: { color: "red" }, ownText: " ",
+        paint: { width: 30, height: 20, visible: true, opacity: 1 },
+        pseudos: [{
+          id: "0::before", parts: ["state-layer"], selectors: [".field::before"], ownText: "", style: { opacity: "0.12" },
+          paint: { width: 30, height: 20, visible: true, opacity: 0 },
+        }],
+      }],
+    }],
+  }, fixture => ({ variant: String(fixture.context.variant) }));
+  expect(cases[0]).toMatchObject({ state: "focus-visible", entered: false, context: { variant: "outlined" } });
+  expect(cases[0]?.elements.map(node => [node.id, node.ownText, node.visible, node.selectors]))
+    .toEqual([["0", false, true, [".field"]], ["0::before", false, false, [".field::before"]]]);
 });
