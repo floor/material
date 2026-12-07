@@ -10,7 +10,6 @@ const geometry = [
   ["icon.size", "icon-size/size-"],
   ["container.shape.round", "corner/round-"],
   ["container.shape.square", "corner/square-"],
-  ["pressed.container.shape", "corner/pressed-"],
   ["selected.container.shape.round", "corner/selected-round-"],
   ["selected.container.shape.square", "corner/selected-square-"],
 ] as const;
@@ -32,6 +31,8 @@ const tables: ComponentTables = {
     "state-layer": "state layer",
   },
   cases: [
+    { match: { group: "default" }, fixtureCase: "filled/s/rest" },
+    { match: { state: "pressed" }, fixtureCase: "filled/s/square pressed", properties: ["container.shape"] },
     { match: {}, fixtureCase: "filled/s/rest" },
     { match: { group: "square" }, fixtureCase: "filled/s/square rest" },
     { match: { group: "round", toggle: "selected" }, fixtureCase: "filled/s/toggle selected corner" },
@@ -40,6 +41,8 @@ const tables: ComponentTables = {
     ...widths.map(group => ({ match: { group }, fixtureCase: `filled/s/width ${group}` })),
     ...sizes.flatMap(([, size]) => [
       { match: { size }, fixtureCase: `filled/${size}/rest` },
+      { match: { size, group: "default" }, fixtureCase: `filled/${size}/rest` },
+      { match: { size, state: "pressed" }, fixtureCase: `filled/${size}/square pressed`, properties: ["container.shape"] },
       { match: { size, group: "round" }, fixtureCase: `filled/${size}/rest` },
       { match: { size, group: "square" }, fixtureCase: `filled/${size}/square rest` },
       { match: { size, group: "round", toggle: "selected" as const }, fixtureCase: `filled/${size}/toggle selected corner` },
@@ -64,17 +67,12 @@ const tables: ComponentTables = {
     "md.comp.icon-button.icon.size": "icon-button/icon-size/size-s",
     "md.comp.icon-button.container.shape.round": "icon-button/corner/round-s",
     "md.comp.icon-button.container.shape.square": "icon-button/corner/square-s",
-    "md.comp.icon-button.pressed.container.shape": "icon-button/corner/pressed-s",
     "md.comp.icon-button.selected.container.shape.round": "icon-button/corner/selected-round-s",
     "md.comp.icon-button.selected.container.shape.square": "icon-button/corner/selected-square-s",
   },
   manual: [
     { suffix: "pressed.state-layer.color", reason: "The ripple paint is read in a separate case that does not contain the regular press case's parts." },
     { suffix: "pressed.state-layer.opacity", reason: "The hover layer and held ripple paint simultaneously. The wave opacity alone does not establish a composite opacity." },
-    ...["leading-space", "trailing-space"].map(suffix => ({
-      suffix,
-      reason: "Grid centering sets the space from the icon to the container edge. This requires a two-part inset probe instead of CSS padding.",
-    })),
   ],
 };
 

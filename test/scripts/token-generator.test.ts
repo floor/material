@@ -518,3 +518,49 @@ test("qualified paint tokens stay manual where the fixture cannot sample a layer
   }
   expect(generateComponentRows("tabs").manual.some(row => row.token === "md.comp.secondary-navigation-tab.container.shadow-color")).toBe(true);
 });
+
+test("chip default icon-colour cases leave conflicting toggle references manual", () => {
+  const { rows, manual } = generateComponentRows("chips");
+  const prefix = "md.comp.input-chip.with-leading-icon.";
+  expect(rows.find(row => row.m3Token === prefix + "disabled.leading-icon.color")).toMatchObject({
+    case: "input/icon/disabled", probe: { part: "leading icon", style: "color" },
+  });
+  expect(rows.find(row => row.m3Token === prefix + "unselected.hover.leading-icon.color")?.case).toBe("input/icon/hover");
+  expect(manual.find(row => row.token === prefix + "hover.leading-icon.color")?.reason).toContain("Both explicit toggle references");
+  expect(manual.some(row => row.token === prefix + "disabled.leading-icon.opacity")).toBe(true);
+});
+
+test("input chip default state-layer tokens use the equivalent unselected case", () => {
+  const { rows, manual } = generateComponentRows("chips");
+  const prefix = "md.comp.input-chip.";
+  expect(rows.find(row => row.m3Token === prefix + "pressed.state-layer.opacity")).toMatchObject({
+    case: "input/pressed", probe: { part: "ripple", read: "opacity" },
+  });
+  expect(rows.find(row => row.m3Token === prefix + "selected.hover.state-layer.color")).toMatchObject({
+    case: "input/selected/hover", probe: { part: "chip ::after", style: "backgroundColor" },
+  });
+  expect(manual.some(row => row.token === prefix + "hover.label-text.color")).toBe(true);
+});
+
+test("button spacing uses the label-only case and shadow colour needs elevation", () => {
+  const { rows, manual } = generateComponentRows("button");
+  const prefix = "md.comp.button.";
+  expect(rows.find(row => row.m3Token === prefix + "small.leading-space")?.case).toBe("filled/s/rest");
+  expect(rows.find(row => row.m3Token === prefix + "small.icon-label-space")?.case).toBe("filled/s/icon rest");
+  expect(rows.find(row => row.m3Token === prefix + "elevated.container.shadow-color")?.probe).toMatchObject({
+    part: "root", style: "boxShadow", shadowColour: true,
+  });
+  expect(manual.some(row => row.token === prefix + "filled.container.shadow-color")).toBe(true);
+});
+
+test("icon-button spacing reads icon insets and pressed geometry keeps its size", () => {
+  const { rows } = generateComponentRows("icon-button");
+  const prefix = "md.comp.icon-button.";
+  expect(rows.find(row => row.m3Token === prefix + "small.default.leading-space")).toMatchObject({
+    case: "filled/s/rest", probe: { part: "icon", inset: "left", relativeTo: "root" },
+  });
+  expect(rows.find(row => row.m3Token === prefix + "xlarge.wide.trailing-space")).toMatchObject({
+    case: "filled/xl/width wide", probe: { part: "icon", inset: "right", relativeTo: "root" },
+  });
+  expect(rows.find(row => row.m3Token === prefix + "medium.pressed.container.shape")?.case).toBe("filled/m/square pressed");
+});
