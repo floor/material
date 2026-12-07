@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { elevationRole, shadowColour, identifyTypography, typographyScalar } from "../../scripts/conformance/matrix-metrics";
+import { elevationRole, shadowColour, identifyTypography, measureMetric, typographyRoleValue, typographyScalar } from "../../scripts/conformance/matrix-metrics";
+import type { CaseResult } from "../../scripts/conformance/measure";
 
 const bodyMedium = { size: "14px", weight: "400", lineHeight: "20px", tracking: "0.25px" };
 const titleSmall = { size: "14px", weight: "500", lineHeight: "20px", tracking: "0.1px" };
@@ -54,4 +55,26 @@ test("scalar typography compares the CSS property without treating a typescale r
   expect(typographyScalar("fontWeight", "normal")).toBe(typographyScalar("fontWeight", "400"));
   expect(typographyScalar("fontSize", "LabelSmall")).toBeUndefined();
   expect(typographyScalar("fontFamily", "Google Sans")).toBeUndefined();
+});
+
+test("scalar comparison can read the identified typescale role and detect an unresolved role", () => {
+  const part = {
+    style: { fontSize: "11px", fontWeight: "500", lineHeight: "16px", letterSpacing: "0.1px" },
+    rect: { x: 0, y: 0, width: 10, height: 10 },
+  };
+  const parts = { label: part };
+  const nominal = { size: "11px", weight: "500", lineHeight: "16px", tracking: "0.1px" };
+  const row: CaseResult = {
+    id: "label", state: "rest", density: 0, zoom: 1, parts,
+    themes: { palettes: { light: {}, dark: {}, seed: {} }, light: parts, dark: parts, seed: parts },
+    metrics: { compact: parts, shapeProfile: parts, typography: { LabelSmall: nominal } },
+  };
+  const probe = { part: "label", kind: "typography", style: "letterSpacing" } as const;
+  const result = measureMetric(probe, [row], "0.1px", row.id);
+  expect(result).toMatchObject({ role: "LabelSmall", roleTypography: nominal });
+  expect(typographyRoleValue("letterSpacing", result.roleTypography)).toBe("0.1px");
+  const shifted = { label: { ...part, style: { ...part.style, letterSpacing: "0.2px" } } };
+  const mismatched = { ...row, themes: { ...row.themes!, dark: shifted } };
+  expect(measureMetric(probe, [row, mismatched], "0.1px", row.id)).toMatchObject({ role: null });
+  expect(measureMetric(probe, [row, mismatched], "0.1px", row.id).roleTypography).toBeUndefined();
 });

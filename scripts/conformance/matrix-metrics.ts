@@ -57,6 +57,16 @@ export function typographyScalar(style: string, value: string | null): number | 
   if (length) return Number(length[1]);
 }
 
+const typographyDimensions = {
+  fontSize: "size", fontWeight: "weight", lineHeight: "lineHeight", letterSpacing: "tracking",
+} as const;
+
+export function typographyRoleValue(style: string, roleTypography: TypographyDetails | undefined): string | undefined {
+  if (Object.hasOwn(typographyDimensions, style)) {
+    return roleTypography?.[typographyDimensions[style as keyof typeof typographyDimensions]];
+  }
+}
+
 export function identifyTypography(readings: TypographyDetails[], nominal: Record<string, TypographyDetails>): string | null {
   const props = ["size", "weight", "lineHeight", "tracking"] as const;
   const matches = Object.keys(nominal).filter(role => readings.every(reading =>
@@ -132,6 +142,7 @@ function isFull(part: PartResult, measuredCorners: readonly CornerProperty[]): b
 export function measureMetric(probe: MetricProbe, rows: readonly [CaseResult, ...CaseResult[]], raw: string, id: string): {
   role: string | null;
   resolved: MetricDetails;
+  roleTypography?: TypographyDetails;
 } {
   const get = (parts: CaseResult["parts"] | undefined): PartResult => {
     const part = parts?.[probe.part];
@@ -158,8 +169,9 @@ export function measureMetric(probe: MetricProbe, rows: readonly [CaseResult, ..
   if (probe.kind === "typography") {
     const nominal = rows[0].metrics!.typography;
     const prominent = { ...nominal.LabelLarge!, weight: "700" };
-    const role = identifyTypography(variants.map(part => typeMetrics(part.style)), { ...nominal, LabelLargeProminent: prominent });
-    return { role, resolved: typeMetrics(variants[0]!.style) };
+    const roles: Record<string, TypographyDetails> = { ...nominal, LabelLargeProminent: prominent };
+    const role = identifyTypography(variants.map(part => typeMetrics(part.style)), roles);
+    return { role, resolved: typeMetrics(variants[0]!.style), roleTypography: role === null ? undefined : roles[role] };
   }
   const found = variants.map(part => elevationRole(part.style.boxShadow ?? ""));
   const role = found.every(value => value === found[0]) ? (found[0] ?? null) : null;
