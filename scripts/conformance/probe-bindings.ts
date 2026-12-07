@@ -23,6 +23,7 @@ export type BindingTarget = {
 
 export type ProbeElement = {
   id: string;
+  parent?: string | null;
   partNames: readonly string[];
   /** Exact selectors observed to match this element or its pseudo-element in this case. */
   selectors: readonly string[];
@@ -63,6 +64,7 @@ export type BindingCandidate = {
   part: string;
   property: string;
   selectors: readonly string[];
+  inheritance?: { ancestor: string; paintedElement: string; partSelector: string };
 };
 
 export type BindingResult = {
@@ -202,6 +204,87 @@ function witnessesForState(selector: string, state: State): boolean {
   return interactionSelectors[state].test(positive);
 }
 
+const inheritedPartAliases: Readonly<Record<string, readonly string[]>> = {
+  label: ["label", "label-text", "text"],
+  "supporting-text": ["supporting-text", "supporting", "helper"],
+};
+
+function inheritedPartSelector(element: ProbeElement, part: string): string | undefined {
+  if (!element.partNames.length) return;
+  const aliases = inheritedPartAliases[part] ?? [part];
+  return element.selectors.find(selector => {
+    const suffix = /\.[\w-]+__([\w-]+)(?:\s+(?:>\s*)?svg)?$/.exec(selector)?.[1];
+    return !!suffix && aliases.includes(suffix);
+  });
+}
+
+function sameColour(element: ProbeElement, value: NonNullable<ReturnType<typeof colour>>): boolean {
+  const raw = propertyValue(element.styles, "color");
+  const actual = raw && colour(raw);
+  return !!actual && actual.hex === value.hex && actual.opacity === value.opacity;
+}
+
+function indexedElements(fixture: ProbeCase) {
+  const nodes = new Map(fixture.elements.map(element => [element.id, element]));
+  const children = new Map<string, ProbeElement[]>();
+  for (const element of fixture.elements) {
+    if (!element.parent) continue;
+    const siblings = children.get(element.parent) ?? [];
+    siblings.push(element);
+    children.set(element.parent, siblings);
+  }
+  return { nodes, children };
+}
+
+function inheritedSvgPaint(
+  element: ProbeElement,
+  value: NonNullable<ReturnType<typeof colour>>,
+  children: ReadonlyMap<string, ProbeElement[]>,
+): string | undefined {
+  const pending = [...children.get(element.id) ?? []];
+  for (let i = 0; i < pending.length; i++) {
+    const node = pending[i]!;
+    if (!node.visible || !sameColour(node, value)) continue;
+    if (node.currentColourSvg?.length && node.box.width > 0 && node.box.height > 0) return node.id;
+    pending.push(...children.get(node.id) ?? []);
+  }
+}
+
+function inheritedColourCandidate(
+  fixture: ProbeCase,
+  element: ProbeElement,
+  target: BindingTarget,
+  role: ProbeRole,
+  partSelector: string,
+  dom: ReturnType<typeof indexedElements>,
+  sidecar: ReadonlyMap<string, SassWitness[]>,
+): BindingCandidate | undefined {
+  const marker = role.markers[0];
+  const raw = propertyValue(element.styles, "color");
+  const value = raw && colour(raw);
+  if (!element.parent || !element.visible || !(element.box.width > 0 && element.box.height > 0) ||
+      role.kind !== "colour" || role.markers.length !== 1 || marker?.channel !== "rgb" ||
+      !value || value.opacity <= 0 || markerValue(marker.value, "rgb") !== value.hex || cssDefault(value.hex, "color", "rgb")) return;
+  const part = partName(target.part);
+  const paintedElement = painted(element, "color", "colour", raw, part) ? element.id
+    : /(?:^|[.-])icon$/.test(part) ? inheritedSvgPaint(element, value, dom.children) : undefined;
+  if (!paintedElement) return;
+  const colourDeclarations = (node: ProbeElement) => evidenceFor(node, sidecar).filter(row =>
+    cssProperty(row.property) === "color" && (row.channel === undefined || row.channel === "rgb"));
+  if (colourDeclarations(element).length) return;
+  for (let ancestor = dom.nodes.get(element.parent); ancestor; ancestor = dom.nodes.get(ancestor.parent ?? "")) {
+    if (!sameColour(ancestor, value)) return;
+    const declarations = colourDeclarations(ancestor);
+    if (!declarations.length) continue;
+    const scoped = declarations.filter(row => witnessesForState(row.selector, target.state));
+    if (!scoped.length || scoped.some(row => row.role !== role.id)) return;
+    return {
+      ...asCandidate(fixture, element, "color", [partSelector, ...scoped.map(row => row.selector)], part),
+      inheritance: { ancestor: ancestor.id, paintedElement, partSelector },
+    };
+  }
+}
+
 function inContext(fixture: ProbeCase, target: BindingTarget): boolean {
   return fixture.state === target.state && fixture.context?.toggle === target.context?.toggle &&
     fixture.context?.scope === target.context?.scope && Object.entries(target.context ?? {}).every(([key, value]) => fixture.context?.[key] === value);
@@ -219,10 +302,12 @@ export function bindProbeTokens(input: BinderInput): BindingResult[] {
   const roles = validateRoles(input.roles);
   const sidecar = witnessIndex(input.sidecar);
   const casesByComponent = new Map<string, ProbeCase[]>();
+  const domByCase = new Map<ProbeCase, ReturnType<typeof indexedElements>>();
   for (const fixture of input.cases) {
     const cases = casesByComponent.get(fixture.component) ?? [];
     cases.push(fixture);
     casesByComponent.set(fixture.component, cases);
+    domByCase.set(fixture, indexedElements(fixture));
   }
 
   return input.targets.map(target => {
@@ -242,7 +327,8 @@ export function bindProbeTokens(input: BinderInput): BindingResult[] {
     for (const fixture of cases) {
       for (const element of fixture.elements) {
         const evidence = evidenceFor(element, sidecar).filter(row => partName(row.part) === grammarPart);
-        const namesPart = element.partNames.some(name => partName(name) === grammarPart) || evidence.length > 0;
+        const partSelector = property === "color" ? inheritedPartSelector(element, grammarPart) : undefined;
+        const namesPart = element.partNames.some(name => partName(name) === grammarPart) || evidence.length > 0 || !!partSelector;
         namedPart ||= namesPart;
         if (!role) continue;
         const selectors: string[] = [];
@@ -262,6 +348,13 @@ export function bindProbeTokens(input: BinderInput): BindingResult[] {
           selectors.push(...witnesses.map(row => row.selector));
           return true;
         });
+        if ((!roleMatches || !witnessed) && partSelector) {
+          const inherited = inheritedColourCandidate(fixture, element, target, role, partSelector, domByCase.get(fixture)!, sidecar);
+          if (inherited) {
+            matches.push(inherited);
+            continue;
+          }
+        }
         if (!roleMatches) continue;
         const ownName = element.partNames.find(name => partName(name) === grammarPart);
         if (witnessed) matches.push(asCandidate(fixture, element, property, selectors, ownName ?? evidence[0]!.part));
@@ -308,6 +401,7 @@ export function removeProbePart(input: BinderInput, component: string, part: str
     ...fixture,
     elements: fixture.elements.filter(element =>
       !element.partNames.some(name => partName(name) === removed) &&
+      !inheritedPartSelector(element, removed) &&
       !evidenceFor(element, index).some(row => partName(row.part) === removed)),
   }));
 }
