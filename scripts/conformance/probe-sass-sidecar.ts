@@ -14,10 +14,17 @@ export type SassPaint = {
 };
 export type SheetRoles = Record<string, Record<string, SassPaint[]>>;
 export type SheetParts = Record<string, string>;
+export type LiteralDeclaration = {
+  value: string;
+  fallbackFor?: string;
+  density?: { minimum: number; step: number; fallback: number };
+};
+export type SheetLiterals = Record<string, Record<string, LiteralDeclaration[]>>;
 type SassDelivery = {
   sha256: string;
   sheets: Record<string, SheetRoles>;
   parts: Record<string, SheetParts>;
+  literals: Record<string, SheetLiterals>;
 };
 export type SassRoleSidecar = {
   schema: 1;
@@ -320,18 +327,54 @@ function retainDelivered(sheet: SheetRoles, normal: ReadonlyMap<string, Set<stri
   return result;
 }
 
+function structuralPart(selector: string): string | undefined {
+  const part = selectorPart(selector);
+  if (part === "helper" && /^\.mtrl-text-field__helper(?:\b|$)/.test(subject(selector))) return "supporting-text";
+  if (part || subject(selector) !== "svg") return part;
+  const parent = /^(.+?)(?:\s*>\s*|\s+)svg$/.exec(selector)?.[1];
+  const parentPart = parent && selectorPart(parent);
+  return parentPart && /(?:^|-)icon$/.test(parentPart) ? parentPart : undefined;
+}
+
 /** A part selector can witness inherited paint without supplying any role itself. */
 function deliveredParts(normal: ReadonlyMap<string, Set<string>>, delivered: ReadonlyMap<string, Set<string>>): SheetParts {
   const parts: SheetParts = Object.create(null);
   for (const [key, values] of normal) {
     const [selector, , guards] = JSON.parse(key) as [string, string, string[]];
     if (guards.length || Object.hasOwn(parts, selector)) continue;
-    const part = selectorPart(selector);
+    const part = structuralPart(selector);
     if (!part) continue;
     const actual = delivered.get(key);
     if (actual && [...values].some(value => actual.has(value))) parts[selector] = part;
   }
   return parts;
+}
+
+const literalLengthProperty = /^(?:width|height|row-gap|column-gap|padding-(?:top|right|bottom|left)|border-(?:top|bottom)-(?:left|right)-radius)$/;
+const px = /^(?:0|(?:\d+|\d*\.\d+)px)$/;
+const densityLength = /^max\(([\d.]+)px,\s*([\d.]+)px\s*\+\s*([\d.]+)px\s*\*\s*var\(--mtrl-density,\s*(-?\d+)\)\)$/;
+
+/** Record fixed lengths and simple var() fallbacks without assigning a system role. */
+function deliveredLiterals(normal: ReadonlyMap<string, Set<string>>, delivered: ReadonlyMap<string, Set<string>>): SheetLiterals {
+  const literals: SheetLiterals = Object.create(null);
+  for (const [key, values] of normal) {
+    const [selector, property, guards] = JSON.parse(key) as [string, string, string[]];
+    if (guards.length || !literalLengthProperty.test(property) || !selectorPart(selector)) continue;
+    const actual = delivered.get(key);
+    if (!actual || actual.size !== values.size || [...values].some(value => !actual.has(value))) continue;
+    for (const declaration of values) {
+      const fallback = /^var\((--[\w-]+),\s*(.+)\)$/.exec(declaration);
+      const expression = fallback?.[2] ?? declaration;
+      const dense = densityLength.exec(expression);
+      if (!dense && !px.test(expression)) continue;
+      const fallbackFor = fallback?.[1];
+      const value = dense ? `${dense[2]}px` : expression === "0" ? "0px" : expression;
+      const density = dense ? { minimum: Number(dense[1]), step: Number(dense[3]), fallback: Number(dense[4]) } : undefined;
+      const properties = literals[selector] ??= Object.create(null);
+      (properties[property] ??= []).push({ value, ...(fallbackFor && { fallbackFor }), ...(density && { density }) });
+    }
+  }
+  return literals;
 }
 
 function deliveredStyles(root: string, names: readonly string[]) {
@@ -381,10 +424,11 @@ export function compileSassRoleSidecar(names = Object.keys(sources), dist?: stri
     for (const asset of delivered) {
       if (!asset.names.includes(name)) continue;
       const delivery = deliveries[asset.path] ??= {
-        sha256: asset.sha256, sheets: Object.create(null), parts: Object.create(null),
+        sha256: asset.sha256, sheets: Object.create(null), parts: Object.create(null), literals: Object.create(null),
       };
       delivery.sheets[name] = retainDelivered(sheet, declared, asset.declarations);
       delivery.parts[name] = deliveredParts(declared, asset.declarations);
+      delivery.literals[name] = deliveredLiterals(declared, asset.declarations);
     }
   }
   return { schema: 1, sheets, sheetDigests, ...(dist && { deliveries }) };

@@ -106,8 +106,13 @@ describe("Sass paint sidecar", () => {
         .mtrl-button__icon { display: inline-flex; }
         .mtrl-button__progress { display: grid; }
         .mtrl-button--filled { color: var(--mtrl-sys-color-on-primary); }
+        .mtrl-text-field__helper { min-width: 0; }
+        .mtrl-text-field__trailing-icon svg { width: 24px; }
       `);
-      const delivery = compileSassRoleSidecar(["button"], directory).deliveries!["styles.css"]!;
+      const delivery = compileSassRoleSidecar(["button", "text-field"], directory).deliveries!["styles.css"]!;
+      expect(delivery.parts["text-field"]).toEqual({
+        ".mtrl-text-field__helper": "supporting-text", ".mtrl-text-field__trailing-icon svg": "trailing-icon",
+      });
       expect(delivery.parts.button).toEqual({
         ".mtrl-button__text": "label-text", ".mtrl-button__icon": "icon", ".mtrl-button--filled": "container",
       });
@@ -133,6 +138,24 @@ describe("Sass paint sidecar", () => {
     expect(sheet[".mtrl-text-field__input:disabled"]?.["-webkit-text-fill-color"]).toEqual([
       { role: "md.sys.color.on-surface", channel: "rgb", part: "input-text" },
     ]);
+  });
+
+
+  test("attests an authored density-adjusted literal without assigning a shape role", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "sass-role-literal-"));
+    const selector = ".mtrl-button--toggle.mtrl-button--selected.mtrl-button--square.mtrl-button--s";
+    try {
+      await Bun.write(join(directory, "styles.css"), `
+        ${selector} { border-radius: var(--mtrl-button-shape-selected, max(14px, 20px + 2px * var(--mtrl-density, 0))); }
+      `);
+      const delivery = compileSassRoleSidecar(["button"], directory).deliveries!["styles.css"]!;
+      expect(delivery.literals.button?.[selector]?.["border-top-left-radius"]).toEqual([
+        { value: "20px", fallbackFor: "--mtrl-button-shape-selected", density: { minimum: 14, step: 2, fallback: 0 } },
+      ]);
+      expect(delivery.sheets.button?.[selector]).toBeUndefined();
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
   });
 
   test("attests the runtime state variable only with the same Sass role and stock fallback", async () => {
