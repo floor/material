@@ -1,41 +1,26 @@
 import type { ComponentTables } from "../token-tables";
 
-/**
- * The text-field fixture renders the filled and outlined fields across the
- * rest, hover, focus and disabled states, with the error states behind them.
- * The M3 page's autocomplete family carries a `text-field.` prefix in its
- * token tails (and `menu.` for the popup), which the shared parser keeps, so
- * those tokens stay manual until the core strips the family segment; the
- * error-qualified tails likewise stay manual.
- */
+const variants = ["filled", "outlined"] as const;
+const fieldStates = [["rest", "rest"], ["hover", "hover"], ["focus-visible", "focus"], ["disabled", "disabled"]] as const;
+
 const tables: ComponentTables = {
   parts: {
-    container: "field",
-    "label-text": "label",
-    "leading-icon": "leadingIcon",
-    "trailing-icon": "trailingIcon",
-    "state-layer": "field",
-    "active-indicator": "indicator",
-    outline: "outline",
+    container: "input", "container.height": "field", "label-text": "label", "input-text": "input", "supporting-text": "helper",
+    "leading-icon": "leadingIcon", "trailing-icon": "trailingIcon",
+    "disabled.leading-icon": "leading", "disabled.trailing-icon": "trailing",
+    "active-indicator": "indicator", "outline.color": "outline", "outline.width": "outline", "outline.opacity": "outline",
   },
-  cases: [
-    { match: { variant: "filled", state: "hover" }, fixtureCase: "filled/light/hover" },
-    { match: { variant: "filled", state: "focus-visible" }, fixtureCase: "filled/light/focus" },
-    { match: { variant: "filled", state: "disabled" }, fixtureCase: "filled/light/disabled" },
-    { match: { variant: "filled", state: "rest" }, fixtureCase: "filled/light/rest" },
-    { match: { variant: "outlined", state: "hover" }, fixtureCase: "outlined/light/hover" },
-    { match: { variant: "outlined", state: "focus-visible" }, fixtureCase: "outlined/light/focus" },
-    { match: { variant: "outlined", state: "disabled" }, fixtureCase: "outlined/light/disabled" },
-    { match: { variant: "outlined", state: "rest" }, fixtureCase: "outlined/light/rest" },
-    { match: { state: "rest" }, fixtureCase: "filled/light/rest" },
-  ],
   manual: [
-    { suffix: "input-text.color", reason: "The shared table has no input-text rule; the M3 autocomplete family's tail also carries a text-field prefix." },
-    { suffix: "caret.color", reason: "The shared table has no caret rule; the caret paint is read through the input part." },
-    { suffix: "supporting-text.color", reason: "The shared table has no supporting-text rule; the supporting text is read through the support part." },
-    { suffix: "input-text.font", reason: "The shared table has no input-text type rule." },
-    { suffix: "supporting-text.font", reason: "The shared table has no supporting-text type rule." },
+    { suffix: "state-layer.color", reason: "The fixture has no independent field state-layer paint probe. Filled hover paints a CSS gradient." },
+    { suffix: "state-layer.opacity", reason: "The fixture has no independent field state-layer opacity probe. Filled hover paints a CSS gradient." },
   ],
+  cases: variants.flatMap(variant => [
+    ...fieldStates.flatMap(([state, fixture]) => [
+      { match: { variant, state }, fixtureCase: `${variant}/coverage/${fixture}` },
+      ...(state !== "disabled" ? [{ match: { variant, state, scope: "error" as const }, fixtureCase: `${variant}/coverage/error-${fixture}` }] : []),
+    ]),
+    { match: { variant, scope: "populated" }, fixtureCase: `${variant}/coverage/rest` },
+  ]),
 };
 
 export default tables;

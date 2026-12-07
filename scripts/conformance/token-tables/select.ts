@@ -1,33 +1,25 @@
 import type { ComponentTables } from "../token-tables";
 
-/**
- * The select fixture renders the filled and outlined selects across the rest,
- * hover, focus and disabled states, with the popup behind them. The M3 select
- * family writes its token tails under the field and menu sets
- * (`…select.text-field.label-text.color`, `…select.menu.container.color`),
- * which the shared parser keeps, so no tail reaches a property rule until the
- * core strips that family segment. The table is ready for that alias.
- */
+const variants = ["filled", "outlined"] as const;
+const fieldStates = [["rest", "rest"], ["hover", "hover"], ["focus-visible", "focus"], ["disabled", "disabled"]] as const;
+
 const tables: ComponentTables = {
   parts: {
-    container: "field",
-    "label-text": "label",
-    "trailing-icon": "indicatorIcon",
-    "active-indicator": "indicator",
-    "state-layer": "field",
-    outline: "outline",
+    container: "input", "container.height": "field", "label-text": "label",
+    "supporting-text": "helper", "input-text": "input", "trailing-icon": "indicatorIcon",
+    "active-indicator": "indicator", "disabled.trailing-icon": "trailing",
+    "outline.color": "outline", "outline.width": "outline", "outline.opacity": "outline",
+    "popup.container": "popup", "menu-item.container": "option",
+    "menu-item.label-text": "optionText",
   },
-  cases: [
-    { match: { variant: "filled", state: "hover" }, fixtureCase: "filled/light/hover" },
-    { match: { variant: "filled", state: "focus-visible" }, fixtureCase: "filled/light/focus" },
-    { match: { variant: "filled", state: "disabled" }, fixtureCase: "filled/light/disabled" },
-    { match: { variant: "filled", state: "rest" }, fixtureCase: "filled/light/rest" },
-    { match: { variant: "outlined", state: "hover" }, fixtureCase: "outlined/light/hover" },
-    { match: { variant: "outlined", state: "focus-visible" }, fixtureCase: "outlined/light/focus" },
-    { match: { variant: "outlined", state: "disabled" }, fixtureCase: "outlined/light/disabled" },
-    { match: { variant: "outlined", state: "rest" }, fixtureCase: "outlined/light/rest" },
-    { match: { state: "rest" }, fixtureCase: "filled/light/rest" },
-  ],
+  cases: variants.flatMap(variant => [
+    ...fieldStates.flatMap(([state, fixture]) => [
+      { match: { variant, state }, fixtureCase: `${variant}/light/${fixture}` },
+      ...(state !== "disabled" ? [{ match: { variant, state, scope: "error" as const }, fixtureCase: `${variant}/light/error-${fixture}` }] : []),
+    ]),
+    { match: { variant, scope: "popup" }, fixtureCase: `${variant}/light/popup` },
+    { match: { variant, scope: "popup", group: "menu-item" }, fixtureCase: `${variant}/light/popup` },
+  ]),
 };
 
 export default tables;

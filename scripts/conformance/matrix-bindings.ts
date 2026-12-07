@@ -38,7 +38,14 @@ function fixture(fixtureName: string, name: string, specs: Spec[], id = fixtureN
   if (!tables) return { fixture: fixtureName, id, name, rows: approved };
   const existing = new Set(approved.map(row => matrixRowId(id, row.key)));
   const references = publishedSpecs as Record<string, SpecReference & { token?: string }>;
-  const tokens = [...existing].flatMap(row => references[row]?.token ? [references[row]!.token!] : []);
+  const tokens = [...existing].flatMap(row => {
+    const reference = references[row];
+    // The approved field families predate the token field. Their reference
+    // sections end with the exact catalogue ID rather than a display label.
+    const cited = id === "select" || id === "text-field" ? reference?.section.split(" · ").at(-1) : undefined;
+    const token = reference?.token ?? (cited && /^md\.comp\.[a-z0-9.-]+$/.test(cited) ? cited : undefined);
+    return token ? [token] : [];
+  });
   for (const [token, row] of Object.entries(tables.approved ?? {})) {
     if (!existing.has(row)) throw new Error(`${id}: approved alias ${token} names unknown row ${row}`);
     tokens.push(token);
