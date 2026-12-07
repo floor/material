@@ -39,6 +39,9 @@ const root = join(import.meta.dir, "../..");
 const componentName = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const tokenName = /^md\.comp\.[a-z0-9-]+(?:\.[a-z0-9-]+)+$/;
 const sizes: Readonly<Record<string, string>> = { xsmall: "xs", small: "s", medium: "m", large: "l", xlarge: "xl" };
+export function tokenSizeFor(size: string): string {
+  return Object.hasOwn(sizes, size) ? sizes[size]! : size;
+}
 const states: Readonly<Record<string, TokenState>> = {
   rest: "rest", hovered: "hover", hover: "hover", focused: "focus-visible", focus: "focus-visible",
   "focus-visible": "focus-visible", pressed: "pressed", dragged: "dragged", disabled: "disabled",
@@ -301,7 +304,7 @@ export function parseTokenGrammar(token: Pick<SpineToken, "token" | "set" | "sta
     } else if (chip && name === "chips" && (part === "filter" || part === "input")) {
       match.group = `${part}-chip`;
     } else if (Object.hasOwn(sizes, part)) {
-      const size = sizes[part]!;
+      const size = tokenSizeFor(part);
       if (match.size && match.size !== size) return;
       match.size = size;
     } else if (Object.hasOwn(states, part)) {
