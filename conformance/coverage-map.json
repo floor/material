@@ -1336,7 +1336,6 @@
       "unmeasured": [
         "BetweenSpace",
         "ContainerShape",
-        "InnerCornerCornerSize",
         "InnerHoveredCornerCornerSize",
         "InnerPressedCornerCornerSize",
         "LeadingButtonLeadingSpace",
@@ -1365,7 +1364,6 @@
       "unmeasured": [
         "BetweenSpace",
         "ContainerShape",
-        "InnerCornerCornerSize",
         "InnerHoveredCornerCornerSize",
         "InnerPressedCornerCornerSize",
         "LeadingButtonLeadingSpace",

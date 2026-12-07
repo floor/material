@@ -1,5 +1,6 @@
 import { chipCoverageSpecs } from "./chips-coverage";
 import { datePickerCoverageSpecs } from "./datepicker-bindings";
+import { splitButtonCoverageSpecs } from "./split-button-bindings";
 import { listCoverageSpecs } from "./list-bindings";
 import { menuCoverageSpecs } from "./menu-bindings";
 import { selectCoverageSpecs } from "./select-bindings";
@@ -649,6 +650,7 @@ export const bindings: FixtureBinding[] = [
     ["gap/size-m", "Button gap", "spacing", "filled/m/rest", css("root", "columnGap"), "SplitButtonMediumTokens.BetweenSpace", "filled, size m"],
     ["trailing-icon/size-m", "Trailing icon size", "size", "filled/m/rest", width("chevron"), "SplitButtonMediumTokens.TrailingIconSize", "filled, size m"],
     ["pressed-opacity/size-m", "Press ripple opacity", "colour", "filled/m/pressed (ripple wave)", css("ripple wave", "opacity"), "StateTokens.PressedStateLayerOpacity", "filled, size m"],
+    ...splitButtonCoverageSpecs,
   ]),
   fixture("switch", "Switch", [
     ["handle-height/selected/rest", "Selected handle height", "size", "selected/rest", height("thumb"), "SwitchTokens.SelectedHandleHeight"],
