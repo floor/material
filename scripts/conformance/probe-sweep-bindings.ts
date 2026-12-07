@@ -6,9 +6,8 @@ import { bindings } from "./matrix-bindings";
 import { snapshotPaletteRoles } from "./probe-component-proof-bindings";
 import { readSweepCapture } from "./probe-sweep-capture-bindings";
 import { bindProbeTokens, matchesProbeContext, permuteProbeRoles, removeProbePart, type BinderInput, type BindingCandidate } from "./probe-bindings";
-import { resolveCatalogue } from "./reference-resolver";
 import { publishedReviewInventory, reviewedProbeBindings, type PublishedRow } from "./probe-reviewed-bindings";
-import { probePaintProperty, resolveProbeTargets } from "./probe-resolver-bindings";
+import { probePaintProperty, resolveProbeCatalogue, resolveProbeTargets } from "./probe-resolver-bindings";
 import { runtimeBindingTarget, runtimeProbeRoles, type RuntimeProbeManifest } from "./probe-runtime-bindings";
 import { sassWitnesses, type SassSidecar } from "./probe-sass-bindings";
 import { snapshotCases, type DeclaredProbeGap, type ProbeSnapshot } from "./probe-snapshot-bindings";
@@ -35,7 +34,7 @@ export function sweepComponent(
   const component = binding?.id ?? probeOnlyFixture;
   const inventory = publishedReviewInventory(component, published);
   const knownTokens = new Set(inventory.flatMap(row => [...row.tokens]));
-  const catalogue = resolveCatalogue().filter(row => row.cataloguePage && tokenComponentFor(row.cataloguePage, row.token) === component);
+  const catalogue = resolveProbeCatalogue().filter(row => row.cataloguePage && tokenComponentFor(row.cataloguePage, row.token) === component);
   const byToken = new Map(catalogue.map(row => [row.token, row]));
   const resolved = resolveProbeTargets(new Set([component]), manifest !== undefined);
   const bypass = new Map(resolved.bypass.map(row => [row.resolution.token, row]));
@@ -300,7 +299,7 @@ if (import.meta.main) {
       reviewedLiteralUnresolved: reviewedLiterals?.reviewedLiteralUnresolved.length ?? 0 });
   }
   const mapped = new Set(roster.map(row => row.id));
-  const missingFixtures = resolveCatalogue().filter(row => row.cataloguePage && !mapped.has(tokenComponentFor(row.cataloguePage, row.token)));
+  const missingFixtures = resolveProbeCatalogue().filter(row => row.cataloguePage && !mapped.has(tokenComponentFor(row.cataloguePage, row.token)));
   for (const row of missingFixtures) {
     const unresolved = row.state === "measured" || row.state === "not-yet-measured";
     const reason = unresolved ? "fixture-gap: No fixture family" : `${row.state}: ${row.reasonCode ?? row.state}`;
