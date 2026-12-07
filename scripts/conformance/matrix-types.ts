@@ -26,10 +26,11 @@ type Box = "width" | "height" | "x" | "y";
 export type Probe =
   | { part: string; box: Box }
   | { part: string; style: string; backgroundUnder?: string; resolveRadiusPercent?: boolean; corners?: readonly CornerProperty[]; shadowColour?: true }
+  | { part: string; styles: readonly [string, string] }
   | { part: string; inset: "left" | "right" | "top" | "bottom"; relativeTo: string }
   | { part: string; outline: true }
   | { part: string; contentInset: "left" | "right" | "bottom"; relativeTo: string }
-  | { part: string; gap: "right" | "bottom"; relativeTo: string }
+  | { part: string; gap: "right" | "bottom" | "vertical"; relativeTo: string }
   | { part: string; transitionDuration: string }
   | { part: string; read: "present" | "elevation" | "translateX" }
   | { part: string; read: "opacity"; paint?: string; opacityAncestor?: string }

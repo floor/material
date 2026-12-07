@@ -71,7 +71,7 @@ pressed-specific key that names the fixture's live ripple part.
 
 Each `cases` entry contains a `match` and an exact `fixtureCase` ID.
 Match dimensions are `group`, `variant`, `size`, `state`, `toggle`,
-`orientation`, `scope` and `emphasis`.
+`orientation`, `partGroup`, `scope` and `emphasis`.
 Sizes use `xs/s/m/l/xl` and keyboard focus uses `focus-visible`. Omit
 `state` for rest and `toggle` for an ordinary case. Use `selected` or
 `unselected` when the fixture mounts a toggle. A unique most-specific
@@ -93,6 +93,14 @@ family segment selects the catalogue family, and docked cases use the
 ordinary table entries. Detached tokens require a `detached` scope.
 Sheet tokens that specify a standard or modal variant require that variant
 in the case.
+Navigation bar, drawer and tab tokens use the same selected and unselected
+aliases as the rail. Use `partGroup` to distinguish active-indicator and
+badge cases within an item. Tooltip variants are `plain` and `rich`,
+and menus and toolbars can use `vibrant`. Toolbar layout is a `floating`
+or `docked` scope, with `group: "fab"` for its FAB subpart.
+Gap probes use explicit reference parts. Map `trigger` for tooltip gap
+rows and `external-edge` for toolbar external spacing. Bind tint and
+state-layer paints to their own parts.
 Use the optional `approved` map from a full M3 token ID to an existing public
 row ID for a reviewed legacy alias. The matrix also recognizes explicit M3
 IDs in existing spec entries and equivalent Compose case/probe bindings.
@@ -104,7 +112,9 @@ precedence when the same component and token appear in both files.
 The loader maps export page names to matrix IDs. The text-field page's
 select tokens use the `select` ID, and bottom app bar tokens on the
 toolbar page use `bottom-app-bar`. `scroll-field` is available for inventory.
-Unresolved reference values stay in the manual list.
+The system-value pin resolves referenced opacities, focus dimensions,
+type properties and measurements from the default entries of the same
+M3 snapshot. Unresolved reference values stay in the manual list.
 
 `generateComponentRows(componentId, tables?)` returns the proposed rows
 and both review lists. Get the same report as JSON with
