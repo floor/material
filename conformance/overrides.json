@@ -1,12 +1,4 @@
 {
-  "app-bar/container-height/small": {
-    "spec": {
-      "value": "64dp",
-      "url": "https://m3.material.io/components/app-bars/specs",
-      "section": "Small top app bar",
-      "read": "2026-11-26"
-    }
-  },
   "app-bar/leading-icon-size/small": {
     "reason": "The website sizes the glyph. Compose takes the navigation icon as a slot.",
     "compose": {
@@ -15,12 +7,6 @@
       "symbol": null,
       "line": null,
       "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-    },
-    "spec": {
-      "value": "24dp",
-      "url": "https://m3.material.io/components/app-bars/specs",
-      "section": "Measurements",
-      "read": "2026-11-26"
     }
   },
   "app-bar/leading-inset/small": {
@@ -31,12 +17,6 @@
       "symbol": "TopAppBarHorizontalPadding",
       "line": 3610,
       "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#L3610"
-    },
-    "spec": {
-      "value": "4dp",
-      "url": "https://m3.material.io/components/app-bars/specs",
-      "section": "Small top app bar",
-      "read": "2026-11-26"
     }
   },
   "badge/container-colour/large": {
@@ -2276,6 +2256,14 @@
       }
     }
   },
+  "navigation-rail/item-gap/expanded": {
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/components/navigation-rail/specs",
+      "section": "Tokens & specs · Nav rail - Expanded · md.comp.nav-rail.expanded.between-item-space",
+      "read": "2026-12-06"
+    }
+  },
   "navigation-rail/item-height/expanded": {
     "reason": "The expanded (wide) rail item's height is its start-icon indicator height: AnimatedNavigationItem's start-icon layout sizes the item from the indicator ripple placeable (NavigationItem.kt:1135-1141), whose height is the indicator height; the wide rail pads it by ItemStartIconIndicatorVerticalPadding = (NavigationRailHorizontalItemTokens.ActiveIndicatorHeight - IconSize) / 2 (WideNavigationRail.kt:1423-1425) and lays the item out with the horizontal tokens (WideNavigationRail.kt:819-834). NavigationRailHorizontalItemTokens.ActiveIndicatorHeight is 56.0 dp at the pin. The 64 dp container height belongs to the collapsed top-icon item.",
     "compose": {
@@ -2316,14 +2304,6 @@
       "symbol": null,
       "line": null,
       "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-    }
-  },
-  "progress/height/linear": {
-    "spec": {
-      "value": "4dp",
-      "url": "https://m3.material.io/components/progress-indicators/specs",
-      "section": "Configurations",
-      "read": "2026-11-26"
     }
   },
   "radios/focus/unselected": {
@@ -3493,12 +3473,6 @@
   },
   "top-app-bar/leading-space/small/rest": {
     "reason": "The 48 dp Compose target begins 4 dp from the bar edge. Its 24 dp glyph therefore begins 16 dp from that edge.",
-    "spec": {
-      "value": "4dp",
-      "url": "https://m3.material.io/components/app-bars/specs",
-      "section": "Small top app bar",
-      "read": "2026-11-28"
-    },
     "compose": {
       "value": "4dp",
       "file": "AppBar.kt",
@@ -3589,12 +3563,6 @@
   },
   "top-app-bar/trailing-space/small/rest": {
     "reason": "The 48 dp Compose target begins 4 dp from the bar edge. Its 24 dp glyph therefore begins 16 dp from that edge.",
-    "spec": {
-      "value": "4dp",
-      "url": "https://m3.material.io/components/app-bars/specs",
-      "section": "Small top app bar",
-      "read": "2026-11-28"
-    },
     "compose": {
       "value": "4dp",
       "file": "AppBar.kt",
@@ -3657,26 +3625,8 @@
       "read": "2026-11-26"
     }
   },
-  "top-app-bar/trailing-icon-gap/small/rest": {
-    "reason": "The gap between adjacent trailing buttons is not stated by part in text. Measured between button boxes at a 880 px viewport.",
-    "spec": {
-      "value": null,
-      "url": "https://m3.material.io/components/app-bars/specs",
-      "section": "Small top app bar",
-      "read": "2026-11-26"
-    }
-  },
   "top-app-bar/trailing-icon-gap/small-compat-3-16/rest": {
     "reason": "The gap between adjacent trailing buttons is not stated by part in text. Measured between button boxes at a 880 px viewport. The reading uses the published 3.16 compatibility sheet.",
-    "spec": {
-      "value": null,
-      "url": "https://m3.material.io/components/app-bars/specs",
-      "section": "Small top app bar",
-      "read": "2026-11-26"
-    }
-  },
-  "top-app-bar/trailing-icon-gap/small-compact/rest": {
-    "reason": "The gap between adjacent trailing buttons is not stated by part in text. Measured between button boxes at a 480 px viewport.",
     "spec": {
       "value": null,
       "url": "https://m3.material.io/components/app-bars/specs",

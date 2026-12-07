@@ -2,54 +2,26 @@
   "app-bar": {
     "AppBarTokens.kt": {
       "unmeasured": [
-        "AvatarSize",
-        "ContainerColor",
-        "ContainerElevation",
-        "ContainerShape",
-        "LeadingIconColor",
-        "OnScrollContainerColor",
-        "OnScrollContainerElevation",
-        "SubtitleColor",
-        "TitleColor",
-        "TrailingIconColor"
-      ]
+        "AvatarSize"
+      ],
+      "unmeasuredNotes": {
+        "AvatarSize": "The app bar has an application-owned logo slot but does not size an avatar."
+      }
     },
-    "AppBarLargeTokens.kt": {
-      "unmeasured": [
-        "ContainerHeight",
-        "TitleFont"
-      ]
-    },
-    "AppBarLargeFlexibleTokens.kt": {
-      "unmeasured": [
-        "ContainerHeight",
-        "LargeContainerHeight",
-        "SubtitleFont",
-        "TitleFont"
-      ]
-    },
-    "AppBarMediumTokens.kt": {
-      "unmeasured": [
-        "ContainerHeight",
-        "TitleFont"
-      ]
-    },
-    "AppBarMediumFlexibleTokens.kt": {
-      "unmeasured": [
-        "ContainerHeight",
-        "LargeContainerHeight",
-        "SubtitleFont",
-        "TitleFont"
-      ]
-    },
+    "AppBarLargeTokens.kt": {},
+    "AppBarLargeFlexibleTokens.kt": {},
+    "AppBarMediumTokens.kt": {},
+    "AppBarMediumFlexibleTokens.kt": {},
     "AppBarSmallTokens.kt": {
       "measured": {
         "ContainerHeight": "app-bar/container-height/small"
       },
       "unmeasured": [
-        "SubtitleFont",
-        "TitleFont"
-      ]
+        "SubtitleFont"
+      ],
+      "unmeasuredNotes": {
+        "SubtitleFont": "The native small layout has no subtitle. A compressed flexible bar can show one."
+      }
     }
   },
   "badge": {
@@ -86,19 +58,27 @@
         "PressedWidth",
         "Shape",
         "Width"
-      ]
+      ],
+      "unmeasuredNotes": {
+        "Color": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "ContainerWidth": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "DraggedColor": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "DraggedElevation": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "DraggedHeight": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "DraggedShape": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "DraggedWidth": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "Elevation": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "Height": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "PressedColor": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "PressedElevation": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "PressedHeight": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "PressedShape": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "PressedWidth": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "Shape": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "Width": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle."
+      }
     },
-    "SheetBottomTokens.kt": {
-      "unmeasured": [
-        "DockedDragHandleColor",
-        "DockedDragHandleHeight",
-        "DockedDragHandleWidth",
-        "DockedMinimizedContainerShape",
-        "DockedModalContainerElevation",
-        "DockedStandardContainerElevation",
-        "FocusIndicatorColor"
-      ]
-    }
+    "SheetBottomTokens.kt": {}
   },
   "button": {
     "BaselineButtonTokens.kt": {
@@ -391,50 +371,7 @@
   },
   "carousel": {},
   "checkbox": {
-    "CheckboxTokens.kt": {
-      "unmeasured": [
-        "FocusIndicatorColor",
-        "SelectedDisabledContainerColor",
-        "SelectedDisabledContainerOpacity",
-        "SelectedDisabledContainerOutlineWidth",
-        "SelectedDisabledIconColor",
-        "SelectedErrorContainerColor",
-        "SelectedErrorFocusContainerColor",
-        "SelectedErrorFocusIconColor",
-        "SelectedErrorHoverContainerColor",
-        "SelectedErrorHoverIconColor",
-        "SelectedErrorIconColor",
-        "SelectedErrorPressedContainerColor",
-        "SelectedErrorPressedIconColor",
-        "SelectedFocusContainerColor",
-        "SelectedFocusIconColor",
-        "SelectedFocusOutlineWidth",
-        "SelectedHoverContainerColor",
-        "SelectedHoverIconColor",
-        "SelectedHoverOutlineWidth",
-        "SelectedIconColor",
-        "SelectedOutlineWidth",
-        "SelectedPressedContainerColor",
-        "SelectedPressedIconColor",
-        "SelectedPressedOutlineWidth",
-        "StateLayerShape",
-        "UnselectedDisabledContainerOpacity",
-        "UnselectedDisabledOutlineColor",
-        "UnselectedDisabledOutlineWidth",
-        "UnselectedErrorFocusOutlineColor",
-        "UnselectedErrorHoverOutlineColor",
-        "UnselectedErrorOutlineColor",
-        "UnselectedErrorPressedOutlineColor",
-        "UnselectedFocusOutlineColor",
-        "UnselectedFocusOutlineWidth",
-        "UnselectedHoverOutlineColor",
-        "UnselectedHoverOutlineWidth",
-        "UnselectedOutlineColor",
-        "UnselectedOutlineWidth",
-        "UnselectedPressedOutlineColor",
-        "UnselectedPressedOutlineWidth"
-      ]
-    }
+    "CheckboxTokens.kt": {}
   },
   "chips": {
     "AssistChipTokens.kt": {},
@@ -1013,106 +950,28 @@
   "navigation-rail": {
     "NavigationRailBaselineItemTokens.kt": {
       "unmeasured": [
-        "ActiveIndicatorIconLabelSpace",
         "ActiveIndicatorLeadingSpace",
-        "ActiveIndicatorShape",
-        "ActiveIndicatorTrailingSpace",
-        "ContainerShape",
-        "ContainerVerticalSpace",
-        "HeaderSpaceMinimum"
+        "ActiveIndicatorTrailingSpace"
       ]
     },
     "NavigationRailCollapsedTokens.kt": {
       "unmeasured": [
-        "ContainerColor",
-        "ContainerElevation",
-        "ContainerShape",
-        "ItemVerticalSpace",
-        "NarrowContainerWidth",
-        "TopSpace"
+        "NarrowContainerWidth"
       ]
     },
-    "NavigationRailColorTokens.kt": {
-      "unmeasured": [
-        "ItemActiveFocusedStateLayer",
-        "ItemActiveHoveredStateLayer",
-        "ItemActiveIcon",
-        "ItemActiveIndicator",
-        "ItemActiveLabelText",
-        "ItemActivePressedStateLayer",
-        "ItemInactiveFocusedStateLayer",
-        "ItemInactiveHoveredStateLayer",
-        "ItemInactiveIcon",
-        "ItemInactiveLabelText",
-        "ItemInactivePressedStateLayer"
-      ]
-    },
-    "NavigationRailExpandedTokens.kt": {
-      "unmeasured": [
-        "ContainerElevation",
-        "ContainerShape",
-        "ContainerWidthMaximum",
-        "ContainerWidthMinimum",
-        "ModalContainerColor",
-        "ModalContainerElevation",
-        "TopSpace"
-      ]
-    },
+    "NavigationRailColorTokens.kt": {},
+    "NavigationRailExpandedTokens.kt": {},
     "NavigationRailHorizontalItemTokens.kt": {
       "unmeasured": [
-        "ActiveIndicatorHeight",
-        "FullWidthLeadingSpace",
-        "FullWidthTrailingSpace",
-        "IconLabelSpace",
-        "LabelTextFont",
         "LeadingSpace"
       ]
     },
-    "NavigationRailVerticalItemTokens.kt": {
-      "unmeasured": [
-        "ActiveIndicatorHeight",
-        "ActiveIndicatorWidth",
-        "IconLabelSpace",
-        "LabelTextFont",
-        "LeadingSpace",
-        "TrailingSpace"
-      ]
-    }
+    "NavigationRailVerticalItemTokens.kt": {}
   },
   "progress": {
-    "CircularProgressIndicatorTokens.kt": {
-      "unmeasured": [
-        "ActiveThickness",
-        "ActiveWaveAmplitude",
-        "ActiveWaveWavelength",
-        "TrackActiveSpace",
-        "TrackThickness",
-        "WaveSize"
-      ]
-    },
-    "LinearProgressIndicatorTokens.kt": {
-      "unmeasured": [
-        "ActiveThickness",
-        "ActiveWaveAmplitude",
-        "ActiveWaveWavelength",
-        "IndeterminateActiveWaveWavelength",
-        "StopSize",
-        "StopTrailingSpace",
-        "TrackActiveSpace",
-        "TrackThickness",
-        "WaveHeight"
-      ]
-    },
-    "ProgressIndicatorTokens.kt": {
-      "unmeasured": [
-        "ActiveIndicatorColor",
-        "ActiveShape",
-        "StopColor",
-        "StopShape",
-        "TrackColor",
-        "TrackShape"
-      ]
-    }
+    "CircularProgressIndicatorTokens.kt": {},
+    "LinearProgressIndicatorTokens.kt": {},
+    "ProgressIndicatorTokens.kt": {}
   },
   "radios": {
     "RadioButtonTokens.kt": {
@@ -1247,7 +1106,6 @@
   "slider": {
     "SliderTokens.kt": {
       "unmeasured": [
-        "ActiveContainerOpacity",
         "ActiveHandleHeight",
         "ActiveHandlePadding",
         "ActiveHandleShape",
@@ -1255,42 +1113,19 @@
         "ActiveHandleWidth",
         "ActiveTrackShape",
         "ActiveTrackShapeLeading",
-        "DisabledActiveTrackColor",
-        "DisabledActiveTrackOpacity",
-        "DisabledHandleColor",
-        "DisabledHandleOpacity",
         "DisabledHandleWidth",
-        "DisabledInactiveTrackColor",
-        "DisabledInactiveTrackOpacity",
         "DisabledStopColor",
-        "FocusActiveTrackColor",
-        "FocusHandleWidth",
-        "FocusInactiveTrackColor",
         "FocusStopColor",
-        "HandleColor",
-        "HandleShape",
-        "HoverHandleColor",
-        "HoverHandleWidth",
         "HoverStopColor",
-        "InactiveContainerOpacity",
-        "InactiveTrackColor",
         "InactiveTrackShape",
         "LabelContainerColor",
         "LabelTextColor",
-        "PressedActiveTrackColor",
-        "PressedHandleColor",
-        "PressedHandleWidth",
-        "PressedInactiveTrackColor",
         "PressedStopColor",
         "SliderActiveHandleColor",
-        "StopIndicatorColor",
         "StopIndicatorColorSelected",
         "StopIndicatorShape",
-        "StopIndicatorSize",
         "StopIndicatorTrailingSpace",
         "ValueIndicatorActiveBottomSpace",
-        "ValueIndicatorContainerColor",
-        "ValueIndicatorLabelTextColor",
         "ValueIndicatorLabelTextFont"
       ]
     }

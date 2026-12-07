@@ -85,6 +85,33 @@ for (const size of SIZES) {
   cases.push({ id: `primary/size ${size}/open`, mount, config: { color: "primary", size }, parts, properties });
 }
 
+// The close button and the items at rest for every colour the active spine
+// carries: each colour names its own close-button token set.
+for (const color of COLORS) {
+  cases.push({
+    id: `${color}/close rest`,
+    mount,
+    config: { color },
+    parts: [
+      { name: "fab", selector: ".mtrl-fab-menu__fab" },
+      { name: "close icon", selector: ".mtrl-fab-menu__close" },
+    ],
+    properties,
+  });
+  cases.push({
+    id: `${color}/item rest`,
+    mount,
+    config: { color },
+    parts: [
+      { name: "item 1", selector: ".mtrl-fab-menu__item:nth-child(1)" },
+      { name: "item content", selector: ".mtrl-fab-menu__item:nth-child(1) .mtrl-fab-menu__item-content" },
+      { name: "item icon", selector: ".mtrl-fab-menu__item:nth-child(1) .mtrl-fab-menu__item-icon" },
+      { name: "item text", selector: ".mtrl-fab-menu__item:nth-child(1) .mtrl-fab-menu__item-text" },
+    ],
+    properties,
+  });
+}
+
 // States on the close face and on an item. The state lands on the first
 // part, so the item's own row puts the item first.
 cases.push({ id: "primary/close hover", state: "hover", mount, config: { color: "primary" }, parts, properties });
