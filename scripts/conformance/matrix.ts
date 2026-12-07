@@ -509,6 +509,11 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
           }) ? "match" : "drift";
         }
         const agrees = (value: string) => {
+          // An unset letter-spacing reads "normal", which is zero for tracking
+          // comparisons; normalise so a zero-tracked role is not a string drift.
+          if (value === "normal" && row.aspect === "typography" && row.probe && "style" in row.probe && row.probe.style === "letterSpacing") {
+            return comparable("0px") === target;
+          }
           if (reference === "Visible keyboard focus ring") {
             return Number(/^([\d.]+)px (?:solid|double|dotted|dashed) /.exec(value)?.[1] ?? 0) > 0;
           }
