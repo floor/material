@@ -17,7 +17,7 @@ below are kept as they were published, and the release they announce as 1.0.0 is
 
 [3.17.0 preview history](changelog/3.17-previews.md)
 
-[Original 3.17.0–3.17.2 notes](changelog/3.17-original.md)
+[Original 3.17.0–3.17.3 notes](changelog/3.17-original.md)
 
 Older releases:
 
@@ -33,33 +33,32 @@ Older releases:
 
 ## [3.17.3] - 2026-12-07
 
-Size: 1,056,437 B packed (+3,926 B since 3.17.2).
+Size: 1,055,684 B packed (+3,173 B since 3.17.2).
 
 ### Changed
 
-- **Date picker** builds its calendar elements on the first open, not at creation. `open()` still renders the calendar, focus, and accessible name synchronously in the same frame, and calendar API calls, value setters, `setMinDate`, and `setMaxDate` before the first open are reflected when it opens.
-- **Text field.** The character counter and outline prepare their strings on first use, and the placement observer map is created when placement starts.
-- **Text field.** The helper ID and supporting row are prepared when the field first needs helper text.
-- **Text field.** Helper text and character counters share the code that creates and releases their supporting row.
-- **Text field.** Leading icons, prefixes, and suffixes share their slot implementation, reducing allocations for fields that omit these decorations.
-- **Text field.** The helper text and error features share a live internal read with lower allocation overhead.
+- **Date picker**: Builds the calendar on first open, with focus and accessible name in that frame. Earlier calendar calls, values and bounds apply. (#995)
+- **Text field**: Prepares counter and outline strings on first use and creates the placement observer map when needed. (#1037)
+- **Text field**: Prepares the helper ID and supporting row when the field first needs helper text. (#1037)
+- **Text field**: Shares the supporting row lifecycle between helper text and the character counter. (#1037)
+- **Text field**: Shares slot operations for leading icons, prefixes and suffixes, reducing allocations when they are omitted. (#1037)
+- **Text field**: Shares a live helper-text read with the error feature to reduce allocations. (#1037)
+- **Date picker**: [@jay23606](https://github.com/jay23606) added coverage that calendar navigation reuses the live announcement node. (#1024)
 
 ### Fixed
 
-- **Button**: A selected Small square toggle rounds from 12 to 20 px at 40 px height, both standalone and in a standard group. (#1032, #1039)
-- **Button**: Holding a hovered button with a ripple paints a single 10% pressed layer. The ripple still expands and fades, and hover returns on release. (#1033)
-- **App bar.** An overlay app bar keeps the next grid item in the same row through upgrade. In-flow bars still reserve space for their surface.
-- **App bar.** Creating a bottom app bar or an app bar no longer reads the scroll position during creation. A connected upgrade was flushing layout once per bar. The bottom app bar reads the position only when auto-hide is on, on the frame after it connects. The app bar takes the same first reading on that frame, and a page that is already scrolled still shows the scrolled state then. A scroll state set by the caller is kept.
-- **App bar actions before upgrade.** The default, small, medium and large bars keep their actions on the same row when a long title wraps. Wrapped titles in medium and large bars start below the action row. The bottom app bar also keeps its first action in place when it inherits right-to-left direction.
-- **Pre-upgrade app bar height in flow.** Keep fixed pre-upgrade `<m-app-bar>` and `<m-top-app-bar>` hosts at their bar height (`64 px`, `112 px`, `152 px`) with `position: absolute` and `contain: layout` instead of collapsing the host to `height: 0`. Out-of-flow overlay bars still contribute `0 px` to layout; a page or container that places the bar in flow by styling both `::part(top-app-bar)` and `:not(:defined)` with `position: static` (including `<m-scaffold>` for `slot="top"` and hand-written auto-sized grid rows) reserves the upgraded bar's full height at first paint with zero shift on upgrade.
-- **App bars before upgrade.** The default app bar and top app bar keep their 64 px height before upgrade. The bottom app bar draws its surface and actions at the bottom of its positioned container.
-- **Center, medium and large top app bars before upgrade.** Fixed hosts keep their respective 64, 112 and 152 px heights. In-flow bars reserve that height from first paint, and overlay bars take no space in flow.
-- **Scaffold**: a custom `two-pane-min-width` now keeps the same one-pane or two-pane layout before upgrade in Firefox. At 760 px with a 700 px minimum the list was 712 px wide before upgrade and 360 px after; both are now 360 px. At 860 px with a 900 px minimum Firefox showed two panes before upgrade and one after; both are now one pane. At 899 px with that minimum and the detail pane active, the pane was 875 px wide before upgrade and 851 px after; both are now 851 px.
-- **Select**: The menu carries its 20rem height cap through measurement and paint, so it opens flush with the field when it flips above. (#1035)
-
-### Contributors
-
-- [@jay23606](https://github.com/jay23606) added coverage that the date picker keeps its live announcement node across renders. (#1024)
+- **Button**: A selected 40 px Small square toggle rounds from 12 to 20 px, standalone and in a standard group. See #1032. (#1039)
+- **Button**: A ripple held on a hovered button paints one 10% pressed layer. The ripple still expands and fades, and hover returns on release. (#1033)
+- **Top app bar**: An overlay bar keeps its grid neighbour on the same row through upgrade. In-flow bars still reserve their surface height. (#949)
+- **Top app bar**: Reads scroll on the frame after connection, reflects an already scrolled page then, and preserves caller-set scroll state. (#996)
+- **Bottom app bar**: Reads scroll on the frame after connection only when auto-hide is on, avoiding a layout flush during creation. (#996)
+- **Top app bar**: Default, small, medium and large bars keep actions on one row when titles wrap. Medium and large titles wrap below it. (#949)
+- **Bottom app bar**: Its surface and actions stay at the bottom of the positioned container, and its first action stays put in inherited RTL. (#949)
+- **Top app bar**: Fixed hosts keep their 64, 112 or 152 px pre-upgrade height. Out-of-flow bars contribute zero height. (#949)
+- **Top app bar**: Matching static styles for the part and the undefined host reserve the full in-flow height in scaffold and grid slots. (#949)
+- **Scaffold**: With a 700 px cutoff at 760 px, Firefox holds the list at 360 px through upgrade, where it used to shrink from 712 px. (#984)
+- **Scaffold**: With a 900 px cutoff, Firefox stays single-pane at 860 px and holds the detail at 851 px at 899 px, where it was 875 px. (#984)
+- **Select**: Applies the menu's 20rem cap during measurement and paint, so it opens flush with the field when it flips above. (#1035)
 
 ## [3.17.2] - 2026-12-05
 
