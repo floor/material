@@ -18,10 +18,23 @@ const tables: ComponentTables = {
     icon: "icon",
   },
   cases: [
+    { match: { variant: "secondary", state: "hover" }, fixtureCase: "secondary-stacked/light/ltr/unselected/hover/0" },
+    { match: { variant: "secondary", state: "focus-visible" }, fixtureCase: "secondary-stacked/light/ltr/unselected/focus/0" },
+    { match: { variant: "secondary", state: "pressed" }, fixtureCase: "secondary-stacked/light/ltr/unselected/pressed/0" },
+    { match: { variant: "secondary", state: "rest" }, fixtureCase: "secondary-stacked/light/ltr/unselected/rest/0" },
     { match: { state: "hover" }, fixtureCase: "primary-stacked/light/ltr/unselected/hover/0" },
     { match: { state: "focus-visible" }, fixtureCase: "primary-stacked/light/ltr/unselected/focus/0" },
     { match: { state: "pressed" }, fixtureCase: "primary-stacked/light/ltr/unselected/pressed/0" },
     { match: { state: "rest" }, fixtureCase: "primary-stacked/light/ltr/unselected/rest/0" },
+  ],
+  manual: [
+    ...["container.color", "container.elevation", "container.height", "container.shadow-color", "container.shape",
+      "focus.indicator.color", "focus.label-text.color", "hover.label-text.color", "pressed.label-text.color",
+      "with-icon.focus.icon.color", "with-icon.hover.icon.color", "with-icon.icon.size", "with-icon.pressed.icon.color",
+    ].map(suffix => ({
+      suffix: `md.comp.secondary-navigation-tab.${suffix}`,
+      reason: "The catalogue's 'secondary navigation' set is not parsed as the secondary variant yet, so a generated row would measure the primary tab and misattribute it; the parser gap goes to batch-2 core.",
+    })),
   ],
 };
 
