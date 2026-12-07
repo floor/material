@@ -4,7 +4,7 @@ export type TokenState = "rest" | "hover" | "focus-visible" | "pressed" | "dragg
 export type TokenMatch = {
   group?: string;
   orientation?: "horizontal" | "vertical";
-  scope?: "modal" | "full-width" | "no-label" | "short" | "on-scroll" | "with-subtitle";
+  scope?: "modal" | "full-width" | "no-label" | "short" | "on-scroll" | "with-subtitle" | "detached";
   emphasis?: "lowered";
   variant?: string;
   size?: string;

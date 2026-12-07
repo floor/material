@@ -221,6 +221,41 @@ test("App Bar tokens distinguish text and icon parts, scrolled paint and flexibl
     .toContain("no matching fixture case");
 });
 
+test("sheet catalogue families distinguish docked variants from a detached fixture", () => {
+  const sheets: ComponentTables = {
+    parts: { container: "surface", "focus-visible.container": "handle" },
+    cases: [
+      { match: {}, fixtureCase: "docked" },
+      { match: { variant: "standard" }, fixtureCase: "standard-docked" },
+      { match: { variant: "modal" }, fixtureCase: "modal-docked" },
+      { match: { state: "focus-visible" }, fixtureCase: "modal-focus" },
+      { match: { scope: "detached" }, fixtureCase: "detached" },
+    ],
+  };
+  const bottom = generateComponentRows("bottom-sheet", sheets);
+  const side = generateComponentRows("side-sheet", sheets);
+  expect(bottom.counts.total).toBe(13);
+  expect(side.counts.total).toBe(31);
+  const row = (result: typeof bottom, token: string) => result.rows.find(entry => entry.m3Token === `md.comp.sheet.${token}`);
+  expect(row(bottom, "bottom.docked.standard.container.elevation")).toMatchObject({
+    case: "standard-docked", probe: { part: "surface", read: "elevation" },
+  });
+  expect(row(bottom, "bottom.docked.modal.container.elevation")?.case).toBe("modal-docked");
+  expect(row(bottom, "bottom.focus.indicator.color")).toMatchObject({
+    case: "modal-focus", probe: { part: "handle", style: "outlineColor" },
+  });
+  expect(row(side, "side.docked.container.width")?.case).toBe("docked");
+  expect(row(side, "side.detached.container.shape")?.case).toBe("detached");
+  expect(side.manual).toContainEqual({
+    token: "md.comp.sheet.side.docked.container.height", reason: "percentage box measurement needs a reference box",
+  });
+  const docked = generateComponentRows("side-sheet", { ...sheets, cases: sheets.cases.slice(0, 1) });
+  expect(docked.manual.find(entry => entry.token === "md.comp.sheet.side.detached.container.shape")?.reason)
+    .toContain("no matching fixture case");
+  expect(docked.manual.find(entry => entry.token === "md.comp.sheet.side.docked.modal.container.color")?.reason)
+    .toContain("no matching fixture case");
+});
+
 test("catalogue role names are usable and unresolved system values stay manual", () => {
   expect(generatedTokenSpec("toolbar", "md.comp.toolbar.vibrant.container.shape")?.value).toBe("CornerFull");
   const scrollField = generateComponentRows("scroll-field", {
