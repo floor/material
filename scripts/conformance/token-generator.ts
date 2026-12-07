@@ -55,6 +55,13 @@ const fieldFamily = /^(filled|outlined)-(text-field|select|autocomplete)$/;
 const pickerControls = new Set(["period-selector", "time-selector", "time-input-field"]);
 const exactVariantFixtures = new Set(["select", "text-field", "datepicker", "timepicker", "dialog", "tabs"]);
 const groups = new Set([...controls, "default", "narrow", "wide", "uniform", "with-icon", "branded", "lowered", "round", "square"]);
+// Content and position qualifiers that name the same element the fixture
+// already renders. They are dropped from the tail instead of becoming a part,
+// so the remaining tail reaches the shared property rules.
+const qualifiers = new Set([
+  "with-leading-icon", "with-trailing-icon", "icon-only", "first-child", "last-child",
+  "expressive", "two-line", "three-line",
+]);
 const isFab = (id: string | undefined) => id === "fab" || id === "extended-fab";
 const fabBaselineProperties = new Set([
   "container.height", "container.width", "container.shape", "icon.size",
@@ -218,7 +225,8 @@ function parse(token: SpineToken): { match: TokenMatch; tail: string } | undefin
   let interaction = false;
   for (const raw of parts) {
     const part = raw === "list-item" && !date ? "menu-item"
-      : (navigation || tab) && raw === "active" ? "selected" : (navigation || tab) && raw === "inactive" ? "unselected" : raw;
+      : (navigation || tab || menu) && raw === "active" ? "selected"
+        : (navigation || tab || menu) && raw === "inactive" ? "unselected" : raw;
     if (field && part === "error" && !match.scope) {
       match.scope = "error";
     } else if (field && part === "populated" && !match.scope) {
@@ -266,6 +274,8 @@ function parse(token: SpineToken): { match: TokenMatch; tail: string } | undefin
       match.scope = part;
     } else if (fab && part === "lowered") {
       match.emphasis = part;
+    } else if (qualifiers.has(part)) {
+      continue;
     } else if (groups.has(part) || (tab && part === "with-label-text") ||
       (navigation && railControls.has(part)) || (rail && railLimits.has(part)) ||
       (toolbar && part === "fab")) {
