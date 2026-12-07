@@ -18,6 +18,13 @@ const approved = Object.fromEntries(sizes.flatMap(([long, size]) =>
   geometry.map(([token, row]) => [`md.comp.icon-button.${long}.${token}`, `icon-button/${row}${size}`])
 ));
 
+const iconColours = Object.fromEntries(variants.flatMap(variant => [
+  [`md.comp.icon-button.${variant}.icon.color`, `icon-button/icon-colour/${variant}/rest`],
+  ...toggles.map(toggle => [
+    `md.comp.icon-button.${variant}.${toggle}.icon.color`, `icon-button/icon-colour/${variant}/${toggle}`,
+  ]),
+]));
+
 const tables: ComponentTables = {
   parts: {
     container: "root",
@@ -52,6 +59,7 @@ const tables: ComponentTables = {
   ],
   approved: {
     ...approved,
+    ...iconColours,
     "md.comp.icon-button.container.height": "icon-button/container-height/s",
     "md.comp.icon-button.icon.size": "icon-button/icon-size/size-s",
     "md.comp.icon-button.container.shape.round": "icon-button/corner/round-s",
