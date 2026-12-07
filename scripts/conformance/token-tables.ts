@@ -5,7 +5,7 @@ export type TokenMatch = {
   group?: string;
   partGroup?: "active-indicator" | "badge" | "large-badge";
   orientation?: "horizontal" | "vertical";
-  scope?: "modal" | "full-width" | "no-label" | "short" | "on-scroll" | "with-subtitle" | "detached" | "floating" | "docked";
+  scope?: "modal" | "full-width" | "no-label" | "short" | "on-scroll" | "with-subtitle" | "detached" | "floating" | "docked" | "with-icon" | "with-leading-icon" | "with-trailing-icon" | "with-avatar";
   emphasis?: "lowered";
   variant?: string;
   size?: string;
@@ -18,6 +18,8 @@ export type ComponentTables = {
   parts: Record<string, string>;
   /** Omitted state means rest. Toggle, orientation, scope and emphasis must match exactly. */
   cases: Array<{ match: TokenMatch; fixtureCase: string }>;
+  /** Shared probe rules for properties implemented with a different CSS primitive. */
+  propertyAliases?: Record<string, string>;
   /** Optional suffixes the component cannot map safely with the current fixtures. */
   manual?: Array<{ suffix: string; reason: string }>;
   /** Explicit M3 token ids already covered by an approved public row id. */
@@ -196,6 +198,26 @@ export const PROPERTY_TABLE: Readonly<Record<string, PropertyRule>> = {
   "action.state-layer.opacity": opacity("action.state-layer"),
   elevation,
   "container.elevation": elevation,
+};
+
+// These probes describe the paint and fixture geometry for their named components.
+export const CHIP_PROPERTY_TABLE: Readonly<Record<string, PropertyRule>> = {
+  "css-outline.color": style("container", "colour", "outlineColor"),
+  "css-outline.width": style("container", "size", "outlineWidth"),
+  "css-outline.opacity": opacity("container", "outlineColor"),
+  "leading-icon.opacity": opacity("leading-icon", "color"),
+  "trailing-icon.opacity": opacity("trailing-icon", "color"),
+  "avatar.opacity": opacity("avatar", "color"),
+  "avatar.size": box("avatar", "width"),
+  "avatar.shape": { ...shape, part: "avatar" },
+  "leading-icon.size": box("leading-icon", "width"),
+  "trailing-icon.size": box("trailing-icon", "width"),
+};
+
+export const RADIO_PROPERTY_TABLE: Readonly<Record<string, PropertyRule>> = {
+  "stroke.color": style("icon", "colour", "borderTopColor"),
+  "stroke.opacity": opacity("icon", "borderTopColor"),
+  "state-layer.size": box("state-layer", "width"),
 };
 
 /** The published value as the matrix cites it: a colour keeps its role name in display form. */
