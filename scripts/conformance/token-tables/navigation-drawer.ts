@@ -11,6 +11,7 @@ const tables: ComponentTables = {
     // The focus indicator paints on the item, not the drawer container.
     "focus-visible.container": "item",
     "focus-visible.state-layer": "layer",
+    "active-indicator": "indicator",
   },
   cases: [
     { match: { state: "focus-visible" }, fixtureCase: "standard/light/ltr/selected/focus/0" },
