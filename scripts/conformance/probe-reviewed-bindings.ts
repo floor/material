@@ -13,6 +13,7 @@ const references: Record<string, SpecReference & { token?: string }> = published
 
 /** Published row identity is independent of fixture coverage and the probe result. */
 export function publishedReviewInventory(component: string, published: readonly PublishedRow[]) {
+  if (!published.length) return [];
   const componentBinding = bindings.find(binding => binding.id === component);
   if (!componentBinding) throw new Error(`Missing matrix bindings for ${component}`);
   const byId = new Map(componentBinding.rows.map(row => [matrixRowId(component, row.key), row]));
