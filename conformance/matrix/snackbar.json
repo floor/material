@@ -628,6 +628,162 @@
         "issue": null
       },
       {
+        "id": "snackbar/m3/snackbar/action/label-text/line-height",
+        "property": "Action label text line height",
+        "aspect": "typography",
+        "m3Token": "md.comp.snackbar.action.label-text.line-height",
+        "case": "light/single/action-close",
+        "element": "action",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "20.0sp",
+          "url": "https://m3.material.io/components/snackbar/specs",
+          "section": "Tokens & specs · md.comp.snackbar.action.label-text.line-height",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "20px",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "issue": null
+      },
+      {
+        "id": "snackbar/m3/snackbar/action/label-text/size",
+        "property": "Action label text size",
+        "aspect": "typography",
+        "m3Token": "md.comp.snackbar.action.label-text.size",
+        "case": "light/single/action-close",
+        "element": "action",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "14sp",
+          "url": "https://m3.material.io/components/snackbar/specs",
+          "section": "Tokens & specs · md.comp.snackbar.action.label-text.size",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "14px",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "issue": null
+      },
+      {
+        "id": "snackbar/m3/snackbar/action/label-text/tracking",
+        "property": "Action label text tracking",
+        "aspect": "typography",
+        "m3Token": "md.comp.snackbar.action.label-text.tracking",
+        "case": "light/single/action-close",
+        "element": "action",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "0.1sp",
+          "url": "https://m3.material.io/components/snackbar/specs",
+          "section": "Tokens & specs · md.comp.snackbar.action.label-text.tracking",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1px",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "issue": null
+      },
+      {
+        "id": "snackbar/m3/snackbar/action/label-text/weight",
+        "property": "Action label text weight",
+        "aspect": "typography",
+        "m3Token": "md.comp.snackbar.action.label-text.weight",
+        "case": "light/single/action-close",
+        "element": "action",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "500",
+          "url": "https://m3.material.io/components/snackbar/specs",
+          "section": "Tokens & specs · md.comp.snackbar.action.label-text.weight",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "500",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "issue": null
+      },
+      {
         "id": "snackbar/m3/snackbar/container/color",
         "property": "Container color",
         "aspect": "colour",
@@ -863,6 +1019,162 @@
         "issue": null
       },
       {
+        "id": "snackbar/m3/snackbar/supporting-text/line-height",
+        "property": "Supporting text line height",
+        "aspect": "typography",
+        "m3Token": "md.comp.snackbar.supporting-text.line-height",
+        "case": "light/single/action-close",
+        "element": "message",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "20.0sp",
+          "url": "https://m3.material.io/components/snackbar/specs",
+          "section": "Tokens & specs · md.comp.snackbar.supporting-text.line-height",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "20px",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "400",
+            "lineHeight": "20px",
+            "tracking": "0.25px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "snackbar/m3/snackbar/supporting-text/size",
+        "property": "Supporting text size",
+        "aspect": "typography",
+        "m3Token": "md.comp.snackbar.supporting-text.size",
+        "case": "light/single/action-close",
+        "element": "message",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "14sp",
+          "url": "https://m3.material.io/components/snackbar/specs",
+          "section": "Tokens & specs · md.comp.snackbar.supporting-text.size",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "14px",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "400",
+            "lineHeight": "20px",
+            "tracking": "0.25px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "snackbar/m3/snackbar/supporting-text/tracking",
+        "property": "Supporting text tracking",
+        "aspect": "typography",
+        "m3Token": "md.comp.snackbar.supporting-text.tracking",
+        "case": "light/single/action-close",
+        "element": "message",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "0.25px",
+          "url": "https://m3.material.io/components/snackbar/specs",
+          "section": "Tokens & specs · md.comp.snackbar.supporting-text.tracking",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.25px",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "400",
+            "lineHeight": "20px",
+            "tracking": "0.25px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "snackbar/m3/snackbar/supporting-text/weight",
+        "property": "Supporting text weight",
+        "aspect": "typography",
+        "m3Token": "md.comp.snackbar.supporting-text.weight",
+        "case": "light/single/action-close",
+        "element": "message",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "400",
+          "url": "https://m3.material.io/components/snackbar/specs",
+          "section": "Tokens & specs · md.comp.snackbar.supporting-text.weight",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "400",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "400",
+            "lineHeight": "20px",
+            "tracking": "0.25px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "snackbar/supporting-text-colour/default/rest",
         "property": "Supporting text colour",
         "aspect": "colour",
@@ -911,7 +1223,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "c68062c7762f6306bba9b00c5754316cc09b82d3efaf82d922cc94b0c634f02c",
-    "measurementHash": "e6525665bef393bca03cb74b257827c14c525b1cdd48865616aa931809db5af8"
+    "inputHash": "50e3103c0e6658e9c84259e389cf3c853287038914ea9c646e26cc2764e6f990",
+    "measurementHash": "2627e80e0e046946c89ab9ed58e47d3deadfcb2f80bc4d9a0b302bb05f2d58ca"
   }
 }
