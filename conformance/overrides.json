@@ -2342,14 +2342,6 @@
       "read": "2026-11-26"
     }
   },
-  "radios/icon-size": {
-    "spec": {
-      "value": "20dp",
-      "url": "https://m3.material.io/components/radio-button/specs",
-      "section": "Measurements",
-      "read": "2026-11-26"
-    }
-  },
   "radios/target-size": {
     "reason": "The website gives the minimum interactive target size.",
     "spec": {
