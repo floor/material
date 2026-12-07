@@ -82,7 +82,14 @@ export default {
     "label-text.type": "label-text",
     "indicator.offset": "indicator.outline.offset",
   },
-  cases: scopedCases,
+  cases: [
+    ...(["filter", "input"] as const).map(kind => ({
+      match: { group: `${kind}-chip`, variant: "flat" },
+      onlyProperties: ["size", "weight", "line-height", "tracking"].map(metric => `label-text.${metric}`),
+      fixtureCase: `${kind}/rest`,
+    })),
+    ...scopedCases,
+  ],
   approved,
   manual: [
     { suffix: "md.comp.chips.unselected.state-layer.color", reason: "At rest the state layer is transparent; the fixture only paints its token role during interaction." },

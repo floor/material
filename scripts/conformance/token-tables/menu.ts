@@ -43,18 +43,6 @@ const tables: ComponentTables = {
   },
   manual: [
     { suffix: "horizontal", reason: "The fixture renders the vertical menu; the horizontal set is not exercised." },
-    ...["menu-item.label-text.size", "menu-item.label-text.line-height",
-      "menu-item.label-text.tracking", "menu-item.label-text.weight",
-      "list-item.label-text.size", "list-item.label-text.line-height",
-      "list-item.label-text.tracking", "list-item.label-text.weight",
-      "menu-item.supporting-text.size", "menu-item.supporting-text.line-height",
-      "menu-item.supporting-text.tracking",
-      "menu-item.trailing-supporting-text.size", "menu-item.trailing-supporting-text.line-height",
-      "menu-item.trailing-supporting-text.tracking", "menu-item.trailing-supporting-text.weight",
-    ].map(suffix => ({
-      suffix,
-      reason: "The measured part paints a different typescale role than the token names; a scalar comparison would publish a scaled-typography drift, so the row is manual.",
-    })),
   ],
 };
 

@@ -16,6 +16,8 @@ const states: ReadonlyArray<readonly [TokenState, string]> = [
   ["rest", "rest"], ["hover", "hover"], ["focus-visible", "focus"], ["pressed", "pressed"],
 ];
 
+const labelMetrics = ["size", "weight", "line-height", "tracking"].map(metric => `label-text.${metric}`);
+
 const tables: ComponentTables = {
   parts: {
     container: "item",
@@ -30,6 +32,10 @@ const tables: ComponentTables = {
     "with-icon.icon": "icon",
   },
   cases: [
+    { match: { variant: "primary", group: "with-label-text" }, onlyProperties: labelMetrics,
+      fixtureCase: "primary-text/light/ltr/selected/rest/0" },
+    { match: { variant: "secondary" }, onlyProperties: labelMetrics,
+      fixtureCase: "secondary-text/light/ltr/selected/rest/0" },
     ...variants.flatMap(variant => [
       ...states.flatMap(([state, fixtureState]) => [
         // A token with no toggle stays off the tablist: every stacked fixture
