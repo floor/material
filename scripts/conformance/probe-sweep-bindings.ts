@@ -5,13 +5,13 @@ import { join, sep } from "node:path";
 import { bindings } from "./matrix-bindings";
 import { snapshotPaletteRoles } from "./probe-component-proof-bindings";
 import { readSweepCapture } from "./probe-sweep-capture-bindings";
-import { bindProbeTokens, permuteProbeRoles, removeProbePart, type BinderInput, type BindingCandidate } from "./probe-bindings";
+import { bindProbeTokens, matchesProbeContext, permuteProbeRoles, removeProbePart, type BinderInput, type BindingCandidate } from "./probe-bindings";
 import { resolveCatalogue } from "./reference-resolver";
 import { publishedReviewInventory, reviewedProbeBindings, type PublishedRow } from "./probe-reviewed-bindings";
 import { probePaintProperty, resolveProbeTargets } from "./probe-resolver-bindings";
 import { runtimeBindingTarget, runtimeProbeRoles, type RuntimeProbeManifest } from "./probe-runtime-bindings";
 import { sassWitnesses, type SassSidecar } from "./probe-sass-bindings";
-import { snapshotCases, type ProbeSnapshot } from "./probe-snapshot-bindings";
+import { snapshotCases, type DeclaredProbeGap, type ProbeSnapshot } from "./probe-snapshot-bindings";
 import { tokenComponentFor } from "./token-generator";
 
 function reviewedAddress(candidate: Pick<BindingCandidate, "case" | "element" | "property">) {
@@ -41,6 +41,8 @@ export function sweepComponent(
   const review = [];
   const remaining = [];
   const protectedAddresses = new Map<string, string>();
+  const declaredGaps: Array<DeclaredProbeGap & { case: string }> = [];
+  const declaredByToken = new Map<string, (typeof declaredGaps)[number]>();
   const unrestrictedFalse: Array<ReturnType<typeof bindProbeTokens>[number]> = [];
   const reviewedFalse: Array<ReturnType<typeof bindProbeTokens>[number]> = [];
   let permutations = 0;
@@ -56,6 +58,20 @@ export function sweepComponent(
     const delivered = sassWitnesses(snapshot, sidecar, servedSheets);
     const cases = snapshotCases(snapshot).map(row => ({ ...row, component }));
     const targets = manifest ? resolved.targets.map(runtimeBindingTarget) : resolved.targets;
+    for (const [index, raw] of snapshot.cases.entries()) {
+      const fixtureCase = cases[index]!;
+      for (const declaration of raw.declaredGaps ?? []) {
+        if (!declaration.part || !declaration.reason ||
+            (declaration.disposition !== "literal" && declaration.disposition !== "fixture-gap")) {
+          throw new Error(`Invalid declared probe gap in ${fixtureCase.id}`);
+        }
+        const gap = { case: fixtureCase.id, ...declaration };
+        declaredGaps.push(gap);
+        for (const target of targets) {
+          if (target.part === gap.part && matchesProbeContext(fixtureCase, target)) declaredByToken.set(target.token, gap);
+        }
+      }
+    }
     const roleMarkers = manifest ? runtimeProbeRoles(snapshot, manifest) : snapshotPaletteRoles(snapshot);
     const allowedRoleCollisions = manifest?.typographyCollisions.map(group => group.map(role => "md.sys.typescale." + role));
     const input: BinderInput = { cases, targets, roles: roleMarkers, allowedRoleCollisions, sidecar: delivered.sidecar, parts: delivered.parts };
@@ -132,13 +148,15 @@ export function sweepComponent(
           : candidate ? "Component failed a negative control" : result!.reason;
         review.push({ ...identity, reason, candidates: result!.candidates, ...(publishedRow && { publishedRow }) });
       } else {
-        remaining.push({ ...identity, state: result?.state ?? "literal", reason: result?.reason ?? "No probe target" });
+        const declared = declaredByToken.get(token);
+        remaining.push({ ...identity, state: declared?.disposition ?? result?.state ?? "literal",
+          reason: declared ? `Declared gap: ${declared.reason}` : result?.reason ?? "No probe target" });
       }
     }
   }
 
   const unattributedReviewed = inventory.filter(row => row.tokens.size === 0).map(row => row.id);
-  return { component, fixture, verified, protectedTokens: knownTokens.size, unattributedReviewed, candidates, contradictions, review, remaining,
+  return { component, fixture, verified, protectedTokens: knownTokens.size, unattributedReviewed, candidates, contradictions, review, remaining, declaredGaps,
     permutation: { attempted: permutations, falseBindings: unrestrictedFalse.length,
       reviewedAttempts: reviewedPermutations, reviewedFalseBindings: reviewedFalse.length,
       unrestricted: unrestrictedFalse, reviewed: reviewedFalse },
@@ -199,6 +217,7 @@ if (import.meta.main) {
   const remainingByCause: Record<string, number> = {};
   const excludedByCause: Record<string, number> = {};
   const failures: { fixture: string; error: string }[] = [];
+  const declaredGaps: Array<DeclaredProbeGap & { fixture: string; case: string }> = [];
   for (const { id, fixture } of bindings) {
     const capture = join(values.captures, `${fixture}.json`);
     const report = Bun.file(join(out, `${id}.probe-report.json`));
@@ -236,6 +255,7 @@ if (import.meta.main) {
       await Bun.write(report,
         JSON.stringify({ head, inputKey, ...result, captureError, ...reviewedLiterals }, null, 2) + "\n");
     }
+    declaredGaps.push(...result.declaredGaps.map(gap => ({ fixture, ...gap })));
     for (const row of result.remaining) {
       const unresolved = row.state === "fixture-gap" || row.state === "literal";
       increment(unresolved ? remainingByCause : excludedByCause, `${row.state}: ${row.reason}`);
@@ -271,7 +291,7 @@ if (import.meta.main) {
   };
   await Bun.write(join(out, "probe-sweep-summary.json"), JSON.stringify({
     head, inputs: values, measurementStatus: "Probe binding only; real-theme receipts are required for new measured rows",
-    counts, totals, remainingByCause, excludedByCause, missingFixtures, failures,
+    counts, totals, remainingByCause, excludedByCause, declaredGaps, missingFixtures, failures,
   }, null, 2) + "\n");
   if (failures.length) process.exitCode = 1;
 }

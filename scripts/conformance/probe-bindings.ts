@@ -351,7 +351,7 @@ function inheritedColourCandidate(
   }
 }
 
-function inContext(fixture: ProbeCase, target: BindingTarget): boolean {
+export function matchesProbeContext(fixture: ProbeCase, target: BindingTarget): boolean {
   return fixture.state === target.state && fixture.context?.toggle === target.context?.toggle &&
     fixture.context?.scope === target.context?.scope && Object.entries(target.context ?? {}).every(([key, value]) => fixture.context?.[key] === value);
 }
@@ -380,7 +380,7 @@ export function bindProbeTokens(input: BinderInput): BindingResult[] {
   return input.targets.map(target => {
     const result = (state: BindingResult["state"], reason: string, candidates: BindingCandidate[] = []): BindingResult =>
       ({ token: target.token, state, reason, candidates: ranked(candidates) });
-    const cases = casesByComponent.get(target.component)?.filter(fixture => inContext(fixture, target) && fixture.entered) ?? [];
+    const cases = casesByComponent.get(target.component)?.filter(fixture => matchesProbeContext(fixture, target) && fixture.entered) ?? [];
     if (!cases.length) return result("fixture-gap", "No matching case with verified state");
     const grammarPart = partName(target.part);
     const properties = [target.property, target.alternateProperty].filter(name => name !== undefined).map(cssProperty);

@@ -30,6 +30,12 @@ export type ProbeThemeEvidence = {
   css: readonly ProbeStylesheet[];
 };
 
+export type DeclaredProbeGap = {
+  part: string;
+  reason: string;
+  disposition: "literal" | "fixture-gap";
+};
+
 export type ProbeSnapshot = {
   schema: 1;
   component: string;
@@ -43,6 +49,7 @@ export type ProbeSnapshot = {
     state: ProbeCase["state"] | "focus";
     proof: { status: "verified" | "unverified"; witnesses?: readonly ProbeStateWitness[] };
     context: Readonly<Record<string, unknown>>;
+    declaredGaps?: readonly DeclaredProbeGap[];
     nodes: readonly (PaintedNode & { pseudos?: readonly PaintedNode[] })[];
   }[];
 };
@@ -75,6 +82,7 @@ function configuredContext({ config }: FixtureContext): Record<string, string> {
   }
   if (!context.scope && values.popup === true) context.scope = "popup";
   if (!context.scope && values.error === true) context.scope = "error";
+  if (!context.scope && values.scrolled === true) context.scope = "on-scroll";
   if (!context.group && (values.shape === "round" || values.shape === "square")) context.group = values.shape;
   return context;
 }
