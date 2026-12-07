@@ -178,10 +178,22 @@ export const withPlacement =
         if (isOutlined) ensureOutline();
         // Both variants: the stylesheet's mirror follows --rtl where an
         // ancestor's `dir` cannot reach, inside a shadow root or CSS-only RTL.
-        // `data-mtrl-dir` hands off from the pre-upgrade centred-pivot inset
-        // to the live transform-only origin once computed direction is known.
+        // Only the right-to-left value is stamped: the stylesheet's pre-upgrade
+        // fallback is scoped by `:host(:not(:defined))`, so a settled
+        // left-to-right field carries no direction marker its server render
+        // did not, and the float transition stays transform-only.
         element.classList.toggle(`${PREFIX}-${COMPONENT}--rtl`, rtl);
-        element.setAttribute("data-mtrl-dir", rtl ? "rtl" : "ltr");
+        if (rtl) element.setAttribute("data-mtrl-dir", "rtl");
+        else element.removeAttribute("data-mtrl-dir");
+        // The adopted pre-upgrade raster marker has done its work once the live
+        // placement has measured direction: release it on the next frame, so
+        // the upgrade keeps it for the paint it protects and the settled DOM
+        // does not carry it.
+        if (element.hasAttribute("data-mtrl-floated-label-preview")) {
+          const frame = globalThis.requestAnimationFrame;
+          if (frame) frame(() => element.removeAttribute("data-mtrl-floated-label-preview"));
+          else element.removeAttribute("data-mtrl-floated-label-preview");
+        }
         if (outline && notch) {
           syncNotchLabel(labelEl);
           if (labelWidth > 0) notch.style.width = `${labelWidth * FLOATED_LABEL_SCALE + NOTCH_PADDING * 2}px`;
