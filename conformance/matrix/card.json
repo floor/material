@@ -14,7 +14,8 @@
           "value": "SurfaceContainerLow",
           "url": "https://m3.material.io/components/cards/specs",
           "section": "Tokens & specs · Card - Elevated · Elevated card container color",
-          "read": "2026-11-26",
+          "read": "2026-12-07",
+          "token": "md.comp.elevated-card.container.color",
           "resolved": {
             "light": "#F7F2FA",
             "dark": "#1D1B20",
@@ -60,7 +61,8 @@
           "value": "SurfaceContainerHighest",
           "url": "https://m3.material.io/components/cards/specs",
           "section": "Tokens & specs · Card - Filled · Filled card container color",
-          "read": "2026-11-26",
+          "read": "2026-12-07",
+          "token": "md.comp.filled-card.container.color",
           "resolved": {
             "light": "#E6E0E9",
             "dark": "#36343B",
@@ -106,7 +108,8 @@
           "value": "Surface",
           "url": "https://m3.material.io/components/cards/specs",
           "section": "Tokens & specs · Card - Outlined · Outlined card container color",
-          "read": "2026-11-26",
+          "read": "2026-12-07",
+          "token": "md.comp.outlined-card.container.color",
           "resolved": {
             "light": "#FEF7FF",
             "dark": "#141218",
@@ -142,6 +145,132 @@
         "issue": null
       },
       {
+        "id": "card/container-elevation/elevated",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "variant": "elevated",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Level1",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Elevated · Elevated card container elevation",
+          "read": "2026-12-07",
+          "token": "md.comp.elevated-card.container.elevation",
+          "resolved": {
+            "elevation": "1dp"
+          }
+        },
+        "compose": {
+          "value": "Level1",
+          "file": "ElevatedCardTokens.kt",
+          "symbol": "ContainerElevation",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ElevatedCardTokens.kt#L27",
+          "resolved": {
+            "elevation": "1.0dp"
+          }
+        },
+        "material": {
+          "value": "Level1",
+          "engines": null,
+          "resolved": {
+            "elevation": "1dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 1px 3px 1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/container-elevation/filled",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "variant": "filled",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Level0",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Filled · Filled card container elevation",
+          "read": "2026-12-07",
+          "token": "md.comp.filled-card.container.elevation",
+          "resolved": {
+            "elevation": "0dp"
+          }
+        },
+        "compose": {
+          "value": "Level0",
+          "file": "FilledCardTokens.kt",
+          "symbol": "ContainerElevation",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledCardTokens.kt#L27",
+          "resolved": {
+            "elevation": "0.0dp"
+          }
+        },
+        "material": {
+          "value": "Level0",
+          "engines": null,
+          "resolved": {
+            "elevation": "0dp",
+            "shadow": "none"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/container-elevation/outlined",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "variant": "outlined",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Level0",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Outlined · Outlined card container elevation",
+          "read": "2026-12-07",
+          "token": "md.comp.outlined-card.container.elevation",
+          "resolved": {
+            "elevation": "0dp"
+          }
+        },
+        "compose": {
+          "value": "Level0",
+          "file": "OutlinedCardTokens.kt",
+          "symbol": "ContainerElevation",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedCardTokens.kt#L27",
+          "resolved": {
+            "elevation": "0.0dp"
+          }
+        },
+        "material": {
+          "value": "Level0",
+          "engines": null,
+          "resolved": {
+            "elevation": "0dp",
+            "shadow": "none"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "card/corner/elevated",
         "property": "Container corner radius",
         "aspect": "shape",
@@ -151,8 +280,9 @@
         "spec": {
           "value": "CornerMedium",
           "url": "https://m3.material.io/components/cards/specs",
-          "section": "Measurements",
-          "read": "2026-11-26",
+          "section": "Tokens & specs · Card - Elevated · Elevated card container shape",
+          "read": "2026-12-07",
+          "token": "md.comp.elevated-card.container.shape",
           "resolved": {
             "radius": "12dp"
           }
@@ -191,8 +321,9 @@
         "spec": {
           "value": "CornerMedium",
           "url": "https://m3.material.io/components/cards/specs",
-          "section": "Measurements",
-          "read": "2026-11-26",
+          "section": "Tokens & specs · Card - Filled · Filled card container shape",
+          "read": "2026-12-07",
+          "token": "md.comp.filled-card.container.shape",
           "resolved": {
             "radius": "12dp"
           }
@@ -231,8 +362,9 @@
         "spec": {
           "value": "CornerMedium",
           "url": "https://m3.material.io/components/cards/specs",
-          "section": "Measurements",
-          "read": "2026-11-26",
+          "section": "Tokens & specs · Card - Outlined · Outlined card container shape",
+          "read": "2026-12-07",
+          "token": "md.comp.outlined-card.container.shape",
           "resolved": {
             "radius": "12dp"
           }
@@ -262,6 +394,584 @@
         "issue": null
       },
       {
+        "id": "card/disabled-container-colour/elevated/disabled",
+        "property": "Disabled container tone",
+        "aspect": "colour",
+        "variant": "elevated",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "Surface",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Elevated · Elevated card disabled container color",
+          "read": "2026-12-07",
+          "token": "md.comp.elevated-card.disabled.container.color",
+          "resolved": {
+            "light": "#FEF7FF",
+            "dark": "#141218",
+            "seed": "#F5FBF5"
+          }
+        },
+        "compose": {
+          "value": "Surface",
+          "file": "ElevatedCardTokens.kt",
+          "symbol": "DisabledContainerColor",
+          "line": 33,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ElevatedCardTokens.kt#L33",
+          "resolved": {
+            "light": "#FEF7FF",
+            "dark": "#141218",
+            "seed": "#F5FBF5"
+          }
+        },
+        "material": {
+          "value": "Surface",
+          "engines": null,
+          "resolved": {
+            "light": "#FEF7FF",
+            "dark": "#141218",
+            "seed": "#F5FBF5"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/disabled-container-colour/filled/disabled",
+        "property": "Disabled container tone",
+        "aspect": "colour",
+        "variant": "filled",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Filled · Filled card disabled container color",
+          "read": "2026-12-07",
+          "token": "md.comp.filled-card.disabled.container.color",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "SurfaceVariant",
+          "file": "FilledCardTokens.kt",
+          "symbol": "DisabledContainerColor",
+          "line": 33,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledCardTokens.kt#L33",
+          "resolved": {
+            "light": "#E7E0EC",
+            "dark": "#49454F",
+            "seed": "#DBE5DD"
+          }
+        },
+        "material": {
+          "value": "SurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#E7E0EC",
+            "dark": "#49454F",
+            "seed": "#DBE5DD"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/disabled-container-opacity/elevated/disabled",
+        "property": "Disabled container opacity",
+        "aspect": "colour",
+        "variant": "elevated",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "0.38",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Elevated · Elevated card disabled container opacity",
+          "read": "2026-12-07",
+          "token": "md.comp.elevated-card.disabled.container.opacity"
+        },
+        "compose": {
+          "value": "0.38",
+          "file": "ElevatedCardTokens.kt",
+          "symbol": "DisabledContainerOpacity",
+          "line": 39,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ElevatedCardTokens.kt#L39"
+        },
+        "material": {
+          "value": "0.38",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/disabled-container-opacity/filled/disabled",
+        "property": "Disabled container opacity",
+        "aspect": "colour",
+        "variant": "filled",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "0.38",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Filled · Filled card disabled container opacity",
+          "read": "2026-12-07",
+          "token": "md.comp.filled-card.disabled.container.opacity"
+        },
+        "compose": {
+          "value": "0.38",
+          "file": "FilledCardTokens.kt",
+          "symbol": "DisabledContainerOpacity",
+          "line": 39,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledCardTokens.kt#L39"
+        },
+        "material": {
+          "value": "0.38",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/disabled-elevation/elevated/disabled",
+        "property": "Disabled elevation",
+        "aspect": "elevation",
+        "variant": "elevated",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "Level1",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Elevated · Elevated card disabled container elevation",
+          "read": "2026-12-07",
+          "token": "md.comp.elevated-card.disabled.container.elevation",
+          "resolved": {
+            "elevation": "1dp"
+          }
+        },
+        "compose": {
+          "value": "Level1",
+          "file": "ElevatedCardTokens.kt",
+          "symbol": "DisabledContainerElevation",
+          "line": 36,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ElevatedCardTokens.kt#L36",
+          "resolved": {
+            "elevation": "1.0dp"
+          }
+        },
+        "material": {
+          "value": "Level1",
+          "engines": null,
+          "resolved": {
+            "elevation": "1dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 1px 3px 1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/disabled-elevation/filled/disabled",
+        "property": "Disabled elevation",
+        "aspect": "elevation",
+        "variant": "filled",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "Level0",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Filled · Filled card disabled container elevation",
+          "read": "2026-12-07",
+          "token": "md.comp.filled-card.disabled.container.elevation",
+          "resolved": {
+            "elevation": "0dp"
+          }
+        },
+        "compose": {
+          "value": "Level0",
+          "file": "FilledCardTokens.kt",
+          "symbol": "DisabledContainerElevation",
+          "line": 36,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledCardTokens.kt#L36",
+          "resolved": {
+            "elevation": "0.0dp"
+          }
+        },
+        "material": {
+          "value": "Level0",
+          "engines": null,
+          "resolved": {
+            "elevation": "0dp",
+            "shadow": "none"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/disabled-elevation/outlined/disabled",
+        "property": "Disabled elevation",
+        "aspect": "elevation",
+        "variant": "outlined",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "Level0",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Outlined · Outlined card disabled container elevation",
+          "read": "2026-12-07",
+          "token": "md.comp.outlined-card.disabled.container.elevation",
+          "resolved": {
+            "elevation": "0dp"
+          }
+        },
+        "compose": {
+          "value": "Level0",
+          "file": "OutlinedCardTokens.kt",
+          "symbol": "DisabledContainerElevation",
+          "line": 33,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedCardTokens.kt#L33",
+          "resolved": {
+            "elevation": "0.0dp"
+          }
+        },
+        "material": {
+          "value": "Level0",
+          "engines": null,
+          "resolved": {
+            "elevation": "0dp",
+            "shadow": "none"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/disabled-outline-colour/outlined/disabled",
+        "property": "Disabled outline tone",
+        "aspect": "colour",
+        "variant": "outlined",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "Outline",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Outlined · Outlined card disabled outline color",
+          "read": "2026-12-07",
+          "token": "md.comp.outlined-card.disabled.outline.color",
+          "resolved": {
+            "light": "#79747E",
+            "dark": "#938F99",
+            "seed": "#707973"
+          }
+        },
+        "compose": {
+          "value": "Outline",
+          "file": "OutlinedCardTokens.kt",
+          "symbol": "DisabledOutlineColor",
+          "line": 36,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedCardTokens.kt#L36",
+          "resolved": {
+            "light": "#79747E",
+            "dark": "#938F99",
+            "seed": "#707973"
+          }
+        },
+        "material": {
+          "value": "Outline",
+          "engines": null,
+          "resolved": {
+            "light": "#79747E",
+            "dark": "#938F99",
+            "seed": "#707973"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/disabled-outline-opacity/outlined/disabled",
+        "property": "Effective disabled outline opacity",
+        "aspect": "colour",
+        "variant": "outlined",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "0.12",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Outlined · Outlined card disabled outline opacity",
+          "read": "2026-12-07",
+          "token": "md.comp.outlined-card.disabled.outline.opacity"
+        },
+        "compose": {
+          "value": "0.12",
+          "file": "OutlinedCardTokens.kt",
+          "symbol": "DisabledOutlineOpacity",
+          "line": 39,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedCardTokens.kt#L39"
+        },
+        "material": {
+          "value": "0.05",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/dragged-elevation/elevated/dragged",
+        "property": "Dragged elevation",
+        "aspect": "elevation",
+        "variant": "elevated",
+        "state": "dragged",
+        "density": 0,
+        "spec": {
+          "value": "Level4",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Elevated · Elevated card dragged container elevation",
+          "read": "2026-12-07",
+          "token": "md.comp.elevated-card.dragged.container.elevation",
+          "resolved": {
+            "elevation": "8dp"
+          }
+        },
+        "compose": {
+          "value": "Level4",
+          "file": "ElevatedCardTokens.kt",
+          "symbol": "DraggedContainerElevation",
+          "line": 40,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ElevatedCardTokens.kt#L40",
+          "resolved": {
+            "elevation": "8.0dp"
+          }
+        },
+        "material": {
+          "value": "Level4",
+          "engines": null,
+          "resolved": {
+            "elevation": "8dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 2px 3px 0px, rgba(0, 0, 0, 0.15) 0px 6px 10px 4px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/dragged-elevation/filled/dragged",
+        "property": "Dragged elevation",
+        "aspect": "elevation",
+        "variant": "filled",
+        "state": "dragged",
+        "density": 0,
+        "spec": {
+          "value": "Level3",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Filled · Filled card dragged container elevation",
+          "read": "2026-12-07",
+          "token": "md.comp.filled-card.dragged.container.elevation",
+          "resolved": {
+            "elevation": "6dp"
+          }
+        },
+        "compose": {
+          "value": "Level3",
+          "file": "FilledCardTokens.kt",
+          "symbol": "DraggedContainerElevation",
+          "line": 40,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledCardTokens.kt#L40",
+          "resolved": {
+            "elevation": "6.0dp"
+          }
+        },
+        "material": {
+          "value": "Level3",
+          "engines": null,
+          "resolved": {
+            "elevation": "6dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 3px 0px, rgba(0, 0, 0, 0.15) 0px 4px 8px 3px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/dragged-elevation/outlined/dragged",
+        "property": "Dragged elevation",
+        "aspect": "elevation",
+        "variant": "outlined",
+        "state": "dragged",
+        "density": 0,
+        "spec": {
+          "value": "Level3",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Outlined · Outlined card dragged container elevation",
+          "read": "2026-12-07",
+          "token": "md.comp.outlined-card.dragged.container.elevation",
+          "resolved": {
+            "elevation": "6dp"
+          }
+        },
+        "compose": {
+          "value": "Level3",
+          "file": "OutlinedCardTokens.kt",
+          "symbol": "DraggedContainerElevation",
+          "line": 40,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedCardTokens.kt#L40",
+          "resolved": {
+            "elevation": "6.0dp"
+          }
+        },
+        "material": {
+          "value": "Level3",
+          "engines": null,
+          "resolved": {
+            "elevation": "6dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 3px 0px, rgba(0, 0, 0, 0.15) 0px 4px 8px 3px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/dragged-outline-colour/outlined/dragged",
+        "property": "Dragged outline tone",
+        "aspect": "colour",
+        "variant": "outlined",
+        "state": "dragged",
+        "density": 0,
+        "spec": {
+          "value": "OutlineVariant",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Outlined · Outlined card dragged outline color",
+          "read": "2026-12-07",
+          "token": "md.comp.outlined-card.dragged.outline.color",
+          "resolved": {
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
+          }
+        },
+        "compose": {
+          "value": "OutlineVariant",
+          "file": "OutlinedCardTokens.kt",
+          "symbol": "DraggedOutlineColor",
+          "line": 43,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedCardTokens.kt#L43",
+          "resolved": {
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
+          }
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/focus-elevation/elevated/focus",
+        "property": "Focus elevation",
+        "aspect": "elevation",
+        "variant": "elevated",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Level1",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Elevated · Elevated card focus container elevation",
+          "read": "2026-12-07",
+          "token": "md.comp.elevated-card.focus.container.elevation",
+          "resolved": {
+            "elevation": "1dp"
+          }
+        },
+        "compose": {
+          "value": "Level1",
+          "file": "ElevatedCardTokens.kt",
+          "symbol": "FocusContainerElevation",
+          "line": 43,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ElevatedCardTokens.kt#L43",
+          "resolved": {
+            "elevation": "1.0dp"
+          }
+        },
+        "material": {
+          "value": "Level1",
+          "engines": null,
+          "resolved": {
+            "elevation": "1dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 1px 3px 1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "card/focus-elevation/filled/focus",
         "property": "Keyboard focus elevation",
         "aspect": "elevation",
@@ -272,7 +982,8 @@
           "value": "Level0",
           "url": "https://m3.material.io/components/cards/specs",
           "section": "Tokens & specs · Card - Filled · Filled card focus container elevation",
-          "read": "2026-11-26",
+          "read": "2026-12-07",
+          "token": "md.comp.filled-card.focus.container.elevation",
           "resolved": {
             "elevation": "0dp"
           }
@@ -313,7 +1024,8 @@
           "value": "Level0",
           "url": "https://m3.material.io/components/cards/specs",
           "section": "Tokens & specs · Card - Outlined · Outlined card focus container elevation",
-          "read": "2026-11-26",
+          "read": "2026-12-07",
+          "token": "md.comp.outlined-card.focus.container.elevation",
           "resolved": {
             "elevation": "0dp"
           }
@@ -341,6 +1053,381 @@
           "compose": "match"
         },
         "note": "Compose supplies Level 0 from the focus elevation token.",
+        "issue": null
+      },
+      {
+        "id": "card/focus-indicator-colour/elevated/focus",
+        "property": "Focus indicator tone",
+        "aspect": "colour",
+        "variant": "elevated",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Secondary",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Elevated · Elevated card focus indicator color",
+          "read": "2026-12-07",
+          "token": "md.comp.elevated-card.focus.indicator.color",
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "compose": {
+          "value": "Secondary",
+          "file": "ElevatedCardTokens.kt",
+          "symbol": "FocusIndicatorColor",
+          "line": 46,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ElevatedCardTokens.kt#L46",
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "material": {
+          "value": "Secondary",
+          "engines": null,
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/focus-indicator-colour/filled/focus",
+        "property": "Focus indicator tone",
+        "aspect": "colour",
+        "variant": "filled",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Secondary",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Filled · Filled card focus indicator color",
+          "read": "2026-12-07",
+          "token": "md.comp.filled-card.focus.indicator.color",
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "compose": {
+          "value": "Secondary",
+          "file": "FilledCardTokens.kt",
+          "symbol": "FocusIndicatorColor",
+          "line": 46,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledCardTokens.kt#L46",
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "material": {
+          "value": "Secondary",
+          "engines": null,
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/focus-indicator-colour/outlined/focus",
+        "property": "Focus indicator tone",
+        "aspect": "colour",
+        "variant": "outlined",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Secondary",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Outlined · Outlined card focus indicator color",
+          "read": "2026-12-07",
+          "token": "md.comp.outlined-card.focus.indicator.color",
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Secondary",
+          "engines": null,
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/focus-indicator-offset/elevated/focus",
+        "property": "Focus indicator offset",
+        "aspect": "focus",
+        "variant": "elevated",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "2dp",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Elevated · Elevated card focus indicator offset",
+          "read": "2026-12-07",
+          "token": "md.comp.elevated-card.focus.indicator.outline.offset"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "2px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/focus-indicator-offset/filled/focus",
+        "property": "Focus indicator offset",
+        "aspect": "focus",
+        "variant": "filled",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "2dp",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Filled · Filled card focus indicator offset",
+          "read": "2026-12-07",
+          "token": "md.comp.filled-card.focus.indicator.outline.offset"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "2px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/focus-indicator-offset/outlined/focus",
+        "property": "Focus indicator offset",
+        "aspect": "focus",
+        "variant": "outlined",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "2dp",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Outlined · Outlined card focus indicator offset",
+          "read": "2026-12-07",
+          "token": "md.comp.outlined-card.focus.indicator.outline.offset"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "2px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/focus-indicator-thickness/elevated/focus",
+        "property": "Focus indicator thickness",
+        "aspect": "focus",
+        "variant": "elevated",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "3dp",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Elevated · Elevated card focus indicator thickness",
+          "read": "2026-12-07",
+          "token": "md.comp.elevated-card.focus.indicator.thickness"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "3px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/focus-indicator-thickness/filled/focus",
+        "property": "Focus indicator thickness",
+        "aspect": "focus",
+        "variant": "filled",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "3dp",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Filled · Filled card focus indicator thickness",
+          "read": "2026-12-07",
+          "token": "md.comp.filled-card.focus.indicator.thickness"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "3px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/focus-indicator-thickness/outlined/focus",
+        "property": "Focus indicator thickness",
+        "aspect": "focus",
+        "variant": "outlined",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "3dp",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Outlined · Outlined card focus indicator thickness",
+          "read": "2026-12-07",
+          "token": "md.comp.outlined-card.focus.indicator.thickness"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "3px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/focus-outline-colour/outlined/focus",
+        "property": "Focus outline tone",
+        "aspect": "colour",
+        "variant": "outlined",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Outlined · Outlined card focus outline color",
+          "read": "2026-12-07",
+          "token": "md.comp.outlined-card.focus.outline.color",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurface",
+          "file": "OutlinedCardTokens.kt",
+          "symbol": "FocusOutlineColor",
+          "line": 49,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedCardTokens.kt#L49",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
         "issue": null
       },
       {
@@ -452,6 +1539,179 @@
         "issue": null
       },
       {
+        "id": "card/hover-elevation/elevated/hover",
+        "property": "Hover elevation",
+        "aspect": "elevation",
+        "variant": "elevated",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "Level2",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Elevated · Elevated card hover container elevation",
+          "read": "2026-12-07",
+          "token": "md.comp.elevated-card.hover.container.elevation",
+          "resolved": {
+            "elevation": "3dp"
+          }
+        },
+        "compose": {
+          "value": "Level2",
+          "file": "ElevatedCardTokens.kt",
+          "symbol": "HoverContainerElevation",
+          "line": 49,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ElevatedCardTokens.kt#L49",
+          "resolved": {
+            "elevation": "3.0dp"
+          }
+        },
+        "material": {
+          "value": "Level2",
+          "engines": null,
+          "resolved": {
+            "elevation": "3dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 2px 6px 2px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/hover-elevation/filled/hover",
+        "property": "Hover elevation",
+        "aspect": "elevation",
+        "variant": "filled",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "Level1",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Filled · Filled card hover container elevation",
+          "read": "2026-12-07",
+          "token": "md.comp.filled-card.hover.container.elevation",
+          "resolved": {
+            "elevation": "1dp"
+          }
+        },
+        "compose": {
+          "value": "Level1",
+          "file": "FilledCardTokens.kt",
+          "symbol": "HoverContainerElevation",
+          "line": 49,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledCardTokens.kt#L49",
+          "resolved": {
+            "elevation": "1.0dp"
+          }
+        },
+        "material": {
+          "value": "Level1",
+          "engines": null,
+          "resolved": {
+            "elevation": "1dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 1px 3px 1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/hover-elevation/outlined/hover",
+        "property": "Hover elevation",
+        "aspect": "elevation",
+        "variant": "outlined",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "Level1",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Outlined · Outlined card hover container elevation",
+          "read": "2026-12-07",
+          "token": "md.comp.outlined-card.hover.container.elevation",
+          "resolved": {
+            "elevation": "1dp"
+          }
+        },
+        "compose": {
+          "value": "Level1",
+          "file": "OutlinedCardTokens.kt",
+          "symbol": "HoverContainerElevation",
+          "line": 52,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedCardTokens.kt#L52",
+          "resolved": {
+            "elevation": "1.0dp"
+          }
+        },
+        "material": {
+          "value": "Level1",
+          "engines": null,
+          "resolved": {
+            "elevation": "1dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 1px 3px 1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/hover-outline-colour/outlined/hover",
+        "property": "Hover outline tone",
+        "aspect": "colour",
+        "variant": "outlined",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OutlineVariant",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Outlined · Outlined card hover outline color",
+          "read": "2026-12-07",
+          "token": "md.comp.outlined-card.hover.outline.color",
+          "resolved": {
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
+          }
+        },
+        "compose": {
+          "value": "OutlineVariant",
+          "file": "OutlinedCardTokens.kt",
+          "symbol": "HoverOutlineColor",
+          "line": 55,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedCardTokens.kt#L55",
+          "resolved": {
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
+          }
+        },
+        "material": {
+          "value": "OutlineVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "card/outline-colour/outlined",
         "property": "Outline colour",
         "aspect": "colour",
@@ -461,8 +1721,9 @@
         "spec": {
           "value": "OutlineVariant",
           "url": "https://m3.material.io/components/cards/specs",
-          "section": "Outlined card color",
-          "read": "2026-12-01",
+          "section": "Tokens & specs · Card - Outlined · Outlined card outline color",
+          "read": "2026-12-07",
+          "token": "md.comp.outlined-card.outline.color",
           "resolved": {
             "light": "#CAC4D0",
             "dark": "#49454F",
@@ -508,7 +1769,8 @@
           "value": "1dp",
           "url": "https://m3.material.io/components/cards/specs",
           "section": "Tokens & specs · Card - Outlined · Outlined card outline width",
-          "read": "2026-12-01"
+          "read": "2026-12-07",
+          "token": "md.comp.outlined-card.outline.width"
         },
         "compose": {
           "value": "1.0dp",
@@ -529,6 +1791,683 @@
         "issue": null
       },
       {
+        "id": "card/pressed-elevation/elevated/pressed",
+        "property": "Pressed elevation",
+        "aspect": "elevation",
+        "variant": "elevated",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "Level1",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Elevated · Elevated card pressed container elevation",
+          "read": "2026-12-07",
+          "token": "md.comp.elevated-card.pressed.container.elevation",
+          "resolved": {
+            "elevation": "1dp"
+          }
+        },
+        "compose": {
+          "value": "Level1",
+          "file": "ElevatedCardTokens.kt",
+          "symbol": "PressedContainerElevation",
+          "line": 58,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ElevatedCardTokens.kt#L58",
+          "resolved": {
+            "elevation": "1.0dp"
+          }
+        },
+        "material": {
+          "value": "Level1",
+          "engines": null,
+          "resolved": {
+            "elevation": "1dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 1px 3px 1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/pressed-elevation/filled/pressed",
+        "property": "Pressed elevation",
+        "aspect": "elevation",
+        "variant": "filled",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "Level0",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Filled · Filled card pressed container elevation",
+          "read": "2026-12-07",
+          "token": "md.comp.filled-card.pressed.container.elevation",
+          "resolved": {
+            "elevation": "0dp"
+          }
+        },
+        "compose": {
+          "value": "Level0",
+          "file": "FilledCardTokens.kt",
+          "symbol": "PressedContainerElevation",
+          "line": 58,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledCardTokens.kt#L58",
+          "resolved": {
+            "elevation": "0.0dp"
+          }
+        },
+        "material": {
+          "value": "Level0",
+          "engines": null,
+          "resolved": {
+            "elevation": "0dp",
+            "shadow": "none"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/pressed-elevation/outlined/pressed",
+        "property": "Pressed elevation",
+        "aspect": "elevation",
+        "variant": "outlined",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "Level0",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Outlined · Outlined card pressed container elevation",
+          "read": "2026-12-07",
+          "token": "md.comp.outlined-card.pressed.container.elevation",
+          "resolved": {
+            "elevation": "0dp"
+          }
+        },
+        "compose": {
+          "value": "Level0",
+          "file": "OutlinedCardTokens.kt",
+          "symbol": "PressedContainerElevation",
+          "line": 70,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedCardTokens.kt#L70",
+          "resolved": {
+            "elevation": "0.0dp"
+          }
+        },
+        "material": {
+          "value": "Level0",
+          "engines": null,
+          "resolved": {
+            "elevation": "0dp",
+            "shadow": "none"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/pressed-outline-colour/outlined/pressed",
+        "property": "Pressed outline tone",
+        "aspect": "colour",
+        "variant": "outlined",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OutlineVariant",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Outlined · Outlined card pressed outline color",
+          "read": "2026-12-07",
+          "token": "md.comp.outlined-card.pressed.outline.color",
+          "resolved": {
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
+          }
+        },
+        "compose": {
+          "value": "OutlineVariant",
+          "file": "OutlinedCardTokens.kt",
+          "symbol": "PressedOutlineColor",
+          "line": 73,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedCardTokens.kt#L73",
+          "resolved": {
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
+          }
+        },
+        "material": {
+          "value": "OutlineVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/state-layer-colour/elevated/dragged",
+        "property": "Dragged state layer tone",
+        "aspect": "colour",
+        "variant": "elevated",
+        "state": "dragged",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Elevated · Elevated card dragged state layer color",
+          "read": "2026-12-07",
+          "token": "md.comp.elevated-card.dragged.state-layer.color",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/state-layer-colour/elevated/focus",
+        "property": "Focus state layer tone",
+        "aspect": "colour",
+        "variant": "elevated",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Elevated · Elevated card focus state layer color",
+          "read": "2026-12-07",
+          "token": "md.comp.elevated-card.focus.state-layer.color",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "transparent",
+          "engines": null,
+          "resolved": {
+            "light": "#00000000",
+            "dark": "#00000000",
+            "seed": "#00000000"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/state-layer-colour/elevated/hover",
+        "property": "Hover state layer tone",
+        "aspect": "colour",
+        "variant": "elevated",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Elevated · Elevated card hover state layer color",
+          "read": "2026-12-07",
+          "token": "md.comp.elevated-card.hover.state-layer.color",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/state-layer-colour/elevated/pressed",
+        "property": "Pressed state layer tone",
+        "aspect": "colour",
+        "variant": "elevated",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Elevated · Elevated card pressed state layer color",
+          "read": "2026-12-07",
+          "token": "md.comp.elevated-card.pressed.state-layer.color",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/state-layer-colour/filled/dragged",
+        "property": "Dragged state layer tone",
+        "aspect": "colour",
+        "variant": "filled",
+        "state": "dragged",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Filled · Filled card dragged state layer color",
+          "read": "2026-12-07",
+          "token": "md.comp.filled-card.dragged.state-layer.color",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/state-layer-colour/filled/focus",
+        "property": "Focus state layer tone",
+        "aspect": "colour",
+        "variant": "filled",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Filled · Filled card focus state layer color",
+          "read": "2026-12-07",
+          "token": "md.comp.filled-card.focus.state-layer.color",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "transparent",
+          "engines": null,
+          "resolved": {
+            "light": "#00000000",
+            "dark": "#00000000",
+            "seed": "#00000000"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/state-layer-colour/filled/hover",
+        "property": "Hover state layer tone",
+        "aspect": "colour",
+        "variant": "filled",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Filled · Filled card hover state layer color",
+          "read": "2026-12-07",
+          "token": "md.comp.filled-card.hover.state-layer.color",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/state-layer-colour/filled/pressed",
+        "property": "Pressed state layer tone",
+        "aspect": "colour",
+        "variant": "filled",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Filled · Filled card pressed state layer color",
+          "read": "2026-12-07",
+          "token": "md.comp.filled-card.pressed.state-layer.color",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/state-layer-colour/outlined/dragged",
+        "property": "Dragged state layer tone",
+        "aspect": "colour",
+        "variant": "outlined",
+        "state": "dragged",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Outlined · Outlined card dragged state layer color",
+          "read": "2026-12-07",
+          "token": "md.comp.outlined-card.dragged.state-layer.color",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/state-layer-colour/outlined/focus",
+        "property": "Focus state layer tone",
+        "aspect": "colour",
+        "variant": "outlined",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Outlined · Outlined card focus state layer color",
+          "read": "2026-12-07",
+          "token": "md.comp.outlined-card.focus.state-layer.color",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "transparent",
+          "engines": null,
+          "resolved": {
+            "light": "#00000000",
+            "dark": "#00000000",
+            "seed": "#00000000"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/state-layer-colour/outlined/hover",
+        "property": "Hover state layer tone",
+        "aspect": "colour",
+        "variant": "outlined",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Outlined · Outlined card hover state layer color",
+          "read": "2026-12-07",
+          "token": "md.comp.outlined-card.hover.state-layer.color",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/state-layer-colour/outlined/pressed",
+        "property": "Pressed state layer tone",
+        "aspect": "colour",
+        "variant": "outlined",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Outlined · Outlined card pressed state layer color",
+          "read": "2026-12-07",
+          "token": "md.comp.outlined-card.pressed.state-layer.color",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "card/state-layer-opacity/elevated/dragged",
         "property": "Dragged state layer opacity",
         "aspect": "colour",
@@ -538,8 +2477,9 @@
         "spec": {
           "value": "0.16",
           "url": "https://m3.material.io/components/cards/specs",
-          "section": "Measurements",
-          "read": "2026-11-26"
+          "section": "Tokens & specs · Card - Elevated · Elevated card dragged state layer opacity",
+          "read": "2026-12-07",
+          "token": "md.comp.elevated-card.dragged.state-layer.opacity"
         },
         "compose": {
           "value": "0.16",
@@ -560,6 +2500,38 @@
         "issue": null
       },
       {
+        "id": "card/state-layer-opacity/elevated/focus",
+        "property": "Focus state layer opacity",
+        "aspect": "colour",
+        "variant": "elevated",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Elevated · Elevated card focus state layer opacity",
+          "read": "2026-12-07",
+          "token": "md.comp.elevated-card.focus.state-layer.opacity"
+        },
+        "compose": {
+          "value": "0.1",
+          "file": "StateTokens.kt",
+          "symbol": "FocusStateLayerOpacity",
+          "line": 23,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/StateTokens.kt#L23"
+        },
+        "material": {
+          "value": "0",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "card/state-layer-opacity/elevated/hover",
         "property": "Hover state layer opacity",
         "aspect": "colour",
@@ -569,8 +2541,9 @@
         "spec": {
           "value": "0.08",
           "url": "https://m3.material.io/components/cards/specs",
-          "section": "Measurements",
-          "read": "2026-11-26"
+          "section": "Tokens & specs · Card - Elevated · Elevated card hover state layer opacity",
+          "read": "2026-12-07",
+          "token": "md.comp.elevated-card.hover.state-layer.opacity"
         },
         "compose": {
           "value": "0.08",
@@ -591,6 +2564,38 @@
         "issue": null
       },
       {
+        "id": "card/state-layer-opacity/elevated/pressed",
+        "property": "Pressed state layer opacity",
+        "aspect": "colour",
+        "variant": "elevated",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Elevated · Elevated card pressed state layer opacity",
+          "read": "2026-12-07",
+          "token": "md.comp.elevated-card.pressed.state-layer.opacity"
+        },
+        "compose": {
+          "value": "0.1",
+          "file": "StateTokens.kt",
+          "symbol": "PressedStateLayerOpacity",
+          "line": 25,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/StateTokens.kt#L25"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "card/state-layer-opacity/filled/dragged",
         "property": "Dragged state layer opacity",
         "aspect": "colour",
@@ -600,8 +2605,9 @@
         "spec": {
           "value": "0.16",
           "url": "https://m3.material.io/components/cards/specs",
-          "section": "Measurements",
-          "read": "2026-11-26"
+          "section": "Tokens & specs · Card - Filled · Filled card dragged state layer opacity",
+          "read": "2026-12-07",
+          "token": "md.comp.filled-card.dragged.state-layer.opacity"
         },
         "compose": {
           "value": "0.16",
@@ -622,6 +2628,102 @@
         "issue": null
       },
       {
+        "id": "card/state-layer-opacity/filled/focus",
+        "property": "Focus state layer opacity",
+        "aspect": "colour",
+        "variant": "filled",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Filled · Filled card focus state layer opacity",
+          "read": "2026-12-07",
+          "token": "md.comp.filled-card.focus.state-layer.opacity"
+        },
+        "compose": {
+          "value": "0.1",
+          "file": "StateTokens.kt",
+          "symbol": "FocusStateLayerOpacity",
+          "line": 23,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/StateTokens.kt#L23"
+        },
+        "material": {
+          "value": "0",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/state-layer-opacity/filled/hover",
+        "property": "Hover state layer opacity",
+        "aspect": "colour",
+        "variant": "filled",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "0.08",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Filled · Filled card hover state layer opacity",
+          "read": "2026-12-07",
+          "token": "md.comp.filled-card.hover.state-layer.opacity"
+        },
+        "compose": {
+          "value": "0.08",
+          "file": "StateTokens.kt",
+          "symbol": "HoverStateLayerOpacity",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/StateTokens.kt#L24"
+        },
+        "material": {
+          "value": "0.08",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/state-layer-opacity/filled/pressed",
+        "property": "Pressed state layer opacity",
+        "aspect": "colour",
+        "variant": "filled",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Filled · Filled card pressed state layer opacity",
+          "read": "2026-12-07",
+          "token": "md.comp.filled-card.pressed.state-layer.opacity"
+        },
+        "compose": {
+          "value": "0.1",
+          "file": "StateTokens.kt",
+          "symbol": "PressedStateLayerOpacity",
+          "line": 25,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/StateTokens.kt#L25"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "card/state-layer-opacity/outlined/dragged",
         "property": "Dragged state layer opacity",
         "aspect": "colour",
@@ -631,8 +2733,9 @@
         "spec": {
           "value": "0.16",
           "url": "https://m3.material.io/components/cards/specs",
-          "section": "Measurements",
-          "read": "2026-11-26"
+          "section": "Tokens & specs · Card - Outlined · Outlined card dragged state layer opacity",
+          "read": "2026-12-07",
+          "token": "md.comp.outlined-card.dragged.state-layer.opacity"
         },
         "compose": {
           "value": "0.16",
@@ -651,11 +2754,107 @@
         },
         "note": "The value measures effective opacity of the painted layer, including the colour alpha.",
         "issue": null
+      },
+      {
+        "id": "card/state-layer-opacity/outlined/focus",
+        "property": "Focus state layer opacity",
+        "aspect": "colour",
+        "variant": "outlined",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Outlined · Outlined card focus state layer opacity",
+          "read": "2026-12-07",
+          "token": "md.comp.outlined-card.focus.state-layer.opacity"
+        },
+        "compose": {
+          "value": "0.1",
+          "file": "StateTokens.kt",
+          "symbol": "FocusStateLayerOpacity",
+          "line": 23,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/StateTokens.kt#L23"
+        },
+        "material": {
+          "value": "0",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/state-layer-opacity/outlined/hover",
+        "property": "Hover state layer opacity",
+        "aspect": "colour",
+        "variant": "outlined",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "0.08",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Outlined · Outlined card hover state layer opacity",
+          "read": "2026-12-07",
+          "token": "md.comp.outlined-card.hover.state-layer.opacity"
+        },
+        "compose": {
+          "value": "0.08",
+          "file": "StateTokens.kt",
+          "symbol": "HoverStateLayerOpacity",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/StateTokens.kt#L24"
+        },
+        "material": {
+          "value": "0.08",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/state-layer-opacity/outlined/pressed",
+        "property": "Pressed state layer opacity",
+        "aspect": "colour",
+        "variant": "outlined",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · Card - Outlined · Outlined card pressed state layer opacity",
+          "read": "2026-12-07",
+          "token": "md.comp.outlined-card.pressed.state-layer.opacity"
+        },
+        "compose": {
+          "value": "0.1",
+          "file": "StateTokens.kt",
+          "symbol": "PressedStateLayerOpacity",
+          "line": 25,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/StateTokens.kt#L25"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
       }
     ]
   },
   "provenance": {
-    "inputHash": "7399a2489928ac2449f0ab77659b01a5bf6fe1adb4d5f740520f4ba0e42d6cd6",
-    "measurementHash": "cc7bd82c90209c61ef6502171f9d31d90e6ea08cb0ed2f8e79a80db9da525062"
+    "inputHash": "37e58c99cba50136b8d54b07fd7c0d290b95f0a35ad77d7de4363dcaf68465eb",
+    "measurementHash": "ba3992d8ad97c069332e5abea0e770e66653fe3aa8937c6ffe8077ed3def7698"
   }
 }

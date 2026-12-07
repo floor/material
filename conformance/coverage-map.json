@@ -324,49 +324,33 @@
   "card": {
     "ElevatedCardTokens.kt": {
       "unmeasured": [
-        "ContainerElevation",
-        "DisabledContainerColor",
-        "DisabledContainerElevation",
-        "DisabledContainerOpacity",
-        "DraggedContainerElevation",
-        "FocusContainerElevation",
-        "FocusIndicatorColor",
-        "HoverContainerElevation",
         "IconColor",
-        "IconSize",
-        "PressedContainerElevation"
-      ]
+        "IconSize"
+      ],
+      "unmeasuredNotes": {
+        "IconColor": "Cards accept application content but expose no component-sized icon part.",
+        "IconSize": "Cards accept application content but expose no component-sized icon part."
+      }
     },
     "FilledCardTokens.kt": {
       "unmeasured": [
-        "ContainerElevation",
-        "DisabledContainerColor",
-        "DisabledContainerElevation",
-        "DisabledContainerOpacity",
-        "DraggedContainerElevation",
-        "FocusIndicatorColor",
-        "HoverContainerElevation",
         "IconColor",
-        "IconSize",
-        "PressedContainerElevation"
-      ]
+        "IconSize"
+      ],
+      "unmeasuredNotes": {
+        "IconColor": "Cards accept application content but expose no component-sized icon part.",
+        "IconSize": "Cards accept application content but expose no component-sized icon part."
+      }
     },
     "OutlinedCardTokens.kt": {
       "unmeasured": [
-        "ContainerElevation",
-        "DisabledContainerElevation",
-        "DisabledOutlineColor",
-        "DisabledOutlineOpacity",
-        "DraggedContainerElevation",
-        "DraggedOutlineColor",
-        "FocusOutlineColor",
-        "HoverContainerElevation",
-        "HoverOutlineColor",
         "IconColor",
-        "IconSize",
-        "PressedContainerElevation",
-        "PressedOutlineColor"
-      ]
+        "IconSize"
+      ],
+      "unmeasuredNotes": {
+        "IconColor": "Cards accept application content but expose no component-sized icon part.",
+        "IconSize": "Cards accept application content but expose no component-sized icon part."
+      }
     }
   },
   "carousel": {},

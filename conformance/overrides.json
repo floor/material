@@ -593,39 +593,6 @@
       "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ConnectedButtonGroupSmallTokens.kt#L36"
     }
   },
-  "card/corner/elevated": {
-    "spec": {
-      "value": "CornerMedium",
-      "url": "https://m3.material.io/components/cards/specs",
-      "section": "Measurements",
-      "read": "2026-11-26",
-      "resolved": {
-        "radius": "12dp"
-      }
-    }
-  },
-  "card/corner/filled": {
-    "spec": {
-      "value": "CornerMedium",
-      "url": "https://m3.material.io/components/cards/specs",
-      "section": "Measurements",
-      "read": "2026-11-26",
-      "resolved": {
-        "radius": "12dp"
-      }
-    }
-  },
-  "card/corner/outlined": {
-    "spec": {
-      "value": "CornerMedium",
-      "url": "https://m3.material.io/components/cards/specs",
-      "section": "Measurements",
-      "read": "2026-11-26",
-      "resolved": {
-        "radius": "12dp"
-      }
-    }
-  },
   "card/focus-elevation/filled/focus": {
     "reason": "Compose supplies Level 0 from the focus elevation token.",
     "compose": {
@@ -704,40 +671,16 @@
     "reason": "The page's Tokens & specs table gives a 1 dp outline. Card.kt:627 uses the pinned OutlineWidth token for the border stroke."
   },
   "card/state-layer-opacity/elevated/dragged": {
-    "reason": "The value measures effective opacity of the painted layer, including the colour alpha.",
-    "spec": {
-      "value": "0.16",
-      "url": "https://m3.material.io/components/cards/specs",
-      "section": "Measurements",
-      "read": "2026-11-26"
-    }
+    "reason": "The value measures effective opacity of the painted layer, including the colour alpha."
   },
   "card/state-layer-opacity/elevated/hover": {
-    "reason": "The value measures effective opacity of the painted layer, including the colour alpha.",
-    "spec": {
-      "value": "0.08",
-      "url": "https://m3.material.io/components/cards/specs",
-      "section": "Measurements",
-      "read": "2026-11-26"
-    }
+    "reason": "The value measures effective opacity of the painted layer, including the colour alpha."
   },
   "card/state-layer-opacity/filled/dragged": {
-    "reason": "The value measures effective opacity of the painted layer, including the colour alpha.",
-    "spec": {
-      "value": "0.16",
-      "url": "https://m3.material.io/components/cards/specs",
-      "section": "Measurements",
-      "read": "2026-11-26"
-    }
+    "reason": "The value measures effective opacity of the painted layer, including the colour alpha."
   },
   "card/state-layer-opacity/outlined/dragged": {
-    "reason": "The value measures effective opacity of the painted layer, including the colour alpha.",
-    "spec": {
-      "value": "0.16",
-      "url": "https://m3.material.io/components/cards/specs",
-      "section": "Measurements",
-      "read": "2026-11-26"
-    }
+    "reason": "The value measures effective opacity of the painted layer, including the colour alpha."
   },
   "carousel/block-padding/centered-hero/rest": {
     "reason": "Compose has a configurable gap or content padding. This row compares default values. The reference choice is pending.",

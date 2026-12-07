@@ -2252,25 +2252,208 @@
     "value": "SurfaceContainerLow",
     "url": "https://m3.material.io/components/cards/specs",
     "section": "Tokens & specs · Card - Elevated · Elevated card container color",
-    "read": "2026-11-26"
+    "read": "2026-12-07",
+    "token": "md.comp.elevated-card.container.color"
   },
   "card/container-colour/filled": {
     "value": "SurfaceContainerHighest",
     "url": "https://m3.material.io/components/cards/specs",
     "section": "Tokens & specs · Card - Filled · Filled card container color",
-    "read": "2026-11-26"
+    "read": "2026-12-07",
+    "token": "md.comp.filled-card.container.color"
   },
   "card/container-colour/outlined": {
     "value": "Surface",
     "url": "https://m3.material.io/components/cards/specs",
     "section": "Tokens & specs · Card - Outlined · Outlined card container color",
-    "read": "2026-11-26"
+    "read": "2026-12-07",
+    "token": "md.comp.outlined-card.container.color"
+  },
+  "card/container-elevation/elevated": {
+    "value": "Level1",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Elevated · Elevated card container elevation",
+    "read": "2026-12-07",
+    "token": "md.comp.elevated-card.container.elevation",
+    "resolved": {
+      "elevation": "1dp"
+    }
+  },
+  "card/container-elevation/filled": {
+    "value": "Level0",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Filled · Filled card container elevation",
+    "read": "2026-12-07",
+    "token": "md.comp.filled-card.container.elevation",
+    "resolved": {
+      "elevation": "0dp"
+    }
+  },
+  "card/container-elevation/outlined": {
+    "value": "Level0",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Outlined · Outlined card container elevation",
+    "read": "2026-12-07",
+    "token": "md.comp.outlined-card.container.elevation",
+    "resolved": {
+      "elevation": "0dp"
+    }
+  },
+  "card/corner/elevated": {
+    "value": "CornerMedium",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Elevated · Elevated card container shape",
+    "read": "2026-12-07",
+    "token": "md.comp.elevated-card.container.shape",
+    "resolved": {
+      "radius": "12dp"
+    }
+  },
+  "card/corner/filled": {
+    "value": "CornerMedium",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Filled · Filled card container shape",
+    "read": "2026-12-07",
+    "token": "md.comp.filled-card.container.shape",
+    "resolved": {
+      "radius": "12dp"
+    }
+  },
+  "card/corner/outlined": {
+    "value": "CornerMedium",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Outlined · Outlined card container shape",
+    "read": "2026-12-07",
+    "token": "md.comp.outlined-card.container.shape",
+    "resolved": {
+      "radius": "12dp"
+    }
+  },
+  "card/disabled-container-colour/elevated/disabled": {
+    "value": "Surface",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Elevated · Elevated card disabled container color",
+    "read": "2026-12-07",
+    "token": "md.comp.elevated-card.disabled.container.color"
+  },
+  "card/disabled-container-colour/filled/disabled": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Filled · Filled card disabled container color",
+    "read": "2026-12-07",
+    "token": "md.comp.filled-card.disabled.container.color"
+  },
+  "card/disabled-container-opacity/elevated/disabled": {
+    "value": "0.38",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Elevated · Elevated card disabled container opacity",
+    "read": "2026-12-07",
+    "token": "md.comp.elevated-card.disabled.container.opacity"
+  },
+  "card/disabled-container-opacity/filled/disabled": {
+    "value": "0.38",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Filled · Filled card disabled container opacity",
+    "read": "2026-12-07",
+    "token": "md.comp.filled-card.disabled.container.opacity"
+  },
+  "card/disabled-elevation/elevated/disabled": {
+    "value": "Level1",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Elevated · Elevated card disabled container elevation",
+    "read": "2026-12-07",
+    "token": "md.comp.elevated-card.disabled.container.elevation",
+    "resolved": {
+      "elevation": "1dp"
+    }
+  },
+  "card/disabled-elevation/filled/disabled": {
+    "value": "Level0",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Filled · Filled card disabled container elevation",
+    "read": "2026-12-07",
+    "token": "md.comp.filled-card.disabled.container.elevation",
+    "resolved": {
+      "elevation": "0dp"
+    }
+  },
+  "card/disabled-elevation/outlined/disabled": {
+    "value": "Level0",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Outlined · Outlined card disabled container elevation",
+    "read": "2026-12-07",
+    "token": "md.comp.outlined-card.disabled.container.elevation",
+    "resolved": {
+      "elevation": "0dp"
+    }
+  },
+  "card/disabled-outline-colour/outlined/disabled": {
+    "value": "Outline",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Outlined · Outlined card disabled outline color",
+    "read": "2026-12-07",
+    "token": "md.comp.outlined-card.disabled.outline.color"
+  },
+  "card/disabled-outline-opacity/outlined/disabled": {
+    "value": "0.12",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Outlined · Outlined card disabled outline opacity",
+    "read": "2026-12-07",
+    "token": "md.comp.outlined-card.disabled.outline.opacity"
+  },
+  "card/dragged-elevation/elevated/dragged": {
+    "value": "Level4",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Elevated · Elevated card dragged container elevation",
+    "read": "2026-12-07",
+    "token": "md.comp.elevated-card.dragged.container.elevation",
+    "resolved": {
+      "elevation": "8dp"
+    }
+  },
+  "card/dragged-elevation/filled/dragged": {
+    "value": "Level3",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Filled · Filled card dragged container elevation",
+    "read": "2026-12-07",
+    "token": "md.comp.filled-card.dragged.container.elevation",
+    "resolved": {
+      "elevation": "6dp"
+    }
+  },
+  "card/dragged-elevation/outlined/dragged": {
+    "value": "Level3",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Outlined · Outlined card dragged container elevation",
+    "read": "2026-12-07",
+    "token": "md.comp.outlined-card.dragged.container.elevation",
+    "resolved": {
+      "elevation": "6dp"
+    }
+  },
+  "card/dragged-outline-colour/outlined/dragged": {
+    "value": "OutlineVariant",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Outlined · Outlined card dragged outline color",
+    "read": "2026-12-07",
+    "token": "md.comp.outlined-card.dragged.outline.color"
+  },
+  "card/focus-elevation/elevated/focus": {
+    "value": "Level1",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Elevated · Elevated card focus container elevation",
+    "read": "2026-12-07",
+    "token": "md.comp.elevated-card.focus.container.elevation",
+    "resolved": {
+      "elevation": "1dp"
+    }
   },
   "card/focus-elevation/filled/focus": {
     "value": "Level0",
     "url": "https://m3.material.io/components/cards/specs",
     "section": "Tokens & specs · Card - Filled · Filled card focus container elevation",
-    "read": "2026-11-26",
+    "read": "2026-12-07",
+    "token": "md.comp.filled-card.focus.container.elevation",
     "resolved": {
       "elevation": "0dp"
     }
@@ -2279,22 +2462,337 @@
     "value": "Level0",
     "url": "https://m3.material.io/components/cards/specs",
     "section": "Tokens & specs · Card - Outlined · Outlined card focus container elevation",
-    "read": "2026-11-26",
+    "read": "2026-12-07",
+    "token": "md.comp.outlined-card.focus.container.elevation",
     "resolved": {
       "elevation": "0dp"
     }
   },
+  "card/focus-indicator-colour/elevated/focus": {
+    "value": "Secondary",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Elevated · Elevated card focus indicator color",
+    "read": "2026-12-07",
+    "token": "md.comp.elevated-card.focus.indicator.color"
+  },
+  "card/focus-indicator-colour/filled/focus": {
+    "value": "Secondary",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Filled · Filled card focus indicator color",
+    "read": "2026-12-07",
+    "token": "md.comp.filled-card.focus.indicator.color"
+  },
+  "card/focus-indicator-colour/outlined/focus": {
+    "value": "Secondary",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Outlined · Outlined card focus indicator color",
+    "read": "2026-12-07",
+    "token": "md.comp.outlined-card.focus.indicator.color"
+  },
+  "card/focus-indicator-offset/elevated/focus": {
+    "value": "2dp",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Elevated · Elevated card focus indicator offset",
+    "read": "2026-12-07",
+    "token": "md.comp.elevated-card.focus.indicator.outline.offset"
+  },
+  "card/focus-indicator-offset/filled/focus": {
+    "value": "2dp",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Filled · Filled card focus indicator offset",
+    "read": "2026-12-07",
+    "token": "md.comp.filled-card.focus.indicator.outline.offset"
+  },
+  "card/focus-indicator-offset/outlined/focus": {
+    "value": "2dp",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Outlined · Outlined card focus indicator offset",
+    "read": "2026-12-07",
+    "token": "md.comp.outlined-card.focus.indicator.outline.offset"
+  },
+  "card/focus-indicator-thickness/elevated/focus": {
+    "value": "3dp",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Elevated · Elevated card focus indicator thickness",
+    "read": "2026-12-07",
+    "token": "md.comp.elevated-card.focus.indicator.thickness"
+  },
+  "card/focus-indicator-thickness/filled/focus": {
+    "value": "3dp",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Filled · Filled card focus indicator thickness",
+    "read": "2026-12-07",
+    "token": "md.comp.filled-card.focus.indicator.thickness"
+  },
+  "card/focus-indicator-thickness/outlined/focus": {
+    "value": "3dp",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Outlined · Outlined card focus indicator thickness",
+    "read": "2026-12-07",
+    "token": "md.comp.outlined-card.focus.indicator.thickness"
+  },
+  "card/focus-outline-colour/outlined/focus": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Outlined · Outlined card focus outline color",
+    "read": "2026-12-07",
+    "token": "md.comp.outlined-card.focus.outline.color"
+  },
+  "card/hover-elevation/elevated/hover": {
+    "value": "Level2",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Elevated · Elevated card hover container elevation",
+    "read": "2026-12-07",
+    "token": "md.comp.elevated-card.hover.container.elevation",
+    "resolved": {
+      "elevation": "3dp"
+    }
+  },
+  "card/hover-elevation/filled/hover": {
+    "value": "Level1",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Filled · Filled card hover container elevation",
+    "read": "2026-12-07",
+    "token": "md.comp.filled-card.hover.container.elevation",
+    "resolved": {
+      "elevation": "1dp"
+    }
+  },
+  "card/hover-elevation/outlined/hover": {
+    "value": "Level1",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Outlined · Outlined card hover container elevation",
+    "read": "2026-12-07",
+    "token": "md.comp.outlined-card.hover.container.elevation",
+    "resolved": {
+      "elevation": "1dp"
+    }
+  },
+  "card/hover-outline-colour/outlined/hover": {
+    "value": "OutlineVariant",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Outlined · Outlined card hover outline color",
+    "read": "2026-12-07",
+    "token": "md.comp.outlined-card.hover.outline.color"
+  },
   "card/outline-colour/outlined": {
     "value": "OutlineVariant",
     "url": "https://m3.material.io/components/cards/specs",
-    "section": "Outlined card color",
-    "read": "2026-12-01"
+    "section": "Tokens & specs · Card - Outlined · Outlined card outline color",
+    "read": "2026-12-07",
+    "token": "md.comp.outlined-card.outline.color"
   },
   "card/outline-width/outlined": {
     "value": "1dp",
     "url": "https://m3.material.io/components/cards/specs",
     "section": "Tokens & specs · Card - Outlined · Outlined card outline width",
-    "read": "2026-12-01"
+    "read": "2026-12-07",
+    "token": "md.comp.outlined-card.outline.width"
+  },
+  "card/pressed-elevation/elevated/pressed": {
+    "value": "Level1",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Elevated · Elevated card pressed container elevation",
+    "read": "2026-12-07",
+    "token": "md.comp.elevated-card.pressed.container.elevation",
+    "resolved": {
+      "elevation": "1dp"
+    }
+  },
+  "card/pressed-elevation/filled/pressed": {
+    "value": "Level0",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Filled · Filled card pressed container elevation",
+    "read": "2026-12-07",
+    "token": "md.comp.filled-card.pressed.container.elevation",
+    "resolved": {
+      "elevation": "0dp"
+    }
+  },
+  "card/pressed-elevation/outlined/pressed": {
+    "value": "Level0",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Outlined · Outlined card pressed container elevation",
+    "read": "2026-12-07",
+    "token": "md.comp.outlined-card.pressed.container.elevation",
+    "resolved": {
+      "elevation": "0dp"
+    }
+  },
+  "card/pressed-outline-colour/outlined/pressed": {
+    "value": "OutlineVariant",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Outlined · Outlined card pressed outline color",
+    "read": "2026-12-07",
+    "token": "md.comp.outlined-card.pressed.outline.color"
+  },
+  "card/state-layer-colour/elevated/dragged": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Elevated · Elevated card dragged state layer color",
+    "read": "2026-12-07",
+    "token": "md.comp.elevated-card.dragged.state-layer.color"
+  },
+  "card/state-layer-colour/elevated/focus": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Elevated · Elevated card focus state layer color",
+    "read": "2026-12-07",
+    "token": "md.comp.elevated-card.focus.state-layer.color"
+  },
+  "card/state-layer-colour/elevated/hover": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Elevated · Elevated card hover state layer color",
+    "read": "2026-12-07",
+    "token": "md.comp.elevated-card.hover.state-layer.color"
+  },
+  "card/state-layer-colour/elevated/pressed": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Elevated · Elevated card pressed state layer color",
+    "read": "2026-12-07",
+    "token": "md.comp.elevated-card.pressed.state-layer.color"
+  },
+  "card/state-layer-colour/filled/dragged": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Filled · Filled card dragged state layer color",
+    "read": "2026-12-07",
+    "token": "md.comp.filled-card.dragged.state-layer.color"
+  },
+  "card/state-layer-colour/filled/focus": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Filled · Filled card focus state layer color",
+    "read": "2026-12-07",
+    "token": "md.comp.filled-card.focus.state-layer.color"
+  },
+  "card/state-layer-colour/filled/hover": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Filled · Filled card hover state layer color",
+    "read": "2026-12-07",
+    "token": "md.comp.filled-card.hover.state-layer.color"
+  },
+  "card/state-layer-colour/filled/pressed": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Filled · Filled card pressed state layer color",
+    "read": "2026-12-07",
+    "token": "md.comp.filled-card.pressed.state-layer.color"
+  },
+  "card/state-layer-colour/outlined/dragged": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Outlined · Outlined card dragged state layer color",
+    "read": "2026-12-07",
+    "token": "md.comp.outlined-card.dragged.state-layer.color"
+  },
+  "card/state-layer-colour/outlined/focus": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Outlined · Outlined card focus state layer color",
+    "read": "2026-12-07",
+    "token": "md.comp.outlined-card.focus.state-layer.color"
+  },
+  "card/state-layer-colour/outlined/hover": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Outlined · Outlined card hover state layer color",
+    "read": "2026-12-07",
+    "token": "md.comp.outlined-card.hover.state-layer.color"
+  },
+  "card/state-layer-colour/outlined/pressed": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Outlined · Outlined card pressed state layer color",
+    "read": "2026-12-07",
+    "token": "md.comp.outlined-card.pressed.state-layer.color"
+  },
+  "card/state-layer-opacity/elevated/dragged": {
+    "value": "0.16",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Elevated · Elevated card dragged state layer opacity",
+    "read": "2026-12-07",
+    "token": "md.comp.elevated-card.dragged.state-layer.opacity"
+  },
+  "card/state-layer-opacity/elevated/focus": {
+    "value": "0.1",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Elevated · Elevated card focus state layer opacity",
+    "read": "2026-12-07",
+    "token": "md.comp.elevated-card.focus.state-layer.opacity"
+  },
+  "card/state-layer-opacity/elevated/hover": {
+    "value": "0.08",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Elevated · Elevated card hover state layer opacity",
+    "read": "2026-12-07",
+    "token": "md.comp.elevated-card.hover.state-layer.opacity"
+  },
+  "card/state-layer-opacity/elevated/pressed": {
+    "value": "0.1",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Elevated · Elevated card pressed state layer opacity",
+    "read": "2026-12-07",
+    "token": "md.comp.elevated-card.pressed.state-layer.opacity"
+  },
+  "card/state-layer-opacity/filled/dragged": {
+    "value": "0.16",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Filled · Filled card dragged state layer opacity",
+    "read": "2026-12-07",
+    "token": "md.comp.filled-card.dragged.state-layer.opacity"
+  },
+  "card/state-layer-opacity/filled/focus": {
+    "value": "0.1",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Filled · Filled card focus state layer opacity",
+    "read": "2026-12-07",
+    "token": "md.comp.filled-card.focus.state-layer.opacity"
+  },
+  "card/state-layer-opacity/filled/hover": {
+    "value": "0.08",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Filled · Filled card hover state layer opacity",
+    "read": "2026-12-07",
+    "token": "md.comp.filled-card.hover.state-layer.opacity"
+  },
+  "card/state-layer-opacity/filled/pressed": {
+    "value": "0.1",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Filled · Filled card pressed state layer opacity",
+    "read": "2026-12-07",
+    "token": "md.comp.filled-card.pressed.state-layer.opacity"
+  },
+  "card/state-layer-opacity/outlined/dragged": {
+    "value": "0.16",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Outlined · Outlined card dragged state layer opacity",
+    "read": "2026-12-07",
+    "token": "md.comp.outlined-card.dragged.state-layer.opacity"
+  },
+  "card/state-layer-opacity/outlined/focus": {
+    "value": "0.1",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Outlined · Outlined card focus state layer opacity",
+    "read": "2026-12-07",
+    "token": "md.comp.outlined-card.focus.state-layer.opacity"
+  },
+  "card/state-layer-opacity/outlined/hover": {
+    "value": "0.08",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Outlined · Outlined card hover state layer opacity",
+    "read": "2026-12-07",
+    "token": "md.comp.outlined-card.hover.state-layer.opacity"
+  },
+  "card/state-layer-opacity/outlined/pressed": {
+    "value": "0.1",
+    "url": "https://m3.material.io/components/cards/specs",
+    "section": "Tokens & specs · Card - Outlined · Outlined card pressed state layer opacity",
+    "read": "2026-12-07",
+    "token": "md.comp.outlined-card.pressed.state-layer.opacity"
   },
   "checkbox/box-corner/default": {
     "value": "2dp",
