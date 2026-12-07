@@ -1,4 +1,4 @@
-import type { ComponentTables } from "../token-tables";
+import type { ComponentTables, TokenState } from "../token-tables";
 
 /**
  * Navigation bar. The library implements the M3 Expressive 64 dp bar
@@ -9,7 +9,7 @@ import type { ComponentTables } from "../token-tables";
  * focus ring sits on the item.
  */
 const variants = ["vertical", "horizontal"] as const;
-const states: ReadonlyArray<readonly [string, string]> = [
+const states: ReadonlyArray<readonly [TokenState, string]> = [
   ["rest", "rest"], ["hover", "hover"], ["focus-visible", "focus"], ["pressed", "pressed"],
 ];
 
@@ -49,7 +49,7 @@ const tables: ComponentTables = {
       { match: { group: "item", state, toggle: "unselected" as const }, fixtureCase: `vertical/light/ltr/unselected/${fixtureState}/0` },
     ]),
     // Orientation-specific item tokens.
-    ...variants.flatMap((variant: string) => states.flatMap(([state, fixtureState]) => [
+    ...variants.flatMap(variant => states.flatMap(([state, fixtureState]) => [
       { match: { group: "item", orientation: variant, state }, fixtureCase: `${variant}/light/ltr/selected/${fixtureState}/0` },
       { match: { group: "item", orientation: variant, state, toggle: "selected" as const }, fixtureCase: `${variant}/light/ltr/selected/${fixtureState}/0` },
       { match: { group: "item", orientation: variant, state, toggle: "unselected" as const }, fixtureCase: `${variant}/light/ltr/unselected/${fixtureState}/0` },

@@ -32,7 +32,7 @@ const tables: ComponentTables = {
   },
   cases: [
     { match: { group: "default" }, fixtureCase: "filled/s/rest" },
-    { match: { state: "pressed" }, fixtureCase: "filled/s/square pressed", properties: ["container.shape"] },
+    { match: { state: "pressed" as const }, fixtureCase: "filled/s/square pressed", properties: ["container.shape"] as const },
     { match: {}, fixtureCase: "filled/s/rest" },
     { match: { group: "square" }, fixtureCase: "filled/s/square rest" },
     { match: { group: "round", toggle: "selected" }, fixtureCase: "filled/s/toggle selected corner" },
@@ -42,7 +42,7 @@ const tables: ComponentTables = {
     ...sizes.flatMap(([, size]) => [
       { match: { size }, fixtureCase: `filled/${size}/rest` },
       { match: { size, group: "default" }, fixtureCase: `filled/${size}/rest` },
-      { match: { size, state: "pressed" }, fixtureCase: `filled/${size}/square pressed`, properties: ["container.shape"] },
+      { match: { size, state: "pressed" as const }, fixtureCase: `filled/${size}/square pressed`, properties: ["container.shape"] as const },
       { match: { size, group: "round" }, fixtureCase: `filled/${size}/rest` },
       { match: { size, group: "square" }, fixtureCase: `filled/${size}/square rest` },
       { match: { size, group: "round", toggle: "selected" as const }, fixtureCase: `filled/${size}/toggle selected corner` },
