@@ -348,6 +348,69 @@
       "radius": "28dp"
     }
   },
+  "bottom-sheet/corner/minimized-modal": {
+    "value": "CornerNone",
+    "url": "https://m3.material.io/components/bottom-sheets/specs",
+    "section": "Tokens & specs · Sheets - Bottom · Sheet bottom docked minimized container shape",
+    "read": "2026-12-07",
+    "resolved": {
+      "radius": "0dp"
+    }
+  },
+  "bottom-sheet/container-elevation/modal": {
+    "value": "Level1",
+    "url": "https://m3.material.io/components/bottom-sheets/specs",
+    "section": "Tokens & specs · Sheets - Bottom · Sheet bottom docked modal container elevation",
+    "read": "2026-12-07",
+    "resolved": {
+      "elevation": "1dp"
+    }
+  },
+  "bottom-sheet/container-elevation/standard": {
+    "value": "Level1",
+    "url": "https://m3.material.io/components/bottom-sheets/specs",
+    "section": "Tokens & specs · Sheets - Bottom · Sheet bottom docked standard container elevation",
+    "read": "2026-12-07",
+    "resolved": {
+      "elevation": "1dp"
+    }
+  },
+  "bottom-sheet/drag-handle-colour/modal": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/bottom-sheets/specs",
+    "section": "Tokens & specs · Sheets - Bottom · Sheet bottom docked drag handle color",
+    "read": "2026-12-07"
+  },
+  "bottom-sheet/drag-handle-height/modal": {
+    "value": "4dp",
+    "url": "https://m3.material.io/components/bottom-sheets/specs",
+    "section": "Tokens & specs · Sheets - Bottom · Sheet bottom docked drag handle height",
+    "read": "2026-12-07"
+  },
+  "bottom-sheet/drag-handle-width/modal": {
+    "value": "32dp",
+    "url": "https://m3.material.io/components/bottom-sheets/specs",
+    "section": "Tokens & specs · Sheets - Bottom · Sheet bottom docked drag handle width",
+    "read": "2026-12-07"
+  },
+  "bottom-sheet/focus-indicator-colour/modal": {
+    "value": "Secondary",
+    "url": "https://m3.material.io/components/bottom-sheets/specs",
+    "section": "Tokens & specs · Sheets - Bottom · Sheet bottom focus indicator color",
+    "read": "2026-12-07"
+  },
+  "bottom-sheet/focus-indicator-thickness/modal": {
+    "value": "3dp",
+    "url": "https://m3.material.io/components/bottom-sheets/specs",
+    "section": "Tokens & specs · Sheets - Bottom · Sheet bottom focus indicator thickness",
+    "read": "2026-12-07"
+  },
+  "bottom-sheet/focus-indicator-offset/modal": {
+    "value": "2dp",
+    "url": "https://m3.material.io/components/bottom-sheets/specs",
+    "section": "Tokens & specs · Sheets - Bottom · Sheet bottom focus indicator outer offset",
+    "read": "2026-12-07"
+  },
   "button/container-colour/filled": {
     "value": "Primary",
     "url": "https://m3.material.io/components/buttons/specs",
@@ -2237,25 +2300,29 @@
     "value": "2dp",
     "url": "https://m3.material.io/components/checkbox/specs",
     "section": "Measurements",
-    "read": "2026-12-02"
+    "read": "2026-12-02",
+    "token": "md.comp.checkbox.container.shape"
   },
   "checkbox/box-height/default": {
     "value": "18dp",
     "url": "https://m3.material.io/components/checkbox/specs",
     "section": "Tokens & specs · Checkbox · Checkbox container height",
-    "read": "2026-11-26"
+    "read": "2026-11-26",
+    "token": "md.comp.checkbox.container.size"
   },
   "checkbox/box-width/default": {
     "value": "18dp",
     "url": "https://m3.material.io/components/checkbox/specs",
     "section": "Tokens & specs · Checkbox · Checkbox container width",
-    "read": "2026-11-26"
+    "read": "2026-11-26",
+    "token": "md.comp.checkbox.container.size"
   },
   "checkbox/checked-colour": {
     "value": "Primary",
     "url": "https://m3.material.io/components/checkbox/specs",
     "section": "Tokens & specs · Checkbox · Checkbox selected container color",
-    "read": "2026-11-26"
+    "read": "2026-11-26",
+    "token": "md.comp.checkbox.selected.container.color"
   },
   "checkbox/hit-target-height/default": {
     "value": "48dp",
@@ -2273,13 +2340,438 @@
     "value": "18dp",
     "url": "https://m3.material.io/components/checkbox/specs",
     "section": "Measurements",
-    "read": "2026-12-02"
+    "read": "2026-12-02",
+    "token": "md.comp.checkbox.icon.size"
   },
   "checkbox/state-layer-size/selected": {
     "value": "40dp",
     "url": "https://m3.material.io/components/checkbox/specs",
     "section": "Measurements",
-    "read": "2026-12-02"
+    "read": "2026-12-02",
+    "token": "md.comp.checkbox.state-layer.size"
+  },
+  "checkbox/error-focus-state-layer-colour": {
+    "value": "Error",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox error focus state layer color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.error.focus.state-layer.color"
+  },
+  "checkbox/error-focus-state-layer-opacity": {
+    "value": "0.10",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox error focus state layer opacity",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.error.focus.state-layer.opacity"
+  },
+  "checkbox/error-hover-state-layer-colour": {
+    "value": "Error",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox error hover state layer color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.error.hover.state-layer.color"
+  },
+  "checkbox/error-hover-state-layer-opacity": {
+    "value": "0.08",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox error hover state layer opacity",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.error.hover.state-layer.opacity"
+  },
+  "checkbox/error-pressed-state-layer-colour": {
+    "value": "Error",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox error pressed state layer color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.error.pressed.state-layer.color"
+  },
+  "checkbox/error-pressed-state-layer-opacity": {
+    "value": "0.10",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox error pressed state layer opacity",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.error.pressed.state-layer.opacity"
+  },
+  "checkbox/focus-indicator-colour/unselected/focus": {
+    "value": "Secondary",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox focus indicator color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.focus.indicator.color"
+  },
+  "checkbox/focus-indicator-offset/default": {
+    "value": "2dp",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox focus indicator offset",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.focus.indicator.outline.offset"
+  },
+  "checkbox/focus-indicator-thickness/default": {
+    "value": "3dp",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox focus indicator thickness",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.focus.indicator.thickness"
+  },
+  "checkbox/selected-disabled-container-colour": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected disabled container color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.disabled.container.color"
+  },
+  "checkbox/selected-disabled-container-opacity": {
+    "value": "0.38",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected disabled container opacity",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.disabled.container.opacity"
+  },
+  "checkbox/selected-disabled-icon-colour": {
+    "value": "Surface",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected disabled icon color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.disabled.icon.color"
+  },
+  "checkbox/selected-disabled-outline-width": {
+    "value": "0dp",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected disabled container outline width",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.disabled.container.outline.width"
+  },
+  "checkbox/selected-error-container-colour": {
+    "value": "Error",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected error container color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.error.container.color"
+  },
+  "checkbox/selected-error-focus-container-colour": {
+    "value": "Error",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected error focus container color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.error.focus.container.color"
+  },
+  "checkbox/selected-error-focus-icon-colour": {
+    "value": "OnError",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected error focus icon color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.error.focus.icon.color"
+  },
+  "checkbox/selected-error-hover-container-colour": {
+    "value": "Error",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected error hover container color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.error.hover.container.color"
+  },
+  "checkbox/selected-error-hover-icon-colour": {
+    "value": "OnError",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected error hover icon color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.error.hover.icon.color"
+  },
+  "checkbox/selected-error-icon-colour": {
+    "value": "OnError",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected error icon color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.error.icon.color"
+  },
+  "checkbox/selected-error-pressed-container-colour": {
+    "value": "Error",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected error pressed container color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.error.pressed.container.color"
+  },
+  "checkbox/selected-error-pressed-icon-colour": {
+    "value": "OnError",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected error pressed icon color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.error.pressed.icon.color"
+  },
+  "checkbox/selected-focus-state-layer-colour": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected focus state layer color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.focus.state-layer.color"
+  },
+  "checkbox/selected-focus-container-colour": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected focus container color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.focus.container.color"
+  },
+  "checkbox/selected-focus-icon-colour": {
+    "value": "OnPrimary",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected focus icon color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.focus.icon.color"
+  },
+  "checkbox/selected-focus-state-layer-opacity": {
+    "value": "0.10",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected focus state layer opacity",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.focus.state-layer.opacity"
+  },
+  "checkbox/selected-focus-outline-width": {
+    "value": "0dp",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected focus outline width",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.focus.outline.width"
+  },
+  "checkbox/selected-hover-state-layer-colour": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected hover state layer color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.hover.state-layer.color"
+  },
+  "checkbox/selected-hover-container-colour": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected hover container color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.hover.container.color"
+  },
+  "checkbox/selected-hover-icon-colour": {
+    "value": "OnPrimary",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected hover icon color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.hover.icon.color"
+  },
+  "checkbox/selected-hover-state-layer-opacity": {
+    "value": "0.08",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected hover state layer opacity",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.hover.state-layer.opacity"
+  },
+  "checkbox/selected-hover-outline-width": {
+    "value": "0dp",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected hover outline width",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.hover.outline.width"
+  },
+  "checkbox/selected-icon-colour": {
+    "value": "OnPrimary",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected icon color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.icon.color"
+  },
+  "checkbox/selected-outline-width": {
+    "value": "0dp",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected outline width",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.outline.width"
+  },
+  "checkbox/selected-pressed-state-layer-colour": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected pressed state layer color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.pressed.state-layer.color"
+  },
+  "checkbox/selected-pressed-container-colour": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected pressed container color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.pressed.container.color"
+  },
+  "checkbox/selected-pressed-icon-colour": {
+    "value": "OnPrimary",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected pressed icon color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.pressed.icon.color"
+  },
+  "checkbox/selected-pressed-state-layer-opacity": {
+    "value": "0.10",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected pressed state layer opacity",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.pressed.state-layer.opacity"
+  },
+  "checkbox/selected-pressed-outline-width": {
+    "value": "0dp",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected pressed outline width",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.selected.pressed.outline.width"
+  },
+  "checkbox/state-layer-shape/default": {
+    "value": "CornerFull",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox state layer shape",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.state-layer.shape",
+    "resolved": {
+      "radius": "circle (CornerFull)"
+    }
+  },
+  "checkbox/unselected-disabled-container-opacity": {
+    "value": "0.38",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected disabled container opacity",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.unselected.disabled.container.opacity"
+  },
+  "checkbox/unselected-disabled-outline-colour": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected disabled outline color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.unselected.disabled.outline.color"
+  },
+  "checkbox/unselected-disabled-outline-width": {
+    "value": "2dp",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected disabled outline width",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.unselected.disabled.outline.width"
+  },
+  "checkbox/unselected-error-focus-outline-colour": {
+    "value": "Error",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected error focus outline color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.unselected.error.focus.outline.color"
+  },
+  "checkbox/unselected-error-hover-outline-colour": {
+    "value": "Error",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected error hover outline color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.unselected.error.hover.outline.color"
+  },
+  "checkbox/unselected-error-outline-colour": {
+    "value": "Error",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected error outline color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.unselected.error.outline.color"
+  },
+  "checkbox/unselected-error-pressed-outline-colour": {
+    "value": "Error",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected error pressed outline color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.unselected.error.pressed.outline.color"
+  },
+  "checkbox/unselected-focus-state-layer-colour": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected focus state layer color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.unselected.focus.state-layer.color"
+  },
+  "checkbox/unselected-focus-state-layer-opacity": {
+    "value": "0.10",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected focus state layer opacity",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.unselected.focus.state-layer.opacity"
+  },
+  "checkbox/unselected-focus-outline-colour": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected focus outline color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.unselected.focus.outline.color"
+  },
+  "checkbox/unselected-focus-outline-width": {
+    "value": "2dp",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected focus outline width",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.unselected.focus.outline.width"
+  },
+  "checkbox/unselected-hover-state-layer-colour": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected hover state layer color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.unselected.hover.state-layer.color"
+  },
+  "checkbox/unselected-hover-state-layer-opacity": {
+    "value": "0.08",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected hover state layer opacity",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.unselected.hover.state-layer.opacity"
+  },
+  "checkbox/unselected-hover-outline-colour": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected hover outline color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.unselected.hover.outline.color"
+  },
+  "checkbox/unselected-hover-outline-width": {
+    "value": "2dp",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected hover outline width",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.unselected.hover.outline.width"
+  },
+  "checkbox/unselected-outline-colour": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected outline color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.unselected.outline.color"
+  },
+  "checkbox/unselected-outline-width": {
+    "value": "2dp",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected outline width",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.unselected.outline.width"
+  },
+  "checkbox/unselected-pressed-state-layer-colour": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected pressed state layer color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.unselected.pressed.state-layer.color"
+  },
+  "checkbox/unselected-pressed-state-layer-opacity": {
+    "value": "0.10",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected pressed state layer opacity",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.unselected.pressed.state-layer.opacity"
+  },
+  "checkbox/unselected-pressed-outline-colour": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected pressed outline color",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.unselected.pressed.outline.color"
+  },
+  "checkbox/unselected-pressed-outline-width": {
+    "value": "2dp",
+    "url": "https://m3.material.io/components/checkbox/specs",
+    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected pressed outline width",
+    "read": "2026-12-07",
+    "token": "md.comp.checkbox.unselected.pressed.outline.width"
   },
   "chips/selected-colour/filter": {
     "value": "SecondaryContainer",
@@ -4760,11 +5252,74 @@
       "tracking": "0.1pt"
     }
   },
+  "navigation-rail/container-colour/collapsed": {
+    "value": "Surface",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Collapsed · md.comp.nav-rail.collapsed.container.color",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/container-colour/expanded": {
+    "value": "Surface",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Expanded · md.comp.nav-rail.expanded.container.color",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/container-colour/modal": {
+    "value": "SurfaceContainer",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Expanded · md.comp.nav-rail.expanded.modal.container.color",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/container-elevation/collapsed": {
+    "value": "Level0",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Collapsed · md.comp.nav-rail.collapsed.container.elevation",
+    "read": "2026-12-06",
+    "resolved": {
+      "elevation": "0dp"
+    }
+  },
+  "navigation-rail/container-elevation/expanded": {
+    "value": "Level0",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Expanded · md.comp.nav-rail.expanded.container.elevation",
+    "read": "2026-12-06",
+    "resolved": {
+      "elevation": "0dp"
+    }
+  },
+  "navigation-rail/container-elevation/modal": {
+    "value": "Level2",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Expanded · md.comp.nav-rail.expanded.modal.container.elevation",
+    "read": "2026-12-06",
+    "resolved": {
+      "elevation": "3dp"
+    }
+  },
+  "navigation-rail/container-shape/collapsed": {
+    "value": "CornerNone",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Collapsed · md.comp.nav-rail.collapsed.container.shape",
+    "read": "2026-12-06",
+    "resolved": {
+      "radius": "0dp"
+    }
+  },
+  "navigation-rail/container-shape/expanded": {
+    "value": "CornerNone",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Expanded · md.comp.nav-rail.expanded.container.shape",
+    "read": "2026-12-06",
+    "resolved": {
+      "radius": "0dp"
+    }
+  },
   "navigation-rail/container-shape/modal-expanded/rest": {
     "value": "CornerLarge",
     "url": "https://m3.material.io/components/navigation-rail/specs",
-    "section": "Tokens & specs · Nav rail - Expanded · Nav rail expanded modal container shape",
-    "read": "2026-11-26",
+    "section": "Tokens & specs · Nav rail - Expanded · md.comp.nav-rail.expanded.modal.container.shape",
+    "read": "2026-12-06",
     "resolved": {
       "radius": "16dp"
     }
@@ -4772,32 +5327,488 @@
   "navigation-rail/container-width/collapsed": {
     "value": "96dp",
     "url": "https://m3.material.io/components/navigation-rail/specs",
-    "section": "Tokens & specs · Nav rail - Collapsed · Nav rail collapsed container width",
-    "read": "2026-11-26"
+    "section": "Tokens & specs · Nav rail - Collapsed · md.comp.nav-rail.collapsed.container.width",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/container-width/expanded/maximum": {
+    "value": "360dp",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Expanded · md.comp.nav-rail.expanded.container.width.maximum",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/container-width/expanded/minimum": {
+    "value": "220dp",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Expanded · md.comp.nav-rail.expanded.container.width.minimum",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/header-space/collapsed": {
+    "value": "40dp",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail item - Common · md.comp.nav-rail.item.header-space-minimum",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/icon-colour/collapsed/active": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.active.icon.color",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/icon-colour/collapsed/inactive": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.inactive.icon.color",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/icon-colour/expanded/active": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.active.icon.color",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/icon-colour/expanded/inactive": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.inactive.icon.color",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/icon-label-gap/collapsed": {
+    "value": "4dp",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail item - Vertical · md.comp.nav-rail.item.vertical.icon-label-space",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/icon-label-gap/expanded": {
+    "value": "8dp",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail item - Horizontal · md.comp.nav-rail.item.horizontal.icon-label-space",
+    "read": "2026-12-06"
   },
   "navigation-rail/icon-size/expanded": {
     "value": "24dp",
     "url": "https://m3.material.io/components/navigation-rail/specs",
-    "section": "Tokens & specs · Nav rail item - Common · Nav rail item icon size",
-    "read": "2026-11-26"
+    "section": "Tokens & specs · Nav rail item - Common · md.comp.nav-rail.item.icon.size",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/indicator-colour/collapsed": {
+    "value": "SecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.active.indicator.color",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/indicator-colour/expanded": {
+    "value": "SecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.active.indicator.color",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/indicator-full-width-leading-space/expanded": {
+    "value": "16dp",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail item - Horizontal · md.comp.nav-rail.item.horizontal.full-width.leading-space",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/indicator-full-width-trailing-space/expanded": {
+    "value": "16dp",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail item - Horizontal · md.comp.nav-rail.item.horizontal.full-width.trailing-space",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/indicator-height/collapsed": {
+    "value": "32dp",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail item - Vertical · md.comp.nav-rail.item.vertical.active-indicator.height",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/indicator-height/expanded": {
+    "value": "56dp",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail item - Horizontal · md.comp.nav-rail.item.horizontal.active-indicator.height",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/indicator-icon-label-gap/collapsed": {
+    "value": "8dp",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail item - Common · md.comp.nav-rail.item.active-indicator.icon-label-space",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/indicator-icon-leading-space/collapsed": {
+    "value": "16dp",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail item - Vertical · md.comp.nav-rail.item.vertical.leading-space",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/indicator-icon-trailing-space/collapsed": {
+    "value": "16dp",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail item - Vertical · md.comp.nav-rail.item.vertical.trailing-space",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/indicator-leading-space/expanded": {
+    "value": "16dp",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail item - Common · md.comp.nav-rail.item.active-indicator.leading-space",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/indicator-shape/collapsed": {
+    "value": "CornerFull",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail item - Common · md.comp.nav-rail.item.active-indicator.shape",
+    "read": "2026-12-06",
+    "resolved": {
+      "radius": "circle (CornerFull)"
+    }
+  },
+  "navigation-rail/indicator-width/collapsed": {
+    "value": "56dp",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail item - Vertical · md.comp.nav-rail.item.vertical.active-indicator.width",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/item-bottom-space/collapsed": {
+    "value": "6dp",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail item - Common · md.comp.nav-rail.item.container.vertical-space",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/item-gap/collapsed": {
+    "value": "4dp",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Collapsed · md.comp.nav-rail.collapsed.item.vertical-space",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/item-height/collapsed": {
+    "value": "64dp",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail item - Common · md.comp.nav-rail.item.container.height",
+    "read": "2026-12-06"
   },
   "navigation-rail/item-height/expanded": {
     "value": "56dp",
     "url": "https://m3.material.io/components/navigation-rail/specs",
-    "section": "Tokens & specs · Nav rail item - Common · Nav rail item short container height",
-    "read": "2026-12-03"
+    "section": "Tokens & specs · Nav rail item - Common · md.comp.nav-rail.item.short.container.height",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/item-shape/collapsed": {
+    "value": "CornerNone",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail item - Common · md.comp.nav-rail.item.container.shape",
+    "read": "2026-12-06",
+    "resolved": {
+      "radius": "0dp"
+    }
+  },
+  "navigation-rail/label-colour/collapsed/active": {
+    "value": "Secondary",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.active.label-text.color",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/label-colour/collapsed/inactive": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.inactive.label-text.color",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/label-colour/expanded/inactive": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.inactive.label-text.color",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/label-type/collapsed": {
+    "value": "LabelMedium",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail item - Vertical · md.comp.nav-rail.item.vertical.label-text.font",
+    "read": "2026-12-06",
+    "resolved": {
+      "size": "12pt",
+      "weight": "500",
+      "lineHeight": "16pt",
+      "tracking": "0.5pt"
+    }
+  },
+  "navigation-rail/label-type/expanded": {
+    "value": "LabelLarge",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail item - Horizontal · md.comp.nav-rail.item.horizontal.label-text.font",
+    "read": "2026-12-06",
+    "resolved": {
+      "size": "14pt",
+      "weight": "500",
+      "lineHeight": "20pt",
+      "tracking": "0.1pt"
+    }
+  },
+  "navigation-rail/state-layer-colour/collapsed/active/focus": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.active.focused.state-layer.color",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/state-layer-colour/collapsed/active/hover": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.active.hovered.state-layer.color",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/state-layer-colour/collapsed/active/pressed": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.active.pressed.state-layer.color",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/state-layer-colour/collapsed/inactive/focus": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.inactive.focused.state-layer.color",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/state-layer-colour/collapsed/inactive/hover": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.inactive.hovered.state-layer.color",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/state-layer-colour/collapsed/inactive/pressed": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.inactive.pressed.state-layer.color",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/state-layer-colour/expanded/active/focus": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.active.focused.state-layer.color",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/state-layer-colour/expanded/active/hover": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.active.hovered.state-layer.color",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/state-layer-colour/expanded/active/pressed": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.active.pressed.state-layer.color",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/state-layer-colour/expanded/inactive/focus": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.inactive.focused.state-layer.color",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/state-layer-colour/expanded/inactive/hover": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.inactive.hovered.state-layer.color",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/state-layer-colour/expanded/inactive/pressed": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.inactive.pressed.state-layer.color",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/state-layer-opacity/collapsed/active/focus": {
+    "value": "0.1",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.active.focused.state-layer.opacity",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/state-layer-opacity/collapsed/active/hover": {
+    "value": "0.08",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.active.hovered.state-layer.opacity",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/state-layer-opacity/collapsed/active/pressed": {
+    "value": "0.1",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.active.pressed.state-layer.opacity",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/state-layer-opacity/expanded/active/focus": {
+    "value": "0.1",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.active.focused.state-layer.opacity",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/state-layer-opacity/expanded/active/hover": {
+    "value": "0.08",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.active.hovered.state-layer.opacity",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/state-layer-opacity/expanded/active/pressed": {
+    "value": "0.1",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Common · md.comp.nav-rail.item.active.pressed.state-layer.opacity",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/top-space/collapsed": {
+    "value": "44dp",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Collapsed · md.comp.nav-rail.collapsed.top-space",
+    "read": "2026-12-06"
+  },
+  "navigation-rail/top-space/expanded": {
+    "value": "44dp",
+    "url": "https://m3.material.io/components/navigation-rail/specs",
+    "section": "Tokens & specs · Nav rail - Expanded · md.comp.nav-rail.expanded.top-space",
+    "read": "2026-12-06"
+  },
+  "progress/active-colour": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/progress-indicators/specs",
+    "section": "Tokens & specs · md.comp.progress-indicator.active-indicator.color",
+    "read": "2026-12-06"
+  },
+  "progress/active-shape": {
+    "value": "CornerFull",
+    "url": "https://m3.material.io/components/progress-indicators/specs",
+    "section": "Tokens & specs · md.comp.progress-indicator.active-indicator.shape",
+    "read": "2026-12-06"
+  },
+  "progress/active-thickness/circular": {
+    "value": "4dp",
+    "url": "https://m3.material.io/components/progress-indicators/specs",
+    "section": "Tokens & specs · md.comp.progress-indicator.circular.active-indicator.thickness",
+    "read": "2026-12-06"
+  },
+  "progress/active-thickness/linear": {
+    "value": "4dp",
+    "url": "https://m3.material.io/components/progress-indicators/specs",
+    "section": "Tokens & specs · md.comp.progress-indicator.linear.active-indicator.thickness",
+    "read": "2026-12-06"
   },
   "progress/height/circular": {
     "value": "40dp",
     "url": "https://m3.material.io/components/progress-indicators/specs",
-    "section": "Tokens & specs · Progress indicator - Circular · Progress indicator circular size",
-    "read": "2026-11-26"
+    "section": "Tokens & specs · md.comp.progress-indicator.circular.size",
+    "read": "2026-12-06"
+  },
+  "progress/height/linear": {
+    "value": "4dp",
+    "url": "https://m3.material.io/components/progress-indicators/specs",
+    "section": "Tokens & specs · md.comp.progress-indicator.linear.height",
+    "read": "2026-12-06"
+  },
+  "progress/stop-colour": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/progress-indicators/specs",
+    "section": "Tokens & specs · md.comp.progress-indicator.stop-indicator.color",
+    "read": "2026-12-06"
+  },
+  "progress/stop-shape": {
+    "value": "CornerFull",
+    "url": "https://m3.material.io/components/progress-indicators/specs",
+    "section": "Tokens & specs · md.comp.progress-indicator.stop-indicator.shape",
+    "read": "2026-12-06"
+  },
+  "progress/stop-size/linear": {
+    "value": "4dp",
+    "url": "https://m3.material.io/components/progress-indicators/specs",
+    "section": "Tokens & specs · md.comp.progress-indicator.linear.stop-indicator.size",
+    "read": "2026-12-06"
+  },
+  "progress/stop-trailing-space/linear": {
+    "value": "0dp",
+    "url": "https://m3.material.io/components/progress-indicators/specs",
+    "section": "Tokens & specs · md.comp.progress-indicator.linear.stop-indicator.trailing-space",
+    "read": "2026-12-06"
+  },
+  "progress/stop-trailing-space/linear-wavy": {
+    "value": "0dp",
+    "url": "https://m3.material.io/components/progress-indicators/specs",
+    "section": "Tokens & specs · md.comp.progress-indicator.linear.stop-indicator.trailing-space",
+    "read": "2026-12-06"
+  },
+  "progress/track-colour": {
+    "value": "SecondaryContainer",
+    "url": "https://m3.material.io/components/progress-indicators/specs",
+    "section": "Tokens & specs · md.comp.progress-indicator.track.color",
+    "read": "2026-12-06"
+  },
+  "progress/track-gap/circular": {
+    "value": "4dp",
+    "url": "https://m3.material.io/components/progress-indicators/specs",
+    "section": "Tokens & specs · md.comp.progress-indicator.circular.track-active-indicator-space",
+    "read": "2026-12-06"
+  },
+  "progress/track-gap/linear": {
+    "value": "4dp",
+    "url": "https://m3.material.io/components/progress-indicators/specs",
+    "section": "Tokens & specs · md.comp.progress-indicator.linear.track-active-indicator-space",
+    "read": "2026-12-06"
+  },
+  "progress/track-shape": {
+    "value": "CornerFull",
+    "url": "https://m3.material.io/components/progress-indicators/specs",
+    "section": "Tokens & specs · md.comp.progress-indicator.track.shape",
+    "read": "2026-12-06"
+  },
+  "progress/track-thickness/circular": {
+    "value": "4dp",
+    "url": "https://m3.material.io/components/progress-indicators/specs",
+    "section": "Tokens & specs · md.comp.progress-indicator.circular.track.thickness",
+    "read": "2026-12-06"
+  },
+  "progress/track-thickness/linear": {
+    "value": "4dp",
+    "url": "https://m3.material.io/components/progress-indicators/specs",
+    "section": "Tokens & specs · md.comp.progress-indicator.linear.track.thickness",
+    "read": "2026-12-06"
+  },
+  "progress/wave-amplitude/circular": {
+    "value": "1.6dp",
+    "url": "https://m3.material.io/components/progress-indicators/specs",
+    "section": "Tokens & specs · md.comp.progress-indicator.circular.active-indicator.wave.amplitude",
+    "read": "2026-12-06"
+  },
+  "progress/wave-amplitude/linear": {
+    "value": "3dp",
+    "url": "https://m3.material.io/components/progress-indicators/specs",
+    "section": "Tokens & specs · md.comp.progress-indicator.linear.active-indicator.wave.amplitude",
+    "read": "2026-12-06"
+  },
+  "progress/wave-height/linear": {
+    "value": "10dp",
+    "url": "https://m3.material.io/components/progress-indicators/specs",
+    "section": "Tokens & specs · md.comp.progress-indicator.linear.with-wave.height",
+    "read": "2026-12-06"
+  },
+  "progress/wave-size/circular": {
+    "value": "48dp",
+    "url": "https://m3.material.io/components/progress-indicators/specs",
+    "section": "Tokens & specs · md.comp.progress-indicator.circular.with-wave.size",
+    "read": "2026-12-06"
+  },
+  "progress/wave-wavelength/circular": {
+    "value": "15dp",
+    "url": "https://m3.material.io/components/progress-indicators/specs",
+    "section": "Tokens & specs · md.comp.progress-indicator.circular.active-indicator.wave.wavelength",
+    "read": "2026-12-06"
+  },
+  "progress/wave-wavelength/linear": {
+    "value": "40dp",
+    "url": "https://m3.material.io/components/progress-indicators/specs",
+    "section": "Tokens & specs · md.comp.progress-indicator.linear.active-indicator.wave.wavelength",
+    "read": "2026-12-06"
+  },
+  "progress/wave-wavelength/linear/indeterminate": {
+    "value": "20dp",
+    "url": "https://m3.material.io/components/progress-indicators/specs",
+    "section": "Tokens & specs · md.comp.progress-indicator.linear.indeterminate.active-indicator.wave.wavelength",
+    "read": "2026-12-06"
   },
   "progress/width/circular": {
     "value": "40dp",
     "url": "https://m3.material.io/components/progress-indicators/specs",
-    "section": "Tokens & specs · Progress indicator - Circular · Progress indicator circular size",
-    "read": "2026-11-26"
+    "section": "Tokens & specs · md.comp.progress-indicator.circular.size",
+    "read": "2026-12-06"
   },
   "radios/selected-colour": {
     "value": "Primary",
@@ -4916,11 +5927,131 @@
     "section": "Tokens & specs · Slider · Slider active track color",
     "read": "2026-11-26"
   },
+  "slider/active-opacity/xs": {
+    "value": "1",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Measurements",
+    "read": "2026-12-06"
+  },
+  "slider/active-track-height/l": {
+    "value": "56dp",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Padding and size measurements for XS, S, M, L, and XL sliders",
+    "read": "2026-12-06"
+  },
+  "slider/active-track-height/m": {
+    "value": "40dp",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Padding and size measurements for XS, S, M, L, and XL sliders",
+    "read": "2026-12-06"
+  },
+  "slider/active-track-height/s": {
+    "value": "24dp",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Padding and size measurements for XS, S, M, L, and XL sliders",
+    "read": "2026-12-06"
+  },
+  "slider/active-track-height/xl": {
+    "value": "96dp",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Padding and size measurements for XS, S, M, L, and XL sliders",
+    "read": "2026-12-06"
+  },
   "slider/active-track-height/xs": {
     "value": "16dp",
     "url": "https://m3.material.io/components/sliders/specs",
     "section": "Padding and size measurements for XS, S, M, L, and XL sliders",
     "read": "2026-12-02"
+  },
+  "slider/disabled-active-colour/xs": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Measurements",
+    "read": "2026-12-06"
+  },
+  "slider/disabled-active-opacity/xs": {
+    "value": "0.38",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Measurements",
+    "read": "2026-12-06"
+  },
+  "slider/disabled-handle-colour/xs": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Measurements",
+    "read": "2026-12-06"
+  },
+  "slider/disabled-handle-opacity/xs": {
+    "value": "0.38",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Measurements",
+    "read": "2026-12-06"
+  },
+  "slider/disabled-inactive-colour/xs": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Measurements",
+    "read": "2026-12-06"
+  },
+  "slider/disabled-inactive-opacity/xs": {
+    "value": "0.12",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Measurements",
+    "read": "2026-12-06"
+  },
+  "slider/focus-active-colour/xs": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Measurements",
+    "read": "2026-12-06"
+  },
+  "slider/focus-handle-colour/xs": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Measurements",
+    "read": "2026-12-06"
+  },
+  "slider/focus-handle-width/xs": {
+    "value": "2dp",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Padding and size measurements for common sliders",
+    "read": "2026-12-06"
+  },
+  "slider/focus-inactive-colour/xs": {
+    "value": "SecondaryContainer",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Measurements",
+    "read": "2026-12-06"
+  },
+  "slider/handle-colour/xs": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Measurements",
+    "read": "2026-12-06"
+  },
+  "slider/handle-height/l": {
+    "value": "68dp",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Padding and size measurements for XS, S, M, L, and XL sliders",
+    "read": "2026-12-06"
+  },
+  "slider/handle-height/m": {
+    "value": "52dp",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Padding and size measurements for XS, S, M, L, and XL sliders",
+    "read": "2026-12-06"
+  },
+  "slider/handle-height/s": {
+    "value": "44dp",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Padding and size measurements for XS, S, M, L, and XL sliders",
+    "read": "2026-12-06"
+  },
+  "slider/handle-height/xl": {
+    "value": "108dp",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Padding and size measurements for XS, S, M, L, and XL sliders",
+    "read": "2026-12-06"
   },
   "slider/handle-inactive-gap/xs": {
     "value": "6dp",
@@ -4928,17 +6059,188 @@
     "section": "Padding and size measurements for common sliders",
     "read": "2026-12-02"
   },
+  "slider/handle-shape/xs": {
+    "value": "CornerFull",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Measurements",
+    "read": "2026-12-06",
+    "resolved": {
+      "radius": "circle (CornerFull)"
+    }
+  },
+  "slider/handle-width/l": {
+    "value": "4dp",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Padding and size measurements for common sliders",
+    "read": "2026-12-06"
+  },
+  "slider/handle-width/m": {
+    "value": "4dp",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Padding and size measurements for common sliders",
+    "read": "2026-12-06"
+  },
+  "slider/handle-width/s": {
+    "value": "4dp",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Padding and size measurements for common sliders",
+    "read": "2026-12-06"
+  },
+  "slider/handle-width/xl": {
+    "value": "4dp",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Padding and size measurements for common sliders",
+    "read": "2026-12-06"
+  },
+  "slider/hover-handle-colour/xs": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Measurements",
+    "read": "2026-12-06"
+  },
+  "slider/hover-handle-width/xs": {
+    "value": "4dp",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Padding and size measurements for common sliders",
+    "read": "2026-12-06"
+  },
+  "slider/icon-size/l": {
+    "value": "24dp",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Padding and size measurements for XS, S, M, L, and XL sliders",
+    "read": "2026-12-06"
+  },
+  "slider/icon-size/m": {
+    "value": "24dp",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Padding and size measurements for XS, S, M, L, and XL sliders",
+    "read": "2026-12-06"
+  },
+  "slider/icon-size/xl": {
+    "value": "32dp",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Padding and size measurements for XS, S, M, L, and XL sliders",
+    "read": "2026-12-06"
+  },
+  "slider/inactive-colour/xs": {
+    "value": "SecondaryContainer",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Measurements",
+    "read": "2026-12-06"
+  },
+  "slider/inactive-opacity/xs": {
+    "value": "1",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Measurements",
+    "read": "2026-12-06"
+  },
+  "slider/inactive-track-height/l": {
+    "value": "56dp",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Padding and size measurements for XS, S, M, L, and XL sliders",
+    "read": "2026-12-06"
+  },
+  "slider/inactive-track-height/m": {
+    "value": "40dp",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Padding and size measurements for XS, S, M, L, and XL sliders",
+    "read": "2026-12-06"
+  },
+  "slider/inactive-track-height/s": {
+    "value": "24dp",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Padding and size measurements for XS, S, M, L, and XL sliders",
+    "read": "2026-12-06"
+  },
+  "slider/inactive-track-height/xl": {
+    "value": "96dp",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Padding and size measurements for XS, S, M, L, and XL sliders",
+    "read": "2026-12-06"
+  },
   "slider/inactive-track-height/xs": {
     "value": "16dp",
     "url": "https://m3.material.io/components/sliders/specs",
     "section": "Padding and size measurements for XS, S, M, L, and XL sliders",
     "read": "2026-12-02"
   },
+  "slider/pressed-active-colour/xs": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Measurements",
+    "read": "2026-12-06"
+  },
+  "slider/pressed-handle-colour/xs": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Measurements",
+    "read": "2026-12-06"
+  },
+  "slider/pressed-handle-width/xs": {
+    "value": "2dp",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Padding and size measurements for common sliders",
+    "read": "2026-12-06"
+  },
+  "slider/pressed-inactive-colour/xs": {
+    "value": "SecondaryContainer",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Measurements",
+    "read": "2026-12-06"
+  },
+  "slider/stop-colour/xs": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Measurements",
+    "read": "2026-12-06"
+  },
+  "slider/stop-size/xs": {
+    "value": "4dp",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Padding and size measurements for common sliders",
+    "read": "2026-12-06"
+  },
+  "slider/track-outer-radius/l": {
+    "value": "16dp",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Padding and size measurements for XS, S, M, L, and XL sliders",
+    "read": "2026-12-06"
+  },
+  "slider/track-outer-radius/m": {
+    "value": "12dp",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Padding and size measurements for XS, S, M, L, and XL sliders",
+    "read": "2026-12-06"
+  },
+  "slider/track-outer-radius/s": {
+    "value": "8dp",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Padding and size measurements for XS, S, M, L, and XL sliders",
+    "read": "2026-12-06"
+  },
+  "slider/track-outer-radius/xl": {
+    "value": "28dp",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Padding and size measurements for XS, S, M, L, and XL sliders",
+    "read": "2026-12-06"
+  },
   "slider/track-outer-radius/xs": {
     "value": "8dp",
     "url": "https://m3.material.io/components/sliders/specs",
     "section": "Padding and size measurements for XS, S, M, L, and XL sliders",
     "read": "2026-12-02"
+  },
+  "slider/value-colour/xs": {
+    "value": "InverseSurface",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Measurements",
+    "read": "2026-12-06"
+  },
+  "slider/value-label-colour/xs": {
+    "value": "InverseOnSurface",
+    "url": "https://m3.material.io/components/sliders/specs",
+    "section": "Measurements",
+    "read": "2026-12-06"
   },
   "snackbar/supporting-text-colour/default/rest": {
     "value": "InverseOnSurface",

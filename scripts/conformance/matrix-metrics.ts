@@ -61,9 +61,18 @@ const elevationShadows: Record<string, ElevationLevel> = {
   "0px 4px 4px 0px, 0px 8px 12px 6px": "Level5",
 };
 
+// A docked sheet paints a solid zero-blur, zero-spread layer offset along its
+// docked edge, so the spring's overshoot does not show the page through the
+// gap. It is not part of the elevation and is dropped before the geometry is
+// matched. The guard moves along one axis and has no blur or spread.
+const isDockedGuard = (layer: string): boolean => {
+  const [x, y, blur, spread] = layer.split(" ").map(value => Number.parseFloat(value));
+  return [x, y, blur, spread].every(Number.isFinite) && blur === 0 && spread === 0 && (x !== 0) !== (y !== 0);
+};
+
 export function elevationRole(value: string): ElevationLevel | null {
   const geometry = value.replace(/(?:rgba?\([^)]*\)|color\(srgb[^)]*\))/g, "")
-    .split(",").map(layer => layer.trim().replace(/\s+/g, " ")).join(", ");
+    .split(",").map(layer => layer.trim().replace(/\s+/g, " ")).filter(layer => !isDockedGuard(layer)).join(", ");
   if (geometry === "none" || geometry === "0dp") return "Level0";
   if (/^Level ?[0-5]$/.test(value)) return value.replace(" ", "") as ElevationLevel;
   return Object.hasOwn(elevationShadows, geometry) ? elevationShadows[geometry]! : null;
