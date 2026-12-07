@@ -162,8 +162,11 @@ function parse(token: SpineToken): { match: TokenMatch; tail: string } | undefin
   const toolbar = name === "toolbar";
   const appBar = name === "app-bar";
   const sheet = name === "sheet";
-  const brandedFab = (name === "fab" || name === "extended-fab") && parts.includes("branded");
-  const setVariant = token.set?.split(", ").find(part => variants.has(part) || presentationVariants.has(part));
+  const fab = name === "fab" || name === "extended-fab";
+  const brandedFab = fab && parts.includes("branded");
+  const tonalFabColour = fab && /^tonal[ ,]+(primary|secondary|tertiary)$/.exec(token.set ?? "")?.[1];
+  const setVariant = tonalFabColour ? `${tonalFabColour}-container`
+    : token.set?.split(/[ ,]+/).find(part => variants.has(part) || presentationVariants.has(part));
   const embeddedVariant = /^(filled|outlined)-(?:text-field|select|autocomplete)$/.exec(name ?? "")?.[1];
   const tooltipVariant = /^(plain|rich)-tooltip$/.exec(name ?? "")?.[1];
   const match: TokenMatch = { state: "rest", variant: setVariant ?? embeddedVariant ?? tooltipVariant };
@@ -242,7 +245,7 @@ function caseFor(tables: ComponentTables, match: TokenMatch, componentId: string
       expected.emphasis !== match.emphasis) return [];
     if (match.variant && (railModes.has(match.variant) || flexibleAppBars.has(match.variant) ||
       presentationVariants.has(match.variant) || match.variant === "branded" || match.variant === "modal" ||
-      componentId.endsWith("-sheet")) &&
+      componentId.endsWith("-sheet") || componentId === "tabs") &&
       variant !== match.variant) return [];
     if (match.group && expected.group !== match.group && (railControls.has(match.group) || railLimits.has(match.group) ||
       match.group === "fab" ||

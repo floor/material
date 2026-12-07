@@ -186,6 +186,32 @@ test("branded lowered FAB tokens require a lowered case in both families", () =>
   }
 });
 
+test("navigation tab set labels select their own fixture variant", () => {
+  const { rows } = generateComponentRows("tabs");
+  const secondary = rows.filter(row => row.m3Token.startsWith("md.comp.secondary-navigation-tab."));
+  expect(secondary).toHaveLength(20);
+  expect(secondary.every(row => row.variant === "secondary" && row.case.startsWith("secondary-stacked/"))).toBe(true);
+  expect(rows.filter(row => row.variant === "primary").every(row => row.case.startsWith("primary-stacked/"))).toBe(true);
+  const onlyPrimary = generateComponentRows("tabs", {
+    parts: { container: "item" }, cases: [{ match: { variant: "primary" }, fixtureCase: "primary-stacked/rest" }],
+  });
+  expect(onlyPrimary.rows.some(row => row.m3Token.startsWith("md.comp.secondary-navigation-tab."))).toBe(false);
+});
+
+test("tonal FAB sets use their matching colour-container variants", () => {
+  for (const id of ["fab", "extended-fab"]) {
+    const { rows, manual } = generateComponentRows(id);
+    for (const colour of ["primary", "secondary", "tertiary"]) {
+      const variant = `${colour}-container`;
+      const token = `md.comp.${id}.${variant}.container.color`;
+      expect(rows.find(row => row.m3Token === token)).toMatchObject({
+        variant, case: expect.stringMatching(new RegExp(`^${variant}/`)),
+      });
+    }
+    expect(manual.some(row => row.reason === "unrecognised or ambiguous token name")).toBe(false);
+  }
+});
+
 test("App Bar tokens distinguish text and icon parts, scrolled paint and flexible height", () => {
   const appBar: ComponentTables = {
     parts: {
