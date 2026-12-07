@@ -400,7 +400,7 @@ try {
         assert.deepEqual(
           shown,
           { list: true, detail: variant.twoPaneAt.includes(width) },
-          `${name} pre-upgrade ${variant.label} at ${width}px`,
+          `${requested} pre-upgrade ${variant.label} at ${width}px`,
         );
       }
     }
