@@ -1675,17 +1675,17 @@
           }
         },
         "material": {
-          "value": "CornerMedium",
+          "value": "CornerFull",
           "engines": null,
           "resolved": {
-            "radius": "12px"
+            "radius": "20px"
           }
         },
         "status": {
-          "spec": "drift",
-          "compose": "match"
+          "spec": "match",
+          "compose": "drift"
         },
-        "note": "The pinned Compose selected-square token takes precedence for the small toggle.",
+        "note": "The selected Small square follows the Material 3 round shape. The pinned Compose token resolves to 12 dp.",
         "issue": null
       },
       {
@@ -4714,15 +4714,15 @@
           }
         },
         "material": {
-          "value": "CornerMedium",
+          "value": "CornerFull",
           "engines": null,
           "resolved": {
-            "radius": "12px"
+            "radius": "20px"
           }
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
         "note": "The baseline token is compared with the Small filled toggle at rest. The released toggle defaults use the size-specific shape helpers.",
         "issue": null
@@ -4994,15 +4994,15 @@
           }
         },
         "material": {
-          "value": "CornerMedium",
+          "value": "CornerFull",
           "engines": null,
           "resolved": {
-            "radius": "12px"
+            "radius": "20px"
           }
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -5330,7 +5330,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "7ef2412d45b8eb1a733e2b66b775a39d3cbad8f013c87497dc649fbe8c96dfee",
-    "measurementHash": "5701f6a485e88d0661dc54b7e976e7d5c24f875685b602eda773527aa93c1a8f"
+    "inputHash": "2f2c69a46943650de92abbb79cfbb81d70e8840e4866fd9081c628351b137138",
+    "measurementHash": "42ac98e11178888a1a6c9408d8e421cdb0ae66789712ae323784d89ae8d4c1b9"
   }
 }
