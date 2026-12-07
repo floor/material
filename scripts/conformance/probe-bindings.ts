@@ -72,12 +72,15 @@ export type BindingResult = {
   candidates: readonly BindingCandidate[];
 };
 
-const cssProperty = (name: string) => name.replace(/[A-Z]/g, letter => "-" + letter.toLowerCase());
+export function cssProperty(name: string): string {
+  const kebab = name.replace(/[A-Z]/g, letter => "-" + letter.toLowerCase());
+  return kebab.startsWith("webkit-") ? "-" + kebab : kebab;
+}
 const partName = (name: string) => name.trim().toLowerCase().replace(/[\s_]+/g, "-")
   .replace(/(^|\.)label-text(?=\.|$)/g, "$1label");
 
 const propertyValue = (styles: ProbeElement["styles"], property: string) =>
-  styles[property] ?? styles[property.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase())];
+  styles[property] ?? styles[property.replace(/^-webkit-/, "webkit-").replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase())];
 
 function colour(value: string) {
   if (value === "transparent") return { hex: "#000000", opacity: 0 };
@@ -109,11 +112,16 @@ function painted(element: ProbeElement, property: string, kind: RoleKind, raw: s
   if (opacity !== undefined && Number(opacity) === 0) return false;
   const svgPaints = (element.currentColourSvg?.length ?? 0) > 0;
   if (kind === "typography") return element.ownText === true;
-  if (property === "color") {
-    if ((colour(raw)?.opacity ?? 0) <= 0) return false;
+  if (property === "color" || property === "-webkit-text-fill-color") {
+    const paint = colour(raw);
+    if (!paint || paint.opacity <= 0) return false;
+    if (property === "-webkit-text-fill-color") return element.ownText === true;
     if (/(?:^|\.)icon$/.test(part)) return svgPaints;
-    if (/(?:^|\.)label$/.test(part)) return element.ownText === true;
-    return element.ownText === true || svgPaints;
+    const textFill = propertyValue(element.styles, "-webkit-text-fill-color");
+    const fill = textFill && colour(textFill);
+    const textPaints = element.ownText === true && (!fill || (fill.hex === paint.hex && fill.opacity === paint.opacity));
+    if (/(?:^|\.)label$/.test(part)) return textPaints;
+    return textPaints || svgPaints;
   }
   if (property === "fill" || property === "stroke") {
     return element.currentColourSvg?.includes(property) === true && (colour(raw)?.opacity ?? 0) > 0;

@@ -1,5 +1,5 @@
 import type { Probe } from "./matrix-types";
-import type { BindingTarget } from "./probe-bindings";
+import { cssProperty, type BindingTarget } from "./probe-bindings";
 import { catalogueEntry, resolveCatalogue, type Resolution } from "./reference-resolver";
 import { parseTokenGrammar, tokenComponentFor, tokenPropertyFor } from "./token-generator";
 
@@ -13,10 +13,10 @@ type Bypass = {
 const supportedState = new Set(["rest", "hover", "focus-visible", "pressed", "dragged", "disabled"]);
 
 export function probePaintProperty(probe: Probe): string | undefined {
-  if ("style" in probe && !probe.shadowColour) return probe.style.replace(/[A-Z]/g, letter => "-" + letter.toLowerCase());
+  if ("style" in probe && !probe.shadowColour) return cssProperty(probe.style);
   if ("read" in probe && probe.read === "elevation") return "box-shadow";
   if ("read" in probe && probe.read === "opacity" && !probe.opacityAncestor) {
-    return (probe.paint ?? "backgroundColor").replace(/[A-Z]/g, letter => "-" + letter.toLowerCase());
+    return cssProperty(probe.paint ?? "backgroundColor");
   }
 }
 
