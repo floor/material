@@ -136,10 +136,11 @@ $_standard-default-spatial: 325ms v.spring-linear((
   // Title
   // M3 TimePickerTokens: HeadlineFont is LabelMedium, HeadlineColor is
   // OnSurfaceVariant. The colour already matched; the type scale did not.
-  // 7px bottom padding + 9px top padding on __content preserves the 16dp gap
-  // while keeping AM's 9px upward hit-area extension inside __content's clip.
+  // 3px bottom padding + 13px top padding on __content preserves the 16dp gap
+  // while keeping AM's upward hit-area extension (9px dial, 13px input) inside
+  // __content's clip.
   &__title {
-    padding: 24px 24px 7px;
+    padding: 24px 24px 3px;
     @include m.typography('label-medium');
     color: t.color('on-surface-variant');
   }
@@ -147,7 +148,7 @@ $_standard-default-spatial: 325ms v.spring-linear((
   // Content container
   &__content {
     flex: 1;
-    padding: 9px 24px 0;
+    padding: 13px 24px 0;
     overflow: hidden;
     display: flex;
     flex-direction: column;
@@ -537,7 +538,7 @@ $_standard-default-spatial: 325ms v.spring-linear((
   .#{$component}__separator { height: 72px; }
   .#{$component}__period {
     height: 72px;
-    margin-block: 13px;
+    margin-block: 0 13px;
   }
 
   &.#{$component}__dialog--horizontal .#{$component}__period { margin-block: 12px 0; }

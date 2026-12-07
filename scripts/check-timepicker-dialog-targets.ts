@@ -145,7 +145,7 @@ for (const [engine, browserType] of Object.entries({ chromium, firefox, webkit }
               const align = topDelta === null ? "" : `, topDelta ${topDelta.toFixed(1)} px`;
               console.log(`${label}: paint ${painted.width}×${painted.height} px, targets ${targets.map(target => `${target.width}×${target.height}`).join(" and ")} px${align}`);
             }
-            if (fixture.type === "dial" && fixture.orientation === "vertical") {
+            if (fixture.type !== "scroll" && fixture.orientation === "vertical") {
               assert(topDelta !== null && Math.abs(topDelta) <= 0.5,
                 `AM/PM top must align with the hour field within 0.5 px (got ${topDelta?.toFixed(2)} px)`);
             }
