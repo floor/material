@@ -1,0 +1,267 @@
+import { expect, test } from "bun:test";
+import matrixIndex from "../../conformance/matrix/index.json";
+import { appendGeneratedRows, generateComponentRows, generatedTokenSpec, pinnedComponentIds } from "../../scripts/conformance/token-generator";
+import type { RowBinding } from "../../scripts/conformance/matrix-types";
+import type { ComponentTables } from "../../scripts/conformance/token-tables";
+
+const tables: ComponentTables = {
+  parts: {
+    container: "root",
+    "state-layer": "steady",
+    "pressed.state-layer": "wave",
+    "trailing-button.icon": "chevron",
+  },
+  cases: [
+    { match: { variant: "filled" }, fixtureCase: "filled/m/rest" },
+    { match: { size: "xs" }, fixtureCase: "filled/xs/rest" },
+    { match: { variant: "filled", state: "hover" }, fixtureCase: "filled/m/hover (leading icon)" },
+    { match: { variant: "filled", state: "pressed" }, fixtureCase: "filled/m/pressed (leading icon)" },
+    { match: { group: "trailing-button", size: "xs" }, fixtureCase: "filled/xs/rest" },
+  ],
+};
+
+test("state-layer tokens use a held ripple probe or a steady layer from their state", () => {
+  const { rows, manual, notMeasurable } = generateComponentRows("split-button", tables);
+  const pressed = rows.find(row => row.m3Token === "md.comp.button.filled.pressed.state-layer.opacity");
+  const hovered = rows.find(row => row.m3Token === "md.comp.button.filled.hovered.state-layer.opacity");
+  expect(pressed).toMatchObject({
+    case: "filled/m/pressed (leading icon)", probe: { part: "wave", read: "opacity" },
+    spec: { value: "0.1", url: "https://m3.material.io/components/split-button/specs", read: "2026-12-06" },
+  });
+  expect(hovered?.probe).toEqual({ part: "steady", read: "opacity" });
+  expect(manual.find(row => row.token === "md.comp.button.filled.selected.pressed.state-layer.color")?.reason).toContain("case");
+  expect(rows.length + manual.length + notMeasurable.length).toBe(263);
+});
+
+test("qualified token parts and sizes survive normalization", () => {
+  const { rows } = generateComponentRows("split-button", tables);
+  expect(rows.find(row => row.m3Token === "md.comp.split-button.xsmall.trailing-button.icon.size")).toMatchObject({
+    case: "filled/xs/rest", aspect: "size", probe: { part: "chevron", box: "width" },
+  });
+  expect(rows.find(row => row.m3Token === "md.comp.split-button.xsmall.container.shape")?.probe).toMatchObject({
+    part: "root", corners: ["borderTopLeftRadius", "borderTopRightRadius", "borderBottomRightRadius", "borderBottomLeftRadius"],
+  });
+});
+
+test("a missing ripple or ambiguous case is reported for manual placement", () => {
+  const { "pressed.state-layer": _wave, ...withoutWave } = tables.parts;
+  const result = generateComponentRows("split-button", { parts: withoutWave, cases: tables.cases });
+  expect(result.manual.find(row => row.token === "md.comp.button.filled.pressed.state-layer.opacity")?.reason).toContain("part");
+  const ambiguous = generateComponentRows("split-button", {
+    ...tables, cases: [...tables.cases, { match: { variant: "filled" }, fixtureCase: "different/rest" }],
+  });
+  expect(ambiguous.manual.find(row => row.token === "md.comp.button.filled.container.color")?.reason).toContain("ambiguous");
+});
+
+test("motion tokens are accounted for separately from missing table entries", () => {
+  const result = generateComponentRows("button-group", { parts: {}, cases: [] });
+  expect(result.notMeasurable.length).toBeGreaterThan(0);
+  expect(result.notMeasurable.every(item => item.reason === "motion")).toBe(true);
+  expect(result.manual.length + result.notMeasurable.length).toBe(55);
+});
+
+test("approved bindings retain their object and order and shadow only equivalent generated rows", () => {
+  const approved: RowBinding = {
+    key: "trailing-icon", property: "Approved icon size", aspect: "size", case: "filled/xs/rest",
+    probe: { box: "width", part: "chevron" }, token: "SplitButtonXSmallTokens.TrailingIconSize",
+  };
+  const { rows } = generateComponentRows("split-button", tables);
+  const merged = appendGeneratedRows([approved], rows);
+  expect(merged[0]).toBe(approved);
+  expect(merged.length).toBe(rows.length);
+  expect(merged.some(row => row.m3Token === "md.comp.split-button.xsmall.trailing-button.icon.size")).toBe(false);
+});
+
+
+test("explicit manual suffixes and reviewed approved M3 aliases are distinct", () => {
+  const token = "md.comp.button.filled.container.color";
+  const scope = generateComponentRows("split-button", tables);
+  expect(scope.rows.some(row => row.m3Token === token)).toBe(true);
+  expect(appendGeneratedRows([], scope.rows, [token]).some(row => row.m3Token === token)).toBe(false);
+  const excluded = generateComponentRows("split-button", {
+    ...tables, manual: [{ suffix: "filled.container.color", reason: "review existing paint fixture" }],
+  });
+  expect(excluded.manual).toContainEqual({ token, reason: "review existing paint fixture" });
+  expect(excluded.counts.total).toBe(excluded.counts.placeable + excluded.counts.manual + excluded.counts.notMeasurable);
+});
+
+test("shadow-colour tokens use the actual outer shadow paint", () => {
+  const { rows } = generateComponentRows("split-button", tables);
+  const related = rows.find(row => row.m3Token === "md.comp.button.filled.container.shadow-color");
+  expect(related).toMatchObject({
+    aspect: "colour",
+    probe: { part: "root", style: "boxShadow", shadowColour: true },
+    spec: { value: "Shadow" },
+  });
+});
+
+test("the pinned catalogue opens non-Button matrix components", () => {
+  const divider = generateComponentRows("divider", {
+    parts: { container: "divider" }, cases: [{ match: {}, fixtureCase: "full-width/horizontal/ltr/light" }],
+  });
+  expect(divider.counts.total).toBe(2);
+  expect(divider.rows.find(row => row.m3Token === "md.comp.divider.color")?.spec.value).toBe("OutlineVariant");
+  expect(generateComponentRows("datepicker").counts.total).toBe(229);
+  expect(generateComponentRows("radios").counts.total).toBe(26);
+  expect(generateComponentRows("scroll-field").counts.total).toBe(28);
+  expect(generateComponentRows("app-bar").counts.total).toBe(42);
+  expect(generateComponentRows("app-bars").counts.total).toBe(42);
+  expect(generateComponentRows("bottom-app-bar").counts.total).toBe(6);
+  expect(generateComponentRows("toolbar").counts.total).toBe(106);
+  expect(generateComponentRows("fab").counts.total).toBe(164);
+  expect(generateComponentRows("floating-action-button").counts.total).toBe(164);
+  expect(() => generateComponentRows("unmapped-component")).toThrow("Unknown or unpinned M3 component ID: unmapped-component");
+});
+
+test("the two pins retain all catalogue tokens without double-counting the curated families", () => {
+  const empty: ComponentTables = { parts: {}, cases: [] };
+  const ids = pinnedComponentIds();
+  expect(ids).toEqual([...matrixIndex.components, "scroll-field"].sort());
+  expect(ids.reduce((total, id) => total + generateComponentRows(id, empty).counts.total, 0)).toBe(4722);
+  expect(generateComponentRows("text-field", empty).counts.total).toBe(377);
+  expect(generateComponentRows("select", empty).counts.total).toBe(212);
+  expect(generateComponentRows("split-button", empty).counts.total).toBe(263);
+  expect(generatedTokenSpec("split-button", "md.comp.button.filled.pressed.state-layer.opacity")?.value).toBe("0.1");
+  expect(generatedTokenSpec("toolbar", "md.comp.bottom-app-bar.container.color")).toBeUndefined();
+});
+
+test("rail modes, item controls, orientations and active selection route to distinct parts", () => {
+  const rail: ComponentTables = {
+    parts: {
+      container: "rail",
+      "item.active-indicator": "indicator",
+      "item.vertical.active-indicator": "vertical indicator",
+      "item.label-text": "label",
+      "menu.icon": "menu icon",
+    },
+    cases: [
+      { match: { variant: "collapsed" }, fixtureCase: "collapsed" },
+      { match: { variant: "expanded" }, fixtureCase: "expanded" },
+      { match: { variant: "expanded", scope: "modal" }, fixtureCase: "modal" },
+      { match: { group: "item", orientation: "horizontal" }, fixtureCase: "horizontal" },
+      { match: { group: "item", orientation: "vertical" }, fixtureCase: "vertical" },
+      { match: { group: "item", toggle: "selected" }, fixtureCase: "selected" },
+      { match: { group: "item", toggle: "unselected" }, fixtureCase: "unselected" },
+      { match: { group: "menu" }, fixtureCase: "menu" },
+    ],
+  };
+  const { rows } = generateComponentRows("navigation-rail", rail);
+  const row = (token: string) => rows.find(entry => entry.m3Token === `md.comp.${token}`);
+  expect(row("nav-rail.collapsed.container.color")?.case).toBe("collapsed");
+  expect(row("nav-rail.expanded.container.color")?.case).toBe("expanded");
+  expect(row("nav-rail.expanded.modal.container.color")?.case).toBe("modal");
+  expect(row("nav-rail.item.horizontal.active-indicator.height")).toMatchObject({
+    case: "horizontal", probe: { part: "indicator", box: "height" },
+  });
+  expect(row("nav-rail.item.vertical.active-indicator.width")).toMatchObject({
+    case: "vertical", probe: { part: "vertical indicator", box: "width" },
+  });
+  expect(row("nav-rail.item.active.label-text.color")?.case).toBe("selected");
+  expect(row("nav-rail.item.inactive.label-text.color")?.case).toBe("unselected");
+  expect(row("navigation-rail.menu.icon.color")).toMatchObject({ case: "menu", probe: { part: "menu icon" } });
+  const ordinary = generateComponentRows("navigation-rail", { ...rail, cases: rail.cases.filter(entry => !entry.match.scope) });
+  expect(ordinary.manual.find(entry => entry.token === "md.comp.nav-rail.expanded.modal.container.color")?.reason)
+    .toContain("no matching fixture case");
+});
+
+test("branded lowered FAB tokens require a lowered case in both families", () => {
+  const fixture: ComponentTables = {
+    parts: { container: "root", "branded.lowered.container": "lowered" },
+    cases: [
+      { match: { variant: "branded" }, fixtureCase: "branded" },
+      ...(["rest", "focus-visible", "hover", "pressed"] as const).map(state => ({
+        match: { variant: "branded", emphasis: "lowered" as const, state }, fixtureCase: `lowered/${state}`,
+      })),
+    ],
+  };
+  for (const id of ["fab", "extended-fab"]) {
+    const lowered = generateComponentRows(id, fixture).rows.filter(row => row.m3Token.includes(".branded.lowered."));
+    expect(lowered).toHaveLength(5);
+    expect(lowered.every(row => row.case.startsWith("lowered/") && row.element === "lowered" && row.variant === "branded"))
+      .toBe(true);
+    const ordinary = generateComponentRows(id, { ...fixture, cases: fixture.cases.slice(0, 1) });
+    const held = ordinary.manual.filter(entry => entry.token.includes(".branded.lowered."));
+    expect(held).toHaveLength(5);
+    expect(held.every(entry => entry.reason.includes("no matching fixture case"))).toBe(true);
+  }
+});
+
+test("App Bar tokens distinguish text and icon parts, scrolled paint and flexible height", () => {
+  const appBar: ComponentTables = {
+    parts: {
+      container: "root", title: "title", subtitle: "subtitle",
+      "leading-icon": "leadingGlyph", "trailing-icon": "trailingGlyph",
+    },
+    cases: [
+      { match: {}, fixtureCase: "small/rest/light" },
+      { match: { size: "s" }, fixtureCase: "small/rest/light" },
+      { match: { scope: "on-scroll" }, fixtureCase: "small/scrolled/light" },
+      { match: { scope: "with-subtitle" }, fixtureCase: "small/subtitle" },
+      { match: { variant: "large-flexible" }, fixtureCase: "small/large-flexible" },
+      { match: { variant: "large-flexible", scope: "with-subtitle" }, fixtureCase: "large-flexible/subtitle" },
+    ],
+  };
+  const { rows, manual } = generateComponentRows("app-bar", appBar);
+  const row = (tail: string) => rows.find(entry => entry.m3Token === `md.comp.app-bar.${tail}`);
+  expect(row("title.color")?.probe).toEqual({ part: "title", style: "color" });
+  expect(row("small.title.font")?.probe).toEqual({ part: "title", style: "fontSize" });
+  expect(row("leading-icon.color")?.probe).toEqual({ part: "leadingGlyph", style: "color" });
+  expect(row("trailing-icon.color")?.probe).toEqual({ part: "trailingGlyph", style: "color" });
+  expect(row("on-scroll.container.color")).toMatchObject({
+    case: "small/scrolled/light", probe: { part: "root", style: "backgroundColor" },
+  });
+  expect(row("on-scroll.container.elevation")?.case).toBe("small/scrolled/light");
+  expect(row("subtitle.color")?.case).toBe("small/subtitle");
+  expect(row("large-flexible.container.height")?.case).toBe("small/large-flexible");
+  expect(row("large-flexible.with-subtitle.container.height")).toMatchObject({
+    case: "large-flexible/subtitle", probe: { part: "root", box: "height" },
+  });
+  expect(row("large-flexible.subtitle.font")?.case).toBe("large-flexible/subtitle");
+  expect(manual.find(entry => entry.token === "md.comp.app-bar.medium-flexible.title.font")?.reason)
+    .toContain("no matching fixture case");
+});
+
+test("sheet catalogue families distinguish docked variants from a detached fixture", () => {
+  const sheets: ComponentTables = {
+    parts: { container: "surface", "focus-visible.container": "handle" },
+    cases: [
+      { match: {}, fixtureCase: "docked" },
+      { match: { variant: "standard" }, fixtureCase: "standard-docked" },
+      { match: { variant: "modal" }, fixtureCase: "modal-docked" },
+      { match: { state: "focus-visible" }, fixtureCase: "modal-focus" },
+      { match: { scope: "detached" }, fixtureCase: "detached" },
+    ],
+  };
+  const bottom = generateComponentRows("bottom-sheet", sheets);
+  const side = generateComponentRows("side-sheet", sheets);
+  expect(bottom.counts.total).toBe(13);
+  expect(side.counts.total).toBe(31);
+  const row = (result: typeof bottom, token: string) => result.rows.find(entry => entry.m3Token === `md.comp.sheet.${token}`);
+  expect(row(bottom, "bottom.docked.standard.container.elevation")).toMatchObject({
+    case: "standard-docked", probe: { part: "surface", read: "elevation" },
+  });
+  expect(row(bottom, "bottom.docked.modal.container.elevation")?.case).toBe("modal-docked");
+  expect(row(bottom, "bottom.focus.indicator.color")).toMatchObject({
+    case: "modal-focus", probe: { part: "handle", style: "outlineColor" },
+  });
+  expect(row(side, "side.docked.container.width")?.case).toBe("docked");
+  expect(row(side, "side.detached.container.shape")?.case).toBe("detached");
+  expect(side.manual).toContainEqual({
+    token: "md.comp.sheet.side.docked.container.height", reason: "percentage box measurement needs a reference box",
+  });
+  const docked = generateComponentRows("side-sheet", { ...sheets, cases: sheets.cases.slice(0, 1) });
+  expect(docked.manual.find(entry => entry.token === "md.comp.sheet.side.detached.container.shape")?.reason)
+    .toContain("no matching fixture case");
+  expect(docked.manual.find(entry => entry.token === "md.comp.sheet.side.docked.modal.container.color")?.reason)
+    .toContain("no matching fixture case");
+});
+
+test("catalogue role names are usable and unresolved system values stay manual", () => {
+  expect(generatedTokenSpec("toolbar", "md.comp.toolbar.vibrant.container.shape")?.value).toBe("CornerFull");
+  const scrollField = generateComponentRows("scroll-field", {
+    parts: { "state-layer": "layer" }, cases: [{ match: { state: "hover" }, fixtureCase: "hover" }],
+  });
+  const token = "md.comp.scroll-field.hovered.state-layer.opacity";
+  expect(scrollField.manual).toContainEqual({ token, reason: "no resolved M3 value for md.sys.state.hover.state-layer-opacity" });
+  expect(scrollField.rows.some(row => row.m3Token === token)).toBe(false);
+});
