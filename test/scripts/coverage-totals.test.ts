@@ -16,12 +16,12 @@ describe("conformance coverage totals", () => {
     const applicable = measured + unmeasured;
     expect(tokens).toBe(applicable + notApplicable);
     expect(coveragePercent).toBe(Math.round(10_000 * measured / applicable) / 100);
-    expect(measured).toBe(1105);
+    expect(measured).toBe(1116);
     expect(applicable).toBe(2_113);
-    expect(coveragePercent).toBe(52.30);
+    expect(coveragePercent).toBe(52.82);
   });
 
-  test.each(["DragHandleTokens.kt", "ScrimTokens.kt"])(
+  test.each(["DragHandleTokens.kt"])(
     "counts the tokens in %s as unmeasured",
     (file) => {
       const tokens = entries.filter(entry => entry.file === file);
