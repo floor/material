@@ -492,10 +492,10 @@ export function compileSassRoleSidecar(names = Object.keys(sources), dist?: stri
     sheetDigests[name] = { normal: sha256(normal), traced: sha256(traced) };
     for (const asset of delivered) {
       if (!asset.names.includes(name)) continue;
-      const delivery = deliveries[asset.path] ??= {
+      const delivery: SassDelivery = (deliveries[asset.path] ??= {
         sha256: asset.sha256, sheets: Object.create(null), parts: Object.create(null),
         propertyParts: Object.create(null), literals: Object.create(null),
-      };
+      });
       const paint = retainDelivered(sheet, declared, asset.declarations);
       const { parts, propertyParts } = deliveredParts(declared, asset.declarations, paint);
       delivery.sheets[name] = paint;
