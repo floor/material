@@ -594,6 +594,10 @@
       "browser": "./dist/ssr/browser.js",
       "node": "./dist/ssr/solid.js",
       "default": "./dist/ssr/solid.js"
+    },
+    "./components/scaffold/navigation": {
+      "types": "./dist/components/scaffold/navigation.d.ts",
+      "import": "./dist/components/scaffold/navigation.js"
     }
   },
   "files": [
@@ -848,7 +852,19 @@
     "ripple-zoom:check": "bun run scripts/check-ripple-zoom.ts",
     "datepicker-menu-buttons:check": "bun run scripts/check-datepicker-menu-buttons.ts",
     "datepicker-pressed-state:check": "bun run scripts/check-datepicker-pressed-state.ts",
-    "search-trailing-space:check": "bun run scripts/check-search-trailing-space.ts"
+    "search-trailing-space:check": "bun run scripts/check-search-trailing-space.ts",
+    "surface-tint-role:check": "bun run scripts/check-surface-tint-role.ts",
+    "icon-button-tooltip:check": "bun run scripts/check-icon-button-tooltip.ts",
+    "carousel-fluid-sweep:check": "bun run scripts/check-carousel-fluid-sweep.ts --engine=chromium",
+    "carousel-fluid-sweep-firefox:check": "bun run scripts/check-carousel-fluid-sweep.ts --engine=firefox",
+    "carousel-fluid-sweep-webkit:check": "bun run scripts/check-carousel-fluid-sweep.ts --engine=webkit",
+    "select-check-dense:check": "bun run scripts/check-select-check-dense.ts && bun run scripts/check-select-check-dense.ts --firefox && bun run scripts/check-select-check-dense.ts --webkit",
+    "scaffold-split-pane:check": "bun run scripts/check-scaffold-split-pane.ts",
+    "scaffold-drag-handle:check": "bun run scripts/check-scaffold-drag-handle.ts",
+    "scaffold-pane-bars:check": "bun run scripts/check-scaffold-pane-bars.ts",
+    "scaffold-rulers:check": "bun run scripts/check-scaffold-rulers.ts",
+    "scaffold-third-pane:check": "bun run scripts/check-scaffold-third-pane.ts",
+    "scaffold-nav-swap:check": "bun run scripts/check-scaffold-nav-swap.ts"
   },
   "repository": {
     "type": "git",

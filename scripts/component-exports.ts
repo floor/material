@@ -42,7 +42,7 @@ export const constantsNames = (): string[] =>
  * their bytes stay out of that component's own graph.
  */
 export const extraSubpaths = (): string[] => [
-  "carousel/windowed-engine", "tabs/responsive",
+  "carousel/windowed-engine", "scaffold/navigation", "tabs/responsive",
   // An opt-in entry's element and server modules, wherever a component has them.
   ...componentNames().flatMap((name) => ["element", "server"]
     .filter((module) => existsSync(join(ROOT, `src/components/${name}/${module}.ts`))).map((module) => `${name}/${module}`)),
