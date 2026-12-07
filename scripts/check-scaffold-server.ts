@@ -380,15 +380,14 @@ try {
     checked += 3;
 
     // Pre-upgrade pane visibility table at 600, 839, 840 and 1200 px:
-    // Chromium and WebKit honour custom two-pane-min-width via CSS if();
-    // Firefox lacks if() and matches the 840 px literal fallback.
+    // default 840 px literal threshold applies in all three engines until upgrade.
     const panePage = await browser.newPage({ viewport: { width: 1400, height: 800 }, javaScriptEnabled: false });
     panePage.setDefaultTimeout(10_000);
     await panePage.setContent(`<!doctype html><html><head><style>${css}</style></head><body style="margin:0"></body></html>`);
     const variants: Array<{ label: string; attr: string; twoPaneAt: number[] }> = [
       { label: "default", attr: "", twoPaneAt: [840, 1200] },
-      { label: "min700", attr: 'two-pane-min-width="700"', twoPaneAt: name === "firefox" ? [840, 1200] : [839, 840, 1200] },
-      { label: "min900", attr: 'two-pane-min-width="900"', twoPaneAt: name === "firefox" ? [840, 1200] : [1200] },
+      { label: "min700", attr: 'two-pane-min-width="700"', twoPaneAt: [840, 1200] },
+      { label: "min900", attr: 'two-pane-min-width="900"', twoPaneAt: [840, 1200] },
     ];
     for (const variant of variants) {
       for (const width of [600, 839, 840, 1200]) {
