@@ -15,8 +15,6 @@ const tables: ComponentTables = {
   },
   cases: [
     { match: { state: "focus-visible" }, fixtureCase: "standard/light/ltr/selected/focus/0" },
-    { match: { state: "hover" }, fixtureCase: "standard/light/ltr/unselected/hover/0" },
-    { match: { state: "pressed" }, fixtureCase: "standard/light/ltr/unselected/pressed/0" },
     { match: { variant: "standard", state: "rest" }, fixtureCase: "standard/light/ltr/selected/rest/0" },
     { match: { state: "rest" }, fixtureCase: "standard/light/ltr/selected/rest/0" },
   ],

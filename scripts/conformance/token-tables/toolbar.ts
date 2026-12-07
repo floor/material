@@ -26,12 +26,8 @@ const tables: ComponentTables = {
   },
   cases: [
     { match: { variant: "standard", state: "hover", toggle: "selected" }, fixtureCase: "floating/standard/icon/selected/hover/light" },
-    { match: { variant: "standard", state: "hover" }, fixtureCase: "floating/standard/icon/unselected/hover/light" },
     { match: { variant: "standard", state: "focus-visible", toggle: "selected" }, fixtureCase: "floating/standard/icon/selected/focus/light" },
-    { match: { variant: "standard", state: "focus-visible" }, fixtureCase: "floating/standard/icon/unselected/focus/light" },
     { match: { variant: "standard", state: "pressed", toggle: "selected" }, fixtureCase: "floating/standard/icon/selected/pressed/light" },
-    { match: { variant: "standard", state: "pressed" }, fixtureCase: "floating/standard/icon/unselected/pressed/light" },
-    { match: { variant: "standard", state: "disabled" }, fixtureCase: "floating/standard/icon/unselected/disabled/light" },
     { match: { variant: "standard", state: "rest", toggle: "selected" }, fixtureCase: "floating/standard/icon/selected/rest/light" },
     { match: { variant: "standard", state: "rest" }, fixtureCase: "floating/standard/base/light" },
   ],

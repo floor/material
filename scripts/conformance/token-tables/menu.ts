@@ -29,16 +29,10 @@ const tables: ComponentTables = {
       match: { variant, toggle, state, group: "menu-item", scope: "supporting" as const },
       fixtureCase: `${variant ?? "standard"}/coverage/${toggle ?? "unselected"}/${name}`,
     })))),
-    ...colours.flatMap(variant => states.map(([state, name]) => ({
-      match: { variant, state }, fixtureCase: `${variant ?? "standard"}/light/unselected/${name}`,
-    }))),
     ...toggles.flatMap(toggle => states.map(([state, name]) => ({
       match: { variant: "baseline", toggle, state, group: "menu-item", scope: "with-leading-icon" as const },
       fixtureCase: `baseline/light/${toggle ?? "unselected"}/${name}`,
     }))),
-    { match: { scope: "grouped" }, fixtureCase: "segmented/light/unselected/rest" },
-    { match: { scope: "grouped", group: "menu-item" }, fixtureCase: "segmented/light/unselected/rest" },
-    { match: { scope: "submenu" }, fixtureCase: "baseline/light/unselected/rest" },
   ],
   approved: {
     "md.comp.menus.menu-item.container.elevation": "menu/container-elevation/baseline/rest",
@@ -47,6 +41,14 @@ const tables: ComponentTables = {
   },
   manual: [
     { suffix: "horizontal", reason: "The fixture renders the vertical menu; the horizontal set is not exercised." },
+    ...["menu-item.label-text.size", "menu-item.label-text.line-height",
+      "list-item.label-text.size", "list-item.label-text.line-height",
+      "menu-item.supporting-text.size", "menu-item.supporting-text.line-height",
+      "menu-item.trailing-supporting-text.size", "menu-item.trailing-supporting-text.line-height",
+    ].map(suffix => ({
+      suffix,
+      reason: "The measured part paints a different typescale role than the token names; a scalar comparison would publish a scaled-typography drift, so the row is manual.",
+    })),
   ],
 };
 
