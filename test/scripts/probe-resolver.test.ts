@@ -10,8 +10,8 @@ test("probe targets preserve pinned role IDs and the Button and Select token gra
     component: "button", role: "md.sys.color.on-primary", part: "label-text", property: "color",
     state: "rest", context: { variant: "filled", toggle: "selected" },
   });
-  expect(targets.find(row => row.token === "md.comp.button.focused.state-layer.opacity")).toMatchObject({
-    role: "md.sys.state.focus.state-layer-opacity", part: "state-layer", property: "background-color", state: "focus-visible",
+  expect(bypass.find(row => row.resolution.token === "md.comp.button.focused.state-layer.opacity")).toMatchObject({
+    path: "literal", reason: "State-layer opacity uses the declared paint channel",
   });
   expect(targets.find(row => row.token === "md.comp.outlined-select.text-field.error.focus.caret.color")).toMatchObject({
     component: "select", role: "md.sys.color.error", part: "input-text", property: "caret-color",

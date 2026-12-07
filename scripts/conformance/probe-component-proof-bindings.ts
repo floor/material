@@ -13,9 +13,10 @@ export type WitnessBuild = {
 
 type ProofScope =
   | { kind: "full"; roles: readonly ProbeRole[] }
-  | { kind: "colour" };
+  | { kind: "colour" | "runtime" };
 
 const colourPrefix = "md.sys.color.";
+const shapePrefix = "md.sys.shape.corner.";
 
 function snapshotColourRoles(snapshot: ProbeSnapshot): ProbeRole[] {
   const colour = snapshot.theme.colour;
@@ -26,6 +27,16 @@ function snapshotColourRoles(snapshot: ProbeSnapshot): ProbeRole[] {
   if (digest !== colour.sha256) throw new Error("Runtime probe palette digest does not match");
   return Object.entries(colour.hexByRole).map(([role, value]) => ({
     id: colourPrefix + role, kind: "colour", markers: [{ value, channel: "rgb" }],
+  }));
+}
+
+function snapshotShapeRoles(snapshot: ProbeSnapshot): ProbeRole[] {
+  const shape = snapshot.theme.shape;
+  if (!shape) throw new Error("Runtime proof requires the shape probe receipt");
+  const digest = createHash("sha256").update(JSON.stringify(shape.valueByRole)).digest("hex");
+  if (digest !== shape.sha256) throw new Error("Runtime probe shape digest does not match");
+  return Object.entries(shape.valueByRole).map(([role, value]) => ({
+    id: shapePrefix + role, kind: "shape", markers: [{ value }],
   }));
 }
 
@@ -53,12 +64,13 @@ export function provePublishedComponent(
   const component = snapshot.component;
   const cases = snapshotCases(snapshot);
   const resolved = resolveProbeTargets(new Set([component]));
-  const targets = scope.kind === "colour"
-    ? resolved.targets.filter(target => target.role?.startsWith(colourPrefix)) : resolved.targets;
-  const roles = scope.kind === "colour" ? snapshotColourRoles(snapshot) : scope.roles;
-  if (!roles.length) throw new Error("Binding proof requires probe role markers");
+  const targets = scope.kind === "full" ? resolved.targets : resolved.targets.filter(target =>
+    target.role?.startsWith(colourPrefix) || (scope.kind === "runtime" && target.role?.startsWith(shapePrefix)));
+  const roles = scope.kind === "full" ? scope.roles : snapshotColourRoles(snapshot);
+  const proofRoles = scope.kind === "runtime" ? [...roles, ...snapshotShapeRoles(snapshot)] : roles;
+  if (!proofRoles.length) throw new Error("Binding proof requires probe role markers");
   const { reviewed, unavailable } = reviewedProbeBindings(component, published, targets, cases);
-  const proof = proveProbeBindings({ cases, targets, roles, sidecar: witnesses.sidecar }, reviewed,
+  const proof = proveProbeBindings({ cases, targets, roles: proofRoles, sidecar: witnesses.sidecar }, reviewed,
     { component, part: removedPart });
   const reviewedTokens = new Set([...reviewed, ...unavailable].map(row => row.token));
   return {
