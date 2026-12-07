@@ -64,12 +64,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/InputChipTokens.kt#L105"
         },
         "material": {
-          "value": "0.14",
+          "value": "0.38",
           "engines": null
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -5992,11 +5992,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "0.14",
+          "value": "0.38",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
@@ -16822,7 +16822,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "8943da28a6fffaf34f4f07fde3e19b6c49538ae68acb03b772200b6d10e31162",
-    "measurementHash": "f85e2ce5f33a7109be268d70fa1822a40748b377d8a7f9b14318ebfe497530c6"
+    "inputHash": "8d6f378fdcb8673704b4e8dbd0f2eb9ba211cca6d4b51dfcf50018807675cb37",
+    "measurementHash": "377c23b0cd37d850e012f91197dee349c45a647b6e316d25018d4d0aa75d2e86"
   }
 }
