@@ -6708,86 +6708,6 @@
         "issue": null
       },
       {
-        "id": "chips/m3/chips/label-text",
-        "property": "Label text",
-        "aspect": "typography",
-        "m3Token": "md.comp.chips.label-text",
-        "case": "assist/rest",
-        "element": "label",
-        "variant": "flat",
-        "state": "label-text",
-        "density": 0,
-        "spec": {
-          "value": "LabelLarge",
-          "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.chips.label-text",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "14px",
-          "engines": null,
-          "resolved": {
-            "size": "14px",
-            "weight": "500",
-            "lineHeight": "20px",
-            "tracking": "0px"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null
-      },
-      {
-        "id": "chips/m3/chips/label-text/type",
-        "property": "Label text type",
-        "aspect": "typography",
-        "m3Token": "md.comp.chips.label-text.type",
-        "case": "assist/rest",
-        "element": "label",
-        "variant": "flat",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "LabelLarge",
-          "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.chips.label-text.type",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "14px",
-          "engines": null,
-          "resolved": {
-            "size": "14px",
-            "weight": "500",
-            "lineHeight": "20px",
-            "tracking": "0px"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null
-      },
-      {
         "id": "chips/m3/chips/leading-icon/size",
         "property": "Leading icon size",
         "aspect": "size",
@@ -16822,7 +16742,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "34920f0789ce959a3e17770263d1c286f910c9b02c24293e0e416850ae8241c7",
-    "measurementHash": "d95bb12d269415af18585e15052e631fc6cb289ecc1e709443c7b26989320608"
+    "inputHash": "acd35a08238ece7dbc370d6258e49aacfbf75b66828a262472c6a1f19d6c8764",
+    "measurementHash": "26e46320f94438250a5c373a784e934f3a9c64b48241cdf0a623d3101a42ddc5"
   }
 }
