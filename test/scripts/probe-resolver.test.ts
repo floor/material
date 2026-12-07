@@ -26,6 +26,16 @@ test("probe targets preserve pinned role IDs and the Button and Select token gra
   expect(bypass.some(row => row.path === "excluded")).toBe(true);
 });
 
+test("generic toggle paint routes only to Button and preserves Split Button targets", () => {
+  const { targets } = resolveProbeTargets(new Set(["button", "split-button"]));
+  const togglePaint = targets.filter(({ token, context }) => token.startsWith("md.comp.button.") &&
+    token.endsWith(".color") && context?.toggle && ["elevated", "filled", "outlined", "tonal"].includes(context.variant ?? ""));
+  expect(togglePaint).toHaveLength(100);
+  expect(new Set(togglePaint.map(({ component }) => component))).toEqual(new Set(["button"]));
+  expect(targets.some(({ component, token }) => component === "split-button" &&
+    token === "md.comp.split-button.xsmall.inner-corner.corner-size")).toBe(true);
+});
+
 test("reviewed inventory joins the legacy spec citation to the measured part and reports missing snapshots", () => {
   const component = "select";
   const { targets } = resolveProbeTargets(new Set([component]));

@@ -20,11 +20,18 @@ export function probePaintProperty(probe: Probe): string | undefined {
   }
 }
 
+/** Generic Button toggle paint belongs to the Button fixture. The Split Button
+ * catalogue republishes these IDs alongside its own half-specific tokens. */
+export function resolveProbeCatalogue(): Resolution[] {
+  const genericTogglePaint = /^md\.comp\.button\.(?:elevated|filled|outlined|tonal)\.(?:selected|unselected)\..+\.color$/;
+  return resolveCatalogue().filter(row => row.cataloguePage !== "split-button" || !genericTogglePaint.test(row.token));
+}
+
 /** Use pinned reference roles and the matrix grammar without consulting case tables. */
 export function resolveProbeTargets(components: ReadonlySet<string>, runtimeState = false) {
   const targets: BindingTarget[] = [];
   const bypass: Bypass[] = [];
-  for (const resolution of resolveCatalogue()) {
+  for (const resolution of resolveProbeCatalogue()) {
     const { token, cataloguePage, state, reference, reasonCode } = resolution;
     if (!cataloguePage) continue;
     const component = tokenComponentFor(cataloguePage, token);
