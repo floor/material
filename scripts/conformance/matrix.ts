@@ -12,7 +12,7 @@ import {
 } from "./matrix-store";
 import { bindings, matrixRowId } from "./matrix-bindings";
 import { colourThemes, parseColour, readColourRoles, type ResolvedColours, type ThemePalettes } from "./matrix-colours";
-import { elevationRole, measureMetric, metricProbe } from "./matrix-metrics";
+import { elevationRole, measureMetric, metricProbe, shadowColour } from "./matrix-metrics";
 import { matrixTokens } from "./matrix-reference";
 import type { CaseResult, Engine, PartResult } from "./measure";
 import type { ComposeReference, FixtureBinding, Override, Probe, ReferenceDetails, RowBinding, SpecReference, Status } from "./matrix-types";
@@ -78,7 +78,7 @@ function getPart(row: CaseResult, name: string, id: string): PartResult {
 
 const colourProbe = (row: RowBinding) =>
   (row.aspect === "colour" || (row.m3Token && row.aspect === "focus")) &&
-    "style" in row.probe && /(?:^color$|Color$)/.test(row.probe.style)
+    "style" in row.probe && (row.probe.shadowColour || /(?:^color$|Color$)/.test(row.probe.style))
     ? row.probe : undefined;
 
 const outlineColourProbe = (row: RowBinding) =>
@@ -95,7 +95,7 @@ function resolveColourReference<T extends SpecReference | ComposeReference>(refe
 }
 
 function compareColour(
-  probe: { part: string; style: string; backgroundUnder?: string },
+  probe: { part: string; style: string; backgroundUnder?: string; shadowColour?: true },
   rows: { engine: Engine; result: CaseResult }[],
   id: string,
 ) {
@@ -109,6 +109,7 @@ function compareColour(
       if (probe.style === "outlineColor" && style?.outlineStyle === "none") return "rgba(0, 0, 0, 0)";
       const value = style?.[probe.style];
       if (!value) throw new Error(`${id}: missing ${probe.style} measurement in ${theme}`);
+      if (probe.shadowColour) return shadowColour(value);
       if (probe.backgroundUnder && parseColour(value).opacity === 0) {
         const underlying = row.themes?.[theme][probe.backgroundUnder]?.style.backgroundColor;
         if (!underlying) throw new Error(`${id}: missing underlying background in ${theme}`);
@@ -116,9 +117,21 @@ function compareColour(
       }
       return value;
     };
-    return { light: read("light"), dark: read("dark"), seed: read("seed") };
+    const light = read("light");
+    const dark = read("dark");
+    const seed = read("seed");
+    return light && dark && seed ? { light, dark, seed } : null;
   });
-  const { role, transparent, resolved } = readColourRoles(readings, palettes);
+  const painted = readings.filter(reading => reading !== null);
+  if (painted.length !== readings.length) {
+    return {
+      material: { value: "No measurable shadow colour", engines: null },
+      palettes,
+      status: (): Status => "no-value",
+      note: "probe limitation: shadow colour not directly readable",
+    };
+  }
+  const { role, transparent, resolved } = readColourRoles(painted, palettes);
   const primary = resolved[0]!;
   const comparison = role ?? (transparent ? "transparent" : null);
   const material: MaterialValue = {
@@ -130,8 +143,12 @@ function compareColour(
       resolvedEngines: Object.fromEntries(rows.map(({ engine }, index) => [engine, resolved[index]!])),
     } : {}),
   };
-  const status = (reference: string | null): Status =>
-    reference === null ? "no-value" : comparison === reference ? "match" : "drift";
+  const status = (reference: string | null): Status => {
+    if (reference === null) return "no-value";
+    if (comparison === reference || (probe.shadowColour && painted.every(reading =>
+      colourThemes.every(theme => reading[theme] === palettes[theme][reference])))) return "match";
+    return "drift";
+  };
   const note = role === null && !transparent ? "The measured colour does not resolve to a unique theme role across all three themes." : "";
   return { material, palettes, status, note };
 }

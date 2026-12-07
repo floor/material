@@ -65,6 +65,9 @@ const labelSize = style("label-text", "typography", "fontSize");
 export const PROPERTY_TABLE: Readonly<Record<string, PropertyRule>> = {
   color: containerColour,
   "container.color": containerColour,
+  "container.shadow-color": {
+    part: "container", aspect: "colour", probe: part => ({ part, style: "boxShadow", shadowColour: true }),
+  },
   "label-text.color": labelColour,
   "icon.color": iconColour,
   "state-layer.color": style("state-layer", "colour", "backgroundColor"),
