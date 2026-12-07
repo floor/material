@@ -4049,7 +4049,8 @@
           "compose": "match"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "button/m3/button/disabled/icon/opacity",
@@ -4130,7 +4131,8 @@
           "compose": "match"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "button/m3/button/disabled/label-text/opacity",
@@ -4426,7 +4428,8 @@
           "compose": "match"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "button/m3/button/elevated/disabled/icon/opacity",
@@ -4509,7 +4512,8 @@
           "compose": "match"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "button/m3/button/elevated/disabled/label-text/opacity",
@@ -6626,7 +6630,8 @@
           "compose": "match"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "button/m3/button/filled/disabled/icon/opacity",
@@ -6709,7 +6714,8 @@
           "compose": "match"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "button/m3/button/filled/disabled/label-text/opacity",
@@ -9458,7 +9464,8 @@
           "compose": "drift"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "button/m3/button/outlined/disabled/icon/color",
@@ -9507,7 +9514,8 @@
           "compose": "match"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "button/m3/button/outlined/disabled/icon/opacity",
@@ -9590,7 +9598,8 @@
           "compose": "match"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "button/m3/button/outlined/disabled/label-text/opacity",
@@ -10559,7 +10568,8 @@
           "compose": "drift"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "button/m3/button/outlined/selected/focused/icon/color",
@@ -12695,7 +12705,8 @@
           "compose": "drift"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "button/m3/button/text/disabled/container/opacity",
@@ -12729,7 +12740,8 @@
           "compose": "drift"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "button/m3/button/text/disabled/icon/color",
@@ -12778,7 +12790,8 @@
           "compose": "match"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "button/m3/button/text/disabled/icon/opacity",
@@ -12861,7 +12874,8 @@
           "compose": "match"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "button/m3/button/text/disabled/label-text/opacity",
@@ -13750,7 +13764,8 @@
           "compose": "drift"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "button/m3/button/tonal/disabled/icon/opacity",
@@ -13833,7 +13848,8 @@
           "compose": "drift"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "button/m3/button/tonal/disabled/label-text/opacity",
@@ -17833,7 +17849,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "07eef9ecb3aa7b960d61240f08cec0c086dbe05353f0c0c45193142ba98bee3a",
-    "measurementHash": "02d44f47b5513d1d0d5bf94d142521bbee218cf96ef4f63873bade057408c93c"
+    "inputHash": "43fa4c9754dc4ff3cc5eeffe2d8d518bc58df79179009f624000d62a24740b90",
+    "measurementHash": "dbc145091ff80979cbbf3b11c79d74a1f4addd77c891c9eedd2fcaf127797a97"
   }
 }

@@ -496,7 +496,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "navigation-drawer/m3/navigation-drawer/focus/indicator/thickness",
@@ -838,7 +839,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "8a7b18131c6d4b81c0195e919240964ce096eeff5208f1be54ea67a0aed521ab",
-    "measurementHash": "f62724fbcba72fa3ddada09fc488ad8be1c27d1500acf5ae0063097ea3ac94ad"
+    "inputHash": "1a1a0797a7f23250b3cad98911802517710e752b8495a9156c07c5dde16f4662",
+    "measurementHash": "7ad0f2a82bdc58b5d63ab78ce582dddc9d9a5a567fccaf070eb916ea9acb0f50"
   }
 }

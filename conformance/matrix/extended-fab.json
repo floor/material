@@ -435,7 +435,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "extended-fab/m3/extended-fab/icon/size",
@@ -508,7 +509,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "extended-fab/m3/extended-fab/large/container/shape",
@@ -6018,12 +6020,13 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       }
     ]
   },
   "provenance": {
-    "inputHash": "fee3ecc0123b485bbb952247c16576101256ade977d0e88b89ea59f39a593079",
-    "measurementHash": "08739cfb06dcbe6948394cbb8c22329f819e9956adcbe639d30aef180ad90ba1"
+    "inputHash": "bdc5f5a62810a839ca8b910bfd1908a8aef1e20ed7229b50a279960e24132bf0",
+    "measurementHash": "437698bffd9f64444396a3c3d69e141f6a0caf990a00564d5dc9a3c912109891"
   }
 }

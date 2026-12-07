@@ -732,7 +732,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "segmented-button/m3/outlined-segmented-button/selected/focus/icon/color",
@@ -1906,7 +1907,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "1cd7c481feb02eaf485047ddcccae8534bcff76b1b9ef4dd19c7fa5299aa1d86",
-    "measurementHash": "134434c9e4b04b82b30fc0ff5f9df081810094fc0b91b0588cd41fa1b973ccf8"
+    "inputHash": "5b50090de3471886b5c3814a8b625030a79aab9fe8394e7c28391e57221cd78e",
+    "measurementHash": "8d93fdb8c0974a5edbd19ed160ce370d828f01aede0f955fdebc828886343e3a"
   }
 }

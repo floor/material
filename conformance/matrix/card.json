@@ -1226,7 +1226,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "card/m3/filled-card/container/color",
@@ -1389,7 +1390,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "card/m3/filled-card/disabled/container/elevation",
@@ -1959,7 +1961,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "card/m3/outlined-card/container/color",
@@ -2194,7 +2197,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "card/m3/outlined-card/dragged/container/elevation",
@@ -2276,7 +2280,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "card/m3/outlined-card/dragged/state-layer/color",
@@ -2946,7 +2951,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "card/outline-colour/outlined",
@@ -3152,7 +3158,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "74bd4c560e8a4610ddb4068fa7c5fe56b662b4b24cbfb9ee2b83e3d7021e417a",
-    "measurementHash": "b3f9a8dc20f101999e391be5e28e936b88bd599b8488e2a2c5f6dd4751d57ca2"
+    "inputHash": "51a4d14a5ebf60bcfadd4aae1c00917b01f90070a09aa73284c99bc881d66c6a",
+    "measurementHash": "c54abdd91e52a839befe6cb42b7226e75870c8e9a3538166edb2631735adbc4b"
   }
 }

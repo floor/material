@@ -732,7 +732,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "switch/m3/switch/selected/focus/state-layer/color",
@@ -937,7 +938,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "switch/m3/switch/selected/hover/state-layer/color",
@@ -1099,7 +1101,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "switch/m3/switch/selected/icon/size",
@@ -1218,7 +1221,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "switch/m3/switch/selected/pressed/state-layer/color",
@@ -2366,7 +2370,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "f0c3b1e954f1e15a4713558700cdaf183b41f7c91c3db624c3ffb39e0a9122d6",
-    "measurementHash": "95320e1c73da52bafe58a58aec060f36ff840758d98cc07f857ea5729d5ca672"
+    "inputHash": "00849d27d0115c231d99dde99e90767d30e5e6876e26f33c3b5394792047ddd1",
+    "measurementHash": "720dfb75799fe71f4c075a90ec6cf56a472f44a24384cca94cb0d7e2c935ddaa"
   }
 }

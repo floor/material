@@ -1495,7 +1495,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "navigation-bar/m3/nav-bar/container/height",
@@ -1644,7 +1645,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "navigation-bar/m3/navigation-bar/container/height",
@@ -1677,7 +1679,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "navigation-bar/m3/navigation-bar/container/shape",
@@ -1756,7 +1759,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "navigation-bar/m3/navigation-bar/focus/indicator/outline/offset",
@@ -1789,7 +1793,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "navigation-bar/m3/navigation-bar/focus/indicator/thickness",
@@ -2115,7 +2120,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "9e0a223c093c86725f34d74d3746e599ad2a3f5b8cd82ba28ab1652eb66a21f7",
-    "measurementHash": "2aa518c595a9b61a3712b2c5e5883f4f6d30bce9781d4165459cc36d79369b06"
+    "inputHash": "eb616bbb1cd275943a51ce1114576fc134e81cab85411b547f3b593b9b424c33",
+    "measurementHash": "7b4d21db0910dc8842c39eca243678f08783444d726874ba1af08020a6461c90"
   }
 }

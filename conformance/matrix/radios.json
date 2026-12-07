@@ -943,7 +943,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "radios/m3/radio-button/unselected/pressed/state-layer/opacity",
@@ -1501,7 +1502,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "f5a6282566c4bf64dc45a5951da588c373848a404b89badca35a8445673e4f3d",
-    "measurementHash": "5d051193e296c58bd1cded461ae3eaf2eae90bd2fd3f5b63d8cf3a7660b12c54"
+    "inputHash": "f9b01046fb9b3a10802da994c16bc712bf73648b2e0cdff1f4d2ab63daec467c",
+    "measurementHash": "4ad2916b5bb62a45a6b041ec9fe93415407b04e9bac878e32e9adfe85e22edae"
   }
 }

@@ -6143,7 +6143,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "text-field/m3/filled-autocomplete/text-field/supporting-text/color",
@@ -7107,7 +7108,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "text-field/m3/outlined-autocomplete/text-field/container/height",
@@ -8902,7 +8904,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "text-field/m3/outlined-autocomplete/text-field/hover/leading-icon/color",
@@ -13429,7 +13432,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "cabb9c9aed6147f5d6ec0408b0ad1475faae5d8e4661200d0d9ece5362bd52a4",
-    "measurementHash": "f2e96a00ba434942c7de3226bff7a0183abdb6cb87591156c84ce3bb12d867fe"
+    "inputHash": "8baf88cbb5991a4aa1e396106913a0e9ba5fdf5b28712a6a934cfa8cff7ee2f7",
+    "measurementHash": "36b21793d66808affa6af0f4950ef965fd89714a5c731a9168b2679a35888834"
   }
 }

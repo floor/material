@@ -2292,7 +2292,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "timepicker/m3/time-input/time-input-field/focus/outline/width",
@@ -2326,7 +2327,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "timepicker/m3/time-input/time-input-field/hover/label-text/color",
@@ -2370,7 +2372,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "timepicker/m3/time-picker/clock-dial/selected/label-text/color",
@@ -2986,7 +2989,8 @@
           "compose": "no-value"
         },
         "note": "The measured colour does not resolve to a unique theme role across all three themes.",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "timepicker/m3/time-picker/time-selector/selected/focus/label-text/color",
@@ -5656,7 +5660,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "411b4c3fa6ce192475dcce4c110f8bd43a465b578d487564f5fc2e2b9869b401",
-    "measurementHash": "453d87c25b7187d2c9815f52bec6c5a841f3cc9048ca8a675ec4e79082879918"
+    "inputHash": "c81ca029d73f9f874d1c67b8bc03f1e7b409dade9759f4cf392ca7004bf722af",
+    "measurementHash": "dd676e080b41f9facc401ab4cd4901c5c88257bac64febf1757f9a2958c7a43b"
   }
 }

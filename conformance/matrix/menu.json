@@ -3662,7 +3662,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "menu/m3/menu/list-item/disabled/label-text/color",
@@ -4999,7 +5000,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "menu/m3/menus/vibrant/menu-item/focused/state-layer/opacity",
@@ -5077,7 +5079,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "menu/m3/menus/vibrant/menu-item/hovered/state-layer/opacity",
@@ -6903,7 +6906,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "fe1ed41c93ec35df2ddff223ba4b12d99d280e081dcd3c22a122fc4f7f7a8c40",
-    "measurementHash": "70f6fe6aaaf8b4b3f32865c79818202069274a0af1ae84c7d609ac93b2c7c027"
+    "inputHash": "36fa98ec4ada026c0f62726febe89f27d07c743dd84f0cf96f573774516189df",
+    "measurementHash": "3ddd83ed567f29204a7aadaa39c05746eb60188303b20568ed693735d077e6f1"
   }
 }

@@ -6161,7 +6161,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "chips/m3/chips/focused/indicator/outline/offset",
@@ -6335,7 +6336,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "chips/m3/chips/hovered/state-layer/opacity",
@@ -6406,7 +6408,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "chips/m3/chips/leading-icon/size",
@@ -6474,7 +6477,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "chips/m3/chips/pressed/container/shape",
@@ -6741,7 +6745,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "chips/m3/chips/selected/dragged/state-layer/opacity",
@@ -7117,7 +7122,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "chips/m3/chips/unselected/disabled/outline/color",
@@ -7195,7 +7201,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "chips/m3/chips/unselected/dragged/state-layer/opacity",
@@ -7385,7 +7392,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "chips/m3/chips/unselected/outline/color",
@@ -7534,7 +7542,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "chips/m3/chips/unselected/trailing-icon/color",
@@ -7842,7 +7851,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "chips/m3/filter-chip/with-icon/unselected/focus/icon/color",
@@ -7886,7 +7896,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "chips/m3/filter-chip/with-icon/unselected/hover/icon/color",
@@ -7930,7 +7941,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "chips/m3/filter-chip/with-icon/unselected/icon/color",
@@ -7974,7 +7986,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "chips/m3/filter-chip/with-icon/unselected/pressed/icon/color",
@@ -8018,7 +8031,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "chips/m3/filter-chip/with-leading-icon/leading-icon/unselected/color",
@@ -14539,7 +14553,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "4d6a7ce056f237b9fa3d0878e4079a2a6d162254734753652cb2239817d4eb13",
-    "measurementHash": "1a59d5e109faaecafcd798a736beaac6174626b79975f8aeede348c8777a6558"
+    "inputHash": "875792188a03e4b2a3b5f4468290ca65607a89b5578396a80a18ab9b11fde5c3",
+    "measurementHash": "2b92fac1d157806f3ce0ea6fbd104cdc7c4b8a07173b79d7e3740f914996e43f"
   }
 }

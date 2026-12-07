@@ -574,7 +574,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "fab-menu/m3/fab-menu/primary-container/list-item/hovered/state-layer/color",
@@ -778,7 +779,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "fab-menu/m3/fab-menu/primary/close-button/container/color",
@@ -1393,7 +1395,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "6b6c356f2e720ce95df7639195fafd671c0e6e81b3d6e139c2ba4e90a10c6fcc",
-    "measurementHash": "031a18b7691439a801ac37e215a51b2d2840adb5da9a009131f2d35dbae55304"
+    "inputHash": "6dfcf790ff238ca3fd5fce3143683555799bafa87bc358e6278a9dd51fa803de",
+    "measurementHash": "105b7febf315f6830b94231fb03172178887b871bad2c43ce91a2c211adc4c30"
   }
 }
