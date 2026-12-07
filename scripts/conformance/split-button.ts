@@ -86,7 +86,10 @@ for (const variant of VARIANTS) {
 
 for (const state of ["hover", "focus", "pressed"] as const) {
   for (const size of ["xs", "s", "m", "l", "xl"] as const) {
-    cases.push({ id: `filled/${size}/${state} (leading)`, state, mount, config: { variant: "filled", size }, parts });
+    cases.push({
+      id: `filled/${size}/${state} (leading)`, state, mount, config: { variant: "filled", size }, parts,
+      ...(state === "focus" && { focusTarget: leading }),
+    });
   }
 }
 
@@ -130,7 +133,10 @@ for (const size of ["xs", "s"]) {
 }
 
 cases.push({ id: "filled/m/dark", scheme: "dark", mount, config: { variant: "filled", size: "m" }, parts });
-cases.push({ id: "filled/m/disabled", state: "disabled", mount, config: { variant: "filled", size: "m", disabled: true }, parts });
+cases.push({
+  id: "filled/m/disabled", state: "disabled", mount, config: { variant: "filled", size: "m", disabled: true },
+  parts: [...parts, { name: "verifiedState", selector: `${leading}:disabled + ${trailing}:disabled` }],
+});
 cases.push({ id: "outlined/m/rest (border)", mount, config: { variant: "outlined", size: "m" }, parts });
 cases.push({ id: "elevated/m/rest (shadow)", mount, config: { variant: "elevated", size: "m" }, parts });
 cases.push({ id: "elevated/m/hover (shadow)", state: "hover", mount, config: { variant: "elevated", size: "m" }, parts });
