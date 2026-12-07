@@ -30,7 +30,9 @@ const baseParts: Part[] = [
   { name: "root", selector: ".mtrl-switch" },
   { name: "track", selector: track },
   { name: "handle", selector: ".mtrl-switch__thumb" },
-  { name: "layer", selector: track, pseudo: "::after", centeredPseudoBox: true },
+  // The layer moves with the handle. Read its computed size and paint on
+  // the pseudo-element, with the track as the owning element.
+  { name: "layer", selector: track, pseudo: "::after" },
   { name: "input", selector: input },
 ];
 const cases: Case[] = [];
@@ -71,6 +73,10 @@ try {
       for (const { name } of chosen[index]!.parts) {
         const part = row.themes[theme][name];
         assert.ok(part && part.rect.width > 0 && part.rect.height > 0, `${row.id}/${theme}: missing ${name}`);
+        if (name === "layer") {
+          assert.ok(parseFloat(part.style.width!) > 0 && parseFloat(part.style.height!) > 0,
+            `${row.id}/${theme}: missing state-layer size`);
+        }
       }
     }
   }
