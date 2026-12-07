@@ -4004,7 +4004,7 @@
           "token": "md.comp.button-group.connected.small.selected.inner-corner.corner-size"
         },
         "compose": {
-          "value": "50%",
+          "value": "50.0",
           "file": "ConnectedButtonGroupSmallTokens.kt",
           "symbol": "SelectedInnerCornerCornerSizePercent",
           "line": 36,
@@ -4018,7 +4018,7 @@
           "spec": "match",
           "compose": "match"
         },
-        "note": "The Compose token is declared as a float in percentage points.",
+        "note": "",
         "issue": null
       },
       {
@@ -4654,7 +4654,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "d086f07daee2ea4640b1d98b44306e46405af8e6c144636b6b969b9eaf400b9a",
-    "measurementHash": "f76b1564389e75c336a6bd8aa369980d5f499032f70c66fd26bdf5d6e7a25e47"
+    "inputHash": "c2b32b45cbe44c49ca1d8c53f800be05ac68bb1bf5fa1ea4781239b91d9ba3d3",
+    "measurementHash": "3a2a4b305fa2b165a404e7d0c29016a30ac68914b3e992da8c51d9faaae2625a"
   }
 }

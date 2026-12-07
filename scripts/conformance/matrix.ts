@@ -66,8 +66,19 @@ export function comparable(value: string): string {
   if (length) return `length:${Number(length[1])}`;
   const time = /^(-?[\d.]+)\s*(ms|s)$/.exec(value);
   if (time) return `time:${Number(time[1]) * (time[2] === "s" ? 1000 : 1)}`;
+  const percent = /^(-?[\d.]+)\s*%$/.exec(value);
+  if (percent) return `percent:${Number(percent[1])}`;
   if (/^-?[\d.]+$/.test(value)) return Number(value).toString();
   return value.toLowerCase().replace(/(-?[\d.]+)\s*(?:dp|sp)\b/g, "$1px");
+}
+
+/** Normalises a Compose `*Percent` float (percentage points) to a percent string. */
+export function composeComparisonValue(reference: Pick<ComposeReference, "value" | "symbol">): string | null {
+  if (reference.value === null) return null;
+  if (reference.symbol?.endsWith("Percent") && /^-?\d+(?:\.\d+)?$/.test(reference.value)) {
+    return `${Number(reference.value)}%`;
+  }
+  return reference.value;
 }
 
 function getPart(row: CaseResult, name: string, id: string): PartResult {
@@ -582,12 +593,10 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
         const metricStatus = (reference: SpecReference | ComposeReference, fromSpec: boolean): Status => {
           const details = reference.resolved;
           if (!details) {
-            if (metric.kind === "shape" && row.m3Token && reference.value) {
-              // Compose stores percentage points as floats in named Percent tokens.
-              const hasPercentSymbol = "symbol" in reference && reference.symbol?.endsWith("Percent");
-              const percent = hasPercentSymbol && /^\d+(?:\.\d+)?$/.test(reference.value)
-                ? `${reference.value}%` : reference.value;
-              if (/^50(?:\.0+)?%$/.test(percent)) return result.role === "CornerFull" ? "match" : "drift";
+            const comparisonValue = !fromSpec && "symbol" in reference
+              ? composeComparisonValue(reference) : reference.value;
+            if (metric.kind === "shape" && row.m3Token && comparisonValue) {
+              if (/^50(?:\.0+)?%$/.test(comparisonValue)) return result.role === "CornerFull" ? "match" : "drift";
             }
             if (fromSpec && row.m3Token && reference.value) {
               const expected = reference.value;
@@ -605,7 +614,7 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
                 return result.role === expected ? "match" : "drift";
               }
             }
-            return status(reference.value, fromSpec);
+            return status(comparisonValue, fromSpec);
           }
           if (weightOnly && "weight" in details) return status(details.weight, fromSpec);
           if ("radius" in details && reference.value === "CornerNone" && result.role === null) {
@@ -649,7 +658,7 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
             resolvedEngines: measuredOutline.material.resolvedEngines,
           }),
         },
-        status: { spec: status(spec.value, Boolean(publishedSpec)), compose: status(compose.value) },
+        status: { spec: status(spec.value, Boolean(publishedSpec)), compose: status(composeComparisonValue(compose)) },
         note: [reason, measuredOutline?.note].filter(Boolean).join(" "), issue: null,
       });
     }
