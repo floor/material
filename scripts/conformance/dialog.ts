@@ -88,6 +88,7 @@ const fullscreenHeaderCase = {
   config: { size: "fullscreen" as const, wrap: true, closeButton: true, subhead: true },
   properties, parts,
 };
+const subheadCases = new Set([subheadCase.id, fullscreenHeaderCase.id]);
 
 const cases = selectFixtureCases([closeFocus, subheadCase, fullscreenHeaderCase, ...basicGeometry, ...widths.flatMap(width => {
   const sizes = width === 360
@@ -122,6 +123,11 @@ try {
   }
   for (const row of rows) {
     assert.ok(row.parts.dialog && row.parts.title && row.parts.body && row.parts.action, `${row.id}: ${Object.entries(row.parts).filter(([, part]) => !part).map(([name]) => name).join(", ")}`);
+    if (subheadCases.has(row.id)) {
+      const { subhead, title, body } = row.parts;
+      assert.ok(subhead && subhead.rect.y > title.rect.y && subhead.rect.y < body.rect.y,
+        `${row.id}: expected a separate header subtitle between the title and supporting text`);
+    }
     if (row.state !== "rest") assert.ok(row.parts.verifiedAction || row.parts.verifiedClose, row.id);
   }
   await harness.page.setViewportSize({ width: 360, height: 600 });

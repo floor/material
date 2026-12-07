@@ -583,6 +583,8 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
           row.m3Token && metric.kind === "typography" && !reference.resolved
             ? typographyScalar(metric.style, reference.value) : undefined;
         const scalarSpec = scalar(spec) !== undefined;
+        const bareSpecRole = row.m3Token && metric.kind === "typography" && !spec.resolved &&
+          /^(?:Display|Headline|Title|Body|Label)(?:Large|Medium|Small)(?:Prominent)?$/.test(spec.value ?? "");
         const roleValue = typographyRoleValue(metric.style, result.roleTypography);
         const measuredScalar = typographyScalar(metric.style, roleValue ?? null);
         const metricStatus = (reference: SpecReference | ComposeReference, fromSpec: boolean): Status => {
@@ -612,7 +614,8 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
                   return result.role === expected.replace(/^CornerValue/, "Corner") ? "match" : "drift";
                 }
               }
-              if (metric.kind === "typography" && /^(?:Display|Headline|Title|Body|Label)(?:Large|Medium|Small)(?:Prominent)?$/.test(expected)) {
+              if (bareSpecRole) {
+                if (result.role === null) return "no-value";
                 return result.role === expected ? "match" : "drift";
               }
             }
@@ -635,7 +638,8 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
           throw new Error(`${id}: unsupported resolved reference for ${metric.style}`);
         };
         const manualScalar = (scalarSpec || scalar(compose) !== undefined) && measuredScalar === undefined;
-        const note = manualScalar ? "Manual: the measured typography could not be resolved to a unique typescale value."
+        const manualRole = bareSpecRole && result.role === null;
+        const note = manualScalar || manualRole ? "Manual: the measured typography could not be resolved to a unique typescale value."
           : !weightOnly && result.role === null ? "The measured value could not be assigned a unique role." : "";
         component.properties.push({
           ...metadata, spec, compose,
