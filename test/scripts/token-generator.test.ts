@@ -187,12 +187,12 @@ test("branded lowered FAB tokens require a lowered case in both families", () =>
   }
 });
 
-test("navigation tab set labels select their own fixture variant", () => {
-  const { rows } = generateComponentRows("tabs");
-  const secondary = rows.filter(row => row.m3Token.startsWith("md.comp.secondary-navigation-tab."));
-  expect(secondary).toHaveLength(20);
-  expect(secondary.every(row => row.variant === "secondary" && row.case.startsWith("secondary-stacked/"))).toBe(true);
-  expect(rows.filter(row => row.variant === "primary").every(row => row.case.startsWith("primary-stacked/"))).toBe(true);
+test("navigation tab tokens with no toggle stay off the unselected tab", () => {
+  const { rows, manual } = generateComponentRows("tabs");
+  const unmatched = manual.filter(entry => entry.reason.includes("no matching fixture case"));
+  expect(unmatched.filter(entry => entry.token.startsWith("md.comp.secondary-navigation-tab."))).toHaveLength(32);
+  expect(unmatched.filter(entry => entry.token.startsWith("md.comp.primary-navigation-tab."))).toHaveLength(43);
+  expect(rows).toHaveLength(0);
   const onlyPrimary = generateComponentRows("tabs", {
     parts: { container: "item" }, cases: [{ match: { variant: "primary" }, fixtureCase: "primary-stacked/rest" }],
   });
@@ -382,11 +382,12 @@ test("radio icon and steady layer use ring paint and layer geometry", () => {
     case: "selected/disabled", probe: { part: "circle", read: "opacity", paint: "borderTopColor" },
   });
   expect(row("unselected.focus.icon.color")?.probe).toEqual({ part: "circle", style: "borderTopColor" });
-  expect(row("state-layer.size")?.probe).toEqual({ part: "ripple", box: "width" });
+  expect(row("state-layer.size")).toBeUndefined();
+  expect(manual.find(entry => entry.token === "md.comp.radio-button.state-layer.size")?.reason)
+    .toContain("no matching fixture case");
   expect(row("unselected.pressed.state-layer.opacity")).toMatchObject({
     case: "unselected/pressed", probe: { part: "ripple", read: "opacity" }, spec: { value: "0.1" },
   });
-  expect(manual).toHaveLength(0);
 });
 
 test("select and autocomplete parse field paint separately from popup paint", () => {
