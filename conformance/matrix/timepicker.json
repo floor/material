@@ -310,6 +310,55 @@
         "issue": null
       },
       {
+        "id": "timepicker/dial-label-font",
+        "property": "Dial number · md.comp.time-picker.clock-dial.label-text.font",
+        "aspect": "typography",
+        "variant": "dial",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "BodyLarge",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "size": "16pt",
+            "weight": "400",
+            "lineHeight": "24pt",
+            "tracking": "0.5pt"
+          }
+        },
+        "compose": {
+          "value": "BodyLarge",
+          "file": "TimePickerTokens.kt",
+          "symbol": "ClockDialLabelTextFont",
+          "line": 30,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TimePickerTokens.kt#L30",
+          "resolved": {
+            "size": "16sp",
+            "weight": "400",
+            "lineHeight": "24.0sp",
+            "tracking": "0.5sp"
+          }
+        },
+        "material": {
+          "value": "BodyLarge",
+          "engines": null,
+          "resolved": {
+            "size": "16px",
+            "weight": "400",
+            "lineHeight": "24px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "timepicker/dial-selected-colour",
         "property": "Selected dial number · md.comp.time-picker.clock-dial.selected.label-text.color",
         "aspect": "colour",
@@ -830,6 +879,55 @@
         "issue": null
       },
       {
+        "id": "timepicker/field-font/input",
+        "property": "Time field label · md.comp.time-input.time-input-field.label-text.font",
+        "aspect": "typography",
+        "variant": "input",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "DisplayMedium",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "size": "45pt",
+            "weight": "400",
+            "lineHeight": "52pt",
+            "tracking": "0pt"
+          }
+        },
+        "compose": {
+          "value": "DisplayMedium",
+          "file": "TimeInputTokens.kt",
+          "symbol": "TimeFieldLabelTextFont",
+          "line": 117,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TimeInputTokens.kt#L117",
+          "resolved": {
+            "size": "45sp",
+            "weight": "400",
+            "lineHeight": "52.0sp",
+            "tracking": "0.0sp"
+          }
+        },
+        "material": {
+          "value": "DisplayMedium",
+          "engines": null,
+          "resolved": {
+            "size": "45px",
+            "weight": "400",
+            "lineHeight": "52px",
+            "tracking": "0px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "timepicker/field-label-colour/input",
         "property": "Time field label · md.comp.time-input.time-input-field.label-text.color",
         "aspect": "colour",
@@ -1268,6 +1366,104 @@
         "issue": null
       },
       {
+        "id": "timepicker/headline-font/dial",
+        "property": "Headline · md.comp.time-picker.headline.font",
+        "aspect": "typography",
+        "variant": "dial",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "LabelMedium",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "size": "12pt",
+            "weight": "500",
+            "lineHeight": "16pt",
+            "tracking": "0.5pt"
+          }
+        },
+        "compose": {
+          "value": "LabelMedium",
+          "file": "TimePickerTokens.kt",
+          "symbol": "HeadlineFont",
+          "line": 78,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TimePickerTokens.kt#L78",
+          "resolved": {
+            "size": "12sp",
+            "weight": "500",
+            "lineHeight": "16.0sp",
+            "tracking": "0.5sp"
+          }
+        },
+        "material": {
+          "value": "LabelMedium",
+          "engines": null,
+          "resolved": {
+            "size": "12px",
+            "weight": "500",
+            "lineHeight": "16px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/headline-font/input",
+        "property": "Headline · md.comp.time-input.headline.font",
+        "aspect": "typography",
+        "variant": "input",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "LabelMedium",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "size": "12pt",
+            "weight": "500",
+            "lineHeight": "16pt",
+            "tracking": "0.5pt"
+          }
+        },
+        "compose": {
+          "value": "LabelMedium",
+          "file": "TimeInputTokens.kt",
+          "symbol": "HeadlineFont",
+          "line": 39,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TimeInputTokens.kt#L39",
+          "resolved": {
+            "size": "12sp",
+            "weight": "500",
+            "lineHeight": "16.0sp",
+            "tracking": "0.5sp"
+          }
+        },
+        "material": {
+          "value": "LabelMedium",
+          "engines": null,
+          "resolved": {
+            "size": "12px",
+            "weight": "500",
+            "lineHeight": "16px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "timepicker/hours-label-colour/dial",
         "property": "Selected time field label · md.comp.time-picker.time-selector.selected.label-text.color",
         "aspect": "colour",
@@ -1657,6 +1853,104 @@
             "light": "#1D1B20",
             "dark": "#E6E0E9",
             "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/period-font/dial",
+        "property": "Period label · md.comp.time-picker.period-selector.label-text.font",
+        "aspect": "typography",
+        "variant": "dial",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "TitleMedium",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "size": "16pt",
+            "weight": "500",
+            "lineHeight": "24pt",
+            "tracking": "0.15pt"
+          }
+        },
+        "compose": {
+          "value": "TitleMedium",
+          "file": "TimePickerTokens.kt",
+          "symbol": "PeriodSelectorLabelTextFont",
+          "line": 90,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TimePickerTokens.kt#L90",
+          "resolved": {
+            "size": "16sp",
+            "weight": "500",
+            "lineHeight": "24.0sp",
+            "tracking": "0.2sp"
+          }
+        },
+        "material": {
+          "value": "TitleMedium",
+          "engines": null,
+          "resolved": {
+            "size": "16px",
+            "weight": "500",
+            "lineHeight": "24px",
+            "tracking": "0.15px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/period-font/input",
+        "property": "Period label · md.comp.time-input.period-selector.label-text.font",
+        "aspect": "typography",
+        "variant": "input",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "TitleMedium",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "size": "16pt",
+            "weight": "500",
+            "lineHeight": "24pt",
+            "tracking": "0.15pt"
+          }
+        },
+        "compose": {
+          "value": "TitleMedium",
+          "file": "TimeInputTokens.kt",
+          "symbol": "PeriodSelectorLabelTextFont",
+          "line": 51,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TimeInputTokens.kt#L51",
+          "resolved": {
+            "size": "16sp",
+            "weight": "500",
+            "lineHeight": "24.0sp",
+            "tracking": "0.2sp"
+          }
+        },
+        "material": {
+          "value": "TitleMedium",
+          "engines": null,
+          "resolved": {
+            "size": "16px",
+            "weight": "500",
+            "lineHeight": "24px",
+            "tracking": "0.15px"
           }
         },
         "status": {
@@ -2903,6 +3197,55 @@
         "issue": null
       },
       {
+        "id": "timepicker/selector-font/dial",
+        "property": "Time selector · md.comp.time-picker.time-selector.label-text.font",
+        "aspect": "typography",
+        "variant": "dial",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "DisplayLarge",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "size": "57pt",
+            "weight": "400",
+            "lineHeight": "64pt",
+            "tracking": "-0.25pt"
+          }
+        },
+        "compose": {
+          "value": "DisplayLarge",
+          "file": "TimePickerTokens.kt",
+          "symbol": "TimeSelectorLabelTextFont",
+          "line": 144,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TimePickerTokens.kt#L144",
+          "resolved": {
+            "size": "57sp",
+            "weight": "400",
+            "lineHeight": "64.0sp",
+            "tracking": "-0.2.sp"
+          }
+        },
+        "material": {
+          "value": "DisplayLarge",
+          "engines": null,
+          "resolved": {
+            "size": "57px",
+            "weight": "400",
+            "lineHeight": "64px",
+            "tracking": "-0.25px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "timepicker/separator-colour/dial",
         "property": "Separator tone · md.comp.time-picker.time-selector.separator.color",
         "aspect": "colour",
@@ -2995,6 +3338,104 @@
         "issue": null
       },
       {
+        "id": "timepicker/separator-font/dial",
+        "property": "Separator · md.comp.time-picker.time-selector.separator.font",
+        "aspect": "typography",
+        "variant": "dial",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "DisplayLarge",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "size": "57pt",
+            "weight": "400",
+            "lineHeight": "64pt",
+            "tracking": "-0.25pt"
+          }
+        },
+        "compose": {
+          "value": "DisplayLarge",
+          "file": "TimePickerTokens.kt",
+          "symbol": "TimeSelectorSeparatorFont",
+          "line": 165,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TimePickerTokens.kt#L165",
+          "resolved": {
+            "size": "57sp",
+            "weight": "400",
+            "lineHeight": "64.0sp",
+            "tracking": "-0.2.sp"
+          }
+        },
+        "material": {
+          "value": "DisplayLarge",
+          "engines": null,
+          "resolved": {
+            "size": "57px",
+            "weight": "400",
+            "lineHeight": "64px",
+            "tracking": "-0.25px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/separator-font/input",
+        "property": "Separator · md.comp.time-input.time-input-field.separator.font",
+        "aspect": "typography",
+        "variant": "input",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "DisplayLarge",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "size": "57pt",
+            "weight": "400",
+            "lineHeight": "64pt",
+            "tracking": "-0.25pt"
+          }
+        },
+        "compose": {
+          "value": "DisplayLarge",
+          "file": "TimeInputTokens.kt",
+          "symbol": "TimeFieldSeparatorFont",
+          "line": 123,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TimeInputTokens.kt#L123",
+          "resolved": {
+            "size": "57sp",
+            "weight": "400",
+            "lineHeight": "64.0sp",
+            "tracking": "-0.2.sp"
+          }
+        },
+        "material": {
+          "value": "DisplayLarge",
+          "engines": null,
+          "resolved": {
+            "size": "57px",
+            "weight": "400",
+            "lineHeight": "64px",
+            "tracking": "-0.25px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "timepicker/separator-width",
         "property": "Separator width · md.comp.time-pickers.separator.width",
         "aspect": "size",
@@ -3014,11 +3455,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "24px",
+          "value": "16px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
@@ -3061,6 +3502,55 @@
             "light": "#49454F",
             "dark": "#CAC4D0",
             "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/supporting-font/input",
+        "property": "Supporting text · md.comp.time-input.time-input-field.supporting-text.font",
+        "aspect": "typography",
+        "variant": "input",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "BodySmall",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "size": "12pt",
+            "weight": "400",
+            "lineHeight": "16pt",
+            "tracking": "0.4pt"
+          }
+        },
+        "compose": {
+          "value": "BodySmall",
+          "file": "TimeInputTokens.kt",
+          "symbol": "TimeFieldSupportingTextFont",
+          "line": 129,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TimeInputTokens.kt#L129",
+          "resolved": {
+            "size": "12sp",
+            "weight": "400",
+            "lineHeight": "16.0sp",
+            "tracking": "0.4sp"
+          }
+        },
+        "material": {
+          "value": "BodySmall",
+          "engines": null,
+          "resolved": {
+            "size": "12px",
+            "weight": "400",
+            "lineHeight": "16px",
+            "tracking": "0.4px"
           }
         },
         "status": {
@@ -3314,7 +3804,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "dc0fa9dc5a1785d30a87e71959c542cf3f7d323abf2dd63879647c80f8b4cce7",
-    "measurementHash": "6aa5c46ad404e1f2c1366868a4e81683690c7a6c2d91be1ad68ac685a7f015bf"
+    "inputHash": "1705e932578879cfa39ecfa7d007fa4d4ef61a8f22ffe70cabef6e537e24c086",
+    "measurementHash": "73e0fae9470c0bd9c1f6a4fd1e735d81f81a56010d7d898a19da1f2e0ec16862"
   }
 }

@@ -1346,25 +1346,15 @@
   "timepicker": {
     "TimeInputTokens.kt": {
       "unmeasured": [
-        "HeadlineFont",
-        "PeriodSelectorLabelTextFont",
         "PeriodSelectorUnselectedFocusLabelTextColor",
         "TimeFieldFocusOutlineColor",
-        "TimeFieldFocusOutlineWidth",
-        "TimeFieldLabelTextFont",
-        "TimeFieldSeparatorFont",
-        "TimeFieldSupportingTextFont"
+        "TimeFieldFocusOutlineWidth"
       ]
     },
     "TimePickerTokens.kt": {
       "unmeasured": [
-        "ClockDialLabelTextFont",
-        "HeadlineFont",
-        "PeriodSelectorLabelTextFont",
         "PeriodSelectorUnselectedFocusLabelTextColor",
-        "TimeSelectorLabelTextFont",
         "TimeSelectorSelectedContainerColor",
-        "TimeSelectorSeparatorFont",
         "TimeSelectorUnselectedFocusLabelTextColor"
       ]
     }
