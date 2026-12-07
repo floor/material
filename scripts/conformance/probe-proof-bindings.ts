@@ -51,7 +51,7 @@ export function proveProbeBindings(
     reviewed: {
       total: reviewed.length,
       identical: comparisons.filter(result => result.identical).length,
-      differences: comparisons.filter(result => !result.identical),
+      comparisons,
     },
     permutation: {
       attempted: targets.length,
