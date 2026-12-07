@@ -116,6 +116,10 @@ export function sweepComponent(
     permutation: { attempted: permutations, falseBindings } };
 }
 
+function increment(tally: Record<string, number>, key: string, count = 1): void {
+  if (count > 0) tally[key] = (tally[key] ?? 0) + count;
+}
+
 if (import.meta.main) {
   const { values } = parseArgs({ options: {
     captures: { type: "string" }, sidecar: { type: "string" }, manifest: { type: "string" },
@@ -131,6 +135,7 @@ if (import.meta.main) {
   const head = Bun.spawnSync(["git", "rev-parse", "HEAD"]).stdout.toString().trim();
   const totals = [];
   const remainingByCause: Record<string, number> = {};
+  const excludedByCause: Record<string, number> = {};
   const failures: { fixture: string; error: string }[] = [];
   for (const { id, fixture } of bindings) {
     const capture = Bun.file(join(values.captures, `${fixture}.json`));
@@ -146,7 +151,12 @@ if (import.meta.main) {
       result = sweepComponent(fixture, record.component.properties);
     }
     await Bun.write(join(values.out, `${id}.json`), JSON.stringify({ head, ...result, captureError }, null, 2) + "\n");
-    for (const row of result.remaining) remainingByCause[row.state + ": " + row.reason] = (remainingByCause[row.state + ": " + row.reason] ?? 0) + 1;
+    for (const row of result.remaining) {
+      const unresolved = row.state === "fixture-gap" || row.state === "literal";
+      increment(unresolved ? remainingByCause : excludedByCause, `${row.state}: ${row.reason}`);
+    }
+    for (const row of result.review) increment(remainingByCause, `review: ${row.reason}`);
+    increment(remainingByCause, "binding-ready: Awaiting real-theme measurement", result.candidates.length);
     totals.push({ component: id, verified: result.verified, bindingReady: result.candidates.length, newlyMeasured: 0,
       review: result.review.length, remaining: result.remaining.length, contradictions: result.contradictions.length,
       permutation: result.permutation });
@@ -154,12 +164,24 @@ if (import.meta.main) {
   const mapped = new Set(bindings.map(row => row.id));
   const missingFixtures = resolveCatalogue().filter(row => row.cataloguePage && !mapped.has(tokenComponentFor(row.cataloguePage, row.token)));
   for (const row of missingFixtures) {
-    const reason = row.inDenominator ? "fixture-gap: No fixture family" : `excluded: ${row.reasonCode ?? row.state}`;
-    remainingByCause[reason] = (remainingByCause[reason] ?? 0) + 1;
+    const unresolved = row.state === "measured" || row.state === "not-yet-measured";
+    const reason = unresolved ? "fixture-gap: No fixture family" : `${row.state}: ${row.reasonCode ?? row.state}`;
+    increment(unresolved ? remainingByCause : excludedByCause, reason);
   }
+  const counts = {
+    figuresComplete: failures.length === 0 && totals.every(row => row.verified),
+    receivedFixtures: totals.filter(row => row.verified).length,
+    expectedFixtures: totals.length,
+    newlyMeasured: 0,
+    bindingReady: totals.reduce((sum, row) => sum + row.bindingReady, 0),
+    reviewQueue: totals.reduce((sum, row) => sum + row.review, 0),
+    protectedContradictions: totals.reduce((sum, row) => sum + row.contradictions, 0),
+    remainingNotYet: Object.values(remainingByCause).reduce((sum, count) => sum + count, 0),
+    falseBindings: totals.reduce((sum, row) => sum + row.permutation.falseBindings, 0),
+  };
   await Bun.write(join(values.out, "summary.json"), JSON.stringify({
     head, inputs: values, measurementStatus: "Probe binding only; real-theme receipts are required for new measured rows",
-    totals, remainingByCause, missingFixtures, failures,
+    counts, totals, remainingByCause, excludedByCause, missingFixtures, failures,
   }, null, 2) + "\n");
   if (failures.length) process.exitCode = 1;
 }
