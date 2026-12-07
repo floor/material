@@ -544,6 +544,40 @@
         "issue": null
       },
       {
+        "id": "toolbar/m3/toolbar/standard/focused/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.toolbar.standard.focused.state-layer.opacity",
+        "case": "floating/standard/icon/unselected/focus/light",
+        "element": "iconLayer",
+        "variant": "standard",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/toolbars/specs",
+          "section": "Tokens & specs · md.comp.toolbar.standard.focused.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "toolbar/m3/toolbar/standard/hovered/icon/color",
         "property": "Icon color",
         "aspect": "colour",
@@ -667,6 +701,40 @@
             "dark": "#CAC4D0",
             "seed": "#404943"
           }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "toolbar/m3/toolbar/standard/hovered/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.toolbar.standard.hovered.state-layer.opacity",
+        "case": "floating/standard/icon/unselected/hover/light",
+        "element": "iconLayer",
+        "variant": "standard",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "0.08",
+          "url": "https://m3.material.io/components/toolbars/specs",
+          "section": "Tokens & specs · md.comp.toolbar.standard.hovered.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.08",
+          "engines": null
         },
         "status": {
           "spec": "match",
@@ -890,6 +958,40 @@
         },
         "status": {
           "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "toolbar/m3/toolbar/standard/pressed/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.toolbar.standard.pressed.state-layer.opacity",
+        "case": "floating/standard/icon/unselected/pressed/light",
+        "element": "iconLayer",
+        "variant": "standard",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/toolbars/specs",
+          "section": "Tokens & specs · md.comp.toolbar.standard.pressed.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.08",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
@@ -1382,7 +1484,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "0249215a663ba4cd19e5f72ba3de09a12d13ab68ddf8924a8470b6b4922806f6",
-    "measurementHash": "76a1d66e507f7534c2a7249acc0791f2cbe060652efb270522b0c543349d71a3"
+    "inputHash": "bc7f16c9a5e0fd5c0d20b9d355f2d7f8b8d7237a7448abba20c0b4bf2103cef9",
+    "measurementHash": "433964f9f792a8d3b5025e420bb71160289fadeea028b37d334f2864f1ca57b9"
   }
 }
