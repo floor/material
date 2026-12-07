@@ -25,13 +25,9 @@ const tables: ComponentTables = {
   },
   cases: [
     ...variants.flatMap(variant => [
-      { match: { variant }, fixtureCase: `${variant}/base/light` },
+      // The base fixture is the unselected period at rest. A token with no toggle does not use it.
       { match: { variant, state: "focus-visible" as const }, fixtureCase: `${variant}/period-selected/focus/light` },
-      { match: { variant, group: "period-selector" }, fixtureCase: `${variant}/base/light` },
-      ...(["horizontal", "vertical"] as const).map(orientation => ({
-        match: { variant, orientation, group: "period-selector" },
-        fixtureCase: `${variant}/${orientation === "horizontal" ? "horizontal" : "base"}/light`,
-      })),
+      { match: { variant, orientation: "horizontal" as const, group: "period-selector" }, fixtureCase: `${variant}/horizontal/light` },
       ...toggles.flatMap(toggle => [
         { match: { variant, group: "period-selector", toggle }, fixtureCase: `${variant}/base/light` },
         ...interactions.map(([state, fixture]) => ({
@@ -39,10 +35,6 @@ const tables: ComponentTables = {
         })),
       ]),
     ]),
-    ...["time-selector", "time-input-field"].map(group => ({
-      match: { variant: group === "time-selector" ? "dial" : "input", group },
-      fixtureCase: `${group === "time-selector" ? "dial" : "input"}/base/light`,
-    })),
     ...toggles.map(toggle => ({ match: { variant: "dial", group: "time-selector", toggle }, fixtureCase: "dial/base/light" })),
     ...interactions.flatMap(([state, fixture]) => [
       { match: { variant: "dial", group: "time-selector", toggle: "selected" as const, state }, fixtureCase: `dial/hours/${fixture}/light` },

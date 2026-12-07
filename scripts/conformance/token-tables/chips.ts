@@ -27,7 +27,8 @@ function sharedKind(scope: ChipScope, toggle: TokenMatch["toggle"]) {
 for (const kind of kinds) {
   const group = `${kind}-chip`;
   const selectable = kind === "filter" || kind === "input";
-  const toggles = selectable ? ([undefined, "unselected", "selected"] as const) : [undefined];
+  // A filter or input chip is selected or unselected. A token with no toggle is not that unselected fixture.
+  const toggles = selectable ? (["unselected", "selected"] as const) : [undefined];
   for (const toggle of toggles) {
     for (const [state, interaction] of interactions) {
       for (const scope of scopes) {
