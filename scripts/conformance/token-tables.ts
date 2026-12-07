@@ -5,7 +5,8 @@ export type TokenMatch = {
   group?: string;
   partGroup?: "active-indicator" | "badge" | "large-badge";
   orientation?: "horizontal" | "vertical";
-  scope?: "modal" | "full-width" | "no-label" | "short" | "on-scroll" | "with-subtitle" | "detached" | "floating" | "docked" | "with-icon" | "with-leading-icon" | "with-trailing-icon" | "with-avatar";
+  scope?: "modal" | "full-width" | "no-label" | "short" | "on-scroll" | "with-subtitle" | "detached" | "floating" | "docked" | "with-icon" | "with-leading-icon" | "with-trailing-icon" | "with-avatar"
+    | "24h" | "error" | "popup" | "range-selection" | "year-selection" | "with-divider" | "bar" | "view" | "fullscreen" | "populated";
   emphasis?: "lowered";
   variant?: string;
   size?: string;
@@ -115,6 +116,9 @@ export const PROPERTY_TABLE: Readonly<Record<string, PropertyRule>> = {
   "icon-button.state-layer.color": style("icon-button-state-layer", "colour", "backgroundColor"),
   "icon-button.state-layer.opacity": opacity("icon-button-state-layer"),
   "state-layer.color": style("state-layer", "colour", "backgroundColor"),
+  "divider.color": style("divider", "colour", "backgroundColor"),
+  "divider.height": box("divider", "height"),
+  "caret.color": style("input-text", "colour", "caretColor"),
   "outline.color": style("container", "colour", "borderTopColor"),
   "outline.width": style("container", "size", "borderTopWidth"),
   "outline.opacity": opacity("container", "borderTopColor"),
@@ -191,6 +195,16 @@ export const PROPERTY_TABLE: Readonly<Record<string, PropertyRule>> = {
   "label-text.tracking": style("label-text", "typography", "letterSpacing"),
   "label-text.type": labelSize,
   ...textRules("supporting-text"),
+  ...textRules("input-text"),
+  ...textRules("headline"),
+  "input-text.opacity": opacity("input-text", "color"),
+  "supporting-text.opacity": opacity("supporting-text", "color"),
+  "avatar.size": box("avatar", "width"),
+  "avatar.shape": { ...shape, part: "avatar" },
+  "leading-icon.size": box("leading-icon", "width"),
+  "trailing-icon.size": box("trailing-icon", "width"),
+  "leading-icon.opacity": opacity("leading-icon", "color"),
+  "trailing-icon.opacity": opacity("trailing-icon", "color"),
   ...textRules("trailing-supporting-text"),
   ...textRules("subhead"),
   ...textRules("action.label-text", "action"),
@@ -199,6 +213,57 @@ export const PROPERTY_TABLE: Readonly<Record<string, PropertyRule>> = {
   elevation,
   "container.elevation": elevation,
 };
+
+// Only structural prefixes supported by the component's fixture can compose
+// with leaf rules. The qualified part still needs an explicit table entry.
+const nestedParts: Readonly<Record<string, readonly string[]>> = {
+  datepicker: ["date.today", "date.outside-month", "date.in-range", "menu.list-item", "date", "year", "weekdays", "weekday", "header", "navigation", "month", "selection"],
+  timepicker: ["clock-dial.selector.center", "clock-dial.selector.handle", "clock-dial.selector.track",
+    "clock-dial.number", "clock-dial", "scroll-field", "separator"],
+  dialog: ["header.action", "header", "action-bar"],
+  search: ["header", "bar", "results", "background"],
+};
+
+const dateLayers: Readonly<Record<string, PropertyRule>> = {
+  "state-layer.shape": { ...shape, part: "state-layer" },
+  "state-layer.height": style("state-layer", "size", "height"),
+  "state-layer.width": style("state-layer", "size", "width"),
+};
+
+const separatorRules = textRules("separator");
+const fieldRules: Readonly<Record<string, PropertyRule>> = {
+  "active-indicator.height": style("input-text", "size", "borderBottomWidth"),
+  "active-indicator.color": style("input-text", "colour", "borderBottomColor"),
+  "active-indicator.opacity": opacity("input-text", "borderBottomColor"),
+};
+const focusedFieldRules: Readonly<Record<string, PropertyRule>> = {
+  "active-indicator.height": style("active-indicator", "size", "height"),
+  "active-indicator.color": style("active-indicator", "colour", "backgroundColor"),
+};
+const disabledFieldRules: Readonly<Record<string, PropertyRule>> = {
+  "input-text.color": style("input-text", "colour", "webkitTextFillColor"),
+  "input-text.opacity": opacity("input-text", "webkitTextFillColor"),
+  "supporting-text.opacity": {
+    part: "supporting-text", aspect: "colour",
+    probe: part => ({ part, read: "opacity", paint: "color", opacityAncestor: "support" }),
+  },
+};
+
+export function contextualPropertyFor(component: string, tail: string, match: TokenMatch): PropertyRule | undefined {
+  if ((component === "select" || component === "text-field") && match.scope !== "popup") {
+    const stateRules = match.state === "focus-visible" ? focusedFieldRules
+      : match.state === "disabled" ? disabledFieldRules : undefined;
+    const rule = stateRules?.[tail] ?? fieldRules[tail];
+    if (rule) return rule;
+  }
+  for (const subject of nestedParts[component] ?? []) {
+    if (!tail.startsWith(subject + ".")) continue;
+    const leaf = tail.slice(subject.length + 1).replace(/^container\.outline\./, "outline.");
+    const rule = (subject === "separator" ? separatorRules[tail] : undefined)
+      ?? (component === "datepicker" ? dateLayers[leaf] : undefined) ?? PROPERTY_TABLE[leaf];
+    if (rule) return { ...rule, part: rule.part === "container" || rule.part === "separator" ? subject : `${subject}.${rule.part}` };
+  }
+}
 
 // These probes describe the paint and fixture geometry for their named components.
 export const CHIP_PROPERTY_TABLE: Readonly<Record<string, PropertyRule>> = {

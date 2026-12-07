@@ -1,29 +1,33 @@
 import type { ComponentTables } from "../token-tables";
 
-/**
- * Search. The fixture mounts the bar and the expanded docked/full-screen view;
- * the bar's painted container is `__container` (the header part), the leading
- * glyph is the icon, and the bar's focus ring is drawn on the container.
- *
- * The core has no property rules for the `input-text.*`, `supporting-text.*`,
- * `leading-icon.*`, `trailing-icon.*`, `avatar.*`, `divider.*` or the
- * `container.surface-tint-layer.*` tails, and the search families share their
- * `container.*` tails, so the search-view container tokens are listed as manual
- * to keep them off the bar element.
- */
+const states = [["rest", "rest"], ["hover", "hover"], ["focus-visible", "focus"], ["pressed", "pressed"], ["disabled", "disabled"]] as const;
+const presentations = ["contained", "divided"] as const;
+
 const tables: ComponentTables = {
   parts: {
-    container: "header",
-    "focus-visible.container": "header",
-    icon: "leadingGlyph",
+    container: "header", "focus-visible.container": "header", icon: "leadingGlyph",
+    "input-text": "input", "supporting-text": "label", "leading-icon": "leadingGlyph", "trailing-icon": "trailingGlyph",
+    avatar: "avatar", "view.container": "surface", "view.container.color": "results", "docked.container": "surface", "fullscreen.container": "surface",
+    header: "header", bar: "header", results: "results", background: "surface",
+    "header.input-text": "input", "header.supporting-text": "label",
+    "header.leading-icon": "leadingGlyph", "header.trailing-icon": "trailingGlyph", divider: "divider",
   },
+  manual: [{
+    suffix: "md.comp.search-view.docked.container.shape",
+    reason: "The divided docked view draws upper corners on the header and lower corners on the results. The surface box has no combined corner probe.",
+  }],
   cases: [
-    { match: { state: "focus-visible" }, fixtureCase: "contained/bar/light/focus" },
-    { match: { state: "rest" }, fixtureCase: "contained/bar/light/rest" },
-  ],
-  manual: [
-    { suffix: "md.comp.search-view.container.color", reason: "the core does not separate search-bar and search-view; the bar case measures the collapsed bar" },
-    { suffix: "md.comp.search-view.container.elevation", reason: "the core does not separate search-bar and search-view; the bar case measures the collapsed bar" },
+    ...[undefined, ...presentations].flatMap(variant => [
+      ...states.map(([state, fixture]) => ({
+        match: { variant, state, scope: "bar" as const },
+        fixtureCase: `${variant ?? "contained"}/bar/light/${fixture}`,
+      })),
+      { match: { variant, scope: "populated" as const }, fixtureCase: `${variant ?? "contained"}/bar/light/populated` },
+      { match: { variant, scope: "with-avatar" as const }, fixtureCase: `${variant ?? "contained"}/bar/light/avatar` },
+      ...(["view", "docked", "fullscreen"] as const).map(scope => ({
+        match: { variant, scope }, fixtureCase: `${variant ?? "divided"}/${scope === "fullscreen" ? scope : "docked"}/light/rest`,
+      })),
+    ]),
   ],
 };
 
