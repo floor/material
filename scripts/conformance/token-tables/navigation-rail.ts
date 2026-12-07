@@ -73,6 +73,16 @@ const tables: ComponentTables = {
     { suffix: "collapsed.narrow.container.width", reason: "The public rail does not expose the 80 dp collapsed configuration." },
     { suffix: "expanded.vertical.trailing-space", reason: "The published token gives a value without identifying the two geometry edges." },
     { suffix: "item.active-indicator.trailing-space", reason: "The supplied expanded indicator spans its available width. The content-width indicator is unavailable." },
+    // #1118: the toggle guard reads token names, so an inactive token bound to
+    // the unselected fixture cannot be certified even though the parser maps it
+    // to the unselected toggle.
+    ...["icon.color", "label-text.color", "focus.icon.color", "focus.label-text.color",
+      "focus.state-layer.color", "hover.icon.color", "hover.label-text.color",
+      "hover.state-layer.color", "pressed.icon.color", "pressed.label-text.color",
+      "pressed.state-layer.color"].map(tail => ({
+      suffix: `md.comp.navigation-rail.inactive.${tail}`,
+      reason: "The toggle guard cannot certify an inactive token bound to the unselected fixture; the row is manual.",
+    })),
   ],
 };
 

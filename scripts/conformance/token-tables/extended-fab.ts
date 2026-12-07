@@ -31,6 +31,7 @@ const tables: ComponentTables = {
   ])),
   manual: [
     { suffix: "label-text.font", reason: "The fixture reads the label size, line height, weight and tracking. A standalone font-family token needs a font-family reading." },
+    { suffix: "md.comp.extended-fab.label-text", reason: "The composite type token names a role without resolved metrics and the part paints another role; its individual typography metrics are measured by their own tokens (#1119)." },
   ],
 };
 
