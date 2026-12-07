@@ -209,12 +209,12 @@ const inheritedPartAliases: Readonly<Record<string, readonly string[]>> = {
   "supporting-text": ["supporting-text", "supporting", "helper"],
 };
 
-function inheritedPartSelector(element: ProbeElement, part: string): string | undefined {
+function inheritedPartSelector(element: ProbeElement, part: string, state: State = "rest"): string | undefined {
   if (!element.partNames.length) return;
   const aliases = inheritedPartAliases[part] ?? [part];
   return element.selectors.find(selector => {
     const suffix = /\.[\w-]+__([\w-]+)(?:\s+(?:>\s*)?svg)?$/.exec(selector)?.[1];
-    return !!suffix && aliases.includes(suffix);
+    return !!suffix && aliases.includes(suffix) && witnessesForState(selector, state);
   });
 }
 
@@ -348,8 +348,9 @@ export function bindProbeTokens(input: BinderInput): BindingResult[] {
           selectors.push(...witnesses.map(row => row.selector));
           return true;
         });
-        if ((!roleMatches || !witnessed) && partSelector) {
-          const inherited = inheritedColourCandidate(fixture, element, target, role, partSelector, domByCase.get(fixture)!, sidecar);
+        const scopedPart = partSelector && (target.state === "rest" ? partSelector : inheritedPartSelector(element, grammarPart, target.state));
+        if ((!roleMatches || !witnessed) && scopedPart) {
+          const inherited = inheritedColourCandidate(fixture, element, target, role, scopedPart, domByCase.get(fixture)!, sidecar);
           if (inherited) {
             matches.push(inherited);
             continue;
