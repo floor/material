@@ -1,5 +1,11 @@
 import type { ComponentTables } from "../token-tables";
 
+const unselectedFocusCases = [
+  ["time-input.period-selector", "input/period-unselected/focus/light"],
+  ["time-picker.period-selector", "dial/period-unselected/focus/light"],
+  ["time-picker.time-selector", "dial/minutes/focus/light"],
+] as const;
+
 const tables: ComponentTables = {
   parts: {
     container: "surface",
@@ -36,11 +42,23 @@ const tables: ComponentTables = {
   manual: [
     ...["color", "elevation", "shape"].map(property => ({
       suffix: `md.comp.time-input.container.${property}`,
-      reason: "The input surface needs its own case. The shared parser currently gives dial and input container tokens the same match.",
+      reason: `Needs a shared time-input → input family rule before applying container.${property} to surface in input/base/light.`,
     })),
+    ...unselectedFocusCases.flatMap(([family, fixtureCase]) =>
+      ["label-text.color", "state-layer.color"].map(property => ({
+        suffix: `md.comp.${family}.unselected.focus.${property}`,
+        reason: `Needs the ${fixtureCase} fixture case and a shared nested ${family} route for ${property}.`,
+      })),
+    ),
+    ...["height", "width"].map(property => ({
+      suffix: `md.comp.time-pickers.scroll-field.container.${property}`,
+      reason: `Needs a shared scroll-field route to scroll in input/scroll before applying container.${property}.`,
+    })),
+    { suffix: "md.comp.time-pickers.separator.width", reason: "Needs a shared expressive separator route to separator.width in input/scroll. The classic separator has different geometry." },
+    { suffix: "md.comp.time-pickers.dial.selector.transition", reason: "The value is md.sys.motion.spring.fast.spatial. The shared exclusion rule currently classifies motion by token name and needs to recognize the value reference." },
     { suffix: "surface-tint-layer.color", reason: "The fixture reads the completed surface paint without isolating an elevation tint layer." },
-    { suffix: "indicator.thickness", reason: "The outline width is measurable once the shared generator resolves the pinned focus-thickness reference." },
-    { suffix: "indicator.outline.offset", reason: "The outline offset is measurable once the shared generator resolves the pinned focus-offset reference." },
+    { suffix: "indicator.thickness", reason: "Needs shared resolution of md.sys.state.focus-indicator.thickness before comparing outline width." },
+    { suffix: "indicator.outline.offset", reason: "Needs shared resolution of md.sys.state.focus-indicator.outer-offset before comparing outline offset." },
   ],
 };
 

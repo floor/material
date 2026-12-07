@@ -213,7 +213,16 @@ export function readProbe(cases: ReadonlyMap<string, CaseResult>, row: CaseResul
   }
   if ("gap" in probe) {
     const other = visibleRect(getPart(row, probe.relativeTo, id));
+    if (probe.gap === "vertical") return px(Math.max(other.y - rect.y - rect.height, rect.y - other.y - other.height, 0));
     return px(probe.gap === "right" ? other.x - rect.x - rect.width : other.y - rect.y - rect.height);
+  }
+  if ("styles" in probe) {
+    const values = probe.styles.map(property => {
+      const value = style[property];
+      if (value === undefined) throw new Error(`${id}: missing computed property ${property}`);
+      return cssValue(value);
+    });
+    return values[0] === values[1] ? values[0]! : values.join(" / ");
   }
   if ("sideInsets" in probe) {
     const other = getPart(row, probe.sideInsets, id).rect;
@@ -538,6 +547,10 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
           }) ? "match" : "drift";
         }
         const agrees = (value: string) => {
+          if (row.aspect === "typography" && "style" in row.probe && row.probe.style === "fontFamily") {
+            const firstFamily = (fonts: string) => fonts.split(",")[0]!.trim().replace(/^["']|["']$/g, "").toLowerCase();
+            return firstFamily(value) === firstFamily(comparison);
+          }
           // An unset letter-spacing reads "normal", which is zero for tracking
           // comparisons; normalise so a zero-tracked role is not a string drift.
           if (value === "normal" && row.aspect === "typography" && row.probe && "style" in row.probe && row.probe.style === "letterSpacing") {

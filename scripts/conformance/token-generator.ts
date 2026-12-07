@@ -6,7 +6,7 @@ import referencePins from "../../conformance/reference-pins.json";
 import { canonicalJson, sha256 } from "./matrix-hash";
 import { pascal, shapeRoles, typographyRoles } from "./matrix-metrics";
 import type { RowBinding, SpecReference } from "./matrix-types";
-import { displayValue, PROPERTY_TABLE, propertyOf, type ComponentTables, type GeneratedSpec, type TokenMatch, type TokenState } from "./token-tables";
+import { CHIP_PROPERTY_TABLE, displayValue, PROPERTY_TABLE, propertyOf, RADIO_PROPERTY_TABLE, type ComponentTables, type GeneratedSpec, type TokenMatch, type TokenState } from "./token-tables";
 
 type SpineToken = {
   token: string;
@@ -20,6 +20,7 @@ type SpineToken = {
   toggle?: string;
 };
 type Spine = { components: Record<string, { tokens: SpineToken[] }> };
+type SystemValues = { values: Record<string, { value: string; source: string }> };
 
 type Refusal = { token: string; reason: string };
 export type NotMeasurableReason = "motion" | "haptics" | "android-only" | "behaviour";
@@ -48,6 +49,7 @@ const railControls = new Set(["item", "menu"]);
 const railLimits = new Set(["minimum", "maximum"]);
 const railModes = new Set(["collapsed", "expanded"]);
 const flexibleAppBars = new Set(["medium-flexible", "large-flexible"]);
+const presentationVariants = new Set(["vibrant", "plain", "rich"]);
 const controls = new Set(["leading-button", "trailing-button", "menu-item", "close-button"]);
 const groups = new Set([...controls, "default", "narrow", "wide", "uniform", "with-icon", "branded", "lowered", "round", "square"]);
 const composeFiles: Record<string, Record<string, unknown>> = compose.files;
@@ -64,6 +66,18 @@ const componentIdFor = (id: string) => Object.hasOwn(catalogueIds, id) ? catalog
 const selectToken = /^md\.comp\.(?:filled|outlined)-select\./;
 const bottomAppBarToken = /^md\.comp\.bottom-app-bar\./;
 let pinnedComponents: Map<string, Map<string, SpineToken>> | undefined;
+let pinnedValues: SystemValues["values"] | undefined;
+
+function systemValue(token: string): string | undefined {
+  if (!pinnedValues) {
+    const { file, sha256: expected } = referencePins.pins.m3SystemValues;
+    const data = readFileSync(join(root, file));
+    if (sha256(data) !== expected) throw new Error(`M3 system-value checksum mismatch: ${file}`);
+    pinnedValues = (JSON.parse(data.toString("utf8")) as SystemValues).values;
+  }
+  return pinnedValues[token]?.value;
+}
+
 function pinnedSpine(): Map<string, Map<string, SpineToken>> {
   if (pinnedComponents) return pinnedComponents;
   const { m3: curated, ...otherPins } = referencePins.pins;
@@ -104,11 +118,14 @@ function specValue(value: string | null): string | null {
   if (shape && shapeRoles.some(role => role === shape)) return `Corner${pascal(shape)}`;
   const type = /^md\.sys\.typescale\.([a-z-]+)$/.exec(value)?.[1];
   if (type && typographyRoles.some(role => role === type)) return pascal(type);
-  return displayValue(value);
+  return (value.startsWith("md.sys.") ? systemValue(value) : undefined) ?? displayValue(value);
 }
 
 function tokenSpec(token: SpineToken): SpecReference {
-  return { value: specValue(token.value), url: token.page, section: `Tokens & specs · ${token.token}`, read: token.read };
+  const resolved = specValue(token.value);
+  const bound = /\.(min|max)-spacing$/.exec(token.token)?.[1];
+  const value = resolved?.endsWith("dp") && bound ? `${resolved} (${bound === "min" ? "minimum" : "maximum"})` : resolved;
+  return { value, url: token.page, section: `Tokens & specs · ${token.token}`, read: token.read };
 }
 
 /** The reference checker verifies generated citations against the active token at its pin. */
@@ -134,16 +151,33 @@ function excluded(parts: readonly string[]): NotMeasurableReason | undefined {
   if (parts.some(part => /^(?:behaviour|behavior)$/.test(part))) return "behaviour";
 }
 
+const chipFamilies = new Set(["assist-chip", "filter-chip", "input-chip", "suggestion-chip", "chips"]);
+const chipAttachments = {
+  "with-icon": "with-icon", "with-leading-icon": "with-leading-icon",
+  "with-trailing-icon": "with-trailing-icon", "with-avatar": "with-avatar",
+} as const;
+
 function parse(token: SpineToken): { match: TokenMatch; tail: string } | undefined {
   if (!tokenName.test(token.token) || (token.set?.startsWith("md.comp.") && !token.token.startsWith(token.set + "."))) return;
   const [, , name, ...parts] = token.token.split(".");
   const rail = name === "nav-rail" || name === "navigation-rail";
+  const drawer = name === "navigation-drawer";
+  const navigation = rail || drawer || name === "nav-bar" || name === "navigation-bar";
+  const tab = name === "primary-navigation-tab" || name === "secondary-navigation-tab";
+  const menu = name === "menus";
+  const toolbar = name === "toolbar";
   const appBar = name === "app-bar";
   const sheet = name === "sheet";
-  const brandedFab = (name === "fab" || name === "extended-fab") && parts.includes("branded");
-  const setVariant = token.set?.split(", ").find(part => variants.has(part));
+  const chip = !!name && chipFamilies.has(name);
+  const fab = name === "fab" || name === "extended-fab";
+  const brandedFab = fab && parts.includes("branded");
+  const tonalFabColour = fab && /^tonal[ ,]+(primary|secondary|tertiary)$/.exec(token.set ?? "")?.[1];
+  const setVariant = tonalFabColour ? `${tonalFabColour}-container`
+    : token.set?.split(/[ ,]+/).find(part => variants.has(part) || presentationVariants.has(part));
   const embeddedVariant = /^(filled|outlined)-(?:text-field|select|autocomplete)$/.exec(name ?? "")?.[1];
-  const match: TokenMatch = { state: "rest", variant: setVariant ?? embeddedVariant };
+  const tooltipVariant = /^(plain|rich)-tooltip$/.exec(name ?? "")?.[1];
+  const match: TokenMatch = { state: "rest", variant: setVariant ?? embeddedVariant ?? tooltipVariant };
+  if (chip) match.group = name;
   if (sheet) {
     const family = parts.shift();
     if ((family !== "bottom" && family !== "side") || (token.set && token.set !== family)) return;
@@ -155,8 +189,14 @@ function parse(token: SpineToken): { match: TokenMatch; tail: string } | undefin
   let interaction = false;
   for (const raw of parts) {
     const part = raw === "list-item" ? "menu-item"
-      : rail && raw === "active" ? "selected" : rail && raw === "inactive" ? "unselected" : raw;
-    if (Object.hasOwn(sizes, part)) {
+      : (navigation || tab) && raw === "active" ? "selected" : (navigation || tab) && raw === "inactive" ? "unselected" : raw;
+    if (chip && Object.hasOwn(chipAttachments, part)) {
+      const chipAttachment = chipAttachments[part as keyof typeof chipAttachments];
+      if (match.scope && match.scope !== chipAttachment) return;
+      match.scope = chipAttachment;
+    } else if (chip && name === "chips" && (part === "filter" || part === "input")) {
+      match.group = `${part}-chip`;
+    } else if (Object.hasOwn(sizes, part)) {
       const size = sizes[part]!;
       if (match.size && match.size !== size) return;
       match.size = size;
@@ -165,28 +205,35 @@ function parse(token: SpineToken): { match: TokenMatch; tail: string } | undefin
       if (interaction && match.state !== state) return;
       match.state = state;
       interaction = true;
-    } else if (variants.has(part) || (rail && railModes.has(part)) || (appBar && flexibleAppBars.has(part)) ||
-      (sheet && part === "modal") ||
+    } else if (variants.has(part) || (chip && part === "flat") || (presentationVariants.has(part) && (menu || toolbar || !!tooltipVariant)) ||
+      (rail && railModes.has(part)) || (appBar && flexibleAppBars.has(part)) ||
+      ((sheet || drawer) && part === "modal") ||
       (brandedFab && part === "branded")) {
       if (match.variant && match.variant !== part) return;
       match.variant = part;
     } else if (part === "selected" || part === "unselected") {
       if (match.toggle && match.toggle !== part) return;
       match.toggle = part;
-    } else if (rail && (part === "vertical" || part === "horizontal")) {
+    } else if ((navigation || toolbar || menu) && !tail.length && (part === "vertical" || part === "horizontal")) {
       if (match.orientation && match.orientation !== part) return;
       match.orientation = part;
     } else if ((rail && (part === "modal" || part === "full-width" || part === "no-label" || part === "short")) ||
+      (toolbar && (part === "floating" || part === "docked")) ||
       (appBar && (part === "on-scroll" || part === "with-subtitle"))) {
       if (match.scope && match.scope !== part) return;
       match.scope = part;
     } else if (brandedFab && part === "lowered") {
       match.emphasis = part;
-    } else if (groups.has(part) || (rail && (railControls.has(part) || railLimits.has(part)))) {
+    } else if (groups.has(part) || (tab && part === "with-label-text") ||
+      (navigation && railControls.has(part)) || (rail && railLimits.has(part)) ||
+      (toolbar && part === "fab")) {
       if (match.group && match.group !== part) return;
       match.group = part;
     } else {
-      tail.push(rail && part === "indicator" ? "active-indicator" : part);
+      const property = navigation && part === "indicator" && match.toggle === "selected" && !interaction
+        ? "active-indicator" : part;
+      if (property === "active-indicator" || property === "badge" || property === "large-badge") match.partGroup = property;
+      tail.push(property);
     }
   }
   const state = token.stateGroup && Object.hasOwn(states, token.stateGroup) ? states[token.stateGroup] : undefined;
@@ -198,6 +245,12 @@ function parse(token: SpineToken): { match: TokenMatch; tail: string } | undefin
     if (match.toggle && match.toggle !== token.toggle) return;
     match.toggle = token.toggle;
   }
+  if (chip) {
+    match.variant ??= "flat";
+    if (tail[0] === "leading-icon") match.scope ??= "with-leading-icon";
+    if (tail[0] === "trailing-icon") match.scope ??= "with-trailing-icon";
+    if (tail[0] === "avatar") match.scope ??= "with-avatar";
+  }
   if (appBar && tail[0] === "subtitle") match.scope ??= "with-subtitle";
   return { match, tail: tail.join(".") };
 }
@@ -205,15 +258,20 @@ function parse(token: SpineToken): { match: TokenMatch; tail: string } | undefin
 function caseFor(tables: ComponentTables, match: TokenMatch, componentId: string): { fixtureCase: string } | { reason: string } {
   const ranked = tables.cases.flatMap(entry => {
     const expected = entry.match;
+    // Older tooltip tables name the presentation in the case ID.
+    const variant = expected.variant ?? (componentId === "tooltip" ? /^(plain|rich)\//.exec(entry.fixtureCase)?.[1] : undefined);
     if ((expected.state ?? "rest") !== match.state || expected.toggle !== match.toggle ||
       expected.orientation !== match.orientation || expected.scope !== match.scope ||
       expected.emphasis !== match.emphasis) return [];
-    if (match.variant && (railModes.has(match.variant) || flexibleAppBars.has(match.variant) || match.variant === "branded" ||
-      componentId.endsWith("-sheet")) &&
-      expected.variant !== match.variant) return [];
+    if (componentId === "chips" && (expected.group !== match.group || expected.variant !== match.variant)) return [];
+    if (match.variant && (railModes.has(match.variant) || flexibleAppBars.has(match.variant) ||
+      presentationVariants.has(match.variant) || match.variant === "branded" || match.variant === "modal" ||
+      componentId.endsWith("-sheet") || componentId === "tabs") &&
+      variant !== match.variant) return [];
     if (match.group && expected.group !== match.group && (railControls.has(match.group) || railLimits.has(match.group) ||
+      match.group === "fab" ||
       (controls.has(match.group) && match.state !== "rest"))) return [];
-    const dimensions = ["group", "variant", "size"] as const;
+    const dimensions = ["group", "variant", "size", "partGroup"] as const;
     if (dimensions.some(key => expected[key] !== undefined && expected[key] !== match[key])) return [];
     return [{ fixtureCase: entry.fixtureCase, rank: dimensions.filter(key => expected[key] !== undefined).length }];
   });
@@ -227,13 +285,13 @@ function partFor(parts: ComponentTables["parts"], part: string, tail: string, ma
   const { group, state, orientation, scope, variant, emphasis } = match;
   const names = [tail, part];
   const qualified = (prefix: string) => names.map(name => `${prefix}.${name}`);
-  const heldPaint = state === "pressed" && part === "state-layer";
+  const heldPaint = state === "pressed" && part.endsWith("state-layer");
   const parent = variant === "branded" ? variant : group;
   const context = [parent, orientation, scope, emphasis].filter(Boolean).join(".");
   const prefixes = [...new Set([context, parent].filter((prefix): prefix is string => !!prefix))];
   const specific = state ? prefixes.flatMap(prefix => qualified(`${prefix}.${state}`)) : [];
   const byGroup = heldPaint ? [] : prefixes.flatMap(prefix => [...qualified(prefix), ...(part === "container" ? [prefix] : [])]);
-  const generic = group && (controls.has(group) || railControls.has(group))
+  const generic = group && (controls.has(group) || railControls.has(group) || group === "fab")
     ? [] : [...(state ? qualified(state) : []), ...(heldPaint ? [] : names)];
   for (const key of [...specific, ...byGroup, ...generic]) {
     if (Object.hasOwn(parts, key) && parts[key]?.trim()) return parts[key];
@@ -252,6 +310,8 @@ export function generateComponentRows(componentId: string, tables = loadComponen
   componentId = componentIdFor(componentId);
   const tokens = pinnedSpine().get(componentId);
   if (!tokens) throw new Error(`Unknown or unpinned M3 component ID: ${componentId}`);
+  const componentProperties = componentId === "chips" ? CHIP_PROPERTY_TABLE
+    : componentId === "radios" ? RADIO_PROPERTY_TABLE : undefined;
   const rows: GeneratedRow[] = [];
   const manual: Refusal[] = [];
   const notMeasurable: TokenGeneration["notMeasurable"] = [];
@@ -268,7 +328,10 @@ export function generateComponentRows(componentId: string, tables = loadComponen
     const parsed = parse(source);
     if (!parsed) { addManual("unrecognised or ambiguous token name"); continue; }
     const { tail, match } = parsed;
-    const property = Object.hasOwn(PROPERTY_TABLE, tail) ? PROPERTY_TABLE[tail] : undefined;
+    const aliases = tables?.propertyAliases;
+    const rule = aliases && Object.hasOwn(aliases, tail) ? aliases[tail]! : tail;
+    const property = componentProperties && Object.hasOwn(componentProperties, rule) ? componentProperties[rule]
+      : Object.hasOwn(PROPERTY_TABLE, rule) ? PROPERTY_TABLE[rule] : undefined;
     if (!property) { addManual(`no property rule for "${tail}"`); continue; }
     if (!tables) { addManual("no component table"); continue; }
     const spec = tokenSpec(source);
@@ -288,7 +351,15 @@ export function generateComponentRows(componentId: string, tables = loadComponen
       }
       probeMatch = { ...match, group: `${part}-button` };
     }
-    const probe = property.probe(part, probeMatch);
+    let probe = property.probe(part, probeMatch);
+    if ("relativeTo" in probe) {
+      const relativeTo = partFor(tables.parts, probe.relativeTo, probe.relativeTo, match);
+      if (!relativeTo) {
+        addManual(`no fixture reference part for "${probe.relativeTo}"`);
+        continue;
+      }
+      probe = { ...probe, relativeTo };
+    }
     if ("box" in probe && spec.value.endsWith("%")) {
       addManual("percentage box measurement needs a reference box");
       continue;

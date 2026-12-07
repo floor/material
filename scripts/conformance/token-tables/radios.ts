@@ -7,9 +7,13 @@ const interactions = [
 
 export default {
   parts: {
-    "icon.size": "circle",
+    icon: "circle",
     "state-layer": "ripple",
     "pressed.state-layer": "ripple",
+  },
+  propertyAliases: {
+    "icon.color": "stroke.color",
+    "icon.opacity": "stroke.opacity",
   },
   cases: [
     { match: {}, fixtureCase: "unselected/rest" },
@@ -23,8 +27,4 @@ export default {
     "md.comp.radio-button.icon.size": "radios/icon-size",
     "md.comp.radio-button.selected.icon.color": "radios/selected-colour",
   },
-  manual: [
-    { suffix: "icon.color", reason: "Radio icon paint requires the circle's border and, when selected, the dot's background." },
-    { suffix: "icon.opacity", reason: "Disabled radio opacity is encoded in the circle's border paint and, when selected, the dot's background." },
-  ],
 } satisfies ComponentTables;

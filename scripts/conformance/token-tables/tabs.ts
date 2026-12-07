@@ -5,10 +5,8 @@ import type { ComponentTables } from "../token-tables";
  * the first tab selected; the item part is the first tab, its label and icon sit
  * inside it, and the focus ring is drawn on the item.
  *
- * The core reads this page's sets as the primary/secondary variants, but the
- * `active`/`inactive` and `with-label-text` scopes are not parsed as toggles or
- * groups, there is no property rule for `divider.*` or `active-indicator.*`, and
- * the fixture has no state-layer part; those tokens are manual.
+ * The primary and secondary catalogue sets each use their own fixture cases.
+ * The table does not supply selected-state or state-layer probes.
  */
 const tables: ComponentTables = {
   parts: {
@@ -22,20 +20,16 @@ const tables: ComponentTables = {
     { match: { variant: "secondary", state: "focus-visible" }, fixtureCase: "secondary-stacked/light/ltr/unselected/focus/0" },
     { match: { variant: "secondary", state: "pressed" }, fixtureCase: "secondary-stacked/light/ltr/unselected/pressed/0" },
     { match: { variant: "secondary", state: "rest" }, fixtureCase: "secondary-stacked/light/ltr/unselected/rest/0" },
-    { match: { state: "hover" }, fixtureCase: "primary-stacked/light/ltr/unselected/hover/0" },
-    { match: { state: "focus-visible" }, fixtureCase: "primary-stacked/light/ltr/unselected/focus/0" },
-    { match: { state: "pressed" }, fixtureCase: "primary-stacked/light/ltr/unselected/pressed/0" },
-    { match: { state: "rest" }, fixtureCase: "primary-stacked/light/ltr/unselected/rest/0" },
+    { match: { variant: "primary", state: "hover" }, fixtureCase: "primary-stacked/light/ltr/unselected/hover/0" },
+    { match: { variant: "primary", state: "focus-visible" }, fixtureCase: "primary-stacked/light/ltr/unselected/focus/0" },
+    { match: { variant: "primary", state: "pressed" }, fixtureCase: "primary-stacked/light/ltr/unselected/pressed/0" },
+    { match: { variant: "primary", state: "rest" }, fixtureCase: "primary-stacked/light/ltr/unselected/rest/0" },
   ],
-  manual: [
-    ...["container.color", "container.elevation", "container.height", "container.shadow-color", "container.shape",
-      "focus.indicator.color", "focus.label-text.color", "hover.label-text.color", "pressed.label-text.color",
-      "with-icon.focus.icon.color", "with-icon.hover.icon.color", "with-icon.icon.size", "with-icon.pressed.icon.color",
-    ].map(suffix => ({
-      suffix: `md.comp.secondary-navigation-tab.${suffix}`,
-      reason: "The catalogue's 'secondary navigation' set is not parsed as the secondary variant yet, so a generated row would measure the primary tab and misattribute it; the parser gap goes to batch-2 core.",
-    })),
-  ],
+  approved: {
+    "md.comp.secondary-navigation-tab.container.color": "tabs/container-colour/secondary/selected",
+    "md.comp.secondary-navigation-tab.container.height": "tabs/container-height/secondary-text",
+    "md.comp.secondary-navigation-tab.label-text.line-height": "tabs/label-line-height/secondary/rest",
+  },
 };
 
 export default tables;

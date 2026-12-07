@@ -3,8 +3,9 @@ import type { Aspect, Probe, SpecReference } from "./matrix-types";
 export type TokenState = "rest" | "hover" | "focus-visible" | "pressed" | "dragged" | "disabled";
 export type TokenMatch = {
   group?: string;
+  partGroup?: "active-indicator" | "badge" | "large-badge";
   orientation?: "horizontal" | "vertical";
-  scope?: "modal" | "full-width" | "no-label" | "short" | "on-scroll" | "with-subtitle" | "detached";
+  scope?: "modal" | "full-width" | "no-label" | "short" | "on-scroll" | "with-subtitle" | "detached" | "floating" | "docked" | "with-icon" | "with-leading-icon" | "with-trailing-icon" | "with-avatar";
   emphasis?: "lowered";
   variant?: string;
   size?: string;
@@ -17,6 +18,8 @@ export type ComponentTables = {
   parts: Record<string, string>;
   /** Omitted state means rest. Toggle, orientation, scope and emphasis must match exactly. */
   cases: Array<{ match: TokenMatch; fixtureCase: string }>;
+  /** Shared probe rules for properties implemented with a different CSS primitive. */
+  propertyAliases?: Record<string, string>;
   /** Optional suffixes the component cannot map safely with the current fixtures. */
   manual?: Array<{ suffix: string; reason: string }>;
   /** Explicit M3 token ids already covered by an approved public row id. */
@@ -63,11 +66,40 @@ const leadingSpace = style("container", "spacing", "paddingLeft");
 const trailingSpace = style("container", "spacing", "paddingRight");
 const gap = style("container", "spacing", "columnGap");
 const labelSize = style("label-text", "typography", "fontSize");
+const axisGap: PropertyRule = {
+  ...gap,
+  probe: (part, { orientation }) => ({ part, style: orientation === "vertical" ? "rowGap" : "columnGap" }),
+};
+const pair = (part: string, a: string, b: string): PropertyRule => ({
+  part, aspect: "spacing", probe: element => ({ part: element, styles: [a, b] }),
+});
+const textRules = (prefix: string, part = prefix): Record<string, PropertyRule> => ({
+  [`${prefix}.color`]: style(part, "colour", "color"),
+  [`${prefix}.type`]: style(part, "typography", "fontSize"),
+  [`${prefix}.font`]: style(part, "typography", "fontFamily"),
+  [`${prefix}.size`]: style(part, "typography", "fontSize"),
+  [`${prefix}.weight`]: style(part, "typography", "fontWeight"),
+  [`${prefix}.line-height`]: style(part, "typography", "lineHeight"),
+  [`${prefix}.tracking`]: style(part, "typography", "letterSpacing"),
+});
+const badgeRules = (part: "badge" | "large-badge"): Record<string, PropertyRule> => ({
+  [`${part}.color`]: style(part, "colour", "backgroundColor"),
+  [`${part}.shape`]: { ...shape, part },
+  [`${part}.size`]: box(part, "height"),
+  [`${part}.width`]: box(part, "width"),
+  [`${part}.height`]: box(part, "height"),
+});
 
 /** Rules for the property tail after group, variant, size, state and toggle are removed. */
 export const PROPERTY_TABLE: Readonly<Record<string, PropertyRule>> = {
   color: containerColour,
   "container.color": containerColour,
+  "container.surface-tint-layer.color": style("surface-tint-layer", "colour", "backgroundColor"),
+  "surface-tint-layer.color": style("surface-tint-layer", "colour", "backgroundColor"),
+  "button.container.color": style("button", "colour", "backgroundColor"),
+  "button.color": style("button", "colour", "backgroundColor"),
+  "button.text.color": style("button-label", "colour", "color"),
+  "button.icon.color": style("button-icon", "colour", "color"),
   "container.shadow-color": {
     part: "container", aspect: "colour", probe: part => ({ part, style: "boxShadow", shadowColour: true }),
   },
@@ -76,10 +108,16 @@ export const PROPERTY_TABLE: Readonly<Record<string, PropertyRule>> = {
   "subtitle.color": style("subtitle", "colour", "color"),
   "icon.color": iconColour,
   "leading-icon.color": style("leading-icon", "colour", "color"),
+  "leading-icon.icon.color": style("leading-icon", "colour", "color"),
   "trailing-icon.color": style("trailing-icon", "colour", "color"),
+  "trailing-icon.icon.color": style("trailing-icon", "colour", "color"),
+  "icon-button.icon.color": style("icon-button-icon", "colour", "color"),
+  "icon-button.state-layer.color": style("icon-button-state-layer", "colour", "backgroundColor"),
+  "icon-button.state-layer.opacity": opacity("icon-button-state-layer"),
   "state-layer.color": style("state-layer", "colour", "backgroundColor"),
   "outline.color": style("container", "colour", "borderTopColor"),
   "outline.width": style("container", "size", "borderTopWidth"),
+  "outline.opacity": opacity("container", "borderTopColor"),
   "indicator.color": style("container", "focus", "outlineColor"),
   "indicator.thickness": style("container", "focus", "outlineWidth"),
   "indicator.outline.offset": style("container", "focus", "outlineOffset"),
@@ -99,17 +137,29 @@ export const PROPERTY_TABLE: Readonly<Record<string, PropertyRule>> = {
   "active-indicator.shape": { ...shape, part: "active-indicator" },
   "active-indicator.height": box("active-indicator", "height"),
   "active-indicator.width": box("active-indicator", "width"),
+  "active-indicator.leading-space": style("active-indicator", "spacing", "paddingLeft"),
+  "active-indicator.trailing-space": style("active-indicator", "spacing", "paddingRight"),
+  "active-indicator.icon-label-space": style("active-indicator", "spacing", "columnGap"),
+  ...badgeRules("badge"),
+  ...badgeRules("large-badge"),
+  ...textRules("large-badge-label"),
   height: box("container", "height"),
   width: box("container", "width"),
   size: box("container", "width"),
   "container.height": box("container", "height"),
   "container.width": box("container", "width"),
   "container.size": box("container", "width"),
+  "min-width": style("container", "size", "minWidth"),
+  "min-height": style("container", "size", "minHeight"),
+  "max-width": style("container", "size", "maxWidth"),
+  "max-height": style("container", "size", "maxHeight"),
   "icon.size": box("icon", "width"),
   "padding-left": leadingSpace,
   "padding-right": trailingSpace,
   "padding-top": style("container", "spacing", "paddingTop"),
   "padding-bottom": style("container", "spacing", "paddingBottom"),
+  "padding.horizontal": pair("container", "paddingLeft", "paddingRight"),
+  "padding.vertical": pair("container", "paddingTop", "paddingBottom"),
   "leading-space": leadingSpace,
   "trailing-space": trailingSpace,
   "icon-label-space": gap,
@@ -117,7 +167,19 @@ export const PROPERTY_TABLE: Readonly<Record<string, PropertyRule>> = {
   gap,
   "between-space": {
     ...gap,
-    probe: (part, { group }) => ({ part, style: group === "menu-item" ? "rowGap" : "columnGap" }),
+    probe: (part, { group, orientation }) => ({ part, style: (group === "menu-item" && orientation !== "horizontal") ||
+      orientation === "vertical" ? "rowGap" : "columnGap" }),
+  },
+  "container.between-space": axisGap,
+  "container.max-spacing": axisGap,
+  "container.min-spacing": axisGap,
+  "container.external-padding": pair("external-padding", "paddingLeft", "paddingRight"),
+  "container.external-space": {
+    part: "external-space", aspect: "spacing",
+    probe: (part, { orientation }) => ({ part, relativeTo: "external-edge", gap: orientation === "vertical" ? "right" : "bottom" }),
+  },
+  "gap.trigger-tooltip": {
+    part: "container", aspect: "spacing", probe: part => ({ part, relativeTo: "trigger", gap: "vertical" }),
   },
   "label-text": labelSize,
   "label-text.font": style("label-text", "typography", "fontFamily"),
@@ -127,8 +189,35 @@ export const PROPERTY_TABLE: Readonly<Record<string, PropertyRule>> = {
   "label-text.weight": style("label-text", "typography", "fontWeight"),
   "label-text.line-height": style("label-text", "typography", "lineHeight"),
   "label-text.tracking": style("label-text", "typography", "letterSpacing"),
+  "label-text.type": labelSize,
+  ...textRules("supporting-text"),
+  ...textRules("trailing-supporting-text"),
+  ...textRules("subhead"),
+  ...textRules("action.label-text", "action"),
+  "action.state-layer.color": style("action.state-layer", "colour", "backgroundColor"),
+  "action.state-layer.opacity": opacity("action.state-layer"),
   elevation,
   "container.elevation": elevation,
+};
+
+// These probes describe the paint and fixture geometry for their named components.
+export const CHIP_PROPERTY_TABLE: Readonly<Record<string, PropertyRule>> = {
+  "css-outline.color": style("container", "colour", "outlineColor"),
+  "css-outline.width": style("container", "size", "outlineWidth"),
+  "css-outline.opacity": opacity("container", "outlineColor"),
+  "leading-icon.opacity": opacity("leading-icon", "color"),
+  "trailing-icon.opacity": opacity("trailing-icon", "color"),
+  "avatar.opacity": opacity("avatar", "color"),
+  "avatar.size": box("avatar", "width"),
+  "avatar.shape": { ...shape, part: "avatar" },
+  "leading-icon.size": box("leading-icon", "width"),
+  "trailing-icon.size": box("trailing-icon", "width"),
+};
+
+export const RADIO_PROPERTY_TABLE: Readonly<Record<string, PropertyRule>> = {
+  "stroke.color": style("icon", "colour", "borderTopColor"),
+  "stroke.opacity": opacity("icon", "borderTopColor"),
+  "state-layer.size": box("state-layer", "width"),
 };
 
 /** The published value as the matrix cites it: a colour keeps its role name in display form. */
