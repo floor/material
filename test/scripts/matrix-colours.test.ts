@@ -32,7 +32,7 @@ describe("matrix colour roles", () => {
   test("compares the colour role independently of opacity", () => {
     const translucent = { ...primary, light: "color(srgb 0.403922 0.313725 0.643137 / 0.12)" };
     expect(readColourRoles([primary, translucent], palettes)).toEqual({
-      role: "Primary", transparent: false,
+      role: "Primary", roles: ["Primary"], transparent: false,
       resolved: [
         { light: "#6750A4", dark: "#D0BCFF", seed: "#006C4C" },
         { light: "#6750A4", dark: "#D0BCFF", seed: "#006C4C" },
@@ -43,7 +43,7 @@ describe("matrix colour roles", () => {
   test("retains unassigned colours as measured hex", () => {
     const fixed = { light: "rgb(103, 80, 164)", dark: "rgba(103, 80, 164, 0.12)", seed: "rgba(0, 0, 0, 0)" };
     expect(readColourRoles([fixed], palettes)).toEqual({
-      role: null, transparent: false,
+      role: null, roles: [], transparent: false,
       resolved: [{ light: "#6750A4", dark: "#6750A41F", seed: "#00000000" }],
     });
   });
