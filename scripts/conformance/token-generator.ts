@@ -120,6 +120,27 @@ export function pinnedComponentIds(): string[] {
 
 const typographyPlaceholders = /^(?:font|line-?height|size|weight|tracking|type)$/i;
 
+const typescaleSymbols = {
+  font: "Font", "line-height": "LineHeight", size: "Size", weight: "Weight", tracking: "Tracking",
+} as const;
+const weightValues: Readonly<Record<string, string>> = {
+  WeightLight: "300", WeightRegular: "400", WeightMedium: "500", WeightBold: "700",
+};
+
+/** Resolve an md.sys.typescale role property through the pinned Compose typescale, not the dsdb leaf. */
+function composeTypescaleValue(value: string): string | undefined {
+  const match = /^md\.sys\.typescale\.([a-z0-9-]+)\.(font|line-height|size|weight|tracking)$/.exec(value);
+  if (!match) return;
+  const symbol = `${pascal(match[1]!)}${typescaleSymbols[match[2] as keyof typeof typescaleSymbols]}`;
+  const entry = (compose.files["TypeScaleTokens.kt"] as unknown as Record<string, { value?: string }> | undefined)?.[symbol];
+  const reading = entry?.value;
+  if (!reading) return;
+  const weight = /^TypefaceTokens\.(Weight\w+)$/.exec(reading)?.[1];
+  if (weight) return weightValues[`Weight${weight}`] ?? weightValues[weight] ?? undefined;
+  if (reading.startsWith("TypefaceTokens.")) return;
+  return reading.replace(/\.(sp|dp|pt|px)$/, "$1");
+}
+
 function specValue(value: string | null): string | null {
   if (!value || typographyPlaceholders.test(value.trim())) return null;
   const shadow = /^md\.sys\.elevation\.(level[0-5])$/.exec(value)?.[1];
@@ -128,7 +149,8 @@ function specValue(value: string | null): string | null {
   if (shape && shapeRoles.some(role => role === shape)) return `Corner${pascal(shape)}`;
   const type = /^md\.sys\.typescale\.([a-z-]+)$/.exec(value)?.[1];
   if (type && typographyRoles.some(role => role === type)) return pascal(type);
-  return (value.startsWith("md.sys.") ? systemValue(value) : undefined) ?? displayValue(value);
+  const typescale = value.startsWith("md.sys.typescale.") ? composeTypescaleValue(value) : undefined;
+  return typescale ?? (value.startsWith("md.sys.") ? systemValue(value) : undefined) ?? displayValue(value);
 }
 
 function tokenSpec(token: SpineToken): SpecReference {

@@ -283,12 +283,12 @@ test("sheet catalogue families distinguish docked variants from a detached fixtu
     .toContain("no matching fixture case");
 });
 
-test("the pinned M3 system values resolve units and typography independently of Compose", () => {
+test("system values resolve paint and spacing, and typescale scalars follow the pinned Compose typescale", () => {
   expect(generatedTokenSpec("toolbar", "md.comp.toolbar.vibrant.container.shape")?.value).toBe("CornerFull");
   expect(generatedTokenSpec("app-bar", "md.comp.app-bar.leading-space")?.value).toBe("4dp");
   expect(generatedTokenSpec("bottom-sheet", "md.comp.sheet.bottom.focus.indicator.outline.offset")?.value).toBe("2dp");
   expect(generatedTokenSpec("bottom-sheet", "md.comp.sheet.bottom.focus.indicator.thickness")?.value).toBe("3dp");
-  expect(generatedTokenSpec("navigation-bar", "md.comp.navigation-bar.label-text.size")?.value).toBe("12pt");
+  expect(generatedTokenSpec("navigation-bar", "md.comp.navigation-bar.label-text.size")?.value).toBe("12sp");
   expect(generatedTokenSpec("toolbar", "md.comp.toolbar.docked.container.max-spacing")?.value).toBe("32dp (maximum)");
   const scrollField = generateComponentRows("scroll-field", {
     parts: { "state-layer": "layer" }, cases: [{ match: { state: "hover" }, fixtureCase: "hover" }],
@@ -369,7 +369,7 @@ test("chip family, variant and attachment select the measured paint", () => {
     case: "input/avatar/disabled", probe: { part: "avatar", read: "opacity", paint: "color" },
   });
   expect(row("chips.filter.elevated.container.elevation")?.case).toBe("filter/elevated/rest");
-  expect(row("suggestion-chip.label-text.tracking")?.spec.value).toBe("0pt");
+  expect(row("suggestion-chip.label-text.tracking")?.spec.value).toBe("0.1sp");
   expect(manual.some(entry => entry.token === "md.comp.chips.selected.outline.width")).toBe(true);
 });
 
