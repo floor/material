@@ -332,6 +332,185 @@
         "issue": null
       },
       {
+        "id": "extended-fab/m3/extended-fab/container/height",
+        "property": "Container height",
+        "aspect": "size",
+        "m3Token": "md.comp.extended-fab.container.height",
+        "case": "primary-container/small/rest",
+        "element": "root",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "56dp",
+          "url": "https://m3.material.io/components/extended-fab/specs",
+          "section": "Tokens & specs · md.comp.extended-fab.container.height",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "56.0dp",
+          "file": "ExtendedFabPrimaryTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 30,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ExtendedFabPrimaryTokens.kt#L30"
+        },
+        "material": {
+          "value": "56px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "extended-fab/m3/extended-fab/container/shape",
+        "property": "Container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.extended-fab.container.shape",
+        "case": "primary-container/small/rest",
+        "element": "root",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerLarge",
+          "url": "https://m3.material.io/components/extended-fab/specs",
+          "section": "Tokens & specs · md.comp.extended-fab.container.shape",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "CornerLarge",
+          "file": "ExtendedFabPrimaryTokens.kt",
+          "symbol": "ContainerShape",
+          "line": 33,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ExtendedFabPrimaryTokens.kt#L33",
+          "resolved": {
+            "radius": "16.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "16px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "extended-fab/m3/extended-fab/icon-label-space",
+        "property": "Icon label space",
+        "aspect": "spacing",
+        "m3Token": "md.comp.extended-fab.icon-label-space",
+        "case": "primary-container/small/rest",
+        "element": "root",
+        "variant": "extended-fab",
+        "state": "icon-label-space",
+        "density": 0,
+        "spec": {
+          "value": "12dp",
+          "url": "https://m3.material.io/components/extended-fab/specs",
+          "section": "Tokens & specs · md.comp.extended-fab.icon-label-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "8px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "extended-fab/m3/extended-fab/icon/size",
+        "property": "Icon size",
+        "aspect": "size",
+        "m3Token": "md.comp.extended-fab.icon.size",
+        "case": "primary-container/small/rest",
+        "element": "icon",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "24dp",
+          "url": "https://m3.material.io/components/extended-fab/specs",
+          "section": "Tokens & specs · md.comp.extended-fab.icon.size",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "24.0dp",
+          "file": "ExtendedFabPrimaryTokens.kt",
+          "symbol": "IconSize",
+          "line": 57,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ExtendedFabPrimaryTokens.kt#L57"
+        },
+        "material": {
+          "value": "24px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "extended-fab/m3/extended-fab/label-text",
+        "property": "Label text",
+        "aspect": "typography",
+        "m3Token": "md.comp.extended-fab.label-text",
+        "case": "primary-container/small/rest",
+        "element": "text",
+        "variant": "extended-fab",
+        "state": "label-text",
+        "density": 0,
+        "spec": {
+          "value": "LabelLarge",
+          "url": "https://m3.material.io/components/extended-fab/specs",
+          "section": "Tokens & specs · md.comp.extended-fab.label-text",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "TitleMedium",
+          "engines": null,
+          "resolved": {
+            "size": "16px",
+            "weight": "500",
+            "lineHeight": "24px",
+            "tracking": "0.15px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "extended-fab/m3/extended-fab/large/container/shape",
         "property": "Container shape",
         "aspect": "shape",
@@ -471,6 +650,40 @@
         "status": {
           "spec": "match",
           "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "extended-fab/m3/extended-fab/leading-space",
+        "property": "Leading space",
+        "aspect": "spacing",
+        "m3Token": "md.comp.extended-fab.leading-space",
+        "case": "primary-container/small/rest",
+        "element": "root",
+        "variant": "extended-fab",
+        "state": "leading-space",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/extended-fab/specs",
+          "section": "Tokens & specs · md.comp.extended-fab.leading-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
         },
         "note": "",
         "issue": null
@@ -2673,11 +2886,45 @@
         },
         "note": "",
         "issue": null
+      },
+      {
+        "id": "extended-fab/m3/extended-fab/trailing-space",
+        "property": "Trailing space",
+        "aspect": "spacing",
+        "m3Token": "md.comp.extended-fab.trailing-space",
+        "case": "primary-container/small/rest",
+        "element": "root",
+        "variant": "extended-fab",
+        "state": "trailing-space",
+        "density": 0,
+        "spec": {
+          "value": "20dp",
+          "url": "https://m3.material.io/components/extended-fab/specs",
+          "section": "Tokens & specs · md.comp.extended-fab.trailing-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
       }
     ]
   },
   "provenance": {
-    "inputHash": "5652a1699eaeb8ef586660d346c4b59d584a857d2baf596bc3ff3db138d74e36",
-    "measurementHash": "11d45f24f9d7a129aef8a93eeeb10dca0727e6c6693621938a885856d9a7693a"
+    "inputHash": "bb833c898b4f19d6e2e9948769ffb6f4e83d9d198436e252f93ea8ff8a417e45",
+    "measurementHash": "921f48972f57dc1ecbfe934449124c5776bda39def774c0fc86150d0b4f8cd1f"
   }
 }

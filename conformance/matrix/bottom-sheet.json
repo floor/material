@@ -464,6 +464,42 @@
         "issue": null
       },
       {
+        "id": "bottom-sheet/m3/sheet/bottom/docked/container/shape",
+        "property": "Container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.sheet.bottom.docked.container.shape",
+        "case": "modal/partial/light",
+        "element": "surface",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerExtraLarge",
+          "url": "https://m3.material.io/components/bottom-sheets/specs",
+          "section": "Tokens & specs · md.comp.sheet.bottom.docked.container.shape",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerExtraLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "28px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "bottom-sheet/max-width/modal",
         "property": "Maximum width",
         "aspect": "size",
@@ -683,7 +719,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "f40c2c7cb9b2e806cd9bd966b3911b0cdb60fce83bbc6ec1b4f9c5d95200bdc9",
-    "measurementHash": "84c44a2386d45d8fa49b5a3e1845d9921bf9cd1be42910d956c542a4cfff92d3"
+    "inputHash": "638a367b9de53b938b736c7cf479b528933c68bc1ba54a38c1e90d1cc10c370a",
+    "measurementHash": "3ae264a3fe9e51411f5b12fdf382fb5fa4e2029a1ef03a80b5d5f380a3eb1e34"
   }
 }

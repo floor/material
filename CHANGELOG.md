@@ -31,6 +31,12 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.17.4] - 2026-12-07
+
+### Fixed
+
+- **Scaffold**: Removed `var()` in `@container` and CSS `if()` so bundlers parse `scaffold.css` (custom `two-pane-min-width` uses 840 px until upgrade). (#1099)
+
 ## [3.17.3] - 2026-12-07
 
 Size: 1,058,322 B packed (+5,811 B since 3.17.2).
@@ -277,7 +283,8 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.17.3...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.17.4...HEAD
+[3.17.4]: https://github.com/floor/material/compare/v3.17.3...v3.17.4
 [3.17.3]: https://github.com/floor/material/compare/v3.17.2...v3.17.3
 [3.17.2]: https://github.com/floor/material/compare/v3.17.1...v3.17.2
 [3.17.1]: https://github.com/floor/material/compare/v3.17.0...v3.17.1

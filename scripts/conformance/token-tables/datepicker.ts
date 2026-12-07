@@ -1,36 +1,40 @@
 import type { ComponentTables } from "../token-tables";
 
-const surfaceFamilies = [
-  ["date-picker.docked", "docked"],
-  ["date-picker.modal", "modal"],
-  ["date-input.modal", "modal-input"],
-] as const;
+const variants = ["docked", "modal", "modal-input"] as const;
+const dayStates = [["focus-visible", "focus"], ["hover", "hover"], ["pressed", "pressed"]] as const;
+const toggles = ["selected", "unselected"] as const;
 
 const tables: ComponentTables = {
-  parts: { container: "surface" },
+  parts: {
+    container: "surface", header: "header", "header.headline": "headline",
+    "header.supporting-text": "support", "weekdays.label-text": "weekday",
+    "date.label-text": "day", "date.state-layer": "dayLayer", "date": "dayLayer",
+    "focus-visible.date.state-layer": "dayFocusLayer",
+    "selected.date.label-text": "selected", "selected.date": "selectedInk",
+    "hover.date.state-layer": "dayLayer", "pressed.date.state-layer": "dayLayer",
+    "date.today.label-text": "today", "date.today": "todayInk",
+    "date.outside-month.label-text": "outside", "date.in-range.label-text": "rangeLabel",
+    "year.label-text": "year", "selected.year.label-text": "selectedYear",
+    year: "yearLayer", "selected.year": "selectedYearInk", "year.leading-icon": "yearLeadingIcon",
+    "year.state-layer": "yearLayer",
+  },
   cases: [
-    { match: { variant: "docked" }, fixtureCase: "docked/single/day/light" },
-    { match: { variant: "modal" }, fixtureCase: "modal/single/day/light" },
-    { match: { variant: "modal-input" }, fixtureCase: "modal-input/single/day/light" },
+    ...variants.flatMap(variant => [
+      { match: { variant }, fixtureCase: `${variant}/single/day/light` },
+      ...toggles.map(toggle => ({ match: { variant, toggle }, fixtureCase: `${variant}/single/day/light` })),
+      { match: { variant, scope: "range-selection" as const }, fixtureCase: `${variant}/range/day/light` },
+    ]),
+    ...(["modal", "docked"] as const).flatMap(variant => [
+      ...dayStates.map(([state, fixture]) => ({ match: { variant, state }, fixtureCase: `${variant}/${fixture}` })),
+      ...dayStates.map(([state, fixture]) => ({ match: { variant, state, toggle: "unselected" as const }, fixtureCase: `${variant}/${fixture}` })),
+      ...[{}, ...toggles.map(toggle => ({ toggle }))].map(selection => ({
+        match: { variant, scope: "year-selection" as const, ...selection }, fixtureCase: `${variant}/single/year/light`,
+      })),
+    ]),
   ],
   manual: [
-    ...surfaceFamilies.flatMap(([family, variant]) =>
-      ["color", "elevation", "height", "shape", "width"].map(property => ({
-        suffix: `md.comp.${family}.container.${property}`,
-        reason: `Needs the shared ${family} → ${variant} family rule before applying container.${property} to surface. The approved rows already measure it.`,
-      })),
-    ),
-    { suffix: "type", reason: "The pinned date picker type entries have no comparison value. Their individual typography metrics remain distinct tokens." },
-    { suffix: "surface-tint-layer.color", reason: "The fixture reads the completed surface paint without isolating an elevation tint layer." },
-    { suffix: "range-selection.active-indicator.container.color", reason: "Range fill is painted on the range pseudo-elements. The approved indicator row reads that paint separately." },
-    ...["shape", "height", "width"].map(property => ({
-      suffix: `state-layer.${property}`,
-      reason: `Needs the shared nested state-layer.${property} rule on dayLayer or yearLayer, which measures the pseudo-element separately from the cell.`,
-    })),
-    ...["color", "width"].map(property => ({
-      suffix: `date.today.container.outline.${property}`,
-      reason: `Needs the shared date.today route to todayInk with outline.${property}. The approved rows already measure the ink pseudo-element.`,
-    })),
+    { suffix: "type", reason: "The pinned composite type has no comparison value. Its individual typography metrics remain distinct tokens." },
+    { suffix: "surface-tint-layer.color", reason: "The rendered surface does not expose a separate elevation tint layer." },
   ],
 };
 

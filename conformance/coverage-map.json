@@ -303,15 +303,12 @@
     },
     "ExtendedFabPrimaryTokens.kt": {
       "unmeasured": [
-        "ContainerHeight",
-        "ContainerShape",
         "FocusContainerElevation",
         "FocusIconColor",
         "FocusLabelTextColor",
         "HoverContainerElevation",
         "HoverIconColor",
         "HoverLabelTextColor",
-        "IconSize",
         "LabelTextFont",
         "LoweredContainerElevation",
         "LoweredFocusContainerElevation",

@@ -12,6 +12,7 @@
  * bun run scripts/conformance/compose-tokens.ts --only=FabBaselineTokens,…`.
  */
 import { assertFixture, createConformanceHarness, fixtureEngine, selectFixtureCases, type Case } from "./measure";
+import type { StateProbe } from "./state-driver";
 
 const SIZES = ["default", "medium", "large"] as const;
 const VARIANTS = ["primary-container", "secondary-container", "tertiary-container", "primary", "secondary", "tertiary"] as const;
@@ -66,6 +67,31 @@ for (const state of ["hover", "focus", "pressed"] as const) {
     parts: state === "pressed" ? [...parts, rippleWave] : parts, properties,
   });
 }
+// The colour-state cases the generator routes for every other variant: the
+// steady state layer on hover and focus, and the held ripple wave on press.
+const stateProbe: StateProbe = {
+  target: { selector: ".mtrl-fab" },
+  layer: { part: "state layer" },
+};
+const pressedProbe: StateProbe = {
+  ...stateProbe,
+  marker: { selector: ".mtrl-fab .mtrl-ripple-wave" },
+  layer: { part: "ripple wave" },
+};
+for (const variant of ["primary", "secondary", "tertiary", "secondary-container", "tertiary-container"] as const) {
+  for (const state of ["hover", "focus", "pressed"] as const) {
+    cases.push({
+      id: `${variant}/default/${state}`,
+      state,
+      mount,
+      config: { variant },
+      parts: state === "pressed" ? [...parts, rippleWave] : parts,
+      properties,
+      stateProbe: state === "pressed" ? pressedProbe : stateProbe,
+    });
+  }
+}
+
 cases.push({
   id: "primary-container/default/pressed (ripple wave)",
   state: "pressed",

@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import matrixIndex from "../../conformance/matrix/index.json";
 import { appendGeneratedRows, generateComponentRows, generatedTokenSpec, pinnedComponentIds } from "../../scripts/conformance/token-generator";
+import { bindings } from "../../scripts/conformance/matrix-bindings";
 import type { RowBinding } from "../../scripts/conformance/matrix-types";
 import type { ComponentTables } from "../../scripts/conformance/token-tables";
 
@@ -384,4 +385,75 @@ test("radio icon and steady layer use ring paint and layer geometry", () => {
     case: "unselected/pressed", probe: { part: "ripple", read: "opacity" }, spec: { value: "0.1" },
   });
   expect(manual).toHaveLength(0);
+});
+
+test("select and autocomplete parse field paint separately from popup paint", () => {
+  const select = generateComponentRows("select");
+  const field = generateComponentRows("text-field");
+  const find = (result: typeof select, token: string) => result.rows.find(row => row.m3Token === `md.comp.${token}`);
+  expect(find(select, "outlined-select.text-field.error.focus.outline.color")).toMatchObject({
+    case: "outlined/light/error-focus", probe: { part: "outline", style: "borderTopColor" },
+  });
+  expect(find(select, "filled-select.menu.container.color")).toMatchObject({
+    case: "filled/light/popup", probe: { part: "popup", style: "backgroundColor" },
+  });
+  expect(find(field, "filled-autocomplete.text-field.input-text.color")).toMatchObject({
+    case: "filled/coverage/rest", probe: { part: "input", style: "color" },
+  });
+  expect(find(field, "filled-autocomplete.menu.container.color")).toBeUndefined();
+  const publishedSelect = bindings.find(binding => binding.id === "select")!.rows;
+  expect(publishedSelect.some(row => row.key === "label-colour/filled/rest")).toBe(true);
+  expect(publishedSelect.some(row => row.m3Token === "md.comp.filled-select.text-field.label-text.color")).toBe(false);
+});
+
+test("nested picker and dialog tokens use the fixture for their actual family and state", () => {
+  const row = (component: string, token: string) => generateComponentRows(component).rows
+    .find(entry => entry.m3Token === `md.comp.${token}`);
+  expect(row("datepicker", "date-input.modal.header.container.height")).toMatchObject({
+    case: "modal-input/single/day/light", probe: { part: "header", box: "height" },
+  });
+  expect(row("timepicker", "time-picker.period-selector.unselected.focus.label-text.color")?.case).toBe("dial/period-unselected/focus/light");
+  expect(row("timepicker", "time-input.period-selector.unselected.focus.label-text.color")?.case).toBe("input/period-unselected/focus/light");
+  expect(row("timepicker", "time-picker.time-selector.unselected.focus.label-text.color")?.case).toBe("dial/minutes/focus/light");
+  expect(row("dialog", "dialog.subhead.color")?.case).toBe("900/medium/light/subhead");
+  expect(row("dialog", "full-screen-dialog.header.icon.size")).toMatchObject({
+    case: "360/fullscreen/light/header", probe: { part: "closeIcon", box: "width" },
+  });
+});
+
+test("menu colour sets and list content resolve to the matching fixture parts", () => {
+  const menu = generateComponentRows("menu").rows;
+  const list = generateComponentRows("list").rows;
+  expect(menu.find(row => row.m3Token === "md.comp.menus.vibrant.menu-item.leading-icon.color")).toMatchObject({
+    case: "vibrant/light/unselected/rest", probe: { part: "icon", style: "color" },
+  });
+  expect(list.find(row => row.m3Token === "md.comp.list.list-item.overline.color")).toMatchObject({
+    case: "standard/light/unselected/rest", probe: { part: "overline", style: "color" },
+  });
+  expect(list.find(row => row.m3Token === "md.comp.list.reorder.list-item.overline.color")).toBeUndefined();
+  expect(list.find(row => row.m3Token === "md.comp.list.reveal.list-item.segmented.container.shape")).toBeUndefined();
+  expect(list.find(row => row.m3Token === "md.comp.list.list-item.leading-image.expressive.shape")).toMatchObject({
+    case: "segmented/image", probe: { part: "leading", style: "borderTopLeftRadius" },
+  });
+});
+
+test("rail spacing, switch paint, and sheet subjects retain their measurement coordinates", () => {
+  const row = (component: string, token: string) => generateComponentRows(component).rows
+    .find(entry => entry.m3Token === `md.comp.${token}`);
+  expect(row("navigation-rail", "nav-rail.item.header-space-minimum")).toMatchObject({
+    probe: { part: "header", gap: "bottom", relativeTo: "item" },
+  });
+  expect(row("switch", "switch.unselected.pressed.track.outline.color")).toMatchObject({
+    case: "unselected/pressed", probe: { part: "track", style: "borderTopColor" },
+  });
+  expect(row("switch", "switch.selected.pressed.state-layer.opacity")).toMatchObject({
+    case: "selected/pressed", probe: { part: "layer", read: "opacity" },
+  });
+  expect(row("bottom-sheet", "sheet.bottom.docked.drag-handle.width")).toMatchObject({
+    probe: { part: "handleInk", box: "width" },
+  });
+  expect(row("side-sheet", "sheet.side.docked.headline.color")).toMatchObject({
+    case: "standard/ltr/end/light", probe: { part: "title", style: "color" },
+  });
+  expect(row("side-sheet", "sheet.side.detached.container.shape")).toBeUndefined();
 });
