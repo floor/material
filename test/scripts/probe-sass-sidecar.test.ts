@@ -97,6 +97,44 @@ describe("Sass paint sidecar", () => {
     }
   });
 
+
+  test("attests delivered parts separately from inherited paint", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "sass-role-parts-"));
+    try {
+      await Bun.write(join(directory, "styles.css"), `
+        .mtrl-button__text { overflow: hidden; }
+        .mtrl-button__icon { display: inline-flex; }
+        .mtrl-button__progress { display: grid; }
+        .mtrl-button--filled { color: var(--mtrl-sys-color-on-primary); }
+      `);
+      const delivery = compileSassRoleSidecar(["button"], directory).deliveries!["styles.css"]!;
+      expect(delivery.parts.button).toEqual({
+        ".mtrl-button__text": "label-text", ".mtrl-button__icon": "icon", ".mtrl-button--filled": "container",
+      });
+      expect(delivery.sheets.button?.[".mtrl-button__text"]).toBeUndefined();
+      expect(delivery.sheets.button?.[".mtrl-button__icon"]).toBeUndefined();
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
+
+  test("indexes state selectors with single-value border and explicit text-fill paint", () => {
+    const sheet = indexSassPaint(`
+      .mtrl-button--outlined:disabled { border-color: color-mix(in srgb, var(--mtrl-sys-color-outline-variant) 10%, transparent); }
+      .mtrl-text-field__input:disabled { -webkit-text-fill-color: var(--mtrl-sys-color-on-surface); }
+    `);
+    expect(Object.keys(sheet[".mtrl-button--outlined:disabled"]!)).toEqual([
+      "border-color", "border-top-color", "border-right-color", "border-bottom-color", "border-left-color",
+    ]);
+    expect(sheet[".mtrl-button--outlined:disabled"]?.["border-top-color"]).toEqual([
+      { role: "md.sys.color.outline-variant", channel: "rgb", part: "container" },
+    ]);
+    expect(sheet[".mtrl-text-field__input:disabled"]?.["-webkit-text-fill-color"]).toEqual([
+      { role: "md.sys.color.on-surface", channel: "rgb", part: "input-text" },
+    ]);
+  });
+
   test("attests the runtime state variable only with the same Sass role and stock fallback", async () => {
     const directory = await mkdtemp(join(tmpdir(), "sass-runtime-state-"));
     try {

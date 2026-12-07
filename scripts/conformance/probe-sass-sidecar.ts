@@ -13,11 +13,17 @@ export type SassPaint = {
   guards?: readonly string[];
 };
 export type SheetRoles = Record<string, Record<string, SassPaint[]>>;
+export type SheetParts = Record<string, string>;
+type SassDelivery = {
+  sha256: string;
+  sheets: Record<string, SheetRoles>;
+  parts: Record<string, SheetParts>;
+};
 export type SassRoleSidecar = {
   schema: 1;
   sheets: Record<string, SheetRoles>;
   sheetDigests: Record<string, { normal: string; traced: string }>;
-  deliveries?: Record<string, { sha256: string; sheets: Record<string, SheetRoles> }>;
+  deliveries?: Record<string, SassDelivery>;
 };
 export type SassSelectorWitness = Pick<SassPaint, "role" | "channel"> & {
   selector: string;
@@ -40,7 +46,7 @@ const stateRole = (state: string) => `md.sys.state.${state}.state-layer-opacity`
 const typography: Readonly<Record<string, string>> = {
   font: "font", "font-size": "size", "font-weight": "weight", "line-height": "line-height", "letter-spacing": "tracking",
 };
-const colourProperties = /^(?:color|background-color|(?:border(?:-(?:top|right|bottom|left|block|inline)(?:-(?:start|end))?)?|outline|caret|text-decoration)-color|fill|stroke)$/;
+const colourProperties = /^(?:color|background-color|(?:border(?:-(?:top|right|bottom|left|block|inline)(?:-(?:start|end))?)?|outline|caret|text-decoration)-color|-webkit-text-fill-color|fill|stroke)$/;
 const corners = ["top-left", "top-right", "bottom-right", "bottom-left"];
 const sides = ["top", "right", "bottom", "left"];
 
@@ -97,6 +103,9 @@ function declarations(node: Declaration): Array<{ property: string; value: strin
   if (property === "background" && list.space(value).length === 1) return [{ property: "background-color", value }];
   if (property === "border-radius" && list.space(value).length === 1) {
     return corners.map(corner => ({ property: `border-${corner}-radius`, value }));
+  }
+  if (property === "border-color" && list.space(value).length === 1) {
+    return [{ property, value }, ...sides.map(side => ({ property: `border-${side}-color`, value }))];
   }
   if (/^(?:outline|border(?:-(?:top|right|bottom|left))?)$/.test(property)) {
     const paint = list.space(value).filter(part => part.startsWith("var(") || part.startsWith("color-mix("));
@@ -311,6 +320,20 @@ function retainDelivered(sheet: SheetRoles, normal: ReadonlyMap<string, Set<stri
   return result;
 }
 
+/** A part selector can witness inherited paint without supplying any role itself. */
+function deliveredParts(normal: ReadonlyMap<string, Set<string>>, delivered: ReadonlyMap<string, Set<string>>): SheetParts {
+  const parts: SheetParts = Object.create(null);
+  for (const [key, values] of normal) {
+    const [selector, , guards] = JSON.parse(key) as [string, string, string[]];
+    if (guards.length || Object.hasOwn(parts, selector)) continue;
+    const part = selectorPart(selector);
+    if (!part) continue;
+    const actual = delivered.get(key);
+    if (actual && [...values].some(value => actual.has(value))) parts[selector] = part;
+  }
+  return parts;
+}
+
 function deliveredStyles(root: string, names: readonly string[]) {
   const entries = [
     { path: "styles.css", names },
@@ -357,8 +380,11 @@ export function compileSassRoleSidecar(names = Object.keys(sources), dist?: stri
     sheetDigests[name] = { normal: sha256(normal), traced: sha256(traced) };
     for (const asset of delivered) {
       if (!asset.names.includes(name)) continue;
-      const delivery = deliveries[asset.path] ??= { sha256: asset.sha256, sheets: Object.create(null) };
+      const delivery = deliveries[asset.path] ??= {
+        sha256: asset.sha256, sheets: Object.create(null), parts: Object.create(null),
+      };
       delivery.sheets[name] = retainDelivered(sheet, declared, asset.declarations);
+      delivery.parts[name] = deliveredParts(declared, asset.declarations);
     }
   }
   return { schema: 1, sheets, sheetDigests, ...(dist && { deliveries }) };
