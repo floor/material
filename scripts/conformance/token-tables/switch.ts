@@ -8,6 +8,9 @@ const tables: ComponentTables = {
   parts: {
     icon: "icon",
     "icon.size": "icon svg",
+    track: "track",
+    handle: "thumb",
+    "focus-visible.container": "track",
     "focus-visible.indicator.color": "track",
   },
   cases: [
@@ -15,6 +18,8 @@ const tables: ComponentTables = {
       match: { toggle, state },
       fixtureCase: `${toggle}/${name}`,
     }))),
+    ...states.map(([state, name]) => ({ match: { state }, fixtureCase: `selected/${name}` })),
+    { match: { group: "with-icon", state: "rest" }, fixtureCase: "selected/rest" },
     { match: { state: "focus-visible" }, fixtureCase: "selected/focus" },
   ],
   approved: {

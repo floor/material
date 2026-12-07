@@ -185,6 +185,9 @@ export const PROPERTY_TABLE: Readonly<Record<string, PropertyRule>> = {
   },
   "label-text": labelSize,
   "label-text.font": style("label-text", "typography", "fontFamily"),
+  "label-text.font-family": style("label-text", "typography", "fontFamily"),
+  "label-text.font-size": labelSize,
+  "label-text.letter-spacing": style("label-text", "typography", "letterSpacing"),
   "title.font": style("title", "typography", "fontSize"),
   "subtitle.font": style("subtitle", "typography", "fontSize"),
   "label-text.size": labelSize,
@@ -192,6 +195,34 @@ export const PROPERTY_TABLE: Readonly<Record<string, PropertyRule>> = {
   "label-text.line-height": style("label-text", "typography", "lineHeight"),
   "label-text.tracking": style("label-text", "typography", "letterSpacing"),
   "label-text.type": labelSize,
+  "top-space": style("container", "spacing", "paddingTop"),
+  "between-item-space": axisGap,
+  "vertical-space": style("container", "spacing", "paddingTop"),
+  "container.vertical-space": style("container", "spacing", "paddingTop"),
+  "header-space-minimum": style("container", "spacing", "paddingTop"),
+  "track.color": style("track", "colour", "backgroundColor"),
+  "track.outline.color": style("track", "colour", "borderTopColor"),
+  "track.outline.width": style("track", "size", "borderTopWidth"),
+  "track.shape": { ...shape, part: "track" },
+  "track.width": box("track", "width"),
+  "track.height": box("track", "height"),
+  "track.opacity": opacity("track"),
+  "handle.color": style("handle", "colour", "backgroundColor"),
+  "handle.width": box("handle", "width"),
+  "handle.height": box("handle", "height"),
+  "handle.opacity": opacity("handle"),
+  "handle.shape": { ...shape, part: "handle" },
+  "handle.elevation": { part: "handle", aspect: "elevation", probe: part => ({ part, read: "elevation" }) },
+  "handle.shadow-color": {
+    part: "handle", aspect: "colour", probe: part => ({ part, style: "boxShadow", shadowColour: true }),
+  },
+  "indicator.offset": style("container", "focus", "outlineOffset"),
+  "drag-handle.color": style("drag-handle", "colour", "backgroundColor"),
+  "drag-handle.width": box("drag-handle", "width"),
+  "drag-handle.height": box("drag-handle", "height"),
+  "drag-handle.opacity": opacity("drag-handle"),
+  "state-layer.shape": { ...shape, part: "state-layer" },
+  "state-layer.size": box("state-layer", "width"),
   ...textRules("supporting-text"),
   ...textRules("trailing-supporting-text"),
   ...textRules("subhead"),
@@ -249,7 +280,13 @@ const disabledFieldRules: Readonly<Record<string, PropertyRule>> = {
   },
 };
 
+const headlineLabelRules: Readonly<Record<string, PropertyRule>> = textRules("headline", "label-text");
+
 export function contextualPropertyFor(component: string, tail: string, match: TokenMatch): PropertyRule | undefined {
+  if (component === "side-sheet" && tail.startsWith("headline.")) {
+    const rule = headlineLabelRules[tail];
+    if (rule) return rule;
+  }
   if ((component === "select" || component === "text-field") && match.scope !== "popup") {
     const stateRules = match.state === "focus-visible" ? focusedFieldRules
       : match.state === "disabled" ? disabledFieldRules : undefined;

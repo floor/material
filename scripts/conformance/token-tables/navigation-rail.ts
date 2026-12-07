@@ -23,10 +23,15 @@ const tables: ComponentTables = {
   parts: {
     container: "container",
     icon: "icon",
+    label: "label",
     "label-text": "label",
     "state-layer": "layer",
     "active-indicator": "indicator",
     "active-indicator.color": "indicatorFill",
+    item: "item",
+    badge: "badge",
+    "large-badge": "badge",
+    "menu.icon.color": "toggle",
     "item.container": "item",
     "item.icon": "icon",
     "item.label-text": "label",
@@ -52,7 +57,25 @@ const tables: ComponentTables = {
     { match: { group: "item", orientation: "vertical" }, fixtureCase: "collapsed/light/ltr/selected/rest/0" },
     { match: { group: "item", orientation: "horizontal" }, fixtureCase: "expanded/light/ltr/selected/rest/0" },
     { match: { group: "item", scope: "short" }, fixtureCase: "expanded/light/ltr/selected/rest/0" },
+    // Tokens that name no rail mode or group read the collapsed rail; the
+    // selected and unselected item cases carry both toggles.
+    { match: { state: "rest" }, fixtureCase: "collapsed/light/ltr/selected/rest/0" },
+    ...toggles.map(toggle => ({
+      match: { state: "rest" as const, toggle },
+      fixtureCase: `collapsed/light/ltr/${toggle}/rest/0`,
+    })),
+    ...states.flatMap(([state, fixtureState]) => [
+      { match: { group: "menu", state }, fixtureCase: `collapsed/light/ltr/selected/${fixtureState}/0` },
+      ...(state === "rest" ? [] : [
+        { match: { state }, fixtureCase: `collapsed/light/ltr/unselected/${fixtureState}/0` },
+        ...toggles.map(toggle => ({
+          match: { state, toggle },
+          fixtureCase: `collapsed/light/ltr/${toggle}/${fixtureState}/0`,
+        })),
+      ]),
+    ]),
     { match: { variant: "expanded", scope: "modal" }, fixtureCase: "modal/light/ltr/selected/rest/0" },
+    { match: { variant: "collapsed", group: "item", state: "rest" }, fixtureCase: "collapsed/light/ltr/selected/rest/0" },
     { match: { variant: "expanded", group: "minimum" }, fixtureCase: "minimum/light/ltr/selected/rest/0" },
     { match: { variant: "expanded", group: "maximum" }, fixtureCase: "maximum/light/ltr/selected/rest/0" },
   ],
