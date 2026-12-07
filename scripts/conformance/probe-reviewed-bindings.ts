@@ -6,8 +6,8 @@ import type { ReviewedProbeBinding } from "./probe-proof-bindings";
 import { probePaintProperty } from "./probe-resolver-bindings";
 import { loadComponentTables } from "./token-generator";
 
-type PublishedRow = { id: string; m3Token?: string };
-type Unavailable = { row: string; token?: string; reason: string };
+export type PublishedRow = { id: string; m3Token?: string };
+type Unavailable = { row: string; token?: string; reason: string; required: boolean };
 
 const references: Record<string, SpecReference & { token?: string }> = publishedSpecs;
 
@@ -35,7 +35,7 @@ export function reviewedProbeBindings(
     const tokens = new Set([m3Token, row?.m3Token, reference?.token, cited, ...aliases.filter(([, alias]) => alias === id).map(([token]) => token)]
       .filter(token => token !== undefined));
     if (!tokens.size || !row) {
-      unavailable.push({ row: id, reason: row ? "No pinned token citation or approved alias" : "No matrix row binding" });
+      unavailable.push({ row: id, required: !row, reason: row ? "No pinned token citation or approved alias" : "No matrix row binding" });
       continue;
     }
     const property = probePaintProperty(row.probe);
@@ -43,11 +43,11 @@ export function reviewedProbeBindings(
     const elements = fixture?.elements.filter(element => element.partNames.includes(row.probe.part)) ?? [];
     for (const token of tokens) {
       if (!targetsInComponent.has(token)) {
-        unavailable.push({ row: id, token, reason: "Token uses the literal or excluded path" });
+        unavailable.push({ row: id, token, required: false, reason: "Token uses the literal or excluded path" });
       } else if (!property || elements.length !== 1) {
         const reason = !property ? "Reviewed probe does not read a single paint property" : !fixture
           ? "Reviewed fixture case is absent or unverified" : "Reviewed part does not identify a unique element";
-        unavailable.push({ row: id, token, reason });
+        unavailable.push({ row: id, token, required: true, reason });
       } else {
         reviewed.push({ token, case: row.case, element: elements[0]!.id, property });
       }

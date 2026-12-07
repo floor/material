@@ -151,7 +151,7 @@ test("proof checks reviewed identities and refuses vacuous controls", () => {
 
 test("snapshot adaptation keeps pseudo paint, selectors and failed state proof separate", () => {
   const cases = snapshotCases({
-    schema: 1, component: "select", engine: "chromium", complete: true, exit: 0, caseCount: 1,
+    schema: 1, component: "select", engine: "chromium", complete: true, exit: 0, caseCount: 1, theme: { kind: "control", source: null, css: [] },
     cases: [{
       id: "outlined/light/focus", state: "focus", proof: { status: "unverified" }, context: { variant: "outlined" },
       nodes: [{
@@ -187,7 +187,7 @@ test("matches ordinary and unscoped tokens only to ordinary and unscoped cases",
 
 test("derives case coordinates from the serialized mount configuration", () => {
   const cases = snapshotCases({
-    schema: 1, component: "select", engine: "chromium", complete: true, exit: 0, caseCount: 2,
+    schema: 1, component: "select", engine: "chromium", complete: true, exit: 0, caseCount: 2, theme: { kind: "control", source: null, css: [] },
     cases: [
       { id: "error", state: "focus", proof: { status: "verified" }, context: { config: { variant: "outlined", error: true } }, nodes: [] },
       { id: "popup", state: "rest", proof: { status: "verified" }, context: { config: { variant: "filled", popup: true } }, nodes: [] },
