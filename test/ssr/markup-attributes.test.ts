@@ -175,44 +175,46 @@ const markupAttributes = (): string[] => {
   return [...found].sort();
 };
 
-const readmeList = (): string[] => {
-  const readme = readFileSync("README.md", "utf8");
-  const section = readme.split("<!-- markup-attributes -->")[1]?.split("<!-- /markup-attributes -->")[0];
-  expect(section, "README is missing the markup-attributes list").toBeTruthy();
+const referencePath = "test/fixtures/readme-contracts.md";
+
+const documentedAttributes = (): string[] => {
+  const reference = readFileSync(referencePath, "utf8");
+  const section = reference.split("<!-- markup-attributes -->")[1]?.split("<!-- /markup-attributes -->")[0];
+  expect(section, "The documentation reference is missing the markup-attributes list").toBeTruthy();
   return [...section!.matchAll(/^- `([^`]+)` on `<m-([^>]+)>`/gm)].map((match) => `${match[2]} ${match[1]}`).sort();
 };
 
-test("the README names the scaffold server entry's children and trustedChildren", () => {
-  const readme = readFileSync("README.md", "utf8");
-  const section = readme.split("## Markup and sanitizing")[1] ?? "";
+test("the documentation reference names the scaffold server entry’s children and trustedChildren", () => {
+  const reference = readFileSync(referencePath, "utf8");
+  const section = reference.split("## Markup and sanitizing")[1] ?? "";
   expect(section).toContain("`renderScaffold`");
   expect(section).toContain("`trustedChildren`");
   expect(section).toContain("never through the policy");
   expect(section).toContain("user content never goes there");
 });
 
-test("the README lists the attributes that take markup, and only those", () => {
+test("the documentation reference lists the attributes that take markup, and only those", () => {
   const declared = decls.map((decl) => decl.name).sort();
   expect(Object.keys(parents).sort()).toEqual(declared);
-  expect(readmeList()).toEqual(markupAttributes());
+  expect(documentedAttributes()).toEqual(markupAttributes());
 }, 60_000);
 
-// The README keeps the two facts a reader must meet before choosing a runtime; the
-// bridges' limits (Suspense fallbacks, context) are in the changelog and the sources
-// here, and for readers on md3.io's server rendering guide, which the README links.
+// Keep the runtime statements in the reference and the bridge limits in the
+// changelog and sources. The README links readers to the server rendering guide.
 test("server rendering docs name unsupported runtimes, Suspense fallbacks, and each bridge's context limit", () => {
   const readme = readFileSync("README.md", "utf8");
+  const reference = readFileSync(referencePath, "utf8");
   const changelog = readFileSync("CHANGELOG.md", "utf8");
   const react = readFileSync("src/ssr/react.ts", "utf8");
   const svelte = readFileSync("src/ssr/svelte.ts", "utf8");
   const release = changelogSection(changelog, "3.0.0");
   expect(release).toContain("Worker and edge runtimes are unsupported in `material` 3.0.0");
-  expect(readme).toContain("Under the `workerd` and `worker` export conditions, the SSR entry and all four bridges also resolve to their server entries ahead of browser.");
-  expect(readme).toContain("This does not establish support for every edge runtime.");
-  for (const text of [readme, release]) {
+  expect(reference).toContain("Under the `workerd` and `worker` export conditions, the SSR entry and all four bridges also resolve to their server entries ahead of browser.");
+  expect(reference).toContain("This does not establish support for every edge runtime.");
+  for (const text of [reference, release]) {
     expect(text).toContain("material/ssr is server-only");
   }
-  expect(readme).toContain("https://md3.io/docs/server-rendering/");
+  expect(readme).toContain("https://md3.io/develop/server-rendering/");
   expect(release).toContain("a button has no label slot with an empty fallback but has one with a text fallback");
   const shadowRoot = "server-rendered shadow root is built in a separate render, without the context of providers above the component";
   for (const text of [release, react, svelte]) {
@@ -220,5 +222,7 @@ test("server rendering docs name unsupported runtimes, Suspense fallbacks, and e
     expect(text).toContain("The Vue and Solid bridges see the provided value in both the shadow root and light DOM.");
   }
   expect(release).toContain("The React and Svelte bridges build the server-rendered shadow root without the context");
-  expect(readme).not.toContain("The Solid, Vue and Svelte bridges are not affected.");
+  for (const text of [readme, reference]) {
+    expect(text).not.toContain("The Solid, Vue and Svelte bridges are not affected.");
+  }
 });

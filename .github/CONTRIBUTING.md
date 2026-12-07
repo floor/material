@@ -298,8 +298,8 @@ bun run test:coverage                      # with a coverage report
 
 - TypeDoc comments on every public function and type, with an `@example`.
 - The file path as a comment on the first line of each file.
-- `README.md` is the GitHub page and `npm-readme.md` the npm page; a change to what one says usually belongs in both. Two checks hold them to the packed package. `bun run readme:check` (after `bun run build` and `bun run size:check`) compiles every TypeScript example, resolves every `material/…` specifier, and checks the `<m-…>` tags and attributes, the install line and the links. Pass `--sizes` to check the release size table or `--online` to fetch external links. `bun run readme-browser:check` runs the examples as a reader would: a fence under `<!-- example: run, shows "…" -->` is built with Vite exactly as written, opened in Chromium, and must show that text with its elements upgraded and no error. A whole example carries that mark; a fence that goes on from the previous one carries `<!-- example: continues -->`; a fence with no mark is a fragment, and the text beside it should read that way.
-- Both READMEs are written to be read, not consulted. Four rules, the first two held by `readme:check`:
+- GitHub and npm display the same `README.md`. Use absolute HTTPS links for destinations outside it. Two checks hold the README to the packed package. `bun run readme:check` (after `bun run build` and `bun run size:check`) compiles every TypeScript example, resolves every `material/…` specifier, and checks the `<m-…>` tags and attributes, the install line and the links. Pass `--sizes` to check the release size table or `--online` to fetch external links. `bun run readme-browser:check` runs the examples as a reader would: a fence under `<!-- example: run, shows "…" -->` is built with Vite exactly as written, opened in Chromium, and must show that text with its elements upgraded and no error. A whole example carries that mark; a fence that goes on from the previous one carries `<!-- example: continues -->`; a fence with no mark is a fragment, and the text beside it should read that way.
+- The README provides a quick start and links to reference documentation. Four rules, the first two held by `readme:check`:
   - no paragraph or list item over about four rendered lines (440 characters as rendered);
   - no sentence with more than two inline code spans (tables and fences apart);
   - three or more parallel items are a list or a table;
@@ -346,7 +346,7 @@ when GitHub Actions has no successful scheduled run on `main` in the previous
 
 1. Open a release pull request that bumps `package.json` (`x.y.z`, or
    `x.y.z-next.N` for a pre-release), assembles the changelog and updates
-   `README.md` and `npm-readme.md` where the release changes them. Merge it
+   the size tables in `README.md` and `SIZES.md`. Merge it
    when CI passes.
 
    Build the release tree with CI's pinned Bun (1.4.5), then use CI's Node and
@@ -373,7 +373,7 @@ when GitHub Actions has no successful scheduled run on `main` in the previous
    `<!-- install -->` and `<!-- /install -->` in both files.
    `bun run readme:check` requires `npm install material` for stable versions
    and `npm install material@next` for a preview. Set the preview install
-   command in both READMEs before running `release:prepare`. Keep stable
+   command in the README before running `release:prepare`. Keep stable
    install sections focused on the stable package.
 
    The size tables are a pre-fill, not the gate. Release CI measures the same
@@ -398,8 +398,7 @@ when GitHub Actions has no successful scheduled run on `main` in the previous
    publishes: a pre-release under the `next` dist-tag, a release under
    `latest`. `npm view material dist-tags` confirms.
    What it publishes is the root manifest without its repository-only fields,
-   and `npm-readme.md` as the package's `README.md`: npm's page shows the
-   short README, GitHub the long one. `scripts/package-fixture.ts` runs that
+   and the repository's `README.md`. `scripts/package-fixture.ts` runs that
    same workflow step on a copy of the tree for every packed check, and
    `size:check` asserts which README and manifest are in the tarball.
 

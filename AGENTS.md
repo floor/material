@@ -104,7 +104,7 @@ $ bun run styles-package:check
 Passed styles package: 15 public Sass entries compile from the packed tarball to the checkout's own CSS, and 3 internal partials are absent.
 
 $ bun run readme:check
-README.md and npm-readme.md: 22 scripts compiled, 45 specifiers resolved, 65 tags checked, 79 links
+README.md: install example compiled, package specifiers resolved, tags and links checked
 
 $ bun run docs-imports:check
 65 documented imports of material: 45 statements compiled against the packed package, 14 Markdown files and 643 sources read.
@@ -265,7 +265,7 @@ CI compares each pull request and push to `main` with the latest `v*` release ta
 
 When a row grows by more than its threshold, include a line beginning `Size:` in the PR body that explains the growth. The delta is cumulative since the release, so explain when earlier merged changes account for the increase.
 
-Keep the size tables in `README.md`, `npm-readme.md` and `SIZES.md` for release updates. Release CI generates them in the `package-sizes` artifact. The release report records the total packed size and its change since the previous release. Per-component stylesheet fixtures still record exact content and are updated with the source change that moves them. The four combined stylesheet pins are checked nightly and before publishing. To read the per-component table locally, `bun run size --markdown` prints it; an ordinary pull request leaves the committed tables alone.
+Keep the size tables in `README.md` and `SIZES.md` for release updates. Release CI generates them in the `package-sizes` artifact. The release report records the total packed size and its change since the previous release. Per-component stylesheet fixtures still record exact content and are updated with the source change that moves them. The four combined stylesheet pins are checked nightly and before publishing. To read the per-component table locally, `bun run size --markdown` prints it; an ordinary pull request leaves the committed tables alone.
 
 The pins a stylesheet or build change moves:
 
@@ -305,7 +305,7 @@ map drifts, the package job prints each path with its new digest; replace that l
 `tested`, `branch`, `ci` and `mainRevision` as they are.
 
 `readme:check` compares the size rows only when it runs with `--sizes`, and release CI is the run
-that passes it; an ordinary pull request leaves the rows in `README.md` and `npm-readme.md` alone.
+that passes it; an ordinary pull request leaves the rows in `README.md` alone.
 
 ## The CI gate
 
