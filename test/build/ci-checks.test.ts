@@ -5,6 +5,9 @@
 // without a check of its own runs everything. These tests keep the manifest
 // whole, so a new check or a new component cannot fall outside it unnoticed.
 import { describe, expect, test } from "bun:test";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { browserShards, COVERS, FAST_TIER_VARIABLE, FULL_LABEL, GROUPS, NO_CHECK_OF_ITS_OWN, SMOKE, classify, componentFolders, componentImports, dependentsOf, hostGroups, select } from "../../scripts/ci-checks";
 
 const { YAML } = Bun as unknown as { YAML: { parse(text: string): unknown } };
@@ -387,11 +390,54 @@ describe("push to next", () => {
   test("wires push to next and event/ref env vars in .github/workflows/ci.yml", async () => {
     const workflow = YAML.parse(await Bun.file(".github/workflows/ci.yml").text()) as {
       on: { push: { branches: string[] } };
-      jobs: { changes: { steps: { id?: string; env?: Record<string, string> }[] } };
+      jobs: {
+        changes: { steps: { id?: string; env?: Record<string, string> }[] };
+        package: { steps: { name?: string; run?: string }[] };
+      };
     };
     expect(workflow.on.push.branches).toEqual(["main", "next"]);
     const selectStep = workflow.jobs.changes.steps.find((step) => step.id === "select");
     expect(selectStep?.env?.CI_EVENT_NAME).toBe("${{ github.event_name }}");
     expect(selectStep?.env?.CI_REF).toBe("${{ github.ref }}");
+
+    const sizeStep = workflow.jobs.package.steps.find((step) => step.name === "Find the merged PR size explanation");
+    expect(sizeStep?.run).toBeDefined();
+
+    const runLookup = (eventName: string, ref: string, sha: string): string => {
+      const dir = mkdtempSync(join(tmpdir(), "ci-size-lookup-"));
+      try {
+        mkdirSync(join(dir, "analysis"), { recursive: true });
+        mkdirSync(join(dir, "bin"), { recursive: true });
+        const payload = JSON.stringify([
+          { merged_at: "2026-12-07T14:00:00Z", merge_commit_sha: sha, base: { ref: "main" }, body: "Size: main explanation" },
+          { merged_at: "2026-12-07T14:00:00Z", merge_commit_sha: sha, base: { ref: "next" }, body: "Size: next explanation" },
+        ]);
+        writeFileSync(join(dir, "pulls.json"), payload);
+        writeFileSync(join(dir, "bin", "gh"), `#!/usr/bin/env bash\ncat "${join(dir, "pulls.json")}"\n`, { mode: 0o755 });
+        writeFileSync(join(dir, "bin", "git"), `#!/usr/bin/env bash\necho "${sha}"\n`, { mode: 0o755 });
+        const proc = Bun.spawnSync(["bash", "-euo", "pipefail", "-c", sizeStep!.run!], {
+          cwd: dir,
+          stdout: "pipe",
+          stderr: "pipe",
+          env: {
+            ...process.env,
+            PATH: `${join(dir, "bin")}:${process.env.PATH ?? ""}`,
+            GITHUB_EVENT_NAME: eventName,
+            GITHUB_REF: ref,
+            GITHUB_SHA: sha,
+            GITHUB_REPOSITORY: "floor/material",
+          },
+        });
+        expect(proc.exitCode, proc.stderr ? proc.stderr.toString() : "").toBe(0);
+        return readFileSync(join(dir, "analysis", "size-push-pr-body.txt"), "utf8").trim();
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    };
+
+    const sha = "0123456789abcdef0123456789abcdef01234567";
+    expect(runLookup("push", "refs/heads/next", sha)).toBe("Size: next explanation");
+    expect(runLookup("push", "refs/heads/main", sha)).toBe("Size: main explanation");
+    expect(runLookup("schedule", "refs/heads/main", sha)).toBe("Size: next explanation");
   });
 });
