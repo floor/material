@@ -115,6 +115,12 @@
       "component": "Select",
       "summary": "Applies the menu's 20rem cap during measurement and paint, so it opens flush with the field when it flips above.",
       "pr": 1035
+    },
+    {
+      "type": "Fixed",
+      "component": "Time picker",
+      "summary": "Aligns AM/PM with the time fields again, removing a 9 px offset in dial mode and a 13 px offset in input mode.",
+      "pr": 1089
     }
   ]
 }

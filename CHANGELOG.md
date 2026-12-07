@@ -59,6 +59,7 @@ Size: 1,055,684 B packed (+3,173 B since 3.17.2).
 - **Scaffold**: With a 700 px cutoff at 760 px, Firefox holds the list at 360 px through upgrade, where it used to shrink from 712 px. (#984)
 - **Scaffold**: With a 900 px cutoff, Firefox stays single-pane at 860 px and holds the detail at 851 px at 899 px, where it was 875 px. (#984)
 - **Select**: Applies the menu's 20rem cap during measurement and paint, so it opens flush with the field when it flips above. (#1035)
+- **Time picker**: Aligns AM/PM with the time fields again, removing a 9 px offset in dial mode and a 13 px offset in input mode. (#1089)
 
 ## [3.17.2] - 2026-12-05
 
