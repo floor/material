@@ -438,8 +438,20 @@ export function generateComponentRows(componentId: string, tables = loadComponen
   const rows: GeneratedRow[] = [];
   const manual: Refusal[] = [];
   const notMeasurable: TokenGeneration["notMeasurable"] = [];
+  // A deprecated baseline token namespace must not be measured against the
+  // library's M3 Expressive implementation (navigation rail and bar split into
+  // a separate baseline namespace in the dsdb).
+  const baselineOnly: Record<string, string> = {
+    "navigation-rail": "md.comp.navigation-rail.",
+    "navigation-bar": "md.comp.navigation-bar.",
+  };
   for (const source of tokens.values()) {
     const token = source.token;
+    const baselinePrefix = baselineOnly[componentId];
+    if (baselinePrefix && token.startsWith(baselinePrefix)) {
+      manual.push({ token, reason: "The library implements the M3 Expressive generation; the deprecated baseline token namespace is not measured." });
+      continue;
+    }
     const exclusion = componentId === "timepicker" && source.value?.startsWith("md.sys.motion.")
       ? "motion" : excluded(token.split("."));
     if (exclusion) {
