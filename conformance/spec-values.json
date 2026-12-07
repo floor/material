@@ -5548,6 +5548,72 @@
     "section": "Tokens & specs · Radio Button · Radio button icon selected color",
     "read": "2026-11-26"
   },
+  "radios/icon-size": {
+    "value": "20dp",
+    "url": "https://m3.material.io/components/radio-button/specs",
+    "section": "Tokens & specs · Radio Button · md.comp.radio-button.icon.size",
+    "read": "2026-12-07"
+  },
+  "radios/selected-disabled-icon-colour": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/radio-button/specs",
+    "section": "Tokens & specs · Radio Button · md.comp.radio-button.disabled.selected.icon.color",
+    "read": "2026-12-07"
+  },
+  "radios/selected-focus-icon-colour": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/radio-button/specs",
+    "section": "Tokens & specs · Radio Button · md.comp.radio-button.selected.focus.icon.color",
+    "read": "2026-12-07"
+  },
+  "radios/selected-hover-icon-colour": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/radio-button/specs",
+    "section": "Tokens & specs · Radio Button · md.comp.radio-button.selected.hover.icon.color",
+    "read": "2026-12-07"
+  },
+  "radios/selected-pressed-icon-colour": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/radio-button/specs",
+    "section": "Tokens & specs · Radio Button · md.comp.radio-button.selected.pressed.icon.color",
+    "read": "2026-12-07"
+  },
+  "radios/state-layer-size": {
+    "value": "40dp",
+    "url": "https://m3.material.io/components/radio-button/specs",
+    "section": "Tokens & specs · Radio Button · md.comp.radio-button.state-layer.size",
+    "read": "2026-12-07"
+  },
+  "radios/unselected-disabled-icon-colour": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/radio-button/specs",
+    "section": "Tokens & specs · Radio Button · md.comp.radio-button.disabled.unselected.icon.color",
+    "read": "2026-12-07"
+  },
+  "radios/unselected-focus-icon-colour": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/radio-button/specs",
+    "section": "Tokens & specs · Radio Button · md.comp.radio-button.unselected.focus.icon.color",
+    "read": "2026-12-07"
+  },
+  "radios/unselected-hover-icon-colour": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/radio-button/specs",
+    "section": "Tokens & specs · Radio Button · md.comp.radio-button.unselected.hover.icon.color",
+    "read": "2026-12-07"
+  },
+  "radios/unselected-icon-colour": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/radio-button/specs",
+    "section": "Tokens & specs · Radio Button · md.comp.radio-button.unselected.icon.color",
+    "read": "2026-12-07"
+  },
+  "radios/unselected-pressed-icon-colour": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/radio-button/specs",
+    "section": "Tokens & specs · Radio Button · md.comp.radio-button.unselected.pressed.icon.color",
+    "read": "2026-12-07"
+  },
   "search/avatar-size/contained": {
     "value": "30dp",
     "url": "https://m3.material.io/components/search/specs",

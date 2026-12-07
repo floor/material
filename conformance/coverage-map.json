@@ -1004,19 +1004,13 @@
   "radios": {
     "RadioButtonTokens.kt": {
       "unmeasured": [
-        "DisabledSelectedIconColor",
         "DisabledSelectedIconOpacity",
-        "DisabledUnselectedIconColor",
-        "DisabledUnselectedIconOpacity",
-        "SelectedFocusIconColor",
-        "SelectedHoverIconColor",
-        "SelectedPressedIconColor",
-        "StateLayerSize",
-        "UnselectedFocusIconColor",
-        "UnselectedHoverIconColor",
-        "UnselectedIconColor",
-        "UnselectedPressedIconColor"
-      ]
+        "DisabledUnselectedIconOpacity"
+      ],
+      "unmeasuredNotes": {
+        "DisabledSelectedIconOpacity": "The disabled icon paints its 0.38 in the colour itself, so no element opacity carries it",
+        "DisabledUnselectedIconOpacity": "The disabled icon paints its 0.38 in the colour itself, so no element opacity carries it"
+      }
     }
   },
   "search": {
