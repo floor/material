@@ -8,10 +8,11 @@ import type { ComponentTables } from "./token-tables";
  *
  * Only the `md.comp.toolbar.standard.*` family parses: the core has no variant
  * for vibrant, no group for floating/docked/fab, and no property rule for the
- * `button.container.color`, `vibrant.*`, `floating.*`, `docked.*` or
- * `bottom-app-bar.*` tails, so those tokens are manual. The fixture also
- * disables one target per case, so the disabled label tokens are manual while
- * the disabled icon tokens read the disabled icon case.
+ * `button.container.color`, `vibrant.*`, `floating.*` or `docked.*` tails, so
+ * those tokens are manual. The fixture also disables one target per case, so the
+ * disabled label tokens are manual while the disabled icon tokens read the
+ * disabled icon case. The bottom-app-bar tokens this page used to carry are a
+ * separate component in the current core and are not part of this table.
  */
 const tables: ComponentTables = {
   parts: {
@@ -37,12 +38,6 @@ const tables: ComponentTables = {
   manual: [
     { suffix: "md.comp.toolbar.standard.disabled.label-text.color", reason: "the fixture's disabled case disables only its target item, so the disabled label would read the enabled label" },
     { suffix: "md.comp.toolbar.standard.disabled.label-text.opacity", reason: "the fixture's disabled case disables only its target item, so the disabled label would read the enabled label" },
-    { suffix: "md.comp.bottom-app-bar.container.color", reason: "a bottom-app-bar token on the toolbars page; the bottom-app-bar fixture measures it" },
-    { suffix: "md.comp.bottom-app-bar.container.elevation", reason: "a bottom-app-bar token on the toolbars page; the bottom-app-bar fixture measures it" },
-    { suffix: "md.comp.bottom-app-bar.container.height", reason: "a bottom-app-bar token on the toolbars page; the bottom-app-bar fixture measures it" },
-    { suffix: "md.comp.bottom-app-bar.container.shape", reason: "a bottom-app-bar token on the toolbars page; the bottom-app-bar fixture measures it" },
-    { suffix: "md.comp.bottom-app-bar.container.surface-tint-layer.color", reason: "a bottom-app-bar token on the toolbars page; the bottom-app-bar fixture measures it" },
-    { suffix: "md.comp.bottom-app-bar.with-fab.container.height", reason: "a bottom-app-bar token on the toolbars page; the bottom-app-bar fixture measures it" },
   ],
 };
 
