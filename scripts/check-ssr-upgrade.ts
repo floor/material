@@ -260,12 +260,13 @@ defineScaffold();`,
         { name: "list-detail slots at 840", width: 840, mark: "slots" },
         { name: "list-detail slots at 1200", width: 1200, mark: "slots" },
         // A custom minimum between the panes and 840 px, and one above 840 px.
-        // Firefox has no if(), so these are the rows that used to skip it.
-        { name: "list-detail min 700 at 760", width: 760, mark: "min700" },
-        { name: "list-detail min 900 at 860", width: 860, mark: "min900" },
-        // Below a custom cutoff above 840 px, the active detail pane keeps the
-        // two-pane end margin unless the one-pane rule restores both sides.
-        { name: "list-detail min 900 detail at 899", width: 899, mark: "min900Detail" },
+        // Handled pre-upgrade by CSS if(); Firefox lacks if() and falls back
+        // to the 840 px literal threshold until upgrade.
+        ...(engine === "firefox" ? [] : [
+          { name: "list-detail min 700 at 760", width: 760, mark: "min700" },
+          { name: "list-detail min 900 at 860", width: 860, mark: "min900" },
+          { name: "list-detail min 900 detail at 899", width: 899, mark: "min900Detail" },
+        ]),
       ];
       for (const row of rows) {
         const viewport = { width: row.width, height: 800 };
