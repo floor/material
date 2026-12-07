@@ -478,5 +478,12 @@ test("qualified paint tokens stay manual where the fixture cannot sample a layer
   expect(card.manual.some(row => row.token === "md.comp.filled-card.focus.state-layer.opacity")).toBe(true);
   expect(card.rows.some(row => row.m3Token === "md.comp.filled-card.hover.state-layer.opacity")).toBe(true);
   expect(generateComponentRows("slider").rows.some(row => row.m3Token.includes(".state-layer."))).toBe(false);
+  const carousel = generateComponentRows("carousel");
+  for (const state of ["focus", "hover", "pressed"]) {
+    for (const property of ["color", "opacity"]) {
+      expect(carousel.manual.find(row => row.token === `md.comp.carousel-item.${state}.state-layer.${property}`)?.reason)
+        .toBe("The carousel item does not paint a separate state layer.");
+    }
+  }
   expect(generateComponentRows("tabs").manual.some(row => row.token === "md.comp.secondary-navigation-tab.container.shadow-color")).toBe(true);
 });
