@@ -2,54 +2,26 @@
   "app-bar": {
     "AppBarTokens.kt": {
       "unmeasured": [
-        "AvatarSize",
-        "ContainerColor",
-        "ContainerElevation",
-        "ContainerShape",
-        "LeadingIconColor",
-        "OnScrollContainerColor",
-        "OnScrollContainerElevation",
-        "SubtitleColor",
-        "TitleColor",
-        "TrailingIconColor"
-      ]
+        "AvatarSize"
+      ],
+      "unmeasuredNotes": {
+        "AvatarSize": "The app bar has an application-owned logo slot but does not size an avatar."
+      }
     },
-    "AppBarLargeTokens.kt": {
-      "unmeasured": [
-        "ContainerHeight",
-        "TitleFont"
-      ]
-    },
-    "AppBarLargeFlexibleTokens.kt": {
-      "unmeasured": [
-        "ContainerHeight",
-        "LargeContainerHeight",
-        "SubtitleFont",
-        "TitleFont"
-      ]
-    },
-    "AppBarMediumTokens.kt": {
-      "unmeasured": [
-        "ContainerHeight",
-        "TitleFont"
-      ]
-    },
-    "AppBarMediumFlexibleTokens.kt": {
-      "unmeasured": [
-        "ContainerHeight",
-        "LargeContainerHeight",
-        "SubtitleFont",
-        "TitleFont"
-      ]
-    },
+    "AppBarLargeTokens.kt": {},
+    "AppBarLargeFlexibleTokens.kt": {},
+    "AppBarMediumTokens.kt": {},
+    "AppBarMediumFlexibleTokens.kt": {},
     "AppBarSmallTokens.kt": {
       "measured": {
         "ContainerHeight": "app-bar/container-height/small"
       },
       "unmeasured": [
-        "SubtitleFont",
-        "TitleFont"
-      ]
+        "SubtitleFont"
+      ],
+      "unmeasuredNotes": {
+        "SubtitleFont": "The native small layout has no subtitle. A compressed flexible bar can show one."
+      }
     }
   },
   "badge": {
