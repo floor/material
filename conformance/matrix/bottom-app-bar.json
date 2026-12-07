@@ -172,11 +172,84 @@
         },
         "note": "Compose applies 4 dp end padding when there is no FAB. The diagram labels 16 dp beside the FAB and leaves the no-FAB end unspecified.",
         "issue": null
+      },
+      {
+        "id": "bottom-app-bar/m3/bottom-app-bar/container/elevation",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "m3Token": "md.comp.bottom-app-bar.container.elevation",
+        "case": "plain/base/light",
+        "element": "root",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Level2",
+          "url": "https://m3.material.io/components/toolbars/specs",
+          "section": "Tokens & specs · md.comp.bottom-app-bar.container.elevation",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Level2",
+          "engines": null,
+          "resolved": {
+            "elevation": "3dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 2px 6px 2px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "bottom-app-bar/m3/bottom-app-bar/container/shape",
+        "property": "Container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.bottom-app-bar.container.shape",
+        "case": "plain/base/light",
+        "element": "root",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerNone",
+          "url": "https://m3.material.io/components/toolbars/specs",
+          "section": "Tokens & specs · md.comp.bottom-app-bar.container.shape",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0px",
+          "engines": null,
+          "resolved": {
+            "radius": "0px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null
       }
     ]
   },
   "provenance": {
-    "inputHash": "9b132aff16785a4dc2aa71aad13facd60df7e58376c6d7806b173956457815ed",
-    "measurementHash": "3a708cf215068fdf12e9651cf41c601934c463c759b1205122956b4f9bb7d968"
+    "inputHash": "5b8703e30de14af84f2cb97c63d990d8e9800f2c695d9c687765c3ebf196fd9f",
+    "measurementHash": "90f991f81527c7b1989986547eb9a4d7c527ea03ac435f6cb9617e41cb7b880f"
   }
 }
