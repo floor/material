@@ -55,6 +55,11 @@ const fieldFamily = /^(filled|outlined)-(text-field|select|autocomplete)$/;
 const pickerControls = new Set(["period-selector", "time-selector", "time-input-field"]);
 const exactVariantFixtures = new Set(["select", "text-field", "datepicker", "timepicker", "dialog", "tabs"]);
 const groups = new Set([...controls, "default", "narrow", "wide", "uniform", "with-icon", "branded", "lowered", "round", "square"]);
+const isFab = (id: string | undefined) => id === "fab" || id === "extended-fab";
+const fabBaselineProperties = new Set([
+  "container.height", "container.width", "container.shape", "icon.size",
+  "leading-space", "trailing-space", "icon-label-space", "label-text",
+]);
 const composeFiles: Record<string, Record<string, unknown>> = compose.files;
 
 const cataloguePath = /^conformance\/m3-tokens-[a-z0-9_.-]+\.json$/;
@@ -172,7 +177,7 @@ function parse(token: SpineToken): { match: TokenMatch; tail: string } | undefin
   const appBar = name === "app-bar";
   const sheet = name === "sheet";
   const chip = !!name && chipFamilies.has(name);
-  const fab = name === "fab" || name === "extended-fab";
+  const fab = isFab(name);
   const brandedFab = fab && parts.includes("branded");
   const tonalFabColour = fab && /^tonal[ ,]+(primary|secondary|tertiary)$/.exec(token.set ?? "")?.[1];
   const setVariant = tonalFabColour ? `${tonalFabColour}-container`
@@ -259,7 +264,7 @@ function parse(token: SpineToken): { match: TokenMatch; tail: string } | undefin
       (appBar && (part === "on-scroll" || part === "with-subtitle"))) {
       if (match.scope && match.scope !== part) return;
       match.scope = part;
-    } else if (brandedFab && part === "lowered") {
+    } else if (fab && part === "lowered") {
       match.emphasis = part;
     } else if (groups.has(part) || (tab && part === "with-label-text") ||
       (navigation && railControls.has(part)) || (rail && railLimits.has(part)) ||
@@ -293,7 +298,11 @@ function parse(token: SpineToken): { match: TokenMatch; tail: string } | undefin
   return { match, tail: tail.join(".") };
 }
 
-function caseFor(tables: ComponentTables, match: TokenMatch, componentId: string): { fixtureCase: string } | { reason: string } {
+function caseFor(tables: ComponentTables, match: TokenMatch, componentId: string, tail: string): { fixtureCase: string } | { reason: string } {
+  const fab = isFab(componentId);
+  // The baseline geometry can use the default color's unsized rest fixture.
+  const fabBaseline = fab && match.state === "rest" && !match.variant && !match.size &&
+    !match.group && !match.emphasis && fabBaselineProperties.has(tail);
   const ranked = tables.cases.flatMap(entry => {
     const expected = entry.match;
     // Older tooltip tables name the presentation in the case ID.
@@ -301,6 +310,8 @@ function caseFor(tables: ComponentTables, match: TokenMatch, componentId: string
     if ((expected.state ?? "rest") !== match.state || expected.toggle !== match.toggle ||
       expected.orientation !== match.orientation || expected.scope !== match.scope ||
       expected.emphasis !== match.emphasis) return [];
+    const baselineFallback = fabBaseline && expected.variant === "primary-container";
+    if (fab && (expected.size !== match.size || (expected.variant !== match.variant && !baselineFallback))) return [];
     if (componentId === "chips" && (expected.group !== match.group || expected.variant !== match.variant)) return [];
     if (match.variant && (railModes.has(match.variant) || flexibleAppBars.has(match.variant) ||
       presentationVariants.has(match.variant) || match.variant === "branded" || match.variant === "modal" ||
@@ -312,8 +323,10 @@ function caseFor(tables: ComponentTables, match: TokenMatch, componentId: string
     if ((componentId === "timepicker" || componentId === "select" && match.scope === "popup") &&
       expected.group !== match.group) return [];
     const dimensions = ["group", "variant", "size", "partGroup"] as const;
-    if (dimensions.some(key => expected[key] !== undefined && expected[key] !== match[key])) return [];
-    return [{ fixtureCase: entry.fixtureCase, rank: dimensions.filter(key => expected[key] !== undefined).length }];
+    if (dimensions.some(key => expected[key] !== undefined && expected[key] !== match[key] &&
+      !(key === "variant" && baselineFallback))) return [];
+    const rank = baselineFallback ? -1 : dimensions.filter(key => expected[key] !== undefined).length;
+    return [{ fixtureCase: entry.fixtureCase, rank }];
   });
   const rank = Math.max(...ranked.map(entry => entry.rank));
   const candidates = [...new Set(ranked.filter(entry => entry.rank === rank).map(entry => entry.fixtureCase).filter(Boolean))];
@@ -326,7 +339,7 @@ function partFor(parts: ComponentTables["parts"], part: string, tail: string, ma
   const names = [tail, part];
   const qualified = (prefix: string) => names.map(name => `${prefix}.${name}`);
   const heldPaint = state === "pressed" && part.endsWith("state-layer");
-  const parent = variant === "branded" ? variant : group;
+  const parent = isFab(componentId) || variant === "branded" ? variant ?? group : group;
   const context = [parent, orientation, scope, emphasis].filter(Boolean).join(".");
   const prefixes = [...new Set([context, parent].filter((prefix): prefix is string => !!prefix))];
   const specific = state ? prefixes.flatMap(prefix => qualified(`${prefix}.${state}`)) : [];
@@ -385,7 +398,7 @@ export function generateComponentRows(componentId: string, tables = loadComponen
       addManual(`no resolved M3 value${source.value ? ` for ${source.value}` : ""}`);
       continue;
     }
-    const selected = caseFor(tables, match, componentId);
+    const selected = caseFor(tables, match, componentId, tail);
     if ("reason" in selected) { addManual(`${selected.reason} for ${JSON.stringify(match)}`); continue; }
     const part = partFor(tables.parts, property.part, tail, match, componentId);
     if (!part) { addManual(`no fixture part for "${property.part}" in ${JSON.stringify(match)}`); continue; }
