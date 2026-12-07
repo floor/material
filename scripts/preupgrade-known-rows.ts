@@ -6,22 +6,31 @@
 // attribute), so a server-rendered floated label paints from the wrong inline
 // edge until the upgrade lands. That wrong inline-end inset at first paint is
 // the sole documented defect: `known` is returned only when the pre-upgrade
-// inline-end inset is off, the settled inset is on target, no other geometry
-// axis (y, width, height, trailing icon) moved, and d1/d2 are explained by
-// that pre-upgrade inset shift alone. Any other failure stays active as a
+// inline-end inset is shifted in the documented direction and within tolerance
+// of the row's measured #1066 shift, the settled inset is on target, the first
+// frame either stays on the server inset or corrects onto the settled inset
+// (never moving away from it), no other geometry axis moved, and d1/d2 are
+// explained by that shift alone. Any other failure stays active as a
 // regression, and a listed row that passes the full predicate is stale.
 
-/** Row keys: `<engine> <case name>`, as the check prints them. */
-export const KNOWN_FIRST_PAINT = new Set([
-  "chromium SSR css-rtl text-field filled floated",
-  "chromium SSR css-rtl text-field outlined floated",
-  "chromium SSR css-rtl select filled floated",
-  "chromium SSR css-rtl select outlined floated",
-  "webkit SSR css-rtl text-field filled floated",
-  "webkit SSR css-rtl text-field outlined floated",
-  "webkit SSR css-rtl select filled floated",
-  "webkit SSR css-rtl select outlined floated",
+/**
+ * Row keys (`<engine> <case name>`) mapped to their documented #1066 signed
+ * pre-upgrade inline-end inset shift (`beforeRightInset - settledRightInset`,
+ * in CSS px — positive means shifted away from the RTL inline-end edge).
+ */
+export const KNOWN_FIRST_PAINT_SHIFTS: ReadonlyMap<string, number> = new Map([
+  ["chromium SSR css-rtl text-field filled floated", 26.97],
+  ["chromium SSR css-rtl text-field outlined floated", 26.97],
+  ["chromium SSR css-rtl select filled floated", 30.68],
+  ["chromium SSR css-rtl select outlined floated", 30.68],
+  ["webkit SSR css-rtl text-field filled floated", 29.75],
+  ["webkit SSR css-rtl text-field outlined floated", 29.80],
+  ["webkit SSR css-rtl select filled floated", 35.00],
+  ["webkit SSR css-rtl select outlined floated", 34.92],
 ]);
+
+/** Row keys: `<engine> <case name>`, as the check prints them. */
+export const KNOWN_FIRST_PAINT = new Set(KNOWN_FIRST_PAINT_SHIFTS.keys());
 
 export type FirstPaintReadings = {
   /** The server paint against the first frame after the upgrade. */
@@ -30,6 +39,8 @@ export type FirstPaintReadings = {
   settled: number;
   /** The pre-upgrade (server) label's inset from the field's inline-end edge. */
   beforeRightInset: number;
+  /** The first-upgrade-frame label's inset from the field's inline-end edge. */
+  firstRightInset: number;
   /** The settled label's inset from the field's inline-end edge. */
   settledRightInset: number;
   /** The inset a correct label paints (both before upgrade and once settled). */
@@ -53,19 +64,23 @@ export type KnownVerdict =
 const LIMIT = 0.5;
 /** The limit the check applies to inline-end inset measurements. */
 const INSET_LIMIT = 1;
+/** Tolerance around each row's documented #1066 pre-upgrade inset shift. */
+const SHIFT_TOLERANCE = 2;
 
 /**
  * Judges one row against the known-issue waiver (#1066).
  *
  * Returns `known` only when the documented first-paint defect is actually
- * present (the pre-upgrade inline-end inset is off while the settled inset is
- * on target, no non-inline-x geometry moved, and d1/d2 are explained by the
- * pre-upgrade inset mismatch). Returns `stale` only when the entire row
- * predicate passes (d1, d2, beforeRightInset, settledRightInset). Every other
- * failure on a listed row returns `regression`.
+ * present (the pre-upgrade inline-end inset is shifted toward the wrong inline
+ * edge within tolerance of the row's measured #1066 value, the settled inset is
+ * on target, the first frame matches either the server inset or the settled
+ * inset rather than moving away, no non-inline-x geometry moved, and d1/d2 are
+ * explained by the shift). Returns `stale` only when the entire row predicate
+ * passes. Every other failure on a listed row returns `regression`.
  */
 export function knownFirstPaintVerdict(key: string, readings: FirstPaintReadings): KnownVerdict {
-  if (!KNOWN_FIRST_PAINT.has(key)) return { kind: "not-known" };
+  const documentedShift = KNOWN_FIRST_PAINT_SHIFTS.get(key);
+  if (documentedShift === undefined) return { kind: "not-known" };
 
   const beforeInsetOk = Math.abs(readings.beforeRightInset - readings.expectedRightInset) <= INSET_LIMIT;
   const settledInsetOk = Math.abs(readings.settledRightInset - readings.expectedRightInset) <= INSET_LIMIT;
@@ -95,20 +110,37 @@ export function knownFirstPaintVerdict(key: string, readings: FirstPaintReadings
     };
   }
 
-  const insetShift = Math.abs(readings.beforeRightInset - readings.settledRightInset);
-  if (Math.abs(readings.settled - insetShift) > LIMIT) {
+  const signedShift = readings.beforeRightInset - readings.settledRightInset;
+  if (signedShift <= 0 || Math.abs(signedShift - documentedShift) > SHIFT_TOLERANCE) {
     return {
       kind: "regression",
-      reason: `settled delta ${readings.settled.toFixed(2)}px is not explained by the pre-upgrade inset shift ${insetShift.toFixed(2)}px`,
+      reason: `pre-upgrade inset shift ${signedShift.toFixed(2)}px does not match documented #1066 shift +${documentedShift.toFixed(2)}px (±${SHIFT_TOLERANCE}px)`,
     };
   }
 
-  // Chromium keeps the server raster on the first frame (d1 <= LIMIT) and
-  // corrects on settle; WebKit corrects on the first frame (d1 ~= insetShift).
-  if (readings.firstPaint > LIMIT && Math.abs(readings.firstPaint - insetShift) > LIMIT) {
+  if (Math.abs(readings.settled - signedShift) > LIMIT) {
     return {
       kind: "regression",
-      reason: `first-frame delta ${readings.firstPaint.toFixed(2)}px is not explained by the pre-upgrade inset shift ${insetShift.toFixed(2)}px`,
+      reason: `settled delta ${readings.settled.toFixed(2)}px is not explained by the pre-upgrade inset shift ${signedShift.toFixed(2)}px`,
+    };
+  }
+
+  // First upgrade frame must either stay on the server inset (d1 <= LIMIT) or
+  // correct onto the settled inset (d1 ~= signedShift). A shift away from the
+  // settled edge (e.g. 42.97 -> 69.94 -> 16.00) fails here.
+  const firstAtServer = Math.abs(readings.firstRightInset - readings.beforeRightInset) <= LIMIT;
+  const firstAtSettled = Math.abs(readings.firstRightInset - readings.settledRightInset) <= LIMIT;
+  if (readings.firstPaint <= LIMIT) {
+    if (!firstAtServer) {
+      return {
+        kind: "regression",
+        reason: `first-frame inset ${readings.firstRightInset.toFixed(1)} does not match server inset ${readings.beforeRightInset.toFixed(1)}`,
+      };
+    }
+  } else if (!firstAtSettled || Math.abs(readings.firstPaint - signedShift) > LIMIT) {
+    return {
+      kind: "regression",
+      reason: `first-frame inset ${readings.firstRightInset.toFixed(1)} (d1=${readings.firstPaint.toFixed(2)}px) did not correct from ${readings.beforeRightInset.toFixed(1)} to ${readings.settledRightInset.toFixed(1)}`,
     };
   }
 

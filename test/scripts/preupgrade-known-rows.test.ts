@@ -22,6 +22,7 @@ const passing: FirstPaintReadings = {
   firstPaint: 0,
   settled: 0,
   beforeRightInset: 16,
+  firstRightInset: 16,
   settledRightInset: 16,
   expectedRightInset: 16,
   otherDelta: 0,
@@ -29,24 +30,63 @@ const passing: FirstPaintReadings = {
 
 describe("the known first-paint waiver stays narrow", () => {
   test("an unmodified known row stays known (Chromium and WebKit shapes)", () => {
-    // Chromium: first frame keeps the server paint (d1=0), settled corrects the
-    // 26.97 px inline-end inset shift.
+    // Chromium: first frame keeps the server paint (d1=0, inset stays 42.97),
+    // settled corrects the 26.97 px inline-end inset shift.
     expect(knownFirstPaintVerdict(chromiumKey, {
       ...passing,
       firstPaint: 0,
       settled: 26.97,
       beforeRightInset: 42.97,
+      firstRightInset: 42.97,
       settledRightInset: 16,
     })).toEqual({ kind: "known" });
 
-    // WebKit: first frame already moves by the 26.97 px inline-end inset shift.
+    // WebKit: first frame already corrects onto the settled 16 px edge
+    // (29.75 px shift).
     expect(knownFirstPaintVerdict(webkitKey, {
+      ...passing,
+      firstPaint: 29.75,
+      settled: 29.75,
+      beforeRightInset: 45.75,
+      firstRightInset: 16,
+      settledRightInset: 16,
+    })).toEqual({ kind: "known" });
+  });
+
+  test("a first-frame shift away from the settled edge fails (Round 5 mutation)", () => {
+    // Round-5 mutation: server 42.97 -> first frame 69.94 -> settled 16.00 px.
+    // d1 has the same unsigned magnitude (26.97 px) as the correction, but in
+    // the opposite direction.
+    expect(knownFirstPaintVerdict(chromiumKey, {
       ...passing,
       firstPaint: 26.97,
       settled: 26.97,
       beforeRightInset: 42.97,
+      firstRightInset: 69.94,
       settledRightInset: 16,
-    })).toEqual({ kind: "known" });
+    })).toMatchObject({ kind: "regression" });
+  });
+
+  test("a pre-upgrade shift in the wrong sign or far outside the documented magnitude fails", () => {
+    // Shifted the opposite way from the RTL edge (-26.97 px instead of +26.97 px).
+    expect(knownFirstPaintVerdict(chromiumKey, {
+      ...passing,
+      firstPaint: 0,
+      settled: 26.97,
+      beforeRightInset: -10.97,
+      firstRightInset: -10.97,
+      settledRightInset: 16,
+    })).toMatchObject({ kind: "regression" });
+
+    // Magnitude far outside the documented 26.97 px (±2 px) shift.
+    expect(knownFirstPaintVerdict(chromiumKey, {
+      ...passing,
+      firstPaint: 0,
+      settled: 45,
+      beforeRightInset: 61,
+      firstRightInset: 61,
+      settledRightInset: 16,
+    })).toMatchObject({ kind: "regression" });
   });
 
   test("a settled d2 regression once the pre-upgrade inset is fixed fails", () => {
@@ -57,6 +97,7 @@ describe("the known first-paint waiver stays narrow", () => {
       firstPaint: 0,
       settled: 20,
       beforeRightInset: 16,
+      firstRightInset: 16,
       settledRightInset: 16,
       otherDelta: 20,
     })).toMatchObject({ kind: "regression" });
@@ -68,6 +109,7 @@ describe("the known first-paint waiver stays narrow", () => {
       firstPaint: 0,
       settled: 20,
       beforeRightInset: 16,
+      firstRightInset: 16,
       settledRightInset: 16,
       otherDelta: 0,
     })).toMatchObject({ kind: "regression" });
@@ -79,6 +121,7 @@ describe("the known first-paint waiver stays narrow", () => {
       firstPaint: 0,
       settled: 26.97,
       beforeRightInset: 42.97,
+      firstRightInset: 42.97,
       settledRightInset: 16,
       otherDelta: 20,
     })).toMatchObject({ kind: "regression" });
@@ -90,14 +133,16 @@ describe("the known first-paint waiver stays narrow", () => {
       firstPaint: 0,
       settled: 42.97,
       beforeRightInset: 42.97,
+      firstRightInset: 42.97,
       settledRightInset: 0,
     })).toMatchObject({ kind: "regression" });
 
     expect(knownFirstPaintVerdict(webkitKey, {
       ...passing,
-      firstPaint: 26.97,
-      settled: 42.97,
-      beforeRightInset: 42.97,
+      firstPaint: 29.75,
+      settled: 45.75,
+      beforeRightInset: 45.75,
+      firstRightInset: 16,
       settledRightInset: 0,
     })).toMatchObject({ kind: "regression" });
   });
@@ -109,10 +154,11 @@ describe("the known first-paint waiver stays narrow", () => {
     });
 
     // If d1/d2 are 0 but beforeRightInset is still off, the full predicate did
-    // not pass: it is not stale (and d2=0 is not explained by insetShift=27).
+    // not pass: it is not stale.
     expect(knownFirstPaintVerdict(chromiumKey, {
       ...passing,
-      beforeRightInset: 43,
+      beforeRightInset: 42.97,
+      firstRightInset: 42.97,
     })).toMatchObject({ kind: "regression" });
   });
 
@@ -122,6 +168,7 @@ describe("the known first-paint waiver stays narrow", () => {
       firstPaint: 26.97,
       settled: 26.97,
       beforeRightInset: 42.97,
+      firstRightInset: 16,
     })).toEqual({ kind: "not-known" });
   });
 

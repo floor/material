@@ -342,6 +342,7 @@ const runEngine = async (engine: "chromium" | "webkit" | "firefox", edgeOnly = f
           firstPaint: d1,
           settled: d2,
           beforeRightInset: before.rightInset,
+          firstRightInset: first.rightInset,
           settledRightInset: settled.rightInset,
           expectedRightInset: 16,
           otherDelta,
