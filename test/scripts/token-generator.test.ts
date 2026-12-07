@@ -552,3 +552,15 @@ test("button spacing uses the label-only case and shadow colour needs elevation"
   });
   expect(manual.some(row => row.token === prefix + "filled.container.shadow-color")).toBe(true);
 });
+
+test("icon-button spacing reads icon insets and pressed geometry keeps its size", () => {
+  const { rows } = generateComponentRows("icon-button");
+  const prefix = "md.comp.icon-button.";
+  expect(rows.find(row => row.m3Token === prefix + "small.default.leading-space")).toMatchObject({
+    case: "filled/s/rest", probe: { part: "icon", inset: "left", relativeTo: "root" },
+  });
+  expect(rows.find(row => row.m3Token === prefix + "xlarge.wide.trailing-space")).toMatchObject({
+    case: "filled/xl/width wide", probe: { part: "icon", inset: "right", relativeTo: "root" },
+  });
+  expect(rows.find(row => row.m3Token === prefix + "medium.pressed.container.shape")?.case).toBe("filled/m/square pressed");
+});

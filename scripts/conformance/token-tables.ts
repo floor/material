@@ -326,6 +326,10 @@ const componentProbeRules: Readonly<Record<string, Readonly<Record<string, Prope
     "divider.trailing-space": style("divider", "spacing", "marginInlineEnd"),
     "gap": { ...axisGap, probe: part => ({ part, style: "rowGap" }) },
   },
+  "icon-button": {
+    "leading-space": insetBetween("icon", "container", "left"),
+    "trailing-space": insetBetween("icon", "container", "right"),
+  },
   "navigation-rail": navigationRailRules,
   switch: {
     ...paintedParts("track"), ...paintedParts("handle"),
