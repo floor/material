@@ -529,3 +529,15 @@ test("chip default icon-colour cases leave conflicting toggle references manual"
   expect(manual.find(row => row.token === prefix + "hover.leading-icon.color")?.reason).toContain("Both explicit toggle references");
   expect(manual.some(row => row.token === prefix + "disabled.leading-icon.opacity")).toBe(true);
 });
+
+test("input chip default state-layer tokens use the equivalent unselected case", () => {
+  const { rows, manual } = generateComponentRows("chips");
+  const prefix = "md.comp.input-chip.";
+  expect(rows.find(row => row.m3Token === prefix + "pressed.state-layer.opacity")).toMatchObject({
+    case: "input/pressed", probe: { part: "ripple", read: "opacity" },
+  });
+  expect(rows.find(row => row.m3Token === prefix + "selected.hover.state-layer.color")).toMatchObject({
+    case: "input/selected/hover", probe: { part: "chip ::after", style: "backgroundColor" },
+  });
+  expect(manual.some(row => row.token === prefix + "hover.label-text.color")).toBe(true);
+});

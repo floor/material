@@ -69,13 +69,24 @@ for (const [kind, scope, property, allowed] of iconColourCases) {
   }
 }
 
+// The input chip's no-toggle layer colour and opacity have the same reference
+// as its explicit unselected tokens. The selected layer has its own cases.
+const layerProperties = ["state-layer.color", "state-layer.opacity"] as const;
+const inputLayerCases = scopedCases.filter(({ match }) => match.group === "input-chip" && match.variant === "flat"
+  && match.toggle === "unselected" && !match.scope && match.state !== "rest" && match.state !== "disabled");
+scopedCases.push(...inputLayerCases.map(({ match, fixtureCase }) => ({
+  match: { ...match, toggle: undefined }, fixtureCase, properties: layerProperties,
+})));
+
 const scopedIconColour = /\.with-(leading|trailing)-icon\.(?:[a-z-]+\.)*\1-icon\.(?:(?:un)?selected\.)?color$/;
 const approved: Record<string, string> = {};
 for (const [key, property] of chipCoverageSpecs) {
   const token = / · (md\.comp\.[a-z0-9.-]+)$/.exec(property)?.[1];
   // These legacy rows lack an exported catalogue ID. Bind the colour tokens
   // separately so their exact names and references survive the export.
-  if (token && !scopedIconColour.test(token)) approved[token] ??= `chips/${key}`;
+  if (token && !scopedIconColour.test(token) && !/\.state-layer\.(?:color|opacity)$/.test(token)) {
+    approved[token] ??= `chips/${key}`;
+  }
 }
 for (const kind of kinds) {
   approved[`md.comp.${kind}-chip.container.height`] = `chips/container-height/${kind}`;
