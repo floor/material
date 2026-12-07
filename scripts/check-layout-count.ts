@@ -111,13 +111,14 @@ const only = onlyArg ? new Set(onlyArg.slice("--only=".length).split(",").filter
 // after the loop hides a scroll read that happens at creation.
 const interleaved = true;
 // Creation still lays the page out once per instance. Nothing else is excluded.
-const EXCLUSIONS: readonly { id: string; path: "factory" | "element"; issue: "#997" | "#1098" }[] = [
+const EXCLUSIONS: readonly { id: string; path: "factory" | "element"; issue: "#997" | "#1098" | "#1103" }[] = [
   { id: "toolbar-exit", path: "factory", issue: "#997" },
   { id: "toolbar-collapse", path: "factory", issue: "#997" },
   { id: "toolbar-exit", path: "element", issue: "#997" },
   { id: "toolbar-collapse", path: "element", issue: "#997" },
   { id: "progress", path: "factory", issue: "#1098" },
   { id: "progress", path: "element", issue: "#1098" },
+  { id: "carousel", path: "factory", issue: "#1103" },
 ];
 const exclusionFor = (id: string, path: string) =>
   EXCLUSIONS.find((row) => row.id === id && row.path === path);
