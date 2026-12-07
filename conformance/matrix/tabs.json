@@ -5,7 +5,7 @@
     "properties": [
       {
         "id": "tabs/container-colour/primary/selected",
-        "property": "Container tone",
+        "property": "Container tone · md.comp.primary-navigation-tab.container.color",
         "aspect": "colour",
         "variant": "primary",
         "state": "selected",
@@ -51,7 +51,7 @@
       },
       {
         "id": "tabs/container-colour/secondary/selected",
-        "property": "Container tone",
+        "property": "Container tone · md.comp.secondary-navigation-tab.container.color",
         "aspect": "colour",
         "variant": "secondary",
         "state": "selected",
@@ -96,8 +96,90 @@
         "issue": null
       },
       {
+        "id": "tabs/container-elevation/primary",
+        "property": "Container elevation · md.comp.primary-navigation-tab.container.elevation",
+        "aspect": "elevation",
+        "variant": "primary",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Level0",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "elevation": "0dp"
+          }
+        },
+        "compose": {
+          "value": "Level0",
+          "file": "PrimaryNavigationTabTokens.kt",
+          "symbol": "ContainerElevation",
+          "line": 36,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/PrimaryNavigationTabTokens.kt#L36",
+          "resolved": {
+            "elevation": "0.0dp"
+          }
+        },
+        "material": {
+          "value": "Level0",
+          "engines": null,
+          "resolved": {
+            "elevation": "0dp",
+            "shadow": "none"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tabs/container-elevation/secondary",
+        "property": "Container elevation · md.comp.secondary-navigation-tab.container.elevation",
+        "aspect": "elevation",
+        "variant": "secondary",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Level0",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "elevation": "0dp"
+          }
+        },
+        "compose": {
+          "value": "Level0",
+          "file": "SecondaryNavigationTabTokens.kt",
+          "symbol": "ContainerElevation",
+          "line": 31,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SecondaryNavigationTabTokens.kt#L31",
+          "resolved": {
+            "elevation": "0.0dp"
+          }
+        },
+        "material": {
+          "value": "Level0",
+          "engines": null,
+          "resolved": {
+            "elevation": "0dp",
+            "shadow": "none"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "tabs/container-height/primary-stacked",
-        "property": "Tab height",
+        "property": "Tab height · md.comp.primary-navigation-tab.with-icon-and-label-text.container.height",
         "aspect": "size",
         "variant": "primary, icon and label",
         "state": "rest",
@@ -128,7 +210,7 @@
       },
       {
         "id": "tabs/container-height/primary-text",
-        "property": "Tab height",
+        "property": "Tab height · md.comp.primary-navigation-tab.container.height",
         "aspect": "size",
         "variant": "primary, text",
         "state": "rest",
@@ -159,7 +241,7 @@
       },
       {
         "id": "tabs/container-height/secondary-text",
-        "property": "Tab height",
+        "property": "Tab height · md.comp.secondary-navigation-tab.container.height",
         "aspect": "size",
         "variant": "secondary, text",
         "state": "rest",
@@ -189,8 +271,979 @@
         "issue": null
       },
       {
+        "id": "tabs/container-shape/primary",
+        "property": "Container shape · md.comp.primary-navigation-tab.container.shape",
+        "aspect": "shape",
+        "variant": "primary",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerNone",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "radius": "0dp"
+          }
+        },
+        "compose": {
+          "value": "CornerNone",
+          "file": "PrimaryNavigationTabTokens.kt",
+          "symbol": "ContainerShape",
+          "line": 42,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/PrimaryNavigationTabTokens.kt#L42",
+          "resolved": {
+            "radius": "0dp"
+          }
+        },
+        "material": {
+          "value": "0px",
+          "engines": null,
+          "resolved": {
+            "radius": "0px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null
+      },
+      {
+        "id": "tabs/container-shape/secondary",
+        "property": "Container shape · md.comp.secondary-navigation-tab.container.shape",
+        "aspect": "shape",
+        "variant": "secondary",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerNone",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "radius": "0dp"
+          }
+        },
+        "compose": {
+          "value": "CornerNone",
+          "file": "SecondaryNavigationTabTokens.kt",
+          "symbol": "ContainerShape",
+          "line": 37,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SecondaryNavigationTabTokens.kt#L37",
+          "resolved": {
+            "radius": "0dp"
+          }
+        },
+        "material": {
+          "value": "0px",
+          "engines": null,
+          "resolved": {
+            "radius": "0px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null
+      },
+      {
+        "id": "tabs/divider-colour/primary",
+        "property": "Divider tone · md.comp.primary-navigation-tab.divider.color",
+        "aspect": "colour",
+        "variant": "primary",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "SurfaceVariant",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#E7E0EC",
+            "dark": "#49454F",
+            "seed": "#DBE5DD"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OutlineVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tabs/divider-colour/secondary",
+        "property": "Divider tone · md.comp.secondary-navigation-tab.divider.color",
+        "aspect": "colour",
+        "variant": "secondary",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "SurfaceVariant",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#E7E0EC",
+            "dark": "#49454F",
+            "seed": "#DBE5DD"
+          }
+        },
+        "compose": {
+          "value": "SurfaceVariant",
+          "file": "SecondaryNavigationTabTokens.kt",
+          "symbol": "DividerColor",
+          "line": 40,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SecondaryNavigationTabTokens.kt#L40",
+          "resolved": {
+            "light": "#E7E0EC",
+            "dark": "#49454F",
+            "seed": "#DBE5DD"
+          }
+        },
+        "material": {
+          "value": "OutlineVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tabs/divider-height/primary",
+        "property": "Divider height · md.comp.primary-navigation-tab.divider.height",
+        "aspect": "size",
+        "variant": "primary",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "1dp",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-12-07"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "1px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tabs/divider-height/secondary",
+        "property": "Divider height · md.comp.secondary-navigation-tab.divider.height",
+        "aspect": "size",
+        "variant": "secondary",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "1dp",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-12-07"
+        },
+        "compose": {
+          "value": "1.0dp",
+          "file": "SecondaryNavigationTabTokens.kt",
+          "symbol": "DividerHeight",
+          "line": 43,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SecondaryNavigationTabTokens.kt#L43"
+        },
+        "material": {
+          "value": "1px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tabs/focus-colour/primary",
+        "property": "Focus indicator tone · md.comp.primary-navigation-tab.focus.indicator.color",
+        "aspect": "colour",
+        "variant": "primary",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Secondary",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Secondary",
+          "engines": null,
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tabs/focus-colour/secondary",
+        "property": "Focus indicator tone · md.comp.secondary-navigation-tab.focus.indicator.color",
+        "aspect": "colour",
+        "variant": "secondary",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Secondary",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Secondary",
+          "engines": null,
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tabs/icon-colour/primary/active",
+        "property": "Active icon tone · md.comp.primary-navigation-tab.with-icon.active.icon.color",
+        "aspect": "colour",
+        "variant": "primary",
+        "state": "active",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": "Primary",
+          "file": "PrimaryNavigationTabTokens.kt",
+          "symbol": "ActiveIconColor",
+          "line": 51,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/PrimaryNavigationTabTokens.kt#L51",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tabs/icon-colour/primary/active-focus",
+        "property": "Active focus icon tone · md.comp.primary-navigation-tab.with-icon.active.focus.icon.color",
+        "aspect": "colour",
+        "variant": "primary",
+        "state": "active-focus",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": "Primary",
+          "file": "PrimaryNavigationTabTokens.kt",
+          "symbol": "ActiveFocusIconColor",
+          "line": 45,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/PrimaryNavigationTabTokens.kt#L45",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tabs/icon-colour/primary/active-hover",
+        "property": "Active hover icon tone · md.comp.primary-navigation-tab.with-icon.active.hover.icon.color",
+        "aspect": "colour",
+        "variant": "primary",
+        "state": "active-hover",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": "Primary",
+          "file": "PrimaryNavigationTabTokens.kt",
+          "symbol": "ActiveHoverIconColor",
+          "line": 48,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/PrimaryNavigationTabTokens.kt#L48",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tabs/icon-colour/primary/active-pressed",
+        "property": "Active pressed icon tone · md.comp.primary-navigation-tab.with-icon.active.pressed.icon.color",
+        "aspect": "colour",
+        "variant": "primary",
+        "state": "active-pressed",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": "Primary",
+          "file": "PrimaryNavigationTabTokens.kt",
+          "symbol": "ActivePressedIconColor",
+          "line": 54,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/PrimaryNavigationTabTokens.kt#L54",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tabs/icon-colour/primary/inactive",
+        "property": "Inactive icon tone · md.comp.primary-navigation-tab.with-icon.inactive.icon.color",
+        "aspect": "colour",
+        "variant": "primary",
+        "state": "inactive",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": "OnSurfaceVariant",
+          "file": "PrimaryNavigationTabTokens.kt",
+          "symbol": "InactiveIconColor",
+          "line": 69,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/PrimaryNavigationTabTokens.kt#L69",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tabs/icon-colour/primary/inactive-focus",
+        "property": "Inactive focus icon tone · md.comp.primary-navigation-tab.with-icon.inactive.focus.icon.color",
+        "aspect": "colour",
+        "variant": "primary",
+        "state": "inactive-focus",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurface",
+          "file": "PrimaryNavigationTabTokens.kt",
+          "symbol": "InactiveFocusIconColor",
+          "line": 63,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/PrimaryNavigationTabTokens.kt#L63",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tabs/icon-colour/primary/inactive-hover",
+        "property": "Inactive hover icon tone · md.comp.primary-navigation-tab.with-icon.inactive.hover.icon.color",
+        "aspect": "colour",
+        "variant": "primary",
+        "state": "inactive-hover",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurface",
+          "file": "PrimaryNavigationTabTokens.kt",
+          "symbol": "InactiveHoverIconColor",
+          "line": 66,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/PrimaryNavigationTabTokens.kt#L66",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tabs/icon-colour/primary/inactive-pressed",
+        "property": "Inactive pressed icon tone · md.comp.primary-navigation-tab.with-icon.inactive.pressed.icon.color",
+        "aspect": "colour",
+        "variant": "primary",
+        "state": "inactive-pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurface",
+          "file": "PrimaryNavigationTabTokens.kt",
+          "symbol": "InactivePressedIconColor",
+          "line": 72,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/PrimaryNavigationTabTokens.kt#L72",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tabs/icon-colour/secondary/active",
+        "property": "Active icon tone · md.comp.secondary-navigation-tab.with-icon.active.icon.color",
+        "aspect": "colour",
+        "variant": "secondary",
+        "state": "active",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurface",
+          "file": "SecondaryNavigationTabTokens.kt",
+          "symbol": "ActiveIconColor",
+          "line": 61,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SecondaryNavigationTabTokens.kt#L61",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tabs/icon-colour/secondary/focus",
+        "property": "Focus icon tone · md.comp.secondary-navigation-tab.with-icon.focus.icon.color",
+        "aspect": "colour",
+        "variant": "secondary",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurface",
+          "file": "SecondaryNavigationTabTokens.kt",
+          "symbol": "FocusIconColor",
+          "line": 64,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SecondaryNavigationTabTokens.kt#L64",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tabs/icon-colour/secondary/hover",
+        "property": "Hover icon tone · md.comp.secondary-navigation-tab.with-icon.hover.icon.color",
+        "aspect": "colour",
+        "variant": "secondary",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurface",
+          "file": "SecondaryNavigationTabTokens.kt",
+          "symbol": "HoverIconColor",
+          "line": 67,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SecondaryNavigationTabTokens.kt#L67",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tabs/icon-colour/secondary/inactive",
+        "property": "Inactive icon tone · md.comp.secondary-navigation-tab.with-icon.inactive.icon.color",
+        "aspect": "colour",
+        "variant": "secondary",
+        "state": "inactive",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": "OnSurfaceVariant",
+          "file": "SecondaryNavigationTabTokens.kt",
+          "symbol": "InactiveIconColor",
+          "line": 73,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SecondaryNavigationTabTokens.kt#L73",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tabs/icon-colour/secondary/pressed",
+        "property": "Pressed icon tone · md.comp.secondary-navigation-tab.with-icon.pressed.icon.color",
+        "aspect": "colour",
+        "variant": "secondary",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurface",
+          "file": "SecondaryNavigationTabTokens.kt",
+          "symbol": "PressedIconColor",
+          "line": 76,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SecondaryNavigationTabTokens.kt#L76",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tabs/icon-size/primary",
+        "property": "Icon size · md.comp.primary-navigation-tab.with-icon.icon.size",
+        "aspect": "size",
+        "variant": "primary",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "24dp",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-12-07"
+        },
+        "compose": {
+          "value": "24.0dp",
+          "file": "PrimaryNavigationTabTokens.kt",
+          "symbol": "IconSize",
+          "line": 60,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/PrimaryNavigationTabTokens.kt#L60"
+        },
+        "material": {
+          "value": "24px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tabs/icon-size/secondary",
+        "property": "Icon size · md.comp.secondary-navigation-tab.with-icon.icon.size",
+        "aspect": "size",
+        "variant": "secondary",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "24dp",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-12-07"
+        },
+        "compose": {
+          "value": "24.0dp",
+          "file": "SecondaryNavigationTabTokens.kt",
+          "symbol": "IconSize",
+          "line": 70,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SecondaryNavigationTabTokens.kt#L70"
+        },
+        "material": {
+          "value": "24px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "tabs/indicator-colour/primary",
-        "property": "Indicator tone",
+        "property": "Indicator tone · md.comp.primary-navigation-tab.active-indicator.color",
         "aspect": "colour",
         "variant": "primary",
         "state": "rest",
@@ -235,8 +1288,49 @@
         "issue": null
       },
       {
+        "id": "tabs/indicator-colour/secondary",
+        "property": "Indicator tone · md.comp.secondary-navigation-tab.active-indicator.color",
+        "aspect": "colour",
+        "variant": "secondary",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "tabs/indicator-height/primary",
-        "property": "Indicator height",
+        "property": "Indicator height · md.comp.primary-navigation-tab.active-indicator.height",
         "aspect": "size",
         "variant": "primary",
         "state": "rest",
@@ -266,8 +1360,637 @@
         "issue": null
       },
       {
+        "id": "tabs/indicator-height/secondary",
+        "property": "Indicator height · md.comp.secondary-navigation-tab.active-indicator.height",
+        "aspect": "size",
+        "variant": "secondary",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "2dp",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-12-07"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "2px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tabs/label-colour/primary/active",
+        "property": "Active label tone · md.comp.primary-navigation-tab.with-label-text.active.label-text.color",
+        "aspect": "colour",
+        "variant": "primary",
+        "state": "active",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": "Primary",
+          "file": "PrimaryNavigationTabTokens.kt",
+          "symbol": "ActiveLabelTextColor",
+          "line": 81,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/PrimaryNavigationTabTokens.kt#L81",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tabs/label-colour/primary/active-focus",
+        "property": "Active focus label tone · md.comp.primary-navigation-tab.with-label-text.active.focus.label-text.color",
+        "aspect": "colour",
+        "variant": "primary",
+        "state": "active-focus",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": "Primary",
+          "file": "PrimaryNavigationTabTokens.kt",
+          "symbol": "ActiveFocusLabelTextColor",
+          "line": 75,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/PrimaryNavigationTabTokens.kt#L75",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tabs/label-colour/primary/active-hover",
+        "property": "Active hover label tone · md.comp.primary-navigation-tab.with-label-text.active.hover.label-text.color",
+        "aspect": "colour",
+        "variant": "primary",
+        "state": "active-hover",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": "Primary",
+          "file": "PrimaryNavigationTabTokens.kt",
+          "symbol": "ActiveHoverLabelTextColor",
+          "line": 78,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/PrimaryNavigationTabTokens.kt#L78",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tabs/label-colour/primary/active-pressed",
+        "property": "Active pressed label tone · md.comp.primary-navigation-tab.with-label-text.active.pressed.label-text.color",
+        "aspect": "colour",
+        "variant": "primary",
+        "state": "active-pressed",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": "Primary",
+          "file": "PrimaryNavigationTabTokens.kt",
+          "symbol": "ActivePressedLabelTextColor",
+          "line": 84,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/PrimaryNavigationTabTokens.kt#L84",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tabs/label-colour/primary/inactive",
+        "property": "Inactive label tone · md.comp.primary-navigation-tab.with-label-text.inactive.label-text.color",
+        "aspect": "colour",
+        "variant": "primary",
+        "state": "inactive",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": "OnSurfaceVariant",
+          "file": "PrimaryNavigationTabTokens.kt",
+          "symbol": "InactiveLabelTextColor",
+          "line": 93,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/PrimaryNavigationTabTokens.kt#L93",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tabs/label-colour/primary/inactive-focus",
+        "property": "Inactive focus label tone · md.comp.primary-navigation-tab.with-label-text.inactive.focus.label-text.color",
+        "aspect": "colour",
+        "variant": "primary",
+        "state": "inactive-focus",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurface",
+          "file": "PrimaryNavigationTabTokens.kt",
+          "symbol": "InactiveFocusLabelTextColor",
+          "line": 87,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/PrimaryNavigationTabTokens.kt#L87",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tabs/label-colour/primary/inactive-hover",
+        "property": "Inactive hover label tone · md.comp.primary-navigation-tab.with-label-text.inactive.hover.label-text.color",
+        "aspect": "colour",
+        "variant": "primary",
+        "state": "inactive-hover",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurface",
+          "file": "PrimaryNavigationTabTokens.kt",
+          "symbol": "InactiveHoverLabelTextColor",
+          "line": 90,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/PrimaryNavigationTabTokens.kt#L90",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tabs/label-colour/primary/inactive-pressed",
+        "property": "Inactive pressed label tone · md.comp.primary-navigation-tab.with-label-text.inactive.pressed.label-text.color",
+        "aspect": "colour",
+        "variant": "primary",
+        "state": "inactive-pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurface",
+          "file": "PrimaryNavigationTabTokens.kt",
+          "symbol": "InactivePressedLabelTextColor",
+          "line": 96,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/PrimaryNavigationTabTokens.kt#L96",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tabs/label-colour/secondary/active",
+        "property": "Active label tone · md.comp.secondary-navigation-tab.active.label-text.color",
+        "aspect": "colour",
+        "variant": "secondary",
+        "state": "active",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurface",
+          "file": "SecondaryNavigationTabTokens.kt",
+          "symbol": "ActiveLabelTextColor",
+          "line": 25,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SecondaryNavigationTabTokens.kt#L25",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tabs/label-colour/secondary/focus",
+        "property": "Focus label tone · md.comp.secondary-navigation-tab.focus.label-text.color",
+        "aspect": "colour",
+        "variant": "secondary",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurface",
+          "file": "SecondaryNavigationTabTokens.kt",
+          "symbol": "FocusLabelTextColor",
+          "line": 46,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SecondaryNavigationTabTokens.kt#L46",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tabs/label-colour/secondary/hover",
+        "property": "Hover label tone · md.comp.secondary-navigation-tab.hover.label-text.color",
+        "aspect": "colour",
+        "variant": "secondary",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurface",
+          "file": "SecondaryNavigationTabTokens.kt",
+          "symbol": "HoverLabelTextColor",
+          "line": 49,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SecondaryNavigationTabTokens.kt#L49",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tabs/label-colour/secondary/inactive",
+        "property": "Inactive label tone · md.comp.secondary-navigation-tab.inactive.label-text.color",
+        "aspect": "colour",
+        "variant": "secondary",
+        "state": "inactive",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": "OnSurfaceVariant",
+          "file": "SecondaryNavigationTabTokens.kt",
+          "symbol": "InactiveLabelTextColor",
+          "line": 52,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SecondaryNavigationTabTokens.kt#L52",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tabs/label-colour/secondary/pressed",
+        "property": "Pressed label tone · md.comp.secondary-navigation-tab.pressed.label-text.color",
+        "aspect": "colour",
+        "variant": "secondary",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurface",
+          "file": "SecondaryNavigationTabTokens.kt",
+          "symbol": "PressedLabelTextColor",
+          "line": 58,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SecondaryNavigationTabTokens.kt#L58",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "tabs/label-line-height/primary/rest",
-        "property": "Label line-height",
+        "property": "Label line-height · md.comp.primary-navigation-tab.with-label-text.label-text.line-height",
         "aspect": "typography",
         "variant": "primary",
         "state": "rest",
@@ -304,7 +2027,7 @@
       },
       {
         "id": "tabs/label-line-height/secondary/rest",
-        "property": "Label line-height",
+        "property": "Label line-height · md.comp.secondary-navigation-tab.label-text.line-height",
         "aspect": "typography",
         "variant": "secondary",
         "state": "rest",
@@ -338,11 +2061,380 @@
         },
         "note": "TitleSmall and LabelLarge share their baseline metrics. This row compares the TitleSmall line height. The measured value could not be assigned a unique role.",
         "issue": null
+      },
+      {
+        "id": "tabs/state-layer-colour/primary/active/focus",
+        "property": "Active focus state layer · md.comp.primary-navigation-tab.active.focus.state-layer.color",
+        "aspect": "colour",
+        "variant": "primary",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tabs/state-layer-colour/primary/active/hover",
+        "property": "Active hover state layer · md.comp.primary-navigation-tab.active.hover.state-layer.color",
+        "aspect": "colour",
+        "variant": "primary",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tabs/state-layer-colour/primary/active/pressed",
+        "property": "Active pressed state layer · md.comp.primary-navigation-tab.active.pressed.state-layer.color",
+        "aspect": "colour",
+        "variant": "primary",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tabs/state-layer-colour/primary/inactive/focus",
+        "property": "Inactive focus state layer · md.comp.primary-navigation-tab.inactive.focus.state-layer.color",
+        "aspect": "colour",
+        "variant": "primary",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tabs/state-layer-colour/primary/inactive/hover",
+        "property": "Inactive hover state layer · md.comp.primary-navigation-tab.inactive.hover.state-layer.color",
+        "aspect": "colour",
+        "variant": "primary",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tabs/state-layer-colour/primary/inactive/pressed",
+        "property": "Inactive pressed state layer · md.comp.primary-navigation-tab.inactive.pressed.state-layer.color",
+        "aspect": "colour",
+        "variant": "primary",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tabs/state-layer-colour/secondary/focus",
+        "property": "Focus state layer · md.comp.secondary-navigation-tab.focus.state-layer.color",
+        "aspect": "colour",
+        "variant": "secondary",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tabs/state-layer-colour/secondary/hover",
+        "property": "Hover state layer · md.comp.secondary-navigation-tab.hover.state-layer.color",
+        "aspect": "colour",
+        "variant": "secondary",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tabs/state-layer-colour/secondary/pressed",
+        "property": "Pressed state layer · md.comp.secondary-navigation-tab.pressed.state-layer.color",
+        "aspect": "colour",
+        "variant": "secondary",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
       }
     ]
   },
   "provenance": {
-    "inputHash": "7973831562d6ad217f6d2ce9e71498ffac05027a19e6f566a1993053a2d1c1af",
-    "measurementHash": "b749a93663b89468586e8d0715829e1d6649fc5ebb9e8d99cbd0870f0c852040"
+    "inputHash": "8ff1ccae114268a5d94200b51ee9de2637e42e50180fd9daeb7a427f36052f51",
+    "measurementHash": "61d6a86d0afd8668f144b664dfa4c41ef073a2d828626f5637ce558050a20868"
   }
 }

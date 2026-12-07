@@ -1462,47 +1462,13 @@
   "tabs": {
     "PrimaryNavigationTabTokens.kt": {
       "unmeasured": [
-        "ActiveFocusIconColor",
-        "ActiveFocusLabelTextColor",
-        "ActiveHoverIconColor",
-        "ActiveHoverLabelTextColor",
-        "ActiveIconColor",
         "ActiveIndicatorShape",
-        "ActiveLabelTextColor",
-        "ActivePressedIconColor",
-        "ActivePressedLabelTextColor",
-        "ContainerElevation",
-        "ContainerShape",
-        "IconSize",
-        "InactiveFocusIconColor",
-        "InactiveFocusLabelTextColor",
-        "InactiveHoverIconColor",
-        "InactiveHoverLabelTextColor",
-        "InactiveIconColor",
-        "InactiveLabelTextColor",
-        "InactivePressedIconColor",
-        "InactivePressedLabelTextColor",
         "LabelTextFont"
       ]
     },
     "SecondaryNavigationTabTokens.kt": {
       "unmeasured": [
-        "ActiveIconColor",
-        "ActiveLabelTextColor",
-        "ContainerElevation",
-        "ContainerShape",
-        "DividerColor",
-        "DividerHeight",
-        "FocusIconColor",
-        "FocusLabelTextColor",
-        "HoverIconColor",
-        "HoverLabelTextColor",
-        "IconSize",
-        "InactiveIconColor",
-        "InactiveLabelTextColor",
-        "LabelTextFont",
-        "PressedIconColor",
-        "PressedLabelTextColor"
+        "LabelTextFont"
       ]
     }
   },
