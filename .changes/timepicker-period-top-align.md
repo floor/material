@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Time picker.** The AM/PM selector lines up with the top of the time fields again; 3.17.1 had moved it 9 px down in dial mode and 13 px down in input mode.
+**Time picker**: Aligns AM/PM with the time fields again, removing a 9 px offset in dial mode and a 13 px offset in input mode. (#1089)
