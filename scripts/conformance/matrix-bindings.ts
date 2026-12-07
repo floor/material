@@ -340,7 +340,7 @@ export const bindings: FixtureBinding[] = [
     ...groupGeometry,
     ["group-height/standard/s", "Group height", "size", "standard/s/rest", height("group"), "ButtonGroupSmallTokens.ContainerHeight", "standard, size s"],
     ["group-height/connected/s", "Group height", "size", "connected/round/s/rest", height("group"), "ConnectedButtonGroupSmallTokens.ContainerHeight", "connected, size s"],
-    ["single-corner/connected/s", "Single round connected item", "shape", "connected/round/s/rest", corner("first"), "ConnectedButtonGroupSmallTokens.ContainerShape", "connected round, size s"],
+    ["single-corner/connected/s", "Single round connected item", "shape", "connected/round/s/single", corner("first"), "ConnectedButtonGroupSmallTokens.ContainerShape", "connected round, size s"],
     ...(["xs", "s"] as const).map((size): Spec =>
       [`minimum-width/connected/${size}`, "Minimum item width", "size", `connected/m/min width ${size}`, css("first", "minWidth"), undefined, `connected, size ${size}`],
     ),
