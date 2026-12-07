@@ -2,7 +2,7 @@
 // Each row maps to its md.comp token, named in the trailing comment; values and
 // citations live in conformance/spec-values.json. The page's embedded Common
 // Buttons table is left to the button component's own rows.
-import type { RowSpec } from "./matrix-types";
+import type { Probe, RowSpec } from "./matrix-types";
 
 const css = (part: string, style: string): Probe => ({ part, style });
 const width = (part: string): Probe => ({ part, box: "width" });
