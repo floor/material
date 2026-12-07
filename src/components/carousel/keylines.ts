@@ -359,14 +359,15 @@ export const cappedKeylines = (
   itemSize: number,
   gap: number,
   rules: KeylineRules,
+  capPreview = false,
 ): KeylineList => {
   if (containerSize <= 0 || itemSize <= 0) return [];
   const large = Math.min(itemSize, containerSize);
   const largeCount = Math.max(1, Math.floor((containerSize + gap) / (large + gap)));
   const remaining = Math.max(0, containerSize - largeCount * (large + gap));
-  // The next item's preview fills only the space left by the full items.
-  // Making it wider than a full item would make the preview the focal keyline.
-  const medium = remaining;
+  let medium = Math.max(remaining * 1.5, rules.anchorSize);
+  if (medium > large * rules.mediumLargeThreshold) medium = Math.max(remaining * 1.2, rules.anchorSize);
+  if (capPreview) medium = remaining;
   return fromArrangement(
     { priority: 0, smallSize: 0, smallCount: 0, mediumSize: medium, mediumCount: remaining > 0 ? 1 : 0, largeSize: large, largeCount },
     containerSize,

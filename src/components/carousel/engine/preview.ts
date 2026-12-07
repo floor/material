@@ -22,6 +22,7 @@ const inlinePlacement = (start: number): string =>
 /** The browser resolves the authored direction and motion preference on first paint. */
 export const openingPreview = (
   alternate: Layout | null, records: SlideRecord[], index: number, vertical: boolean, configuredPrefix: string | undefined,
+  authoredSize: number | undefined,
 ): HTMLStyleElement | null => {
   const rules: string[] = [];
   if (!vertical) {
@@ -59,7 +60,7 @@ export const openingPreview = (
   }
   if (!rules.length) return null;
   const style = document.createElement("style");
-  style.setAttribute(PREVIEW_STYLE, "");
+  style.setAttribute(PREVIEW_STYLE, authoredSize === undefined ? "" : String(authoredSize));
   style.textContent = rules.join("");
   return style;
 };
@@ -69,7 +70,7 @@ export const openingPreview = (
  * realm has no layout. An authored pixel dimension gives an opening size; a
  * fluid host uses the server viewport as an estimate.
  */
-export const serverCarouselSize = (host: HTMLElement): { size: number } | undefined => {
+export const serverCarouselSize = (host: HTMLElement): { size: number; authoredSize?: number } | undefined => {
   if (!isServerMount(host)) return undefined;
   const vertical = host.getAttribute("variant") === CAROUSEL_VARIANTS.FULL_SCREEN;
   const dimension = vertical ? host.style.height : host.style.width;

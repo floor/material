@@ -111,7 +111,7 @@ const readCarousel = (host: HTMLElement): Config => {
   if (initialRender) previews.delete(host);
   // The opening size is read on the server. The browser bundle only looks
   // the reader up; the server entry installs it on the bridge.
-  const sized = (globalThis as unknown as Record<symbol, { carousel?: { size?: (host: HTMLElement) => { size: number } | undefined } } | undefined>)[Symbol.for("mtrl.ssr")]
+  const sized = (globalThis as unknown as Record<symbol, { carousel?: { size?: (host: HTMLElement) => Extract<InitialCarouselRender, { size: number }> | undefined } } | undefined>)[Symbol.for("mtrl.ssr")]
     ?.carousel?.size?.(host);
   if (sized) initialRender = sized;
   return {
@@ -177,7 +177,8 @@ const carouselSpec = {
       const layer = root.querySelector('[part="carousel"] > [part="scroller"] > [part="track"] > [part="layer"]');
       if (layer) {
         const style = root.querySelector<HTMLStyleElement>(`[part="carousel"] > style[${PREVIEW_STYLE}]`) ?? undefined;
-        previews.set(host, { elements: Array.from(layer.children) as HTMLElement[], style });
+        const authoredSize = Number(style?.getAttribute(PREVIEW_STYLE)) || undefined;
+        previews.set(host, { elements: Array.from(layer.children) as HTMLElement[], style, authoredSize });
       }
       return null;
     },

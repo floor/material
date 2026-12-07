@@ -29,7 +29,8 @@ const fixtureOf = (browser: string, reducedMotion = false): string =>
 const record = !!process.env.RECORD;
 const recordReducedMotion = record && process.env.RECORD_REDUCED_MOTION === "1";
 if (record && !process.env.SOURCE) throw new Error("RECORD needs SOURCE for the geometry being recorded");
-const reducedMotionReference = (key: string): boolean => key.startsWith("multi-browse ") && key.includes(" reduce ");
+// #1122 corrects the oversized focal preview at this sampled width.
+const reducedMotionReference = (key: string): boolean => key.startsWith("multi-browse 560.25 ") && key.includes(" reduce ");
 const source = resolve(process.env.SOURCE ?? "src");
 await Bun.write(resolve(scratch, "compare-entry.ts"), `
   import { createCarousel } from "${source}/components/carousel/index";

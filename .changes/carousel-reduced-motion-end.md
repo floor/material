@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Carousel**: The final slide in a reduced-motion multi-browse carousel reaches the trailing inset. (#1122)
+**Carousel**: The reduced-motion last slide reaches the trailing inset on client renders and SSR with a matching authored width. (#1122)

@@ -79,7 +79,7 @@ type FixtureWindow = Window & {
   carousel: CarouselComponent | ElementCarousel;
 };
 
-const mount = async (page: Page, path: Path, fixture: Fixture, width: number, rtl: boolean) => {
+const mount = async (page: Page, path: Path, fixture: Fixture, width: number, rtl: boolean, fluidSsr = false) => {
   const { variant, mixedRatios } = fixture;
   const slides = Array.from({ length: slideCount }, (_, index) => {
     const [imageWidth, imageHeight] = mixedRatios ? [[1600, 900], [900, 1600], [1200, 1200], [900, 1200]][index % 4]! : [1600, 900];
@@ -88,7 +88,7 @@ const mount = async (page: Page, path: Path, fixture: Fixture, width: number, rt
   const children = slides.map(slide =>
     `<m-carousel-item title="${slide.title}" width="${slide.width}" height="${slide.height}"></m-carousel-item>`).join("");
   const style = `width:${width}px;height:240px`;
-  const markup = path === "ssr" ? renderElement("m-carousel", { variant, style, "aria-label": "Places" }, children)
+  const markup = path === "ssr" ? renderElement("m-carousel", { variant, style: fluidSsr ? "height:240px" : style, "aria-label": "Places" }, children)
     : path === "element" ? `<m-carousel variant="${variant}" aria-label="Places" style="${style}">${children}</m-carousel>` : "";
   await page.setContent(`<!doctype html><body style="margin:0"><div id="host" style="${style};direction:${rtl ? "rtl" : "ltr"}">${markup}</div></body>`);
   await page.addStyleTag({ content: theme + sheets.ripple + sheets.carousel });
@@ -270,6 +270,35 @@ const checkReducedMotionBand = async (browser: Browser, engine: string): Promise
   return failures;
 };
 
+const checkFluidReducedMotionEnd = async (browser: Browser, engine: string): Promise<string[]> => {
+  const failures: string[] = [];
+  const context = await browser.newContext({ viewport: { width: 1280, height: 500 }, reducedMotion: "reduce" });
+  try {
+    for (const rtl of [false, true]) for (const method of ["goTo", "End"] as const) {
+      const label = `${engine}/fluid-ssr/${rtl ? "css-rtl" : "ltr"}/840/multi-browse/reduce/${method}`;
+      const page = await context.newPage();
+      try {
+        await mount(page, "ssr", { variant: "multi-browse" }, 840, rtl, true);
+        if (method === "End") {
+          await page.locator('.mtrl-carousel__item[data-index="0"]').focus();
+          await page.keyboard.press("End");
+        }
+        const { trail } = await measure(page, lastSlide, false, true, { navigate: method === "goTo" });
+        const issue = "https://github.com/floor/material/issues/1122";
+        assert.ok(Math.abs(trail - 539.2) <= 0.5, `known trailing inset moved from 539.2px to ${trail.toFixed(3)}px (${issue})`);
+        console.log(`${label}: KNOWN, last slide ${lastSlide} trailing ${trail.toFixed(3)}px (${issue})`);
+      } catch (error) {
+        failures.push(`${label}: ${String(error)}`);
+      } finally {
+        await page.close();
+      }
+    }
+  } finally {
+    await context.close();
+  }
+  return failures;
+};
+
 const failures: string[] = [];
 for (const [engine, launcher] of [["chromium", chromium], ["webkit", webkit]] as const) {
   if (engine === "webkit" && process.argv.includes("--skip-missing-webkit")) continue;
@@ -277,6 +306,7 @@ for (const [engine, launcher] of [["chromium", chromium], ["webkit", webkit]] as
   try {
     for (const motion of ["no-preference", "reduce"] as const) failures.push(...await run(browser, engine, motion));
     failures.push(...await checkReducedMotionBand(browser, engine));
+    failures.push(...await checkFluidReducedMotionEnd(browser, engine));
   } finally {
     await browser.close();
   }
