@@ -1,5 +1,6 @@
+import { createHash } from "node:crypto";
 import { parseArgs } from "node:util";
-import { mkdir, realpath } from "node:fs/promises";
+import { mkdir, realpath, stat } from "node:fs/promises";
 import { join, sep } from "node:path";
 import { bindings } from "./matrix-bindings";
 import { snapshotPaletteRoles } from "./probe-component-proof-bindings";
@@ -193,28 +194,48 @@ if (import.meta.main) {
   const matrix = await realpath(join(import.meta.dir, "../../conformance/matrix"));
   if (out === matrix || out.startsWith(matrix + sep)) throw new Error("Write probe reports outside the reviewed matrix");
   const head = Bun.spawnSync(["git", "rev-parse", "HEAD"]).stdout.toString().trim();
+  const runKey = createHash("sha256").update(JSON.stringify([head, values.captures, delivery, manifest, sheets, literalProjection])).digest("hex");
   const totals = [];
   const remainingByCause: Record<string, number> = {};
   const excludedByCause: Record<string, number> = {};
   const failures: { fixture: string; error: string }[] = [];
   for (const { id, fixture } of bindings) {
-    const capture = Bun.file(join(values.captures, `${fixture}.json`));
-    const record = await Bun.file(join(import.meta.dir, "../../conformance/matrix", `${id}.json`)).json();
+    const capture = join(values.captures, `${fixture}.json`);
+    const report = Bun.file(join(out, `${id}.probe-report.json`));
+    const record = await Bun.file(join(matrix, `${id}.json`)).json();
+    const published: PublishedRow[] = record.component.properties;
+    // Completed pages are atomically renamed by the dumper. Restat them on every replay.
+    const file = await stat(capture).catch(error => {
+      if (error.code !== "ENOENT") throw error;
+      return undefined;
+    });
+    const inputKey = createHash("sha256").update(JSON.stringify([
+      runKey, file && [file.ino, file.size, file.mtimeMs, file.ctimeMs],
+      published.map(row => [row.id, row.m3Token]),
+    ])).digest("hex");
+    const previous = await report.exists() ? await report.json() as ReturnType<typeof sweepComponent> & {
+      inputKey?: string;
+      captureError?: string;
+    } : undefined;
     let result: ReturnType<typeof sweepComponent>;
-    let captureError: string | undefined;
-    try {
-      const properties = new Set(resolveProbeTargets(new Set([id]), manifest !== undefined).targets.flatMap(target =>
-        [target.property, ...(target.alternateProperty ? [target.alternateProperty] : [])]));
-      const snapshot = await capture.exists() ? await readSweepCapture(join(values.captures, `${fixture}.json`), properties) : undefined;
-      result = sweepComponent(fixture, record.component.properties, snapshot, manifest, delivery, sheets[fixture]);
-    } catch (error) {
-      captureError = error instanceof Error ? error.message : String(error);
-      failures.push({ fixture, error: captureError });
-      result = sweepComponent(fixture, record.component.properties);
+    const reviewedLiterals = protectedLiteralProjection(literalProjection, id, published);
+    if (previous?.inputKey === inputKey && !previous.captureError) {
+      result = previous;
+    } else {
+      let captureError: string | undefined;
+      try {
+        const properties = new Set(resolveProbeTargets(new Set([id]), manifest !== undefined).targets.flatMap(target =>
+          [target.property, ...(target.alternateProperty ? [target.alternateProperty] : [])]));
+        const snapshot = file ? await readSweepCapture(capture, properties) : undefined;
+        result = sweepComponent(fixture, published, snapshot, manifest, delivery, sheets[fixture]);
+      } catch (error) {
+        captureError = error instanceof Error ? error.message : String(error);
+        failures.push({ fixture, error: captureError });
+        result = sweepComponent(fixture, published);
+      }
+      await Bun.write(report,
+        JSON.stringify({ head, inputKey, ...result, captureError, ...reviewedLiterals }, null, 2) + "\n");
     }
-    const reviewedLiterals = protectedLiteralProjection(literalProjection, id, record.component.properties);
-    await Bun.write(join(out, `${id}.probe-report.json`),
-      JSON.stringify({ head, ...result, captureError, ...reviewedLiterals }, null, 2) + "\n");
     for (const row of result.remaining) {
       const unresolved = row.state === "fixture-gap" || row.state === "literal";
       increment(unresolved ? remainingByCause : excludedByCause, `${row.state}: ${row.reason}`);
