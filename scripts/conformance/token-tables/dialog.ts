@@ -3,8 +3,9 @@ import type { ComponentTables } from "../token-tables";
 const tables: ComponentTables = {
   parts: {
     container: "dialog", headline: "title", subhead: "subhead", "supporting-text": "body",
-    // These M3 size metrics refer to the basic dialog's HeadlineSmall heading.
-    "subhead.size": "title", "subhead.line-height": "title",
+    // These M3 subhead metrics refer to the basic dialog's HeadlineSmall
+    // heading; the optional BodyMedium paragraph below it is not the subhead.
+    "subhead.size": "title", "subhead.line-height": "title", "subhead.tracking": "title",
     action: "action", divider: "divider",
     header: "header", "header.headline": "title", "header.icon": "closeIcon",
     "action-bar": "footer", "action-bar.label-text": "action",
