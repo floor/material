@@ -16,7 +16,7 @@ const approved: Record<string, string> = {
 for (const [row, spec] of Object.entries(approvedSpecs)) {
   if (!row.startsWith("navigation-rail/")) continue;
   const token = spec.section.split(" · ").at(-1);
-  if (token?.startsWith("md.comp.nav-rail.")) approved[token] ??= row;
+  if (token?.startsWith("md.comp.nav-rail.") || token?.startsWith("md.comp.navigation-rail.")) approved[token] ??= row;
 }
 
 const tables: ComponentTables = {
@@ -34,6 +34,11 @@ const tables: ComponentTables = {
     "item.active-indicator.color": "indicatorFill",
     "item.state-layer": "layer",
     "item.pressed.state-layer": "layer",
+    "pressed.state-layer": "layer",
+    "item": "item", "next-item": "second", header: "header",
+    "item.item": "item", "item.next-item": "second", "item.header": "header",
+    "large-badge": "badge", "large-badge-label": "badge",
+    badge: "dot",
   },
   cases: [
     ...modes.flatMap(variant => [
@@ -43,6 +48,13 @@ const tables: ComponentTables = {
         fixtureCase: `${variant}/light/ltr/${toggle}/${fixtureState}/0`,
       }))),
     ]),
+    { match: {}, fixtureCase: "collapsed/light/ltr/selected/rest/0" },
+    ...states.flatMap(([state, fixtureState]) => [undefined, ...toggles].map(toggle => ({
+      match: { state, toggle },
+      fixtureCase: `collapsed/light/ltr/${toggle ?? "selected"}/${fixtureState}/0`,
+    }))),
+    { match: { group: "item", variant: "collapsed" }, fixtureCase: "collapsed/light/ltr/selected/rest/0" },
+    { match: { group: "item", orientation: "horizontal", scope: "full-width" }, fixtureCase: "expanded-unbadged/light/ltr/selected/rest/0" },
     // Common item tokens use the labelled vertical rail; orientation-specific tokens select their own fixture.
     { match: { group: "item" }, fixtureCase: "collapsed/light/ltr/selected/rest/0" },
     ...states.flatMap(([state, fixtureState]) => toggles.map(toggle => ({
@@ -58,12 +70,6 @@ const tables: ComponentTables = {
   ],
   approved,
   manual: [
-    ...["item.vertical", "item.horizontal.full-width"].flatMap(scope =>
-      ["leading-space", "trailing-space"].map(space => ({
-        suffix: `${scope}.${space}`,
-        reason: "Approved rows read the icon and indicator edges. The shared spacing probe reads CSS padding.",
-      })),
-    ),
     { suffix: "collapsed.narrow.container.width", reason: "The public rail does not expose the 80 dp collapsed configuration." },
     { suffix: "expanded.vertical.trailing-space", reason: "The published token gives a value without identifying the two geometry edges." },
     { suffix: "item.active-indicator.trailing-space", reason: "The supplied expanded indicator spans its available width. The content-width indicator is unavailable." },

@@ -6,7 +6,9 @@ const states: ReadonlyArray<readonly [TokenState, string]> = [
 
 const tables: ComponentTables = {
   parts: {
-    icon: "icon",
+    icon: "icon", track: "track", handle: "thumb",
+    "state-layer": "layer", "pressed.state-layer": "layer",
+    "focus-visible.indicator.thickness": "track", "focus-visible.indicator.offset": "track",
     "icon.size": "icon svg",
     "focus-visible.indicator.color": "track",
   },
@@ -15,6 +17,10 @@ const tables: ComponentTables = {
       match: { toggle, state },
       fixtureCase: `${toggle}/${name}`,
     }))),
+    { match: {}, fixtureCase: "unselected/rest" },
+    { match: { state: "disabled" }, fixtureCase: "unselected/disabled" },
+    { match: { state: "pressed" }, fixtureCase: "unselected/pressed" },
+    { match: { state: "rest", group: "with-icon" }, fixtureCase: "selected/rest" },
     { match: { state: "focus-visible" }, fixtureCase: "selected/focus" },
   ],
   approved: {
@@ -33,7 +39,6 @@ const tables: ComponentTables = {
     "md.comp.switch.track.width": "switch/track-width",
   },
   manual: [
-    { suffix: "focus.indicator.thickness", reason: "The 3px outline is measurable. Its published value is a state-token reference that the generator must resolve before comparison." },
     { suffix: "unselected.icon.color", reason: "The regular switch fixture mounts only the selected glyph, including in its disabled cases." },
     { suffix: "unselected.icon.size", reason: "The regular switch fixture mounts only the selected glyph." },
     { suffix: "unselected.icon.opacity", reason: "The regular switch fixture mounts only the selected glyph." },

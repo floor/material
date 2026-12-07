@@ -420,3 +420,40 @@ test("nested picker and dialog tokens use the fixture for their actual family an
     case: "360/fullscreen/light/header", probe: { part: "closeIcon", box: "width" },
   });
 });
+
+test("menu colour sets and list content resolve to the matching fixture parts", () => {
+  const menu = generateComponentRows("menu").rows;
+  const list = generateComponentRows("list").rows;
+  expect(menu.find(row => row.m3Token === "md.comp.menus.vibrant.menu-item.leading-icon.color")).toMatchObject({
+    case: "vibrant/light/unselected/rest", probe: { part: "icon", style: "color" },
+  });
+  expect(list.find(row => row.m3Token === "md.comp.list.list-item.overline.color")).toMatchObject({
+    case: "standard/light/unselected/rest", probe: { part: "overline", style: "color" },
+  });
+  expect(list.find(row => row.m3Token === "md.comp.list.reorder.list-item.overline.color")).toBeUndefined();
+  expect(list.find(row => row.m3Token === "md.comp.list.reveal.list-item.segmented.container.shape")).toBeUndefined();
+  expect(list.find(row => row.m3Token === "md.comp.list.list-item.leading-image.expressive.shape")).toMatchObject({
+    case: "segmented/image", probe: { part: "leading", style: "borderTopLeftRadius" },
+  });
+});
+
+test("rail spacing, switch paint, and sheet subjects retain their measurement coordinates", () => {
+  const row = (component: string, token: string) => generateComponentRows(component).rows
+    .find(entry => entry.m3Token === `md.comp.${token}`);
+  expect(row("navigation-rail", "nav-rail.item.header-space-minimum")).toMatchObject({
+    probe: { part: "header", gap: "bottom", relativeTo: "item" },
+  });
+  expect(row("switch", "switch.unselected.pressed.track.outline.color")).toMatchObject({
+    case: "unselected/pressed", probe: { part: "track", style: "borderTopColor" },
+  });
+  expect(row("switch", "switch.selected.pressed.state-layer.opacity")).toMatchObject({
+    case: "selected/pressed", probe: { part: "layer", read: "opacity" },
+  });
+  expect(row("bottom-sheet", "sheet.bottom.docked.drag-handle.width")).toMatchObject({
+    probe: { part: "handleInk", box: "width" },
+  });
+  expect(row("side-sheet", "sheet.side.docked.headline.color")).toMatchObject({
+    case: "standard/ltr/end/light", probe: { part: "title", style: "color" },
+  });
+  expect(row("side-sheet", "sheet.side.detached.container.shape")).toBeUndefined();
+});
