@@ -2,12 +2,10 @@ import assert from "node:assert/strict";
 import { CONFORMANCE_PROPERTIES, createConformanceHarness, fixtureEngine, selectFixtureCases, type Case, type Part } from "./measure";
 import type { DialogComponent, DialogConfig } from "../../src/components/dialog/types";
 
-type Fixture = { size: "small" | "medium" | "large" | "fullscreen"; wrap: boolean; closeButton?: boolean; divider?: boolean; subhead?: boolean; icon?: boolean; scrolled?: boolean };
-
-const ICON = '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M4 4h16v16H4z"/></svg>';
+type Fixture = { size: "small" | "medium" | "large" | "fullscreen"; wrap: boolean; closeButton?: boolean; divider?: boolean; subhead?: boolean };
 
 const mount: Case["mount"] = (mtrl, host, data) => {
-  const { size, wrap, closeButton, divider = true, subhead, icon, scrolled } = data as Fixture;
+  const { size, wrap, closeButton, divider = true, subhead } = data as Fixture;
   const win = window as Window & { conformanceDialog?: DialogComponent };
   win.conformanceDialog?.destroy();
   Object.assign(host.style, { display: "block", width: "100vw", height: "100vh" });
@@ -15,10 +13,9 @@ const mount: Case["mount"] = (mtrl, host, data) => {
   const create = mtrl.createDialog as unknown as (config: DialogConfig) => DialogComponent;
   const dialog = create({
     size, title: "Discard changes?",
-    content: wrap || scrolled ? "The changes on this page will be discarded. ".repeat(18) : "The changes on this page will be discarded.",
+    content: wrap ? "The changes on this page will be discarded. ".repeat(18) : "The changes on this page will be discarded.",
     divider,
     ...(subhead ? { subtitle: "This action cannot be undone" } : {}),
-    ...(icon ? { icon: ICON } : {}),
     ...(closeButton ? { closeButton: true } : {}),
     buttons: [{ text: "Cancel", variant: "text" }, { text: "Discard", variant: "text" }],
   });
