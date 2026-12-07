@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { appendGeneratedRows, generateComponentRows } from "../../scripts/conformance/token-generator";
+import { appendGeneratedRows, generateComponentRows, generatedTokenSpec, pinnedComponentIds } from "../../scripts/conformance/token-generator";
 import type { RowBinding } from "../../scripts/conformance/matrix-types";
 import type { ComponentTables } from "../../scripts/conformance/token-tables";
 
@@ -92,4 +92,36 @@ test("shadow-colour tokens use the actual outer shadow paint", () => {
     probe: { part: "root", style: "boxShadow", shadowColour: true },
     spec: { value: "Shadow" },
   });
+});
+
+test("the pinned catalogue opens non-Button matrix components", () => {
+  const divider = generateComponentRows("divider", {
+    parts: { container: "divider" }, cases: [{ match: {}, fixtureCase: "full-width/horizontal/ltr/light" }],
+  });
+  expect(divider.counts.total).toBe(2);
+  expect(divider.rows.find(row => row.m3Token === "md.comp.divider.color")?.spec.value).toBe("OutlineVariant");
+  expect(generateComponentRows("datepicker").counts.total).toBe(229);
+  expect(generateComponentRows("radios").counts.total).toBe(26);
+  expect(generateComponentRows("scroll-field").counts.total).toBe(28);
+});
+
+test("the two pins retain all catalogue tokens without double-counting the curated families", () => {
+  const empty: ComponentTables = { parts: {}, cases: [] };
+  const ids = pinnedComponentIds();
+  expect(ids.length).toBe(38);
+  expect(ids.reduce((total, id) => total + generateComponentRows(id, empty).counts.total, 0)).toBe(4722);
+  expect(generateComponentRows("text-field", empty).counts.total).toBe(377);
+  expect(generateComponentRows("select", empty).counts.total).toBe(212);
+  expect(generateComponentRows("split-button", empty).counts.total).toBe(263);
+  expect(generatedTokenSpec("split-button", "md.comp.button.filled.pressed.state-layer.opacity")?.value).toBe("0.1");
+});
+
+test("catalogue role names are usable and unresolved system values stay manual", () => {
+  expect(generatedTokenSpec("toolbar", "md.comp.toolbar.vibrant.container.shape")?.value).toBe("CornerFull");
+  const scrollField = generateComponentRows("scroll-field", {
+    parts: { "state-layer": "layer" }, cases: [{ match: { state: "hover" }, fixtureCase: "hover" }],
+  });
+  const token = "md.comp.scroll-field.hovered.state-layer.opacity";
+  expect(scrollField.manual).toContainEqual({ token, reason: "no resolved M3 value for md.sys.state.hover.state-layer-opacity" });
+  expect(scrollField.rows.some(row => row.m3Token === token)).toBe(false);
 });

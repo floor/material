@@ -80,6 +80,14 @@ Use the optional `approved` map from a full M3 token ID to an existing public
 row ID for a reviewed legacy alias. The matrix also recognizes explicit M3
 IDs in existing spec entries and equivalent Compose case/probe bindings.
 
+The generator reads the checksum-pinned M3 catalogues listed in
+`conformance/reference-pins.json`. The curated Button-family spine takes
+precedence when the same component and token appear in both files.
+`bun scripts/conformance/token-generator.ts --list` lists the generator IDs.
+The text-field page's filled and outlined select tokens belong to the
+`select` fixture scope. `scroll-field` is available for inventory.
+Unresolved reference values stay in the manual list.
+
 `generateComponentRows(componentId, tables?)` returns the proposed rows
 and both review lists. Get the same report as JSON with
 `bun scripts/conformance/token-generator.ts <component> --json`.
