@@ -484,6 +484,7 @@
     ".mtrl-datepicker",
     ".mtrl-datepicker--animate[open]",
     ".mtrl-datepicker--docked",
+    ".mtrl-datepicker--docked .mtrl-datepicker__day",
     ".mtrl-datepicker--docked .mtrl-datepicker__header",
     ".mtrl-datepicker--docked .mtrl-datepicker__month,.mtrl-datepicker--docked .mtrl-datepicker__year",
     ".mtrl-datepicker--docked .mtrl-datepicker__month-selector:only-child,.mtrl-datepicker--docked .mtrl-datepicker__year-selector:only-child",
