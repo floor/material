@@ -2,8 +2,9 @@ import type { ComponentTables } from "../token-tables";
 
 const tables: ComponentTables = {
   parts: {
-    // M3 names the basic dialog's HeadlineSmall heading `subhead` (painted by `.mtrl-dialog__header-title`).
-    container: "dialog", headline: "title", subhead: "title", "supporting-text": "body",
+    container: "dialog", headline: "title", subhead: "subhead", "supporting-text": "body",
+    // These M3 size metrics refer to the basic dialog's HeadlineSmall heading.
+    "subhead.size": "title", "subhead.line-height": "title",
     action: "action", divider: "divider",
     header: "header", "header.headline": "title", "header.icon": "closeIcon",
     "action-bar": "footer", "action-bar.label-text": "action",
