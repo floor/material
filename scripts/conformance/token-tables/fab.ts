@@ -2,6 +2,8 @@ import type { ComponentTables } from "../token-tables";
 
 const colours = ["primary", "secondary", "tertiary", "primary-container", "secondary-container", "tertiary-container"] as const;
 
+const states = [["hover", "hover"], ["focus-visible", "focus"], ["pressed", "pressed"]] as const;
+
 const tables: ComponentTables = {
   parts: {
     container: "root",
@@ -13,9 +15,10 @@ const tables: ComponentTables = {
     { match: { size: "m" }, fixtureCase: "size/medium/rest" },
     { match: { size: "l" }, fixtureCase: "size/large/rest" },
     ...colours.map(variant => ({ match: { variant }, fixtureCase: `${variant}/default/rest` })),
-    { match: { variant: "primary-container", state: "hover" }, fixtureCase: "primary-container/default/hover" },
-    { match: { variant: "primary-container", state: "focus-visible" }, fixtureCase: "primary-container/default/focus" },
-    { match: { variant: "primary-container", state: "pressed" }, fixtureCase: "primary-container/default/pressed" },
+    ...colours.flatMap(variant => states.map(([state, fixtureState]) => ({
+      match: { variant, state },
+      fixtureCase: `${variant}/default/${fixtureState}`,
+    }))),
   ],
   approved: {
     "md.comp.fab.container.height": "fab/container-height/default",
