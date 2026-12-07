@@ -59,6 +59,15 @@ const SHARDS: Readonly<Record<string, readonly string[]>> = {
   "bottom-app-bar-toolbar": ["bottom-app-bar-toolbar"],
 };
 
+export function hostGroups(): Group[] {
+  const members = new Set(
+    Object.entries(SHARDS)
+      .filter(([name]) => name.startsWith("host-"))
+      .flatMap(([, groupNames]) => groupNames),
+  );
+  return GROUPS.filter((group) => members.has(group.group)).map((group) => ({ ...group }));
+}
+
 export function browserShards(selected: readonly Group[]) {
   const groups = new Map(selected.map(group => [group.group, group]));
   const shards = Object.entries(SHARDS).flatMap(([group, members]) => {
@@ -450,6 +459,10 @@ export const dependentsOf = (names: ReadonlySet<string>, imports: Imports): Set<
 export interface SelectInput {
   /** The changed files, or undefined when the run is not a pull request's. */
   files?: readonly string[];
+  /** The GitHub Actions event name (`push`, `pull_request`, `merge_group`, `schedule`). */
+  event?: string;
+  /** The Git ref (`refs/heads/main`, `refs/heads/next`, …). */
+  ref?: string;
   /** The pull request's labels. */
   labels?: readonly string[];
   /** The workflow already decided to run everything (a release, a base that could not be read). */
@@ -464,8 +477,21 @@ export interface SelectInput {
   imports: Imports;
 }
 
-export const select = ({ files, labels = [], runAll = false, fastTier = false, base, components, scripts, imports }: SelectInput): Selection => {
-  if (!files) return whole("not a pull request: the full matrix");
+export const select = ({ files, event, ref, labels = [], runAll = false, fastTier = false, base, components, scripts, imports }: SelectInput): Selection => {
+  if (!files) {
+    if (event === "push" && ref === "refs/heads/next") {
+      const matrix = hostGroups();
+      const checks = matrix.flatMap((group) => [...group.checks]);
+      return {
+        full: false,
+        forced: false,
+        reason: `push to next: host-* browser groups (${checks.length} of ${everyCheck().length} checks)`,
+        checks,
+        matrix,
+      };
+    }
+    return whole("not a pull request: the full matrix");
+  }
   // The label first: it forces every job, whether or not the fast tier is on.
   if (labels.includes(FULL_LABEL)) return whole(`the pull request carries the ${FULL_LABEL} label`, true);
   if (!fastTier) return whole(`the fast tier is not switched on (the repository variable ${FAST_TIER_VARIABLE})`);
@@ -516,10 +542,10 @@ export const componentFolders = async (): Promise<Set<string>> => {
 
 // `bun scripts/ci-checks.ts select`: reads the changed files from the file
 // named by CI_CHANGED_FILES (one per line; unset or missing when the run is
-// not a pull request's), the labels from CI_LABELS (space separated),
-// CI_RUN_ALL, CI_FAST_TIER and CI_BASE_REF, and writes to GITHUB_OUTPUT:
-// `full`, `forced` (the label asked for every job), `browser` (whether any
-// browser check runs) and `browser_matrix`.
+// not a pull request's), CI_EVENT_NAME and CI_REF, the labels from CI_LABELS
+// (space separated), CI_RUN_ALL, CI_FAST_TIER and CI_BASE_REF, and writes to
+// GITHUB_OUTPUT: `full`, `forced` (the label asked for every job), `browser`
+// (whether any browser check runs) and `browser_matrix`.
 if (import.meta.main && process.argv[2] === "select") {
   const list = process.env.CI_CHANGED_FILES;
   const files = list && existsSync(list) ? readFileSync(list, "utf8").split("\n").filter(Boolean) : undefined;
@@ -527,6 +553,8 @@ if (import.meta.main && process.argv[2] === "select") {
   const components = await componentFolders();
   const result = select({
     files,
+    event: process.env.CI_EVENT_NAME || undefined,
+    ref: process.env.CI_REF || undefined,
     labels: (process.env.CI_LABELS ?? "").split(/\s+/).filter(Boolean),
     runAll: process.env.CI_RUN_ALL === "true",
     fastTier: process.env.CI_FAST_TIER === "1",

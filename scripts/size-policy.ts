@@ -8,12 +8,16 @@ export interface SizeRow {
 
 export function sizeFailures(base: readonly SizeRow[], head: readonly SizeRow[], body: string): string[] {
   if (/^Size:[ \t]*[^\s]/m.test(body)) return [];
+  return growthOverThresholds(base, head).map(line => `${line} Add a Size: line to the PR body explaining the increase.`);
+}
+
+export function growthOverThresholds(base: readonly SizeRow[], head: readonly SizeRow[]): string[] {
   const baseByName = new Map(base.map(row => [row.name, row.bytes]));
   return head.flatMap(({ name, gate, bytes }) => {
     const before = baseByName.get(name) ?? 0;
     const threshold = gate === "packed" ? PACKED_GROWTH : gate === "component-gzip" ? COMPONENT_GZIP_GROWTH : undefined;
     if (threshold === undefined || bytes - before <= threshold) return [];
-    return [`${name} grew by ${bytes - before} B (threshold ${threshold} B). Add a Size: line to the PR body explaining the increase.`];
+    return [`${name} grew by ${bytes - before} B (threshold ${threshold} B).`];
   });
 }
 
