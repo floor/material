@@ -1007,37 +1007,16 @@
   "navigation-drawer": {
     "NavigationDrawerTokens.kt": {
       "unmeasured": [
-        "ActiveFocusIconColor",
-        "ActiveFocusLabelTextColor",
-        "ActiveHoverIconColor",
-        "ActiveHoverLabelTextColor",
-        "ActiveIconColor",
-        "ActiveIndicatorShape",
-        "ActiveLabelTextColor",
-        "ActivePressedIconColor",
-        "ActivePressedLabelTextColor",
-        "BottomContainerShape",
         "ContainerHeightPercent",
-        "ContainerShape",
-        "FocusIndicatorColor",
-        "HeadlineColor",
-        "HeadlineFont",
-        "IconSize",
-        "InactiveFocusIconColor",
-        "InactiveFocusLabelTextColor",
-        "InactiveHoverIconColor",
-        "InactiveHoverLabelTextColor",
-        "InactiveIconColor",
-        "InactiveLabelTextColor",
-        "InactivePressedIconColor",
-        "InactivePressedLabelTextColor",
-        "LargeBadgeLabelColor",
-        "LargeBadgeLabelFont",
-        "ModalContainerColor",
-        "ModalContainerElevation",
-        "StandardContainerColor",
-        "StandardContainerElevation"
-      ]
+        "ContainerShape"
+      ],
+      "unmeasuredNotes": {
+        "ContainerHeightPercent": "not measurable yet: the container height is 100% of the drawer root, and the fixture has no height-ratio probe.",
+        "ContainerShape": "not measurable yet: the end-side shape sets two of four corners (0, 16, 16, 0 dp), and the fixture has no four-corner probe."
+      },
+      "notApplicable": {
+        "BottomContainerShape": "the component has no bottom drawer: DrawerPosition is start/end only, so the bottom container shape has no runtime use."
+      }
     }
   },
   "navigation-rail": {

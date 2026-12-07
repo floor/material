@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "read": "2026-11-26",
-  "updated": "2026-12-06",
+  "updated": "2026-12-07",
   "updatedPages": [
-    "https://m3.material.io/components/text-fields/specs"
+    "https://m3.material.io/components/navigation-drawer/specs"
   ],
   "pages": {
     "https://m3.material.io/components/app-bars/specs": [
@@ -555,7 +555,40 @@
       "Measurements",
       "Tokens & specs \u00b7 Navigation drawers (baseline) \u00b7 Navigation drawers active indicator color",
       "Tokens & specs \u00b7 Navigation drawers (baseline) \u00b7 Navigation drawers active indicator width",
-      "Tokens & specs \u00b7 Navigation drawers (baseline) \u00b7 Navigation drawers active label text weight"
+      "Tokens & specs \u00b7 Navigation drawers (baseline) \u00b7 Navigation drawers active label text weight",
+      "Tokens & specs \u00b7 Navigation drawers (baseline) \u00b7 Navigation drawers modal container color",
+      "Tokens & specs \u00b7 Navigation drawers (baseline) \u00b7 Navigation drawers modal container elevation",
+      "Tokens & specs \u00b7 Navigation drawers (baseline) \u00b7 Navigation drawers standard container color",
+      "Tokens & specs \u00b7 Navigation drawers (baseline) \u00b7 Navigation drawers standard container elevation",
+      "Tokens & specs \u00b7 Navigation drawers (baseline) \u00b7 Navigation drawers active icon color",
+      "Tokens & specs \u00b7 Navigation drawers (baseline) \u00b7 Navigation drawers active label text color",
+      "Tokens & specs \u00b7 Navigation drawers (baseline) \u00b7 Navigation drawers active hover icon color",
+      "Tokens & specs \u00b7 Navigation drawers (baseline) \u00b7 Navigation drawers active hover label text color",
+      "Tokens & specs \u00b7 Navigation drawers (baseline) \u00b7 Navigation drawers active focus icon color",
+      "Tokens & specs \u00b7 Navigation drawers (baseline) \u00b7 Navigation drawers active focus label text color",
+      "Tokens & specs \u00b7 Navigation drawers (baseline) \u00b7 Navigation drawers active pressed icon color",
+      "Tokens & specs \u00b7 Navigation drawers (baseline) \u00b7 Navigation drawers active pressed label text color",
+      "Tokens & specs \u00b7 Navigation drawers (baseline) \u00b7 Navigation drawers inactive icon color",
+      "Tokens & specs \u00b7 Navigation drawers (baseline) \u00b7 Navigation drawers inactive label text color",
+      "Tokens & specs \u00b7 Navigation drawers (baseline) \u00b7 Navigation drawers inactive hover icon color",
+      "Tokens & specs \u00b7 Navigation drawers (baseline) \u00b7 Navigation drawers inactive hover label text color",
+      "Tokens & specs \u00b7 Navigation drawers (baseline) \u00b7 Navigation drawers inactive focus icon color",
+      "Tokens & specs \u00b7 Navigation drawers (baseline) \u00b7 Navigation drawers inactive focus label text color",
+      "Tokens & specs \u00b7 Navigation drawers (baseline) \u00b7 Navigation drawers inactive pressed icon color",
+      "Tokens & specs \u00b7 Navigation drawers (baseline) \u00b7 Navigation drawers inactive pressed label text color",
+      "Tokens & specs \u00b7 Navigation drawers (baseline) \u00b7 Navigation drawers headline color",
+      "Tokens & specs \u00b7 Navigation drawers (baseline) \u00b7 Navigation drawers headline font",
+      "Tokens & specs \u00b7 Navigation drawers (baseline) \u00b7 Navigation drawers large badge label color",
+      "Tokens & specs \u00b7 Navigation drawers (baseline) \u00b7 Navigation drawers large badge label font",
+      "Tokens & specs \u00b7 Navigation drawers (baseline) \u00b7 Navigation drawers active indicator shape",
+      "Tokens & specs \u00b7 Navigation drawers (baseline) \u00b7 Navigation drawers icon size",
+      "Tokens & specs \u00b7 Navigation drawers (baseline) \u00b7 Navigation drawers focus indicator color",
+      "Tokens & specs \u00b7 Navigation drawers (baseline) \u00b7 Navigation drawers focus indicator thickness",
+      "Tokens & specs \u00b7 Navigation drawers (baseline) \u00b7 Navigation drawers focus indicator offset",
+      "Tokens & specs \u00b7 Navigation drawers (baseline) \u00b7 Navigation drawers headline size",
+      "Tokens & specs \u00b7 Navigation drawers (baseline) \u00b7 Navigation drawers headline weight",
+      "Tokens & specs \u00b7 Navigation drawers (baseline) \u00b7 Navigation drawers large badge label size",
+      "Tokens & specs \u00b7 Navigation drawers (baseline) \u00b7 Navigation drawers large badge label weight"
     ],
     "https://m3.material.io/components/navigation-rail/specs": [
       "States",

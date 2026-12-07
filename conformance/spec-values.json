@@ -4488,6 +4488,213 @@
       "tracking": "0.1pt"
     }
   },
+  "navigation-drawer/container-colour/modal": {
+    "value": "SurfaceContainerLow",
+    "url": "https://m3.material.io/components/navigation-drawer/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Navigation drawers modal container color",
+    "read": "2026-12-07"
+  },
+  "navigation-drawer/container-elevation/modal": {
+    "value": "Level1",
+    "url": "https://m3.material.io/components/navigation-drawer/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Navigation drawers modal container elevation",
+    "read": "2026-12-07",
+    "resolved": {
+      "elevation": "1dp"
+    }
+  },
+  "navigation-drawer/container-colour/standard": {
+    "value": "Surface",
+    "url": "https://m3.material.io/components/navigation-drawer/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Navigation drawers standard container color",
+    "read": "2026-12-07"
+  },
+  "navigation-drawer/container-elevation/standard": {
+    "value": "Level0",
+    "url": "https://m3.material.io/components/navigation-drawer/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Navigation drawers standard container elevation",
+    "read": "2026-12-07",
+    "resolved": {
+      "elevation": "0dp"
+    }
+  },
+  "navigation-drawer/icon-colour/active/rest": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-drawer/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Navigation drawers active icon color",
+    "read": "2026-12-07"
+  },
+  "navigation-drawer/label-colour/active/rest": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-drawer/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Navigation drawers active label text color",
+    "read": "2026-12-07"
+  },
+  "navigation-drawer/icon-colour/active/hover": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-drawer/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Navigation drawers active hover icon color",
+    "read": "2026-12-07"
+  },
+  "navigation-drawer/label-colour/active/hover": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-drawer/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Navigation drawers active hover label text color",
+    "read": "2026-12-07"
+  },
+  "navigation-drawer/icon-colour/active/focus": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-drawer/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Navigation drawers active focus icon color",
+    "read": "2026-12-07"
+  },
+  "navigation-drawer/label-colour/active/focus": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-drawer/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Navigation drawers active focus label text color",
+    "read": "2026-12-07"
+  },
+  "navigation-drawer/icon-colour/active/pressed": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-drawer/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Navigation drawers active pressed icon color",
+    "read": "2026-12-07"
+  },
+  "navigation-drawer/label-colour/active/pressed": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-drawer/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Navigation drawers active pressed label text color",
+    "read": "2026-12-07"
+  },
+  "navigation-drawer/icon-colour/inactive/rest": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/navigation-drawer/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Navigation drawers inactive icon color",
+    "read": "2026-12-07"
+  },
+  "navigation-drawer/label-colour/inactive/rest": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/navigation-drawer/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Navigation drawers inactive label text color",
+    "read": "2026-12-07"
+  },
+  "navigation-drawer/icon-colour/inactive/hover": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/navigation-drawer/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Navigation drawers inactive hover icon color",
+    "read": "2026-12-07"
+  },
+  "navigation-drawer/label-colour/inactive/hover": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/navigation-drawer/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Navigation drawers inactive hover label text color",
+    "read": "2026-12-07"
+  },
+  "navigation-drawer/icon-colour/inactive/focus": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/navigation-drawer/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Navigation drawers inactive focus icon color",
+    "read": "2026-12-07"
+  },
+  "navigation-drawer/label-colour/inactive/focus": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/navigation-drawer/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Navigation drawers inactive focus label text color",
+    "read": "2026-12-07"
+  },
+  "navigation-drawer/icon-colour/inactive/pressed": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/navigation-drawer/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Navigation drawers inactive pressed icon color",
+    "read": "2026-12-07"
+  },
+  "navigation-drawer/label-colour/inactive/pressed": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/navigation-drawer/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Navigation drawers inactive pressed label text color",
+    "read": "2026-12-07"
+  },
+  "navigation-drawer/headline-colour": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/navigation-drawer/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Navigation drawers headline color",
+    "read": "2026-12-07"
+  },
+  "navigation-drawer/headline-size": {
+    "value": "14pt",
+    "url": "https://m3.material.io/components/navigation-drawer/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Navigation drawers headline size",
+    "read": "2026-12-07"
+  },
+  "navigation-drawer/headline-weight": {
+    "value": "TitleSmall",
+    "url": "https://m3.material.io/components/navigation-drawer/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Navigation drawers headline weight",
+    "read": "2026-12-07",
+    "resolved": {
+      "size": "14pt",
+      "weight": "500",
+      "lineHeight": "20pt",
+      "tracking": "0.1pt"
+    }
+  },
+  "navigation-drawer/badge-size": {
+    "value": "14pt",
+    "url": "https://m3.material.io/components/navigation-drawer/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Navigation drawers large badge label size",
+    "read": "2026-12-07"
+  },
+  "navigation-drawer/badge-weight": {
+    "value": "LabelLarge",
+    "url": "https://m3.material.io/components/navigation-drawer/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Navigation drawers large badge label weight",
+    "read": "2026-12-07",
+    "resolved": {
+      "size": "14pt",
+      "weight": "500",
+      "lineHeight": "20pt",
+      "tracking": "0.1pt"
+    }
+  },
+  "navigation-drawer/badge-colour": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/navigation-drawer/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Navigation drawers large badge label color",
+    "read": "2026-12-07"
+  },
+  "navigation-drawer/indicator-shape": {
+    "value": "CornerFull",
+    "url": "https://m3.material.io/components/navigation-drawer/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Navigation drawers active indicator shape",
+    "read": "2026-12-07",
+    "resolved": {
+      "radius": "circle (CornerFull)"
+    }
+  },
+  "navigation-drawer/icon-size": {
+    "value": "24dp",
+    "url": "https://m3.material.io/components/navigation-drawer/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Navigation drawers icon size",
+    "read": "2026-12-07"
+  },
+  "navigation-drawer/focus-indicator-colour": {
+    "value": "Secondary",
+    "url": "https://m3.material.io/components/navigation-drawer/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Navigation drawers focus indicator color",
+    "read": "2026-12-07"
+  },
+  "navigation-drawer/focus-indicator-thickness": {
+    "value": "3dp",
+    "url": "https://m3.material.io/components/navigation-drawer/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Navigation drawers focus indicator thickness",
+    "read": "2026-12-07"
+  },
+  "navigation-drawer/focus-indicator-offset": {
+    "value": "-3dp",
+    "url": "https://m3.material.io/components/navigation-drawer/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Navigation drawers focus indicator offset",
+    "read": "2026-12-07"
+  },
   "navigation-rail/container-shape/modal-expanded/rest": {
     "value": "CornerLarge",
     "url": "https://m3.material.io/components/navigation-rail/specs",

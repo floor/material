@@ -1,6 +1,7 @@
 import { chipCoverageSpecs } from "./chips-coverage";
 import { listCoverageSpecs } from "./list-bindings";
 import { menuCoverageSpecs } from "./menu-bindings";
+import { navigationDrawerCoverageSpecs } from "./navigation-drawer-bindings";
 import { selectCoverageSpecs } from "./select-bindings";
 import { textFieldCoverageSpecs } from "./text-field-bindings";
 import type { FixtureBinding, Probe, RowBinding, RowSpec } from "./matrix-types";
@@ -18,7 +19,6 @@ const gap = (part: string, relativeTo: string, edge: "right" | "bottom"): Probe 
 const present = (part: string): Probe => ({ part, read: "present" });
 const opacity = (part: string): Probe => ({ part, read: "opacity" });
 const elevation = (part: string): Probe => ({ part, read: "elevation" });
-const sideInsets = (part: string, relativeTo: string): Probe => ({ part, sideInsets: relativeTo });
 const different = (part: string, relativeTo: string, axis: "width" | "height" | "aspectRatio"): Probe =>
   ({ part, relativeTo, different: axis });
 const widthPair = (part: string, secondCase: string): Probe => ({ part, widthPair: secondCase });
@@ -519,16 +519,7 @@ export const bindings: FixtureBinding[] = [
     ["focus-ring/horizontal/focus", "Focus indicator", "focus", "horizontal/light/ltr/selected/focus/0", outline("indicator"), undefined, "horizontal"],
   ]),
   fixture("navigation-drawer", "Navigation drawer", [
-    ["divider-side-inset/standard/rest", "Divider side insets", "spacing", "standard/light/ltr/selected/rest/0", sideInsets("divider", "container")],
-    ["divider-top-space/standard/rest", "Gap before divider", "spacing", "standard/light/ltr/selected/rest/0", gap("second", "divider", "bottom")],
-    ["divider-side-inset/modal/rest", "Divider side insets", "spacing", "modal/light/ltr/selected/rest/0", sideInsets("divider", "container")],
-    ["divider-top-space/modal/rest", "Gap before divider", "spacing", "modal/light/ltr/selected/rest/0", gap("second", "divider", "bottom")],
-    ["indicator-width/standard/selected", "Standard selected pill width", "size", "standard/light/ltr/selected/rest/0", width("indicator"), "NavigationDrawerTokens.ActiveIndicatorWidth"],
-    ["label-weight/standard/selected", "Selected label weight", "typography", "standard/light/ltr/selected/rest/0", css("label", "fontWeight"), "NavigationDrawerTokens.LabelTextFont"],
-    ["container-width/modal", "Container width", "size", "modal/light/ltr/selected/rest/0", width("container"), "NavigationDrawerTokens.ContainerWidth", "modal"],
-    ["indicator-height", "Indicator height", "size", "modal/light/ltr/selected/rest/0", height("indicator"), "NavigationDrawerTokens.ActiveIndicatorHeight"],
-    ["indicator-width", "Indicator width", "size", "modal/light/ltr/selected/rest/0", width("indicator"), "NavigationDrawerTokens.ActiveIndicatorWidth"],
-    ["indicator-colour", "Indicator tone", "colour", "modal/light/ltr/selected/rest/0", colour("indicatorFill"), "NavigationDrawerTokens.ActiveIndicatorColor"],
+    ...navigationDrawerCoverageSpecs,
   ]),
   fixture("navigation-rail", "Navigation rail", [
     ["container-shape/modal-expanded/rest", "Modal rail corner radius", "shape", "modal/light/ltr/selected/rest/0", corner("container")],
