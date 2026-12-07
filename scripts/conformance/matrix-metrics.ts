@@ -168,8 +168,11 @@ export function measureMetric(probe: MetricProbe, rows: readonly [CaseResult, ..
   }
   if (probe.kind === "typography") {
     const nominal = rows[0].metrics!.typography;
-    const prominent = { ...nominal.LabelLarge!, weight: "700" };
-    const roles: Record<string, TypographyDetails> = { ...nominal, LabelLargeProminent: prominent };
+    const roles: Record<string, TypographyDetails> = {
+      ...nominal,
+      LabelLargeProminent: { ...nominal.LabelLarge!, weight: "700" },
+      LabelMediumProminent: { ...nominal.LabelMedium!, weight: "700" },
+    };
     const role = identifyTypography(variants.map(part => typeMetrics(part.style)), roles);
     return { role, resolved: typeMetrics(variants[0]!.style), roleTypography: role === null ? undefined : roles[role] };
   }
