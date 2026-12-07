@@ -442,8 +442,9 @@ test("menu colour sets and list content resolve to the matching fixture parts", 
   const menu = generateComponentRows("menu").rows;
   const listResult = generateComponentRows("list");
   const list = listResult.rows;
+  // A token with no toggle reads the selected menu item, never an unselected one (#1118).
   expect(menu.find(row => row.m3Token === "md.comp.menus.vibrant.menu-item.leading-icon.color")).toMatchObject({
-    case: "vibrant/light/unselected/rest", probe: { part: "icon", style: "color" },
+    case: "vibrant/light/selected/rest", probe: { part: "icon", style: "color" },
   });
   expect(list.find(row => row.m3Token === "md.comp.list.list-item.overline.color")).toBeUndefined();
   expect(listResult.manual.find(entry => entry.token === "md.comp.list.list-item.overline.color")?.reason)
