@@ -245,9 +245,9 @@ export type HarnessOptions = {
 
 
 /** `dist/components/<name>/index.js` when it exists, else a bundle of the source. */
-const loadEntry = async (options: HarnessOptions): Promise<{ source: "dist" | "src"; code: string }> => {
+const loadEntry = async (options: HarnessOptions, dist = join(root, "dist")): Promise<{ source: "dist" | "src"; code: string }> => {
   const folder = options.packageEntry ? [] : ["components", options.component];
-  const built = join(root, "dist", ...folder, "index.js");
+  const built = join(dist, ...folder, "index.js");
   const source = existsSync(built) && statSync(built).size > 0 ? "dist" : "src";
   const entry = source === "dist" ? built : resolve(root, "src", ...folder, "index.ts");
   const bundle = await Bun.build({ entrypoints: [entry], target: "browser", format: "esm", minify: true });
@@ -287,13 +287,13 @@ const PAGE = `<!doctype html><html data-theme="baseline"><head>
   window.__ready = true;
 </script></body></html>`;
 
-const serve = (entryCode: string, themeCode: string | undefined, optIn: readonly string[], baseSheet: "full" | "base", probeStyles?: string) =>
+const serve = (entryCode: string, themeCode: string | undefined, styles: () => string) =>
   Bun.serve({
     hostname: "127.0.0.1",
     port: 0,
     fetch(request) {
       const path = new URL(request.url).pathname;
-      if (path === "/__styles.css") return new Response(loadStyles(optIn, baseSheet, probeStyles), { headers: { "Content-Type": "text/css" } });
+      if (path === "/__styles.css") return new Response(styles(), { headers: { "Content-Type": "text/css" } });
       if (path === "/__component.js") return new Response(entryCode, { headers: { "Content-Type": "text/javascript" } });
       if (path === "/__theme.js" && themeCode) return new Response(themeCode, { headers: { "Content-Type": "text/javascript" } });
       return new Response(PAGE, { headers: { "Content-Type": "text/html" } });
@@ -305,15 +305,16 @@ const serve = (entryCode: string, themeCode: string | undefined, optIn: readonly
  * runs the cases. The caller closes it.
  */
 export const createConformanceHarness = async (options: HarnessOptions): Promise<Harness> => {
-  const entry = await loadEntry(options);
+  const snapshotFile = process.env.MATERIAL_CONFORMANCE_SNAPSHOT_FILE;
+  const probeStyles = snapshotFile ? process.env.MATERIAL_CONFORMANCE_PROBE_STYLES : undefined;
+  const probeDist = probeStyles && existsSync(join(probeStyles, "index.js")) ? probeStyles : undefined;
+  const entry = await loadEntry(options, probeDist);
   const selectedCases = (flag: string) => {
     const arg = process.argv.find(arg => arg.startsWith(flag));
     return new Set<string>(arg ? JSON.parse(arg.slice(flag.length)) : []);
   };
   const themeCases = selectedCases("--theme-cases=");
   const metricCases = selectedCases("--metric-cases=");
-  const snapshotFile = process.env.MATERIAL_CONFORMANCE_SNAPSHOT_FILE;
-  const probeStyles = snapshotFile ? process.env.MATERIAL_CONFORMANCE_PROBE_STYLES : undefined;
   const requestedEngines = options.engines ?? [options.engine ?? "chromium"];
   if (snapshotFile && (entry.source !== "dist" || !probeStyles || themeCases.size || metricCases.size ||
     requestedEngines.length !== 1 || requestedEngines[0] !== "chromium")) {
@@ -325,7 +326,10 @@ export const createConformanceHarness = async (options: HarnessOptions): Promise
     if (!bundle.success) throw new Error(`bundling the runtime theme: ${bundle.logs.join("\n")}`);
     themeCode = await bundle.outputs[0]!.text();
   }
-  const server = serve(entry.code, themeCode, options.optInStyles ?? [], options.baseSheet ?? "full", probeStyles);
+  const styles = () => loadStyles(options.optInStyles, options.baseSheet, probeStyles);
+  // A probe read must fail before navigation if any of its selected sheets are missing.
+  const snapshotCss = probeStyles ? styles() : undefined;
+  const server = serve(entry.code, themeCode, () => snapshotCss ?? styles());
   const url = `http://127.0.0.1:${server.port}`;
   const engines = requestedEngines.map(engine => browserTypes[engine]);
   const browsers: Browser[] = [];

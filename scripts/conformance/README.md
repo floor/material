@@ -136,17 +136,18 @@ Run browser commands inside the team's browser lock. Preview files carry
 their actual engine roster. The regular matrix writer and verifier retain
 their configured engine roster.
 
-
 ## Probe snapshots
 
 Build the fixture package and supply the separate probe stylesheet directory. Run this command
 under the shared browser lock on the server:
 
 ```sh
-bun run scripts/conformance/dump-probe-snapshots.ts   --styles-dir="$probe_styles" --out="$snapshot_dir" --components=button,select
+bun run scripts/conformance/dump-probe-snapshots.ts \
+  --styles-dir="$probe_styles" --out="$snapshot_dir" --components=button,select
 ```
 
-Omitting `--components` selects all fixture pages. Use `--case` or `--cases` for a bounded
+A full probe build supplies both the package entries and stylesheets. A stylesheet-only probe
+uses the checkout's built package entries. Omitting `--components` selects all fixture pages. Use `--case` or `--cases` for a bounded
 receipt. `--control` labels a normal-theme replay so the binder can distinguish it from a probe.
 
 Each Chromium page produces one JSON file with a stylesheet hash roster and a `cases` array.
