@@ -636,6 +636,7 @@
     "docs-imports:check": "bun run scripts/check-docs-imports.ts",
     "release:prepare": "bun run scripts/release-prepare.ts",
     "changelog:assemble": "bun run scripts/changelog-fragments.ts assemble",
+    "changelog:json": "bun run scripts/changelog-fragments.ts json",
     "changelog:check": "bun run scripts/changelog-fragments.ts check",
     "ssr-worker:check": "bun run scripts/check-ssr-worker.ts",
     "declaration-docs:check": "bun run scripts/check-declaration-docs.ts",

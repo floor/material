@@ -5,8 +5,11 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import {
   assemble,
+  changelogJson,
   SECTION_ORDER,
   lintChanges,
+  fragmentEntry,
+  MAX_ENTRY_LENGTH,
   parseFragment,
   parseNameStatus,
   renderSection,
@@ -60,13 +63,37 @@ describe("a fragment", () => {
     const cases: [string, RegExp][] = [
       ["**No header.** Body.", /expected "Section:"/],
       ["Section: Fixed", /the bullet text is empty/],
-      ["Section: Removed\n\nBody.", /Section must be one of Added, Changed, Deprecated, Fixed/],
+      ["Section: Unknown\n\nBody.", /Section must be one of Added, Changed, Deprecated, Removed, Fixed, Security/],
       ["Section: Fixed\nMigration: \n\nBody.", /Migration is empty/],
       ["Section: Fixed\n\n- a list already", /starts with a list marker/],
       ["Section: Fixed\n\nOne.\n\nTwo.", /one paragraph per fragment/],
       ["Why: Fixed\n\nBody.", /expected "Section:"/],
     ];
     for (const [source, message] of cases) expect(() => parseFragment(".changes/x.md", source)).toThrow(message);
+  });
+});
+
+describe("the public fragment format", () => {
+  const entry = (text: string, section: Fragment["section"] = "Fixed") =>
+    fragmentEntry(fragment(".changes/button.md", section, text));
+
+  test("extracts the component, user-facing summary and reference", () => {
+    expect(entry("**Button**: The focus ring stays visible. (#123)")).toEqual({
+      type: "Fixed", component: "Button", summary: "The focus ring stays visible.", pr: 123,
+    });
+  });
+
+  test("checks the component, reference and rendered length", () => {
+    const prefix = "**Button**: ";
+    const suffix = " (#123)";
+    const summary = "x".repeat(MAX_ENTRY_LENGTH - 2 - prefix.length - suffix.length);
+    expect(entry(prefix + summary + suffix).summary).toBe(summary);
+    expect(() => entry(prefix + summary + "x" + suffix)).toThrow(/exceeds 160/);
+    expect(() => entry("**Unknown**: Corrected the focus ring. (#123)")).toThrow(/known component/);
+    expect(() => entry("**Button**: Corrected the focus ring.")).toThrow(/issue number/);
+    expect(() => entry("**Button**: Corrected\nthe focus ring. (#123)")).toThrow(/one line/);
+    expect(() => entry("**Button**: Removed the old option. (#123)", "Removed")).toThrow(/replacement/);
+    expect(entry("**Button**: Removed the old option. Use `variant` instead. (#123)", "Removed").pr).toBe(123);
   });
 });
 
@@ -91,7 +118,7 @@ describe("the assembled section", () => {
       "",
       "- Third. Migration: Do the thing.",
     ].join("\n"));
-    expect(SECTION_ORDER).toEqual(["Added", "Changed", "Deprecated", "Fixed"]);
+    expect(SECTION_ORDER).toEqual(["Added", "Changed", "Deprecated", "Removed", "Fixed", "Security"]);
   });
 
   test("keeps a multi-line bullet inside one list item", () => {
@@ -138,7 +165,7 @@ describe("the assembled section", () => {
   });
 
   test("reproduces today's 3.14.1 section", async () => {
-    const current = await Bun.file("CHANGELOG.md").text();
+    const current = "# Changelog\n\n## [Unreleased]\n\n" + await Bun.file("changelog/3.14.md").text();
     const lines = current.split("\n");
     const start = lines.indexOf("## [3.14.1] - 2026-11-13");
     expect(start).toBeGreaterThan(-1);
@@ -157,6 +184,42 @@ describe("the assembled section", () => {
   });
 });
 
+describe("the generated changelog index", () => {
+  test("stable release preparation indexes the same sections and entries in Markdown order", () => {
+    const fragments = [
+      fragment(".changes/z.md", "Added", "**Menu**: Items have a ripple. (#123)"),
+      fragment(".changes/b.md", "Fixed", "**Switch**: Focus stays visible. (#125)"),
+      fragment(".changes/a.md", "Fixed", "**Button**: The label fits. (#124)"),
+    ];
+    const { changelog, json } = assemble(CHANGELOG, fragments, "3.17.3", "2026-12-06");
+    expect(json).toBe(changelogJson(changelog, "3.17.3"));
+    expect(JSON.parse(json!)).toEqual({
+      version: "3.17.3",
+      date: "2026-12-06",
+      entries: [
+        { type: "Added", component: "Menu", summary: "Items have a ripple.", pr: 123 },
+        { type: "Fixed", component: "Button", summary: "The label fits.", pr: 124 },
+        { type: "Fixed", component: "Switch", summary: "Focus stays visible.", pr: 125 },
+      ],
+    });
+    expect(assemble(CHANGELOG, fragments, "3.17.3-next.0", "2026-12-06").json).toBeUndefined();
+  });
+
+  test("reports the exact legacy fragment that must be migrated before a stable release", () => {
+    const legacy = [fragment(".changes/legacy.md", "Fixed", "**Old.** A change.")];
+    expect(() => assemble(CHANGELOG, legacy, "3.17.3", "2026-12-06")).toThrow(".changes/legacy.md");
+  });
+
+  test("the committed index is reproducible and all three condensed releases follow the format", async () => {
+    const changelog = await Bun.file("CHANGELOG.md").text();
+    const version = JSON.parse(await Bun.file("changelog.json").text()).version;
+    expect(changelogJson(changelog, version)).toBe(await Bun.file("changelog.json").text());
+    for (const recent of ["3.17.0", "3.17.1", "3.17.2"]) {
+      expect(JSON.parse(changelogJson(changelog, recent)).entries.length).toBeGreaterThan(0);
+    }
+  });
+});
+
 describe("the pull request rules", () => {
   const change = (status: string, path: string): Change => ({ status, path });
   const rules = (branch: string, changes: Change[], fragments = new Map<string, string>()): string[] =>
@@ -168,7 +231,7 @@ describe("the pull request rules", () => {
     expect(rules("feat/x", [
       change("M", "src/components/button/button.ts"),
       change("A", ".changes/button.md"),
-    ], new Map([[".changes/button.md", "Section: Fixed\n\nBody."]]))).toEqual([]);
+    ], new Map([[".changes/button.md", "Section: Fixed\n\n**Button**: The pressed layer stays aligned. (#123)"]]))).toEqual([]);
   });
 
   test("only a release branch edits CHANGELOG.md", () => {
@@ -178,10 +241,16 @@ describe("the pull request rules", () => {
     expect(rules("release/3.14.2", [change("M", "CHANGELOG.md"), change("D", ".changes/a.md")])).toEqual([]);
   });
 
+  test("the changelog migration branch may edit only the history without a release branch", () => {
+    expect(rules("docs/changelog-style", [change("M", "CHANGELOG.md")])).toEqual([]);
+    expect(rules("docs/changelog-style", [change("D", ".changes/a.md")])).toHaveLength(1);
+    expect(rules("docs/changelog-style-copy", [change("M", "CHANGELOG.md")])).toHaveLength(1);
+  });
+
   test("an edited fragment is parsed, not only an added one", () => {
     expect(rules("fix/x", [change("M", ".changes/a.md")], new Map([[".changes/a.md", "No header."]])))
       .toEqual(['.changes/a.md: expected "Section:" or "Migration:" on line 1, got "No header."']);
-    expect(rules("fix/x", [change("M", ".changes/a.md")], new Map([[".changes/a.md", "Section: Fixed\n\nBody."]]))).toEqual([]);
+    expect(rules("fix/x", [change("M", ".changes/a.md")], new Map([[".changes/a.md", "Section: Fixed\n\n**Button**: The pressed layer stays aligned. (#123)"]]))).toEqual([]);
   });
 
   test("a rename is read by both of its paths", () => {
@@ -212,7 +281,7 @@ describe("the pull request rules", () => {
 
   test("a release pull request may add a fragment too", () => {
     expect(rules("release/3.14.2", [change("A", ".changes/last-fix.md")],
-      new Map([[".changes/last-fix.md", "Section: Fixed\n\nBody."]]))).toEqual([]);
+      new Map([[".changes/last-fix.md", "Section: Fixed\n\n**Button**: The pressed layer stays aligned. (#123)"]]))).toEqual([]);
   });
 
   test("a fragment is added and valid, never deleted, by an ordinary pull request", () => {
@@ -350,7 +419,7 @@ describe("a main release import into next", () => {
       const fragmentHead = commit("sync with fragment", {
         ...resolved,
         "src/measured.ts": "hand resolution",
-        ".changes/manual.md": "Section: Fixed\n\nExplain the resolution.",
+        ".changes/manual.md": "Section: Fixed\n\n**Button**: The pressed layer stays aligned. (#123)",
       }, [base, main]);
       expect(check(fragmentHead).exitCode).toBe(0);
     });

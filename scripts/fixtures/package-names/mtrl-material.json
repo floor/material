@@ -104,12 +104,47 @@
     },
     {
       "id": "changelog",
-      "reason": "the whole of CHANGELOG.md: the history describes releases published as `mtrl`, and the release-day 3.0.0 section is written by hand (plan 1.6, 2.4)",
+      "reason": "the changelog introduction names the earlier repository and package",
       "file": "CHANGELOG.md",
       "guard": true,
       "examples": [
-        { "file": "CHANGELOG.md", "text": "`import 'mtrl/styles/base'`" },
-        { "file": "CHANGELOG.md", "text": "[CHANGELOG](https://github.com/floor/mtrl/blob/main/CHANGELOG.md)" }
+        {"file": "CHANGELOG.md", "text": "https://github.com/floor/mtrl/commits/main"}
+      ]
+    },
+    {
+      "id": "changelog-0.8",
+      "reason": "the archived release notes retain historical package names and imports",
+      "file": "changelog/0.8.md",
+      "guard": true,
+      "examples": [
+        {"file": "changelog/0.8.md", "text": "https://github.com/floor/mtrl/compare/"}
+      ]
+    },
+    {
+      "id": "changelog-0.9",
+      "reason": "the archived release notes retain historical package names and imports",
+      "file": "changelog/0.9.md",
+      "guard": true,
+      "examples": [
+        {"file": "changelog/0.9.md", "text": "https://github.com/floor/mtrl/compare/"}
+      ]
+    },
+    {
+      "id": "changelog-0.10",
+      "reason": "the archived release notes retain historical package names and imports",
+      "file": "changelog/0.10.md",
+      "guard": true,
+      "examples": [
+        {"file": "changelog/0.10.md", "text": "https://github.com/floor/mtrl/compare/"}
+      ]
+    },
+    {
+      "id": "changelog-3.0",
+      "reason": "the archived release notes retain historical package names and imports",
+      "file": "changelog/3.0.md",
+      "guard": true,
+      "examples": [
+        {"file": "changelog/3.0.md", "text": "`mtrl/core/compose/features`"}
       ]
     },
     {

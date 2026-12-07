@@ -204,7 +204,7 @@ test("the documentation reference lists the attributes that take markup, and onl
 test("server rendering docs name unsupported runtimes, Suspense fallbacks, and each bridge's context limit", () => {
   const readme = readFileSync("README.md", "utf8");
   const reference = readFileSync(referencePath, "utf8");
-  const changelog = readFileSync("CHANGELOG.md", "utf8");
+  const changelog = readFileSync("changelog/3.0.md", "utf8");
   const react = readFileSync("src/ssr/react.ts", "utf8");
   const svelte = readFileSync("src/ssr/svelte.ts", "utf8");
   const release = changelogSection(changelog, "3.0.0");

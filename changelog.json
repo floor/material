@@ -1,0 +1,120 @@
+{
+  "version": "3.17.3",
+  "date": "2026-12-07",
+  "entries": [
+    {
+      "type": "Changed",
+      "component": "Date picker",
+      "summary": "Builds the calendar on first open, with focus and accessible name in that frame. Earlier calendar calls, values and bounds apply.",
+      "pr": 995
+    },
+    {
+      "type": "Changed",
+      "component": "Text field",
+      "summary": "Prepares counter and outline strings on first use and creates the placement observer map when needed.",
+      "pr": 1037
+    },
+    {
+      "type": "Changed",
+      "component": "Text field",
+      "summary": "Prepares the helper ID and supporting row when the field first needs helper text.",
+      "pr": 1037
+    },
+    {
+      "type": "Changed",
+      "component": "Text field",
+      "summary": "Shares the supporting row lifecycle between helper text and the character counter.",
+      "pr": 1037
+    },
+    {
+      "type": "Changed",
+      "component": "Text field",
+      "summary": "Shares slot operations for leading icons, prefixes and suffixes, reducing allocations when they are omitted.",
+      "pr": 1037
+    },
+    {
+      "type": "Changed",
+      "component": "Text field",
+      "summary": "Shares a live helper-text read with the error feature to reduce allocations.",
+      "pr": 1037
+    },
+    {
+      "type": "Changed",
+      "component": "Date picker",
+      "summary": "[@jay23606](https://github.com/jay23606) added coverage that calendar navigation reuses the live announcement node.",
+      "pr": 1024
+    },
+    {
+      "type": "Fixed",
+      "component": "Button",
+      "summary": "A selected 40 px Small square toggle rounds from 12 to 20 px, standalone and in a standard group. See #1032.",
+      "pr": 1039
+    },
+    {
+      "type": "Fixed",
+      "component": "Button",
+      "summary": "A ripple held on a hovered button paints one 10% pressed layer. The ripple still expands and fades, and hover returns on release.",
+      "pr": 1033
+    },
+    {
+      "type": "Fixed",
+      "component": "Top app bar",
+      "summary": "An overlay bar keeps its grid neighbour on the same row through upgrade. In-flow bars still reserve their surface height.",
+      "pr": 949
+    },
+    {
+      "type": "Fixed",
+      "component": "Top app bar",
+      "summary": "Reads scroll on the frame after connection, reflects an already scrolled page then, and preserves caller-set scroll state.",
+      "pr": 996
+    },
+    {
+      "type": "Fixed",
+      "component": "Bottom app bar",
+      "summary": "Reads scroll on the frame after connection only when auto-hide is on, avoiding a layout flush during creation.",
+      "pr": 996
+    },
+    {
+      "type": "Fixed",
+      "component": "Top app bar",
+      "summary": "Default, small, medium and large bars keep actions on one row when titles wrap. Medium and large titles wrap below it.",
+      "pr": 949
+    },
+    {
+      "type": "Fixed",
+      "component": "Bottom app bar",
+      "summary": "Its surface and actions stay at the bottom of the positioned container, and its first action stays put in inherited RTL.",
+      "pr": 949
+    },
+    {
+      "type": "Fixed",
+      "component": "Top app bar",
+      "summary": "Fixed hosts keep their 64, 112 or 152 px pre-upgrade height. Out-of-flow bars contribute zero height.",
+      "pr": 949
+    },
+    {
+      "type": "Fixed",
+      "component": "Top app bar",
+      "summary": "Matching static styles for the part and the undefined host reserve the full in-flow height in scaffold and grid slots.",
+      "pr": 949
+    },
+    {
+      "type": "Fixed",
+      "component": "Scaffold",
+      "summary": "With a 700 px cutoff at 760 px, Firefox holds the list at 360 px through upgrade, where it used to shrink from 712 px.",
+      "pr": 984
+    },
+    {
+      "type": "Fixed",
+      "component": "Scaffold",
+      "summary": "With a 900 px cutoff, Firefox stays single-pane at 860 px and holds the detail at 851 px at 899 px, where it was 875 px.",
+      "pr": 984
+    },
+    {
+      "type": "Fixed",
+      "component": "Select",
+      "summary": "Applies the menu's 20rem cap during measurement and paint, so it opens flush with the field when it flips above.",
+      "pr": 1035
+    }
+  ]
+}

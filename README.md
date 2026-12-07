@@ -156,7 +156,7 @@ For the 3.16 → 3.17 changes, see the [3.17 migration guide](https://github.com
 
 For the package rename, upgrade to the latest `mtrl` 0.10.x first, then follow the [migration guide](https://github.com/floor/material/blob/main/MIGRATING.md), verified against 3.0.5. It starts with silent theme fallbacks and lists renamed and removed APIs with their replacements.
 
-Earlier upgrades have their own notes: [from 0.9.x](https://github.com/floor/material/blob/main/CHANGELOG.md#migrating-from-09x) and [the 0.8.0 changes](https://github.com/floor/material/blob/main/CHANGELOG.md#080---2026-09-15).
+Earlier upgrades have their own notes: [from 0.9.x](https://github.com/floor/material/blob/main/changelog/0.10.md#migrating-from-09x) and [the 0.8.0 changes](https://github.com/floor/material/blob/main/changelog/0.8.md#080---2026-09-15).
 
 ## Where this came from
 

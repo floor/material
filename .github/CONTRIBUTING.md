@@ -251,20 +251,21 @@ Do not edit `CHANGELOG.md` in a pull request. Add one file under `.changes/`; th
 pull request assembles the fragments into the version's section and deletes them. Two pull
 requests that each add a fragment merge in either order without a conflict.
 
-A fragment is a small Markdown file. Header lines come first, then a blank line, then one
-paragraph of bullet text (no leading `-`):
+Use [the fragment template](../.changes/template.txt). A fragment has a section header,
+a blank line and one user-facing entry. The rendered bullet is at most 160 characters.
 
 ```markdown
 Section: Fixed
-Migration: Replace `createThing()` with `createOtherThing()`.
 
-**What changed ([#123](https://github.com/floor/material/pull/123)).** Why it changed, and
-what stays the same.
+**Button**: The pressed layer stays inside the button. (#123)
 ```
 
-`Section` is `Added`, `Changed`, `Deprecated` or `Fixed`. `Migration` is optional and renders
-as a trailing `Migration: …` sentence in the same bullet. Name the file `<slug>.md`; bullets
-sort by section order and then by filename, so a date prefix sets the order within a section.
+Use a component name from `src/components/` and end with the pull request or issue
+number. The sections are Added, Changed, Deprecated, Removed, Fixed and Security.
+For Deprecated and Removed, end the summary with “Use X instead.” Leave internal
+checks and implementation details in the pull request. Files sort by section and
+then by filename. Name the file `<slug>.md`.
+
 `bun run changelog:check` requires a fragment when a pull request touches `src/`, including
 renames. It parses every fragment the change adds or edits. A `release/*` branch may edit
 `CHANGELOG.md` and consume fragments. A verified two-parent merge of main into next may
@@ -356,6 +357,12 @@ when GitHub Actions has no successful scheduled run on `main` in the previous
    bun run release:prepare --version x.y.z --dry-run   # the plan; writes nothing
    npx -y -p node@22.23.3 -p npm@10.9.9 -- bun run release:prepare --version x.y.z --trailer "Agent: …"
    ```
+
+   Stable releases from 3.17.3 generate `changelog.json` from the same
+   entries as the new Markdown section. Use `bun run changelog:json x.y.z`
+   to regenerate the index if that section changes before publication.
+   The stable release assembler names any older fragment that still needs
+   conversion to `.changes/template.txt` before it writes either file.
 
    It groups the `.changes/` fragments into the new dated section after
    `[Unreleased]`, moves the comparison links and deletes the fragments (the
