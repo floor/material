@@ -8,35 +8,36 @@ type TraceSelectors = Readonly<Record<string, Readonly<Record<string, readonly T
 export type SassSidecar = {
   schema: 1;
   sourceHash: string;
-  sheets: Readonly<Record<string, TraceSelectors>>;
-  sheetDigests: Readonly<Record<string, { normal: string; traced: string }>>;
+  deliveries: Readonly<Record<string, {
+    sha256: string;
+    sheets: Readonly<Record<string, TraceSelectors>>;
+  }>>;
 };
 
-export function sassWitnesses(snapshot: ProbeSnapshot, sidecar: SassSidecar) {
+export function sassWitnesses(snapshot: ProbeSnapshot, sidecar: SassSidecar, servedSheets: readonly string[]): WitnessBuild {
   if (sidecar.schema !== 1 || !snapshot.theme.source || snapshot.theme.source !== sidecar.sourceHash) {
     throw new Error("Sass witness source does not match the probe snapshot");
   }
   const css: ProbeStylesheet[] = [];
   const witnesses: SassWitness[] = [];
-  const unmatchedSheets: string[] = [];
   const measured = new Map(snapshot.theme.css.map(sheet => [sheet.file, sheet.sha256]));
 
-  for (const [sheet, selectors] of Object.entries(sidecar.sheets)) {
-    const file = `elements/css/${sheet}.css`;
-    const sha256 = sidecar.sheetDigests[sheet]?.normal;
-    if (!sha256 || measured.get(file) !== sha256) {
-      unmatchedSheets.push(file);
-      continue;
+  for (const file of servedSheets) {
+    const delivery = sidecar.deliveries[file];
+    if (!delivery || measured.get(file) !== delivery.sha256) {
+      throw new Error(`Sass witness delivery does not match the probe snapshot: ${file}`);
     }
-    css.push({ file, sha256 });
-    for (const [selector, properties] of Object.entries(selectors)) {
-      for (const [property, rows] of Object.entries(properties)) {
-        for (const { role, channel, part, guards } of rows) {
-          if (part && !guards?.length) witnesses.push({ selector, property, role, channel, part });
+    css.push({ file, sha256: delivery.sha256 });
+    for (const selectors of Object.values(delivery.sheets)) {
+      for (const [selector, properties] of Object.entries(selectors)) {
+        for (const [property, rows] of Object.entries(properties)) {
+          for (const { role, channel, part, guards } of rows) {
+            if (part && !guards?.length) witnesses.push({ selector, property, role, channel, part });
+          }
         }
       }
     }
   }
 
-  return { witnesses: { css, sidecar: witnesses } satisfies WitnessBuild, unmatchedSheets };
+  return { css, sidecar: witnesses };
 }
