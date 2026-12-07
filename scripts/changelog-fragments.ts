@@ -119,9 +119,13 @@ const displayNames: Readonly<Record<string, string>> = {
   "fab-menu": "FAB menu",
   timepicker: "Time picker",
 };
-const componentNames = new Set(readdirSync(new URL("../src/components/", import.meta.url), { withFileTypes: true })
-  .filter(entry => entry.isDirectory())
-  .map(({ name }) => displayNames[name] ?? name[0]!.toUpperCase() + name.slice(1).replaceAll("-", " ")));
+const extraScopes = ["Themes"] as const;
+const componentNames = new Set([
+  ...readdirSync(new URL("../src/components/", import.meta.url), { withFileTypes: true })
+    .filter(entry => entry.isDirectory())
+    .map(({ name }) => displayNames[name] ?? name[0]!.toUpperCase() + name.slice(1).replaceAll("-", " ")),
+  ...extraScopes,
+]);
 export const MAX_ENTRY_LENGTH = 160;
 
 export interface ChangelogEntry {

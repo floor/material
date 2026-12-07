@@ -90,6 +90,8 @@ describe("the public fragment format", () => {
     expect(entry(prefix + summary + suffix).summary).toBe(summary);
     expect(() => entry(prefix + summary + "x" + suffix)).toThrow(/exceeds 160/);
     expect(() => entry("**Unknown**: Corrected the focus ring. (#123)")).toThrow(/known component/);
+    expect(entry("**Themes**: Every theme exposes the surface tint role. (#1108)", "Added").component).toBe("Themes");
+    expect(() => entry("**Palette**: Every theme exposes the surface tint role. (#1108)", "Added")).toThrow(/known component/);
     expect(() => entry("**Button**: Corrected the focus ring.")).toThrow(/issue number/);
     expect(() => entry("**Button**: Corrected\nthe focus ring. (#123)")).toThrow(/one line/);
     expect(() => entry("**Button**: Removed the old option. (#123)", "Removed")).toThrow(/replacement/);

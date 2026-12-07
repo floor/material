@@ -2513,40 +2513,6 @@
         "issue": null
       },
       {
-        "id": "datepicker/m3/date-picker/docked/date/focus/state-layer/opacity",
-        "property": "Date state layer opacity",
-        "aspect": "colour",
-        "m3Token": "md.comp.date-picker.docked.date.focus.state-layer.opacity",
-        "case": "docked/focus",
-        "element": "dayFocusLayer",
-        "variant": "docked",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "0.1",
-          "url": "https://m3.material.io/components/date-pickers/specs",
-          "section": "Tokens & specs · md.comp.date-picker.docked.date.focus.state-layer.opacity",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "0.1",
-          "engines": null
-        },
-        "status": {
-          "spec": "match",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
         "id": "datepicker/m3/date-picker/docked/date/label-text/font",
         "property": "Date label text font",
         "aspect": "typography",
@@ -2665,40 +2631,6 @@
         },
         "status": {
           "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "datepicker/m3/date-picker/modal/date/focus/state-layer/opacity",
-        "property": "Date state layer opacity",
-        "aspect": "colour",
-        "m3Token": "md.comp.date-picker.modal.date.focus.state-layer.opacity",
-        "case": "modal/focus",
-        "element": "dayFocusLayer",
-        "variant": "modal",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "0.1",
-          "url": "https://m3.material.io/components/date-pickers/specs",
-          "section": "Tokens & specs · md.comp.date-picker.modal.date.focus.state-layer.opacity",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "0.1",
-          "engines": null
-        },
-        "status": {
-          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
@@ -3042,46 +2974,6 @@
           "value": "Google Sans Text",
           "url": "https://m3.material.io/components/date-pickers/specs",
           "section": "Tokens & specs · md.comp.date-picker.modal.weekdays.label-text.font",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "BodyLarge",
-          "engines": null,
-          "resolved": {
-            "size": "16px",
-            "weight": "400",
-            "lineHeight": "24px",
-            "tracking": "0.5px"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "datepicker/m3/date-picker/modal/year-selection/year/label-text/font",
-        "property": "Year label text font",
-        "aspect": "typography",
-        "m3Token": "md.comp.date-picker.modal.year-selection.year.label-text.font",
-        "case": "modal/single/year/light",
-        "element": "year",
-        "variant": "modal",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "Google Sans Text",
-          "url": "https://m3.material.io/components/date-pickers/specs",
-          "section": "Tokens & specs · md.comp.date-picker.modal.year-selection.year.label-text.font",
           "read": "2026-12-06"
         },
         "compose": {
@@ -5539,7 +5431,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "0c5a543d58ec1d37d93d653438b164c4f3a2049c25f45cd3c27cd913f9c3f262",
-    "measurementHash": "acb53ef8eacf694537eb7a6ba849f2722b4eca22a9c460de09048f89efb36f76"
+    "inputHash": "0bcf5446195df6204162572b355a0dc48fbb101fa710bedce98cd8e1f19b7d7f",
+    "measurementHash": "db3fb0e8719c629c4bdb9c600e7db5331571e673ec3ff76403188bff233a8957"
   }
 }

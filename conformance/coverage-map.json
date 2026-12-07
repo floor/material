@@ -303,20 +303,11 @@
     },
     "ExtendedFabPrimaryTokens.kt": {
       "unmeasured": [
-        "FocusContainerElevation",
-        "FocusIconColor",
-        "FocusLabelTextColor",
-        "HoverContainerElevation",
-        "HoverIconColor",
-        "HoverLabelTextColor",
         "LabelTextFont",
         "LoweredContainerElevation",
         "LoweredFocusContainerElevation",
         "LoweredHoverContainerElevation",
-        "LoweredPressedContainerElevation",
-        "PressedContainerElevation",
-        "PressedIconColor",
-        "PressedLabelTextColor"
+        "LoweredPressedContainerElevation"
       ]
     },
     "ExtendedFabSmallTokens.kt": {
@@ -337,14 +328,7 @@
       "unmeasured": []
     },
     "FabSecondaryContainerTokens.kt": {
-      "unmeasured": [
-        "FocusedContainerElevation",
-        "FocusedIconColor",
-        "HoveredContainerElevation",
-        "HoveredIconColor",
-        "PressedContainerElevation",
-        "PressedIconColor"
-      ]
+      "unmeasured": []
     },
     "FabSmallTokens.kt": {
       "unmeasured": [
