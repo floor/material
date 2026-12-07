@@ -87,3 +87,9 @@ test("Sass witnesses require the measured stylesheet and omit guarded and unknow
   expect(() => sassWitnesses(snapshot, { ...trace, sourceHash: "another" }, ["elements/css/button.css"]))
     .toThrow("source does not match");
 });
+
+test("the unsized regular FAB container shape only matches the default-size fixture", () => {
+  const { targets } = resolveProbeTargets(new Set(["fab"]));
+  expect(targets.find(row => row.token === "md.comp.fab.container.shape")?.context).toEqual({ size: "default" });
+  expect(targets.find(row => row.token === "md.comp.fab.medium.container.shape")?.context).toEqual({ size: "m" });
+});

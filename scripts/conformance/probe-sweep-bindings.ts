@@ -40,10 +40,10 @@ export function sweepComponent(
   const review = [];
   const remaining = [];
   const protectedAddresses = new Map<string, string>();
-  let falseBindings = 0;
+  const unrestrictedFalse: Array<ReturnType<typeof bindProbeTokens>[number]> = [];
+  const reviewedFalse: Array<ReturnType<typeof bindProbeTokens>[number]> = [];
   let permutations = 0;
   let reviewedPermutations = 0;
-  let reviewedFalseBindings = 0;
   let removalAttempts = 0;
   let removalFailures = 0;
   let results = new Map<string, ReturnType<typeof bindProbeTokens>[number]>();
@@ -63,7 +63,7 @@ export function sweepComponent(
     const permuted = permuteProbeRoles(input);
     const permutedByToken = new Map(permuted.map(target => [target.token, target]));
     permutations = permuted.length;
-    falseBindings = bindProbeTokens({ ...input, targets: permuted }).filter(row => row.state === "bound").length;
+    unrestrictedFalse.push(...bindProbeTokens({ ...input, targets: permuted }).filter(row => row.state === "bound"));
     const fixtures = new Map(cases.filter(row => row.entered).map(row => [row.id, row]));
 
     for (const { id, row } of inventory) {
@@ -86,7 +86,7 @@ export function sweepComponent(
       if (swapped) {
         reviewedPermutations++;
         const controlled = bindProbeTokens({ ...input, targets: [swapped], cases: [captured] })[0];
-        if (controlled?.state === "bound") reviewedFalseBindings++;
+        if (controlled?.state === "bound") reviewedFalse.push(controlled);
       }
       const found = bindProbeTokens({ ...input, targets: [target], cases: [captured] })[0];
       if (found?.state !== "bound") continue;
@@ -123,7 +123,7 @@ export function sweepComponent(
       const result = results.get(token);
       const candidate = result?.state === "bound" ? result.candidates[0] : undefined;
       const publishedRow = candidate && protectedAddresses.get(reviewedAddress(candidate));
-      const failedControl = falseBindings > 0 || reviewedFalseBindings > 0 || removalFailures > 0;
+      const failedControl = unrestrictedFalse.length > 0 || reviewedFalse.length > 0 || removalFailures > 0;
       if (candidate && !publishedRow && !failedControl) {
         candidates.push({ ...identity, binding: candidate });
       } else if (candidate || result?.state === "review") {
@@ -138,8 +138,36 @@ export function sweepComponent(
 
   const unattributedReviewed = inventory.filter(row => row.tokens.size === 0).map(row => row.id);
   return { component, fixture, verified, protectedTokens: knownTokens.size, unattributedReviewed, candidates, contradictions, review, remaining,
-    permutation: { attempted: permutations, falseBindings, reviewedAttempts: reviewedPermutations, reviewedFalseBindings },
+    permutation: { attempted: permutations, falseBindings: unrestrictedFalse.length,
+      reviewedAttempts: reviewedPermutations, reviewedFalseBindings: reviewedFalse.length,
+      unrestricted: unrestrictedFalse, reviewed: reviewedFalse },
     removal: { attempted: removalAttempts, failures: removalFailures } };
+}
+
+type ReviewedLiteral = { publishedRow: string; token: string; cataloguePage: string };
+type ReviewedLiteralProjection = {
+  schema: 1;
+  head: string;
+  components: Record<string, {
+    reviewedLiteralEvidence: readonly ReviewedLiteral[];
+    reviewedLiteralUnresolved: readonly ReviewedLiteral[];
+  }>;
+};
+
+function protectedLiteralProjection(
+  projection: ReviewedLiteralProjection | undefined,
+  component: string,
+  published: readonly PublishedRow[],
+) {
+  const view = projection?.components[component];
+  if (!view) return;
+  const inventory = new Map(publishedReviewInventory(component, published).map(row => [row.id, row.tokens]));
+  for (const row of [...view.reviewedLiteralEvidence, ...view.reviewedLiteralUnresolved]) {
+    if (!inventory.get(row.publishedRow)?.has(row.token) || tokenComponentFor(row.cataloguePage, row.token) !== component) {
+      throw new Error(`Literal evidence does not name a protected reviewed row: ${row.publishedRow}`);
+    }
+  }
+  return { ...view, reviewedLiteralEvidenceHead: projection.head };
 }
 
 function increment(tally: Record<string, number>, key: string, count = 1): void {
@@ -149,14 +177,17 @@ function increment(tally: Record<string, number>, key: string, count = 1): void 
 if (import.meta.main) {
   const { values } = parseArgs({ options: {
     captures: { type: "string" }, sidecar: { type: "string" }, manifest: { type: "string" },
-    sheets: { type: "string" }, out: { type: "string" },
+    sheets: { type: "string" }, "reviewed-literals": { type: "string" }, out: { type: "string" },
   } });
   if (!values.captures || !values.sidecar || !values.sheets || !values.out) {
-    throw new Error("Usage: bun run scripts/conformance/probe-sweep-bindings.ts --captures=<dir> --sidecar=<json> [--manifest=<json>] --sheets=<json> --out=<dir>");
+    throw new Error("Usage: bun run scripts/conformance/probe-sweep-bindings.ts --captures=<dir> --sidecar=<json> [--manifest=<json>] --sheets=<json> [--reviewed-literals=<json>] --out=<dir>");
   }
   const [delivery, manifest, sheets]: [SassSidecar, RuntimeProbeManifest | undefined, Record<string, readonly string[]>] = await Promise.all([
     Bun.file(values.sidecar).json(), values.manifest ? Bun.file(values.manifest).json() : undefined, Bun.file(values.sheets).json(),
   ]);
+  const literalProjection: ReviewedLiteralProjection | undefined = values["reviewed-literals"]
+    ? await Bun.file(values["reviewed-literals"]).json() : undefined;
+  if (literalProjection && literalProjection.schema !== 1) throw new Error("Unsupported reviewed literal projection");
   await mkdir(values.out, { recursive: true });
   const out = await realpath(values.out);
   const matrix = await realpath(join(import.meta.dir, "../../conformance/matrix"));
@@ -181,7 +212,9 @@ if (import.meta.main) {
       failures.push({ fixture, error: captureError });
       result = sweepComponent(fixture, record.component.properties);
     }
-    await Bun.write(join(out, `${id}.probe-report.json`), JSON.stringify({ head, ...result, captureError }, null, 2) + "\n");
+    const reviewedLiterals = protectedLiteralProjection(literalProjection, id, record.component.properties);
+    await Bun.write(join(out, `${id}.probe-report.json`),
+      JSON.stringify({ head, ...result, captureError, ...reviewedLiterals }, null, 2) + "\n");
     for (const row of result.remaining) {
       const unresolved = row.state === "fixture-gap" || row.state === "literal";
       increment(unresolved ? remainingByCause : excludedByCause, `${row.state}: ${row.reason}`);
@@ -190,7 +223,9 @@ if (import.meta.main) {
     increment(remainingByCause, "binding-ready: Awaiting real-theme measurement", result.candidates.length);
     totals.push({ component: id, verified: result.verified, bindingReady: result.candidates.length, newlyMeasured: 0,
       review: result.review.length, remaining: result.remaining.length, contradictions: result.contradictions.length,
-      permutation: result.permutation, removal: result.removal });
+      permutation: result.permutation, removal: result.removal,
+      reviewedLiteralEvidence: reviewedLiterals?.reviewedLiteralEvidence.length ?? 0,
+      reviewedLiteralUnresolved: reviewedLiterals?.reviewedLiteralUnresolved.length ?? 0 });
   }
   const mapped = new Set(bindings.map(row => row.id));
   const missingFixtures = resolveCatalogue().filter(row => row.cataloguePage && !mapped.has(tokenComponentFor(row.cataloguePage, row.token)));
@@ -207,6 +242,8 @@ if (import.meta.main) {
     bindingReady: totals.reduce((sum, row) => sum + row.bindingReady, 0),
     reviewQueue: totals.reduce((sum, row) => sum + row.review, 0),
     protectedContradictions: totals.reduce((sum, row) => sum + row.contradictions, 0),
+    reviewedLiteralEvidence: totals.reduce((sum, row) => sum + row.reviewedLiteralEvidence, 0),
+    reviewedLiteralUnresolved: totals.reduce((sum, row) => sum + row.reviewedLiteralUnresolved, 0),
     remainingNotYet: Object.values(remainingByCause).reduce((sum, count) => sum + count, 0),
     falseBindings: totals.reduce((sum, row) => sum + row.permutation.falseBindings + row.permutation.reviewedFalseBindings, 0),
     removalFailures: totals.reduce((sum, row) => sum + row.removal.failures, 0),

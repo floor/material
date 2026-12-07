@@ -70,6 +70,10 @@ export function resolveProbeTargets(components: ReadonlySet<string>, runtimeStat
       continue;
     }
     const context = Object.fromEntries(Object.entries(coordinates).filter(([, value]) => value !== undefined));
+    if (component === "fab" && grammar.tail === "container.shape" && !context.size && !context.variant) {
+      // The unqualified baseline shape has its own default-size fixture.
+      context.size = "default";
+    }
     targets.push({ component, token, role: reference, part: rule.part, property, state: interaction, context,
       ...(stateLayerOpacity && property === "background-color" && { alternateProperty: "opacity" }),
     });

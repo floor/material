@@ -1,3 +1,4 @@
+import { tokenSizeFor } from "./token-generator";
 import type { ProbeCase, ProbeElement, ProbeStateWitness } from "./probe-bindings";
 
 type Paint = {
@@ -68,6 +69,7 @@ function configuredContext({ config }: FixtureContext): Record<string, string> {
   for (const key of ["variant", "size", "group", "scope", "orientation", "emphasis", "partGroup"]) {
     if (typeof values[key] === "string") context[key] = values[key];
   }
+  if (context.size) context.size = tokenSizeFor(context.size);
   if (values.toggle === true && typeof values.selected === "boolean") {
     context.toggle = values.selected ? "selected" : "unselected";
   }
