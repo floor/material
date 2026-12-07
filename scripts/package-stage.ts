@@ -18,13 +18,15 @@ export const PACKAGE_STAGE = ".package-stage";
  * Copy what npm packs: the manifest's `files` entries before their `!`
  * exclusions, plus the root manifest, README and license.
  */
-export async function stagePackageFiles(stage: string): Promise<void> {
+export async function stagePackageFiles(stage: string, root = process.cwd()): Promise<void> {
   await rm(stage, { recursive: true, force: true });
   await mkdir(stage, { recursive: true });
-  const manifest = await Bun.file("package.json").json() as { files: string[] };
+  const manifest = await Bun.file(join(root, "package.json")).json() as { files: string[] };
   const always = ["package.json", "README.md", "LICENSE"];
+  // A baseline's publish workflow still copies this file over README.md.
+  if (await Bun.file(join(root, "npm-readme.md")).exists()) always.push("npm-readme.md");
   for (const path of [...manifest.files.filter(entry => !entry.startsWith("!")), ...always]) {
-    await cp(path, join(stage, path), { recursive: true });
+    await cp(join(root, path), join(stage, path), { recursive: true });
   }
 }
 
