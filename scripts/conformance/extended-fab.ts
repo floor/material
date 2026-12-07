@@ -117,6 +117,22 @@ for (const state of ["hover", "focus", "pressed"] as const) {
     stateProbe: state === "pressed" ? pressedProbe : stateProbe,
   });
 }
+// The colour-state cases the generator routes for every other variant: the
+// steady state layer on hover and focus, and the held ripple wave on press.
+for (const variant of ["primary", "secondary", "tertiary", "secondary-container", "tertiary-container"] as const) {
+  for (const state of ["hover", "focus", "pressed"] as const) {
+    cases.push({
+      id: `${variant}/small/${state}`,
+      state,
+      mount,
+      config: { variant },
+      parts: state === "pressed" ? [...parts, rippleWave] : parts,
+      properties,
+      stateProbe: state === "pressed" ? pressedProbe : stateProbe,
+    });
+  }
+}
+
 cases.push({
   id: "primary-container/small/pressed (ripple wave)",
   state: "pressed",

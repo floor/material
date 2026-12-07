@@ -34,7 +34,7 @@ const menu=".mtrl-menu:not(.mtrl-menu--submenu)";
 const item=".mtrl-menu__item[data-id='a']";
 const parts = [
   part("item",item),part("root",menu),part("opener","#menu-opener"),part("childMenu",".mtrl-menu--submenu"),
-  part("layer",item,"::before"),part("trailingCheck",item,"::after"),part("selectedMark",`${item} .mtrl-menu__item-checkmark`),
+  part("layer",item,"::before"),part("pressedLayer",`${item} > .mtrl-ripple > .mtrl-ripple-wave`),part("trailingCheck",item,"::after"),part("selectedMark",`${item} .mtrl-menu__item-checkmark`),
   part("icon",`${item} .mtrl-menu__item-icon`),part("label",`${item} .mtrl-menu__item-text`),
   part("iconSvg",`${item} .mtrl-menu__item-icon svg`),part("itemSupport",`${item} .mtrl-menu__item-supporting`),
   part("shortcut",`${item} .mtrl-menu__item-shortcut`),

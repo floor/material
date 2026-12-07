@@ -32,6 +32,8 @@ type Spec = RowSpec;
 const spec = ([key, property, aspect, fixtureCase, probe, token, variant, m3Token, reference]: Spec): RowBinding =>
   ({ key, property, aspect, case: fixtureCase, probe, token, variant, ...(m3Token && { m3Token }), ...(reference && { spec: reference }) });
 
+const exactSectionCitations = new Set(["select", "text-field", "list", "menu"]);
+
 function fixture(fixtureName: string, name: string, specs: Spec[], id = fixtureName): FixtureBinding {
   const approved = specs.map(spec);
   const tables = loadComponentTables(id);
@@ -40,9 +42,8 @@ function fixture(fixtureName: string, name: string, specs: Spec[], id = fixtureN
   const references = publishedSpecs as Record<string, SpecReference & { token?: string }>;
   const tokens = [...existing].flatMap(row => {
     const reference = references[row];
-    // The approved field families predate the token field. Their reference
-    // sections end with the exact catalogue ID rather than a display label.
-    const cited = id === "select" || id === "text-field" ? reference?.section.split(" · ").at(-1) : undefined;
+    // These legacy reference sections carry the exact catalogue ID.
+    const cited = exactSectionCitations.has(id) ? reference?.section.split(" · ").at(-1) : undefined;
     const token = reference?.token ?? (cited && /^md\.comp\.[a-z0-9.-]+$/.test(cited) ? cited : undefined);
     return token ? [token] : [];
   });
