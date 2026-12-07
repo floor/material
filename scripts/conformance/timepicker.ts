@@ -9,10 +9,11 @@ type Config = {
   direction: "ltr" | "rtl";
   seconds?: boolean;
   experimental?: "scroll" | "inline";
+  focusUnselected?: "period" | "minutes";
 };
 
 const mount: Case["mount"] = (mtrl, host, data) => {
-  const { direction, seconds, experimental, ...config } = data as Config;
+  const { direction, seconds, experimental, focusUnselected, ...config } = data as Config;
   const page = window as Window & { measuredTimepicker?: TimePickerComponent };
   page.measuredTimepicker?.destroy();
   document.documentElement.dir = direction;
@@ -26,6 +27,19 @@ const mount: Case["mount"] = (mtrl, host, data) => {
   host.append(picker.element);
   page.measuredTimepicker = picker;
   picker.open();
+  // Put the unselected radio into roving tab order without selecting it so Tab
+  // can focus it naturally while preserving its unselected state.
+  if (focusUnselected === "period") {
+    const selected = picker.element.querySelector<HTMLElement>(".mtrl-time-picker__period [aria-checked='true']");
+    const rest = picker.element.querySelector<HTMLElement>(".mtrl-time-picker__period [aria-checked='false']");
+    if (selected) selected.tabIndex = -1;
+    if (rest) rest.tabIndex = 0;
+  } else if (focusUnselected === "minutes") {
+    const hours = picker.element.querySelector<HTMLElement>(".mtrl-time-picker__hours");
+    const mins = picker.element.querySelector<HTMLElement>(".mtrl-time-picker__minutes");
+    if (hours) hours.tabIndex = -1;
+    if (mins) mins.tabIndex = 0;
+  }
 };
 
 const dialog = ".mtrl-time-picker__dialog[open]";
@@ -75,9 +89,9 @@ for (const type of ["dial", "input"] as const) {
     for (const state of ["hover", "focus", "pressed"] as const) {
       add(`hours/${state}/${scheme}`, setup, scheme, 0, state);
       add(`period-selected/${state}/${scheme}`, setup, scheme, 0, state, selectedPeriod);
-      if (state !== "focus") add(`period-unselected/${state}/${scheme}`, setup, scheme, 0, state, restPeriod);
-      if (state === "hover" || (type === "dial" && state === "pressed")) {
-        add(`minutes/${state}/${scheme}`, setup, scheme, 0, state, piece("minutes"));
+      add(`period-unselected/${state}/${scheme}`, state === "focus" ? { ...setup, focusUnselected: "period" } : setup, scheme, 0, state, restPeriod);
+      if (state === "hover" || (type === "dial" && (state === "pressed" || state === "focus"))) {
+        add(`minutes/${state}/${scheme}`, state === "focus" ? { ...setup, focusUnselected: "minutes" } : setup, scheme, 0, state, piece("minutes"));
       }
     }
   }
@@ -86,8 +100,8 @@ for (const type of ["dial", "input"] as const) {
   add("seconds", { ...setup, seconds: true, format: "24h" });
 }
 
-await runFieldFixture("timepicker", cases, id => id === "input/scroll" ? ["surface", "scroll"] : id === "input/inline" ? ["inline"] : [
+await runFieldFixture("timepicker", cases, id => id === "input/scroll" ? ["surface", "scroll", "separator"] : id === "input/inline" ? ["inline"] : [
   "surface", "title", "hours", "mins", "separator", "confirm", "cancel", "toggle",
   ...(id.includes("/24h/") || id.endsWith("/seconds") ? [] : ["period", "selectedPeriod", "restPeriod"]),
-  ...(id.startsWith("dial/") ? ["dial", "handle", "center", "track", "dialRest"] : ["inputLabel"]),
+  ...(id.startsWith("dial/") ? ["dial", "handle", "center", "track", "dialRest", "dialSelected"] : ["inputLabel"]),
 ]);

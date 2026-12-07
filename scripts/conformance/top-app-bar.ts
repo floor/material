@@ -9,6 +9,7 @@ type Config = {
   scrolled?: boolean;
   noLeading?: boolean;
   keepHeight?: boolean;
+  subtitle?: string;
   compat?: boolean;
   compatCss?: string;
   expressive?: "medium-flexible" | "large-flexible" | "subtitle" | "search";
@@ -18,7 +19,7 @@ const compatFile = Bun.file(new URL("../../dist/compat/3.16.css", import.meta.ur
 const compatCss = await compatFile.exists() ? await compatFile.text() : undefined;
 
 const mount: Case["mount"] = (mtrl, host, data) => {
-  const { type, direction, scrolled, noLeading, keepHeight, expressive, compat, compatCss } = data as Config;
+  const { type, direction, scrolled, noLeading, keepHeight, expressive, compat, compatCss, subtitle } = data as Config;
   const page = window as Window & { measuredAppBar?: AppBarComponent };
   page.measuredAppBar?.destroy();
   document.documentElement.dir = direction;
@@ -35,7 +36,7 @@ const mount: Case["mount"] = (mtrl, host, data) => {
   const iconButton = mtrl.createIconButton as unknown as (config: IconButtonConfig) => IconButtonComponent;
   const icon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 4h16v16H4z"/></svg>';
   const bar = factory({
-    title: "Trips", type,
+    title: "Trips", type, subtitle,
     ...(expressive === "subtitle" ? { type: "medium-flexible", subtitle: "Details" } as const : {}),
     ...(expressive === "search" ? { search: true, type: "search" as TopAppBarType } : {}),
     ...(expressive === "medium-flexible" || expressive === "large-flexible" ? { type: expressive } : {}),
@@ -63,8 +64,10 @@ const parts = [
   part("root", root), part("leadingWrap", root+"__leading"), part("title", root+"__headline"),
   part("trailingWrap", root+"__trailing"),
   part("leading", "[data-fixture-part='Back']"), part("leadingIcon", "[data-fixture-part='Back'] svg"),
+  part("leadingGlyph", "[data-fixture-part='Back'] svg path"),
   part("leadingTarget", "[data-fixture-part='Back']", "::after"),
   part("trailing", "[data-fixture-part='Search']"), part("trailingIcon", "[data-fixture-part='Search'] svg"),
+  part("trailingGlyph", "[data-fixture-part='Search'] svg path"),
   part("lastTrailing", "[data-fixture-part='More']"),
   part("firstRow", root+"__row:first-child"), part("lastRow", root+"__row:last-child"),
 ];
@@ -100,6 +103,13 @@ for (const [size, width] of [["wide", 880], ["compact", 480]] as const) {
       viewport: { width, height: 700 }, mount, parts, properties,
     });
   }
+}
+for (const [type, scrolled] of [["medium-flexible", true], ["large-flexible", false], ["large-flexible", true]] as const) {
+  cases.push({
+    id: `${type}/subtitle${scrolled ? "-scrolled" : ""}`,
+    config: { type, direction: "ltr", subtitle: "Details", scrolled } satisfies Config,
+    mount, parts, properties,
+  });
 }
 await runFieldFixture("top-app-bar", cases, id => [
   "root", "title", "trailing", "trailingIcon", "lastTrailing",

@@ -277,6 +277,7 @@ const isReleaseBranch = (branch: string): boolean => branch === "release" || bra
 
 type MainSync = {
   allowChangelog: boolean;
+  consumedFragments: ReadonlySet<string>;
   sourcePaths: ReadonlySet<string>;
   handResolved: ReadonlySet<string>;
 };
@@ -300,8 +301,9 @@ export function lintChanges({ branch, changes, fragments, mainSync }: ChangeSet)
   const touched = touchedPaths(changes);
   const added = changes.filter(change => change.status.startsWith("A"));
   const fragmentsAdded = added.filter(change => isFragment(change.path));
-  const fragmentsRemoved = changes.filter(change =>
-    isFragment(change.path) ? change.status.startsWith("D") : change.from !== undefined && isFragment(change.from));
+  const removedFragment = changes.find(change =>
+    (change.status.startsWith("D") && isFragment(change.path) && !mainSync?.consumedFragments.has(change.path)) ||
+    (change.status.startsWith("R") && change.from !== undefined && isFragment(change.from)));
   const needsFragment = touched.some(path => path.startsWith("src/") && !mainSync?.sourcePaths.has(path));
   const release = isReleaseBranch(branch);
 
@@ -312,9 +314,8 @@ export function lintChanges({ branch, changes, fragments, mainSync }: ChangeSet)
     if (needsFragment && fragmentsAdded.length === 0) {
       errors.push(`src/: a change under src/ needs one ${FRAGMENT_DIR}/<slug>.md fragment`);
     }
-    if (fragmentsRemoved.length > 0) {
-      const change = fragmentsRemoved[0]!;
-      errors.push(`${change.from ?? change.path}: fragments are deleted by the release assembler, not by a pull request`);
+    if (removedFragment) {
+      errors.push(`${removedFragment.from ?? removedFragment.path}: fragments are deleted by the release assembler, not by a pull request`);
     }
   }
   // Edited fragments matter as much as added ones: assembly parses what is on
@@ -374,14 +375,14 @@ function releaseInsertionPoint(blocks: readonly ChangelogBlock[], version: reado
   return last.start + last.content.length;
 }
 
-function importsReleasedSections(base: string, head: string, main: string): boolean {
+function importsReleasedSections(base: string, head: string, main: string): ChangelogBlock[] | undefined {
   const before = changelogBlocks(base);
   const proposed = changelogBlocks(head);
   const released = changelogBlocks(main);
   const existing = new Set([...before.sections, ...before.links].map(block => block.version));
   const requested = new Set(proposed.sections.map(block => block.version));
-  if (!before.sections.some(block => block.version === "Unreleased") ||
-      !before.links.some(block => block.version === "Unreleased")) return false;
+  const unreleased = before.links.find(block => block.version === "Unreleased");
+  if (!before.sections.some(block => block.version === "Unreleased") || !unreleased) return undefined;
 
   const newSections = released.sections
     .filter(({ version }) => /^\d+\.\d+\.\d+$/.test(version) && !existing.has(version) && requested.has(version))
@@ -391,7 +392,7 @@ function importsReleasedSections(base: string, head: string, main: string): bool
   const insert = (at: number, content: string) => insertions.set(at, (insertions.get(at) ?? "") + content);
   for (const { section, version } of newSections) {
     const link = released.links.find(block => block.version === section.version);
-    if (!link) return false;
+    if (!link) return undefined;
     insert(releaseInsertionPoint(before.sections, version), section.content);
     insert(releaseInsertionPoint(before.links, version), link.content);
   }
@@ -401,7 +402,20 @@ function importsReleasedSections(base: string, head: string, main: string): bool
   for (const [at, content] of [...insertions].sort(([left], [right]) => right - left)) {
     base = base.slice(0, at) + content + base.slice(at);
   }
-  return head === base;
+  const imported = newSections.map(({ section }) => section);
+  if (head === base) return imported;
+
+  // A sync can preserve the original comparison (e.g. on a preview branch)
+  // or advance it to the newest stable release actually imported by this merge.
+  const latest = imported[0]?.version;
+  if (!latest) return undefined;
+  const linkStart = base.lastIndexOf("\n[Unreleased]: ") + 1;
+  const advanced = unreleased.content.replace(
+    /^(\[Unreleased\]: https:\/\/github\.com\/floor\/material\/compare\/v)\d+\.\d+\.\d+(?:-next\.\d+)?(?=\.\.\.HEAD\n?$)/,
+    (_match, prefix: string) => prefix + latest,
+  );
+  const withAdvancedLink = base.slice(0, linkStart) + advanced + base.slice(linkStart + unreleased.content.length);
+  return head === withAdvancedLink ? imported : undefined;
 }
 
 // ---------------------------------------------------------------------------
@@ -441,19 +455,18 @@ async function git(args: string[], options: { encoding?: BufferEncoding; allowEx
   return Buffer.from(stdout).toString(options.encoding ?? "utf8");
 }
 
-async function sourceEntries(ref: string): Promise<Map<string, string>> {
-  const entries = await git(["ls-tree", "-r", "--full-tree", "-z", ref, "--", "src"]);
-  const sources = new Map<string, string>();
+async function treeEntries(ref: string, path: string): Promise<Map<string, string>> {
+  const entries = await git(["ls-tree", "-r", "--full-tree", "-z", ref, "--", path]);
+  const files = new Map<string, string>();
   for (const entry of entries.split("\0").filter(Boolean)) {
     const tab = entry.indexOf("\t");
     // Include the mode with the blob ID so a mode change needs review too.
-    sources.set(entry.slice(tab + 1), entry.slice(0, tab));
+    files.set(entry.slice(tab + 1), entry.slice(0, tab));
   }
-  return sources;
+  return files;
 }
 
-async function verifySourceImports(base: string, head: string, main: string, touched: readonly string[], declarations: readonly string[]) {
-  const common = (await git(["merge-base", base, main])).trim();
+async function verifySourceImports(common: string, base: string, head: string, main: string, touched: readonly string[], declarations: readonly string[]) {
   const mainChanges = parseNameStatus(await git(["diff", "--name-status", "-z", common, main]));
   const mainPaths = new Set(touchedPaths(mainChanges));
   const relevant = [...new Set(touched)].filter(path => path.startsWith("src/") && mainPaths.has(path));
@@ -463,13 +476,13 @@ async function verifySourceImports(base: string, head: string, main: string, tou
 
   const [merge, headEntries, mainEntries] = await Promise.all([
     git(["merge-tree", "--write-tree", "--name-only", "--no-messages", "-z", base, main], { allowExitOne: true }),
-    sourceEntries(head),
-    sourceEntries(main),
+    treeEntries(head, "src"),
+    treeEntries(main, "src"),
   ]);
   const [tree, ...unmerged] = merge.split("\0");
   if (!tree) throw new Error("git merge-tree did not return a tree");
   const conflicts = new Set(unmerged);
-  const mergedEntries = await sourceEntries(tree);
+  const mergedEntries = await treeEntries(tree, "src");
   for (const path of relevant) {
     const proposed = headEntries.get(path);
     if (proposed === mainEntries.get(path) || (!conflicts.has(path) && proposed === mergedEntries.get(path))) {
@@ -482,8 +495,44 @@ async function verifySourceImports(base: string, head: string, main: string, tou
   return { sourcePaths, handResolved };
 }
 
+async function verifyConsumedFragments(
+  common: string, base: string, main: string, changes: readonly Change[], imported: readonly ChangelogBlock[],
+): Promise<Set<string>> {
+  const consumed = new Set<string>();
+  const deleted = changes.filter(change => change.status.startsWith("D") && isFragment(change.path));
+  if (!imported.length || !deleted.length) return consumed;
+
+  const [commonEntries, mainEntries] = await Promise.all([
+    treeEntries(common, FRAGMENT_DIR),
+    treeEntries(main, FRAGMENT_DIR),
+  ]);
+  const candidates = deleted.filter(({ path }) => commonEntries.has(path) && !mainEntries.has(path));
+  // The changelog verifier works in Latin-1 for byte-exact comparisons. Decode
+  // the approved blocks here to compare them with the assembler's UTF-8 output.
+  const releasedEntries = new Set<string>();
+  for (const { content } of imported) {
+    const groups = Buffer.from(content, "latin1").toString("utf8").split(/(?=^### )/m);
+    for (const group of groups) {
+      if (!group.startsWith("### ")) continue;
+      const heading = group.slice(0, group.indexOf("\n"));
+      for (const bullet of group.split(/(?=^- )/m).slice(1)) {
+        releasedEntries.add(`${heading}\n\n${bullet.replace(/\n+$/, "")}`);
+      }
+    }
+  }
+  await Promise.all(candidates.map(async ({ path }) => {
+    const source = await git(["show", `${base}:${path}`]);
+    try {
+      if (releasedEntries.has(renderSection([parseFragment(path, source)]))) consumed.add(path);
+    } catch {
+      // A malformed fragment cannot be proven to have shipped.
+    }
+  }));
+  return consumed;
+}
+
 async function verifyMainSync(
-  base: string, head: string, touched: readonly string[], declarations: readonly string[],
+  base: string, head: string, changes: readonly Change[], touched: readonly string[], declarations: readonly string[],
 ): Promise<MainSync | string> {
   const [, firstParent, mainParent, ...extra] = (await git(["rev-list", "--parents", "-n", "1", head])).trim().split(" ");
   const baseOid = (await git(["rev-parse", base])).trim();
@@ -493,15 +542,20 @@ async function verifyMainSync(
   const mainAncestor = (await git(["merge-base", mainParent, "refs/remotes/origin/main"], { allowExitOne: true })).trim();
   if (mainAncestor !== mainParent) return "the second parent must be an ancestor of origin/main";
 
-  let allowChangelog = true;
+  let imported: ChangelogBlock[] | undefined = [];
   if (touched.includes("CHANGELOG.md")) {
     // Latin-1 maps the bytes one-to-one, including UTF-8 and line endings.
     const [before, proposed, released] = await Promise.all([base, head, mainParent].map(
       ref => git(["show", `${ref}:CHANGELOG.md`], { encoding: "latin1" }),
     ));
-    allowChangelog = importsReleasedSections(before!, proposed!, released!);
+    imported = importsReleasedSections(before!, proposed!, released!);
   }
-  return { allowChangelog, ...(await verifySourceImports(base, head, mainParent, touched, declarations)) };
+  const common = (await git(["merge-base", base, mainParent])).trim();
+  const [consumedFragments, sourceImports] = await Promise.all([
+    verifyConsumedFragments(common, base, mainParent, changes, imported ?? []),
+    verifySourceImports(common, base, head, mainParent, touched, declarations),
+  ]);
+  return { allowChangelog: imported !== undefined, consumedFragments, ...sourceImports };
 }
 
 async function checkCommand(): Promise<void> {
@@ -522,7 +576,7 @@ async function checkCommand(): Promise<void> {
     .map(line => line.slice(resolutionPrefix.length));
   const mainSync = process.env.CHANGELOG_BASE_REF === "next" && !isReleaseBranch(branch) &&
       (changelogChanged || declarations.length > 0 || touched.some(path => path.startsWith("src/")))
-    ? await verifyMainSync(base, head, touched, declarations)
+    ? await verifyMainSync(base, head, changes, touched, declarations)
     : undefined;
   const fragments = new Map<string, string>();
   for (const change of changes) {

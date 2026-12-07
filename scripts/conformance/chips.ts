@@ -12,6 +12,7 @@
  *   COMPOSE_TOKENS_DIR=<pin> bun run scripts/conformance/compose-tokens.ts --only=AssistChipTokens,FilterChipTokens,InputChipTokens,SuggestionChipTokens
  */
 import type createChipsFactory from "../../src/components/chips/chips";
+import { chipExtraCases } from "./chips-coverage";
 import { createConformanceHarness, fixtureEngine, selectFixtureCases, type Case } from "./measure";
 
 // The chip element is first: the harness aims hover/press at parts[0].
@@ -26,15 +27,20 @@ const parts = [
   { name: "avatar", selector: ".mtrl-chip--avatar .mtrl-chip__leading-icon" },
   { name: "chip ::after", selector: ".mtrl-chip", pseudo: "::after" as const },
   { name: "action ::before", selector: ".mtrl-chip__action", pseudo: "::before" as const },
+  { name: "ripple", selector: ".mtrl-ripple-wave" },
+  { name: "trailing target", selector: ".mtrl-chip__remove, .mtrl-chip__trailing-action", centredHitHeight: true },
 ];
 
-type MountOptions = { kind?: string; selected?: boolean; disabled?: boolean; icon?: boolean; trailing?: boolean; avatar?: boolean; compat?: boolean; compatCss?: string; grid?: boolean };
+type MountOptions = {
+  kind?: string; selected?: boolean; disabled?: boolean; icon?: boolean; trailing?: boolean;
+  avatar?: boolean; compat?: boolean; compatCss?: string; grid?: boolean; elevated?: boolean; dragged?: boolean;
+};
 
 const compatFile = Bun.file(new URL("../../dist/compat/3.16.css", import.meta.url));
 const compatCss = await compatFile.exists() ? await compatFile.text() : undefined;
 
 const mount: Case["mount"] = (mtrl, host, config) => {
-  const { kind = "assist", selected, disabled, icon, trailing, avatar, compat, compatCss, grid } = (config ?? {}) as MountOptions;
+  const { kind = "assist", selected, disabled, icon, trailing, avatar, compat, compatCss, grid, elevated, dragged } = (config ?? {}) as MountOptions;
   host.removeAttribute("data-material-compat");
   if (compat) {
     if (!compatCss) throw new Error("Build the 3.16 compatibility stylesheet before measuring chips");
@@ -64,8 +70,15 @@ const mount: Case["mount"] = (mtrl, host, config) => {
     ...(icon ? { icon: iconSvg } : {}),
     ...(trailing ? { trailingIcon: iconSvg, removeLabel: "Remove" } : {}),
     ...(avatar ? { avatar: iconSvg } : {}),
+    ...(elevated ? { elevated: true } : {}),
   });
   host.append(chip.element);
+  // The chip paints its dragged elevation when a drag starts. The fixture
+  // dispatches that event; it does not move the chip.
+  if (dragged) {
+    chip.element.draggable = true;
+    chip.element.dispatchEvent(new Event("dragstart", { bubbles: true }));
+  }
 };
 
 const cases: Case[] = [];
@@ -104,6 +117,16 @@ cases.push({ id: "input/avatar/rest", mount, config: { kind: "input", avatar: tr
 cases.push({ id: "input/icon/rest", mount, config: { kind: "input", icon: true }, parts });
 cases.push({ id: "input/trailing/rest", mount, config: { kind: "input", trailing: true }, parts });
 cases.push({ id: "suggestion/icon/rest", mount, config: { kind: "suggestion", icon: true }, parts });
+
+for (const extra of chipExtraCases) {
+  cases.push({
+    id: extra.id,
+    ...(extra.state ? { state: extra.state } : {}),
+    mount,
+    config: extra.config,
+    parts,
+  });
+}
 
 const chosen = selectFixtureCases(cases);
 const engine = fixtureEngine();

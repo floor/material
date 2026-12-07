@@ -4,6 +4,95 @@
     "name": "App bar",
     "properties": [
       {
+        "id": "app-bar/container-colour/small",
+        "property": "Container tone",
+        "aspect": "colour",
+        "variant": "small",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Surface",
+          "url": "https://m3.material.io/components/app-bars/specs",
+          "section": "Tokens & specs · App bar - Common · App bar container color",
+          "read": "2026-12-07",
+          "token": "md.comp.app-bar.container.color",
+          "resolved": {
+            "light": "#FEF7FF",
+            "dark": "#141218",
+            "seed": "#F5FBF5"
+          }
+        },
+        "compose": {
+          "value": "Surface",
+          "file": "AppBarTokens.kt",
+          "symbol": "ContainerColor",
+          "line": 28,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/AppBarTokens.kt#L28",
+          "resolved": {
+            "light": "#FEF7FF",
+            "dark": "#141218",
+            "seed": "#F5FBF5"
+          }
+        },
+        "material": {
+          "value": "Surface",
+          "engines": null,
+          "resolved": {
+            "light": "#FEF7FF",
+            "dark": "#141218",
+            "seed": "#F5FBF5"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "app-bar/container-elevation/small",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "variant": "small",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Level0",
+          "url": "https://m3.material.io/components/app-bars/specs",
+          "section": "Tokens & specs · App bar - Common · App bar container elevation",
+          "read": "2026-12-07",
+          "token": "md.comp.app-bar.container.elevation",
+          "resolved": {
+            "elevation": "0dp"
+          }
+        },
+        "compose": {
+          "value": "Level0",
+          "file": "AppBarTokens.kt",
+          "symbol": "ContainerElevation",
+          "line": 31,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/AppBarTokens.kt#L31",
+          "resolved": {
+            "elevation": "0.0dp"
+          }
+        },
+        "material": {
+          "value": "Level0",
+          "engines": null,
+          "resolved": {
+            "elevation": "0dp",
+            "shadow": "none"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "app-bar/container-height/centre",
         "property": "Bar height",
         "aspect": "size",
@@ -14,7 +103,8 @@
           "value": "64dp",
           "url": "https://m3.material.io/components/app-bars/specs",
           "section": "Tokens & specs · App bar - Size - Small · App bar small container height",
-          "read": "2026-11-26"
+          "read": "2026-12-07",
+          "token": "md.comp.app-bar.small.container.height"
         },
         "compose": {
           "value": "64.0dp",
@@ -25,6 +115,198 @@
         },
         "material": {
           "value": "64px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "app-bar/container-height/large",
+        "property": "Bar height",
+        "aspect": "size",
+        "variant": "large",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "152dp",
+          "url": "https://m3.material.io/components/app-bars/specs",
+          "section": "Tokens & specs · App bar - Size - Large (baseline) · App bar large container height",
+          "read": "2026-12-07",
+          "token": "md.comp.app-bar.large.container.height"
+        },
+        "compose": {
+          "value": "152.0dp",
+          "file": "AppBarLargeTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 25,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/AppBarLargeTokens.kt#L25"
+        },
+        "material": {
+          "value": "152px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "app-bar/container-height/large-flexible",
+        "property": "Bar height",
+        "aspect": "size",
+        "variant": "large flexible",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "120dp",
+          "url": "https://m3.material.io/components/app-bars/specs",
+          "section": "Tokens & specs · App bar - Size - Large Flexible · App bar large flexible container height",
+          "read": "2026-12-07",
+          "token": "md.comp.app-bar.large-flexible.container.height"
+        },
+        "compose": {
+          "value": "120.0dp",
+          "file": "AppBarLargeFlexibleTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 25,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/AppBarLargeFlexibleTokens.kt#L25"
+        },
+        "material": {
+          "value": "120px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "app-bar/container-height/large-flexible/with-subtitle",
+        "property": "Bar height with subtitle",
+        "aspect": "size",
+        "variant": "large flexible",
+        "state": "with-subtitle",
+        "density": 0,
+        "spec": {
+          "value": "152dp",
+          "url": "https://m3.material.io/components/app-bars/specs",
+          "section": "Tokens & specs · App bar - Size - Large Flexible · App bar large flexible container height with subtitle",
+          "read": "2026-12-07",
+          "token": "md.comp.app-bar.large-flexible.with-subtitle.container.height"
+        },
+        "compose": {
+          "value": "152.0dp",
+          "file": "AppBarLargeFlexibleTokens.kt",
+          "symbol": "LargeContainerHeight",
+          "line": 34,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/AppBarLargeFlexibleTokens.kt#L34"
+        },
+        "material": {
+          "value": "152px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "app-bar/container-height/medium",
+        "property": "Bar height",
+        "aspect": "size",
+        "variant": "medium",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "112dp",
+          "url": "https://m3.material.io/components/app-bars/specs",
+          "section": "Tokens & specs · App bar - Size - Medium (baseline) · App bar medium container height",
+          "read": "2026-12-07",
+          "token": "md.comp.app-bar.medium.container.height"
+        },
+        "compose": {
+          "value": "112.0dp",
+          "file": "AppBarMediumTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 25,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/AppBarMediumTokens.kt#L25"
+        },
+        "material": {
+          "value": "112px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "app-bar/container-height/medium-flexible",
+        "property": "Bar height",
+        "aspect": "size",
+        "variant": "medium flexible",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "112dp",
+          "url": "https://m3.material.io/components/app-bars/specs",
+          "section": "Tokens & specs · App bar - Size - Medium Flexible · App bar medium flexible container height",
+          "read": "2026-12-07",
+          "token": "md.comp.app-bar.medium-flexible.container.height"
+        },
+        "compose": {
+          "value": "112.0dp",
+          "file": "AppBarMediumFlexibleTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 25,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/AppBarMediumFlexibleTokens.kt#L25"
+        },
+        "material": {
+          "value": "112px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "app-bar/container-height/medium-flexible/with-subtitle",
+        "property": "Bar height with subtitle",
+        "aspect": "size",
+        "variant": "medium flexible",
+        "state": "with-subtitle",
+        "density": 0,
+        "spec": {
+          "value": "136dp",
+          "url": "https://m3.material.io/components/app-bars/specs",
+          "section": "Tokens & specs · App bar - Size - Medium Flexible · App bar medium flexible container height with subtitle",
+          "read": "2026-12-07",
+          "token": "md.comp.app-bar.medium-flexible.with-subtitle.container.height"
+        },
+        "compose": {
+          "value": "136.0dp",
+          "file": "AppBarMediumFlexibleTokens.kt",
+          "symbol": "LargeContainerHeight",
+          "line": 34,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/AppBarMediumFlexibleTokens.kt#L34"
+        },
+        "material": {
+          "value": "136px",
           "engines": null
         },
         "status": {
@@ -44,8 +326,9 @@
         "spec": {
           "value": "64dp",
           "url": "https://m3.material.io/components/app-bars/specs",
-          "section": "Small top app bar",
-          "read": "2026-11-26"
+          "section": "Tokens & specs · App bar - Size - Small · App bar small container height",
+          "read": "2026-12-07",
+          "token": "md.comp.app-bar.small.container.height"
         },
         "compose": {
           "value": "64.0dp",
@@ -66,6 +349,158 @@
         "issue": null
       },
       {
+        "id": "app-bar/container-shape/small",
+        "property": "Container radius",
+        "aspect": "shape",
+        "variant": "small",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerNone",
+          "url": "https://m3.material.io/components/app-bars/specs",
+          "section": "Tokens & specs · App bar - Common · App bar container shape",
+          "read": "2026-12-07",
+          "token": "md.comp.app-bar.container.shape",
+          "resolved": {
+            "radius": "0dp"
+          }
+        },
+        "compose": {
+          "value": "CornerNone",
+          "file": "AppBarTokens.kt",
+          "symbol": "ContainerShape",
+          "line": 34,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/AppBarTokens.kt#L34",
+          "resolved": {
+            "radius": "0dp"
+          }
+        },
+        "material": {
+          "value": "0px",
+          "engines": null,
+          "resolved": {
+            "radius": "0px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null
+      },
+      {
+        "id": "app-bar/leading-icon-colour/small",
+        "property": "Leading icon tone",
+        "aspect": "colour",
+        "variant": "small",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/app-bars/specs",
+          "section": "Tokens & specs · App bar - Common · App bar leading icon",
+          "read": "2026-12-07",
+          "token": "md.comp.app-bar.leading-icon.color",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurface",
+          "file": "AppBarTokens.kt",
+          "symbol": "LeadingIconColor",
+          "line": 43,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/AppBarTokens.kt#L43",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "app-bar/leading-icon-size/large",
+        "property": "Leading icon size",
+        "aspect": "size",
+        "variant": "large",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "24dp",
+          "url": "https://m3.material.io/components/app-bars/specs",
+          "section": "Tokens & specs · App bar - Size - Large (baseline) · App bar large icon button size",
+          "read": "2026-12-07",
+          "token": "md.comp.app-bar.large.icon.size"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "24px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "app-bar/leading-icon-size/medium",
+        "property": "Leading icon size",
+        "aspect": "size",
+        "variant": "medium",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "24dp",
+          "url": "https://m3.material.io/components/app-bars/specs",
+          "section": "Tokens & specs · App bar - Size - Medium (baseline) · App bar medium icon button size",
+          "read": "2026-12-07",
+          "token": "md.comp.app-bar.medium.icon.size"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "24px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "app-bar/leading-icon-size/small",
         "property": "Leading icon size",
         "aspect": "size",
@@ -75,8 +510,9 @@
         "spec": {
           "value": "24dp",
           "url": "https://m3.material.io/components/app-bars/specs",
-          "section": "Measurements",
-          "read": "2026-11-26"
+          "section": "Tokens & specs · App bar - Size - Small · App bar small icon button size",
+          "read": "2026-12-07",
+          "token": "md.comp.app-bar.small.icon.size"
         },
         "compose": {
           "value": null,
@@ -106,8 +542,9 @@
         "spec": {
           "value": "4dp",
           "url": "https://m3.material.io/components/app-bars/specs",
-          "section": "Small top app bar",
-          "read": "2026-11-26"
+          "section": "Tokens & specs · App bar - Common · App bar left padding",
+          "read": "2026-12-07",
+          "token": "md.comp.app-bar.leading-space"
         },
         "compose": {
           "value": "4dp",
@@ -125,6 +562,702 @@
           "compose": "match"
         },
         "note": "The leading edge measurement starts at the navigation target.",
+        "issue": null
+      },
+      {
+        "id": "app-bar/scroll-colour/small",
+        "property": "Scrolled container tone",
+        "aspect": "colour",
+        "variant": "small, scrolled",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "SurfaceContainer",
+          "url": "https://m3.material.io/components/app-bars/specs",
+          "section": "Tokens & specs · App bar - Common · App bar container color on scroll",
+          "read": "2026-12-07",
+          "token": "md.comp.app-bar.on-scroll.container.color",
+          "resolved": {
+            "light": "#F3EDF7",
+            "dark": "#211F26",
+            "seed": "#EAEFEA"
+          }
+        },
+        "compose": {
+          "value": "SurfaceContainer",
+          "file": "AppBarTokens.kt",
+          "symbol": "OnScrollContainerColor",
+          "line": 49,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/AppBarTokens.kt#L49",
+          "resolved": {
+            "light": "#F3EDF7",
+            "dark": "#211F26",
+            "seed": "#EAEFEA"
+          }
+        },
+        "material": {
+          "value": "SurfaceContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#F3EDF7",
+            "dark": "#211F26",
+            "seed": "#EAEFEA"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "app-bar/scroll-elevation/large-flexible",
+        "property": "Scrolled container elevation",
+        "aspect": "elevation",
+        "variant": "large flexible, scrolled",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Level2",
+          "url": "https://m3.material.io/components/app-bars/specs",
+          "section": "Tokens & specs · App bar - Common · App bar container elevation on scroll",
+          "read": "2026-12-07",
+          "token": "md.comp.app-bar.on-scroll.container.elevation",
+          "resolved": {
+            "elevation": "3dp"
+          }
+        },
+        "compose": {
+          "value": "Level2",
+          "file": "AppBarTokens.kt",
+          "symbol": "OnScrollContainerElevation",
+          "line": 52,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/AppBarTokens.kt#L52",
+          "resolved": {
+            "elevation": "3.0dp"
+          }
+        },
+        "material": {
+          "value": "Level0",
+          "engines": null,
+          "resolved": {
+            "elevation": "0dp",
+            "shadow": "none"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "app-bar/scroll-elevation/medium-flexible",
+        "property": "Scrolled container elevation",
+        "aspect": "elevation",
+        "variant": "medium flexible, scrolled",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Level2",
+          "url": "https://m3.material.io/components/app-bars/specs",
+          "section": "Tokens & specs · App bar - Common · App bar container elevation on scroll",
+          "read": "2026-12-07",
+          "token": "md.comp.app-bar.on-scroll.container.elevation",
+          "resolved": {
+            "elevation": "3dp"
+          }
+        },
+        "compose": {
+          "value": "Level2",
+          "file": "AppBarTokens.kt",
+          "symbol": "OnScrollContainerElevation",
+          "line": 52,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/AppBarTokens.kt#L52",
+          "resolved": {
+            "elevation": "3.0dp"
+          }
+        },
+        "material": {
+          "value": "Level0",
+          "engines": null,
+          "resolved": {
+            "elevation": "0dp",
+            "shadow": "none"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "app-bar/scroll-elevation/small",
+        "property": "Scrolled container elevation",
+        "aspect": "elevation",
+        "variant": "small, scrolled",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Level2",
+          "url": "https://m3.material.io/components/app-bars/specs",
+          "section": "Tokens & specs · App bar - Common · App bar container elevation on scroll",
+          "read": "2026-12-07",
+          "token": "md.comp.app-bar.on-scroll.container.elevation",
+          "resolved": {
+            "elevation": "3dp"
+          }
+        },
+        "compose": {
+          "value": "Level2",
+          "file": "AppBarTokens.kt",
+          "symbol": "OnScrollContainerElevation",
+          "line": 52,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/AppBarTokens.kt#L52",
+          "resolved": {
+            "elevation": "3.0dp"
+          }
+        },
+        "material": {
+          "value": "Level2",
+          "engines": null,
+          "resolved": {
+            "elevation": "3dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 2px 6px 2px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "app-bar/subtitle-colour/medium-flexible",
+        "property": "Subtitle tone",
+        "aspect": "colour",
+        "variant": "medium flexible",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/app-bars/specs",
+          "section": "Tokens & specs · App bar - Common · App bar subtitle text",
+          "read": "2026-12-07",
+          "token": "md.comp.app-bar.subtitle.color",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": "OnSurfaceVariant",
+          "file": "AppBarTokens.kt",
+          "symbol": "SubtitleColor",
+          "line": 55,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/AppBarTokens.kt#L55",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "app-bar/subtitle-type/large-flexible",
+        "property": "Subtitle typography",
+        "aspect": "typography",
+        "variant": "large flexible",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "TitleMedium",
+          "url": "https://m3.material.io/components/app-bars/specs",
+          "section": "Tokens & specs · App bar - Size - Large Flexible · App bar large Subtitle font",
+          "read": "2026-12-07",
+          "token": "md.comp.app-bar.large-flexible.subtitle.font",
+          "resolved": {
+            "size": "16pt",
+            "weight": "500",
+            "lineHeight": "24pt",
+            "tracking": "0.15pt"
+          }
+        },
+        "compose": {
+          "value": "TitleMedium",
+          "file": "AppBarLargeFlexibleTokens.kt",
+          "symbol": "SubtitleFont",
+          "line": 28,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/AppBarLargeFlexibleTokens.kt#L28",
+          "resolved": {
+            "size": "16sp",
+            "weight": "500",
+            "lineHeight": "24.0sp",
+            "tracking": "0.2sp"
+          }
+        },
+        "material": {
+          "value": "TitleMedium",
+          "engines": null,
+          "resolved": {
+            "size": "16px",
+            "weight": "500",
+            "lineHeight": "24px",
+            "tracking": "0.15px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "app-bar/subtitle-type/medium-flexible",
+        "property": "Subtitle typography",
+        "aspect": "typography",
+        "variant": "medium flexible",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "LabelLarge",
+          "url": "https://m3.material.io/components/app-bars/specs",
+          "section": "Tokens & specs · App bar - Size - Medium Flexible · App bar medium Subtitle font",
+          "read": "2026-12-07",
+          "token": "md.comp.app-bar.medium-flexible.subtitle.font",
+          "resolved": {
+            "size": "14pt",
+            "weight": "500",
+            "lineHeight": "20pt",
+            "tracking": "0.1pt"
+          }
+        },
+        "compose": {
+          "value": "LabelLarge",
+          "file": "AppBarMediumFlexibleTokens.kt",
+          "symbol": "SubtitleFont",
+          "line": 28,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/AppBarMediumFlexibleTokens.kt#L28",
+          "resolved": {
+            "size": "14sp",
+            "weight": "500",
+            "lineHeight": "20.0sp",
+            "tracking": "0.1sp"
+          }
+        },
+        "material": {
+          "value": "500",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "app-bar/title-colour/small",
+        "property": "Title tone",
+        "aspect": "colour",
+        "variant": "small",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/app-bars/specs",
+          "section": "Tokens & specs · App bar - Common · App bar title text",
+          "read": "2026-12-07",
+          "token": "md.comp.app-bar.title.color",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurface",
+          "file": "AppBarTokens.kt",
+          "symbol": "TitleColor",
+          "line": 58,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/AppBarTokens.kt#L58",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "app-bar/title-type/large",
+        "property": "Title typography",
+        "aspect": "typography",
+        "variant": "large",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "HeadlineMedium",
+          "url": "https://m3.material.io/components/app-bars/specs",
+          "section": "Tokens & specs · App bar - Size - Large (baseline) · App bar large title font",
+          "read": "2026-12-07",
+          "token": "md.comp.app-bar.large.title.font",
+          "resolved": {
+            "size": "28pt",
+            "weight": "400",
+            "lineHeight": "36pt",
+            "tracking": "0pt"
+          }
+        },
+        "compose": {
+          "value": "HeadlineMedium",
+          "file": "AppBarLargeTokens.kt",
+          "symbol": "TitleFont",
+          "line": 28,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/AppBarLargeTokens.kt#L28",
+          "resolved": {
+            "size": "28sp",
+            "weight": "400",
+            "lineHeight": "36.0sp",
+            "tracking": "0.0sp"
+          }
+        },
+        "material": {
+          "value": "HeadlineMedium",
+          "engines": null,
+          "resolved": {
+            "size": "28px",
+            "weight": "400",
+            "lineHeight": "36px",
+            "tracking": "0px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "app-bar/title-type/large-flexible",
+        "property": "Title typography",
+        "aspect": "typography",
+        "variant": "large flexible",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "DisplaySmall",
+          "url": "https://m3.material.io/components/app-bars/specs",
+          "section": "Tokens & specs · App bar - Size - Large Flexible · App bar large Title font",
+          "read": "2026-12-07",
+          "token": "md.comp.app-bar.large-flexible.title.font",
+          "resolved": {
+            "size": "36pt",
+            "weight": "400",
+            "lineHeight": "44pt",
+            "tracking": "0pt"
+          }
+        },
+        "compose": {
+          "value": "DisplaySmall",
+          "file": "AppBarLargeFlexibleTokens.kt",
+          "symbol": "TitleFont",
+          "line": 31,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/AppBarLargeFlexibleTokens.kt#L31",
+          "resolved": {
+            "size": "36sp",
+            "weight": "400",
+            "lineHeight": "44.0sp",
+            "tracking": "0.0sp"
+          }
+        },
+        "material": {
+          "value": "DisplaySmall",
+          "engines": null,
+          "resolved": {
+            "size": "36px",
+            "weight": "400",
+            "lineHeight": "44px",
+            "tracking": "0px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "app-bar/title-type/medium",
+        "property": "Title typography",
+        "aspect": "typography",
+        "variant": "medium",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "HeadlineSmall",
+          "url": "https://m3.material.io/components/app-bars/specs",
+          "section": "Tokens & specs · App bar - Size - Medium (baseline) · App bar medium title font",
+          "read": "2026-12-07",
+          "token": "md.comp.app-bar.medium.title.font",
+          "resolved": {
+            "size": "24pt",
+            "weight": "400",
+            "lineHeight": "32pt",
+            "tracking": "0pt"
+          }
+        },
+        "compose": {
+          "value": "HeadlineSmall",
+          "file": "AppBarMediumTokens.kt",
+          "symbol": "TitleFont",
+          "line": 28,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/AppBarMediumTokens.kt#L28",
+          "resolved": {
+            "size": "24sp",
+            "weight": "400",
+            "lineHeight": "32.0sp",
+            "tracking": "0.0sp"
+          }
+        },
+        "material": {
+          "value": "HeadlineSmall",
+          "engines": null,
+          "resolved": {
+            "size": "24px",
+            "weight": "400",
+            "lineHeight": "32px",
+            "tracking": "0px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "app-bar/title-type/medium-flexible",
+        "property": "Title typography",
+        "aspect": "typography",
+        "variant": "medium flexible",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "HeadlineMedium",
+          "url": "https://m3.material.io/components/app-bars/specs",
+          "section": "Tokens & specs · App bar - Size - Medium Flexible · App bar medium Title font",
+          "read": "2026-12-07",
+          "token": "md.comp.app-bar.medium-flexible.title.font",
+          "resolved": {
+            "size": "28pt",
+            "weight": "400",
+            "lineHeight": "36pt",
+            "tracking": "0pt"
+          }
+        },
+        "compose": {
+          "value": "HeadlineMedium",
+          "file": "AppBarMediumFlexibleTokens.kt",
+          "symbol": "TitleFont",
+          "line": 31,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/AppBarMediumFlexibleTokens.kt#L31",
+          "resolved": {
+            "size": "28sp",
+            "weight": "400",
+            "lineHeight": "36.0sp",
+            "tracking": "0.0sp"
+          }
+        },
+        "material": {
+          "value": "HeadlineMedium",
+          "engines": null,
+          "resolved": {
+            "size": "28px",
+            "weight": "400",
+            "lineHeight": "36px",
+            "tracking": "0px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "app-bar/title-type/small",
+        "property": "Title typography",
+        "aspect": "typography",
+        "variant": "small",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "TitleLarge",
+          "url": "https://m3.material.io/components/app-bars/specs",
+          "section": "Tokens & specs · App bar - Size - Small · App bar small title font",
+          "read": "2026-12-07",
+          "token": "md.comp.app-bar.small.title.font",
+          "resolved": {
+            "size": "22pt",
+            "weight": "400",
+            "lineHeight": "28pt",
+            "tracking": "0pt"
+          }
+        },
+        "compose": {
+          "value": "TitleLarge",
+          "file": "AppBarSmallTokens.kt",
+          "symbol": "TitleFont",
+          "line": 31,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/AppBarSmallTokens.kt#L31",
+          "resolved": {
+            "size": "22sp",
+            "weight": "400",
+            "lineHeight": "28.0sp",
+            "tracking": "0.0sp"
+          }
+        },
+        "material": {
+          "value": "TitleLarge",
+          "engines": null,
+          "resolved": {
+            "size": "22px",
+            "weight": "400",
+            "lineHeight": "28px",
+            "tracking": "0px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "app-bar/trailing-icon-colour/small",
+        "property": "Trailing icon tone",
+        "aspect": "colour",
+        "variant": "small",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/app-bars/specs",
+          "section": "Tokens & specs · App bar - Common · App bar trailing icon",
+          "read": "2026-12-07",
+          "token": "md.comp.app-bar.trailing-icon.color",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": "OnSurfaceVariant",
+          "file": "AppBarTokens.kt",
+          "symbol": "TrailingIconColor",
+          "line": 61,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/AppBarTokens.kt#L61",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "app-bar/trailing-icon-size/common",
+        "property": "Trailing icon size",
+        "aspect": "size",
+        "variant": "small",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "24dp",
+          "url": "https://m3.material.io/components/app-bars/specs",
+          "section": "Tokens & specs · App bar - Common · App bar icon size",
+          "read": "2026-12-07",
+          "token": "md.comp.app-bar.icon.size"
+        },
+        "compose": {
+          "value": "24.0dp",
+          "file": "AppBarTokens.kt",
+          "symbol": "IconSize",
+          "line": 40,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/AppBarTokens.kt#L40"
+        },
+        "material": {
+          "value": "24px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
         "issue": null
       },
       {
@@ -168,8 +1301,9 @@
         "spec": {
           "value": "4dp",
           "url": "https://m3.material.io/components/app-bars/specs",
-          "section": "Small top app bar",
-          "read": "2026-11-28"
+          "section": "Tokens & specs · App bar - Common · App bar left padding",
+          "read": "2026-12-07",
+          "token": "md.comp.app-bar.leading-space"
         },
         "compose": {
           "value": "4dp",
@@ -383,10 +1517,11 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": null,
+          "value": "0dp",
           "url": "https://m3.material.io/components/app-bars/specs",
-          "section": "Small top app bar",
-          "read": "2026-11-26"
+          "section": "Tokens & specs · App bar - Common · App bar icon spacing",
+          "read": "2026-12-07",
+          "token": "md.comp.app-bar.icon-button-space"
         },
         "compose": {
           "value": "0.0dp",
@@ -400,10 +1535,10 @@
           "engines": null
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "match"
         },
-        "note": "The gap between adjacent trailing buttons is not stated by part in text. Measured between button boxes at a 480 px viewport.",
+        "note": "",
         "issue": null
       },
       {
@@ -445,10 +1580,11 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": null,
+          "value": "0dp",
           "url": "https://m3.material.io/components/app-bars/specs",
-          "section": "Small top app bar",
-          "read": "2026-11-26"
+          "section": "Tokens & specs · App bar - Common · App bar icon spacing",
+          "read": "2026-12-07",
+          "token": "md.comp.app-bar.icon-button-space"
         },
         "compose": {
           "value": "0.0dp",
@@ -462,10 +1598,10 @@
           "engines": null
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "match"
         },
-        "note": "The gap between adjacent trailing buttons is not stated by part in text. Measured between button boxes at a 880 px viewport.",
+        "note": "",
         "issue": null
       },
       {
@@ -478,8 +1614,9 @@
         "spec": {
           "value": "4dp",
           "url": "https://m3.material.io/components/app-bars/specs",
-          "section": "Small top app bar",
-          "read": "2026-11-28"
+          "section": "Tokens & specs · App bar - Common · App bar right padding",
+          "read": "2026-12-07",
+          "token": "md.comp.app-bar.trailing-space"
         },
         "compose": {
           "value": "4dp",
@@ -502,7 +1639,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "366386a7c675dc8cea36ce11622dfbb9d2e3888e6edbe7af0c3c463daf59c5bc",
-    "measurementHash": "88473687e257814d27872398cf6537daa5b087af69384d2f6c76c624e5dfd4d5"
+    "inputHash": "a94308e3eabe2c282dd0222c107f03477eea7a60f60bdc3df88e5a6c1f72cb73",
+    "measurementHash": "d7b931d851dffd9bfdd789d5a92bd602ae39c108eb1accace1fefd52555ad260"
   }
 }

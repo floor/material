@@ -247,6 +247,7 @@ const searchSpec = {
     /** Markup (HTML). Not sanitized by default: see Markup and sanitizing. */
     "trailing-icon": { type: "string", config: "trailingIcon" },
     "trailing-label": { type: "string", config: "trailingLabel" },
+    "no-suggestions-text": { type: "string", config: "noSuggestionsText" },
     /** Markup (HTML), not a person's name or an image URL. Not sanitized by default: see Markup and sanitizing. */
     avatar: { type: "string", config: "avatar" },
     "avatar-label": { type: "string", config: "avatarLabel" },

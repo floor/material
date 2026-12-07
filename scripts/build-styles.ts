@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
-import { relative, resolve, sep } from "node:path";
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { recordCatalogueInputs, recordCatalogueSourceOutput, type CatalogueInputGraph } from "./catalogue-input-graph";
 import * as sass from "sass";
@@ -9,6 +10,7 @@ import {
   componentStyles, fullOnlyStyles, themeStyles, standaloneThemes, baseStyles, baseElementsStyles, baseLiteStyles, typographyStyles, typographyDependencies, utilityStyles,
   contrastStyle, resolveStyleDependencies, optionalStyleProfiles,
 } from "./style-manifest";
+import { chunkGraph } from "./size";
 import { preupgradeSheet } from "../src/elements/styles";
 import { filledSmallRoundCss } from "./button-style-profile";
 import { profileStyleModule } from "./optional-style-profiles";
@@ -134,33 +136,48 @@ export function compileExplicitContrast(name: string): string {
   return sass.compileString(scss, sassOptions()).css;
 }
 
-/** Verify CSS dependencies against the emitted JS, including lazy imports. */
+/** Verify CSS dependencies against all retained modules. An optional sheet may
+ * be absent only when its modules are reached exclusively through import().
+ */
 async function validateRuntimeDependencies(outdir: string) {
   const missing = new Set<string>();
-  for (const name of Object.keys(componentStyles)) {
-    // A source map lists modules retained by the bundler, unlike a raw import
-    // graph which also includes unused re-exports from shared feature barrels.
-    // Keep splitting off so lazy dependencies are checked too. Maps stay in memory.
-    const result = await Bun.build({
-      entrypoints: [resolve(outdir, "components", name, "index.js")],
-      target: "browser", format: "esm", minify: true, sourcemap: "external",
-    });
-    assert(result.success, `Cannot check ${name}: ${result.logs}`);
-    const map = result.outputs.find(output => output.kind === "sourcemap");
-    assert(map, `Missing dependency information for ${name}`);
-    const { sources } = await map.json() as { sources: string[] };
-    const provided = new Set(resolveStyleDependencies([name]));
-    const sharedLeaves = new Set(componentStyles[name].sharedLeaves ?? []);
-    for (const source of sources) {
-      const parts = relative(resolve(outdir), resolve(source)).split(sep);
-      if (parts[0] === "components" && parts[1] !== name) {
-        // A declared leaf is an explicit exception to the CSS obligation; every
-        // other retained module still needs its component's sheet, and a leaf
-        // that imports its own component's implementation shows up here too.
-        if (sharedLeaves.has(parts.slice(1).join("/").replace(/\.[cm]?[jt]s$/, ""))) continue;
-        if (!provided.has(parts[1])) missing.add(`${name} uses ${parts[1]} at runtime but its CSS dependency is missing`);
+  const scratch = await mkdtemp(join(tmpdir(), "mtrl-style-dependencies-"));
+  try {
+    for (const [name, entry] of Object.entries(componentStyles)) {
+      const provided = new Set(resolveStyleDependencies([name]));
+      const optional = new Set(resolveStyleDependencies(
+        [...provided].flatMap(style => componentStyles[style]!.optionalDependencies ?? []),
+      ));
+      const split = optional.size > 0;
+      // A source map records retained modules, including deferred ones.
+      const result = await Bun.build({
+        entrypoints: [resolve(outdir, "components", name, "index.js")],
+        target: "browser", format: "esm", minify: true, sourcemap: "external",
+        ...(split ? { splitting: true, outdir: join(scratch, name) } : {}),
+      });
+      assert(result.success, `Cannot check ${name}: ${result.logs}`);
+      const maps = result.outputs.filter(output => output.kind === "sourcemap");
+      assert(maps.length, `Missing dependency information for ${name}`);
+      const chunks = result.outputs.filter(output => output.path.endsWith(".js"));
+      const graph = split ? await chunkGraph(chunks) : undefined;
+      assert(typeof graph !== "string", `Cannot check the ${name} chunk graph: ${graph}`);
+      const deferred = new Set(graph?.deferred);
+      const sharedLeaves = new Set(entry.sharedLeaves ?? []);
+      for (const map of maps) {
+        const { sources } = await map.json() as { sources: string[] };
+        const optionalChunk = deferred.has(map.path.replace(/\.map$/, ""));
+        for (const source of sources) {
+          const absolute = split ? resolve(dirname(map.path), source) : resolve(source);
+          const parts = relative(resolve(outdir), absolute).split(sep);
+          if (parts[0] !== "components" || parts[1] === name || provided.has(parts[1]!)) continue;
+          if (sharedLeaves.has(parts.slice(1).join("/").replace(/\.[cm]?[jt]s$/, ""))) continue;
+          if (optionalChunk && optional.has(parts[1]!)) continue;
+          missing.add(`${name} uses ${parts[1]} at runtime but its CSS dependency is missing`);
+        }
       }
     }
+  } finally {
+    await rm(scratch, { recursive: true, force: true });
   }
   assert.equal(missing.size, 0, [...missing].join("\n"));
 }
@@ -326,7 +343,8 @@ async function emitElementStyles(outdir: string, options: sass.StringOptions<"sy
   // names), and the entry has no pre-upgrade partial. Nothing carries it unless
   // an app imports `material/elements/css/<name>`.
   for (const name of shadowOptIns(componentStyles)) {
-    const source = componentStyles[name].source;
+    const entry = componentStyles[name];
+    const source = entry.shadowSource ?? entry.source;
     const compiled = sass.compileString(`@use "${source}";`, options);
     if (graph) {
       recordStyleInputs(graph, `elements/css/${name}.css`, [source], compiled);

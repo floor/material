@@ -329,6 +329,7 @@ Ordinary same-repository pull requests skip CI and use local gates; fork pull re
 - A pull request into any other branch runs the full matrix: only `main` has a merge queue to run it before a merge.
 - The `full-ci` label forces every job, for a change to documents alone too. It starts no run by itself. It takes effect at the pull request's next run: a push, or an edit of its title or description.
 - `ci-ok` (and `check`, which mirrors it) fails when a job the run was meant to run was skipped. On a `release/*` pull request, `ci-ok` fails if `changes`, `build`, `package`, `browser`, or `comparators` was skipped or if the selected browser matrix was not the full one.
+- To pick every check a merge guard must run for a diff, run `bun scripts/guard-checks.ts <base> <head>` (or `<base>..<head>`). It combines `scripts/ci-checks.ts`, shared pre-upgrade inputs (`*-server:check` and `*-adapters:check`), `scripts/conformance/matrix-inputs.ts` (`matrix:provenance` and `matrix:check`), stylesheet checks, and the always-on gates with `build` first.
 
 ## Commit and pull request format
 
