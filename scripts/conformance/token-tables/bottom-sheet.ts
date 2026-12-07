@@ -19,6 +19,11 @@ const tables: ComponentTables = {
     { match: { variant: "standard", state: "rest" }, fixtureCase: "standard/partial/light" },
     { match: { state: "rest" }, fixtureCase: "modal/partial/light" },
   ],
+  approved: {
+    "md.comp.sheet.bottom.docked.container.color": "bottom-sheet/container-colour/modal",
+    "md.comp.sheet.bottom.docked.modal.container.elevation": "bottom-sheet/container-elevation/modal",
+    "md.comp.sheet.bottom.docked.standard.container.elevation": "bottom-sheet/container-elevation/standard",
+  },
   manual: [
     { suffix: "docked.drag-handle.height", reason: "The shared table has no drag-handle rule; the bar is read through the handleInk pseudo-element." },
     { suffix: "docked.drag-handle.width", reason: "The shared table has no drag-handle rule; the bar is read through the handleInk pseudo-element." },
