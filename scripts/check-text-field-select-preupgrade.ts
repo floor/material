@@ -12,6 +12,7 @@ import { launchChromium } from "./browser-profile";
 import { baseStyles, componentStyles } from "./style-manifest";
 import { registerStyles } from "../src/elements/styles";
 import { renderElement } from "../src/ssr";
+import { KNOWN_FIRST_PAINT, knownFirstPaintVerdict } from "./preupgrade-known-rows";
 
 const root = resolve(import.meta.dir, "..");
 const LIMIT = 0.5;
@@ -19,25 +20,10 @@ const LIMIT = 0.5;
 // runs only the server-rendered RTL rows whose names include one of them.
 const only = process.argv.slice(2);
 
-// The floated first-paint rows of the filed known issue #1066: a CSS-only
-// `direction: rtl` is invisible to every first-paint selector (`:dir()` reads
-// the document language, `[dir]` needs the attribute), so a server-rendered
-// floated label paints from the wrong inline edge until the upgrade lands.
-// The geometry that closes them was measured and set aside: its eased inset
-// is a layout transition on every field, and without `anchor-size()` an
-// engine drops the floated inset rule entirely. Each row below is expected
-// to fail; one that turns green fails the stale check at the end, so the
-// entry is removed with the fix.
-const KNOWN_FIRST_PAINT = new Set([
-  "chromium SSR css-rtl text-field filled floated",
-  "chromium SSR css-rtl text-field outlined floated",
-  "chromium SSR css-rtl select filled floated",
-  "chromium SSR css-rtl select outlined floated",
-  "webkit SSR css-rtl text-field filled floated",
-  "webkit SSR css-rtl text-field outlined floated",
-  "webkit SSR css-rtl select filled floated",
-  "webkit SSR css-rtl select outlined floated",
-]);
+// The known first-paint rows of issue #1066 live in preupgrade-known-rows.ts,
+// with the verdict that keeps the waiver on the first paint alone: a listed
+// row's settled geometry still asserts, and a listed row that heals fails the
+// stale check so its entry is removed with the fix.
 const knownSeen = new Set<string>();
 
 const compile = (...entries: string[]): string => sass.compileString(
@@ -342,12 +328,23 @@ const runEngine = async (engine: "chromium" | "webkit" | "firefox", edgeOnly = f
         const insetOk = Math.abs(before.rightInset - 16) <= 1 && Math.abs(settled.rightInset - 16) <= 1;
         const ok = d1 <= LIMIT && d2 <= LIMIT && insetOk;
         const knownKey = `${engine} ${item.name}`;
-        if (!ok && KNOWN_FIRST_PAINT.has(knownKey)) {
-          // The filed known issue (#1066): the row is expected to fail. A row
-          // that turns green while still listed below fails the stale check at
-          // the end, so the entry is removed with the fix.
+        // The waiver covers the first paint alone: the settled raster and the
+        // settled edge stay asserted on a listed row, a settled regression
+        // fails like any other row, and a healed first paint is stale.
+        const verdict = knownFirstPaintVerdict(knownKey, {
+          firstPaint: d1,
+          settled: d2,
+          settledRightInset: settled.rightInset,
+          settledRightInsetExpected: 16,
+        });
+        if (verdict.kind === "known") {
           knownSeen.add(knownKey);
           console.log(`known  ${engine.padEnd(8)}  ${item.name.padEnd(40)}  d1=${d1.toFixed(2)}px d2=${d2.toFixed(2)}px rightInset=${before.rightInset.toFixed(1)}->${settled.rightInset.toFixed(1)}  #1066`);
+          continue;
+        }
+        if (verdict.kind === "regression") {
+          console.log(`FAIL  ${engine.padEnd(8)}  ${item.name.padEnd(40)}  d1=${d1.toFixed(2)}px d2=${d2.toFixed(2)}px rightInset=${before.rightInset.toFixed(1)}->${settled.rightInset.toFixed(1)}  known row, ${verdict.reason}`);
+          failures.push(`${engine} ${item.name}: known row (#1066), ${verdict.reason}`);
           continue;
         }
         console.log(`${ok ? "ok  " : "FAIL"}  ${engine.padEnd(8)}  ${item.name.padEnd(40)}  d1=${d1.toFixed(2)}px d2=${d2.toFixed(2)}px rightInset=${before.rightInset.toFixed(1)}->${settled.rightInset.toFixed(1)}`);
