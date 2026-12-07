@@ -4,7 +4,8 @@ export type TokenState = "rest" | "hover" | "focus-visible" | "pressed" | "dragg
 export type TokenMatch = {
   group?: string;
   orientation?: "horizontal" | "vertical";
-  scope?: "modal" | "full-width" | "no-label" | "short" | "lowered";
+  scope?: "modal" | "full-width" | "no-label" | "short";
+  emphasis?: "lowered";
   variant?: string;
   size?: string;
   state?: TokenState;
@@ -12,9 +13,9 @@ export type TokenMatch = {
 };
 
 export type ComponentTables = {
-  /** Token parts name Case.parts entries. Qualify in group, orientation, scope, state order. */
+  /** Token parts name Case.parts entries. Qualify by group, orientation, scope and state or by variant and emphasis. */
   parts: Record<string, string>;
-  /** Omitted state means rest. Toggle, orientation and scope must match exactly. */
+  /** Omitted state means rest. Toggle, orientation, scope and emphasis must match exactly. */
   cases: Array<{ match: TokenMatch; fixtureCase: string }>;
   /** Optional suffixes the component cannot map safely with the current fixtures. */
   manual?: Array<{ suffix: string; reason: string }>;

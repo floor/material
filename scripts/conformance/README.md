@@ -71,7 +71,7 @@ pressed-specific key that names the fixture's live ripple part.
 
 Each `cases` entry contains a `match` and an exact `fixtureCase` ID.
 Match dimensions are `group`, `variant`, `size`, `state`, `toggle`,
-`orientation` and `scope`.
+`orientation`, `scope` and `emphasis`.
 Sizes use `xs/s/m/l/xl` and keyboard focus uses `focus-visible`. Omit
 `state` for rest and `toggle` for an ordinary case. Use `selected` or
 `unselected` when the fixture mounts a toggle. A unique most-specific
@@ -83,7 +83,8 @@ selected and unselected toggles. Orientation and scope require exact
 case matches. For example, an expanded modal rail uses
 `{ variant: "expanded", scope: "modal" }`. Qualify parts in group,
 orientation, scope, state order, as in `item.horizontal.full-width.leading-space`.
-Branded lowered FAB tokens use `{ group: "branded", scope: "lowered" }`.
+Branded lowered FAB tokens use `{ variant: "branded", emphasis: "lowered" }`.
+Use `branded.lowered.container` to qualify the part by variant and emphasis.
 Use the optional `approved` map from a full M3 token ID to an existing public
 row ID for a reviewed legacy alias. The matrix also recognizes explicit M3
 IDs in existing spec entries and equivalent Compose case/probe bindings.
