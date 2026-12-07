@@ -107,16 +107,28 @@ async function checkDialogOverflow(page: Page, scenario: "compact landscape" | "
   }, "ltr");
   const dialog = group.locator("xpath=ancestor::dialog");
   if (scenario === "rounded corner") {
-    const leaks = await dialog.evaluate(element => {
+    const box = (await dialog.boundingBox())!;
+    const clip = { x: Math.ceil(box.x) + 1, y: Math.ceil(box.y) + 1, width: 1, height: 1 };
+    const pixel = async () => {
+      const screenshot = await page.screenshot({ clip });
+      return page.evaluate(async data => {
+        const image = new Image();
+        image.src = `data:image/png;base64,${data}`;
+        await image.decode();
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 1;
+        const context = canvas.getContext("2d")!;
+        context.drawImage(image, 0, 0);
+        return Array.from(context.getImageData(0, 0, 1, 1).data);
+      }, screenshot.toString("base64"));
+    };
+    const before = await pixel();
+    await dialog.evaluate(element => {
       const probe = document.createElement("span");
       probe.style.cssText = "position:absolute;inset:0 auto auto 0;width:10px;height:10px;background:red";
       element.append(probe);
-      const box = element.getBoundingClientRect();
-      const leaks = document.elementFromPoint(box.left + 1, box.top + 1) === probe;
-      probe.remove();
-      return leaks;
     });
-    assert.equal(leaks, false, "dialog content must be clipped at the rounded corner");
+    assert.deepEqual(await pixel(), before, "dialog content must be clipped at the rounded corner");
     return;
   }
   const geometry = await dialog.evaluate(element => {
@@ -144,6 +156,7 @@ for (const [engine, browserType] of Object.entries({ chromium, firefox, webkit }
       const page = await browser.newPage({ reducedMotion: "reduce" });
       try {
         await checkDialogOverflow(page, scenario);
+        passed++;
         console.log(`${engine} ${scenario}: dialog clipping and layout passed`);
       } catch (error) {
         failures.push(`${engine} ${scenario}: ${(error as Error).message}`);
