@@ -4537,6 +4537,15 @@
     "section": "Tokens & specs · Radio Button · Radio button icon selected color",
     "read": "2026-11-26"
   },
+  "search/avatar-shape/contained": {
+    "value": "CornerFull",
+    "url": "https://m3.material.io/components/search/specs",
+    "section": "Measurements",
+    "read": "2026-12-07",
+    "resolved": {
+      "radius": "circle (CornerFull)"
+    }
+  },
   "search/avatar-size/contained": {
     "value": "30dp",
     "url": "https://m3.material.io/components/search/specs",
@@ -4549,6 +4558,15 @@
     "section": "Tokens & specs · Search - Bar · Search bar container color",
     "read": "2026-11-26"
   },
+  "search/bar-elevation/contained": {
+    "value": "Level3",
+    "url": "https://m3.material.io/components/search/specs",
+    "section": "Measurements",
+    "read": "2026-12-07",
+    "resolved": {
+      "elevation": "6dp"
+    }
+  },
   "search/bar-max-width/contained": {
     "value": "720dp",
     "url": "https://m3.material.io/components/search/specs",
@@ -4560,6 +4578,27 @@
     "url": "https://m3.material.io/components/search/specs",
     "section": "Measurements · Search bar",
     "read": "2026-12-02"
+  },
+  "search/bar-shape/contained": {
+    "value": "CornerFull",
+    "url": "https://m3.material.io/components/search/specs",
+    "section": "Measurements",
+    "read": "2026-12-07",
+    "resolved": {
+      "radius": "circle (CornerFull)"
+    }
+  },
+  "search/contained-background/fullscreen": {
+    "value": "SurfaceContainerLow",
+    "url": "https://m3.material.io/components/search/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "search/divider-colour/divided": {
+    "value": "Outline",
+    "url": "https://m3.material.io/components/search/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
   },
   "search/docked-header-height/contained": {
     "value": "56dp",
@@ -4578,6 +4617,111 @@
     "url": "https://m3.material.io/components/search/specs",
     "section": "Measurements · Focused search · Contained style",
     "read": "2026-12-02"
+  },
+  "search/docked-results-shape/contained": {
+    "value": "CornerMedium",
+    "url": "https://m3.material.io/components/search/specs",
+    "section": "Measurements",
+    "read": "2026-12-07",
+    "resolved": {
+      "radius": "12dp"
+    }
+  },
+  "search/focus-colour/contained": {
+    "value": "Secondary",
+    "url": "https://m3.material.io/components/search/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "search/fullscreen-header-height/divided": {
+    "value": "72dp",
+    "url": "https://m3.material.io/components/search/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "search/fullscreen-shape/divided": {
+    "value": "CornerNone",
+    "url": "https://m3.material.io/components/search/specs",
+    "section": "Measurements",
+    "read": "2026-12-07",
+    "resolved": {
+      "radius": "0dp"
+    }
+  },
+  "search/header-input-colour/divided": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/search/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "search/header-leading-colour/divided": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/search/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "search/header-supporting-colour/divided": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/search/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "search/header-trailing-colour/divided": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/search/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "search/input-colour/contained": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/search/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "search/leading-icon-colour/contained": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/search/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "search/supporting-colour/contained": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/search/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "search/supporting-colour/contained/hover": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/search/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "search/supporting-colour/contained/pressed": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/search/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "search/trailing-icon-colour/contained": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/search/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "search/view-colour/divided/fullscreen": {
+    "value": "SurfaceContainerHigh",
+    "url": "https://m3.material.io/components/search/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "search/view-elevation/divided/fullscreen": {
+    "value": "Level3",
+    "url": "https://m3.material.io/components/search/specs",
+    "section": "Measurements",
+    "read": "2026-12-07",
+    "resolved": {
+      "elevation": "6dp"
+    }
   },
   "segmented-button/checkmark-size": {
     "value": "18dp",
