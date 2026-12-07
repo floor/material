@@ -11534,6 +11534,13 @@
     "read": "2026-12-07",
     "token": "md.comp.split-button.xlarge.trailing-button.icon.size"
   },
+  "split-button/outer-corner-size/size-xs": {
+    "value": "50%",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs \u00b7 Split button \u00b7 Xsmall \u00b7 Xsmall.Outer Corner corner size",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.xsmall.outer-corner.corner-size"
+  },
   "split-button/outer-corner/size-xs": {
     "value": "50%",
     "url": "https://m3.material.io/components/split-button/specs",

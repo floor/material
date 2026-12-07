@@ -24,4 +24,5 @@ export const splitButtonCoverageSpecs: RowSpec[] = [
   ]),
   ["inner-corner/filled-xs/rest", "Inner corner radius", "shape", "filled/xs/rest", css("leading", "borderTopRightRadius"), "SplitButtonXSmallTokens.InnerCornerCornerSize", "filled, size xs"], // md.comp.split-button.xsmall.inner-corner.corner-size
   ["inner-corner/filled-s/rest", "Inner corner radius", "shape", "filled/s/rest", css("leading", "borderTopRightRadius"), "SplitButtonSmallTokens.InnerCornerCornerSize", "filled, size s"], // md.comp.split-button.small.inner-corner.corner-size
+  ["outer-corner-size/size-xs", "Outer corner size", "shape", "filled/xs/rest", css("leading", "radiusPercent"), "SplitButtonXSmallTokens.OuterCornerCornerSizePercent", "filled, size xs"], // md.comp.split-button.xsmall.outer-corner.corner-size
 ];
