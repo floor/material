@@ -1,4 +1,5 @@
 import { chipCoverageSpecs } from "./chips-coverage";
+import { datePickerCoverageSpecs } from "./datepicker-bindings";
 import { listCoverageSpecs } from "./list-bindings";
 import { menuCoverageSpecs } from "./menu-bindings";
 import { selectCoverageSpecs } from "./select-bindings";
@@ -340,7 +341,7 @@ export const bindings: FixtureBinding[] = [
     ...groupGeometry,
     ["group-height/standard/s", "Group height", "size", "standard/s/rest", height("group"), "ButtonGroupSmallTokens.ContainerHeight", "standard, size s"],
     ["group-height/connected/s", "Group height", "size", "connected/round/s/rest", height("group"), "ConnectedButtonGroupSmallTokens.ContainerHeight", "connected, size s"],
-    ["single-corner/connected/s", "Single round connected item", "shape", "connected/m/min width s", corner("first"), "ConnectedButtonGroupSmallTokens.ContainerShape", "connected round, size s"],
+    ["single-corner/connected/s", "Single round connected item", "shape", "connected/round/s/single", corner("first"), "ConnectedButtonGroupSmallTokens.ContainerShape", "connected round, size s"],
     ...(["xs", "s"] as const).map((size): Spec =>
       [`minimum-width/connected/${size}`, "Minimum item width", "size", `connected/m/min width ${size}`, css("first", "minWidth"), undefined, `connected, size ${size}`],
     ),
@@ -422,11 +423,8 @@ export const bindings: FixtureBinding[] = [
   ]),
   fixture("date-picker", "Date picker", [
     ["confirmation-footer/docked-day/rest", "Built-in confirmation footer", "other", "docked/single/day/light", present("confirm")],
-    ["container-height/docked-day/rest", "Docked day picker height", "size", "docked/single/day/light", height("surface")],
-    ["modal-width", "Modal width", "size", "modal/single/day/light", width("surface"), "DatePickerModalTokens.ContainerWidth"],
-    ["modal-corner", "Modal corner radius", "shape", "modal/single/day/light", corner("surface"), "DatePickerModalTokens.ContainerShape"],
-    ["modal-colour", "Modal tone", "colour", "modal/single/day/light", colour("surface"), "DatePickerModalTokens.ContainerColor"],
-    ["year-width", "Selected year indicator width", "size", "modal/single/year/light", css("selectedYearInk", "width"), "DatePickerModalTokens.SelectionYearContainerWidth"],
+    ["container-height/docked-day/rest", "Docked day picker height", "size", "docked/single/day/light", height("surface")], // md.comp.date-picker.docked.container.height
+    ...datePickerCoverageSpecs,
   ], "datepicker"),
   fixture("dialog", "Dialog", [
     ["container-width/full-screen/rest", "Full-screen container width at 360px", "size", "360/fullscreen/light/rest", width("dialog")],

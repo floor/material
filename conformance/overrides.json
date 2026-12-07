@@ -1446,10 +1446,10 @@
   "datepicker/container-height/docked-day/rest": {
     "reason": "The website illustration includes the confirmation footer. Compose sizes the picker body to its content.",
     "spec": {
-      "value": "460dp",
+      "value": "456dp",
       "url": "https://m3.material.io/components/date-pickers/specs",
-      "section": "Docked picker anatomy",
-      "read": "2026-11-26"
+      "section": "Tokens & specs · Date picker - Docked · Container · Container height (md.comp.date-picker.docked.container.height)",
+      "read": "2026-12-06"
     }
   },
   "dialog/body-actions-spacing/basic": {
