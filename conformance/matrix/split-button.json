@@ -159,6 +159,38 @@
         "issue": null
       },
       {
+        "id": "split-button/gap/size-l",
+        "property": "Button gap",
+        "aspect": "spacing",
+        "variant": "filled, size l",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "2dp",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Large · Large between space",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.large.between-space"
+        },
+        "compose": {
+          "value": "2.0dp",
+          "file": "SplitButtonLargeTokens.kt",
+          "symbol": "BetweenSpace",
+          "line": 25,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonLargeTokens.kt#L25"
+        },
+        "material": {
+          "value": "2px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "split-button/gap/size-m",
         "property": "Button gap",
         "aspect": "spacing",
@@ -187,6 +219,102 @@
           "compose": "match"
         },
         "note": "The released split layout uses the shared gap default.",
+        "issue": null
+      },
+      {
+        "id": "split-button/gap/size-s",
+        "property": "Button gap",
+        "aspect": "spacing",
+        "variant": "filled, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "2dp",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Small · Small between space",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.small.between-space"
+        },
+        "compose": {
+          "value": "2.0dp",
+          "file": "SplitButtonSmallTokens.kt",
+          "symbol": "BetweenSpace",
+          "line": 25,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonSmallTokens.kt#L25"
+        },
+        "material": {
+          "value": "2px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/gap/size-xl",
+        "property": "Button gap",
+        "aspect": "spacing",
+        "variant": "filled, size xl",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "2dp",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Xlarge · Xlarge between space",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.xlarge.between-space"
+        },
+        "compose": {
+          "value": "2.0dp",
+          "file": "SplitButtonXLargeTokens.kt",
+          "symbol": "BetweenSpace",
+          "line": 25,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonXLargeTokens.kt#L25"
+        },
+        "material": {
+          "value": "2px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/gap/size-xs",
+        "property": "Button gap",
+        "aspect": "spacing",
+        "variant": "filled, size xs",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "2dp",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Xsmall · Xsmall between space",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.xsmall.between-space"
+        },
+        "compose": {
+          "value": "2.0dp",
+          "file": "SplitButtonXSmallTokens.kt",
+          "symbol": "BetweenSpace",
+          "line": 25,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonXSmallTokens.kt#L25"
+        },
+        "material": {
+          "value": "2px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
         "issue": null
       },
       {
@@ -407,6 +535,406 @@
         "issue": null
       },
       {
+        "id": "split-button/inner-corner-hovered/size-l",
+        "property": "Hovered inner corner radius",
+        "aspect": "shape",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "CornerLargeIncreased",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Large · Large.Inner Corner.Hovered corner size",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.large.inner-corner.hovered.corner-size",
+          "resolved": {
+            "radius": "20dp"
+          }
+        },
+        "compose": {
+          "value": "CornerLargeIncreased",
+          "file": "SplitButtonLargeTokens.kt",
+          "symbol": "InnerHoveredCornerCornerSize",
+          "line": 35,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonLargeTokens.kt#L35",
+          "resolved": {
+            "radius": "20.0dp corner size"
+          }
+        },
+        "material": {
+          "value": "CornerLargeIncreased",
+          "engines": null,
+          "resolved": {
+            "radius": "20px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/inner-corner-hovered/size-m",
+        "property": "Hovered inner corner radius",
+        "aspect": "shape",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "CornerMedium",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Medium · Medium.Inner Corner.Hovered corner size",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.medium.inner-corner.hovered.corner-size",
+          "resolved": {
+            "radius": "12dp"
+          }
+        },
+        "compose": {
+          "value": "CornerMedium",
+          "file": "SplitButtonMediumTokens.kt",
+          "symbol": "InnerHoveredCornerCornerSize",
+          "line": 35,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonMediumTokens.kt#L35",
+          "resolved": {
+            "radius": "12.0dp corner size"
+          }
+        },
+        "material": {
+          "value": "CornerMedium",
+          "engines": null,
+          "resolved": {
+            "radius": "12px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/inner-corner-hovered/size-s",
+        "property": "Hovered inner corner radius",
+        "aspect": "shape",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "CornerMedium",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Small · Small.Inner Corner.Hovered corner size",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.small.inner-corner.hovered.corner-size",
+          "resolved": {
+            "radius": "12dp"
+          }
+        },
+        "compose": {
+          "value": "CornerMedium",
+          "file": "SplitButtonSmallTokens.kt",
+          "symbol": "InnerHoveredCornerCornerSize",
+          "line": 35,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonSmallTokens.kt#L35",
+          "resolved": {
+            "radius": "12.0dp corner size"
+          }
+        },
+        "material": {
+          "value": "CornerMedium",
+          "engines": null,
+          "resolved": {
+            "radius": "12px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/inner-corner-hovered/size-xl",
+        "property": "Hovered inner corner radius",
+        "aspect": "shape",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "CornerLargeIncreased",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Xlarge · Xlarge.Inner Corner.Hovered corner size",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.xlarge.inner-corner.hovered.corner-size",
+          "resolved": {
+            "radius": "20dp"
+          }
+        },
+        "compose": {
+          "value": "CornerLargeIncreased",
+          "file": "SplitButtonXLargeTokens.kt",
+          "symbol": "InnerHoveredCornerCornerSize",
+          "line": 35,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonXLargeTokens.kt#L35",
+          "resolved": {
+            "radius": "20.0dp corner size"
+          }
+        },
+        "material": {
+          "value": "CornerLargeIncreased",
+          "engines": null,
+          "resolved": {
+            "radius": "20px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/inner-corner-hovered/size-xs",
+        "property": "Hovered inner corner radius",
+        "aspect": "shape",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "CornerSmall",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Xsmall · Xsmall.Inner Corner.Hovered corner size",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.xsmall.inner-corner.hovered.corner-size",
+          "resolved": {
+            "radius": "8dp"
+          }
+        },
+        "compose": {
+          "value": "CornerSmall",
+          "file": "SplitButtonXSmallTokens.kt",
+          "symbol": "InnerHoveredCornerCornerSize",
+          "line": 35,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonXSmallTokens.kt#L35",
+          "resolved": {
+            "radius": "8.0dp corner size"
+          }
+        },
+        "material": {
+          "value": "CornerSmall",
+          "engines": null,
+          "resolved": {
+            "radius": "8px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/inner-corner-pressed/size-l",
+        "property": "Pressed inner corner radius",
+        "aspect": "shape",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "CornerLargeIncreased",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Large · Large.Inner Corner.Pressed corner size",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.large.inner-corner.pressed.corner-size",
+          "resolved": {
+            "radius": "20dp"
+          }
+        },
+        "compose": {
+          "value": "CornerLargeIncreased",
+          "file": "SplitButtonLargeTokens.kt",
+          "symbol": "InnerPressedCornerCornerSize",
+          "line": 36,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonLargeTokens.kt#L36",
+          "resolved": {
+            "radius": "20.0dp corner size"
+          }
+        },
+        "material": {
+          "value": "CornerLargeIncreased",
+          "engines": null,
+          "resolved": {
+            "radius": "20px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/inner-corner-pressed/size-m",
+        "property": "Pressed inner corner radius",
+        "aspect": "shape",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "CornerMedium",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Medium · Medium.Inner Corner.Pressed corner size",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.medium.inner-corner.pressed.corner-size",
+          "resolved": {
+            "radius": "12dp"
+          }
+        },
+        "compose": {
+          "value": "CornerMedium",
+          "file": "SplitButtonMediumTokens.kt",
+          "symbol": "InnerPressedCornerCornerSize",
+          "line": 36,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonMediumTokens.kt#L36",
+          "resolved": {
+            "radius": "12.0dp corner size"
+          }
+        },
+        "material": {
+          "value": "CornerMedium",
+          "engines": null,
+          "resolved": {
+            "radius": "12px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/inner-corner-pressed/size-s",
+        "property": "Pressed inner corner radius",
+        "aspect": "shape",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "CornerMedium",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Small · Small.Inner Corner.Pressed corner size",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.small.inner-corner.pressed.corner-size",
+          "resolved": {
+            "radius": "12dp"
+          }
+        },
+        "compose": {
+          "value": "CornerMedium",
+          "file": "SplitButtonSmallTokens.kt",
+          "symbol": "InnerPressedCornerCornerSize",
+          "line": 36,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonSmallTokens.kt#L36",
+          "resolved": {
+            "radius": "12.0dp corner size"
+          }
+        },
+        "material": {
+          "value": "CornerMedium",
+          "engines": null,
+          "resolved": {
+            "radius": "12px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/inner-corner-pressed/size-xl",
+        "property": "Pressed inner corner radius",
+        "aspect": "shape",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "CornerLargeIncreased",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Xlarge · Xlarge.Inner Corner.Pressed corner size",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.xlarge.inner-corner.pressed.corner-size",
+          "resolved": {
+            "radius": "20dp"
+          }
+        },
+        "compose": {
+          "value": "CornerLargeIncreased",
+          "file": "SplitButtonXLargeTokens.kt",
+          "symbol": "InnerPressedCornerCornerSize",
+          "line": 36,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonXLargeTokens.kt#L36",
+          "resolved": {
+            "radius": "20.0dp corner size"
+          }
+        },
+        "material": {
+          "value": "CornerLargeIncreased",
+          "engines": null,
+          "resolved": {
+            "radius": "20px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/inner-corner-pressed/size-xs",
+        "property": "Pressed inner corner radius",
+        "aspect": "shape",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "CornerSmall",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Xsmall · Xsmall.Inner Corner.Pressed corner size",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.xsmall.inner-corner.pressed.corner-size",
+          "resolved": {
+            "radius": "8dp"
+          }
+        },
+        "compose": {
+          "value": "CornerSmall",
+          "file": "SplitButtonXSmallTokens.kt",
+          "symbol": "InnerPressedCornerCornerSize",
+          "line": 36,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonXSmallTokens.kt#L36",
+          "resolved": {
+            "radius": "8.0dp corner size"
+          }
+        },
+        "material": {
+          "value": "CornerSmall",
+          "engines": null,
+          "resolved": {
+            "radius": "8px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "split-button/inner-corner/filled-l/rest",
         "property": "Inner corner radius",
         "aspect": "shape",
@@ -487,6 +1015,47 @@
         "issue": null
       },
       {
+        "id": "split-button/inner-corner/filled-s/rest",
+        "property": "Inner corner radius",
+        "aspect": "shape",
+        "variant": "filled, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerExtraSmall",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Small · Small.Inner Corner corner size",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.small.inner-corner.corner-size",
+          "resolved": {
+            "radius": "4dp"
+          }
+        },
+        "compose": {
+          "value": "CornerExtraSmall",
+          "file": "SplitButtonSmallTokens.kt",
+          "symbol": "InnerCornerCornerSize",
+          "line": 34,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonSmallTokens.kt#L34",
+          "resolved": {
+            "radius": "4.0dp corner size"
+          }
+        },
+        "material": {
+          "value": "CornerExtraSmall",
+          "engines": null,
+          "resolved": {
+            "radius": "4px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "split-button/inner-corner/filled-xl/rest",
         "property": "Inner corner radius",
         "aspect": "shape",
@@ -518,6 +1087,357 @@
           "resolved": {
             "radius": "12px"
           }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/inner-corner/filled-xs/rest",
+        "property": "Inner corner radius",
+        "aspect": "shape",
+        "variant": "filled, size xs",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerExtraSmall",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Xsmall · Xsmall.Inner Corner corner size",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.xsmall.inner-corner.corner-size",
+          "resolved": {
+            "radius": "4dp"
+          }
+        },
+        "compose": {
+          "value": "CornerExtraSmall",
+          "file": "SplitButtonXSmallTokens.kt",
+          "symbol": "InnerCornerCornerSize",
+          "line": 34,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonXSmallTokens.kt#L34",
+          "resolved": {
+            "radius": "4.0dp corner size"
+          }
+        },
+        "material": {
+          "value": "CornerExtraSmall",
+          "engines": null,
+          "resolved": {
+            "radius": "4px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/leading-padding-end/size-l",
+        "property": "Leading button end padding",
+        "aspect": "spacing",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "48dp",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Large · Large.Leading Button trailing space",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.large.leading-button.trailing-space"
+        },
+        "compose": {
+          "value": "48.0dp",
+          "file": "SplitButtonLargeTokens.kt",
+          "symbol": "LeadingButtonTrailingSpace",
+          "line": 40,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonLargeTokens.kt#L40"
+        },
+        "material": {
+          "value": "48px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/leading-padding-end/size-m",
+        "property": "Leading button end padding",
+        "aspect": "spacing",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "24dp",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Medium · Medium.Leading Button trailing space",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.medium.leading-button.trailing-space"
+        },
+        "compose": {
+          "value": "24.0dp",
+          "file": "SplitButtonMediumTokens.kt",
+          "symbol": "LeadingButtonTrailingSpace",
+          "line": 40,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonMediumTokens.kt#L40"
+        },
+        "material": {
+          "value": "24px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/leading-padding-end/size-s",
+        "property": "Leading button end padding",
+        "aspect": "spacing",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "12dp",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Small · Small.Leading Button trailing space",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.small.leading-button.trailing-space"
+        },
+        "compose": {
+          "value": "12.0dp",
+          "file": "SplitButtonSmallTokens.kt",
+          "symbol": "LeadingButtonTrailingSpace",
+          "line": 40,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonSmallTokens.kt#L40"
+        },
+        "material": {
+          "value": "12px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/leading-padding-end/size-xl",
+        "property": "Leading button end padding",
+        "aspect": "spacing",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "64dp",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Xlarge · Xlarge.Leading Button trailing space",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.xlarge.leading-button.trailing-space"
+        },
+        "compose": {
+          "value": "64.0dp",
+          "file": "SplitButtonXLargeTokens.kt",
+          "symbol": "LeadingButtonTrailingSpace",
+          "line": 40,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonXLargeTokens.kt#L40"
+        },
+        "material": {
+          "value": "64px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/leading-padding-end/size-xs",
+        "property": "Leading button end padding",
+        "aspect": "spacing",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "10dp",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Xsmall · Xsmall.Leading Button trailing space",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.xsmall.leading-button.trailing-space"
+        },
+        "compose": {
+          "value": "10.0dp",
+          "file": "SplitButtonXSmallTokens.kt",
+          "symbol": "LeadingButtonTrailingSpace",
+          "line": 40,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonXSmallTokens.kt#L40"
+        },
+        "material": {
+          "value": "10px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/leading-padding-start/size-l",
+        "property": "Leading button start padding",
+        "aspect": "spacing",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "48dp",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Large · Large.Leading Button leading space",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.large.leading-button.leading-space"
+        },
+        "compose": {
+          "value": "48.0dp",
+          "file": "SplitButtonLargeTokens.kt",
+          "symbol": "LeadingButtonLeadingSpace",
+          "line": 37,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonLargeTokens.kt#L37"
+        },
+        "material": {
+          "value": "48px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/leading-padding-start/size-m",
+        "property": "Leading button start padding",
+        "aspect": "spacing",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "24dp",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Medium · Medium.Leading Button leading space",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.medium.leading-button.leading-space"
+        },
+        "compose": {
+          "value": "24.0dp",
+          "file": "SplitButtonMediumTokens.kt",
+          "symbol": "LeadingButtonLeadingSpace",
+          "line": 37,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonMediumTokens.kt#L37"
+        },
+        "material": {
+          "value": "24px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/leading-padding-start/size-s",
+        "property": "Leading button start padding",
+        "aspect": "spacing",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Small · Small.Leading Button leading space",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.small.leading-button.leading-space"
+        },
+        "compose": {
+          "value": "16.0dp",
+          "file": "SplitButtonSmallTokens.kt",
+          "symbol": "LeadingButtonLeadingSpace",
+          "line": 37,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonSmallTokens.kt#L37"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/leading-padding-start/size-xl",
+        "property": "Leading button start padding",
+        "aspect": "spacing",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "64dp",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Xlarge · Xlarge.Leading Button leading space",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.xlarge.leading-button.leading-space"
+        },
+        "compose": {
+          "value": "64.0dp",
+          "file": "SplitButtonXLargeTokens.kt",
+          "symbol": "LeadingButtonLeadingSpace",
+          "line": 37,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonXLargeTokens.kt#L37"
+        },
+        "material": {
+          "value": "64px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/leading-padding-start/size-xs",
+        "property": "Leading button start padding",
+        "aspect": "spacing",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "12dp",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Xsmall · Xsmall.Leading Button leading space",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.xsmall.leading-button.leading-space"
+        },
+        "compose": {
+          "value": "12.0dp",
+          "file": "SplitButtonXSmallTokens.kt",
+          "symbol": "LeadingButtonLeadingSpace",
+          "line": 37,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonXSmallTokens.kt#L37"
+        },
+        "material": {
+          "value": "12px",
+          "engines": null
         },
         "status": {
           "spec": "match",
@@ -4726,1614 +5646,6 @@
         "issue": null
       },
       {
-        "id": "split-button/m3/split-button/large/between-space",
-        "property": "Between space",
-        "aspect": "spacing",
-        "m3Token": "md.comp.split-button.large.between-space",
-        "case": "filled/l/rest",
-        "element": "root",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "2dp",
-          "url": "https://m3.material.io/components/split-button/specs",
-          "section": "Tokens & specs · md.comp.split-button.large.between-space",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": "2.0dp",
-          "file": "SplitButtonLargeTokens.kt",
-          "symbol": "BetweenSpace",
-          "line": 25,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonLargeTokens.kt#L25"
-        },
-        "material": {
-          "value": "2px",
-          "engines": null
-        },
-        "status": {
-          "spec": "match",
-          "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "split-button/m3/split-button/large/inner-corner/hovered/corner-size",
-        "property": "Inner corner corner size",
-        "aspect": "shape",
-        "m3Token": "md.comp.split-button.large.inner-corner.hovered.corner-size",
-        "case": "filled/l/hover (leading icon)",
-        "element": "leading",
-        "state": "hover",
-        "density": 0,
-        "spec": {
-          "value": "CornerValueLargeIncreased",
-          "url": "https://m3.material.io/components/split-button/specs",
-          "section": "Tokens & specs · md.comp.split-button.large.inner-corner.hovered.corner-size",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": "CornerLargeIncreased",
-          "file": "SplitButtonLargeTokens.kt",
-          "symbol": "InnerHoveredCornerCornerSize",
-          "line": 35,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonLargeTokens.kt#L35",
-          "resolved": {
-            "radius": "20.0dp corner size"
-          }
-        },
-        "material": {
-          "value": "CornerLargeIncreased",
-          "engines": null,
-          "resolved": {
-            "radius": "20px"
-          }
-        },
-        "status": {
-          "spec": "match",
-          "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "split-button/m3/split-button/large/inner-corner/pressed/corner-size",
-        "property": "Inner corner corner size",
-        "aspect": "shape",
-        "m3Token": "md.comp.split-button.large.inner-corner.pressed.corner-size",
-        "case": "filled/l/pressed (leading icon)",
-        "element": "leading",
-        "state": "pressed",
-        "density": 0,
-        "spec": {
-          "value": "CornerValueLargeIncreased",
-          "url": "https://m3.material.io/components/split-button/specs",
-          "section": "Tokens & specs · md.comp.split-button.large.inner-corner.pressed.corner-size",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": "CornerLargeIncreased",
-          "file": "SplitButtonLargeTokens.kt",
-          "symbol": "InnerPressedCornerCornerSize",
-          "line": 36,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonLargeTokens.kt#L36",
-          "resolved": {
-            "radius": "20.0dp corner size"
-          }
-        },
-        "material": {
-          "value": "CornerLargeIncreased",
-          "engines": null,
-          "resolved": {
-            "radius": "20px"
-          }
-        },
-        "status": {
-          "spec": "match",
-          "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "split-button/m3/split-button/large/leading-button/leading-space",
-        "property": "Leading space",
-        "aspect": "spacing",
-        "m3Token": "md.comp.split-button.large.leading-button.leading-space",
-        "case": "filled/l/rest",
-        "element": "leading",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "48dp",
-          "url": "https://m3.material.io/components/split-button/specs",
-          "section": "Tokens & specs · md.comp.split-button.large.leading-button.leading-space",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": "48.0dp",
-          "file": "SplitButtonLargeTokens.kt",
-          "symbol": "LeadingButtonLeadingSpace",
-          "line": 37,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonLargeTokens.kt#L37"
-        },
-        "material": {
-          "value": "48px",
-          "engines": null
-        },
-        "status": {
-          "spec": "match",
-          "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "split-button/m3/split-button/large/leading-button/trailing-space",
-        "property": "Trailing space",
-        "aspect": "spacing",
-        "m3Token": "md.comp.split-button.large.leading-button.trailing-space",
-        "case": "filled/l/rest",
-        "element": "leading",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "48dp",
-          "url": "https://m3.material.io/components/split-button/specs",
-          "section": "Tokens & specs · md.comp.split-button.large.leading-button.trailing-space",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": "48.0dp",
-          "file": "SplitButtonLargeTokens.kt",
-          "symbol": "LeadingButtonTrailingSpace",
-          "line": 40,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonLargeTokens.kt#L40"
-        },
-        "material": {
-          "value": "48px",
-          "engines": null
-        },
-        "status": {
-          "spec": "match",
-          "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "split-button/m3/split-button/large/trailing-button/icon/size",
-        "property": "Icon size",
-        "aspect": "size",
-        "m3Token": "md.comp.split-button.large.trailing-button.icon.size",
-        "case": "filled/l/rest",
-        "element": "chevron",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "38dp",
-          "url": "https://m3.material.io/components/split-button/specs",
-          "section": "Tokens & specs · md.comp.split-button.large.trailing-button.icon.size",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": "38.0dp",
-          "file": "SplitButtonLargeTokens.kt",
-          "symbol": "TrailingIconSize",
-          "line": 43,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonLargeTokens.kt#L43"
-        },
-        "material": {
-          "value": "38px",
-          "engines": null
-        },
-        "status": {
-          "spec": "match",
-          "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "split-button/m3/split-button/large/trailing-button/inner-corner/selected/corner-size",
-        "property": "Inner corner corner size",
-        "aspect": "shape",
-        "m3Token": "md.comp.split-button.large.trailing-button.inner-corner.selected.corner-size",
-        "case": "filled/l/selected (trailing)",
-        "element": "trailing",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "50%",
-          "url": "https://m3.material.io/components/split-button/specs",
-          "section": "Tokens & specs · md.comp.split-button.large.trailing-button.inner-corner.selected.corner-size",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": "50.0",
-          "file": "SplitButtonLargeTokens.kt",
-          "symbol": "TrailingInnerSelectedCornerCornerSizePercent",
-          "line": 46,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonLargeTokens.kt#L46"
-        },
-        "material": {
-          "value": "CornerFull",
-          "engines": null,
-          "resolved": {
-            "radius": "48px"
-          }
-        },
-        "status": {
-          "spec": "match",
-          "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "split-button/m3/split-button/large/trailing-button/leading-space",
-        "property": "Leading space",
-        "aspect": "spacing",
-        "m3Token": "md.comp.split-button.large.trailing-button.leading-space",
-        "case": "filled/l/rest",
-        "element": "trailing",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "29dp",
-          "url": "https://m3.material.io/components/split-button/specs",
-          "section": "Tokens & specs · md.comp.split-button.large.trailing-button.leading-space",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": "29.0dp",
-          "file": "SplitButtonLargeTokens.kt",
-          "symbol": "TrailingButtonLeadingSpace",
-          "line": 47,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonLargeTokens.kt#L47"
-        },
-        "material": {
-          "value": "29px",
-          "engines": null
-        },
-        "status": {
-          "spec": "match",
-          "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "split-button/m3/split-button/large/trailing-button/trailing-space",
-        "property": "Trailing space",
-        "aspect": "spacing",
-        "m3Token": "md.comp.split-button.large.trailing-button.trailing-space",
-        "case": "filled/l/rest",
-        "element": "trailing",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "29dp",
-          "url": "https://m3.material.io/components/split-button/specs",
-          "section": "Tokens & specs · md.comp.split-button.large.trailing-button.trailing-space",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": "29.0dp",
-          "file": "SplitButtonLargeTokens.kt",
-          "symbol": "TrailingButtonTrailingSpace",
-          "line": 50,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonLargeTokens.kt#L50"
-        },
-        "material": {
-          "value": "29px",
-          "engines": null
-        },
-        "status": {
-          "spec": "match",
-          "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "split-button/m3/split-button/medium/inner-corner/hovered/corner-size",
-        "property": "Inner corner corner size",
-        "aspect": "shape",
-        "m3Token": "md.comp.split-button.medium.inner-corner.hovered.corner-size",
-        "case": "filled/m/hover (leading icon)",
-        "element": "leading",
-        "state": "hover",
-        "density": 0,
-        "spec": {
-          "value": "CornerValueMedium",
-          "url": "https://m3.material.io/components/split-button/specs",
-          "section": "Tokens & specs · md.comp.split-button.medium.inner-corner.hovered.corner-size",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": "CornerMedium",
-          "file": "SplitButtonMediumTokens.kt",
-          "symbol": "InnerHoveredCornerCornerSize",
-          "line": 35,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonMediumTokens.kt#L35",
-          "resolved": {
-            "radius": "12.0dp corner size"
-          }
-        },
-        "material": {
-          "value": "CornerMedium",
-          "engines": null,
-          "resolved": {
-            "radius": "12px"
-          }
-        },
-        "status": {
-          "spec": "match",
-          "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "split-button/m3/split-button/medium/inner-corner/pressed/corner-size",
-        "property": "Inner corner corner size",
-        "aspect": "shape",
-        "m3Token": "md.comp.split-button.medium.inner-corner.pressed.corner-size",
-        "case": "filled/m/pressed (leading icon)",
-        "element": "leading",
-        "state": "pressed",
-        "density": 0,
-        "spec": {
-          "value": "CornerValueMedium",
-          "url": "https://m3.material.io/components/split-button/specs",
-          "section": "Tokens & specs · md.comp.split-button.medium.inner-corner.pressed.corner-size",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": "CornerMedium",
-          "file": "SplitButtonMediumTokens.kt",
-          "symbol": "InnerPressedCornerCornerSize",
-          "line": 36,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonMediumTokens.kt#L36",
-          "resolved": {
-            "radius": "12.0dp corner size"
-          }
-        },
-        "material": {
-          "value": "CornerMedium",
-          "engines": null,
-          "resolved": {
-            "radius": "12px"
-          }
-        },
-        "status": {
-          "spec": "match",
-          "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "split-button/m3/split-button/medium/leading-button/leading-space",
-        "property": "Leading space",
-        "aspect": "spacing",
-        "m3Token": "md.comp.split-button.medium.leading-button.leading-space",
-        "case": "filled/m/rest",
-        "element": "leading",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "24dp",
-          "url": "https://m3.material.io/components/split-button/specs",
-          "section": "Tokens & specs · md.comp.split-button.medium.leading-button.leading-space",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": "24.0dp",
-          "file": "SplitButtonMediumTokens.kt",
-          "symbol": "LeadingButtonLeadingSpace",
-          "line": 37,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonMediumTokens.kt#L37"
-        },
-        "material": {
-          "value": "24px",
-          "engines": null
-        },
-        "status": {
-          "spec": "match",
-          "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "split-button/m3/split-button/medium/leading-button/trailing-space",
-        "property": "Trailing space",
-        "aspect": "spacing",
-        "m3Token": "md.comp.split-button.medium.leading-button.trailing-space",
-        "case": "filled/m/rest",
-        "element": "leading",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "24dp",
-          "url": "https://m3.material.io/components/split-button/specs",
-          "section": "Tokens & specs · md.comp.split-button.medium.leading-button.trailing-space",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": "24.0dp",
-          "file": "SplitButtonMediumTokens.kt",
-          "symbol": "LeadingButtonTrailingSpace",
-          "line": 40,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonMediumTokens.kt#L40"
-        },
-        "material": {
-          "value": "24px",
-          "engines": null
-        },
-        "status": {
-          "spec": "match",
-          "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "split-button/m3/split-button/medium/trailing-button/inner-corner/selected/corner-size",
-        "property": "Inner corner corner size",
-        "aspect": "shape",
-        "m3Token": "md.comp.split-button.medium.trailing-button.inner-corner.selected.corner-size",
-        "case": "filled/m/selected (trailing)",
-        "element": "trailing",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "50%",
-          "url": "https://m3.material.io/components/split-button/specs",
-          "section": "Tokens & specs · md.comp.split-button.medium.trailing-button.inner-corner.selected.corner-size",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": "50.0",
-          "file": "SplitButtonMediumTokens.kt",
-          "symbol": "TrailingInnerSelectedCornerCornerSizePercent",
-          "line": 46,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonMediumTokens.kt#L46"
-        },
-        "material": {
-          "value": "CornerFull",
-          "engines": null,
-          "resolved": {
-            "radius": "28px"
-          }
-        },
-        "status": {
-          "spec": "match",
-          "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "split-button/m3/split-button/medium/trailing-button/leading-space",
-        "property": "Leading space",
-        "aspect": "spacing",
-        "m3Token": "md.comp.split-button.medium.trailing-button.leading-space",
-        "case": "filled/m/rest",
-        "element": "trailing",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "15dp",
-          "url": "https://m3.material.io/components/split-button/specs",
-          "section": "Tokens & specs · md.comp.split-button.medium.trailing-button.leading-space",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": "15.0dp",
-          "file": "SplitButtonMediumTokens.kt",
-          "symbol": "TrailingButtonLeadingSpace",
-          "line": 47,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonMediumTokens.kt#L47"
-        },
-        "material": {
-          "value": "15px",
-          "engines": null
-        },
-        "status": {
-          "spec": "match",
-          "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "split-button/m3/split-button/medium/trailing-button/trailing-space",
-        "property": "Trailing space",
-        "aspect": "spacing",
-        "m3Token": "md.comp.split-button.medium.trailing-button.trailing-space",
-        "case": "filled/m/rest",
-        "element": "trailing",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "15dp",
-          "url": "https://m3.material.io/components/split-button/specs",
-          "section": "Tokens & specs · md.comp.split-button.medium.trailing-button.trailing-space",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": "15.0dp",
-          "file": "SplitButtonMediumTokens.kt",
-          "symbol": "TrailingButtonTrailingSpace",
-          "line": 50,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonMediumTokens.kt#L50"
-        },
-        "material": {
-          "value": "15px",
-          "engines": null
-        },
-        "status": {
-          "spec": "match",
-          "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "split-button/m3/split-button/small/between-space",
-        "property": "Between space",
-        "aspect": "spacing",
-        "m3Token": "md.comp.split-button.small.between-space",
-        "case": "filled/s/rest",
-        "element": "root",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "2dp",
-          "url": "https://m3.material.io/components/split-button/specs",
-          "section": "Tokens & specs · md.comp.split-button.small.between-space",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": "2.0dp",
-          "file": "SplitButtonSmallTokens.kt",
-          "symbol": "BetweenSpace",
-          "line": 25,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonSmallTokens.kt#L25"
-        },
-        "material": {
-          "value": "2px",
-          "engines": null
-        },
-        "status": {
-          "spec": "match",
-          "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "split-button/m3/split-button/small/inner-corner/corner-size",
-        "property": "Inner corner corner size",
-        "aspect": "shape",
-        "m3Token": "md.comp.split-button.small.inner-corner.corner-size",
-        "case": "filled/s/rest",
-        "element": "leading",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "CornerValueExtraSmall",
-          "url": "https://m3.material.io/components/split-button/specs",
-          "section": "Tokens & specs · md.comp.split-button.small.inner-corner.corner-size",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": "CornerExtraSmall",
-          "file": "SplitButtonSmallTokens.kt",
-          "symbol": "InnerCornerCornerSize",
-          "line": 34,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonSmallTokens.kt#L34",
-          "resolved": {
-            "radius": "4.0dp corner size"
-          }
-        },
-        "material": {
-          "value": "CornerExtraSmall",
-          "engines": null,
-          "resolved": {
-            "radius": "4px"
-          }
-        },
-        "status": {
-          "spec": "match",
-          "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "split-button/m3/split-button/small/inner-corner/hovered/corner-size",
-        "property": "Inner corner corner size",
-        "aspect": "shape",
-        "m3Token": "md.comp.split-button.small.inner-corner.hovered.corner-size",
-        "case": "filled/s/hover (leading icon)",
-        "element": "leading",
-        "state": "hover",
-        "density": 0,
-        "spec": {
-          "value": "CornerValueMedium",
-          "url": "https://m3.material.io/components/split-button/specs",
-          "section": "Tokens & specs · md.comp.split-button.small.inner-corner.hovered.corner-size",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": "CornerMedium",
-          "file": "SplitButtonSmallTokens.kt",
-          "symbol": "InnerHoveredCornerCornerSize",
-          "line": 35,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonSmallTokens.kt#L35",
-          "resolved": {
-            "radius": "12.0dp corner size"
-          }
-        },
-        "material": {
-          "value": "CornerMedium",
-          "engines": null,
-          "resolved": {
-            "radius": "12px"
-          }
-        },
-        "status": {
-          "spec": "match",
-          "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "split-button/m3/split-button/small/inner-corner/pressed/corner-size",
-        "property": "Inner corner corner size",
-        "aspect": "shape",
-        "m3Token": "md.comp.split-button.small.inner-corner.pressed.corner-size",
-        "case": "filled/s/pressed (leading icon)",
-        "element": "leading",
-        "state": "pressed",
-        "density": 0,
-        "spec": {
-          "value": "CornerValueMedium",
-          "url": "https://m3.material.io/components/split-button/specs",
-          "section": "Tokens & specs · md.comp.split-button.small.inner-corner.pressed.corner-size",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": "CornerMedium",
-          "file": "SplitButtonSmallTokens.kt",
-          "symbol": "InnerPressedCornerCornerSize",
-          "line": 36,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonSmallTokens.kt#L36",
-          "resolved": {
-            "radius": "12.0dp corner size"
-          }
-        },
-        "material": {
-          "value": "CornerMedium",
-          "engines": null,
-          "resolved": {
-            "radius": "12px"
-          }
-        },
-        "status": {
-          "spec": "match",
-          "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "split-button/m3/split-button/small/leading-button/leading-space",
-        "property": "Leading space",
-        "aspect": "spacing",
-        "m3Token": "md.comp.split-button.small.leading-button.leading-space",
-        "case": "filled/s/rest",
-        "element": "leading",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "16dp",
-          "url": "https://m3.material.io/components/split-button/specs",
-          "section": "Tokens & specs · md.comp.split-button.small.leading-button.leading-space",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": "16.0dp",
-          "file": "SplitButtonSmallTokens.kt",
-          "symbol": "LeadingButtonLeadingSpace",
-          "line": 37,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonSmallTokens.kt#L37"
-        },
-        "material": {
-          "value": "16px",
-          "engines": null
-        },
-        "status": {
-          "spec": "match",
-          "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "split-button/m3/split-button/small/leading-button/trailing-space",
-        "property": "Trailing space",
-        "aspect": "spacing",
-        "m3Token": "md.comp.split-button.small.leading-button.trailing-space",
-        "case": "filled/s/rest",
-        "element": "leading",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "12dp",
-          "url": "https://m3.material.io/components/split-button/specs",
-          "section": "Tokens & specs · md.comp.split-button.small.leading-button.trailing-space",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": "12.0dp",
-          "file": "SplitButtonSmallTokens.kt",
-          "symbol": "LeadingButtonTrailingSpace",
-          "line": 40,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonSmallTokens.kt#L40"
-        },
-        "material": {
-          "value": "12px",
-          "engines": null
-        },
-        "status": {
-          "spec": "match",
-          "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "split-button/m3/split-button/small/trailing-button/icon/size",
-        "property": "Icon size",
-        "aspect": "size",
-        "m3Token": "md.comp.split-button.small.trailing-button.icon.size",
-        "case": "filled/s/rest",
-        "element": "chevron",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "22dp",
-          "url": "https://m3.material.io/components/split-button/specs",
-          "section": "Tokens & specs · md.comp.split-button.small.trailing-button.icon.size",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": "22.0dp",
-          "file": "SplitButtonSmallTokens.kt",
-          "symbol": "TrailingIconSize",
-          "line": 43,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonSmallTokens.kt#L43"
-        },
-        "material": {
-          "value": "22px",
-          "engines": null
-        },
-        "status": {
-          "spec": "match",
-          "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "split-button/m3/split-button/small/trailing-button/inner-corner/selected/corner-size",
-        "property": "Inner corner corner size",
-        "aspect": "shape",
-        "m3Token": "md.comp.split-button.small.trailing-button.inner-corner.selected.corner-size",
-        "case": "filled/s/selected (trailing)",
-        "element": "trailing",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "50%",
-          "url": "https://m3.material.io/components/split-button/specs",
-          "section": "Tokens & specs · md.comp.split-button.small.trailing-button.inner-corner.selected.corner-size",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": "50.0",
-          "file": "SplitButtonSmallTokens.kt",
-          "symbol": "TrailingInnerSelectedCornerCornerSizePercent",
-          "line": 46,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonSmallTokens.kt#L46"
-        },
-        "material": {
-          "value": "CornerFull",
-          "engines": null,
-          "resolved": {
-            "radius": "20px"
-          }
-        },
-        "status": {
-          "spec": "match",
-          "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "split-button/m3/split-button/small/trailing-button/leading-space",
-        "property": "Leading space",
-        "aspect": "spacing",
-        "m3Token": "md.comp.split-button.small.trailing-button.leading-space",
-        "case": "filled/s/rest",
-        "element": "trailing",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "13dp",
-          "url": "https://m3.material.io/components/split-button/specs",
-          "section": "Tokens & specs · md.comp.split-button.small.trailing-button.leading-space",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": "13.0dp",
-          "file": "SplitButtonSmallTokens.kt",
-          "symbol": "TrailingButtonLeadingSpace",
-          "line": 47,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonSmallTokens.kt#L47"
-        },
-        "material": {
-          "value": "13px",
-          "engines": null
-        },
-        "status": {
-          "spec": "match",
-          "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "split-button/m3/split-button/small/trailing-button/trailing-space",
-        "property": "Trailing space",
-        "aspect": "spacing",
-        "m3Token": "md.comp.split-button.small.trailing-button.trailing-space",
-        "case": "filled/s/rest",
-        "element": "trailing",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "13dp",
-          "url": "https://m3.material.io/components/split-button/specs",
-          "section": "Tokens & specs · md.comp.split-button.small.trailing-button.trailing-space",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": "13.0dp",
-          "file": "SplitButtonSmallTokens.kt",
-          "symbol": "TrailingButtonTrailingSpace",
-          "line": 50,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonSmallTokens.kt#L50"
-        },
-        "material": {
-          "value": "13px",
-          "engines": null
-        },
-        "status": {
-          "spec": "match",
-          "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "split-button/m3/split-button/xlarge/between-space",
-        "property": "Between space",
-        "aspect": "spacing",
-        "m3Token": "md.comp.split-button.xlarge.between-space",
-        "case": "filled/xl/rest",
-        "element": "root",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "2dp",
-          "url": "https://m3.material.io/components/split-button/specs",
-          "section": "Tokens & specs · md.comp.split-button.xlarge.between-space",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": "2.0dp",
-          "file": "SplitButtonXLargeTokens.kt",
-          "symbol": "BetweenSpace",
-          "line": 25,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonXLargeTokens.kt#L25"
-        },
-        "material": {
-          "value": "2px",
-          "engines": null
-        },
-        "status": {
-          "spec": "match",
-          "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "split-button/m3/split-button/xlarge/inner-corner/hovered/corner-size",
-        "property": "Inner corner corner size",
-        "aspect": "shape",
-        "m3Token": "md.comp.split-button.xlarge.inner-corner.hovered.corner-size",
-        "case": "filled/xl/hover (leading icon)",
-        "element": "leading",
-        "state": "hover",
-        "density": 0,
-        "spec": {
-          "value": "CornerValueLargeIncreased",
-          "url": "https://m3.material.io/components/split-button/specs",
-          "section": "Tokens & specs · md.comp.split-button.xlarge.inner-corner.hovered.corner-size",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": "CornerLargeIncreased",
-          "file": "SplitButtonXLargeTokens.kt",
-          "symbol": "InnerHoveredCornerCornerSize",
-          "line": 35,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonXLargeTokens.kt#L35",
-          "resolved": {
-            "radius": "20.0dp corner size"
-          }
-        },
-        "material": {
-          "value": "CornerLargeIncreased",
-          "engines": null,
-          "resolved": {
-            "radius": "20px"
-          }
-        },
-        "status": {
-          "spec": "match",
-          "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "split-button/m3/split-button/xlarge/inner-corner/pressed/corner-size",
-        "property": "Inner corner corner size",
-        "aspect": "shape",
-        "m3Token": "md.comp.split-button.xlarge.inner-corner.pressed.corner-size",
-        "case": "filled/xl/pressed (leading icon)",
-        "element": "leading",
-        "state": "pressed",
-        "density": 0,
-        "spec": {
-          "value": "CornerValueLargeIncreased",
-          "url": "https://m3.material.io/components/split-button/specs",
-          "section": "Tokens & specs · md.comp.split-button.xlarge.inner-corner.pressed.corner-size",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": "CornerLargeIncreased",
-          "file": "SplitButtonXLargeTokens.kt",
-          "symbol": "InnerPressedCornerCornerSize",
-          "line": 36,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonXLargeTokens.kt#L36",
-          "resolved": {
-            "radius": "20.0dp corner size"
-          }
-        },
-        "material": {
-          "value": "CornerLargeIncreased",
-          "engines": null,
-          "resolved": {
-            "radius": "20px"
-          }
-        },
-        "status": {
-          "spec": "match",
-          "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "split-button/m3/split-button/xlarge/leading-button/leading-space",
-        "property": "Leading space",
-        "aspect": "spacing",
-        "m3Token": "md.comp.split-button.xlarge.leading-button.leading-space",
-        "case": "filled/xl/rest",
-        "element": "leading",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "64dp",
-          "url": "https://m3.material.io/components/split-button/specs",
-          "section": "Tokens & specs · md.comp.split-button.xlarge.leading-button.leading-space",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": "64.0dp",
-          "file": "SplitButtonXLargeTokens.kt",
-          "symbol": "LeadingButtonLeadingSpace",
-          "line": 37,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonXLargeTokens.kt#L37"
-        },
-        "material": {
-          "value": "64px",
-          "engines": null
-        },
-        "status": {
-          "spec": "match",
-          "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "split-button/m3/split-button/xlarge/leading-button/trailing-space",
-        "property": "Trailing space",
-        "aspect": "spacing",
-        "m3Token": "md.comp.split-button.xlarge.leading-button.trailing-space",
-        "case": "filled/xl/rest",
-        "element": "leading",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "64dp",
-          "url": "https://m3.material.io/components/split-button/specs",
-          "section": "Tokens & specs · md.comp.split-button.xlarge.leading-button.trailing-space",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": "64.0dp",
-          "file": "SplitButtonXLargeTokens.kt",
-          "symbol": "LeadingButtonTrailingSpace",
-          "line": 40,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonXLargeTokens.kt#L40"
-        },
-        "material": {
-          "value": "64px",
-          "engines": null
-        },
-        "status": {
-          "spec": "match",
-          "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "split-button/m3/split-button/xlarge/trailing-button/icon/size",
-        "property": "Icon size",
-        "aspect": "size",
-        "m3Token": "md.comp.split-button.xlarge.trailing-button.icon.size",
-        "case": "filled/xl/rest",
-        "element": "chevron",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "50dp",
-          "url": "https://m3.material.io/components/split-button/specs",
-          "section": "Tokens & specs · md.comp.split-button.xlarge.trailing-button.icon.size",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": "50.0dp",
-          "file": "SplitButtonXLargeTokens.kt",
-          "symbol": "TrailingIconSize",
-          "line": 43,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonXLargeTokens.kt#L43"
-        },
-        "material": {
-          "value": "50px",
-          "engines": null
-        },
-        "status": {
-          "spec": "match",
-          "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "split-button/m3/split-button/xlarge/trailing-button/inner-corner/selected/corner-size",
-        "property": "Inner corner corner size",
-        "aspect": "shape",
-        "m3Token": "md.comp.split-button.xlarge.trailing-button.inner-corner.selected.corner-size",
-        "case": "filled/xl/selected (trailing)",
-        "element": "trailing",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "50%",
-          "url": "https://m3.material.io/components/split-button/specs",
-          "section": "Tokens & specs · md.comp.split-button.xlarge.trailing-button.inner-corner.selected.corner-size",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": "50.0",
-          "file": "SplitButtonXLargeTokens.kt",
-          "symbol": "TrailingInnerSelectedCornerCornerSizePercent",
-          "line": 46,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonXLargeTokens.kt#L46"
-        },
-        "material": {
-          "value": "CornerFull",
-          "engines": null,
-          "resolved": {
-            "radius": "68px"
-          }
-        },
-        "status": {
-          "spec": "match",
-          "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "split-button/m3/split-button/xlarge/trailing-button/leading-space",
-        "property": "Leading space",
-        "aspect": "spacing",
-        "m3Token": "md.comp.split-button.xlarge.trailing-button.leading-space",
-        "case": "filled/xl/rest",
-        "element": "trailing",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "43dp",
-          "url": "https://m3.material.io/components/split-button/specs",
-          "section": "Tokens & specs · md.comp.split-button.xlarge.trailing-button.leading-space",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": "43.0dp",
-          "file": "SplitButtonXLargeTokens.kt",
-          "symbol": "TrailingButtonLeadingSpace",
-          "line": 47,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonXLargeTokens.kt#L47"
-        },
-        "material": {
-          "value": "43px",
-          "engines": null
-        },
-        "status": {
-          "spec": "match",
-          "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "split-button/m3/split-button/xlarge/trailing-button/trailing-space",
-        "property": "Trailing space",
-        "aspect": "spacing",
-        "m3Token": "md.comp.split-button.xlarge.trailing-button.trailing-space",
-        "case": "filled/xl/rest",
-        "element": "trailing",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "43dp",
-          "url": "https://m3.material.io/components/split-button/specs",
-          "section": "Tokens & specs · md.comp.split-button.xlarge.trailing-button.trailing-space",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": "43.0dp",
-          "file": "SplitButtonXLargeTokens.kt",
-          "symbol": "TrailingButtonTrailingSpace",
-          "line": 50,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonXLargeTokens.kt#L50"
-        },
-        "material": {
-          "value": "43px",
-          "engines": null
-        },
-        "status": {
-          "spec": "match",
-          "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "split-button/m3/split-button/xsmall/between-space",
-        "property": "Between space",
-        "aspect": "spacing",
-        "m3Token": "md.comp.split-button.xsmall.between-space",
-        "case": "filled/xs/rest",
-        "element": "root",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "2dp",
-          "url": "https://m3.material.io/components/split-button/specs",
-          "section": "Tokens & specs · md.comp.split-button.xsmall.between-space",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": "2.0dp",
-          "file": "SplitButtonXSmallTokens.kt",
-          "symbol": "BetweenSpace",
-          "line": 25,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonXSmallTokens.kt#L25"
-        },
-        "material": {
-          "value": "2px",
-          "engines": null
-        },
-        "status": {
-          "spec": "match",
-          "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "split-button/m3/split-button/xsmall/inner-corner/corner-size",
-        "property": "Inner corner corner size",
-        "aspect": "shape",
-        "m3Token": "md.comp.split-button.xsmall.inner-corner.corner-size",
-        "case": "filled/xs/rest",
-        "element": "leading",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "CornerValueExtraSmall",
-          "url": "https://m3.material.io/components/split-button/specs",
-          "section": "Tokens & specs · md.comp.split-button.xsmall.inner-corner.corner-size",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": "CornerExtraSmall",
-          "file": "SplitButtonXSmallTokens.kt",
-          "symbol": "InnerCornerCornerSize",
-          "line": 34,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonXSmallTokens.kt#L34",
-          "resolved": {
-            "radius": "4.0dp corner size"
-          }
-        },
-        "material": {
-          "value": "CornerExtraSmall",
-          "engines": null,
-          "resolved": {
-            "radius": "4px"
-          }
-        },
-        "status": {
-          "spec": "match",
-          "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "split-button/m3/split-button/xsmall/inner-corner/hovered/corner-size",
-        "property": "Inner corner corner size",
-        "aspect": "shape",
-        "m3Token": "md.comp.split-button.xsmall.inner-corner.hovered.corner-size",
-        "case": "filled/xs/hover (leading icon)",
-        "element": "leading",
-        "state": "hover",
-        "density": 0,
-        "spec": {
-          "value": "CornerValueSmall",
-          "url": "https://m3.material.io/components/split-button/specs",
-          "section": "Tokens & specs · md.comp.split-button.xsmall.inner-corner.hovered.corner-size",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": "CornerSmall",
-          "file": "SplitButtonXSmallTokens.kt",
-          "symbol": "InnerHoveredCornerCornerSize",
-          "line": 35,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonXSmallTokens.kt#L35",
-          "resolved": {
-            "radius": "8.0dp corner size"
-          }
-        },
-        "material": {
-          "value": "CornerSmall",
-          "engines": null,
-          "resolved": {
-            "radius": "8px"
-          }
-        },
-        "status": {
-          "spec": "match",
-          "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "split-button/m3/split-button/xsmall/inner-corner/pressed/corner-size",
-        "property": "Inner corner corner size",
-        "aspect": "shape",
-        "m3Token": "md.comp.split-button.xsmall.inner-corner.pressed.corner-size",
-        "case": "filled/xs/pressed (leading icon)",
-        "element": "leading",
-        "state": "pressed",
-        "density": 0,
-        "spec": {
-          "value": "CornerValueSmall",
-          "url": "https://m3.material.io/components/split-button/specs",
-          "section": "Tokens & specs · md.comp.split-button.xsmall.inner-corner.pressed.corner-size",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": "CornerSmall",
-          "file": "SplitButtonXSmallTokens.kt",
-          "symbol": "InnerPressedCornerCornerSize",
-          "line": 36,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonXSmallTokens.kt#L36",
-          "resolved": {
-            "radius": "8.0dp corner size"
-          }
-        },
-        "material": {
-          "value": "CornerSmall",
-          "engines": null,
-          "resolved": {
-            "radius": "8px"
-          }
-        },
-        "status": {
-          "spec": "match",
-          "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "split-button/m3/split-button/xsmall/leading-button/leading-space",
-        "property": "Leading space",
-        "aspect": "spacing",
-        "m3Token": "md.comp.split-button.xsmall.leading-button.leading-space",
-        "case": "filled/xs/rest",
-        "element": "leading",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "12dp",
-          "url": "https://m3.material.io/components/split-button/specs",
-          "section": "Tokens & specs · md.comp.split-button.xsmall.leading-button.leading-space",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": "12.0dp",
-          "file": "SplitButtonXSmallTokens.kt",
-          "symbol": "LeadingButtonLeadingSpace",
-          "line": 37,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonXSmallTokens.kt#L37"
-        },
-        "material": {
-          "value": "12px",
-          "engines": null
-        },
-        "status": {
-          "spec": "match",
-          "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "split-button/m3/split-button/xsmall/leading-button/trailing-space",
-        "property": "Trailing space",
-        "aspect": "spacing",
-        "m3Token": "md.comp.split-button.xsmall.leading-button.trailing-space",
-        "case": "filled/xs/rest",
-        "element": "leading",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "10dp",
-          "url": "https://m3.material.io/components/split-button/specs",
-          "section": "Tokens & specs · md.comp.split-button.xsmall.leading-button.trailing-space",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": "10.0dp",
-          "file": "SplitButtonXSmallTokens.kt",
-          "symbol": "LeadingButtonTrailingSpace",
-          "line": 40,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonXSmallTokens.kt#L40"
-        },
-        "material": {
-          "value": "10px",
-          "engines": null
-        },
-        "status": {
-          "spec": "match",
-          "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "split-button/m3/split-button/xsmall/outer-corner/corner-size",
-        "property": "Outer corner corner size",
-        "aspect": "shape",
-        "m3Token": "md.comp.split-button.xsmall.outer-corner.corner-size",
-        "case": "filled/xs/rest",
-        "element": "leading",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "50%",
-          "url": "https://m3.material.io/components/split-button/specs",
-          "section": "Tokens & specs · md.comp.split-button.xsmall.outer-corner.corner-size",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": "50.0",
-          "file": "SplitButtonXSmallTokens.kt",
-          "symbol": "OuterCornerCornerSizePercent",
-          "line": 43,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonXSmallTokens.kt#L43"
-        },
-        "material": {
-          "value": "CornerFull",
-          "engines": null,
-          "resolved": {
-            "radius": "16px"
-          }
-        },
-        "status": {
-          "spec": "match",
-          "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "split-button/m3/split-button/xsmall/trailing-button/icon/size",
-        "property": "Icon size",
-        "aspect": "size",
-        "m3Token": "md.comp.split-button.xsmall.trailing-button.icon.size",
-        "case": "filled/xs/rest",
-        "element": "chevron",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "22dp",
-          "url": "https://m3.material.io/components/split-button/specs",
-          "section": "Tokens & specs · md.comp.split-button.xsmall.trailing-button.icon.size",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": "22.0dp",
-          "file": "SplitButtonXSmallTokens.kt",
-          "symbol": "TrailingIconSize",
-          "line": 44,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonXSmallTokens.kt#L44"
-        },
-        "material": {
-          "value": "22px",
-          "engines": null
-        },
-        "status": {
-          "spec": "match",
-          "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "split-button/m3/split-button/xsmall/trailing-button/inner-corner/selected/corner-size",
-        "property": "Inner corner corner size",
-        "aspect": "shape",
-        "m3Token": "md.comp.split-button.xsmall.trailing-button.inner-corner.selected.corner-size",
-        "case": "filled/xs/selected (trailing)",
-        "element": "trailing",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "50%",
-          "url": "https://m3.material.io/components/split-button/specs",
-          "section": "Tokens & specs · md.comp.split-button.xsmall.trailing-button.inner-corner.selected.corner-size",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": "50.0",
-          "file": "SplitButtonXSmallTokens.kt",
-          "symbol": "TrailingInnerSelectedCornerCornerSizePercent",
-          "line": 47,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonXSmallTokens.kt#L47"
-        },
-        "material": {
-          "value": "CornerFull",
-          "engines": null,
-          "resolved": {
-            "radius": "16px"
-          }
-        },
-        "status": {
-          "spec": "match",
-          "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "split-button/m3/split-button/xsmall/trailing-button/leading-space",
-        "property": "Leading space",
-        "aspect": "spacing",
-        "m3Token": "md.comp.split-button.xsmall.trailing-button.leading-space",
-        "case": "filled/xs/rest",
-        "element": "trailing",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "13dp",
-          "url": "https://m3.material.io/components/split-button/specs",
-          "section": "Tokens & specs · md.comp.split-button.xsmall.trailing-button.leading-space",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": "13.0dp",
-          "file": "SplitButtonXSmallTokens.kt",
-          "symbol": "TrailingButtonLeadingSpace",
-          "line": 48,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonXSmallTokens.kt#L48"
-        },
-        "material": {
-          "value": "13px",
-          "engines": null
-        },
-        "status": {
-          "spec": "match",
-          "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "split-button/m3/split-button/xsmall/trailing-button/trailing-space",
-        "property": "Trailing space",
-        "aspect": "spacing",
-        "m3Token": "md.comp.split-button.xsmall.trailing-button.trailing-space",
-        "case": "filled/xs/rest",
-        "element": "trailing",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "13dp",
-          "url": "https://m3.material.io/components/split-button/specs",
-          "section": "Tokens & specs · md.comp.split-button.xsmall.trailing-button.trailing-space",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": "13.0dp",
-          "file": "SplitButtonXSmallTokens.kt",
-          "symbol": "TrailingButtonTrailingSpace",
-          "line": 51,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonXSmallTokens.kt#L51"
-        },
-        "material": {
-          "value": "13px",
-          "engines": null
-        },
-        "status": {
-          "spec": "match",
-          "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
         "id": "split-button/menu-icon-offset/filled-l/rest",
         "property": "Closed chevron inline offset",
         "aspect": "spacing",
@@ -6489,6 +5801,193 @@
         "issue": null
       },
       {
+        "id": "split-button/outer-corner-size/size-xs",
+        "property": "Outer corner size",
+        "aspect": "shape",
+        "variant": "filled, size xs",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "50%",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Xsmall · Xsmall.Outer Corner corner size",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.xsmall.outer-corner.corner-size"
+        },
+        "compose": {
+          "value": "50%",
+          "file": "SplitButtonXSmallTokens.kt",
+          "symbol": "OuterCornerCornerSizePercent",
+          "line": 43,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonXSmallTokens.kt#L43"
+        },
+        "material": {
+          "value": "50%",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The Compose token is declared as a float in percentage points.",
+        "issue": null
+      },
+      {
+        "id": "split-button/outer-corner/size-l",
+        "property": "Outer corner radius",
+        "aspect": "shape",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "50%",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Large · Large.Container shape",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.large.container.shape"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "50%",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/outer-corner/size-m",
+        "property": "Outer corner radius",
+        "aspect": "shape",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "50%",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Medium · Medium.Container shape",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.medium.container.shape"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "50%",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/outer-corner/size-s",
+        "property": "Outer corner radius",
+        "aspect": "shape",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "50%",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Small · Small.Container shape",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.small.container.shape"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "50%",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/outer-corner/size-xl",
+        "property": "Outer corner radius",
+        "aspect": "shape",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "50%",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Xlarge · Xlarge.Container shape",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.xlarge.container.shape"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "50%",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/outer-corner/size-xs",
+        "property": "Outer corner radius",
+        "aspect": "shape",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "50%",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Xsmall · Xsmall.Container shape",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.xsmall.container.shape"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "50%",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "split-button/pressed-opacity/size-m",
         "property": "Press ripple opacity",
         "aspect": "colour",
@@ -6551,6 +6050,37 @@
         "issue": null
       },
       {
+        "id": "split-button/trailing-icon/size-l",
+        "property": "Trailing icon size",
+        "aspect": "size",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "38dp",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Large · Large.Trailing Button.Icon size",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.large.trailing-button.icon.size"
+        },
+        "compose": {
+          "value": "38.0dp",
+          "file": "SplitButtonLargeTokens.kt",
+          "symbol": "TrailingIconSize",
+          "line": 43,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonLargeTokens.kt#L43"
+        },
+        "material": {
+          "value": "38px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "split-button/trailing-icon/size-m",
         "property": "Trailing icon size",
         "aspect": "size",
@@ -6580,11 +6110,569 @@
         },
         "note": "",
         "issue": null
+      },
+      {
+        "id": "split-button/trailing-icon/size-s",
+        "property": "Trailing icon size",
+        "aspect": "size",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "22dp",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Small · Small.Trailing Button.Icon size",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.small.trailing-button.icon.size"
+        },
+        "compose": {
+          "value": "22.0dp",
+          "file": "SplitButtonSmallTokens.kt",
+          "symbol": "TrailingIconSize",
+          "line": 43,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonSmallTokens.kt#L43"
+        },
+        "material": {
+          "value": "22px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/trailing-icon/size-xl",
+        "property": "Trailing icon size",
+        "aspect": "size",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "50dp",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Xlarge · Xlarge.Trailing Button.Icon size",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.xlarge.trailing-button.icon.size"
+        },
+        "compose": {
+          "value": "50.0dp",
+          "file": "SplitButtonXLargeTokens.kt",
+          "symbol": "TrailingIconSize",
+          "line": 43,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonXLargeTokens.kt#L43"
+        },
+        "material": {
+          "value": "50px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/trailing-icon/size-xs",
+        "property": "Trailing icon size",
+        "aspect": "size",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "22dp",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Xsmall · Xsmall.Trailing Button.Icon size",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.xsmall.trailing-button.icon.size"
+        },
+        "compose": {
+          "value": "22.0dp",
+          "file": "SplitButtonXSmallTokens.kt",
+          "symbol": "TrailingIconSize",
+          "line": 44,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonXSmallTokens.kt#L44"
+        },
+        "material": {
+          "value": "22px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/trailing-padding-end/size-l",
+        "property": "Trailing button end padding",
+        "aspect": "spacing",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "29dp",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Large · Large.Trailing Button trailing space",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.large.trailing-button.trailing-space"
+        },
+        "compose": {
+          "value": "29.0dp",
+          "file": "SplitButtonLargeTokens.kt",
+          "symbol": "TrailingButtonTrailingSpace",
+          "line": 50,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonLargeTokens.kt#L50"
+        },
+        "material": {
+          "value": "29px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/trailing-padding-end/size-m",
+        "property": "Trailing button end padding",
+        "aspect": "spacing",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "15dp",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Medium · Medium.Trailing Button trailing space",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.medium.trailing-button.trailing-space"
+        },
+        "compose": {
+          "value": "15.0dp",
+          "file": "SplitButtonMediumTokens.kt",
+          "symbol": "TrailingButtonTrailingSpace",
+          "line": 50,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonMediumTokens.kt#L50"
+        },
+        "material": {
+          "value": "15px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/trailing-padding-end/size-s",
+        "property": "Trailing button end padding",
+        "aspect": "spacing",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "13dp",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Small · Small.Trailing Button trailing space",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.small.trailing-button.trailing-space"
+        },
+        "compose": {
+          "value": "13.0dp",
+          "file": "SplitButtonSmallTokens.kt",
+          "symbol": "TrailingButtonTrailingSpace",
+          "line": 50,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonSmallTokens.kt#L50"
+        },
+        "material": {
+          "value": "13px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/trailing-padding-end/size-xl",
+        "property": "Trailing button end padding",
+        "aspect": "spacing",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "43dp",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Xlarge · Xlarge.Trailing Button trailing space",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.xlarge.trailing-button.trailing-space"
+        },
+        "compose": {
+          "value": "43.0dp",
+          "file": "SplitButtonXLargeTokens.kt",
+          "symbol": "TrailingButtonTrailingSpace",
+          "line": 50,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonXLargeTokens.kt#L50"
+        },
+        "material": {
+          "value": "43px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/trailing-padding-end/size-xs",
+        "property": "Trailing button end padding",
+        "aspect": "spacing",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "13dp",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Xsmall · Xsmall.Trailing Button trailing space",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.xsmall.trailing-button.trailing-space"
+        },
+        "compose": {
+          "value": "13.0dp",
+          "file": "SplitButtonXSmallTokens.kt",
+          "symbol": "TrailingButtonTrailingSpace",
+          "line": 51,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonXSmallTokens.kt#L51"
+        },
+        "material": {
+          "value": "13px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/trailing-padding-start/size-l",
+        "property": "Trailing button start padding",
+        "aspect": "spacing",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "29dp",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Large · Large.Trailing Button leading space",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.large.trailing-button.leading-space"
+        },
+        "compose": {
+          "value": "29.0dp",
+          "file": "SplitButtonLargeTokens.kt",
+          "symbol": "TrailingButtonLeadingSpace",
+          "line": 47,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonLargeTokens.kt#L47"
+        },
+        "material": {
+          "value": "29px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/trailing-padding-start/size-m",
+        "property": "Trailing button start padding",
+        "aspect": "spacing",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "15dp",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Medium · Medium.Trailing Button leading space",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.medium.trailing-button.leading-space"
+        },
+        "compose": {
+          "value": "15.0dp",
+          "file": "SplitButtonMediumTokens.kt",
+          "symbol": "TrailingButtonLeadingSpace",
+          "line": 47,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonMediumTokens.kt#L47"
+        },
+        "material": {
+          "value": "15px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/trailing-padding-start/size-s",
+        "property": "Trailing button start padding",
+        "aspect": "spacing",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "13dp",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Small · Small.Trailing Button leading space",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.small.trailing-button.leading-space"
+        },
+        "compose": {
+          "value": "13.0dp",
+          "file": "SplitButtonSmallTokens.kt",
+          "symbol": "TrailingButtonLeadingSpace",
+          "line": 47,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonSmallTokens.kt#L47"
+        },
+        "material": {
+          "value": "13px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/trailing-padding-start/size-xl",
+        "property": "Trailing button start padding",
+        "aspect": "spacing",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "43dp",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Xlarge · Xlarge.Trailing Button leading space",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.xlarge.trailing-button.leading-space"
+        },
+        "compose": {
+          "value": "43.0dp",
+          "file": "SplitButtonXLargeTokens.kt",
+          "symbol": "TrailingButtonLeadingSpace",
+          "line": 47,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonXLargeTokens.kt#L47"
+        },
+        "material": {
+          "value": "43px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/trailing-padding-start/size-xs",
+        "property": "Trailing button start padding",
+        "aspect": "spacing",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "13dp",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Xsmall · Xsmall.Trailing Button leading space",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.xsmall.trailing-button.leading-space"
+        },
+        "compose": {
+          "value": "13.0dp",
+          "file": "SplitButtonXSmallTokens.kt",
+          "symbol": "TrailingButtonLeadingSpace",
+          "line": 48,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonXSmallTokens.kt#L48"
+        },
+        "material": {
+          "value": "13px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/trailing-selected-corner/size-l",
+        "property": "Selected trailing inner corner",
+        "aspect": "shape",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "50%",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Large · Large.Trailing Button.Inner Corner.Selected corner size",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.large.trailing-button.inner-corner.selected.corner-size"
+        },
+        "compose": {
+          "value": "50.0",
+          "file": "SplitButtonLargeTokens.kt",
+          "symbol": "TrailingInnerSelectedCornerCornerSizePercent",
+          "line": 46,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonLargeTokens.kt#L46"
+        },
+        "material": {
+          "value": "50%",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/trailing-selected-corner/size-m",
+        "property": "Selected trailing inner corner",
+        "aspect": "shape",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "50%",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Medium · Medium.Trailing Button.Inner Corner.Selected corner size",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.medium.trailing-button.inner-corner.selected.corner-size"
+        },
+        "compose": {
+          "value": "50.0",
+          "file": "SplitButtonMediumTokens.kt",
+          "symbol": "TrailingInnerSelectedCornerCornerSizePercent",
+          "line": 46,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonMediumTokens.kt#L46"
+        },
+        "material": {
+          "value": "50%",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/trailing-selected-corner/size-s",
+        "property": "Selected trailing inner corner",
+        "aspect": "shape",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "50%",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Small · Small.Trailing Button.Inner Corner.Selected corner size",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.small.trailing-button.inner-corner.selected.corner-size"
+        },
+        "compose": {
+          "value": "50.0",
+          "file": "SplitButtonSmallTokens.kt",
+          "symbol": "TrailingInnerSelectedCornerCornerSizePercent",
+          "line": 46,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonSmallTokens.kt#L46"
+        },
+        "material": {
+          "value": "50%",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/trailing-selected-corner/size-xl",
+        "property": "Selected trailing inner corner",
+        "aspect": "shape",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "50%",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Xlarge · Xlarge.Trailing Button.Inner Corner.Selected corner size",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.xlarge.trailing-button.inner-corner.selected.corner-size"
+        },
+        "compose": {
+          "value": "50.0",
+          "file": "SplitButtonXLargeTokens.kt",
+          "symbol": "TrailingInnerSelectedCornerCornerSizePercent",
+          "line": 46,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonXLargeTokens.kt#L46"
+        },
+        "material": {
+          "value": "50%",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "split-button/trailing-selected-corner/size-xs",
+        "property": "Selected trailing inner corner",
+        "aspect": "shape",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "50%",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · Split button · Xsmall · Xsmall.Trailing Button.Inner Corner.Selected corner size",
+          "read": "2026-12-07",
+          "token": "md.comp.split-button.xsmall.trailing-button.inner-corner.selected.corner-size"
+        },
+        "compose": {
+          "value": "50.0",
+          "file": "SplitButtonXSmallTokens.kt",
+          "symbol": "TrailingInnerSelectedCornerCornerSizePercent",
+          "line": 47,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonXSmallTokens.kt#L47"
+        },
+        "material": {
+          "value": "50%",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
       }
     ]
   },
   "provenance": {
-    "inputHash": "a2324673e0db33caca0e0eb01cb245a2c9edebde97c2decdf3a808b655eb0a18",
-    "measurementHash": "9bb32758940735f39872483c515011b1a5a54db994a9295202b986eabd943f7a"
+    "inputHash": "4cb5ce8fe45ba30e2127d8c6e9ceeb7273e23a9275c8433845072cdd6090225d",
+    "measurementHash": "7dce1d579c3412248799d8cf8d696059fc232e3b916d45fe0e27489d08aa47a3"
   }
 }

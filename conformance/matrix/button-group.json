@@ -3047,10 +3047,10 @@
           "url": "https://m3.material.io/components/buttons/specs",
           "section": "Tokens & specs · Button - Size - Large · Button large shape pressed morph",
           "read": "2026-12-06",
-          "token": "md.comp.button.large.pressed.container.shape",
           "resolved": {
             "radius": "16dp"
-          }
+          },
+          "token": "md.comp.button.large.pressed.container.shape"
         },
         "compose": {
           "value": "CornerLarge",
@@ -3088,10 +3088,10 @@
           "url": "https://m3.material.io/components/buttons/specs",
           "section": "Tokens & specs · Button - Size - Medium · Button medium shape pressed morph",
           "read": "2026-12-06",
-          "token": "md.comp.button.medium.pressed.container.shape",
           "resolved": {
             "radius": "12dp"
-          }
+          },
+          "token": "md.comp.button.medium.pressed.container.shape"
         },
         "compose": {
           "value": "CornerMedium",
@@ -3129,10 +3129,10 @@
           "url": "https://m3.material.io/components/buttons/specs",
           "section": "Tokens & specs · Button - Size - Small · Button small shape pressed morph",
           "read": "2026-12-06",
-          "token": "md.comp.button.small.pressed.container.shape",
           "resolved": {
             "radius": "8dp"
-          }
+          },
+          "token": "md.comp.button.small.pressed.container.shape"
         },
         "compose": {
           "value": "CornerSmall",
@@ -3170,10 +3170,10 @@
           "url": "https://m3.material.io/components/buttons/specs",
           "section": "Tokens & specs · Button - Size - Xlarge · Button xlarge shape pressed morph",
           "read": "2026-12-06",
-          "token": "md.comp.button.xlarge.pressed.container.shape",
           "resolved": {
             "radius": "16dp"
-          }
+          },
+          "token": "md.comp.button.xlarge.pressed.container.shape"
         },
         "compose": {
           "value": "CornerLarge",
@@ -3211,10 +3211,10 @@
           "url": "https://m3.material.io/components/buttons/specs",
           "section": "Tokens & specs · Button - Size - Xsmall · Button xsmall shape pressed morph",
           "read": "2026-12-06",
-          "token": "md.comp.button.xsmall.pressed.container.shape",
           "resolved": {
             "radius": "8dp"
-          }
+          },
+          "token": "md.comp.button.xsmall.pressed.container.shape"
         },
         "compose": {
           "value": "CornerSmall",
@@ -3322,10 +3322,10 @@
           "url": "https://m3.material.io/components/buttons/specs",
           "section": "Tokens & specs · Button - Size - Large · Button large shape round",
           "read": "2026-12-06",
-          "token": "md.comp.button.large.container.shape.round",
           "resolved": {
             "radius": "circle (CornerFull)"
-          }
+          },
+          "token": "md.comp.button.large.container.shape.round"
         },
         "compose": {
           "value": "CornerFull",
@@ -3363,10 +3363,10 @@
           "url": "https://m3.material.io/components/buttons/specs",
           "section": "Tokens & specs · Button - Size - Medium · Button medium shape round",
           "read": "2026-12-06",
-          "token": "md.comp.button.medium.container.shape.round",
           "resolved": {
             "radius": "circle (CornerFull)"
-          }
+          },
+          "token": "md.comp.button.medium.container.shape.round"
         },
         "compose": {
           "value": "CornerFull",
@@ -3404,10 +3404,10 @@
           "url": "https://m3.material.io/components/buttons/specs",
           "section": "Tokens & specs · Button - Size - Small · Button small shape round",
           "read": "2026-12-06",
-          "token": "md.comp.button.small.container.shape.round",
           "resolved": {
             "radius": "circle (CornerFull)"
-          }
+          },
+          "token": "md.comp.button.small.container.shape.round"
         },
         "compose": {
           "value": "CornerFull",
@@ -3445,10 +3445,10 @@
           "url": "https://m3.material.io/components/buttons/specs",
           "section": "Tokens & specs · Button - Size - Xlarge · Button xlarge shape round",
           "read": "2026-12-06",
-          "token": "md.comp.button.xlarge.container.shape.round",
           "resolved": {
             "radius": "circle (CornerFull)"
-          }
+          },
+          "token": "md.comp.button.xlarge.container.shape.round"
         },
         "compose": {
           "value": "CornerFull",
@@ -3486,10 +3486,10 @@
           "url": "https://m3.material.io/components/buttons/specs",
           "section": "Tokens & specs · Button - Size - Xsmall · Button xsmall shape round",
           "read": "2026-12-06",
-          "token": "md.comp.button.xsmall.container.shape.round",
           "resolved": {
             "radius": "circle (CornerFull)"
-          }
+          },
+          "token": "md.comp.button.xsmall.container.shape.round"
         },
         "compose": {
           "value": "CornerFull",
@@ -3527,10 +3527,10 @@
           "url": "https://m3.material.io/components/buttons/specs",
           "section": "Tokens & specs · Button - Size - Large · Button large selected container shape round",
           "read": "2026-12-06",
-          "token": "md.comp.button.large.selected.container.shape.round",
           "resolved": {
             "radius": "28dp"
-          }
+          },
+          "token": "md.comp.button.large.selected.container.shape.round"
         },
         "compose": {
           "value": "CornerFull",
@@ -3568,10 +3568,10 @@
           "url": "https://m3.material.io/components/buttons/specs",
           "section": "Tokens & specs · Button - Size - Medium · Button medium selected container shape round",
           "read": "2026-12-06",
-          "token": "md.comp.button.medium.selected.container.shape.round",
           "resolved": {
             "radius": "16dp"
-          }
+          },
+          "token": "md.comp.button.medium.selected.container.shape.round"
         },
         "compose": {
           "value": "CornerFull",
@@ -3609,10 +3609,10 @@
           "url": "https://m3.material.io/components/buttons/specs",
           "section": "Tokens & specs · Button - Size - Small · Button small selected container shape round",
           "read": "2026-12-06",
-          "token": "md.comp.button.small.selected.container.shape.round",
           "resolved": {
             "radius": "12dp"
-          }
+          },
+          "token": "md.comp.button.small.selected.container.shape.round"
         },
         "compose": {
           "value": "CornerFull",
@@ -3650,10 +3650,10 @@
           "url": "https://m3.material.io/components/buttons/specs",
           "section": "Tokens & specs · Button - Size - Xlarge · Button xlarge selected container shape round",
           "read": "2026-12-06",
-          "token": "md.comp.button.xlarge.selected.container.shape.round",
           "resolved": {
             "radius": "28dp"
-          }
+          },
+          "token": "md.comp.button.xlarge.selected.container.shape.round"
         },
         "compose": {
           "value": "CornerFull",
@@ -3691,10 +3691,10 @@
           "url": "https://m3.material.io/components/buttons/specs",
           "section": "Tokens & specs · Button - Size - Xsmall · Button xsmall selected container shape round",
           "read": "2026-12-06",
-          "token": "md.comp.button.xsmall.selected.container.shape.round",
           "resolved": {
             "radius": "12dp"
-          }
+          },
+          "token": "md.comp.button.xsmall.selected.container.shape.round"
         },
         "compose": {
           "value": "CornerFull",
@@ -3732,10 +3732,10 @@
           "url": "https://m3.material.io/components/buttons/specs",
           "section": "Tokens & specs · Button - Size - Large · Button large selected container shape square",
           "read": "2026-12-06",
-          "token": "md.comp.button.large.selected.container.shape.square",
           "resolved": {
             "radius": "circle (CornerFull)"
-          }
+          },
+          "token": "md.comp.button.large.selected.container.shape.square"
         },
         "compose": {
           "value": "CornerExtraLarge",
@@ -3773,10 +3773,10 @@
           "url": "https://m3.material.io/components/buttons/specs",
           "section": "Tokens & specs · Button - Size - Medium · Button medium selected container shape square",
           "read": "2026-12-06",
-          "token": "md.comp.button.medium.selected.container.shape.square",
           "resolved": {
             "radius": "circle (CornerFull)"
-          }
+          },
+          "token": "md.comp.button.medium.selected.container.shape.square"
         },
         "compose": {
           "value": "CornerLarge",
@@ -3814,10 +3814,10 @@
           "url": "https://m3.material.io/components/buttons/specs",
           "section": "Tokens & specs · Button - Size - Small · Button small selected container shape square",
           "read": "2026-12-06",
-          "token": "md.comp.button.small.selected.container.shape.square",
           "resolved": {
             "radius": "circle (CornerFull)"
-          }
+          },
+          "token": "md.comp.button.small.selected.container.shape.square"
         },
         "compose": {
           "value": "CornerMedium",
@@ -3855,10 +3855,10 @@
           "url": "https://m3.material.io/components/buttons/specs",
           "section": "Tokens & specs · Button - Size - Xlarge · Button xlarge selected container shape square",
           "read": "2026-12-06",
-          "token": "md.comp.button.xlarge.selected.container.shape.square",
           "resolved": {
             "radius": "circle (CornerFull)"
-          }
+          },
+          "token": "md.comp.button.xlarge.selected.container.shape.square"
         },
         "compose": {
           "value": "CornerExtraLarge",
@@ -3896,10 +3896,10 @@
           "url": "https://m3.material.io/components/buttons/specs",
           "section": "Tokens & specs · Button - Size - Xsmall · Button xsmall selected container shape square",
           "read": "2026-12-06",
-          "token": "md.comp.button.xsmall.selected.container.shape.square",
           "resolved": {
             "radius": "circle (CornerFull)"
-          }
+          },
+          "token": "md.comp.button.xsmall.selected.container.shape.square"
         },
         "compose": {
           "value": "CornerMedium",
@@ -4257,10 +4257,10 @@
           "url": "https://m3.material.io/components/button-groups/specs",
           "section": "Tokens & specs · Button group connected - Size - Small · Button group connected small container shape",
           "read": "2026-12-06",
-          "token": "md.comp.button-group.connected.small.container.shape",
           "resolved": {
             "radius": "circle (CornerFull)"
-          }
+          },
+          "token": "md.comp.button-group.connected.small.container.shape"
         },
         "compose": {
           "value": "CornerFull",
@@ -4298,10 +4298,10 @@
           "url": "https://m3.material.io/components/buttons/specs",
           "section": "Tokens & specs · Button - Size - Large · Button large shape square",
           "read": "2026-12-06",
-          "token": "md.comp.button.large.container.shape.square",
           "resolved": {
             "radius": "28dp"
-          }
+          },
+          "token": "md.comp.button.large.container.shape.square"
         },
         "compose": {
           "value": "CornerExtraLarge",
@@ -4339,10 +4339,10 @@
           "url": "https://m3.material.io/components/buttons/specs",
           "section": "Tokens & specs · Button - Size - Medium · Button medium shape square",
           "read": "2026-12-06",
-          "token": "md.comp.button.medium.container.shape.square",
           "resolved": {
             "radius": "16dp"
-          }
+          },
+          "token": "md.comp.button.medium.container.shape.square"
         },
         "compose": {
           "value": "CornerLarge",
@@ -4380,10 +4380,10 @@
           "url": "https://m3.material.io/components/buttons/specs",
           "section": "Tokens & specs · Button - Size - Small · Button small shape square",
           "read": "2026-12-06",
-          "token": "md.comp.button.small.container.shape.square",
           "resolved": {
             "radius": "12dp"
-          }
+          },
+          "token": "md.comp.button.small.container.shape.square"
         },
         "compose": {
           "value": "CornerMedium",
@@ -4421,10 +4421,10 @@
           "url": "https://m3.material.io/components/buttons/specs",
           "section": "Tokens & specs · Button - Size - Xlarge · Button xlarge shape square",
           "read": "2026-12-06",
-          "token": "md.comp.button.xlarge.container.shape.square",
           "resolved": {
             "radius": "28dp"
-          }
+          },
+          "token": "md.comp.button.xlarge.container.shape.square"
         },
         "compose": {
           "value": "CornerExtraLarge",
@@ -4462,10 +4462,10 @@
           "url": "https://m3.material.io/components/buttons/specs",
           "section": "Tokens & specs · Button - Size - Xsmall · Button xsmall shape square",
           "read": "2026-12-06",
-          "token": "md.comp.button.xsmall.container.shape.square",
           "resolved": {
             "radius": "12dp"
-          }
+          },
+          "token": "md.comp.button.xsmall.container.shape.square"
         },
         "compose": {
           "value": "CornerMedium",
