@@ -72,13 +72,15 @@ const clearOfPointer = async (page: Page, fixture: string, when: string): Promis
 };
 let html = "";
 let pageDirection = "ltr";
+let stageWidth = 600;
+let stageStyle = "";
 let preupgrade = false;
 const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch(request) {
   const path = new URL(request.url).pathname;
   if (path === "/fixture.js") return new Response(js, { headers: { "Content-Type": "text/javascript" } });
   if (path === "/styles.css") return new Response(Bun.file("dist/styles.css"));
   if (path === "/preupgrade.css") return new Response(Bun.file("dist/elements/preupgrade.css"));
-  return new Response(`<!doctype html><html dir="${pageDirection}" data-theme="baseline"><head><link rel="stylesheet" href="/styles.css">${preupgrade ? '<link rel="stylesheet" href="/preupgrade.css">' : ""}<style>body{width:600px;margin:0;padding-top:${CLEAR}px}#stage{width:600px}</style></head><body><main id="stage">${html}<div id="following">Following content</div></main></body></html>`, { headers: { "Content-Type": "text/html" } });
+  return new Response(`<!doctype html><html dir="${pageDirection}" data-theme="baseline"><head><link rel="stylesheet" href="/styles.css">${preupgrade ? '<link rel="stylesheet" href="/preupgrade.css">' : ""}<style>body{width:${stageWidth}px;margin:0;padding-top:${CLEAR}px}#stage{width:${stageWidth}px;${stageStyle}}</style></head><body><main id="stage">${html}<div id="following">Following content</div></main></body></html>`, { headers: { "Content-Type": "text/html" } });
 } });
 // Chromium keeps its profile inside the worktree (browser-profile.ts); the
 // other engines launch as before.
@@ -105,9 +107,9 @@ const carouselSlides = (page: Page): Promise<SlideBox[]> => page.evaluate(() => 
     }];
   });
 });
-const checkCarouselSlides = async (markup: string, reducedMotion: "reduce" | "no-preference" = "reduce", allVisible = true): Promise<void> => {
+const checkCarouselSlides = async (markup: string, reducedMotion: "reduce" | "no-preference" = "reduce", allVisible = true, tolerance = 1, caseLabel?: string): Promise<void> => {
   const options = { viewport: { width: 1024, height: 768 }, reducedMotion };
-  const label = `${engine}/carousel (${pageDirection}, ${reducedMotion})`;
+  const label = `${engine}/carousel (${caseLabel ?? pageDirection}, ${reducedMotion})`;
   const authored = parseHTML(`<html><body>${markup}</body></html>`).document.body.firstElementChild!;
   const labels = Array.from(authored.querySelectorAll("*")).filter(node => node.localName.endsWith("carousel-item")).map(node => (node.textContent ?? "").replace(/\s+/g, " ").trim());
   assert(labels.length > 1 && new Set(labels).size === labels.length, `${label}: the fixture's slide names must be unique`);
@@ -138,7 +140,7 @@ const checkCarouselSlides = async (markup: string, reducedMotion: "reduce" | "no
   before.forEach((slide, index) => {
     const next = after[index]!;
     assert.equal(slide.text, next.text, `${label}: slide ${index} must retain its authored label`);
-    const moved = Math.abs(slide.x - next.x) > 1 || Math.abs(slide.y - next.y) > 1 || Math.abs(slide.width - next.width) > 1 || Math.abs(slide.height - next.height) > 1;
+    const moved = Math.abs(slide.x - next.x) > tolerance || Math.abs(slide.y - next.y) > tolerance || Math.abs(slide.width - next.width) > tolerance || Math.abs(slide.height - next.height) > tolerance;
     assert.equal(moved, false, `${label}: slide ${index} (${slide.text}) moved from ${slide.width}×${slide.height} at ${slide.x},${slide.y} to ${next.width}×${next.height} at ${next.x},${next.y}`);
   });
 };
@@ -345,7 +347,11 @@ defineScaffold();`,
 try {
   let scaffoldRows = 0;
   if (!mutation && (!only || only === "scaffold")) scaffoldRows = await handWrittenScaffold();
-  for (const fixture of fixtures.filter(f => !only || f.element === only)) {
+  const filledField = cases.find(f => f.element === "text-field" && f.variant === "value")!;
+  const screenshotFixtures = mutation ? fixtures : [...fixtures, filledField];
+  for (const fixture of screenshotFixtures.filter(f => !only || f.element === only)) {
+    const row = fixture.variant === "default" ? fixture.element : `${fixture.element}/${fixture.variant}`;
+    const imageName = row.replace("/", "-");
     const host = parseHTML(`<html><body>${fixture.html}</body></html>`).document.body.firstElementChild!;
     html = renderElement(`m-${fixture.element}`, Object.fromEntries(Array.from(host.attributes, a => [a.name, a.value])), host.innerHTML);
     if (fixture.element === "slider" && !mutation) {
@@ -491,8 +497,30 @@ try {
             console.log(`${engine}/carousel: ${description} slide boxes match across the upgrade (${motion})`);
           }
         }
+        for (const [variantLabel, width, attrs] of [
+          ["authored-width", 600, { variant: "multi-browse", style: "width:600px;height:200px" }],
+          ["fluid-width", 1024, { variant: "multi-browse", style: "height:200px" }],
+        ] as const) {
+          for (const [dirLabel, dir, css] of [
+            ["LTR", "ltr", ""],
+            ["document RTL", "rtl", ""],
+            ["CSS-inherited RTL", "ltr", "direction:rtl"],
+          ] as const) {
+            pageDirection = dir;
+            stageWidth = width;
+            stageStyle = css;
+            html = renderElement("m-carousel", attrs, rtlChildren);
+            const description = `${variantLabel}, ${dirLabel}`;
+            for (const motion of ["no-preference", "reduce"] as const) {
+              await checkCarouselSlides(`<m-carousel>${rtlChildren}</m-carousel>`, motion, false, 0.5, description);
+              console.log(`${engine}/carousel: ${description} slide boxes match across the upgrade (${motion})`);
+            }
+          }
+        }
       } finally {
         pageDirection = "ltr";
+        stageWidth = 600;
+        stageStyle = "";
         html = original;
       }
     }
@@ -541,7 +569,7 @@ try {
       }, fixture.html), `${engine}/${fixture.element}: fallback must contain only the authored host and light DOM`);
       if (!children) {
         await clearOfPointer(inert, fixture.element, "without JavaScript");
-        await captureSsrScreenshot(inert, `${directory}/${fixture.element}-before.png`);
+        await captureSsrScreenshot(inert, `${directory}/${imageName}-before.png`);
         await inert.close();
         equal++;
         report.push({ element: fixture.element, firstPaint, fallback: true });
@@ -570,7 +598,7 @@ try {
     const beforeRegions = allowance ? await regions(inert, allowance.selector) : [];
     if (allowance) assert(beforeRegions.length, `${fixture.element}: exception selector matches no SSR node`);
     await clearOfPointer(inert, fixture.element, "before the upgrade");
-    const before = await captureSsrScreenshot(inert, `${directory}/${fixture.element}-before.png`);
+    const before = await captureSsrScreenshot(inert, `${directory}/${imageName}-before.png`);
     await inert.close();
     const page = await browser.newPage(options);
     const errors: string[] = [];
@@ -634,7 +662,7 @@ try {
       return { anchors: CSS.supports("anchor-name", "none"), width: getComputedStyle(indicator).width, transform: indicator.style.transform, inlineWidth: indicator.style.width };
     }) : undefined;
     await clearOfPointer(page, fixture.element, "after the upgrade");
-    const after = await captureSsrScreenshot(page, `${directory}/${fixture.element}-after.png`);
+    const after = await captureSsrScreenshot(page, `${directory}/${imageName}-after.png`);
     const afterRegions = allowance ? await regions(page, allowance.selector) : [];
     if (allowance) assert(afterRegions.length, `${fixture.element}: exception selector matches no upgraded node`);
     const pixelDiff = await pixels(page, before, after, [...beforeRegions, ...afterRegions]);
@@ -650,8 +678,8 @@ try {
     if (!issues.length) equal++;
     else if (exception) exceptions++;
     else failures++;
-    report.push({ element: fixture.element, firstPaint, changedPixels, pixelDiff, ...state, tabs, issues, exception });
-    console.log(`${engine}/${fixture.element}: pixels=${changedPixels}, CLS=${state.nativeSupported ? state.nativeCLS : "unsupported"}, geometry=${state.maxGeometryDelta}, ${exception ? "exception" : issues.length ? "FAIL" : "equal"}`);
+    report.push({ element: fixture.element, variant: fixture.variant, firstPaint, changedPixels, pixelDiff, ...state, tabs, issues, exception });
+    console.log(`${engine}/${row}: pixels=${changedPixels}, CLS=${state.nativeSupported ? state.nativeCLS : "unsupported"}, geometry=${state.maxGeometryDelta}, ${exception ? "exception" : issues.length ? "FAIL" : "equal"}`);
     if (carousel) {
       // A client may edit the author declarations before the library loads.
       // Keep the valid wrapper, replace its old content, and discard duplicate

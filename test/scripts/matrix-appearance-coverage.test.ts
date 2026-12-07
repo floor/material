@@ -18,15 +18,15 @@ test("publishes the selected chip shape and trailing action gap for both appeara
     ["chips/selected-corner/input-compat-3-16/selected", "CornerSmall", "no-value", "8px"],
     ["chips/selected-focus-ring-corner/filter/focus", "10004px", "no-value"],
     ["chips/selected-focus-ring-corner/filter-compat-3-16/focus", "13px", "no-value"],
-    ["top-app-bar/trailing-icon-gap/small/rest", "0px", "match"],
-    ["top-app-bar/trailing-icon-gap/small-compact/rest", "0px", "match"],
+    ["top-app-bar/trailing-icon-gap/small/rest", "0px", "match", undefined, "match"],
+    ["top-app-bar/trailing-icon-gap/small-compact/rest", "0px", "match", undefined, "match"],
     ["top-app-bar/trailing-icon-gap/small-compat-3-16/rest", "8px", "no-value"],
     ["top-app-bar/trailing-icon-gap/small-compact-compat-3-16/rest", "4px", "no-value"],
   ] as const;
-  for (const [id, value, compose, radius] of samples) {
+  for (const [id, value, compose, radius, spec = "no-value"] of samples) {
     expect(rows.get(id), id).toMatchObject({
       material: { value, engines: null, ...(radius && { resolved: { radius } }) },
-      status: { spec: "no-value", compose },
+      status: { spec, compose },
     });
   }
 });

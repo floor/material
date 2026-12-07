@@ -113,7 +113,7 @@ $menu: "#{base.$prefix}-menu";
 .#{$component}__menu > .#{base.$prefix}-menu__list {
     > .#{base.$prefix}-menu__item,
     > .#{base.$prefix}-menu__group > ul > .#{base.$prefix}-menu__item {
-        min-height: 3rem;
+        min-height: calc(3rem - 4px * var(--#{base.$prefix}-menu-density-step, 0));
     }
 }
 

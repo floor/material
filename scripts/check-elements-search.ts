@@ -110,6 +110,64 @@ export const checkSearch = async ({ browser, page, origin, check, fresh }: Conte
       return Array.from(root.querySelectorAll('[role="option"]')).map((o) => (o.textContent ?? "").trim());
     }, id);
 
+  const announcements = [];
+  for (const [viewMode, emptyText] of [["docked", null], ["fullscreen", "Aucune suggestion"]] as const) {
+    await fresh(page, `<m-search id="filter" view-mode="${viewMode}" aria-label="Filter fruit"
+      ${emptyText === null ? "" : `no-suggestions-text="${emptyText}"`}>
+      <m-search-suggestion>Apple</m-search-suggestion>
+      <m-search-suggestion>Apricot</m-search-suggestion>
+    </m-search>`);
+    const field = page.getByRole("combobox", { name: "Filter fruit" });
+    await field.click();
+    await settle(page);
+    await page.evaluate(() => {
+      const host = document.getElementById("filter") as SearchHost;
+      const status = host.shadowRoot!.querySelector('[role="status"]')!;
+      const writes: string[] = [];
+      const observer = new MutationObserver(records => {
+        for (const record of records) {
+          for (const node of record.addedNodes) if (node.textContent) writes.push(node.textContent);
+        }
+      });
+      observer.observe(status, { childList: true });
+      Object.assign(window, { searchStatusWrites: writes });
+      host.addEventListener("input", () => {
+        const query = host.value.toLowerCase();
+        host.component!.setSuggestions(query ? ["Apple", "Apricot"].filter(value => value.toLowerCase().startsWith(query)) : []);
+      });
+    });
+    const read = () => page.evaluate(async () => {
+      await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      const host = document.getElementById("filter") as SearchHost;
+      const writes = (window as Window & { searchStatusWrites?: string[] }).searchStatusWrites!;
+      return { text: host.shadowRoot!.querySelector('[role="status"]')!.textContent, writes: writes.splice(0) };
+    });
+    await field.pressSequentially("z");
+    const noMatches = await read();
+    await field.pressSequentially("x");
+    const stillNoMatches = await read();
+    await field.fill("ap");
+    const matches = await read();
+    await field.fill("");
+    const emptyQuery = await read();
+    await field.pressSequentially("z");
+    await read();
+    await page.evaluate(() => void (document.getElementById("filter") as SearchHost).close());
+    const collapsed = await read();
+    announcements.push({ viewMode, noMatches, stillNoMatches, matches, emptyQuery, collapsed });
+  }
+  assert.deepEqual(announcements, [
+    ["docked", "No suggestions"], ["fullscreen", "Aucune suggestion"],
+  ].map(([viewMode, emptyText]) => ({
+    viewMode,
+    noMatches: { text: emptyText, writes: [emptyText] },
+    stillNoMatches: { text: emptyText, writes: [] },
+    matches: { text: "2 suggestions", writes: ["2 suggestions"] },
+    emptyQuery: { text: "", writes: [] },
+    collapsed: { text: "", writes: [] },
+  })), "search announces each changed status once after filtering, with configurable empty results text");
+  check("search: filtered zero results announce once, with configurable text and silence on empty input or collapse");
+
   // ------------------------------------------------------------ docked
   await fresh(
     page,
@@ -277,6 +335,7 @@ export const checkSearch = async ({ browser, page, origin, check, fresh }: Conte
 
   const zero = await page.evaluate(async () => {
     const el = document.getElementById("q") as SearchHost;
+    el.value = "z";
     const root = el.shadowRoot as ShadowRoot;
     const status = root.querySelector('[role="status"]') as HTMLElement;
     const frame = (): Promise<unknown> => new Promise((r) => requestAnimationFrame(() => r(null)));
@@ -553,7 +612,7 @@ export const checkSearch = async ({ browser, page, origin, check, fresh }: Conte
   await fresh(
     page,
     `<div id="factory"></div>
-     <m-search id="sw" aria-label="Switch">
+     <m-search id="sw" aria-label="Switch" value="in">
        <m-search-suggestion value="inbox">Inbox</m-search-suggestion>
        <m-search-suggestion value="drafts">Drafts</m-search-suggestion>
      </m-search>`
@@ -619,7 +678,7 @@ export const checkSearch = async ({ browser, page, origin, check, fresh }: Conte
     const w = window as unknown as {
       mtrl: { createSearch: (config: object) => { element: HTMLElement; expand: () => void; collapse: () => void; destroy: () => void; setSuggestions: (suggestions: string[]) => void; setViewMode: (mode: string) => void } };
     };
-    const factory = w.mtrl.createSearch({ ariaLabel: "Switch files", suggestions: ["Inbox", "Drafts"] });
+    const factory = w.mtrl.createSearch({ ariaLabel: "Switch files", value: "in", suggestions: ["Inbox", "Drafts"] });
     factory.element.id = "switch-factory";
     document.getElementById("factory")!.append(factory.element);
     factory.expand();
