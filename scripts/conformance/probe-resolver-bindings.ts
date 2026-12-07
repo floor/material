@@ -1,3 +1,4 @@
+import type { Probe } from "./matrix-types";
 import type { BindingTarget } from "./probe-bindings";
 import { catalogueEntry, resolveCatalogue, type Resolution } from "./reference-resolver";
 import { parseTokenGrammar, tokenComponentFor, tokenPropertyFor } from "./token-generator";
@@ -10,6 +11,14 @@ type Bypass = {
 };
 
 const supportedState = new Set(["rest", "hover", "focus-visible", "pressed", "dragged", "disabled"]);
+
+export function probePaintProperty(probe: Probe): string | undefined {
+  if ("style" in probe && !probe.shadowColour) return probe.style.replace(/[A-Z]/g, letter => "-" + letter.toLowerCase());
+  if ("read" in probe && probe.read === "elevation") return "box-shadow";
+  if ("read" in probe && probe.read === "opacity" && !probe.opacityAncestor) {
+    return (probe.paint ?? "backgroundColor").replace(/[A-Z]/g, letter => "-" + letter.toLowerCase());
+  }
+}
 
 /** Use pinned reference roles and the matrix grammar without consulting case tables. */
 export function resolveProbeTargets(components: ReadonlySet<string>) {
@@ -29,6 +38,10 @@ export function resolveProbeTargets(components: ReadonlySet<string>) {
       literal("No canonical system role");
       continue;
     }
+    if (reference.startsWith("md.sys.measurement.")) {
+      literal("Measurement has no probe helper");
+      continue;
+    }
     const entry = catalogueEntry(token, cataloguePage);
     const grammar = entry && parseTokenGrammar({ ...entry, set: entry.set ?? null });
     if (!grammar) {
@@ -42,10 +55,7 @@ export function resolveProbeTargets(components: ReadonlySet<string>) {
     }
     const rule = tokenPropertyFor(component, grammar.tail, grammar.match);
     const probe = rule?.probe(rule.part, grammar.match);
-    const property = probe && ("style" in probe && !probe.shadowColour ? probe.style
-      : "read" in probe && probe.read === "elevation" ? "boxShadow"
-      : "read" in probe && probe.read === "opacity" && !probe.opacityAncestor ? probe.paint ?? "backgroundColor"
-      : undefined);
+    const property = probe && probePaintProperty(probe);
     if (!rule || !property) {
       literal("No single paint property in the token grammar");
       continue;

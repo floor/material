@@ -1,0 +1,57 @@
+import publishedSpecs from "../../conformance/spec-values.json";
+import { bindings, matrixRowId } from "./matrix-bindings";
+import type { SpecReference } from "./matrix-types";
+import type { BindingTarget, ProbeCase } from "./probe-bindings";
+import type { ReviewedProbeBinding } from "./probe-proof-bindings";
+import { probePaintProperty } from "./probe-resolver-bindings";
+import { loadComponentTables } from "./token-generator";
+
+type PublishedRow = { id: string; m3Token?: string };
+type Unavailable = { row: string; token?: string; reason: string };
+
+const references: Record<string, SpecReference & { token?: string }> = publishedSpecs;
+
+export function reviewedProbeBindings(
+  component: string,
+  published: readonly PublishedRow[],
+  targets: readonly BindingTarget[],
+  cases: readonly ProbeCase[],
+) {
+  const componentBinding = bindings.find(binding => binding.id === component);
+  if (!componentBinding) throw new Error(`Missing matrix bindings for ${component}`);
+  const byId = new Map(componentBinding.rows.map(row => [matrixRowId(component, row.key), row]));
+  const targetsInComponent = new Set(targets.filter(target => target.component === component).map(target => target.token));
+  const fixtureCases = new Map(cases.filter(fixture => fixture.component === component && fixture.entered)
+    .map(fixture => [fixture.id, fixture]));
+  const aliases = Object.entries(loadComponentTables(component)?.approved ?? {});
+  const reviewed: ReviewedProbeBinding[] = [];
+  const unavailable: Unavailable[] = [];
+
+  for (const { id, m3Token } of published) {
+    const row = byId.get(id);
+    const reference = references[id];
+    const section = reference?.section.split(" · ").at(-1);
+    const cited = section && /^md\.comp\.[a-z0-9.-]+$/.test(section) ? section : undefined;
+    const tokens = new Set([m3Token, row?.m3Token, reference?.token, cited, ...aliases.filter(([, alias]) => alias === id).map(([token]) => token)]
+      .filter(token => token !== undefined));
+    if (!tokens.size || !row) {
+      unavailable.push({ row: id, reason: row ? "No pinned token citation or approved alias" : "No matrix row binding" });
+      continue;
+    }
+    const property = probePaintProperty(row.probe);
+    const fixture = fixtureCases.get(row.case);
+    const elements = fixture?.elements.filter(element => element.partNames.includes(row.probe.part)) ?? [];
+    for (const token of tokens) {
+      if (!targetsInComponent.has(token)) {
+        unavailable.push({ row: id, token, reason: "Token uses the literal or excluded path" });
+      } else if (!property || elements.length !== 1) {
+        const reason = !property ? "Reviewed probe does not read a single paint property" : !fixture
+          ? "Reviewed fixture case is absent or unverified" : "Reviewed part does not identify a unique element";
+        unavailable.push({ row: id, token, reason });
+      } else {
+        reviewed.push({ token, case: row.case, element: elements[0]!.id, property });
+      }
+    }
+  }
+  return { reviewed, unavailable };
+}
