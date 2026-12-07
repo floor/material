@@ -46,13 +46,14 @@ try {
     "The build's nested manifest is packed; it has no export or runtime role",
   );
   // Which README and manifest ship. The fixture packs what publish.yml's step
-  // makes of the tree, so these hold for a release: npm's page shows the short
-  // README, the repository's long one stays on GitHub, and the manifest carries
-  // nothing only the repository uses.
+  // makes of the tree. Before the shared README, the publish step copied the
+  // separate npm README over it. Only the resulting root README ships.
   const paths = (pack.files as { path: string }[]).map(file => file.path);
   assert.deepEqual(paths.filter(path => /readme/i.test(path)), ["README.md"], "The package ships one README, at its root");
   const shipped = await Bun.file(join(fixture.installed, "README.md")).text();
-  assert.equal(shipped, await Bun.file("README.md").text(), "The packed README.md differs from the repository README.md");
+  const legacyReadme = Bun.file("npm-readme.md");
+  const sourceReadme = await legacyReadme.exists() ? legacyReadme : Bun.file("README.md");
+  assert(shipped === await sourceReadme.text(), `The packed README.md differs from ${sourceReadme.name}`);
   const published = await Bun.file(join(fixture.installed, "package.json")).json() as Record<string, unknown>;
   for (const key of ["scripts", "eslintConfig", "typedocOptions"]) {
     assert(!(key in published), `The packed manifest still has "${key}"`);
