@@ -159,7 +159,9 @@ test("rail modes, item controls, orientations and active selection route to dist
   });
   expect(row("nav-rail.item.active.label-text.color")?.case).toBe("selected");
   expect(row("nav-rail.item.inactive.label-text.color")?.case).toBe("unselected");
-  expect(row("navigation-rail.menu.icon.color")).toMatchObject({ case: "menu", probe: { part: "menu icon" } });
+  // The baseline navigation-rail namespace is not measured against the expressive rail.
+  expect(generateComponentRows("navigation-rail").manual.find(entry => entry.token === "md.comp.navigation-rail.menu.icon.color")?.reason)
+    .toContain("Expressive");
   const ordinary = generateComponentRows("navigation-rail", { ...rail, cases: rail.cases.filter(entry => !entry.match.scope) });
   expect(ordinary.manual.find(entry => entry.token === "md.comp.nav-rail.expanded.modal.container.color")?.reason)
     .toContain("no matching fixture case");
@@ -326,8 +328,8 @@ test("navigation bar selection and orientation keep item and indicator targets s
   expect(row("inactive.icon.color")).toMatchObject({ case: "unselected", element: "glyph" });
   expect(row("vertical.active-indicator.width")).toMatchObject({ case: "vertical", probe: { part: "pill", box: "width" } });
   expect(row("horizontal.active-indicator.height")).toBeUndefined();
-  expect(rows.find(entry => entry.m3Token === "md.comp.navigation-bar.focus.indicator.color")?.probe)
-    .toEqual({ part: "item", style: "outlineColor" });
+  expect(generateComponentRows("navigation-bar").manual.find(entry => entry.token === "md.comp.navigation-bar.focus.indicator.color")?.reason)
+    .toContain("Expressive");
 });
 
 test("a vibrant floating FAB and a standard docked bar use separate toolbar cases", () => {
