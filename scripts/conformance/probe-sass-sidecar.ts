@@ -294,11 +294,14 @@ function retainDelivered(sheet: SheetRoles, normal: ReadonlyMap<string, Set<stri
   const result: SheetRoles = Object.create(null);
   for (const [selector, properties] of Object.entries(sheet)) {
     for (const [property, paints] of Object.entries(properties)) {
+      const typographyDeclaration = property === "font-family" || Object.hasOwn(typography, property);
       const verified = paints.filter(({ guards }) => {
         const key = declarationKey(selector, property, guards ?? []);
         const original = normal.get(key);
         const actual = delivered.get(key);
         if (!original || !actual) return false;
+        // Equal computed typography can hide an overriding declaration from a different role.
+        if (typographyDeclaration && original.size !== actual.size) return false;
         const scopedPaints = paints.filter(paint => JSON.stringify(paint.guards) === JSON.stringify(guards));
         return [...original].every(value => [...actual].some(candidate => sameDeliveryValue(value, candidate, property, scopedPaints)));
       });

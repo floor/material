@@ -113,4 +113,32 @@ describe("Sass paint sidecar", () => {
       await rm(directory, { recursive: true, force: true });
     }
   });
+
+  test("keeps identical typography markers distinct by exact selector, part and declaration", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "sass-typography-collision-"));
+    const styles = join(directory, "styles.css");
+    const declarations = `
+      :root {
+        --mtrl-sys-typescale-title-small-font-size: 14.01px;
+        --mtrl-sys-typescale-label-large-font-size: 14.01px;
+      }
+      .mtrl-datepicker__subhead { font-size: var(--mtrl-sys-typescale-title-small-font-size, 14px); }
+      .mtrl-datepicker__title { font-size: var(--mtrl-sys-typescale-label-large-font-size, 14px); }
+    `;
+    const witnesses = () => sassSelectorWitnesses(compileSassRoleSidecar(["datepicker"], directory).deliveries!["styles.css"]!,
+      ["datepicker"]);
+    try {
+      await Bun.write(styles, declarations);
+      expect(witnesses()).toEqual([
+        { selector: ".mtrl-datepicker__subhead", property: "font-size", role: "md.sys.typescale.title-small.size", channel: "css", part: "subhead" },
+        { selector: ".mtrl-datepicker__title", property: "font-size", role: "md.sys.typescale.label-large.size", channel: "css", part: "title" },
+      ]);
+      await Bun.write(styles, declarations + `
+        .mtrl-datepicker__subhead { font-size: var(--mtrl-sys-typescale-label-large-font-size, 14px); }
+      `);
+      expect(witnesses().map(({ part }) => part)).toEqual(["title"]);
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
 });
