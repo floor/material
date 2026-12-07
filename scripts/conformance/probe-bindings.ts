@@ -179,6 +179,21 @@ function evidenceFor(element: ProbeElement, sidecar: ReadonlyMap<string, SassWit
   return element.selectors.flatMap(selector => sidecar.get(selector) ?? []);
 }
 
+const interactionSelectors: Record<Exclude<State, "rest">, RegExp> = {
+  hover: /(?::hover|--hover(?:ed)?)(?![\w-])/,
+  "focus-visible": /(?::focus(?:-visible|-within)?|--focused)(?![\w-])/,
+  pressed: /(?::active|--(?:active|pressed))(?![\w-])/,
+  dragged: /--dragged(?![\w-])/,
+  disabled: /(?::disabled|--disabled)(?![\w-])/,
+};
+
+function witnessesForState(selector: string, state: State): boolean {
+  if (state === "rest") return true;
+  // A negative guard such as :not(.control--disabled) supplies no positive state evidence.
+  const positive = selector.replace(/:not\((?:[^()]|\([^()]*\))*\)/g, "");
+  return interactionSelectors[state].test(positive);
+}
+
 function inContext(fixture: ProbeCase, target: BindingTarget): boolean {
   return fixture.state === target.state && fixture.context?.toggle === target.context?.toggle &&
     fixture.context?.scope === target.context?.scope && Object.entries(target.context ?? {}).every(([key, value]) => fixture.context?.[key] === value);
@@ -231,9 +246,11 @@ export function bindProbeTokens(input: BinderInput): BindingResult[] {
           const actual = propertyValue(element.styles, key);
           if (!expected || cssDefault(expected, key, channel) || actual === undefined ||
             !painted(element, key, role.kind, actual, grammarPart) || readValue(actual, channel) !== expected) return false;
-          const witnesses = evidence.filter(row => row.role === role.id && cssProperty(row.property) === key &&
-            (row.channel === undefined || row.channel === channel));
-          witnessed &&= witnesses.length > 0;
+          const declarations = evidence.filter(row => cssProperty(row.property) === key &&
+            (row.channel === undefined || row.channel === channel) && witnessesForState(row.selector, target.state));
+          const witnesses = declarations.filter(row => row.role === role.id);
+          // When state-qualified declarations disagree, the sidecar does not establish which state rule won.
+          witnessed &&= witnesses.length > 0 && (target.state === "rest" || declarations.every(row => row.role === role.id));
           selectors.push(...witnesses.map(row => row.selector));
           return true;
         });
