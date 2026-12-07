@@ -37,6 +37,7 @@ $_standard-default-spatial: 325ms v.spring-linear((
     margin: auto;
     padding: 0;
     border: 0;
+    overflow: visible;
     min-width: 280px;
     max-width: 328px;
     // M3's dialog width is the one an hh:mm row needs. The seconds field is
@@ -136,11 +137,8 @@ $_standard-default-spatial: 325ms v.spring-linear((
   // Title
   // M3 TimePickerTokens: HeadlineFont is LabelMedium, HeadlineColor is
   // OnSurfaceVariant. The colour already matched; the type scale did not.
-  // 3px bottom padding + 13px top padding on __content preserves the 16dp gap
-  // while keeping AM's upward hit-area extension (9px dial, 13px input) inside
-  // __content's clip.
   &__title {
-    padding: 24px 24px 3px;
+    padding: 24px 24px 16px;
     @include m.typography('label-medium');
     color: t.color('on-surface-variant');
   }
@@ -148,8 +146,9 @@ $_standard-default-spatial: 325ms v.spring-linear((
   // Content container
   &__content {
     flex: 1;
-    padding: 13px 24px 0;
-    overflow: hidden;
+    padding: 0 24px;
+    overflow-x: clip;
+    overflow-y: visible;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -268,9 +267,10 @@ $_standard-default-spatial: 325ms v.spring-linear((
     flex-shrink: 0;
     width: 52px;
     height: 80px;
-    // AM's ::before extends 9px upward into __content's top padding and PM's
-    // extends 9px downward, so only the bottom keeps margin clearance.
-    margin: 0 0 9px;
+    // Keep the top flush with the time fields while preserving the 98px
+    // vertical footprint (80px + 18px bottom margin); AM's ::before extends
+    // 9px upward into the unclipped block overflow above the row.
+    margin: 0 0 18px;
     margin-inline-start: 12px;
     border-radius: f.get-shape('small');
     // PeriodSelectorOutlineColor is Outline, not OutlineVariant.
@@ -538,7 +538,7 @@ $_standard-default-spatial: 325ms v.spring-linear((
   .#{$component}__separator { height: 72px; }
   .#{$component}__period {
     height: 72px;
-    margin-block: 0 13px;
+    margin-block: 0 26px;
   }
 
   &.#{$component}__dialog--horizontal .#{$component}__period { margin-block: 12px 0; }
