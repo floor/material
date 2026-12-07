@@ -111,6 +111,8 @@ function fixedShapeRadius(value: string): string | undefined {
 /** The value forms a token declaration can carry for the stored reference. */
 function candidates(raw: string, resolved: string, token: string, typeScale: boolean): Set<string> {
   const forms = [normalise(raw), normalise(resolved)];
+  // Compose declares percentage points as unitless floats in named Percent tokens.
+  if (token.endsWith("Percent") && /^\d+(?:\.\d+)?$/.test(forms[1]!)) forms.push(`${forms[1]}%`);
   if (!forms.some(value => numericForm.test(value))) forms.push(normalise(token));
   // Type-scale rows carry a named typography role and its resolved metrics.
   const role = typeScale ? /^(\w+?)(?:Tracking|LineHeight|Size|Weight)$/.exec(token)?.[1] : undefined;
@@ -276,7 +278,7 @@ export async function checkMatrixReferences(components?: readonly string[]): Pro
           const listSpacing = file === "ListItem.kt" && row.aspect === "spacing" && row.id.startsWith("list/") && listDpSymbols.has(symbol);
           const menuGeometry = file === "Menu.kt" && row.id.startsWith("menu/") && menuDpSymbols.has(symbol);
           const tooltipGeometry = file === "Tooltip.kt" && row.id.startsWith("tooltip/") && tooltipDpSymbols.has(symbol);
-          const selectHeight = file === "TextFieldDefaults.kt" && row.id === "select/field-height/filled" && symbol === "MinHeight";
+          const selectHeight = file === "TextFieldDefaults.kt" && /^select\/field-height\/(filled|outlined)$/.test(row.id) && symbol === "MinHeight";
           const timePickerDialogPadding = file === "TimePickerDialog.kt" && row.id.startsWith("timepicker/dialog-") &&
             row.aspect === "spacing" && timePickerDialogDpSymbols.has(symbol);
           const searchGeometry = file === "SearchBar.kt" && row.id.startsWith("search/") &&

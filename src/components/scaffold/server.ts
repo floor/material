@@ -18,9 +18,11 @@
  * and call `defineScaffold()`.
  * @module components/scaffold/server
  */
+import { declaredPaneBars, PANE_BARS } from "./pane-bars";
 import { getHTMLPolicy } from "../../core/dom/html";
 import { DEFAULT_PREFIX, styleText } from "../../elements/styles";
 import { SCAFFOLD_HOST_STYLES, scaffoldPageRules, scaffoldTree, type ScaffoldTreeOptions } from "./element";
+import { parsePaneWidth } from "./drag-handle";
 import { EXTRA_WIDTH, FIXED_PANE_WIDTH, paneWidth, paneWidthRules, paneWidths, TWO_PANE_MIN_WIDTH, warnPaneWidth, WIDTHS_ATTRIBUTE, widthKey } from "./pane-widths";
 import type { ScaffoldPane } from "./types";
 
@@ -137,14 +139,21 @@ const treeOptions = (values: ReadonlyMap<string, string>): ScaffoldTreeOptions =
   const fixed = values.get(FIXED_PANE_WIDTH);
   const widths = layout === "feed" || layout === "single-pane" || (min === undefined && fixed === undefined)
     ? undefined : paneWidths(min, fixed);
+  const resizable = values.has("resizable");
+  const initialPaneWidth = resizable ? parsePaneWidth(values.get("pane-width")) : undefined;
   return {
     layout,
     pane: values.get("pane"),
     supportingPosition: values.get("supporting-position"),
     labels,
     widths,
+    resizable,
+    paneWidth: initialPaneWidth,
+    handleLabel: values.get("handle-label"),
     margins: values.get("margins"),
     safeAreas: values.has("safe-areas"),
+    alignPaneBars: values.has("align-pane-bars"),
+    paneBars: declaredPaneBars(values.get(PANE_BARS)),
     extraOpen: values.has("extra-open"),
     extraWidth: paneWidth(values.get(EXTRA_WIDTH)),
     navigation: values.get("navigation"),
@@ -221,14 +230,16 @@ export function scaffoldTemplate(attributes: ScaffoldRenderAttributes = {}, opti
  * shadow root. It is rendered on the client too, so a framework's hydration
  * compares it.
  */
-export function scaffoldPageStyle(prefix: string = DEFAULT_PREFIX): string {
+export function scaffoldPageStyle(prefix: string = DEFAULT_PREFIX, paneBars?: string): string {
   if (typeof prefix !== "string" || !PREFIX.test(prefix)) throw new TypeError("Invalid tag prefix");
-  return `<style>${scaffoldPageRules(prefix)}</style>`;
+  return `<style>${scaffoldPageRules(prefix, paneBars)}</style>`;
 }
 
 /**
  * A whole `<m-scaffold>`, ready to be put in a page: the host with what the app
- * gave, its declarative root, the page rule and the app's children.
+ * gave, its declarative root, the page rule and the app's children. Declare
+ * bar slots with `"pane-bars": "list-top detail-top"` to show them before
+ * upgrade. An empty declared slot still reserves its pane's place in that row.
  */
 export function renderScaffold(attributes: ScaffoldRenderAttributes = {}, children = "", options: ScaffoldRenderOptions = {}): string {
   const { prefix, trusted } = optionsOf(options);
@@ -236,7 +247,7 @@ export function renderScaffold(attributes: ScaffoldRenderAttributes = {}, childr
   const values = snapshot(attributes);
   const light = throughPolicy(body);
   const tag = `${prefix}-${TAG}`;
-  return `<${tag}${attributeText(values)}>${writeTemplate(values)}${scaffoldPageStyle(prefix)}${light}${trusted}</${tag}>`;
+  return `<${tag}${attributeText(values)}>${writeTemplate(values)}${scaffoldPageStyle(prefix, values.get(PANE_BARS))}${light}${trusted}</${tag}>`;
 }
 
 type Framework = "react" | "vue" | "solid";

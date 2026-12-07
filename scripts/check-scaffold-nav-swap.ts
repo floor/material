@@ -418,12 +418,13 @@ try {
   });
 
   await runRow("third-pane", async () => {
-    const markup = renderScaffold(
-      { navigation: "auto", "extra-open": true },
+    const light =
       `<m-navigation-rail slot="leading" value="inbox">${declaredNavItems("m-navigation-rail-item")}</m-navigation-rail>` +
+      '<div slot="list-top" style="height:56px">List bar</div>' +
       '<div slot="list" class="pane">List</div><div slot="detail" class="pane">Detail</div><div slot="extra" class="pane">Extra</div>' +
-      `<m-navigation-bar slot="bottom" value="inbox">${declaredNavItems("m-navigation-bar-item")}</m-navigation-bar>`,
-    );
+      `<m-navigation-bar slot="bottom" value="inbox">${declaredNavItems("m-navigation-bar-item")}</m-navigation-bar>`;
+    const markup = renderScaffold({ navigation: "auto", "extra-open": true, "pane-bars": "list-top" }, light);
+    const handwritten = `<m-scaffold navigation="auto" extra-open pane-bars="list-top">${light}</m-scaffold>`;
     for (const dir of ["ltr", "css-rtl"] as const) {
       for (const [width, rail, extra] of [[500, false, 0], [1600, true, 400]] as const) {
         await loadPage(page, wrapHtml(dir, markup), width);
@@ -431,19 +432,44 @@ try {
           const rail = host.querySelector("m-navigation-rail")!;
           const bar = host.querySelector("m-navigation-bar")!;
           const extra = host.shadowRoot!.querySelector(".mtrl-scaffold__pane--extra")!;
+          const list = host.shadowRoot!.querySelector(".mtrl-scaffold__pane--list")!.getBoundingClientRect();
+          const listBar = host.shadowRoot!.querySelector(
+            ".mtrl-scaffold__pane-bar--top.mtrl-scaffold__pane-bar--list",
+          )!.getBoundingClientRect();
           return {
             rail: rail.getClientRects().length > 0,
             bar: bar.getClientRects().length > 0,
             extra: extra.getBoundingClientRect().width,
+            listBarHeight: listBar.height,
+            listBarAligned: Math.abs(list.left - listBar.left) <= 0.5
+              && Math.abs(list.width - listBar.width) <= 0.5
+              && Math.abs(list.top - listBar.bottom) <= 0.5,
           };
         });
         const before = await measure();
         await defineAll(page);
         const after = await measure();
-        const expected = { rail, bar: !rail, extra };
-        assert.deepEqual(before, expected, `${dir} @ ${width}px: navigation and extra pane before define`);
-        assert.deepEqual(after, expected, `${dir} @ ${width}px: navigation and extra pane after define`);
-        console.log(`Scaffold navigation and third pane ${engineName} ${dir} @ ${width}px: ${rail ? "rail" : "bar"}, extra ${extra}px before and after define`);
+        const expected = { rail, bar: !rail, extra, listBarHeight: 56, listBarAligned: true };
+        assert.deepEqual(before, expected, `${dir} @ ${width}px: navigation, extra pane and list bar before define`);
+        assert.deepEqual(after, expected, `${dir} @ ${width}px: navigation, extra pane and list bar after define`);
+        await loadPage(page, wrapHtml(dir, handwritten), width);
+        const lightBoxes = () => page.locator("m-scaffold").evaluate((host) => {
+          const slots = ["list-top", "list", "detail", "extra"];
+          return Object.fromEntries(slots.map((slot) => {
+            const { x, y, width, height } = host.querySelector(`[slot="${slot}"]`)!.getBoundingClientRect();
+            return [slot, [x, y, width, height]];
+          }));
+        });
+        const preview = await lightBoxes();
+        await defineAll(page);
+        const upgraded = await lightBoxes();
+        for (const [slot, box] of Object.entries(preview)) {
+          box.forEach((value, index) => {
+            const delta = Math.abs(value - upgraded[slot]![index]!);
+            assert(delta <= TOL, `Handwritten ${dir} @ ${width}px, ${slot} ${["x", "y", "width", "height"][index]}: ${value} -> ${upgraded[slot]![index]}`);
+          });
+        }
+        console.log(`Scaffold navigation and third pane ${engineName} ${dir} @ ${width}px: ${rail ? "rail" : "bar"}, extra ${extra}px, list top bar 56px before and after define; handwritten upgrade geometry matches`);
       }
     }
   });
