@@ -10,8 +10,10 @@
 //
 // Chromium only. The count is a devtools timeline event named Layout.
 // Each instance is appended before the next is created, which is the mode CI
-// runs. A factory that reads scroll position at creation then lays out once
-// per instance, as a page does.
+// runs. The window is the creation task plus the first frame after it,
+// observer callbacks included, so a measure deferred to a frame or a
+// ResizeObserver stays inside the count. A factory that reads scroll
+// position at creation then lays out once per instance, as a page does.
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { compileString, Logger } from "sass";
@@ -311,6 +313,11 @@ const layoutsDuring = async (id: string, path: string): Promise<number> => {
   let thrown: unknown = null;
   try {
     await page.evaluate(`window.__count(${JSON.stringify(id)}, ${JSON.stringify(path)}, ${interleaved ? "true" : "false"})`);
+    // The first frame after creation, so observer callbacks scheduled by
+    // the create are inside the same trace.
+    await page.evaluate(() => new Promise<void>((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+    }));
   } catch (error) {
     thrown = error;
   }
@@ -323,7 +330,8 @@ const layoutsDuring = async (id: string, path: string): Promise<number> => {
 
 const findings: string[] = [];
 const mode = "interleaved, each instance appended before the next is created";
-console.log(`count ${COUNT} budget ${BUDGET} ${mode}`);
+const traceWindow = "creation task plus the first frame after it, observer callbacks included";
+console.log(`count ${COUNT} budget ${BUDGET} ${mode}; ${traceWindow}`);
 try {
   for (const entry of selected) {
     for (const path of rowsOf(entry)) {
