@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import matrixIndex from "../../conformance/matrix/index.json";
 import { appendGeneratedRows, generateComponentRows, generatedTokenSpec, pinnedComponentIds } from "../../scripts/conformance/token-generator";
 import type { RowBinding } from "../../scripts/conformance/matrix-types";
 import type { ComponentTables } from "../../scripts/conformance/token-tables";
@@ -103,17 +104,85 @@ test("the pinned catalogue opens non-Button matrix components", () => {
   expect(generateComponentRows("datepicker").counts.total).toBe(229);
   expect(generateComponentRows("radios").counts.total).toBe(26);
   expect(generateComponentRows("scroll-field").counts.total).toBe(28);
+  expect(generateComponentRows("app-bar").counts.total).toBe(42);
+  expect(generateComponentRows("app-bars").counts.total).toBe(42);
+  expect(generateComponentRows("bottom-app-bar").counts.total).toBe(6);
+  expect(generateComponentRows("toolbar").counts.total).toBe(106);
+  expect(generateComponentRows("fab").counts.total).toBe(164);
+  expect(generateComponentRows("floating-action-button").counts.total).toBe(164);
+  expect(() => generateComponentRows("unmapped-component")).toThrow("Unknown or unpinned M3 component ID: unmapped-component");
 });
 
 test("the two pins retain all catalogue tokens without double-counting the curated families", () => {
   const empty: ComponentTables = { parts: {}, cases: [] };
   const ids = pinnedComponentIds();
-  expect(ids.length).toBe(38);
+  expect(ids).toEqual([...matrixIndex.components, "scroll-field"].sort());
   expect(ids.reduce((total, id) => total + generateComponentRows(id, empty).counts.total, 0)).toBe(4722);
   expect(generateComponentRows("text-field", empty).counts.total).toBe(377);
   expect(generateComponentRows("select", empty).counts.total).toBe(212);
   expect(generateComponentRows("split-button", empty).counts.total).toBe(263);
   expect(generatedTokenSpec("split-button", "md.comp.button.filled.pressed.state-layer.opacity")?.value).toBe("0.1");
+  expect(generatedTokenSpec("toolbar", "md.comp.bottom-app-bar.container.color")).toBeUndefined();
+});
+
+test("rail modes, item controls, orientations and active selection route to distinct parts", () => {
+  const rail: ComponentTables = {
+    parts: {
+      container: "rail",
+      "item.active-indicator": "indicator",
+      "item.vertical.active-indicator": "vertical indicator",
+      "item.label-text": "label",
+      "menu.icon": "menu icon",
+    },
+    cases: [
+      { match: { variant: "collapsed" }, fixtureCase: "collapsed" },
+      { match: { variant: "expanded" }, fixtureCase: "expanded" },
+      { match: { variant: "expanded", scope: "modal" }, fixtureCase: "modal" },
+      { match: { group: "item", orientation: "horizontal" }, fixtureCase: "horizontal" },
+      { match: { group: "item", orientation: "vertical" }, fixtureCase: "vertical" },
+      { match: { group: "item", toggle: "selected" }, fixtureCase: "selected" },
+      { match: { group: "item", toggle: "unselected" }, fixtureCase: "unselected" },
+      { match: { group: "menu" }, fixtureCase: "menu" },
+    ],
+  };
+  const { rows } = generateComponentRows("navigation-rail", rail);
+  const row = (token: string) => rows.find(entry => entry.m3Token === `md.comp.${token}`);
+  expect(row("nav-rail.collapsed.container.color")?.case).toBe("collapsed");
+  expect(row("nav-rail.expanded.container.color")?.case).toBe("expanded");
+  expect(row("nav-rail.expanded.modal.container.color")?.case).toBe("modal");
+  expect(row("nav-rail.item.horizontal.active-indicator.height")).toMatchObject({
+    case: "horizontal", probe: { part: "indicator", box: "height" },
+  });
+  expect(row("nav-rail.item.vertical.active-indicator.width")).toMatchObject({
+    case: "vertical", probe: { part: "vertical indicator", box: "width" },
+  });
+  expect(row("nav-rail.item.active.label-text.color")?.case).toBe("selected");
+  expect(row("nav-rail.item.inactive.label-text.color")?.case).toBe("unselected");
+  expect(row("navigation-rail.menu.icon.color")).toMatchObject({ case: "menu", probe: { part: "menu icon" } });
+  const ordinary = generateComponentRows("navigation-rail", { ...rail, cases: rail.cases.filter(entry => !entry.match.scope) });
+  expect(ordinary.manual.find(entry => entry.token === "md.comp.nav-rail.expanded.modal.container.color")?.reason)
+    .toContain("no matching fixture case");
+});
+
+test("branded lowered FAB tokens require a lowered case in both families", () => {
+  const fixture: ComponentTables = {
+    parts: { container: "root" },
+    cases: [
+      { match: { group: "branded" }, fixtureCase: "branded" },
+      ...(["rest", "focus-visible", "hover", "pressed"] as const).map(state => ({
+        match: { group: "branded", scope: "lowered" as const, state }, fixtureCase: `lowered/${state}`,
+      })),
+    ],
+  };
+  for (const id of ["fab", "extended-fab"]) {
+    const lowered = generateComponentRows(id, fixture).rows.filter(row => row.m3Token.includes(".branded.lowered."));
+    expect(lowered).toHaveLength(5);
+    expect(lowered.every(row => row.case.startsWith("lowered/"))).toBe(true);
+    const ordinary = generateComponentRows(id, { ...fixture, cases: fixture.cases.slice(0, 1) });
+    const held = ordinary.manual.filter(entry => entry.token.includes(".branded.lowered."));
+    expect(held).toHaveLength(5);
+    expect(held.every(entry => entry.reason.includes("no matching fixture case"))).toBe(true);
+  }
 });
 
 test("catalogue role names are usable and unresolved system values stay manual", () => {
