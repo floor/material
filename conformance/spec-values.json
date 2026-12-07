@@ -9833,5 +9833,11 @@
     "section": "Tokens & specs · Date picker - Modal · Label text · Year selection year unselected label text color",
     "read": "2026-12-06",
     "token": "md.comp.date-picker.modal.year-selection.year.unselected.label-text.color"
+  },
+  "dialog/scrim-colour/basic": {
+    "value": "Scrim",
+    "url": "https://m3.material.io/components/dialogs/specs",
+    "section": "Basic dialog color",
+    "read": "2026-12-07"
   }
 }
