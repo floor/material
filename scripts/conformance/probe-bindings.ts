@@ -54,6 +54,7 @@ export type SassWitness = {
 
 export type BinderInput = {
   roles: readonly ProbeRole[];
+  allowedRoleCollisions?: readonly (readonly string[])[];
   cases: readonly ProbeCase[];
   sidecar: readonly SassWitness[];
   targets: readonly BindingTarget[];
@@ -152,23 +153,35 @@ function cssDefault(value: string, property: string, channel: Channel): boolean 
     (property === "font-weight" && value === "400") || (property === "font-size" && value === "16px");
 }
 
-function validateRoles(roles: readonly ProbeRole[]): Map<string, ProbeRole> {
+function validateRoles(input: BinderInput): Map<string, ProbeRole> {
   const index = new Map<string, ProbeRole>();
-  const signatures = new Set<string>();
-  for (const role of roles) {
+  const signatures = new Map<string, ProbeRole[]>();
+  const keyOf = (values: readonly string[]) => JSON.stringify([...values].sort());
+  const allowed = new Set((input.allowedRoleCollisions ?? []).map(keyOf));
+  for (const role of input.roles) {
     if (!role.markers.length || index.has(role.id)) throw new Error(`Invalid or repeated probe role: ${role.id}`);
     const keys = role.markers.map(marker => {
       const property = cssProperty(marker.property ?? "");
       const channel = marker.channel ?? "css";
       const value = readValue(marker.value, channel);
       if (!value || cssDefault(value, property, channel)) throw new Error(`Default or invalid probe value for ${role.id}: ${marker.value}`);
-      return JSON.stringify([property, channel, value, marker.witnessRole]);
-    }).sort();
-    const signature = JSON.stringify([role.kind, keys]);
-    if (signatures.has(signature)) throw new Error(`Probe value collision for ${role.id}`);
-    signatures.add(signature);
+      return JSON.stringify([property, channel, value]);
+    });
+    const signature = JSON.stringify([role.kind, keyOf(keys)]);
+    const sharing = signatures.get(signature) ?? [];
+    sharing.push(role);
+    signatures.set(signature, sharing);
     index.set(role.id, role);
   }
+  for (const sharing of signatures.values()) {
+    if (sharing.length < 2) continue;
+    const completeTuples = sharing.every(role => role.kind === "typography" && role.markers.length > 1 &&
+      role.markers.every(marker => marker.witnessRole?.startsWith(role.id + ".")));
+    if (!completeTuples || !allowed.delete(keyOf(sharing.map(role => role.id)))) {
+      throw new Error(`Probe value collision for ${sharing.map(role => role.id).join(", ")}`);
+    }
+  }
+  if (allowed.size) throw new Error("Declared probe collision does not match the runtime tuples");
   return index;
 }
 
@@ -296,7 +309,7 @@ function ranked(candidates: BindingCandidate[]): BindingCandidate[] {
 }
 
 export function bindProbeTokens(input: BinderInput): BindingResult[] {
-  const roles = validateRoles(input.roles);
+  const roles = validateRoles(input);
   const sidecar = witnessIndex(input.sidecar);
   const casesByComponent = new Map<string, ProbeCase[]>();
   const domByCase = new Map<ProbeCase, ReturnType<typeof indexedElements>>();

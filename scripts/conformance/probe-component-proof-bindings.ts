@@ -74,8 +74,10 @@ export function provePublishedComponent(
       : scope.kind === "runtime" ? [...snapshotColourRoles(snapshot), ...snapshotShapeRoles(snapshot)] : snapshotColourRoles(snapshot);
   if (!proofRoles.length) throw new Error("Binding proof requires probe role markers");
   const { reviewed, unavailable } = reviewedProbeBindings(component, published, targets, cases);
-  const proof = proveProbeBindings({ cases, targets, roles: proofRoles, sidecar: witnesses.sidecar }, reviewed,
-    { component, part: removedPart });
+  const allowedRoleCollisions = scope.kind === "manifest"
+    ? scope.manifest.typographyCollisions.map(group => group.map(role => "md.sys.typescale." + role)) : undefined;
+  const proof = proveProbeBindings({ cases, targets, roles: proofRoles, allowedRoleCollisions, sidecar: witnesses.sidecar },
+    reviewed, { component, part: removedPart });
   const reviewedTokens = new Set([...reviewed, ...unavailable].map(row => row.token));
   return {
     component,

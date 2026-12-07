@@ -13,6 +13,7 @@ export type RuntimeProbeManifest = {
   shape: Readonly<Record<string, string>>;
   state: Readonly<Record<string, string>>;
   typography: Readonly<Record<string, Readonly<Record<keyof typeof typographyProperties, string>>>>;
+  typographyCollisions: readonly (readonly string[])[];
 };
 
 export function runtimeProbeRoles(snapshot: ProbeSnapshot, manifest: RuntimeProbeManifest): ProbeRole[] {

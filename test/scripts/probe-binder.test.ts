@@ -288,8 +288,13 @@ test("colliding typography tuples need independent citations for all of their me
     selector: label.selectors[0]!, part: labelTarget.part, role: marker.witnessRole!, property: marker.property!,
   }));
   const target = { ...labelTarget, property: "font-size", role: roles[0]!.id };
-  expect(bindProbeTokens({ roles, cases, targets: [target], sidecar: witness(roles[0]!) })[0]?.state).toBe("bound");
-  expect(bindProbeTokens({ roles, cases, targets: [{ ...target, role: roles[1]!.id }], sidecar: witness(roles[0]!) })[0]?.state)
+  const allowedRoleCollisions = [roles.map(role => role.id)];
+  const check = { roles, cases, targets: [target], sidecar: witness(roles[0]!) };
+  expect(() => bindProbeTokens(check)).toThrow("Probe value collision");
+  expect(bindProbeTokens({ ...check, allowedRoleCollisions })[0]?.state).toBe("bound");
+  expect(bindProbeTokens({ ...check, allowedRoleCollisions, targets: [{ ...target, role: roles[1]!.id }] })[0]?.state)
     .toBe("review");
-  expect(bindProbeTokens({ roles, cases, targets: [target], sidecar: roles.flatMap(witness) })[0]?.state).toBe("review");
+  expect(bindProbeTokens({ ...check, allowedRoleCollisions, sidecar: roles.flatMap(witness) })[0]?.state).toBe("review");
+  const withoutPart = removeProbePart(check, "button", "label-text");
+  expect(bindProbeTokens({ ...check, allowedRoleCollisions, cases: withoutPart })[0]?.state).toBe("fixture-gap");
 });
