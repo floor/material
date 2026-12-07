@@ -23,6 +23,7 @@ const tables: ComponentTables = {
   approved: {
     "md.comp.dialog.container.color": "dialog/colour/basic",
     "md.comp.dialog.container.shape": "dialog/corner/basic",
+    "md.comp.dialog.headline.color": "dialog/headline-colour/basic",
     "md.comp.dialog.supporting-text.tracking": "dialog/body-tracking/basic",
     "md.comp.dialog.with-divider.divider.height": "dialog/divider-height/basic",
     "md.comp.full-screen-dialog.header.icon.color": "dialog/close-icon-colour/full-screen/rest",

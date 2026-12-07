@@ -2828,6 +2828,12 @@
     "section": "Tokens & specs · Dialog - Basic · Dialog container color",
     "read": "2026-11-26"
   },
+  "dialog/headline-colour/basic": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/dialogs/specs",
+    "section": "Tokens & specs · Dialog - Basic · Dialog headline color",
+    "read": "2026-12-06"
+  },
   "divider/colour/horizontal": {
     "value": "OutlineVariant",
     "url": "https://m3.material.io/components/divider/specs",
