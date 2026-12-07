@@ -127,11 +127,23 @@ const weightValues: Readonly<Record<string, string>> = {
   WeightLight: "300", WeightRegular: "400", WeightMedium: "500", WeightBold: "700",
 };
 
+// The M3 site type scale is the primary reference where it and Compose round a
+// tracking value differently: the library paints the site value
+// (src/styles/abstract/_variables.scss, $typescale), so a part that follows the
+// site scale is a match, not a drift. Read on m3.material.io's type-scale-tokens
+// page on 2026-12-07; Compose TypeScaleTokens.kt at the 1.5.0 pin rounds these
+// three to -0.2/0.2/0.2 sp.
+const siteTracking: Readonly<Record<string, string>> = {
+  "display-large": "-0.25px", "title-medium": "0.15px", "body-medium": "0.25px",
+};
+
 /** Resolve an md.sys.typescale role property through the pinned Compose typescale, not the dsdb leaf. */
 function composeTypescaleValue(value: string): string | undefined {
   const match = /^md\.sys\.typescale\.([a-z0-9-]+)\.(font|line-height|size|weight|tracking)$/.exec(value);
   if (!match) return;
-  const symbol = `${pascal(match[1]!)}${typescaleSymbols[match[2] as keyof typeof typescaleSymbols]}`;
+  const [, role, property] = match;
+  if (property === "tracking" && siteTracking[role!]) return siteTracking[role!];
+  const symbol = `${pascal(role!)}${typescaleSymbols[property as keyof typeof typescaleSymbols]}`;
   const entry = (compose.files["TypeScaleTokens.kt"] as unknown as Record<string, { value?: string }> | undefined)?.[symbol];
   const reading = entry?.value;
   if (!reading) return;

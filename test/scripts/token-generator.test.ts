@@ -289,6 +289,10 @@ test("system values resolve paint and spacing, and typescale scalars follow the 
   expect(generatedTokenSpec("bottom-sheet", "md.comp.sheet.bottom.focus.indicator.outline.offset")?.value).toBe("2dp");
   expect(generatedTokenSpec("bottom-sheet", "md.comp.sheet.bottom.focus.indicator.thickness")?.value).toBe("3dp");
   expect(generatedTokenSpec("navigation-bar", "md.comp.navigation-bar.label-text.size")?.value).toBe("12sp");
+  // The site type scale is primary where Compose rounds a tracking value
+  // differently; the library paints the site value.
+  expect(generatedTokenSpec("lists", "md.comp.list.list-item.leading-avatar-label.tracking")?.value).toBe("0.15px");
+  expect(generatedTokenSpec("lists", "md.comp.list.list-item.supporting-text.tracking")?.value).toBe("0.25px");
   expect(generatedTokenSpec("toolbar", "md.comp.toolbar.docked.container.max-spacing")?.value).toBe("32dp (maximum)");
   const scrollField = generateComponentRows("scroll-field", {
     parts: { "state-layer": "layer" }, cases: [{ match: { state: "hover" }, fixtureCase: "hover" }],
