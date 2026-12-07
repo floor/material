@@ -96,4 +96,21 @@ describe("Sass paint sidecar", () => {
       await rm(directory, { recursive: true, force: true });
     }
   });
+
+  test("attests the runtime state variable only with the same Sass role and stock fallback", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "sass-runtime-state-"));
+    try {
+      await Bun.write(join(directory, "styles.css"), `
+        .mtrl-button:hover::before { opacity: var(--mtrl-sys-state-hover-state-layer-opacity, 0.08); }
+        .mtrl-button:focus-visible::before { opacity: var(--mtrl-sys-state-pressed-state-layer-opacity, 0.1); }
+      `);
+      const delivery = compileSassRoleSidecar(["button"], directory).deliveries!["styles.css"]!;
+      expect(sassSelectorWitnesses(delivery, ["button"])).toEqual([{
+        selector: ".mtrl-button:hover::before", property: "opacity",
+        role: "md.sys.state.hover.state-layer-opacity", channel: "css", part: "state-layer",
+      }]);
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
 });

@@ -266,6 +266,30 @@ function assertSelectorEvidence(sheet: SheetRoles, normal: ReadonlyMap<string, S
   }
 }
 
+function runtimeState(value: string) {
+  const parsed = /^var\((--mtrl-sys-state-(?:hover|focus|pressed|dragged)-state-layer-opacity),\s*(\d*\.\d+)\)$/.exec(value);
+  if (!parsed) return;
+  return { role: systemVariable(parsed[1]!), fallback: Number(parsed[2]) };
+}
+
+function sameDeliveryValue(authored: string, actual: string, property: string, paints: readonly SassPaint[]): boolean {
+  if (actual === authored) return true;
+  if (property === "opacity") {
+    const state = runtimeState(actual);
+    return !!state && state.fallback === Number(authored) && paints.some(paint => paint.role === state.role);
+  }
+  const mix = colourMix(authored);
+  const delivered = /^color-mix\((.*)\)$/s.exec(actual);
+  if (!mix || !delivered) return false;
+  const [space, paint, clear, ...extra] = list.comma(delivered[1]!);
+  if (space !== "in srgb" || !paint || clear !== "transparent" || extra.length) return false;
+  const [colour, percent, ...tail] = list.space(paint);
+  const calc = /^calc\((var\(.+\))\s*\*\s*100%\)$/.exec(percent ?? "");
+  const state = calc && runtimeState(calc[1]!);
+  return !tail.length && colour === mix.colour && !!state && state.fallback === Number(mix.percent) / 100 &&
+    paints.some(paint => paint.role === state.role && paint.channel === "alpha");
+}
+
 function retainDelivered(sheet: SheetRoles, normal: ReadonlyMap<string, Set<string>>, delivered: ReadonlyMap<string, Set<string>>): SheetRoles {
   const result: SheetRoles = Object.create(null);
   for (const [selector, properties] of Object.entries(sheet)) {
@@ -274,7 +298,9 @@ function retainDelivered(sheet: SheetRoles, normal: ReadonlyMap<string, Set<stri
         const key = declarationKey(selector, property, guards ?? []);
         const original = normal.get(key);
         const actual = delivered.get(key);
-        return original && actual && [...original].every(value => actual.has(value));
+        if (!original || !actual) return false;
+        const scopedPaints = paints.filter(paint => JSON.stringify(paint.guards) === JSON.stringify(guards));
+        return [...original].every(value => [...actual].some(candidate => sameDeliveryValue(value, candidate, property, scopedPaints)));
       });
       if (verified.length) (result[selector] ??= Object.create(null))[property] = verified;
     }
