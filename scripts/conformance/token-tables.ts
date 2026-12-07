@@ -3,6 +3,8 @@ import type { Aspect, Probe, SpecReference } from "./matrix-types";
 export type TokenState = "rest" | "hover" | "focus-visible" | "pressed" | "dragged" | "disabled";
 export type TokenMatch = {
   group?: string;
+  orientation?: "horizontal" | "vertical";
+  scope?: "modal" | "full-width" | "no-label" | "short" | "lowered";
   variant?: string;
   size?: string;
   state?: TokenState;
@@ -10,9 +12,9 @@ export type TokenMatch = {
 };
 
 export type ComponentTables = {
-  /** Token parts name the corresponding Case.parts entries. Qualify with group or state when needed. */
+  /** Token parts name Case.parts entries. Qualify in group, orientation, scope, state order. */
   parts: Record<string, string>;
-  /** Omitted state means rest. A toggled token requires an explicit toggle match. */
+  /** Omitted state means rest. Toggle, orientation and scope must match exactly. */
   cases: Array<{ match: TokenMatch; fixtureCase: string }>;
   /** Optional suffixes the component cannot map safely with the current fixtures. */
   manual?: Array<{ suffix: string; reason: string }>;
@@ -88,6 +90,10 @@ export const PROPERTY_TABLE: Readonly<Record<string, PropertyRule>> = {
   "container.corner-size": shape,
   "inner-corner.corner-size": halfCorner("inner"),
   "outer-corner.corner-size": halfCorner("outer"),
+  "active-indicator.color": style("active-indicator", "colour", "backgroundColor"),
+  "active-indicator.shape": { ...shape, part: "active-indicator" },
+  "active-indicator.height": box("active-indicator", "height"),
+  "active-indicator.width": box("active-indicator", "width"),
   height: box("container", "height"),
   width: box("container", "width"),
   size: box("container", "width"),
