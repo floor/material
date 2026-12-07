@@ -33,7 +33,7 @@ Older releases:
 
 ## [3.17.3] - 2026-12-07
 
-Size: 1,055,684 B packed (+3,173 B since 3.17.2).
+Size: 1,058,322 B packed (+5,811 B since 3.17.2).
 
 ### Changed
 
