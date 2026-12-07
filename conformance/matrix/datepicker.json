@@ -2335,10 +2335,10 @@
           "url": "https://m3.material.io/components/date-pickers/specs",
           "section": "Tokens & specs · Date picker - Modal · Container · Container shape",
           "read": "2026-12-06",
+          "token": "md.comp.date-picker.modal.container.shape",
           "resolved": {
             "radius": "28dp"
-          },
-          "token": "md.comp.date-picker.modal.container.shape"
+          }
         },
         "compose": {
           "value": "CornerExtraLarge",
