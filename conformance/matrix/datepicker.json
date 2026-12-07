@@ -69,6 +69,9 @@
         "id": "datepicker/docked/container-colour",
         "property": "Container color",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.date-picker.docked.container.color"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -110,6 +113,9 @@
         "id": "datepicker/docked/container-corner",
         "property": "Container shape",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.date-picker.docked.container.shape"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -147,6 +153,9 @@
         "id": "datepicker/docked/container-elevation",
         "property": "Container elevation",
         "aspect": "elevation",
+        "m3Tokens": [
+          "md.comp.date-picker.docked.container.elevation"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -185,6 +194,9 @@
         "id": "datepicker/docked/container-width",
         "property": "Container width",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.date-picker.docked.container.width"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -216,6 +228,9 @@
         "id": "datepicker/docked/date-container-corner",
         "property": "Date container shape",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.date-picker.docked.date.container.shape"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -253,6 +268,9 @@
         "id": "datepicker/docked/date-container-height",
         "property": "Date container height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.date-picker.docked.date.container.height"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -284,6 +302,9 @@
         "id": "datepicker/docked/date-container-width",
         "property": "Date container width",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.date-picker.docked.date.container.width"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -315,6 +336,9 @@
         "id": "datepicker/docked/date-hover-layer-colour",
         "property": "Date unselected hover state layer color",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.date-picker.docked.date.unselected.hover.state-layer.color"
+        ],
         "state": "hover",
         "density": 0,
         "spec": {
@@ -356,6 +380,9 @@
         "id": "datepicker/docked/date-hover-layer-opacity",
         "property": "Date hover state layer opacity",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.date-picker.docked.date.hover.state-layer.opacity"
+        ],
         "state": "hover",
         "density": 0,
         "spec": {
@@ -387,6 +414,9 @@
         "id": "datepicker/docked/date-label-line-height",
         "property": "Date label text line height",
         "aspect": "typography",
+        "m3Tokens": [
+          "md.comp.date-picker.docked.date.label-text.line-height"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -430,6 +460,9 @@
         "id": "datepicker/docked/date-label-size",
         "property": "Date label text size",
         "aspect": "typography",
+        "m3Tokens": [
+          "md.comp.date-picker.docked.date.label-text.size"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -473,6 +506,9 @@
         "id": "datepicker/docked/date-label-tracking",
         "property": "Date label text tracking",
         "aspect": "typography",
+        "m3Tokens": [
+          "md.comp.date-picker.docked.date.label-text.tracking"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -516,6 +552,9 @@
         "id": "datepicker/docked/date-label-weight",
         "property": "Date label text weight",
         "aspect": "typography",
+        "m3Tokens": [
+          "md.comp.date-picker.docked.date.label-text.weight"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -559,6 +598,9 @@
         "id": "datepicker/docked/date-outside-label-colour",
         "property": "Date unselected outside month label text color",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.date-picker.docked.date.unselected.outside-month.label-text.color"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -600,6 +642,9 @@
         "id": "datepicker/docked/date-outside-label-opacity",
         "property": "Date unselected outside month label text opacity",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.date-picker.docked.date.unselected.outside-month.label-text.opacity"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -631,6 +676,9 @@
         "id": "datepicker/docked/date-pressed-layer-colour",
         "property": "Date unselected pressed state layer color",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.date-picker.docked.date.unselected.pressed.state-layer.color"
+        ],
         "state": "pressed",
         "density": 0,
         "spec": {
@@ -672,6 +720,9 @@
         "id": "datepicker/docked/date-pressed-layer-opacity",
         "property": "Date pressed state layer opacity",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.date-picker.docked.date.pressed.state-layer.opacity"
+        ],
         "state": "pressed",
         "density": 0,
         "spec": {
@@ -703,6 +754,9 @@
         "id": "datepicker/docked/date-selected-container-colour",
         "property": "Date selected container color",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.date-picker.docked.date.selected.container.color"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -744,6 +798,9 @@
         "id": "datepicker/docked/date-selected-label-colour",
         "property": "Date selected label text color",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.date-picker.docked.date.selected.label-text.color"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -785,6 +842,9 @@
         "id": "datepicker/docked/date-state-layer-corner",
         "property": "Date state layer shape",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.date-picker.docked.date.state-layer.shape"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -822,6 +882,9 @@
         "id": "datepicker/docked/date-state-layer-height",
         "property": "Date state layer height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.date-picker.docked.date.state-layer.height"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -853,6 +916,9 @@
         "id": "datepicker/docked/date-state-layer-width",
         "property": "Date state layer width",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.date-picker.docked.date.state-layer.width"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -884,6 +950,9 @@
         "id": "datepicker/docked/date-today-label-colour",
         "property": "Date today label text color",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.date-picker.docked.date.today.label-text.color"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -925,6 +994,9 @@
         "id": "datepicker/docked/date-today-outline-colour",
         "property": "Date today container outline color",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.date-picker.docked.date.today.container.outline.color"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -966,6 +1038,9 @@
         "id": "datepicker/docked/date-today-outline-width",
         "property": "Date today container outline width",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.date-picker.docked.date.today.container.outline.width"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -997,6 +1072,9 @@
         "id": "datepicker/docked/date-unselected-label-colour",
         "property": "Date unselected label text color",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.date-picker.docked.date.unselected.label-text.color"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -1038,6 +1116,9 @@
         "id": "datepicker/docked/header-height",
         "property": "Header height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.date-picker.docked.header.height"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -1069,6 +1150,9 @@
         "id": "datepicker/docked/menu-button-corner",
         "property": "Menu button container shape",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.date-picker.docked.menu-button.container.shape"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -1106,6 +1190,9 @@
         "id": "datepicker/docked/menu-button-height",
         "property": "Menu button container height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.date-picker.docked.menu-button.container.height"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -1137,6 +1224,9 @@
         "id": "datepicker/docked/menu-button-icon-colour",
         "property": "Menu button icon color",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.date-picker.docked.menu-button.icon.color"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -1178,6 +1268,9 @@
         "id": "datepicker/docked/menu-button-icon-size",
         "property": "Menu button icon size",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.date-picker.docked.menu-button.icon.size"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -1209,6 +1302,9 @@
         "id": "datepicker/docked/menu-button-label-colour",
         "property": "Menu button label text color",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.date-picker.docked.menu-button.label-text.color"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -1250,6 +1346,9 @@
         "id": "datepicker/docked/menu-list-item-height",
         "property": "Menu list item container height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.date-picker.docked.menu.list-item.container.height"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -1281,6 +1380,9 @@
         "id": "datepicker/docked/menu-list-item-icon-colour",
         "property": "Menu list item selected leading icon color",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.date-picker.docked.menu.list-item.selected.leading-icon.color"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -1322,6 +1424,9 @@
         "id": "datepicker/docked/menu-list-item-icon-size",
         "property": "Menu list item selected leading icon size",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.date-picker.docked.menu.list-item.selected.leading-icon.size"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -1353,6 +1458,9 @@
         "id": "datepicker/docked/menu-list-item-label-colour",
         "property": "Menu list item label text color",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.date-picker.docked.menu.list-item.label-text.color"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -1394,6 +1502,9 @@
         "id": "datepicker/docked/menu-list-item-label-size",
         "property": "Menu list item label text size",
         "aspect": "typography",
+        "m3Tokens": [
+          "md.comp.date-picker.docked.menu.list-item.label-text.size"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -1437,6 +1548,9 @@
         "id": "datepicker/docked/menu-list-item-label-tracking",
         "property": "Menu list item label text tracking",
         "aspect": "typography",
+        "m3Tokens": [
+          "md.comp.date-picker.docked.menu.list-item.label-text.tracking"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -1480,6 +1594,9 @@
         "id": "datepicker/docked/menu-list-item-selected-colour",
         "property": "Menu list item selected container color",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.date-picker.docked.menu.list-item.selected.container.color"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -1521,6 +1638,9 @@
         "id": "datepicker/docked/weekdays-label-colour",
         "property": "Weekdays label text color",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.date-picker.docked.weekdays.label-text.color"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -1562,6 +1682,9 @@
         "id": "datepicker/docked/weekdays-label-line-height",
         "property": "Weekdays label text line height",
         "aspect": "typography",
+        "m3Tokens": [
+          "md.comp.date-picker.docked.weekdays.label-text.line-height"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -1605,6 +1728,9 @@
         "id": "datepicker/docked/weekdays-label-size",
         "property": "Weekdays label text size",
         "aspect": "typography",
+        "m3Tokens": [
+          "md.comp.date-picker.docked.weekdays.label-text.size"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -1648,6 +1774,9 @@
         "id": "datepicker/docked/weekdays-label-tracking",
         "property": "Weekdays label text tracking",
         "aspect": "typography",
+        "m3Tokens": [
+          "md.comp.date-picker.docked.weekdays.label-text.tracking"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -1691,6 +1820,9 @@
         "id": "datepicker/docked/weekdays-label-weight",
         "property": "Weekdays label text weight",
         "aspect": "typography",
+        "m3Tokens": [
+          "md.comp.date-picker.docked.weekdays.label-text.weight"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -1734,6 +1866,9 @@
         "id": "datepicker/input/container-colour",
         "property": "Container color",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.date-input.modal.container.color"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -1780,6 +1915,9 @@
         "id": "datepicker/input/container-corner",
         "property": "Container shape",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.date-input.modal.container.shape"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -1820,6 +1958,9 @@
         "id": "datepicker/input/container-elevation",
         "property": "Container elevation",
         "aspect": "elevation",
+        "m3Tokens": [
+          "md.comp.date-input.modal.container.elevation"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -1861,6 +2002,9 @@
         "id": "datepicker/input/container-height",
         "property": "Container height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.date-input.modal.container.height"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -1892,6 +2036,9 @@
         "id": "datepicker/input/container-width",
         "property": "Container width",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.date-input.modal.container.width"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -1923,6 +2070,9 @@
         "id": "datepicker/input/header-height",
         "property": "Header container height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.date-input.modal.header.container.height"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -1954,6 +2104,9 @@
         "id": "datepicker/input/header-width",
         "property": "Header container width",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.date-input.modal.header.container.width"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -1985,6 +2138,9 @@
         "id": "datepicker/input/headline-colour",
         "property": "Header headline color",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.date-input.modal.header.headline.color"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -2026,6 +2182,9 @@
         "id": "datepicker/input/headline-line-height",
         "property": "Header headline line height",
         "aspect": "typography",
+        "m3Tokens": [
+          "md.comp.date-input.modal.header.headline.line-height"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -2069,6 +2228,9 @@
         "id": "datepicker/input/headline-size",
         "property": "Header headline size",
         "aspect": "typography",
+        "m3Tokens": [
+          "md.comp.date-input.modal.header.headline.size"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -2112,6 +2274,9 @@
         "id": "datepicker/input/headline-tracking",
         "property": "Header headline tracking",
         "aspect": "typography",
+        "m3Tokens": [
+          "md.comp.date-input.modal.header.headline.tracking"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -2155,6 +2320,9 @@
         "id": "datepicker/input/headline-weight",
         "property": "Header headline weight",
         "aspect": "typography",
+        "m3Tokens": [
+          "md.comp.date-input.modal.header.headline.weight"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -2198,6 +2366,9 @@
         "id": "datepicker/input/support-colour",
         "property": "Header supporting text color",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.date-input.modal.header.supporting-text.color"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -2239,6 +2410,9 @@
         "id": "datepicker/input/support-weight",
         "property": "Header supporting text weight",
         "aspect": "typography",
+        "m3Tokens": [
+          "md.comp.date-input.modal.header.supporting-text.weight"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -2312,7 +2486,7 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
@@ -2352,7 +2526,7 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
@@ -2392,7 +2566,7 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
@@ -2555,7 +2729,7 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
@@ -2595,7 +2769,7 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
@@ -2635,7 +2809,7 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
@@ -2645,6 +2819,9 @@
         "id": "datepicker/modal-colour",
         "property": "Container color",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.container.color"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -2691,6 +2868,9 @@
         "id": "datepicker/modal-corner",
         "property": "Container shape",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.container.shape"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -2731,6 +2911,9 @@
         "id": "datepicker/modal-width",
         "property": "Container width",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.container.width"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -2762,6 +2945,9 @@
         "id": "datepicker/modal/container-elevation",
         "property": "Container elevation",
         "aspect": "elevation",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.container.elevation"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -2803,6 +2989,9 @@
         "id": "datepicker/modal/container-height",
         "property": "Container height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.container.height"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -2834,6 +3023,9 @@
         "id": "datepicker/modal/date-container-corner",
         "property": "Date container shape",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.date.container.shape"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -2874,6 +3066,9 @@
         "id": "datepicker/modal/date-container-height",
         "property": "Date container height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.date.container.height"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -2905,6 +3100,9 @@
         "id": "datepicker/modal/date-container-width",
         "property": "Date container width",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.date.container.width"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -2936,6 +3134,9 @@
         "id": "datepicker/modal/date-hover-layer-colour",
         "property": "Date unselected hover state layer color",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.date.unselected.hover.state-layer.color"
+        ],
         "state": "hover",
         "density": 0,
         "spec": {
@@ -2977,6 +3178,9 @@
         "id": "datepicker/modal/date-hover-layer-opacity",
         "property": "Date hover state layer opacity",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.date.hover.state-layer.opacity"
+        ],
         "state": "hover",
         "density": 0,
         "spec": {
@@ -3008,6 +3212,9 @@
         "id": "datepicker/modal/date-label-line-height",
         "property": "Date label text line height",
         "aspect": "typography",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.date.label-text.line-height"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -3051,6 +3258,9 @@
         "id": "datepicker/modal/date-label-size",
         "property": "Date label text size",
         "aspect": "typography",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.date.label-text.size"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -3094,6 +3304,9 @@
         "id": "datepicker/modal/date-label-tracking",
         "property": "Date label text tracking",
         "aspect": "typography",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.date.label-text.tracking"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -3137,6 +3350,9 @@
         "id": "datepicker/modal/date-label-weight",
         "property": "Date label text weight",
         "aspect": "typography",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.date.label-text.weight"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -3180,6 +3396,9 @@
         "id": "datepicker/modal/date-pressed-layer-colour",
         "property": "Date unselected pressed state layer color",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.date.unselected.pressed.state-layer.color"
+        ],
         "state": "pressed",
         "density": 0,
         "spec": {
@@ -3221,6 +3440,9 @@
         "id": "datepicker/modal/date-pressed-layer-opacity",
         "property": "Date pressed state layer opacity",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.date.pressed.state-layer.opacity"
+        ],
         "state": "pressed",
         "density": 0,
         "spec": {
@@ -3252,6 +3474,9 @@
         "id": "datepicker/modal/date-selected-container-colour",
         "property": "Date selected container color",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.date.selected.container.color"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -3298,6 +3523,9 @@
         "id": "datepicker/modal/date-selected-label-colour",
         "property": "Date selected label text color",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.date.selected.label-text.color"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -3339,6 +3567,9 @@
         "id": "datepicker/modal/date-state-layer-corner",
         "property": "Date state layer shape",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.date.state-layer.shape"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -3379,6 +3610,9 @@
         "id": "datepicker/modal/date-state-layer-height",
         "property": "Date state layer height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.date.state-layer.height"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -3410,6 +3644,9 @@
         "id": "datepicker/modal/date-state-layer-width",
         "property": "Date state layer width",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.date.state-layer.width"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -3441,6 +3678,9 @@
         "id": "datepicker/modal/date-today-label-colour",
         "property": "Date today label text color",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.date.today.label-text.color"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -3482,6 +3722,9 @@
         "id": "datepicker/modal/date-today-outline-colour",
         "property": "Date today container outline color",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.date.today.container.outline.color"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -3523,6 +3766,9 @@
         "id": "datepicker/modal/date-today-outline-width",
         "property": "Date today container outline width",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.date.today.container.outline.width"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -3554,6 +3800,9 @@
         "id": "datepicker/modal/date-unselected-label-colour",
         "property": "Date unselected label text color",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.date.unselected.label-text.color"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -3595,6 +3844,9 @@
         "id": "datepicker/modal/header-height",
         "property": "Header container height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.header.container.height"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -3626,6 +3878,9 @@
         "id": "datepicker/modal/header-width",
         "property": "Header container width",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.header.container.width"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -3657,6 +3912,9 @@
         "id": "datepicker/modal/headline-colour",
         "property": "Header headline color",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.header.headline.color"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -3698,6 +3956,9 @@
         "id": "datepicker/modal/headline-line-height",
         "property": "Header headline line height",
         "aspect": "typography",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.header.headline.line-height"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -3741,6 +4002,9 @@
         "id": "datepicker/modal/headline-size",
         "property": "Header headline size",
         "aspect": "typography",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.header.headline.size"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -3784,6 +4048,9 @@
         "id": "datepicker/modal/headline-tracking",
         "property": "Header headline tracking",
         "aspect": "typography",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.header.headline.tracking"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -3827,6 +4094,9 @@
         "id": "datepicker/modal/headline-weight",
         "property": "Header headline weight",
         "aspect": "typography",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.header.headline.weight"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -3870,6 +4140,9 @@
         "id": "datepicker/modal/range-container-corner",
         "property": "Range selection container shape",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.range-selection.container.shape"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -3910,6 +4183,9 @@
         "id": "datepicker/modal/range-container-elevation",
         "property": "Range selection container elevation",
         "aspect": "elevation",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.range-selection.container.elevation"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -3951,6 +4227,9 @@
         "id": "datepicker/modal/range-header-height",
         "property": "Range selection header container height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.range-selection.header.container.height"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -3982,6 +4261,9 @@
         "id": "datepicker/modal/range-headline-line-height",
         "property": "Range selection header headline line height",
         "aspect": "typography",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.range-selection.header.headline.line-height"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -4025,6 +4307,9 @@
         "id": "datepicker/modal/range-headline-size",
         "property": "Range selection header headline size",
         "aspect": "typography",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.range-selection.header.headline.size"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -4068,6 +4353,9 @@
         "id": "datepicker/modal/range-headline-tracking",
         "property": "Range selection header headline tracking",
         "aspect": "typography",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.range-selection.header.headline.tracking"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -4111,6 +4399,9 @@
         "id": "datepicker/modal/range-headline-weight",
         "property": "Range selection header headline weight",
         "aspect": "typography",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.range-selection.header.headline.weight"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -4154,6 +4445,9 @@
         "id": "datepicker/modal/range-in-range-label-colour",
         "property": "Range selection date in range label text color",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.range-selection.date.in-range.label-text.color"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -4195,6 +4489,9 @@
         "id": "datepicker/modal/range-indicator-colour",
         "property": "Range selection active indicator container color",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.range-selection.active-indicator.container.color"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -4241,6 +4538,9 @@
         "id": "datepicker/modal/range-indicator-corner",
         "property": "Range selection active indicator container shape",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.range-selection.active-indicator.container.shape"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -4281,6 +4581,9 @@
         "id": "datepicker/modal/range-indicator-height",
         "property": "Range selection active indicator container height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.range-selection.active-indicator.container.height"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -4312,6 +4615,9 @@
         "id": "datepicker/modal/support-colour",
         "property": "Header supporting text color",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.header.supporting-text.color"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -4353,6 +4659,9 @@
         "id": "datepicker/modal/support-weight",
         "property": "Header supporting text weight",
         "aspect": "typography",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.header.supporting-text.weight"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -4396,6 +4705,9 @@
         "id": "datepicker/modal/weekdays-label-colour",
         "property": "Weekdays label text color",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.weekdays.label-text.color"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -4437,6 +4749,9 @@
         "id": "datepicker/modal/weekdays-label-line-height",
         "property": "Weekdays label text line height",
         "aspect": "typography",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.weekdays.label-text.line-height"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -4480,6 +4795,9 @@
         "id": "datepicker/modal/weekdays-label-size",
         "property": "Weekdays label text size",
         "aspect": "typography",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.weekdays.label-text.size"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -4523,6 +4841,9 @@
         "id": "datepicker/modal/weekdays-label-tracking",
         "property": "Weekdays label text tracking",
         "aspect": "typography",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.weekdays.label-text.tracking"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -4566,6 +4887,9 @@
         "id": "datepicker/modal/weekdays-label-weight",
         "property": "Weekdays label text weight",
         "aspect": "typography",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.weekdays.label-text.weight"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -4609,6 +4933,9 @@
         "id": "datepicker/modal/year-container-height",
         "property": "Year selection year container height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.year-selection.year.container.height"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -4640,6 +4967,9 @@
         "id": "datepicker/modal/year-label-line-height",
         "property": "Year selection year label text line height",
         "aspect": "typography",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.year-selection.year.label-text.line-height"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -4683,6 +5013,9 @@
         "id": "datepicker/modal/year-label-size",
         "property": "Year selection year label text size",
         "aspect": "typography",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.year-selection.year.label-text.size"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -4726,6 +5059,9 @@
         "id": "datepicker/modal/year-label-tracking",
         "property": "Year selection year label text tracking",
         "aspect": "typography",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.year-selection.year.label-text.tracking"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -4769,6 +5105,9 @@
         "id": "datepicker/modal/year-label-weight",
         "property": "Year selection year label text weight",
         "aspect": "typography",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.year-selection.year.label-text.weight"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -4812,6 +5151,9 @@
         "id": "datepicker/modal/year-selected-container-colour",
         "property": "Year selection year selected container color",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.year-selection.year.selected.container.color"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -4858,6 +5200,9 @@
         "id": "datepicker/modal/year-selected-label-colour",
         "property": "Year selection year selected label text color",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.year-selection.year.selected.label-text.color"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -4899,6 +5244,9 @@
         "id": "datepicker/modal/year-state-layer-corner",
         "property": "Year selection year state layer shape",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.year-selection.year.state-layer.shape"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -4939,6 +5287,9 @@
         "id": "datepicker/modal/year-state-layer-height",
         "property": "Year selection year state layer height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.year-selection.year.state-layer.height"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -4970,6 +5321,9 @@
         "id": "datepicker/modal/year-state-layer-width",
         "property": "Year selection year state layer width",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.year-selection.year.state-layer.width"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -5001,6 +5355,9 @@
         "id": "datepicker/modal/year-unselected-label-colour",
         "property": "Year selection year unselected label text color",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.year-selection.year.unselected.label-text.color"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -5042,6 +5399,9 @@
         "id": "datepicker/year-width",
         "property": "Year selection year container width",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.date-picker.modal.year-selection.year.container.width"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -5072,7 +5432,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "bd185f21f1f29757dd4e6d4ecab23dc517091fd5b5e202df634643b50e79b710",
-    "measurementHash": "4372182c14d9a3413cf5c34845ddae2283059e378657e75a6077b4d0f4c8ba96"
+    "inputHash": "fa03180bca9b439ab2d77475576b79ee6320606f5ceb43e393ba6d41166b4518",
+    "measurementHash": "10b209e6f3181b9f996f24b228264dc7a700c65a31b95503eb3ffda44b9e1896"
   }
 }

@@ -329,6 +329,9 @@
         "id": "icon-button/container-height/l",
         "property": "Container height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.icon-button.large.container.height"
+        ],
         "variant": "filled, size l",
         "state": "rest",
         "density": 0,
@@ -360,6 +363,9 @@
         "id": "icon-button/container-height/m",
         "property": "Container height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.icon-button.medium.container.height"
+        ],
         "variant": "filled, size m",
         "state": "rest",
         "density": 0,
@@ -391,6 +397,10 @@
         "id": "icon-button/container-height/s",
         "property": "Container height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.icon-button.container.height",
+          "md.comp.icon-button.small.container.height"
+        ],
         "variant": "filled, size s",
         "state": "rest",
         "density": 0,
@@ -422,6 +432,9 @@
         "id": "icon-button/container-height/xl",
         "property": "Container height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.icon-button.xlarge.container.height"
+        ],
         "variant": "filled, size xl",
         "state": "rest",
         "density": 0,
@@ -453,6 +466,9 @@
         "id": "icon-button/container-height/xs",
         "property": "Container height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.icon-button.xsmall.container.height"
+        ],
         "variant": "filled, size xs",
         "state": "rest",
         "density": 0,
@@ -484,6 +500,9 @@
         "id": "icon-button/corner/pressed-l",
         "property": "Pressed container corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.icon-button.large.pressed.container.shape"
+        ],
         "variant": "filled, square, size l",
         "state": "pressed",
         "density": 0,
@@ -524,6 +543,9 @@
         "id": "icon-button/corner/pressed-m",
         "property": "Pressed container corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.icon-button.medium.pressed.container.shape"
+        ],
         "variant": "filled, square, size m",
         "state": "pressed",
         "density": 0,
@@ -564,6 +586,10 @@
         "id": "icon-button/corner/pressed-s",
         "property": "Pressed container corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.icon-button.pressed.container.shape",
+          "md.comp.icon-button.small.pressed.container.shape"
+        ],
         "variant": "filled, square, size s",
         "state": "pressed",
         "density": 0,
@@ -604,6 +630,9 @@
         "id": "icon-button/corner/pressed-xl",
         "property": "Pressed container corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.icon-button.xlarge.pressed.container.shape"
+        ],
         "variant": "filled, square, size xl",
         "state": "pressed",
         "density": 0,
@@ -644,6 +673,9 @@
         "id": "icon-button/corner/pressed-xs",
         "property": "Pressed container corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.icon-button.xsmall.pressed.container.shape"
+        ],
         "variant": "filled, square, size xs",
         "state": "pressed",
         "density": 0,
@@ -684,6 +716,9 @@
         "id": "icon-button/corner/round-l",
         "property": "Round container corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.icon-button.large.container.shape.round"
+        ],
         "variant": "filled, round, size l",
         "state": "rest",
         "density": 0,
@@ -724,6 +759,9 @@
         "id": "icon-button/corner/round-m",
         "property": "Round container corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.icon-button.medium.container.shape.round"
+        ],
         "variant": "filled, round, size m",
         "state": "rest",
         "density": 0,
@@ -764,6 +802,10 @@
         "id": "icon-button/corner/round-s",
         "property": "Round container corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.icon-button.container.shape.round",
+          "md.comp.icon-button.small.container.shape.round"
+        ],
         "variant": "filled, round, size s",
         "state": "rest",
         "density": 0,
@@ -804,6 +846,9 @@
         "id": "icon-button/corner/round-xl",
         "property": "Round container corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.icon-button.xlarge.container.shape.round"
+        ],
         "variant": "filled, round, size xl",
         "state": "rest",
         "density": 0,
@@ -844,6 +889,9 @@
         "id": "icon-button/corner/round-xs",
         "property": "Round container corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.icon-button.xsmall.container.shape.round"
+        ],
         "variant": "filled, round, size xs",
         "state": "rest",
         "density": 0,
@@ -884,6 +932,9 @@
         "id": "icon-button/corner/selected-round-l",
         "property": "Selected round toggle corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.icon-button.large.selected.container.shape.round"
+        ],
         "variant": "filled, round toggle, size l",
         "state": "rest",
         "density": 0,
@@ -924,6 +975,9 @@
         "id": "icon-button/corner/selected-round-m",
         "property": "Selected round toggle corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.icon-button.medium.selected.container.shape.round"
+        ],
         "variant": "filled, round toggle, size m",
         "state": "rest",
         "density": 0,
@@ -964,6 +1018,10 @@
         "id": "icon-button/corner/selected-round-s",
         "property": "Selected round toggle corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.icon-button.selected.container.shape.round",
+          "md.comp.icon-button.small.selected.container.shape.round"
+        ],
         "variant": "filled, round toggle, size s",
         "state": "rest",
         "density": 0,
@@ -1004,6 +1062,9 @@
         "id": "icon-button/corner/selected-round-xl",
         "property": "Selected round toggle corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.icon-button.xlarge.selected.container.shape.round"
+        ],
         "variant": "filled, round toggle, size xl",
         "state": "rest",
         "density": 0,
@@ -1044,6 +1105,9 @@
         "id": "icon-button/corner/selected-round-xs",
         "property": "Selected round toggle corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.icon-button.xsmall.selected.container.shape.round"
+        ],
         "variant": "filled, round toggle, size xs",
         "state": "rest",
         "density": 0,
@@ -1084,6 +1148,9 @@
         "id": "icon-button/corner/selected-square-l",
         "property": "Selected square toggle corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.icon-button.large.selected.container.shape.square"
+        ],
         "variant": "filled, square toggle, size l",
         "state": "rest",
         "density": 0,
@@ -1124,6 +1191,9 @@
         "id": "icon-button/corner/selected-square-m",
         "property": "Selected square toggle corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.icon-button.medium.selected.container.shape.square"
+        ],
         "variant": "filled, square toggle, size m",
         "state": "rest",
         "density": 0,
@@ -1164,6 +1234,10 @@
         "id": "icon-button/corner/selected-square-s",
         "property": "Selected square toggle corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.icon-button.selected.container.shape.square",
+          "md.comp.icon-button.small.selected.container.shape.square"
+        ],
         "variant": "filled, square toggle, size s",
         "state": "rest",
         "density": 0,
@@ -1204,6 +1278,9 @@
         "id": "icon-button/corner/selected-square-xl",
         "property": "Selected square toggle corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.icon-button.xlarge.selected.container.shape.square"
+        ],
         "variant": "filled, square toggle, size xl",
         "state": "rest",
         "density": 0,
@@ -1244,6 +1321,9 @@
         "id": "icon-button/corner/selected-square-xs",
         "property": "Selected square toggle corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.icon-button.xsmall.selected.container.shape.square"
+        ],
         "variant": "filled, square toggle, size xs",
         "state": "rest",
         "density": 0,
@@ -1284,6 +1364,9 @@
         "id": "icon-button/corner/square-l",
         "property": "Square container corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.icon-button.large.container.shape.square"
+        ],
         "variant": "filled, square, size l",
         "state": "rest",
         "density": 0,
@@ -1324,6 +1407,9 @@
         "id": "icon-button/corner/square-m",
         "property": "Square container corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.icon-button.medium.container.shape.square"
+        ],
         "variant": "filled, square, size m",
         "state": "rest",
         "density": 0,
@@ -1364,6 +1450,10 @@
         "id": "icon-button/corner/square-s",
         "property": "Square container corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.icon-button.container.shape.square",
+          "md.comp.icon-button.small.container.shape.square"
+        ],
         "variant": "filled, square, size s",
         "state": "rest",
         "density": 0,
@@ -1404,6 +1494,9 @@
         "id": "icon-button/corner/square-xl",
         "property": "Square container corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.icon-button.xlarge.container.shape.square"
+        ],
         "variant": "filled, square, size xl",
         "state": "rest",
         "density": 0,
@@ -1444,6 +1537,9 @@
         "id": "icon-button/corner/square-xs",
         "property": "Square container corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.icon-button.xsmall.container.shape.square"
+        ],
         "variant": "filled, square, size xs",
         "state": "rest",
         "density": 0,
@@ -2232,6 +2328,9 @@
         "id": "icon-button/icon-size/size-l",
         "property": "Icon size",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.icon-button.large.icon.size"
+        ],
         "variant": "filled, size l",
         "state": "rest",
         "density": 0,
@@ -2263,6 +2362,9 @@
         "id": "icon-button/icon-size/size-m",
         "property": "Icon size",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.icon-button.medium.icon.size"
+        ],
         "variant": "filled, size m",
         "state": "rest",
         "density": 0,
@@ -2294,6 +2396,10 @@
         "id": "icon-button/icon-size/size-s",
         "property": "Icon size",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.icon-button.icon.size",
+          "md.comp.icon-button.small.icon.size"
+        ],
         "variant": "filled, size s",
         "state": "rest",
         "density": 0,
@@ -2325,6 +2431,9 @@
         "id": "icon-button/icon-size/size-xl",
         "property": "Icon size",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.icon-button.xlarge.icon.size"
+        ],
         "variant": "filled, size xl",
         "state": "rest",
         "density": 0,
@@ -2356,6 +2465,9 @@
         "id": "icon-button/icon-size/size-xs",
         "property": "Icon size",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.icon-button.xsmall.icon.size"
+        ],
         "variant": "filled, size xs",
         "state": "rest",
         "density": 0,
@@ -4813,7 +4925,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "9cdec7db08bbe17a58a721d71a5252698a163fa0b941dc0b3ea91edbe035ff70",
-    "measurementHash": "69f5bbac86f757e673864d7fe322e96acd380ab5d028343c33e6f611d3ed5980"
+    "inputHash": "1f5abcf75d34bd15517e969daddb2aad92127de68867ba186f7a4a3ecf54a7d1",
+    "measurementHash": "2664fc8514cc9da76b2d0f67dfdf45ff012654ac7f01575e0cec5679308247e7"
   }
 }

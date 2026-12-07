@@ -50,6 +50,8 @@ export type RowBinding = {
   probe: Probe;
   token?: string;
   m3Token?: string;
+  /** Tokens measured by this row where an approved row covers several M3 tokens. */
+  m3Tokens?: readonly string[];
   spec?: SpecReference;
 };
 

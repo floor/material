@@ -492,6 +492,9 @@
         "id": "menu/container-elevation/baseline/rest",
         "property": "Container elevation",
         "aspect": "elevation",
+        "m3Tokens": [
+          "md.comp.menus.menu-item.container.elevation"
+        ],
         "variant": "baseline",
         "state": "rest",
         "density": 0,
@@ -1404,6 +1407,9 @@
         "id": "menu/item-padding-left/baseline/rest",
         "property": "Item left padding with icon",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.menus.menu-item.leading-space"
+        ],
         "variant": "baseline",
         "state": "rest",
         "density": 0,
@@ -1435,6 +1441,9 @@
         "id": "menu/item-padding-right/baseline/rest",
         "property": "Item right padding with icon",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.menus.menu-item.trailing-space"
+        ],
         "variant": "baseline",
         "state": "rest",
         "density": 0,
@@ -6922,7 +6931,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "4db2054a2f88922b8694dfd0e98fd4b4eb6b3a16f86b22b5c3363f15706d06c0",
-    "measurementHash": "dd8fafaba39c96385ff6e8248a8c6824129b6959ae52f91ee4282e4fb0a9d1ce"
+    "inputHash": "edf89d29172493dda31cb8e9b3c5c66b9446e0210b4ea723a879a0315020ddf6",
+    "measurementHash": "b7cfd0602213f72267ea4fdb0fd9d8fe545a814ef66430ac0a243bd6867599f4"
   }
 }

@@ -471,7 +471,7 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
 
   type MatrixRow = {
     id: string; property: string; aspect: RowBinding["aspect"]; variant?: string; state: string;
-    m3Token?: string; case?: string; element?: string;
+    m3Token?: string; m3Tokens?: readonly string[]; case?: string; element?: string;
     density: number; spec: SpecReference; compose: ComposeReference;
     material: MaterialValue;
     status: { spec: Status; compose: Status }; note: string; issue: string | null;
@@ -531,6 +531,7 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
       const metadata = {
         id, property: row.property, aspect: row.aspect,
         ...(row.m3Token && { m3Token: row.m3Token, case: row.case, element: row.probe.part }),
+        ...(row.m3Tokens?.length && { m3Tokens: row.m3Tokens }),
         variant: row.variant ?? (hasFixtureState ? segments[2] : undefined),
         state: hasFixtureState ? segments[3]! : primary.state, density: primary.density,
       };
@@ -615,8 +616,11 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
           if (!details) {
             const expectedScalar = scalar(reference);
             if (expectedScalar !== undefined) {
-              if (measuredScalar === undefined) return "no-value";
-              return measuredScalar === expectedScalar ? "match" : "drift";
+              // Compare a value to a value: the part's role when it resolves
+              // uniquely, otherwise the measured property itself.
+              const measuredValue = measuredScalar ?? typographyScalar(metric.style, primaryValue);
+              if (measuredValue === undefined) return "no-value";
+              return measuredValue === expectedScalar ? "match" : "drift";
             }
             const comparisonValue = !fromSpec && "symbol" in reference
               ? composeComparisonValue(reference) : reference.value;

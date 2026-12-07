@@ -53,6 +53,9 @@
         "id": "tabs/container-colour/secondary/selected",
         "property": "Container tone",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.secondary-navigation-tab.container.color"
+        ],
         "variant": "secondary",
         "state": "selected",
         "density": 0,
@@ -161,6 +164,9 @@
         "id": "tabs/container-height/secondary-text",
         "property": "Tab height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.secondary-navigation-tab.container.height"
+        ],
         "variant": "secondary, text",
         "state": "rest",
         "density": 0,
@@ -306,6 +312,9 @@
         "id": "tabs/label-line-height/secondary/rest",
         "property": "Label line-height",
         "aspect": "typography",
+        "m3Tokens": [
+          "md.comp.secondary-navigation-tab.label-text.line-height"
+        ],
         "variant": "secondary",
         "state": "rest",
         "density": 0,
@@ -1222,7 +1231,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "74e48ff6e4d5d8181d725a13f9a97580ac832abd0155c755522b4ee4b14232fa",
-    "measurementHash": "241f3927fb01b690a5905b5215644e33a1fe0eef593903ba2ecf1b5e61e55991"
+    "inputHash": "a1487450c3f13a3c554d02857785e3d5eb9b9bdd57c8e06918600e37a8a1409a",
+    "measurementHash": "ee38e216cb591b489923cb38d203ee5a6cf59488a22c0106b6e516e14531fea5"
   }
 }

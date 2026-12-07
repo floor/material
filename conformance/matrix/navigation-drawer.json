@@ -7,6 +7,9 @@
         "id": "navigation-drawer/container-width/modal",
         "property": "Container width",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.navigation-drawer.container.width"
+        ],
         "variant": "modal",
         "state": "rest",
         "density": 0,
@@ -162,6 +165,9 @@
         "id": "navigation-drawer/indicator-colour",
         "property": "Indicator tone",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.navigation-drawer.active-indicator.color"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -207,6 +213,9 @@
         "id": "navigation-drawer/indicator-height",
         "property": "Indicator height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.navigation-drawer.active-indicator.height"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -267,6 +276,9 @@
         "id": "navigation-drawer/indicator-width/standard/selected",
         "property": "Standard selected pill width",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.navigation-drawer.active-indicator.width"
+        ],
         "variant": "standard",
         "state": "selected",
         "density": 0,
@@ -298,6 +310,9 @@
         "id": "navigation-drawer/label-weight/standard/selected",
         "property": "Selected label weight",
         "aspect": "typography",
+        "m3Tokens": [
+          "md.comp.navigation-drawer.active.label-text.weight"
+        ],
         "variant": "standard",
         "state": "selected",
         "density": 0,
@@ -631,7 +646,7 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
@@ -670,7 +685,7 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
@@ -709,7 +724,7 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
@@ -748,7 +763,7 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
@@ -839,7 +854,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "0dd34e0280d132728e8d1ece59068f71aef74765bb4889886f46ec558b92d80c",
-    "measurementHash": "d1d6979d18efaa9fafc19085efc8d589c90323c03148a33e3f846e651eadb4a7"
+    "inputHash": "9afcbe6af1a81b0794e88a86b54f2476f757dedbb692c994ce62ac6456a23d50",
+    "measurementHash": "352f3db4e9b0b837c04276368cbf5c03538beaf449c9a28a0ba222dbdee124fc"
   }
 }

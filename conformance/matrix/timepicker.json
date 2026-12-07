@@ -175,6 +175,9 @@
         "id": "timepicker/dial-centre-size",
         "property": "Dial centre diameter · md.comp.time-picker.clock-dial.selector.center.container.size",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.time-picker.clock-dial.selector.center.container.size"
+        ],
         "variant": "dial",
         "state": "rest",
         "density": 0,
@@ -252,6 +255,9 @@
         "id": "timepicker/dial-diameter",
         "property": "Dial diameter · md.comp.time-picker.clock-dial.container.size",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.time-picker.clock-dial.container.size"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -282,6 +288,9 @@
         "id": "timepicker/dial-handle-size",
         "property": "Dial handle diameter · md.comp.time-picker.clock-dial.selector.handle.container.size",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.time-picker.clock-dial.selector.handle.container.size"
+        ],
         "variant": "dial",
         "state": "rest",
         "density": 0,
@@ -448,6 +457,9 @@
         "id": "timepicker/dial-track-width",
         "property": "Dial track width · md.comp.time-picker.clock-dial.selector.track.container.width",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.time-picker.clock-dial.selector.track.container.width"
+        ],
         "variant": "dial",
         "state": "rest",
         "density": 0,
@@ -556,6 +568,9 @@
         "id": "timepicker/dialog-colour/dial",
         "property": "Dialog tone · md.comp.time-picker.container.color",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.time-picker.container.color"
+        ],
         "variant": "dial",
         "state": "rest",
         "density": 0,
@@ -679,6 +694,9 @@
         "id": "timepicker/dialog-corner/dial",
         "property": "Dialog corner · md.comp.time-picker.container.shape",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.time-picker.container.shape"
+        ],
         "variant": "dial",
         "state": "rest",
         "density": 0,
@@ -719,6 +737,9 @@
         "id": "timepicker/dialog-corner/input",
         "property": "Dialog corner · md.comp.time-input.container.shape",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.time-input.container.shape"
+        ],
         "variant": "input",
         "state": "rest",
         "density": 0,
@@ -1155,6 +1176,11 @@
         "id": "timepicker/focus-indicator/input/period-focus",
         "property": "Period button focus indicator",
         "aspect": "focus",
+        "m3Tokens": [
+          "md.comp.time-input.focus.indicator.color",
+          "md.comp.time-input.focus.indicator.thickness",
+          "md.comp.time-input.focus.indicator.outline.offset"
+        ],
         "variant": "input",
         "state": "period-focus",
         "density": 0,
@@ -3820,6 +3846,9 @@
         "id": "timepicker/period-height/dial-horizontal",
         "property": "Period height · md.comp.time-picker.period-selector.horizontal.container.height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.time-picker.period-selector.horizontal.container.height"
+        ],
         "variant": "dial, horizontal",
         "state": "rest",
         "density": 0,
@@ -3851,6 +3880,9 @@
         "id": "timepicker/period-height/dial-vertical",
         "property": "Period height · md.comp.time-picker.period-selector.vertical.container.height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.time-picker.period-selector.vertical.container.height"
+        ],
         "variant": "dial, vertical",
         "state": "rest",
         "density": 0,
@@ -3882,6 +3914,9 @@
         "id": "timepicker/period-height/input",
         "property": "Period height · md.comp.time-input.period-selector.container.height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.time-input.period-selector.container.height"
+        ],
         "variant": "input",
         "state": "rest",
         "density": 0,
@@ -4607,6 +4642,9 @@
         "id": "timepicker/period-tracking/dial",
         "property": "Period label tracking · md.comp.time-picker.period-selector.label-text.tracking",
         "aspect": "typography",
+        "m3Tokens": [
+          "md.comp.time-picker.period-selector.label-text.tracking"
+        ],
         "variant": "dial",
         "state": "rest",
         "density": 0,
@@ -4932,6 +4970,9 @@
         "id": "timepicker/period-width/dial-horizontal",
         "property": "Period width · md.comp.time-picker.period-selector.horizontal.container.width",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.time-picker.period-selector.horizontal.container.width"
+        ],
         "variant": "dial, horizontal",
         "state": "rest",
         "density": 0,
@@ -4963,6 +5004,9 @@
         "id": "timepicker/period-width/dial-vertical",
         "property": "Period width · md.comp.time-picker.period-selector.vertical.container.width",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.time-picker.period-selector.vertical.container.width"
+        ],
         "variant": "dial, vertical",
         "state": "rest",
         "density": 0,
@@ -4994,6 +5038,9 @@
         "id": "timepicker/period-width/input",
         "property": "Period width · md.comp.time-input.period-selector.container.width",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.time-input.period-selector.container.width"
+        ],
         "variant": "input",
         "state": "rest",
         "density": 0,
@@ -5420,6 +5467,9 @@
         "id": "timepicker/time-field-height/input",
         "property": "Time field height · md.comp.time-input.time-input-field.container.height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.time-input.time-input-field.container.height"
+        ],
         "variant": "input",
         "state": "rest",
         "density": 0,
@@ -5451,6 +5501,9 @@
         "id": "timepicker/time-field-width/input",
         "property": "Time field width · md.comp.time-input.time-input-field.container.width",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.time-input.time-input-field.container.width"
+        ],
         "variant": "input",
         "state": "rest",
         "density": 0,
@@ -5482,6 +5535,9 @@
         "id": "timepicker/time-selector-height/dial-vertical",
         "property": "Time selector height · md.comp.time-picker.time-selector.container.height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.time-picker.time-selector.container.height"
+        ],
         "variant": "dial, vertical",
         "state": "rest",
         "density": 0,
@@ -5553,6 +5609,9 @@
         "id": "timepicker/time-selector-width/dial-vertical",
         "property": "Time selector width · md.comp.time-picker.time-selector.container.width",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.time-picker.time-selector.container.width"
+        ],
         "variant": "dial, vertical",
         "state": "rest",
         "density": 0,
@@ -5584,6 +5643,9 @@
         "id": "timepicker/time-selector-width/dial-vertical-24h",
         "property": "Time selector width · md.comp.time-picker.time-selector.24h-vertical.container.width",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.time-picker.time-selector.24h-vertical.container.width"
+        ],
         "variant": "dial, vertical, 24-hour",
         "state": "rest",
         "density": 0,
@@ -5660,7 +5722,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "9367790bf8450bc9fe91bc50671416af29d54b7fa91217797847eba3d923b930",
-    "measurementHash": "d3770ddac40022a10fc31958e12796629c044ab07680e98b50a2d1c951ee7b0e"
+    "inputHash": "4ba87a429fe79785b359e0fa25a02703973dda7260b18b3e46ef5b5fabfbd121",
+    "measurementHash": "c4860e424702dc2370e4e2813a0e73fcd4a8bfe68def1c225c8b059b3bd733c3"
   }
 }

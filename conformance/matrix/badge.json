@@ -7,6 +7,9 @@
         "id": "badge/container-colour/large",
         "property": "Container tone",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.badge.large.color"
+        ],
         "variant": "large",
         "state": "rest",
         "density": 0,
@@ -53,6 +56,9 @@
         "id": "badge/container-colour/small",
         "property": "Container tone",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.badge.color"
+        ],
         "variant": "small",
         "state": "rest",
         "density": 0,
@@ -99,6 +105,9 @@
         "id": "badge/container-corner/large/rest",
         "property": "Large badge corner shape",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.badge.large.shape"
+        ],
         "variant": "large",
         "state": "rest",
         "density": 0,
@@ -139,6 +148,9 @@
         "id": "badge/container-corner/small/rest",
         "property": "Small badge corner shape",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.badge.shape"
+        ],
         "variant": "small",
         "state": "rest",
         "density": 0,
@@ -179,6 +191,9 @@
         "id": "badge/container-height/large",
         "property": "Container height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.badge.large.size"
+        ],
         "variant": "large",
         "state": "rest",
         "density": 0,
@@ -210,6 +225,9 @@
         "id": "badge/container-height/small",
         "property": "Container height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.badge.size"
+        ],
         "variant": "small",
         "state": "rest",
         "density": 0,
@@ -272,6 +290,9 @@
         "id": "badge/label-colour/large/rest",
         "property": "Large badge label colour",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.badge.large.label-text.color"
+        ],
         "variant": "large",
         "state": "rest",
         "density": 0,
@@ -473,7 +494,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "58175db655c9254f7ffdb594197ea10149493d0e274ce029c9c2bdb1a4dc0ceb",
-    "measurementHash": "59bb8297a655fb09b60834030d7e01330a0403a941eed0cd86a8cc8f9938b7c9"
+    "inputHash": "b0b6e897ceade458440b728e945fdd89fc2c75e333f7a44de2d7d2149e057239",
+    "measurementHash": "86764da5a0bfb17ee4a41790ca1283074beeef918a273ec9e22005d004100818"
   }
 }
