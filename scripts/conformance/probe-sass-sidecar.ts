@@ -21,12 +21,14 @@ export type LiteralDeclaration = {
   density?: { minimum: number; step: number; fallback: number };
 };
 export type SheetLiterals = Record<string, Record<string, LiteralDeclaration[]>>;
+export type SheetCurrentColor = Record<string, Record<string, Array<{ guards?: readonly string[] }>>>;
 type SassDelivery = {
   sha256: string;
   sheets: Record<string, SheetRoles>;
   parts: Record<string, SheetParts>;
   propertyParts: Record<string, SheetPropertyParts>;
   literals: Record<string, SheetLiterals>;
+  currentColor?: Record<string, SheetCurrentColor>;
 };
 export type SassRoleSidecar = {
   schema: 1;
@@ -399,6 +401,23 @@ function deliveredLiterals(normal: ReadonlyMap<string, Set<string>>, delivered: 
   return literals;
 }
 
+/** Attest the authored keyword at the exact declaration, without identifying its role or cascade winner. */
+function deliveredCurrentColor(normal: ReadonlyMap<string, Set<string>>, delivered: ReadonlyMap<string, Set<string>>): SheetCurrentColor {
+  const result: SheetCurrentColor = Object.create(null);
+  for (const [key, values] of normal) {
+    if (values.size !== 1) continue;
+    const [value] = values;
+    if (value?.toLowerCase() !== "currentcolor") continue;
+    const [selector, property, guards] = JSON.parse(key) as [string, string, string[]];
+    if (!colourProperties.test(property)) continue;
+    const actual = delivered.get(key);
+    if (actual?.size !== 1 || !actual.has(value)) continue;
+    const properties = result[selector] ??= Object.create(null);
+    (properties[property] ??= []).push(guards.length ? { guards } : {});
+  }
+  return result;
+}
+
 function deliveredStyles(root: string, names: readonly string[]) {
   const entries = [
     { path: "styles.css", names },
@@ -455,6 +474,8 @@ export function compileSassRoleSidecar(names = Object.keys(sources), dist?: stri
       delivery.parts[name] = parts;
       if (Object.keys(propertyParts).length) delivery.propertyParts[name] = propertyParts;
       delivery.literals[name] = deliveredLiterals(declared, asset.declarations);
+      const currentColor = deliveredCurrentColor(declared, asset.declarations);
+      if (Object.keys(currentColor).length) (delivery.currentColor ??= Object.create(null))[name] = currentColor;
     }
   }
   return { schema: 1, sheets, sheetDigests, ...(dist && { deliveries }) };

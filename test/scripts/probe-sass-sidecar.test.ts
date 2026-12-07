@@ -192,6 +192,37 @@ describe("Sass paint sidecar", () => {
     }
   });
 
+
+  test("keeps authored currentColor tied to exact delivered selectors and out of role evidence", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "sass-current-colour-"));
+    const styles = join(directory, "styles.css");
+    const button = ".mtrl-button::before";
+    const ripple = ".mtrl-ripple-wave";
+    const declared = `
+      ${button} { background-color: currentColor; }
+      ${ripple} { background-color: currentColor; }
+      .unrelated { background-color: currentColor; }
+    `;
+    const delivery = () => compileSassRoleSidecar(["button", "ripple"], directory).deliveries!["styles.css"]!;
+    try {
+      await Bun.write(styles, declared);
+      expect(delivery().currentColor).toEqual({
+        button: { [button]: { "background-color": [{}] } },
+        ripple: { [ripple]: { "background-color": [{}] } },
+      });
+      expect(delivery().sheets.button?.[button]?.["background-color"]).toBeUndefined();
+      expect(delivery().sheets.ripple?.[ripple]?.["background-color"]).toBeUndefined();
+
+      await Bun.write(styles, declared + `${button} { background-color: red; }`);
+      expect(delivery().currentColor?.button).toBeUndefined();
+
+      await Bun.write(styles, `@media (forced-colors: active) { ${button} { background-color: currentColor; } }`);
+      expect(delivery().currentColor).toBeUndefined();
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
   test("attests the runtime state variable only with the same Sass role and stock fallback", async () => {
     const directory = await mkdtemp(join(tmpdir(), "sass-runtime-state-"));
     try {
