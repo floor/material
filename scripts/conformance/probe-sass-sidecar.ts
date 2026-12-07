@@ -360,6 +360,24 @@ function deliveredParts(
     const part = structuralPart(selector);
     if (part) parts[selector] = part;
 
+    const terminal = subject(selector);
+    // Button label and icon selectors name the recipient of inherited color.
+    // These are structural mappings. They never add a role declaration.
+    if (/^\.mtrl-button__(?:text|icon)(?=[.:]|$)/.test(terminal) ||
+        (terminal === "svg" && /\.mtrl-button__icon(?:\s*>\s*|\s+)svg$/.test(selector))) {
+      if (part === "label-text" || part === "icon") {
+        (propertyParts[selector] ??= Object.create(null)).color = part;
+      }
+    }
+    if (part === "container" && /^\.mtrl-button(?=[.:-]|$)/.test(terminal) &&
+        ["color", "background-color", "border-top-color"].includes(property)) {
+      (propertyParts[selector] ??= Object.create(null))[property] = part;
+    }
+    if (part === "state-layer" && /^\.mtrl-button(?=[.:-]|$)/.test(terminal) &&
+        (property === "opacity" || property === "background-color" && exact.includes("currentColor"))) {
+      (propertyParts[selector] ??= Object.create(null))[property] = part;
+    }
+
     // The outline segment draws the container's border. Its box is a separate part.
     if (selector === ".mtrl-text-field__outline-leading" && property === "border" &&
         exact.some(value => value.includes("var(--mtrl-text-field-outline-color,"))) {
@@ -370,7 +388,15 @@ function deliveredParts(
   // The opacity declaration identifies the ripple surface, but its class stays
   // on the fading wave after release. Keep this out of paint and state evidence.
   const wave = ".mtrl-ripple-wave.active";
-  if (paint[wave]?.opacity?.some(row => row.role === stateRole("pressed") && !row.guards?.length)) parts[wave] = "state-layer";
+  if (paint[wave]?.opacity?.some(row => row.role === stateRole("pressed") && !row.guards?.length)) {
+    parts[wave] = "state-layer";
+    (propertyParts[wave] ??= Object.create(null)).opacity = "state-layer";
+    const surface = ".mtrl-ripple-wave";
+    const backgroundKey = declarationKey(surface, "background-color", []);
+    if (normal.get(backgroundKey)?.has("currentColor") && delivered.get(backgroundKey)?.has("currentColor")) {
+      (propertyParts[surface] ??= Object.create(null))["background-color"] = "state-layer";
+    }
+  }
   return { parts, propertyParts };
 }
 
