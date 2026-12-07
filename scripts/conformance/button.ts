@@ -166,6 +166,32 @@ for (const variant of toggleVariants) {
   }
 }
 
+// The colour tokens share one case per variant, selection and interaction.
+// Keep the reviewed cases above, and name the painted parts for the probe.
+const probeRoot = ".mtrl-button";
+for (const variant of toggleVariants) {
+  for (const selected of [false, true]) {
+    const selection = selected ? "selected" : "unselected";
+    for (const state of ["rest", ...STATES] as const) {
+      if (state === "disabled" && variant !== "outlined") continue;
+      cases.push({
+        id: `probe/toggle/${variant}/${selection}/${state}`,
+        state,
+        mount,
+        config: { variant, size: "m", icon: ICON, toggle: true, selected, disabled: state === "disabled" },
+        parts: [
+          { name: "container", selector: probeRoot },
+          { name: "label-text", selector: `${probeRoot}__text` },
+          { name: "icon", selector: `${probeRoot}__icon` },
+          state === "pressed" ? { ...rippleWave, name: "state-layer" }
+            : { name: "state-layer", selector: probeRoot, pseudo: "::before" },
+        ],
+        stateProbe: { target: { selector: probeRoot }, selection },
+      });
+    }
+  }
+}
+
 // Colours: the five variants' container and label, light and dark.
 for (const variant of VARIANTS) {
   cases.push({ id: `${variant}/m/dark`, scheme: "dark", mount, config: { variant, size: "m" }, parts });
