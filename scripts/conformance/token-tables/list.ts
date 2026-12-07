@@ -3,7 +3,8 @@ import type { ComponentTables } from "../token-tables";
 const states = [
   ["rest", "rest"], ["hover", "hover"], ["focus-visible", "focus"], ["pressed", "pressed"], ["disabled", "disabled"],
 ] as const;
-const toggles = [undefined, "selected", "unselected"] as const;
+// A token with no toggle is not the unselected row. Selection tokens name selected or unselected.
+const toggles = ["selected", "unselected"] as const;
 const lineScopes = ["one-line", "two-line", "three-line"] as const;
 
 const tables: ComponentTables = {
@@ -22,13 +23,11 @@ const tables: ComponentTables = {
   cases: [
     ...[undefined, "segmented" as const].flatMap(scope => toggles.flatMap(toggle => states.map(([state, name]) => ({
       match: { group: "menu-item", toggle, state, scope },
-      fixtureCase: `${scope ?? "standard"}/light/${toggle ?? "unselected"}/${name}`,
+      fixtureCase: `${scope ?? "standard"}/light/${toggle}/${name}`,
     })))),
-    ...states.map(([state, name]) => ({ match: { state }, fixtureCase: `standard/light/unselected/${name}` })),
     ...lineScopes.map((scope, index) => ({
       match: { group: "menu-item", scope }, fixtureCase: `standard/lines-${index + 1}/density-0`,
     })),
-    { match: { scope: "segmented" }, fixtureCase: "segmented/light/unselected/rest" },
     { match: { group: "menu-item", scope: "with-avatar" }, fixtureCase: "standard/light/avatar" },
     { match: { group: "menu-item", scope: "metadata" }, fixtureCase: "standard/light/metadata" },
     { match: { group: "menu-item", scope: "metadata", toggle: "selected" }, fixtureCase: "standard/light/metadata-selected" },

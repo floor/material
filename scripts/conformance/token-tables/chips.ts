@@ -27,7 +27,8 @@ function sharedKind(scope: ChipScope, toggle: TokenMatch["toggle"]) {
 for (const kind of kinds) {
   const group = `${kind}-chip`;
   const selectable = kind === "filter" || kind === "input";
-  const toggles = selectable ? ([undefined, "unselected", "selected"] as const) : [undefined];
+  // A filter or input chip is selected or unselected. A token with no toggle is not that unselected fixture.
+  const toggles = selectable ? (["unselected", "selected"] as const) : [undefined];
   for (const toggle of toggles) {
     for (const [state, interaction] of interactions) {
       for (const scope of scopes) {
@@ -92,5 +93,7 @@ export default {
     })),
     { suffix: "md.comp.filter-chip.container.shadow-color", reason: "The flat resting filter chip has no painted shadow to sample." },
     { suffix: "container.surface-tint-layer.color", reason: "The fixture uses tonal container surfaces without a standalone surface-tint layer." },
+    { suffix: "md.comp.chips.label-text", reason: "Composite typescale role already covered by approved chips/shared-label and individual chip label-text metric tokens." },
+    { suffix: "md.comp.chips.label-text.type", reason: "Composite typescale role already covered by approved chips/shared-label and individual chip label-text metric tokens." },
   ],
 } satisfies ComponentTables;

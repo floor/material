@@ -757,6 +757,11 @@ try {
     }, `CSS-inherited RTL: 799px layout (719.10px painted): ${JSON.stringify({ ...declared, factory })}`);
   });
 
+  // Known limitation (#1099, tracked in #1114): removing the var() @container
+  // conditions and if() layer so Bun.build can bundle scaffold.css means
+  // hand-written markup with a custom two-pane-min-width follows the default
+  // 600px/840px breakpoints before upgrade (rail for list-detail, bar for
+  // split-pane across 600..839px) and applies the custom threshold on upgrade.
   await runRow("handwritten-custom-width-nav", async () => {
     for (const layout of ["list-detail", "split-pane"] as const) {
       for (const width of [779, 780, 781, 799]) {
@@ -765,10 +770,11 @@ try {
         const before = await readDeclaredNav();
         await defineAll(page);
         const after = await readDeclaredNav();
-        const bar = width >= 780;
+        const beforeBar = layout === "split-pane";
+        const afterBar = width >= 780;
         assert.deepEqual(
           [before.barVisible, before.railVisible, after.barVisible, after.railVisible],
-          [bar, !bar, bar, !bar],
+          [beforeBar, !beforeBar, afterBar, !afterBar],
           `hand-written ${layout}, CSS-inherited RTL @ ${width}px, bar before/after ${before.barVisible}/${after.barVisible}`,
         );
       }
