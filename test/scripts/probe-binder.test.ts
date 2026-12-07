@@ -231,16 +231,17 @@ test("uses the authored WebKit text fill only when the element paints text", () 
 test("binds inherited text colour through a witnessed ancestor and a separate part selector", () => {
   const parent = { ...label, id: "parent", partNames: ["container"], selectors: [".control:hover"], ownText: false };
   const middle = { ...parent, id: "middle", parent: parent.id, selectors: [] };
-  const text = { ...label, id: "text", parent: middle.id, partNames: ["text"], selectors: [".control__text"] };
+  const text = { ...label, id: "text", parent: middle.id, partNames: ["text"], selectors: [".control__text", ".control:hover .control__text"] };
   const sidecar = [{ ...input.sidecar[0]!, selector: ".control:hover", part: "container" }];
   const target = { ...labelTarget, state: "hover" as const };
   const fixture = { ...input.cases[0]!, state: "hover" as const };
   const run = (elements: ProbeElement[]) => bindProbeTokens({ ...input, sidecar, targets: [target], cases: [{ ...fixture, elements }] })[0];
   expect(run([parent, middle, text])?.candidates[0]).toMatchObject({
-    element: "text", inheritance: { ancestor: "parent", paintedElement: "text", partSelector: ".control__text" },
+    element: "text", inheritance: { ancestor: "parent", paintedElement: "text", partSelector: ".control:hover .control__text" },
   });
   const unrelated = { ...middle, styles: { color: "rgb(11, 22, 33)" }, selectors: [".section"] };
   expect(run([parent, { ...unrelated, styles: icon.styles }, text])?.state).toBe("review");
+  expect(run([parent, middle, { ...text, selectors: [".control__text"] }])?.state).toBe("review");
   expect(run([parent, middle, { ...text, selectors: [".unrelated__caption"] }])?.state).toBe("fixture-gap");
   expect(run([{ ...parent, selectors: [".control"] }, middle, text])?.state).toBe("review");
 });
