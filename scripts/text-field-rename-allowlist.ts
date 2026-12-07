@@ -178,6 +178,10 @@ const changelogLineKept = (line: string, inHistory: boolean): boolean => {
 /** True when this line is allowed to contain the one-word spelling. */
 export const lineKept = (file: string, line: string, inChangelogHistory: boolean): boolean => {
   if (exemptFiles.includes(file)) return true;
+  // These archives were published before the rename. The 3.0 archive still
+  // uses the same migration-line rules it had in the root changelog.
+  if (/^changelog\/0\.(?:8|9|10)\.md$/.test(file)) return true;
+  if (file === "changelog/3.0.md") return changelogLineKept(line, false);
   // The release-notes fixture is a CHANGELOG copy, with the same migration spellings.
   if (file === "CHANGELOG.md" || file === "test/fixtures/release-notes-large.md") return changelogLineKept(line, inChangelogHistory);
   const rule = keeps.find((entry) => entry.file === file);
