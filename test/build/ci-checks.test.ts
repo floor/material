@@ -5,7 +5,9 @@
 // without a check of its own runs everything. These tests keep the manifest
 // whole, so a new check or a new component cannot fall outside it unnoticed.
 import { describe, expect, test } from "bun:test";
-import { browserShards, COVERS, FAST_TIER_VARIABLE, FULL_LABEL, GROUPS, NO_CHECK_OF_ITS_OWN, SMOKE, classify, componentFolders, componentImports, dependentsOf, select } from "../../scripts/ci-checks";
+import { browserShards, COVERS, FAST_TIER_VARIABLE, FULL_LABEL, GROUPS, NO_CHECK_OF_ITS_OWN, SMOKE, classify, componentFolders, componentImports, dependentsOf, hostGroups, select } from "../../scripts/ci-checks";
+
+const { YAML } = Bun as unknown as { YAML: { parse(text: string): unknown } };
 
 const { scripts } = await Bun.file("package.json").json() as { scripts: Record<string, string> };
 const components = await componentFolders();
@@ -354,5 +356,42 @@ describe("the full-ci label", () => {
     expect(pick(["src/core/dom/direction.ts"]).forced).toBe(false);
     expect(pick(["docs/guide.md"]).forced).toBe(false);
     expect(select({ components, scripts, imports, fastTier: true, base: "main", labels: [FULL_LABEL] }).forced).toBe(false);
+  });
+});
+
+describe("push to next", () => {
+  test("runs only the host-* browser groups on push to refs/heads/next", () => {
+    for (const fastTier of [true, false]) {
+      const result = select({ event: "push", ref: "refs/heads/next", components, scripts, imports, fastTier });
+      expect(result.full).toBe(false);
+      expect(result.forced).toBe(false);
+      expect(result.matrix).toEqual(hostGroups());
+      expect(result.checks).toEqual(hostGroups().flatMap((group) => [...group.checks]));
+      expect(browserShards(result.matrix).map((shard) => shard.group)).toEqual(["host-01", "host-02", "host-03"]);
+    }
+  });
+
+  test("keeps push to main, merge_group, and schedule on the full matrix", () => {
+    for (const [event, ref] of [
+      ["push", "refs/heads/main"],
+      ["merge_group", "refs/heads/gh-readonly-queue/main/pr-1-deadbeef"],
+      ["schedule", "refs/heads/main"],
+    ] as const) {
+      const result = select({ event, ref, components, scripts, imports, fastTier: true });
+      expect(result.full).toBe(true);
+      expect(result.forced).toBe(false);
+      expect(result.matrix.length).toBe(GROUPS.length);
+    }
+  });
+
+  test("wires push to next and event/ref env vars in .github/workflows/ci.yml", async () => {
+    const workflow = YAML.parse(await Bun.file(".github/workflows/ci.yml").text()) as {
+      on: { push: { branches: string[] } };
+      jobs: { changes: { steps: { id?: string; env?: Record<string, string> }[] } };
+    };
+    expect(workflow.on.push.branches).toEqual(["main", "next"]);
+    const selectStep = workflow.jobs.changes.steps.find((step) => step.id === "select");
+    expect(selectStep?.env?.CI_EVENT_NAME).toBe("${{ github.event_name }}");
+    expect(selectStep?.env?.CI_REF).toBe("${{ github.ref }}");
   });
 });

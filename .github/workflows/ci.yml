@@ -1,6 +1,6 @@
 # Runs CI for fork pull requests, same-repository release pull requests
 # (`release/*` head branch) and `full-ci`-labelled pull requests, pushes to
-# main, the merge queue, and the nightly. Ordinary same-repository pull
+# main and next, the merge queue, and the nightly. Ordinary same-repository pull
 # requests use local gates and skip CI. Without it a version tag publishes
 # whatever is on that commit having run nothing: `prepublishOnly` builds, so a
 # broken build fails the release, but the tests were never run in CI.
@@ -40,6 +40,7 @@ on:
   push:
     branches:
       - main
+      - next
   pull_request:
     types: [opened, synchronize, reopened, edited]
   # The merge queue: GitHub builds main plus the queued pull requests and asks
@@ -203,6 +204,9 @@ jobs:
         id: select
         env:
           CI_CHANGED_FILES: ${{ runner.temp }}/changed-files.txt
+          # Event and ref let a push to next run the host-* browser groups only, leaving main unchanged.
+          CI_EVENT_NAME: ${{ github.event_name }}
+          CI_REF: ${{ github.ref }}
           # The switch: `1` turns the fast tier on. Unset, a pull request runs every check.
           CI_FAST_TIER: ${{ vars.CI_FAST_TIER }}
           # Only a pull request into the branch the merge queue protects takes the fast tier.
