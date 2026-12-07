@@ -554,7 +554,7 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
           // Several roles share baseline metrics (LabelLarge and TitleSmall).
           // The readings match the role the reference names without picking a
           // unique one, when every candidate metric equals the reference's.
-          if (result.role === null && result.roles?.includes(reference.value) && "tracking" in details && result.resolved) {
+          if (result.role === null && reference.value !== null && result.roles?.includes(reference.value) && "tracking" in details && result.resolved) {
             const measured = result.resolved as { size?: string; weight?: string; lineHeight?: string; tracking?: string };
             const same = (a: string | undefined, b: string | undefined) =>
               a !== undefined && b !== undefined && Number.parseFloat(a) === Number.parseFloat(b);
