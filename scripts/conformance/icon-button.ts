@@ -14,6 +14,8 @@
  */
 import { assertFixture, createConformanceHarness, fixtureEngine, selectFixtureCases, type Case } from "./measure";
 
+import type { StateProbe } from "./state-driver";
+
 const SIZES = ["xs", "s", "m", "l", "xl"] as const;
 const VARIANTS = ["filled", "tonal", "outlined", "standard"] as const;
 
@@ -152,6 +154,39 @@ cases.push({
   parts: [{ name: "root", selector: ".mtrl-icon-button" }, { name: "icon", selector: ".mtrl-icon-button__icon" }, { name: "ripple wave", selector: ".mtrl-ripple-wave" }],
   properties: ["opacity", "backgroundColor", "width", "height"],
 });
+
+// The colour tokens distinguish the ordinary button from both toggle states.
+const target = { selector: ".mtrl-icon-button" };
+const ripple = { name: "ripple wave", selector: ".mtrl-icon-button .mtrl-ripple-wave" };
+function addStateCase(variant: string, state: "hover" | "focus-visible" | "pressed" | "disabled", selected?: boolean) {
+  const selection = selected === undefined ? undefined : selected ? "selected" : "unselected";
+  const config = {
+    variant, size: "m", ...(selection && { toggle: true, selected }),
+    ...(state === "disabled" && { disabled: true }),
+  };
+  const stateProbe: StateProbe = {
+    target, selection,
+    ...(state === "pressed" && { marker: { selector: ripple.selector }, layer: { part: ripple.name } }),
+    ...((state === "hover" || state === "focus-visible") && { layer: { part: "state layer" } }),
+  };
+  const coordinates = selection ? `toggle ${selection}/${state}` : `ordinary/${state}`;
+  cases.push({
+    id: `${variant}/m/${coordinates}`, mount, config, state, stateProbe, properties,
+    parts: state === "pressed" ? [...parts, ripple] : parts,
+  });
+}
+for (const variant of VARIANTS) {
+  for (const selected of [false, true]) {
+    for (const state of ["hover", "focus-visible", "pressed"] as const) addStateCase(variant, state, selected);
+  }
+  if (variant !== "filled") {
+    addStateCase(variant, "hover");
+    if (variant !== "standard") addStateCase(variant, "focus-visible");
+    addStateCase(variant, "pressed");
+  }
+}
+addStateCase("outlined", "disabled", false);
+addStateCase("outlined", "disabled", true);
 
 // Disabled, per variant.
 for (const variant of VARIANTS) {

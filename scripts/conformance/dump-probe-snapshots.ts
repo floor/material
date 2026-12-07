@@ -5,9 +5,13 @@ import { isAbsolute, join } from "node:path";
 import { createInterface } from "node:readline";
 import { once } from "node:events";
 import { parseArgs } from "node:util";
-import { entries } from "./entries";
+import { entries as matrixFixtures } from "./entries";
 import { colourProbeTheme } from "./colour-probe-theme";
 import { SHAPE_PROBE_PX, ELEVATION_PROBE_SHADOW, shapeProbeMarkers } from "./probe-theme-manifest";
+
+// The scroll field is a fixture of the TimePicker package. Its standalone
+// evidence is available to the probe binder without adding a published row.
+const entries = new Map([...matrixFixtures, ["scroll-field", "scroll-field"]]);
 
 const { values } = parseArgs({
   options: {
