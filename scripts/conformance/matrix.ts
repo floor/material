@@ -364,6 +364,16 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
   const referenceText = await referenceFile.text();
   const pin = JSON.parse(referenceText) as typeof referencePin;
   const overrides: Record<string, Override> = await Bun.file(join(root, "conformance", "overrides.json")).json();
+  // A generated difference is a candidate until a hand check confirms it real;
+  // the confirmed ids live with the records so the mark survives a rebind.
+  const confirmations = await Bun.file(join(root, "conformance", "drift-confirmations.json")).json()
+    .catch(() => ({ confirmed: [] as (string | { id: string; issue?: string })[] })) as
+      { confirmed?: (string | { id: string; issue?: string })[] };
+  const confirmedDrifts = new Map<string, string | undefined>();
+  for (const entry of confirmations.confirmed ?? []) {
+    if (typeof entry === "string") confirmedDrifts.set(entry, undefined);
+    else if (entry?.id) confirmedDrifts.set(entry.id, entry.issue);
+  }
   const specValues: Record<string, SpecReference> = await Bun.file(join(root, "conformance", "spec-values.json")).json();
   const allIds = new Set<string>();
   const fixtures = new Set<string>();
@@ -464,7 +474,9 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
     m3Token?: string; case?: string; element?: string;
     density: number; spec: SpecReference; compose: ComposeReference;
     material: MaterialValue;
-    status: { spec: Status; compose: Status }; note: string; issue: null;
+    status: { spec: Status; compose: Status }; note: string; issue: string | null;
+    /** A generated difference no hand check has confirmed yet. */
+    candidate?: true;
   };
   const components = new Map<string, { id: string; name: string; properties: MatrixRow[] }>();
   for (const binding of selected) {
@@ -691,9 +703,17 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
   if (await measuredBuildHash() !== builtSourceHash) {
     throw new Error("src/ and dist/ changed during measurement. Run bun run build and regenerate the conformance matrix.");
   }
-  const measuredComponents = sorted.map(component => ({
-    ...component, properties: component.properties.sort((a, b) => a.id.localeCompare(b.id, "en")),
-  }));
+  const measuredComponents = sorted.map(component => {
+    const properties = component.properties.sort((a, b) => a.id.localeCompare(b.id, "en"));
+    for (const row of properties) {
+      if (!row.m3Token || row.status.spec !== "drift") continue;
+      if (confirmedDrifts.has(row.id)) {
+        const issue = confirmedDrifts.get(row.id);
+        if (issue) row.issue = issue;
+      } else row.candidate = true;
+    }
+    return { ...component, properties };
+  });
   const header: MatrixHeader = {
     schema: 1, material: version.version, commit: pin.materialCommit, measured: pin.measured,
     references: {

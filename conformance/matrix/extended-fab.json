@@ -435,7 +435,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "extended-fab/m3/extended-fab/icon/size",
@@ -466,46 +467,6 @@
         "status": {
           "spec": "match",
           "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "extended-fab/m3/extended-fab/label-text",
-        "property": "Label text",
-        "aspect": "typography",
-        "m3Token": "md.comp.extended-fab.label-text",
-        "case": "primary-container/small/rest",
-        "element": "text",
-        "variant": "extended-fab",
-        "state": "label-text",
-        "density": 0,
-        "spec": {
-          "value": "LabelLarge",
-          "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.label-text",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "TitleMedium",
-          "engines": null,
-          "resolved": {
-            "size": "16px",
-            "weight": "500",
-            "lineHeight": "24px",
-            "tracking": "0.15px"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
         },
         "note": "",
         "issue": null
@@ -6018,12 +5979,13 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       }
     ]
   },
   "provenance": {
-    "inputHash": "fee3ecc0123b485bbb952247c16576101256ade977d0e88b89ea59f39a593079",
-    "measurementHash": "08739cfb06dcbe6948394cbb8c22329f819e9956adcbe639d30aef180ad90ba1"
+    "inputHash": "0b19f661f8d12d0d6122f9ed849adf2f98dc7d199513b4cad653466ea7c898c5",
+    "measurementHash": "ed00c2d06a79df0fc6703b559bc137a709f2bf765a24a929e9da902fc027859e"
   }
 }

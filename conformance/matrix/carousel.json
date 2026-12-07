@@ -515,7 +515,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "carousel/m3/carousel-item/container/elevation",
@@ -668,7 +669,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "carousel/m3/carousel-item/focus/indicator/outline/offset",
@@ -701,7 +703,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "carousel/m3/carousel-item/focus/indicator/thickness",
@@ -771,7 +774,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "carousel/m3/carousel-item/pressed/container/elevation",
@@ -937,7 +941,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "edb380d3618c13b9fc38fb7c1478b4fea8d34f1ce4d0d2d05ab832797e026066",
-    "measurementHash": "4c85ef463a69c9e3f277427f1cf97e0942785dba5a8456c5f437a6a5bd650cf6"
+    "inputHash": "e13df9efd914c71d94b2ee708ab48e9fe85d48dcce2d082e40926052acb66662",
+    "measurementHash": "b0d768ef440b91b50e611250152558092e1ab74ee400991379279495d2b4bf30"
   }
 }

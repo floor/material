@@ -1707,7 +1707,8 @@
           "compose": "match"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "split-button/m3/button/elevated/disabled/icon/opacity",
@@ -1790,7 +1791,8 @@
           "compose": "match"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "split-button/m3/button/elevated/disabled/label-text/opacity",
@@ -2761,7 +2763,8 @@
           "compose": "match"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "split-button/m3/button/filled/disabled/icon/opacity",
@@ -2844,7 +2847,8 @@
           "compose": "match"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "split-button/m3/button/filled/disabled/label-text/opacity",
@@ -3586,7 +3590,8 @@
           "compose": "drift"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "split-button/m3/button/outlined/disabled/icon/color",
@@ -3635,7 +3640,8 @@
           "compose": "match"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "split-button/m3/button/outlined/disabled/icon/opacity",
@@ -3718,7 +3724,8 @@
           "compose": "match"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "split-button/m3/button/outlined/disabled/label-text/opacity",
@@ -4852,7 +4859,8 @@
           "compose": "drift"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "split-button/m3/button/tonal/disabled/icon/opacity",
@@ -4935,7 +4943,8 @@
           "compose": "drift"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "split-button/m3/button/tonal/disabled/label-text/opacity",
@@ -6672,7 +6681,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "84a4c271cb5f77cd84338b5d9a9c814093c4f7f5f58b851fd651ee3ba8beff34",
-    "measurementHash": "d9e5a08e5e4abe0d4ea0c75f62c30cb6553ae2bfeb799bd92286edcd4eff5fe6"
+    "inputHash": "c89bc7101108031964eb987fd29e46c3002dfaafd9e4d83aba0450b6d989137e",
+    "measurementHash": "dc5425338891fac66f6f6a3ffc65ea0f0d67d5e6ed25a9f077b7ece24f60f240"
   }
 }

@@ -2430,7 +2430,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "datepicker/m3/date-picker/docked/date/unselected/focus/state-layer/color",
@@ -5071,7 +5072,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "0c25875d4af4612e8171608370a123d3d91663de80f57512b0b6d8c33e9323dc",
-    "measurementHash": "8af1075967dddef0132bd0ec4a691cea06fbe1f0738292150fa1a3d34ea952a7"
+    "inputHash": "bd185f21f1f29757dd4e6d4ecab23dc517091fd5b5e202df634643b50e79b710",
+    "measurementHash": "4372182c14d9a3413cf5c34845ddae2283059e378657e75a6077b4d0f4c8ba96"
   }
 }

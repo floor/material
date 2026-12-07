@@ -29,7 +29,9 @@ export type TokenGeneration = {
   rows: GeneratedRow[];
   manual: Refusal[];
   notMeasurable: Array<{ token: string; reason: NotMeasurableReason }>;
-  counts: { total: number; placeable: number; manual: number; notMeasurable: number };
+  /** Tokens whose M3 set is superseded by the one the library implements; out of the denominator. */
+  superseded: Refusal[];
+  counts: { total: number; placeable: number; manual: number; notMeasurable: number; superseded: number };
 };
 
 const require = createRequire(import.meta.url);
@@ -229,7 +231,9 @@ function parse(token: SpineToken): { match: TokenMatch; tail: string } | undefin
   const time = name === "time-picker" || name === "time-input" || name === "time-pickers";
   const dialog = name === "dialog" || name === "full-screen-dialog";
   const tooltipVariant = /^(plain|rich)-tooltip$/.exec(name ?? "")?.[1];
-  const match: TokenMatch = { state: "rest", variant: field?.[1] ?? setVariant ?? tooltipVariant };
+  const search = name === "search-bar" || name === "search-view";
+  const searchVariant = name === "search-bar" ? "bar" : name === "search-view" ? "view" : undefined;
+  const match: TokenMatch = { state: "rest", variant: field?.[1] ?? setVariant ?? tooltipVariant ?? searchVariant };
   if (chip) match.group = name;
   if (sheet) {
     const family = parts.shift();
@@ -344,6 +348,8 @@ function parse(token: SpineToken): { match: TokenMatch; tail: string } | undefin
     if (tail[0] === "trailing-icon") match.scope ??= "with-trailing-icon";
     if (tail[0] === "avatar") match.scope ??= "with-avatar";
   }
+  if (search && tail[0] === "avatar") match.scope ??= "avatar";
+  if (search && tail[0] === "contained" && tail[1] === "background") match.scope ??= "fullscreen";
   if (menu && match.group === "menu-item" && tail[0] === "supporting-text") match.scope ??= "supporting";
   if (menu && (tail[0] === "group" || tail[0] === "first-child" || tail[0] === "last-child")) match.scope ??= "grouped";
   if (menu && tail[0] === "cascading-menu-indicator") match.scope ??= "submenu";
@@ -434,8 +440,25 @@ export function generateComponentRows(componentId: string, tables = loadComponen
   const rows: GeneratedRow[] = [];
   const manual: Refusal[] = [];
   const notMeasurable: TokenGeneration["notMeasurable"] = [];
+  const superseded: Refusal[] = [];
+  // A deprecated baseline token namespace must not be measured against the
+  // library's M3 Expressive implementation (navigation rail and bar split into
+  // a separate baseline namespace in the dsdb).
+  const baselineOnly: Record<string, string> = {
+    "navigation-rail": "md.comp.navigation-rail.",
+    "navigation-bar": "md.comp.navigation-bar.",
+  };
+  const expressiveSet: Record<string, string> = {
+    "navigation-rail": "md.comp.nav-rail",
+    "navigation-bar": "md.comp.nav-bar",
+  };
   for (const source of tokens.values()) {
     const token = source.token;
+    const baselinePrefix = baselineOnly[componentId];
+    if (baselinePrefix && token.startsWith(baselinePrefix)) {
+      superseded.push({ token, reason: `not applicable (superseded by ${expressiveSet[componentId]})` });
+      continue;
+    }
     const exclusion = componentId === "timepicker" && source.value?.startsWith("md.sys.motion.")
       ? "motion" : excluded(token.split("."));
     if (exclusion) {
@@ -506,8 +529,9 @@ export function generateComponentRows(componentId: string, tables = loadComponen
       spec,
     });
   }
-  return { rows, manual, notMeasurable, counts: {
+  return { rows, manual, notMeasurable, superseded, counts: {
     total: tokens.size, placeable: rows.length, manual: manual.length, notMeasurable: notMeasurable.length,
+    superseded: superseded.length,
   } };
 }
 
@@ -534,8 +558,8 @@ if (import.meta.main) {
     console.log(format === "--json" ? JSON.stringify(ids) : ids.join("\n"));
   } else {
     const result = generateComponentRows(componentId);
-    const { total, placeable, manual, notMeasurable } = result.counts;
+    const { total, placeable, manual, notMeasurable, superseded } = result.counts;
     if (format === "--json") console.log(JSON.stringify(result, null, 2));
-    else console.log(`${componentId}: total ${total}, placeable ${placeable}, manual ${manual}, notMeasurable ${notMeasurable}`);
+    else console.log(`${componentId}: total ${total}, placeable ${placeable}, manual ${manual}, notMeasurable ${notMeasurable}, superseded ${superseded}`);
   }
 }

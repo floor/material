@@ -990,7 +990,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "dialog/m3/dialog/subhead/line-height",
@@ -1078,7 +1079,7 @@
         "aspect": "typography",
         "m3Token": "md.comp.dialog.subhead.tracking",
         "case": "900/medium/light/subhead",
-        "element": "subhead",
+        "element": "title",
         "variant": "basic",
         "state": "rest",
         "density": 0,
@@ -1096,17 +1097,17 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "0.25px",
+          "value": "0",
           "engines": null,
           "resolved": {
-            "size": "14px",
+            "size": "24px",
             "weight": "400",
-            "lineHeight": "20px",
-            "tracking": "0.25px"
+            "lineHeight": "32px",
+            "tracking": "0px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
@@ -1358,7 +1359,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "dialog/m3/full-screen-dialog/action-bar/container/color",
@@ -1402,7 +1404,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "dialog/m3/full-screen-dialog/action-bar/container/elevation",
@@ -1722,7 +1725,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "dialog/m3/full-screen-dialog/container/elevation",
@@ -1760,7 +1764,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "dialog/m3/full-screen-dialog/container/shape",
@@ -1841,7 +1846,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "dialog/m3/full-screen-dialog/header/container/elevation",
@@ -2195,7 +2201,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "dialog/m3/full-screen-dialog/with-divider/divider/height",
@@ -2327,7 +2334,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "d53f938cfe677465890482211bdfbdcca2f59c71139b70fb6e5c554d37329436",
-    "measurementHash": "1c4c6183cbb031ea7209acd720c29647f478fdd8d213ded36e63e80d3967122f"
+    "inputHash": "f61bdc9a88385a0bed7ef776142887186a2940482e6c4327a9e2ed291e19d409",
+    "measurementHash": "06a34ee1dff10250704464ce0905a13475001c22ffef517c53c8ee834b827370"
   }
 }

@@ -3030,7 +3030,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "list/m3/list/list-item/selected/disabled/state-layer/opacity",
@@ -3063,7 +3064,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "list/m3/list/list-item/selected/focus/state-layer/color",
@@ -3106,7 +3108,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "list/m3/list/list-item/selected/focus/state-layer/opacity",
@@ -3182,7 +3185,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "list/m3/list/list-item/selected/hover/state-layer/opacity",
@@ -3258,7 +3262,8 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "list/m3/list/list-item/selected/pressed/state-layer/opacity",
@@ -5410,7 +5415,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "eb99d7de1691d6846f8ad6cf156ba26263857879172a2a5a3dfb30b299858300",
-    "measurementHash": "daf35c1d4389776c4c1a2a0ba38fcdb4f44a560eebb7b23604bd7344954b8964"
+    "inputHash": "2b92b8d62df529c5222fa0f433efb34566d2f3034d5acb88aa1623b7ae501df1",
+    "measurementHash": "f7843363ed8dfe8b3b22fe46ee930710ff4968369ae8bbf39f6f20754af25e83"
   }
 }

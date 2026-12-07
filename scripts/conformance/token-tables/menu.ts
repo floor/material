@@ -3,6 +3,8 @@ import type { ComponentTables } from "../token-tables";
 const states = [
   ["rest", "rest"], ["hover", "hover"], ["focus-visible", "focus"], ["pressed", "pressed"], ["disabled", "disabled"],
 ] as const;
+// #1118: a token with no toggle never lands on an unselected fixture; it
+// reads the selected menu item, where the default styling is painted.
 const toggles = [undefined, "selected", "unselected"] as const;
 const colours = [undefined, "standard", "vibrant"] as const;
 
@@ -23,15 +25,15 @@ const tables: ComponentTables = {
   cases: [
     ...colours.flatMap(variant => toggles.flatMap(toggle => states.map(([state, name]) => ({
       match: { variant, toggle, state, group: "menu-item" },
-      fixtureCase: `${variant ?? "standard"}/light/${toggle ?? "unselected"}/${name}`,
+      fixtureCase: `${variant ?? "standard"}/light/${toggle ?? "selected"}/${name}`,
     })))),
     ...colours.flatMap(variant => toggles.flatMap(toggle => states.map(([state, name]) => ({
       match: { variant, toggle, state, group: "menu-item", scope: "supporting" as const },
-      fixtureCase: `${variant ?? "standard"}/coverage/${toggle ?? "unselected"}/${name}`,
+      fixtureCase: `${variant ?? "standard"}/coverage/${toggle ?? "selected"}/${name}`,
     })))),
     ...toggles.flatMap(toggle => states.map(([state, name]) => ({
       match: { variant: "baseline", toggle, state, group: "menu-item", scope: "with-leading-icon" as const },
-      fixtureCase: `baseline/light/${toggle ?? "unselected"}/${name}`,
+      fixtureCase: `baseline/light/${toggle ?? "selected"}/${name}`,
     }))),
   ],
   approved: {
