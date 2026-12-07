@@ -8672,5 +8672,234 @@
     "url": "https://m3.material.io/components/chips/specs",
     "section": "Suggestion chip measurements",
     "read": "2026-12-06"
+  },
+  "navigation-drawer/indicator-corner": {
+    "value": "Full",
+    "url": "https://m3.material.io/components/navigation-drawers/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Active indicator · Navigation drawers active indicator shape",
+    "read": "2026-12-07",
+    "token": "md.comp.navigation-drawer.active-indicator.shape",
+    "resolved": {
+      "radius": "circle (CornerFull)"
+    }
+  },
+  "navigation-drawer/modal-container-colour": {
+    "value": "SurfaceContainerLow",
+    "url": "https://m3.material.io/components/navigation-drawers/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Container · Navigation drawers modal container color",
+    "read": "2026-12-07",
+    "token": "md.comp.navigation-drawer.modal.container.color"
+  },
+  "navigation-drawer/modal-container-elevation": {
+    "value": "Level1",
+    "url": "https://m3.material.io/components/navigation-drawers/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Container · Navigation drawers modal container elevation",
+    "read": "2026-12-07",
+    "token": "md.comp.navigation-drawer.modal.container.elevation",
+    "resolved": {
+      "elevation": "1dp"
+    }
+  },
+  "navigation-drawer/modal-container-corner": {
+    "value": "End",
+    "url": "https://m3.material.io/components/navigation-drawers/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Container · Navigation drawers container shape",
+    "read": "2026-12-07",
+    "token": "md.comp.navigation-drawer.container.shape",
+    "resolved": {
+      "radius": "0dp"
+    }
+  },
+  "navigation-drawer/standard-container-colour": {
+    "value": "Surface",
+    "url": "https://m3.material.io/components/navigation-drawers/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Container · Navigation drawers standard container color",
+    "read": "2026-12-07",
+    "token": "md.comp.navigation-drawer.standard.container.color"
+  },
+  "navigation-drawer/standard-container-elevation": {
+    "value": "Level0",
+    "url": "https://m3.material.io/components/navigation-drawers/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Container · Navigation drawers standard container elevation",
+    "read": "2026-12-07",
+    "token": "md.comp.navigation-drawer.standard.container.elevation",
+    "resolved": {
+      "elevation": "0dp"
+    }
+  },
+  "navigation-drawer/standard-container-corner": {
+    "value": "End",
+    "url": "https://m3.material.io/components/navigation-drawers/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Container · Navigation drawers container shape",
+    "read": "2026-12-07",
+    "token": "md.comp.navigation-drawer.container.shape",
+    "resolved": {
+      "radius": "0dp"
+    }
+  },
+  "navigation-drawer/headline-colour": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/navigation-drawers/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Headline · Navigation drawers headline color",
+    "read": "2026-12-07",
+    "token": "md.comp.navigation-drawer.headline.color"
+  },
+  "navigation-drawer/headline-weight": {
+    "value": "TitleSmall",
+    "url": "https://m3.material.io/components/navigation-drawers/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Headline · Navigation drawers headline weight",
+    "read": "2026-12-07",
+    "token": "md.comp.navigation-drawer.headline.weight",
+    "resolved": {
+      "size": "14pt",
+      "lineHeight": "20pt",
+      "tracking": "0.1pt",
+      "weight": "500"
+    }
+  },
+  "navigation-drawer/icon-size": {
+    "value": "24dp",
+    "url": "https://m3.material.io/components/navigation-drawers/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Icon · Navigation drawers icon size",
+    "read": "2026-12-07",
+    "token": "md.comp.navigation-drawer.icon.size"
+  },
+  "navigation-drawer/active-icon-colour": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-drawers/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Icon · Navigation drawers active icon color",
+    "read": "2026-12-07",
+    "token": "md.comp.navigation-drawer.active.icon.color"
+  },
+  "navigation-drawer/active-label-colour": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-drawers/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Label text · Navigation drawers active label text color",
+    "read": "2026-12-07",
+    "token": "md.comp.navigation-drawer.active.label-text.color"
+  },
+  "navigation-drawer/inactive-icon-colour": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/navigation-drawers/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Icon · Navigation drawers inactive icon color",
+    "read": "2026-12-07",
+    "token": "md.comp.navigation-drawer.inactive.icon.color"
+  },
+  "navigation-drawer/inactive-label-colour": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/navigation-drawers/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Label text · Navigation drawers inactive label text color",
+    "read": "2026-12-07",
+    "token": "md.comp.navigation-drawer.inactive.label-text.color"
+  },
+  "navigation-drawer/inactive-label-weight": {
+    "value": "LabelLarge",
+    "url": "https://m3.material.io/components/navigation-drawers/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Label text · Navigation drawers label text weight",
+    "read": "2026-12-07",
+    "token": "md.comp.navigation-drawer.label-text.weight",
+    "resolved": {
+      "size": "14pt",
+      "lineHeight": "20pt",
+      "tracking": "0.1pt",
+      "weight": "500"
+    }
+  },
+  "navigation-drawer/badge-label-colour": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/navigation-drawers/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Large badge label · Navigation drawers large badge label color",
+    "read": "2026-12-07",
+    "token": "md.comp.navigation-drawer.large-badge-label.color"
+  },
+  "navigation-drawer/badge-label-weight": {
+    "value": "LabelLarge",
+    "url": "https://m3.material.io/components/navigation-drawers/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Large badge label · Navigation drawers large badge label weight",
+    "read": "2026-12-07",
+    "token": "md.comp.navigation-drawer.large-badge-label.weight",
+    "resolved": {
+      "size": "14pt",
+      "lineHeight": "20pt",
+      "tracking": "0.1pt",
+      "weight": "500"
+    }
+  },
+  "navigation-drawer/active-hover-layer-colour": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-drawers/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · State layer · Navigation drawers active hover state layer color",
+    "read": "2026-12-07",
+    "token": "md.comp.navigation-drawer.active.hover.state-layer.color"
+  },
+  "navigation-drawer/active-pressed-layer-colour": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-drawers/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · State layer · Navigation drawers active pressed state layer color",
+    "read": "2026-12-07",
+    "token": "md.comp.navigation-drawer.active.pressed.state-layer.color"
+  },
+  "navigation-drawer/active-hover-layer-opacity": {
+    "value": "0.08",
+    "url": "https://m3.material.io/components/navigation-drawers/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · State layer · Navigation drawers hover state layer opacity",
+    "read": "2026-12-07",
+    "token": "md.comp.navigation-drawer.hover.state-layer.opacity"
+  },
+  "navigation-drawer/active-pressed-layer-opacity": {
+    "value": "0.1",
+    "url": "https://m3.material.io/components/navigation-drawers/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · State layer · Navigation drawers pressed state layer opacity",
+    "read": "2026-12-07",
+    "token": "md.comp.navigation-drawer.pressed.state-layer.opacity"
+  },
+  "navigation-drawer/inactive-hover-layer-colour": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/navigation-drawers/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · State layer · Navigation drawers inactive hover state layer color",
+    "read": "2026-12-07",
+    "token": "md.comp.navigation-drawer.inactive.hover.state-layer.color"
+  },
+  "navigation-drawer/inactive-pressed-layer-colour": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-drawers/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · State layer · Navigation drawers inactive pressed state layer color",
+    "read": "2026-12-07",
+    "token": "md.comp.navigation-drawer.inactive.pressed.state-layer.color"
+  },
+  "navigation-drawer/inactive-hover-label-colour": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/navigation-drawers/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Label text · Navigation drawers inactive hover label text color",
+    "read": "2026-12-07",
+    "token": "md.comp.navigation-drawer.inactive.hover.label-text.color"
+  },
+  "navigation-drawer/inactive-pressed-label-colour": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/navigation-drawers/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Label text · Navigation drawers inactive pressed label text color",
+    "read": "2026-12-07",
+    "token": "md.comp.navigation-drawer.inactive.pressed.label-text.color"
+  },
+  "navigation-drawer/inactive-hover-icon-colour": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/navigation-drawers/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Icon · Navigation drawers inactive hover icon color",
+    "read": "2026-12-07",
+    "token": "md.comp.navigation-drawer.inactive.hover.icon.color"
+  },
+  "navigation-drawer/inactive-pressed-icon-colour": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/navigation-drawers/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Icon · Navigation drawers inactive pressed icon color",
+    "read": "2026-12-07",
+    "token": "md.comp.navigation-drawer.inactive.pressed.icon.color"
+  },
+  "navigation-drawer/focus-indicator-colour": {
+    "value": "Secondary",
+    "url": "https://m3.material.io/components/navigation-drawers/specs",
+    "section": "Tokens & specs · Navigation drawers (baseline) · Focus indicator · Navigation drawers focus indicator color",
+    "read": "2026-12-07",
+    "token": "md.comp.navigation-drawer.focus.indicator.color"
   }
 }

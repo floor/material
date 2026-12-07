@@ -1,4 +1,5 @@
 import { chipCoverageSpecs } from "./chips-coverage";
+import { navigationDrawerCoverageSpecs } from "./navigation-drawer-bindings";
 import { listCoverageSpecs } from "./list-bindings";
 import { menuCoverageSpecs } from "./menu-bindings";
 import { selectCoverageSpecs } from "./select-bindings";
@@ -529,6 +530,7 @@ export const bindings: FixtureBinding[] = [
     ["indicator-height", "Indicator height", "size", "modal/light/ltr/selected/rest/0", height("indicator"), "NavigationDrawerTokens.ActiveIndicatorHeight"],
     ["indicator-width", "Indicator width", "size", "modal/light/ltr/selected/rest/0", width("indicator"), "NavigationDrawerTokens.ActiveIndicatorWidth"],
     ["indicator-colour", "Indicator tone", "colour", "modal/light/ltr/selected/rest/0", colour("indicatorFill"), "NavigationDrawerTokens.ActiveIndicatorColor"],
+    ...navigationDrawerCoverageSpecs,
   ]),
   fixture("navigation-rail", "Navigation rail", [
     ["container-shape/modal-expanded/rest", "Modal rail corner radius", "shape", "modal/light/ltr/selected/rest/0", corner("container")],
