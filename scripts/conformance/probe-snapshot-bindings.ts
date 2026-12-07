@@ -1,6 +1,14 @@
 import type { ProbeCase, ProbeElement, ProbeStateWitness } from "./probe-bindings";
 
-type Paint = { visible: boolean; opacity: number; width: number | null; height: number | null };
+type Paint = {
+  visible: boolean;
+  opacity: number;
+  width: number | null;
+  height: number | null;
+  background?: boolean;
+  border?: readonly string[];
+  outline?: boolean;
+};
 type PaintedNode = {
   id: string;
   parent?: string | null;
