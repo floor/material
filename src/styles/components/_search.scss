@@ -290,6 +290,13 @@ $transition-easing: cubic-bezier(0.2, 0, 0, 1);
         height $transition-duration $transition-easing;
 }
 
+// MD3 search bar container elevation: Level 3 (md.comp.search-bar.container.elevation,
+// SearchBarTokens.kt:101). Scoped to the bar so the shared container is not
+// elevated in the view header.
+.#{$component}--bar .#{$component}__container {
+    @include m.elevation(3);
+}
+
 // The bar's hover state layer: on-surface at 8%.
 .#{$component}--bar:not(.#{$component}--disabled) .#{$component}__container:hover {
     background-color: color-mix(in srgb, #{t.color("on-surface")} 8%, #{t.color("surface-container-high")});
@@ -539,6 +546,7 @@ button.#{$component}__avatar {
     display: flex;
     flex-direction: column;
     background-color: t.color("surface-container-high");
+    @include m.elevation(3);
     overflow: hidden;
 }
 
