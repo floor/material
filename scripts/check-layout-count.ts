@@ -9,6 +9,9 @@
 //   bun run scripts/check-layout-count.ts --plan
 //
 // Chromium only. The count is a devtools timeline event named Layout.
+// Each instance is appended before the next is created, which is the mode CI
+// runs. A factory that reads scroll position at creation then lays out once
+// per instance, as a page does.
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { compileString, Logger } from "sass";
@@ -102,6 +105,18 @@ const cases: Case[] = [
 
 const onlyArg = process.argv.find((arg) => arg.startsWith("--only="));
 const only = onlyArg ? new Set(onlyArg.slice("--only=".length).split(",").filter(Boolean)) : null;
+// CI appends each instance before the next is created. A fragment appended
+// after the loop hides a scroll read that happens at creation.
+const interleaved = true;
+// Creation still lays the page out once per instance. Nothing else is excluded.
+const EXCLUSIONS: readonly { id: string; path: "factory" | "element"; issue: "#997" }[] = [
+  { id: "toolbar-exit", path: "factory", issue: "#997" },
+  { id: "toolbar-collapse", path: "factory", issue: "#997" },
+  { id: "toolbar-exit", path: "element", issue: "#997" },
+  { id: "toolbar-collapse", path: "element", issue: "#997" },
+];
+const exclusionFor = (id: string, path: string) =>
+  EXCLUSIONS.find((row) => row.id === id && row.path === path);
 if (only) {
   const known = new Set(cases.map((entry) => entry.id));
   const unknown = [...only].filter((id) => !known.has(id));
@@ -203,11 +218,12 @@ window.__clear = () => {
   window.__last = [];
   document.body.replaceChildren();
 };
-window.__count = (id, path) => {
+window.__count = (id, path, interleaved) => {
   const entry = cases.find((item) => item.id === id);
   if (!entry) throw new Error("unknown case " + id);
   const fragment = document.createDocumentFragment();
   const made = [];
+  const add = (node) => { if (interleaved) document.body.append(node); else fragment.append(node); };
   for (let i = 0; i < COUNT; i++) {
     if (path === "factory") {
       const factory = factories[entry.factory];
@@ -217,7 +233,7 @@ window.__count = (id, path) => {
         const opener = document.createElement("button");
         opener.type = "button";
         opener.textContent = "Open";
-        fragment.append(opener);
+        add(opener);
         result = factory(Object.assign({}, entry.config, { opener: opener }));
       } else if (entry.special === "listbox") {
         const control = document.createElement("div");
@@ -226,9 +242,9 @@ window.__count = (id, path) => {
       } else {
         result = factory(entry.config || {});
       }
-      if (result instanceof HTMLElement) fragment.append(result);
+      if (result instanceof HTMLElement) add(result);
       else if (result && result.element) {
-        fragment.append(result.element);
+        add(result.element);
         made.push(result);
       } else throw new Error(entry.factory + " returned no element");
     } else {
@@ -236,10 +252,10 @@ window.__count = (id, path) => {
       if (entry.inner) el.textContent = entry.inner;
       const attrs = entry.attrs || {};
       for (const key of Object.keys(attrs)) el.setAttribute(key, attrs[key]);
-      fragment.append(el);
+      add(el);
     }
   }
-  document.body.append(fragment);
+  if (!interleaved) document.body.append(fragment);
   window.__last = made;
   if (document.body.childElementCount < COUNT) {
     throw new Error("rendered " + document.body.childElementCount + " of " + COUNT);
@@ -292,7 +308,7 @@ const layoutsDuring = async (id: string, path: string): Promise<number> => {
   });
   let thrown: unknown = null;
   try {
-    await page.evaluate(`window.__count(${JSON.stringify(id)}, ${JSON.stringify(path)})`);
+    await page.evaluate(`window.__count(${JSON.stringify(id)}, ${JSON.stringify(path)}, ${interleaved ? "true" : "false"})`);
   } catch (error) {
     thrown = error;
   }
@@ -304,7 +320,8 @@ const layoutsDuring = async (id: string, path: string): Promise<number> => {
 };
 
 const findings: string[] = [];
-console.log(`count ${COUNT} budget ${BUDGET}`);
+const mode = "interleaved, each instance appended before the next is created";
+console.log(`count ${COUNT} budget ${BUDGET} ${mode}`);
 try {
   for (const entry of selected) {
     for (const path of rowsOf(entry)) {
@@ -318,10 +335,18 @@ try {
         failed = error instanceof Error ? error.message.split("\n")[0] : String(error);
       }
       if (!failed && errors.length) failed = errors[0] ?? "page error";
-      const finding = failed !== "" || layouts > BUDGET;
+      const over = failed !== "" || layouts > BUDGET;
       const detail = failed || String(layouts);
-      console.log(`${entry.id} ${path} ${detail}${finding ? " finding" : " ok"}`);
-      if (finding) findings.push(`${entry.id} ${path} ${detail}`);
+      const excluded = exclusionFor(entry.id, path);
+      if (excluded && !failed && layouts <= BUDGET) {
+        console.log(`${entry.id} ${path} ${detail} ${mode} remove the exclusion`);
+        findings.push(`${entry.id} ${path} remove the exclusion`);
+      } else if (excluded && !failed) {
+        console.log(`${entry.id} ${path} ${detail} ${mode} excluded ${excluded.issue}`);
+      } else {
+        console.log(`${entry.id} ${path} ${detail} ${mode}${over ? " finding" : " ok"}`);
+        if (over) findings.push(`${entry.id} ${path} ${detail}`);
+      }
     }
   }
 } finally {
