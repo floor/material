@@ -153,8 +153,38 @@ $ bunx playwright install webkit   # nothing is printed when it is already insta
 
 Reduced motion does not stop a CSS transition — it only changes what the stylesheet does — so a
 check that reads a value mid-transition reads the wrong one. Wait for the settled state before
-measuring: `await Promise.all(el.getAnimations({ subtree: true }).map(a => a.finished))`, or poll
-the computed value until two readings agree, as `scripts/check-search-avatar.ts` does.
+measuring, or poll the computed value until two readings agree, as `scripts/check-search-avatar.ts`
+does.
+
+Do not await `a.finished` on every animation returned by `getAnimations({ subtree: true })`: an
+infinite animation (such as an indeterminate progress indicator or a spinner) never finishes and
+hangs the check forever. Wait only for finite animations — those whose
+`effect?.getTiming().iterations !== Infinity` — and bound the wait with a timeout that rejects with
+a clear message:
+
+```ts
+const waitForFiniteAnimations = async (el: Element, timeoutMs = 5_000): Promise<void> => {
+  const finite = el
+    .getAnimations({ subtree: true })
+    .filter((animation) => animation.effect?.getTiming().iterations !== Infinity);
+  if (finite.length === 0) return;
+
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      Promise.all(finite.map((animation) => animation.finished)),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error(`Timed out after ${timeoutMs}ms waiting for ${finite.length} animation(s) to finish`)),
+          timeoutMs,
+        );
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+};
+```
 
 End the file with one sentence saying it passed, so the last line is the verdict:
 
