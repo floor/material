@@ -2220,6 +2220,8 @@
     ".mtrl-time-picker__dialog--input .mtrl-time-picker__period",
     ".mtrl-time-picker__dialog--input .mtrl-time-picker__separator",
     ".mtrl-time-picker__dialog--input.mtrl-time-picker__dialog--horizontal .mtrl-time-picker__period",
+    ".mtrl-time-picker__dialog--vertical:not(.mtrl-time-picker--expressive) .mtrl-time-picker__input-container:has(>.mtrl-time-picker__period)",
+    ".mtrl-time-picker__dialog--vertical:not(.mtrl-time-picker--expressive) .mtrl-time-picker__period-am::before",
     ".mtrl-time-picker__dialog.mtrl-time-picker--expressive",
     ".mtrl-time-picker__dialog.mtrl-time-picker--expressive .mtrl-time-picker__actions",
     ".mtrl-time-picker__dialog.mtrl-time-picker--expressive .mtrl-time-picker__content",
