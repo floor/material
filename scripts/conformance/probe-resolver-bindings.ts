@@ -42,6 +42,10 @@ export function resolveProbeTargets(components: ReadonlySet<string>) {
       literal("Measurement has no probe helper");
       continue;
     }
+    if (/^md\.sys\.elevation\.level[0-5]$/.test(reference)) {
+      literal("Elevation level uses the stock shadow reading");
+      continue;
+    }
     const entry = catalogueEntry(token, cataloguePage);
     const grammar = entry && parseTokenGrammar({ ...entry, set: entry.set ?? null });
     if (!grammar) {
