@@ -2,7 +2,7 @@
 // Each row maps to its md.comp token, named in the trailing comment; values and
 // citations live in conformance/spec-values.json. State opacities read the painted
 // alpha channel; single-style probes over roles that share metrics are left unbound.
-import type { RowSpec } from "./matrix-types";
+import type { Probe, RowSpec } from "./matrix-types";
 
 const css = (part: string, style: string): Probe => ({ part, style });
 const width = (part: string): Probe => ({ part, box: "width" });
