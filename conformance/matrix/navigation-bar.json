@@ -1933,7 +1933,7 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "16pt",
+          "value": "16.0sp",
           "url": "https://m3.material.io/components/navigation-bar/specs",
           "section": "Tokens & specs · md.comp.navigation-bar.label-text.line-height",
           "read": "2026-12-06"
@@ -1972,7 +1972,7 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "12pt",
+          "value": "12sp",
           "url": "https://m3.material.io/components/navigation-bar/specs",
           "section": "Tokens & specs · md.comp.navigation-bar.label-text.size",
           "read": "2026-12-06"
@@ -2011,7 +2011,7 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "0.1pt",
+          "value": "0.5sp",
           "url": "https://m3.material.io/components/navigation-bar/specs",
           "section": "Tokens & specs · md.comp.navigation-bar.label-text.tracking",
           "read": "2026-12-06"
@@ -2034,7 +2034,7 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
@@ -2115,7 +2115,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "d35d933512a446f673dca700ece4a02209e0630c34a537c545c8d65f3e1cc42f",
-    "measurementHash": "3d73016cf701f1ad92a76fe7019235e5e5946632c1f9302616ba61de1c3856db"
+    "inputHash": "9e0a223c093c86725f34d74d3746e599ad2a3f5b8cd82ba28ab1652eb66a21f7",
+    "measurementHash": "2aa518c595a9b61a3712b2c5e5883f4f6d30bce9781d4165459cc36d79369b06"
   }
 }

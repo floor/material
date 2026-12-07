@@ -5592,46 +5592,6 @@
         "issue": null
       },
       {
-        "id": "chips/m3/assist-chip/label-text/font",
-        "property": "Label text font",
-        "aspect": "typography",
-        "m3Token": "md.comp.assist-chip.label-text.font",
-        "case": "assist/rest",
-        "element": "label",
-        "variant": "flat",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "Google Sans Text",
-          "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.assist-chip.label-text.font",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null,
-          "resolved": {
-            "size": "14px",
-            "weight": "500",
-            "lineHeight": "20px",
-            "tracking": "0px"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null
-      },
-      {
         "id": "chips/m3/assist-chip/label-text/line-height",
         "property": "Label text line height",
         "aspect": "typography",
@@ -5642,7 +5602,7 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "20pt",
+          "value": "20.0sp",
           "url": "https://m3.material.io/components/chips/specs",
           "section": "Tokens & specs · md.comp.assist-chip.label-text.line-height",
           "read": "2026-12-06"
@@ -5665,10 +5625,10 @@
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "no-value",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
       },
       {
@@ -5682,7 +5642,7 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "14pt",
+          "value": "14sp",
           "url": "https://m3.material.io/components/chips/specs",
           "section": "Tokens & specs · md.comp.assist-chip.label-text.size",
           "read": "2026-12-06"
@@ -5705,10 +5665,10 @@
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "no-value",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
       },
       {
@@ -5722,7 +5682,7 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "0pt",
+          "value": "0.1sp",
           "url": "https://m3.material.io/components/chips/specs",
           "section": "Tokens & specs · md.comp.assist-chip.label-text.tracking",
           "read": "2026-12-06"
@@ -5745,10 +5705,10 @@
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "no-value",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
       },
       {
@@ -5785,10 +5745,10 @@
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "no-value",
           "compose": "no-value"
         },
-        "note": "",
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
       },
       {
@@ -8261,46 +8221,6 @@
         "issue": null
       },
       {
-        "id": "chips/m3/suggestion-chip/label-text/font",
-        "property": "Label text font",
-        "aspect": "typography",
-        "m3Token": "md.comp.suggestion-chip.label-text.font",
-        "case": "suggestion/rest",
-        "element": "label",
-        "variant": "flat",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "Google Sans Text",
-          "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.suggestion-chip.label-text.font",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null,
-          "resolved": {
-            "size": "14px",
-            "weight": "500",
-            "lineHeight": "20px",
-            "tracking": "0px"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null
-      },
-      {
         "id": "chips/m3/suggestion-chip/label-text/line-height",
         "property": "Label text line height",
         "aspect": "typography",
@@ -8311,7 +8231,7 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "20pt",
+          "value": "20.0sp",
           "url": "https://m3.material.io/components/chips/specs",
           "section": "Tokens & specs · md.comp.suggestion-chip.label-text.line-height",
           "read": "2026-12-06"
@@ -8334,10 +8254,10 @@
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "no-value",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
       },
       {
@@ -8351,7 +8271,7 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "14pt",
+          "value": "14sp",
           "url": "https://m3.material.io/components/chips/specs",
           "section": "Tokens & specs · md.comp.suggestion-chip.label-text.size",
           "read": "2026-12-06"
@@ -8374,10 +8294,10 @@
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "no-value",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
       },
       {
@@ -8391,7 +8311,7 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "0pt",
+          "value": "0.1sp",
           "url": "https://m3.material.io/components/chips/specs",
           "section": "Tokens & specs · md.comp.suggestion-chip.label-text.tracking",
           "read": "2026-12-06"
@@ -8414,10 +8334,10 @@
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "no-value",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
       },
       {
@@ -8454,10 +8374,10 @@
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "no-value",
           "compose": "no-value"
         },
-        "note": "",
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
       },
       {
@@ -14619,7 +14539,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "02b0544ed9dd817691cc3c8e45fbaa347b3d5a1ddb65c3bc3683ec28a7444ea0",
-    "measurementHash": "bb6ab578d7bca9cb0b13a0545805eef657dac2b4bd9664ea39fda4cad6028257"
+    "inputHash": "4d6a7ce056f237b9fa3d0878e4079a2a6d162254734753652cb2239817d4eb13",
+    "measurementHash": "1a59d5e109faaecafcd798a736beaac6174626b79975f8aeede348c8777a6558"
   }
 }

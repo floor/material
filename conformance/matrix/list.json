@@ -2807,7 +2807,7 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "24pt",
+          "value": "24.0sp",
           "url": "https://m3.material.io/components/lists/specs",
           "section": "Tokens & specs · md.comp.list.list-item.leading-avatar-label.line-height",
           "read": "2026-12-06"
@@ -2820,7 +2820,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "TitleMedium",
+          "value": "24px",
           "engines": null,
           "resolved": {
             "size": "16px",
@@ -2846,7 +2846,7 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "16pt",
+          "value": "16sp",
           "url": "https://m3.material.io/components/lists/specs",
           "section": "Tokens & specs · md.comp.list.list-item.leading-avatar-label.size",
           "read": "2026-12-06"
@@ -2859,7 +2859,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "TitleMedium",
+          "value": "16px",
           "engines": null,
           "resolved": {
             "size": "16px",
@@ -2885,7 +2885,7 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "0pt",
+          "value": "0.15px",
           "url": "https://m3.material.io/components/lists/specs",
           "section": "Tokens & specs · md.comp.list.list-item.leading-avatar-label.tracking",
           "read": "2026-12-06"
@@ -2898,7 +2898,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "TitleMedium",
+          "value": "0.15px",
           "engines": null,
           "resolved": {
             "size": "16px",
@@ -2908,7 +2908,7 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
@@ -3303,7 +3303,7 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "16pt",
+          "value": "16.0sp",
           "url": "https://m3.material.io/components/lists/specs",
           "section": "Tokens & specs · md.comp.list.list-item.trailing-supporting-text.line-height",
           "read": "2026-12-06"
@@ -3316,7 +3316,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "LabelSmall",
+          "value": "16px",
           "engines": null,
           "resolved": {
             "size": "11px",
@@ -3342,7 +3342,7 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "11pt",
+          "value": "11sp",
           "url": "https://m3.material.io/components/lists/specs",
           "section": "Tokens & specs · md.comp.list.list-item.trailing-supporting-text.size",
           "read": "2026-12-06"
@@ -3355,7 +3355,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "LabelSmall",
+          "value": "11px",
           "engines": null,
           "resolved": {
             "size": "11px",
@@ -3381,7 +3381,7 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "0.1pt",
+          "value": "0.5sp",
           "url": "https://m3.material.io/components/lists/specs",
           "section": "Tokens & specs · md.comp.list.list-item.trailing-supporting-text.tracking",
           "read": "2026-12-06"
@@ -3394,7 +3394,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "LabelSmall",
+          "value": "0.5px",
           "engines": null,
           "resolved": {
             "size": "11px",
@@ -3404,7 +3404,7 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
@@ -5410,7 +5410,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "4fe7c69f55988785c4e9fa439d6b0121b623012855d06dd79a3c51b6e8fece93",
-    "measurementHash": "525140a09895b9e1b403714dcc6da66ed3227e93612147e00c5e29d8fe00b3d7"
+    "inputHash": "eb99d7de1691d6846f8ad6cf156ba26263857879172a2a5a3dfb30b299858300",
+    "measurementHash": "daf35c1d4389776c4c1a2a0ba38fcdb4f44a560eebb7b23604bd7344954b8964"
   }
 }

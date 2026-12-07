@@ -576,7 +576,7 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "28pt",
+          "value": "28.0sp",
           "url": "https://m3.material.io/components/side-sheets/specs",
           "section": "Tokens & specs · md.comp.sheet.side.docked.headline.line-height",
           "read": "2026-12-06"
@@ -615,7 +615,7 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "22pt",
+          "value": "22sp",
           "url": "https://m3.material.io/components/side-sheets/specs",
           "section": "Tokens & specs · md.comp.sheet.side.docked.headline.size",
           "read": "2026-12-06"
@@ -654,7 +654,7 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "0pt",
+          "value": "0.0sp",
           "url": "https://m3.material.io/components/side-sheets/specs",
           "section": "Tokens & specs · md.comp.sheet.side.docked.headline.tracking",
           "read": "2026-12-06"
@@ -957,7 +957,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "f7782fd017572b64aa5a0405a6dd2dc78d4ad0db97d0c005bfd86faa791d9a37",
-    "measurementHash": "334038575bab45d4ee8e2da9575092a3c1d027c35dfb675d89cf82875a105303"
+    "inputHash": "046bb0c3f0b23df55a5c0364dc313d70560ef06f6c92da4db25d63a7fb8270e7",
+    "measurementHash": "617ff62fd1664e54dda0219bdad430f3ab4e77378b0bae1a7b73dde8515f1c96"
   }
 }
