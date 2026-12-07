@@ -48,11 +48,22 @@ function fixture(fixtureName: string, name: string, specs: Spec[], id = fixtureN
     const token = reference?.token ?? (cited && /^md\.comp\.[a-z0-9.-]+$/.test(cited) ? cited : undefined);
     return token ? [token] : [];
   });
+  const aliasTokens = new Map<string, string[]>();
+  for (const row of approved) {
+    const alias = references[matrixRowId(id, row.key)]?.token;
+    if (alias) aliasTokens.set(row.key, [alias, ...(aliasTokens.get(row.key) ?? [])]);
+  }
   for (const [token, row] of Object.entries(tables.approved ?? {})) {
     if (!existing.has(row)) throw new Error(`${id}: approved alias ${token} names unknown row ${row}`);
     tokens.push(token);
+    const key = approved.find(candidate => matrixRowId(id, candidate.key) === row)?.key;
+    if (key) aliasTokens.set(key, [token, ...(aliasTokens.get(key) ?? [])]);
   }
-  return { fixture: fixtureName, id, name, rows: appendGeneratedRows(approved, generateComponentRows(id, tables).rows, tokens) };
+  const withAliases = approved.map(row => {
+    const aliases = [...new Set(aliasTokens.get(row.key) ?? [])];
+    return aliases.length ? { ...row, m3Tokens: aliases } : row;
+  });
+  return { fixture: fixtureName, id, name, rows: appendGeneratedRows(withAliases, generateComponentRows(id, tables).rows, tokens) };
 }
 
 const buttonSizes = [
