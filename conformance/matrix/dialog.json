@@ -1034,7 +1034,7 @@
         "aspect": "colour",
         "m3Token": "md.comp.dialog.subhead.color",
         "case": "900/medium/light/subhead",
-        "element": "subhead",
+        "element": "title",
         "variant": "basic",
         "state": "rest",
         "density": 0,
@@ -1057,16 +1057,16 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnSurfaceVariant",
+          "value": "OnSurface",
           "engines": null,
           "resolved": {
-            "light": "#49454F",
-            "dark": "#CAC4D0",
-            "seed": "#404943"
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
@@ -1078,7 +1078,7 @@
         "aspect": "typography",
         "m3Token": "md.comp.dialog.subhead.font",
         "case": "900/medium/light/subhead",
-        "element": "subhead",
+        "element": "title",
         "variant": "basic",
         "state": "rest",
         "density": 0,
@@ -1096,13 +1096,13 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyMedium",
+          "value": "HeadlineSmall",
           "engines": null,
           "resolved": {
-            "size": "14px",
+            "size": "24px",
             "weight": "400",
-            "lineHeight": "20px",
-            "tracking": "0.25px"
+            "lineHeight": "32px",
+            "tracking": "0px"
           }
         },
         "status": {
@@ -1118,7 +1118,7 @@
         "aspect": "typography",
         "m3Token": "md.comp.dialog.subhead.line-height",
         "case": "900/medium/light/subhead",
-        "element": "subhead",
+        "element": "title",
         "variant": "basic",
         "state": "rest",
         "density": 0,
@@ -1136,17 +1136,17 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyMedium",
+          "value": "HeadlineSmall",
           "engines": null,
           "resolved": {
-            "size": "14px",
+            "size": "24px",
             "weight": "400",
-            "lineHeight": "20px",
-            "tracking": "0.25px"
+            "lineHeight": "32px",
+            "tracking": "0px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
@@ -1158,7 +1158,7 @@
         "aspect": "typography",
         "m3Token": "md.comp.dialog.subhead.size",
         "case": "900/medium/light/subhead",
-        "element": "subhead",
+        "element": "title",
         "variant": "basic",
         "state": "rest",
         "density": 0,
@@ -1176,17 +1176,17 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyMedium",
+          "value": "HeadlineSmall",
           "engines": null,
           "resolved": {
-            "size": "14px",
+            "size": "24px",
             "weight": "400",
-            "lineHeight": "20px",
-            "tracking": "0.25px"
+            "lineHeight": "32px",
+            "tracking": "0px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
@@ -1198,7 +1198,7 @@
         "aspect": "typography",
         "m3Token": "md.comp.dialog.subhead.tracking",
         "case": "900/medium/light/subhead",
-        "element": "subhead",
+        "element": "title",
         "variant": "basic",
         "state": "rest",
         "density": 0,
@@ -1216,17 +1216,17 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyMedium",
+          "value": "HeadlineSmall",
           "engines": null,
           "resolved": {
-            "size": "14px",
+            "size": "24px",
             "weight": "400",
-            "lineHeight": "20px",
-            "tracking": "0.25px"
+            "lineHeight": "32px",
+            "tracking": "0px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
@@ -1238,7 +1238,7 @@
         "aspect": "typography",
         "m3Token": "md.comp.dialog.subhead.weight",
         "case": "900/medium/light/subhead",
-        "element": "subhead",
+        "element": "title",
         "variant": "basic",
         "state": "rest",
         "density": 0,
@@ -1259,10 +1259,10 @@
           "value": "400",
           "engines": null,
           "resolved": {
-            "size": "14px",
+            "size": "24px",
             "weight": "400",
-            "lineHeight": "20px",
-            "tracking": "0.25px"
+            "lineHeight": "32px",
+            "tracking": "0px"
           }
         },
         "status": {
@@ -2567,7 +2567,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "17b43acaa4d08f0fed4f0bf45e3bf718e35ac86a3730c994d5c6901c9555cd64",
-    "measurementHash": "930f6d817fa1413bd603c27ba4f33f8cf3793a21fca7a2c3152dc93ba18a3db8"
+    "inputHash": "0c682b7847c5ec7817b183ecd189fcb81c5d606213211a030838004bef5fd5d5",
+    "measurementHash": "13150e0c4ac07075c1f4a28b0ff8df08926a0cc2b1a4dd0d09ac71bcd8f2c39f"
   }
 }

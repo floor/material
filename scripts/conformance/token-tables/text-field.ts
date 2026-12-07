@@ -13,6 +13,12 @@ const tables: ComponentTables = {
   manual: [
     { suffix: "state-layer.color", reason: "The fixture has no independent field state-layer paint probe. Filled hover paints a CSS gradient." },
     { suffix: "state-layer.opacity", reason: "The fixture has no independent field state-layer opacity probe. Filled hover paints a CSS gradient." },
+    ...["outlined-autocomplete.text-field", "outlined-text-field"].flatMap(prefix =>
+      ["size", "line-height"].map(metric => ({
+        suffix: `md.comp.${prefix}.label-text.populated.${metric}`,
+        reason: "The floated label keeps BodyLarge font-size and scales via CSS transform: scale(0.75), so computed font-size/line-height reads the unscaled 16px/24px box rather than the painted 12px/16px label.",
+      })),
+    ),
   ],
   cases: variants.flatMap(variant => [
     ...fieldStates.flatMap(([state, fixture]) => [
