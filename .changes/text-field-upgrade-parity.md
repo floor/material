@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Text field and select.** The DOM a field settles with no longer depends on how it was created: no marker is left behind, a left-to-right field carries no direction attribute, and the parity exception is gone, so server-rendered and freshly built fields read text-field 62 equal with 0 exceptions and 0 failures, and the SSR upgrade holds at 0 pixel failures. Known issue, filed as #1066: a server-rendered, already floated field whose `direction: rtl` comes only from CSS paints its floated label from the wrong inline edge at first paint (Chromium and WebKit, eight pre-upgrade rows); the upgrade corrects it. A CSS-only direction is invisible to every first-paint selector, and the geometry that closes it would trade a layout transition on every field or an `anchor-size()` dependency for it.
+**Text field**: Settled fields ignore creation path: no leftover marker, LTR has no direction. CSS-only RTL floated labels start wrong until upgrade. (#1066)

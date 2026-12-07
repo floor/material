@@ -1,3 +1,3 @@
 Section: Added
 
-**Scaffold rulers.** Read the physical safe insets and CSS layout rulers at first paint. The `--mtrl-scaffold-columns` property resolves inside the layout regions, and the cached `el.rulers.columns` and `scaffold.getRulers().columns` return the numeric frame count. Use `margins="compact" | "standard" | "wide"` for margin density and `safe-areas` (`safeAreas`) to enable physical safe-area padding. Use `measure-rulers` (`measureRulers`) to expose the measured bar, rail, pane width and logical inset properties after upgrade and the first ResizeObserver sample. Supply a first-paint fallback such as `var(--mtrl-scaffold-rail-edge, 0px)`.
+**Scaffold**: First paint reads safe insets and column rulers. margins sets density; safe-areas and measure-rulers are opt-in. (#988)
