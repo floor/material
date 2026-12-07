@@ -708,6 +708,7 @@
     "carousel-iframe-drag:check": "bun run scripts/check-carousel-iframe-drag.ts",
     "carousel-compare:check": "ENGINES=chromium,firefox,webkit bun run test/pages/components/carousel/engine-option/compare.ts",
     "carousel-reference:check": "bun run scripts/check-carousel-reference.ts",
+    "carousel-layout-padding:check": "bun run scripts/check-carousel-layout-padding.ts",
     "split-button:check": "bun run scripts/check-split-button-on-demand.ts && bun run scripts/check-split-button-chevron.ts && bun run scripts/check-split-button-chevron-alignment.ts && bun run scripts/check-split-button-chevron-alignment.ts --webkit && bun run scripts/check-split-button-chevron-alignment.ts --firefox",
     "upgrade-control-focus:check": "bun run scripts/check-upgrade-control-focus.ts",
     "text-field-pressed-state:check": "bun run scripts/check-text-field-pressed-state.ts",
