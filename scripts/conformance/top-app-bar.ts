@@ -88,7 +88,7 @@ for (const type of ["small","center","medium","large"] as const) {
   }
   if (type === "small") {
     for (const expressive of ["medium-flexible", "large-flexible", "subtitle", "search"] as const) {
-      add(expressive, { expressive });
+      add(expressive, { expressive, ...(expressive === "subtitle" && { scope: "with-subtitle" }) });
     }
   }
   add("rtl", { direction: "rtl" });
@@ -122,7 +122,10 @@ for (const [type, size] of [["small", "s"], ["medium", "m"], ["large", "l"]] as 
     mount, parts, properties, stateProbe: { target: { selector: root + "__headline" } },
   });
 }
-await runFieldFixture("top-app-bar", cases, id => [
+// Some layouts omit the first optional part. The title exists in every
+// fixture and supplies a stable rest witness to the probe.
+const restWitness = { target: { selector: root + "__headline" } };
+await runFieldFixture("top-app-bar", cases.map(entry => ({ ...entry, stateProbe: restWitness })), id => [
   "root", "title", "trailing", "trailingIcon", "lastTrailing",
   ...(id.includes("no-leading") ? [] : ["leading", "leadingIcon"]),
 ], true);
