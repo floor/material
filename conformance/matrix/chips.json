@@ -64,12 +64,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/InputChipTokens.kt#L105"
         },
         "material": {
-          "value": "0.14",
+          "value": "0.38",
           "engines": null
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -14619,7 +14619,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "bde741720065daee94bacf7e8d0939636e1b4c8ac62a312377434fd742aba271",
-    "measurementHash": "5a3de5773224799820ff30421fd59279700ee933a1e69bc1ac2ed618c1362339"
+    "inputHash": "d4c7c4d1550c19dca53595c0a5d909a307afd8a8199a3292ed024243f887ab67",
+    "measurementHash": "6c47840f5e8367f460c728e211e30f7972501bce7297ff66db8424a5c96d9602"
   }
 }
