@@ -17,14 +17,13 @@ import type { StateProbe } from "./state-driver";
 const SIZES = ["small", "medium", "large"] as const;
 const VARIANTS = ["primary-container", "secondary-container", "tertiary-container", "primary", "secondary", "tertiary"] as const;
 
-const ICON = `<svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true"><path fill="currentColor" d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg>`;
-
 const parts = [
   { name: "root", selector: ".mtrl-extended-fab" },
   { name: "icon", selector: ".mtrl-extended-fab__icon" },
   { name: "text", selector: ".mtrl-extended-fab__text" },
   { name: "state layer", selector: ".mtrl-extended-fab", pseudo: "::before" as const },
 ];
+const rippleWave = { name: "ripple wave", selector: ".mtrl-ripple-wave" };
 
 const properties = [
   "height", "width", "minWidth", "paddingLeft", "paddingRight", "paddingTop", "paddingBottom",
@@ -37,11 +36,12 @@ const properties = [
 
 type MountOptions = { variant?: string; size?: string };
 
-/** One mount for every case; the icon rides on the module namespace. */
+/** Each themed page mounts its own icon. */
 const mount = (mtrl: Record<string, (...args: never[]) => unknown>, host: HTMLElement, config?: unknown) => {
   const options = (config ?? {}) as MountOptions;
   const create = mtrl.createExtendedFab as unknown as (settings: Record<string, unknown>) => { element: HTMLElement };
-  const settings: Record<string, unknown> = { icon: mtrl.__icon, text: "Create", ariaLabel: "Create" };
+  const icon = `<svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true"><path fill="currentColor" d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg>`;
+  const settings: Record<string, unknown> = { icon, text: "Create", ariaLabel: "Create" };
   for (const key of ["variant", "size"] as const) {
     if (options[key] !== undefined) settings[key] = options[key];
   }
@@ -82,14 +82,13 @@ const pressedProbe: StateProbe = {
   marker: { selector: ".mtrl-extended-fab .mtrl-ripple-wave" },
   layer: { part: "ripple wave" },
 };
-const pressedParts = [...parts, { name: "ripple wave", selector: ".mtrl-ripple-wave" }];
 for (const state of ["hover", "focus", "pressed"] as const) {
   cases.push({
     id: `primary-container/small/${state}`,
     state,
     mount,
     config: { variant: "primary-container" },
-    parts: state === "pressed" ? pressedParts : parts,
+    parts: state === "pressed" ? [...parts, rippleWave] : parts,
     properties,
     stateProbe: state === "pressed" ? pressedProbe : stateProbe,
   });
@@ -103,7 +102,7 @@ cases.push({
     { name: "root", selector: ".mtrl-extended-fab" },
     { name: "icon", selector: ".mtrl-extended-fab__icon" },
     { name: "text", selector: ".mtrl-extended-fab__text" },
-    { name: "ripple wave", selector: ".mtrl-ripple-wave" },
+    rippleWave,
   ],
   properties: ["opacity", "backgroundColor", "width", "height"],
 });
@@ -127,9 +126,6 @@ const chosen = selectFixtureCases(cases);
 const engine = fixtureEngine();
 
 const harness = await createConformanceHarness({ component: "extended-fab", engine });
-await harness.page.evaluate((svg) => {
-  (window as unknown as { mtrl: Record<string, unknown> }).mtrl.__icon = svg;
-}, ICON);
 try {
   const rows = await harness.measure(chosen);
   assertFixture(rows);

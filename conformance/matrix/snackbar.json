@@ -628,6 +628,241 @@
         "issue": null
       },
       {
+        "id": "snackbar/m3/snackbar/container/color",
+        "property": "Container color",
+        "aspect": "colour",
+        "m3Token": "md.comp.snackbar.container.color",
+        "case": "light/single/action-close",
+        "element": "container",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "InverseSurface",
+          "url": "https://m3.material.io/components/snackbar/specs",
+          "section": "Tokens & specs · md.comp.snackbar.container.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#322F35",
+            "dark": "#E6E0E9",
+            "seed": "#2C322E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "InverseSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#322F35",
+            "dark": "#E6E0E9",
+            "seed": "#2C322E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "snackbar/m3/snackbar/container/elevation",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "m3Token": "md.comp.snackbar.container.elevation",
+        "case": "light/single/action-close",
+        "element": "container",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Level3",
+          "url": "https://m3.material.io/components/snackbar/specs",
+          "section": "Tokens & specs · md.comp.snackbar.container.elevation",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Level3",
+          "engines": null,
+          "resolved": {
+            "elevation": "6dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 3px 0px, rgba(0, 0, 0, 0.15) 0px 4px 8px 3px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "snackbar/m3/snackbar/container/shadow-color",
+        "property": "Container shadow color",
+        "aspect": "colour",
+        "m3Token": "md.comp.snackbar.container.shadow-color",
+        "case": "light/single/action-close",
+        "element": "container",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Shadow",
+          "url": "https://m3.material.io/components/snackbar/specs",
+          "section": "Tokens & specs · md.comp.snackbar.container.shadow-color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "#000000",
+          "engines": null,
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The measured colour does not resolve to a unique theme role across all three themes.",
+        "issue": null
+      },
+      {
+        "id": "snackbar/m3/snackbar/container/shape",
+        "property": "Container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.snackbar.container.shape",
+        "case": "light/single/action-close",
+        "element": "container",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerExtraSmall",
+          "url": "https://m3.material.io/components/snackbar/specs",
+          "section": "Tokens & specs · md.comp.snackbar.container.shape",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerExtraSmall",
+          "engines": null,
+          "resolved": {
+            "radius": "4px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "snackbar/m3/snackbar/icon/color",
+        "property": "Icon color",
+        "aspect": "colour",
+        "m3Token": "md.comp.snackbar.icon.color",
+        "case": "light/single/action-close",
+        "element": "icon",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "InverseOnSurface",
+          "url": "https://m3.material.io/components/snackbar/specs",
+          "section": "Tokens & specs · md.comp.snackbar.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "InverseOnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "snackbar/m3/snackbar/icon/size",
+        "property": "Icon size",
+        "aspect": "size",
+        "m3Token": "md.comp.snackbar.icon.size",
+        "case": "light/single/action-close",
+        "element": "icon",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "24dp",
+          "url": "https://m3.material.io/components/snackbar/specs",
+          "section": "Tokens & specs · md.comp.snackbar.icon.size",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "24px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "snackbar/supporting-text-colour/default/rest",
         "property": "Supporting text colour",
         "aspect": "colour",
@@ -676,7 +911,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "5889e44eb4e070ee783247ced43a6f997f162af633e611416129ec083392079d",
-    "measurementHash": "846de25ef8594d9c8eb303cf193579e883301c3fc57173a2be57453edb0b97d6"
+    "inputHash": "b65884e626962dd0398cc9f6d85173346e098fe3d54b48551ddaf477ab598c73",
+    "measurementHash": "703dedbf4e6ac464a66719c2aede52679ed1f242bea56f0c99cac3ce28798dc5"
   }
 }

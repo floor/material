@@ -17,7 +17,7 @@ const parts = [
   { name: "icon", selector: ".mtrl-checkbox__icon" },
   { name: "icon svg", selector: ".mtrl-checkbox__icon svg" },
   { name: "input", selector: ".mtrl-checkbox__input" },
-  { name: "state layer", selector: ".mtrl-checkbox__icon", pseudo: "::before" as const },
+  { name: "state layer", selector: ".mtrl-checkbox__icon", pseudo: "::before" as const, centeredPseudoBox: true },
 ];
 
 const targetParts = parts.map(part => part.name === "root"
@@ -57,9 +57,14 @@ for (const density of [0, -1, -2, -3]) {
 }
 
 // Error styling, if the config takes it (rows land only when the class applies).
+// M3 lists an error flavour of every interaction state, so the hover, focus and
+// pressed error cases are measured beside the rest case.
 for (const checked of [false, true]) {
   const name = checked ? "selected" : "unselected";
   cases.push({ id: `${name}/error/rest`, mount, config: { checked, error: true }, parts });
+  for (const state of ["hover", "focus", "pressed"] as const) {
+    cases.push({ id: `${name}/error/${state}`, state, mount, config: { checked, error: true }, parts });
+  }
 }
 
 const chosen = selectFixtureCases(cases);

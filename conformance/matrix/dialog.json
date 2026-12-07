@@ -371,6 +371,43 @@
         "issue": null
       },
       {
+        "id": "dialog/m3/dialog/container/elevation",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "m3Token": "md.comp.dialog.container.elevation",
+        "case": "900/medium/light/basic-geometry",
+        "element": "dialog",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Level3",
+          "url": "https://m3.material.io/components/dialogs/specs",
+          "section": "Tokens & specs · md.comp.dialog.container.elevation",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Level3",
+          "engines": null,
+          "resolved": {
+            "elevation": "6dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 3px 0px, rgba(0, 0, 0, 0.15) 0px 4px 8px 3px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "dialog/max-width/basic",
         "property": "Container width at 900px",
         "aspect": "size",
@@ -466,7 +503,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "eb80ac5ee8661d088c7236f4b8970772046b6031b9927f158e0640700876c95b",
-    "measurementHash": "398fc53046c1469cb1888dfca9ea503bc9bd539610218bee94bbd5d66810f226"
+    "inputHash": "dd06edf7bec70b29addd1269305946863e9360d12e1ed2c173179957bb397194",
+    "measurementHash": "d0e6b7df340a1f3580ed5ba5e445a7b85fec2dad0dabb34871637446c5ed7a35"
   }
 }

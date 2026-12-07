@@ -10,10 +10,14 @@
  * Compose is the other column:
  *   COMPOSE_TOKENS_DIR=<pin> bun run scripts/conformance/compose-tokens.ts radio
  */
-import { createConformanceHarness, fixtureEngine, selectFixtureCases, type Case } from "./measure";
+import { CONFORMANCE_PROPERTIES, createConformanceHarness, fixtureEngine, selectFixtureCases, type Case } from "./measure";
 
 // The item is first: the harness aims hover/press at parts[0], and the item's
 // box covers the control and label, where the state lands.
+// The unselected ring reads through its border shorthand, which the common
+// property list does not carry.
+const properties = [...CONFORMANCE_PROPERTIES, "borderColor"] as const;
+
 const parts = [
   { name: "item", selector: ".mtrl-radios__item" },
   { name: "control", selector: ".mtrl-radios__control" },
@@ -48,16 +52,16 @@ const cases: Case[] = [];
 
 for (const checked of [false, true]) {
   const name = checked ? "selected" : "unselected";
-  cases.push({ id: `${name}/rest`, mount, config: { checked }, parts });
+  cases.push({ id: `${name}/rest`, mount, config: { checked }, parts, properties });
   for (const state of ["hover", "focus", "pressed"] as const) {
-    cases.push({ id: `${name}/${state}`, state, mount, config: { checked }, parts });
+    cases.push({ id: `${name}/${state}`, state, mount, config: { checked }, parts, properties });
   }
-  cases.push({ id: `${name}/disabled`, state: "disabled", mount, config: { checked, disabled: true }, parts });
-  cases.push({ id: `${name}/rest/dark`, scheme: "dark", mount, config: { checked }, parts });
+  cases.push({ id: `${name}/disabled`, state: "disabled", mount, config: { checked, disabled: true }, parts, properties });
+  cases.push({ id: `${name}/rest/dark`, scheme: "dark", mount, config: { checked }, parts, properties });
 }
 
 for (const density of [0, -1, -2, -3]) {
-  cases.push({ id: `unselected/rest/density ${density}`, density, mount, config: {}, parts });
+  cases.push({ id: `unselected/rest/density ${density}`, density, mount, config: {}, parts, properties });
 }
 
 const chosen = selectFixtureCases(cases);

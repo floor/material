@@ -15,6 +15,9 @@
 
 import reference from "../../conformance/m3-tokens-2026-12-01_23-50-07.json" with { type: "json" };
 import type { Aspect, Probe } from "./matrix-types";
+import { displayValue, propertyOf } from "./token-tables";
+
+export { displayValue, propertyOf } from "./token-tables";
 
 type SpineToken = {
   token: string;
@@ -173,19 +176,6 @@ export const suffixOf = (token: string, tokenSetName: string | null): string => 
   return ["xsmall", "small", "medium", "large", "xlarge"].includes(size) && raw.split(".")[1] === size
     ? raw.split(".").slice(2).join(".")
     : raw;
-};
-
-/** The published value as the matrix cites it: a colour keeps its role name in display form. */
-export const displayValue = (value: string | null): string | null => {
-  if (!value || !value.startsWith("md.sys.color.")) return value;
-  return value.slice("md.sys.color.".length).split(/[-_]/).filter(Boolean)
-    .map(part => part[0]!.toUpperCase() + part.slice(1)).join("");
-};
-
-/** A display label derived from the token id, never copied from an M3 page. */
-export const propertyOf = (suffix: string): string => {
-  const words = suffix.split(/[.-]/).filter(Boolean);
-  return words.map((word, index) => (index === 0 ? word[0]!.toUpperCase() + word.slice(1) : word)).join(" ");
 };
 
 export function generate(componentId: string, map: ComponentMap, options: { includeState?: boolean } = {}) {

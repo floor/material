@@ -1,12 +1,4 @@
 {
-  "app-bar/container-height/small": {
-    "spec": {
-      "value": "64dp",
-      "url": "https://m3.material.io/components/app-bars/specs",
-      "section": "Small top app bar",
-      "read": "2026-11-26"
-    }
-  },
   "app-bar/leading-icon-size/small": {
     "reason": "The website sizes the glyph. Compose takes the navigation icon as a slot.",
     "compose": {
@@ -15,12 +7,6 @@
       "symbol": null,
       "line": null,
       "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-    },
-    "spec": {
-      "value": "24dp",
-      "url": "https://m3.material.io/components/app-bars/specs",
-      "section": "Measurements",
-      "read": "2026-11-26"
     }
   },
   "app-bar/leading-inset/small": {
@@ -31,12 +17,6 @@
       "symbol": "TopAppBarHorizontalPadding",
       "line": 3610,
       "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#L3610"
-    },
-    "spec": {
-      "value": "4dp",
-      "url": "https://m3.material.io/components/app-bars/specs",
-      "section": "Small top app bar",
-      "read": "2026-11-26"
     }
   },
   "badge/container-colour/large": {
@@ -2276,6 +2256,14 @@
       }
     }
   },
+  "navigation-rail/item-gap/expanded": {
+    "spec": {
+      "value": null,
+      "url": "https://m3.material.io/components/navigation-rail/specs",
+      "section": "Tokens & specs · Nav rail - Expanded · md.comp.nav-rail.expanded.between-item-space",
+      "read": "2026-12-06"
+    }
+  },
   "navigation-rail/item-height/expanded": {
     "reason": "The expanded (wide) rail item's height is its start-icon indicator height: AnimatedNavigationItem's start-icon layout sizes the item from the indicator ripple placeable (NavigationItem.kt:1135-1141), whose height is the indicator height; the wide rail pads it by ItemStartIconIndicatorVerticalPadding = (NavigationRailHorizontalItemTokens.ActiveIndicatorHeight - IconSize) / 2 (WideNavigationRail.kt:1423-1425) and lays the item out with the horizontal tokens (WideNavigationRail.kt:819-834). NavigationRailHorizontalItemTokens.ActiveIndicatorHeight is 56.0 dp at the pin. The 64 dp container height belongs to the collapsed top-icon item.",
     "compose": {
@@ -2318,14 +2306,6 @@
       "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
     }
   },
-  "progress/height/linear": {
-    "spec": {
-      "value": "4dp",
-      "url": "https://m3.material.io/components/progress-indicators/specs",
-      "section": "Configurations",
-      "read": "2026-11-26"
-    }
-  },
   "radios/focus/unselected": {
     "reason": "The website's visible ring stays. WCAG 2.4.7 Focus Visible: \"Any keyboard operable user interface has a mode of operation where the keyboard focus indicator is visible.\" WCAG 1.4.11 Non-text Contrast: \"The visual presentation of the following have a contrast ratio of at least 3:1 against adjacent color(s):\" User Interface Components: \"Visual information required to identify user interface components and states, except for inactive components or where the appearance of the component is determined by the user agent and not modified by the author.\" Measured: the 3 px Secondary ring at a 2 px offset (3 px at -3 px on the sheet handle and the list row) is 6.13:1 against Surface in light, 10.91:1 in dark and 6.18:1 in the seed theme; for illustration, Secondary at 10% over Surface composites to 1.15:1, 1.21:1 and 1.15:1; the pinned Ripple.kt uses each component's LocalContentColor, so a component's own layer contrast is not computed here. Resolved by the accessibility clause; no component change.",
     "compose": {
@@ -2339,14 +2319,6 @@
       "value": "Visible keyboard focus ring",
       "url": "https://m3.material.io/foundations/interaction/states/applying-states",
       "section": "Keyboard focus indicator",
-      "read": "2026-11-26"
-    }
-  },
-  "radios/icon-size": {
-    "spec": {
-      "value": "20dp",
-      "url": "https://m3.material.io/components/radio-button/specs",
-      "section": "Measurements",
       "read": "2026-11-26"
     }
   },
@@ -3493,12 +3465,6 @@
   },
   "top-app-bar/leading-space/small/rest": {
     "reason": "The 48 dp Compose target begins 4 dp from the bar edge. Its 24 dp glyph therefore begins 16 dp from that edge.",
-    "spec": {
-      "value": "4dp",
-      "url": "https://m3.material.io/components/app-bars/specs",
-      "section": "Small top app bar",
-      "read": "2026-11-28"
-    },
     "compose": {
       "value": "4dp",
       "file": "AppBar.kt",
@@ -3589,12 +3555,6 @@
   },
   "top-app-bar/trailing-space/small/rest": {
     "reason": "The 48 dp Compose target begins 4 dp from the bar edge. Its 24 dp glyph therefore begins 16 dp from that edge.",
-    "spec": {
-      "value": "4dp",
-      "url": "https://m3.material.io/components/app-bars/specs",
-      "section": "Small top app bar",
-      "read": "2026-11-28"
-    },
     "compose": {
       "value": "4dp",
       "file": "AppBar.kt",
@@ -3657,26 +3617,8 @@
       "read": "2026-11-26"
     }
   },
-  "top-app-bar/trailing-icon-gap/small/rest": {
-    "reason": "The gap between adjacent trailing buttons is not stated by part in text. Measured between button boxes at a 880 px viewport.",
-    "spec": {
-      "value": null,
-      "url": "https://m3.material.io/components/app-bars/specs",
-      "section": "Small top app bar",
-      "read": "2026-11-26"
-    }
-  },
   "top-app-bar/trailing-icon-gap/small-compat-3-16/rest": {
     "reason": "The gap between adjacent trailing buttons is not stated by part in text. Measured between button boxes at a 880 px viewport. The reading uses the published 3.16 compatibility sheet.",
-    "spec": {
-      "value": null,
-      "url": "https://m3.material.io/components/app-bars/specs",
-      "section": "Small top app bar",
-      "read": "2026-11-26"
-    }
-  },
-  "top-app-bar/trailing-icon-gap/small-compact/rest": {
-    "reason": "The gap between adjacent trailing buttons is not stated by part in text. Measured between button boxes at a 480 px viewport.",
     "spec": {
       "value": null,
       "url": "https://m3.material.io/components/app-bars/specs",
