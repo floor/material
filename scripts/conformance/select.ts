@@ -2,10 +2,10 @@ import type { SelectComponent, SelectConfig } from "../../src/components/select/
 import type { Case } from "./measure";
 import { fieldProperties, interaction, part, runFieldFixture, type ReadState } from "./field-fixture";
 
-type Data = { variant:"filled"|"outlined"; direction:"ltr"|"rtl"; state:ReadState; error?:boolean; compact?:boolean; popup?:boolean; top?:boolean; nearBottom?:boolean; long?:boolean };
+type Data = { variant:"filled"|"outlined"; direction:"ltr"|"rtl"; state:ReadState; error?:boolean; compact?:boolean; populated?:boolean; popup?:boolean; richPopup?:boolean; top?:boolean; nearBottom?:boolean; long?:boolean };
 
 const mount:Case["mount"] = (mtrl,host,data) => {
-  const {variant,direction,state,error,compact,popup,top,nearBottom,long}=data as Data;
+  const {variant,direction,state,error,compact,populated,popup,richPopup,top,nearBottom,long}=data as Data;
   const page=window as Window & {conformanceSelect?:SelectComponent};
   page.conformanceSelect?.destroy();
   document.documentElement.dir=direction;
@@ -17,19 +17,29 @@ const mount:Case["mount"] = (mtrl,host,data) => {
     host.append(spacer);
   }
   const icon='<svg viewBox="0 0 24 24"><path fill="currentColor" d="M4 4h16v16H4z"/></svg>';
-  const options=Array.from({length:long?16:4},(_,index)=>({
+  const baseOptions=Array.from({length:long?16:4},(_,index)=>({
     id:String(index),text:`Option ${index+1}`,icon,disabled:index===3,
   }));
+  const options = richPopup
+    ? [
+        baseOptions[0]!,
+        baseOptions[1]!,
+        { type: "divider" } as unknown as (typeof baseOptions)[number],
+        { id: "sub", text: "More options", icon, hasSubmenu: true, submenu: [{ id: "sub-1", text: "Nested option" }] },
+        baseOptions[3]!,
+      ]
+    : baseOptions;
   const create=mtrl.createSelect as unknown as (config:SelectConfig)=>SelectComponent;
   const select=create({
-    options,value:popup?"1":undefined,variant,density:compact?"compact":"default",disabled:state==="disabled",
+    options,value:(popup || populated)?"1":undefined,variant,density:compact?"compact":"default",disabled:state==="disabled",
     required:true,label:"Country",supportingText:"Choose one option",error,layer:top?"top":undefined,
     menu:nearBottom?{container:document.body,maxHeight:"280px"}:undefined,
   });
   page.conformanceSelect=select;
   host.append(select.element);
   const input=select.textField.input;
-  if(!input || input.disabled!==(state==="disabled") || input.getAttribute("role")!=="combobox") throw new Error("Select control did not mount with the requested state");
+  const expectedRole = richPopup ? null : "combobox";
+  if(!input || input.disabled!==(state==="disabled") || input.getAttribute("role")!==expectedRole) throw new Error("Select control did not mount with the requested state");
   if(popup) select.open("keyboard");
 };
 
@@ -49,13 +59,14 @@ const parts=[
   part("popup",popup),part("option",option),part("layer",option,"::before"),part("optionIcon",option+" .mtrl-menu__item-icon"),
   part("optionText",option+" .mtrl-menu__item-text"),
   part("selected",popup+" .mtrl-menu__item--selected"),part("disabledOption",popup+" .mtrl-menu__item--disabled"),
+  part("divider",popup+" .mtrl-menu__divider"),part("submenuIndicator",popup+" .mtrl-menu__item--submenu","::after"),
 ];
 const cases:Case[]=[];
 for(const variant of ["filled","outlined"] as const){
   const base:Data={variant,direction:"ltr",state:"rest"};
   const add=(id:string,config:Data,scheme:"light"|"dark"="light",density=0)=>{
     cases.push({
-      id:`${variant}/${id}`,mount,config,scheme,density,properties:[...fieldProperties,"webkitTextFillColor"],
+      id:`${variant}/${id}`,mount,config,scheme,density,properties:[...fieldProperties,"webkitTextFillColor","backgroundImage"],
       before:config.popup?380:0,state:config.state,focusTarget:config.state==="focus"?input:undefined,
       parts:config.state==="hover"
         ? [part("hoverTarget",field),...parts,...interaction("verifiedState",field,"hover")]
@@ -69,10 +80,16 @@ for(const variant of ["filled","outlined"] as const){
     }
     add(`${scheme}/popup`,{...base,popup:true},scheme);
   }
+  // Populated interaction states and rich popup (divider + submenu indicator) for M3 select tokens.
+  for(const state of ["rest","hover","focus","disabled"] as const){
+    add(`coverage/${state}`,{...base,state,populated:true});
+    if(state!=="disabled") add(`coverage/error-${state}`,{...base,state,error:true,populated:true});
+  }
+  add("coverage/popup",{...base,popup:true,richPopup:true});
   for(const density of [-1,-2,-3]) add(`density/${density}`,base,"light",density);
   add("compact",{...base,compact:true});
   add("popup-rtl",{...base,popup:true,direction:"rtl"});
   add("popup-top",{...base,popup:true,top:true});
   add("popup-flip",{...base,popup:true,nearBottom:true,long:true});
 }
-await runFieldFixture("select",cases,id=>["root","field","input","label","helper","indicatorIcon",...(id.includes("popup")?["popup","option","selected","disabledOption"]:[])]);
+await runFieldFixture("select",cases,id=>["root","field","input","label","helper","indicatorIcon",...(id.includes("popup")?["popup","option","selected","disabledOption"]:[]),...(id.endsWith("/coverage/popup")?["divider","submenuIndicator"]:[])]);

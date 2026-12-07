@@ -34,6 +34,8 @@ const field=".mtrl-text-field__field";
 const parts = [
   part("input",input), part("field",field), part("root",".mtrl-text-field"),
   part("indicator",field,"::before"), part("label",".mtrl-text-field__label"),
+  // The floated label scales with a transform; read its painted font metrics separately so existing label rows stay unchanged.
+  { name: "populatedLabel", selector: ".mtrl-text-field__label", document: true, applyScaleTo: ["fontSize", "lineHeight"] },
   part("placeholder",input,"::placeholder"),part("outline",".mtrl-text-field__outline-leading"),
   part("outlineEnd",".mtrl-text-field__outline-trailing"),part("notch",".mtrl-text-field__outline-notch"),
   part("helper",".mtrl-text-field__helper"),part("counter",".mtrl-text-field__counter"),part("support",".mtrl-text-field__supporting"),
@@ -47,7 +49,7 @@ for (const variant of ["filled","outlined"] as const) {
   const add = (id:string, config:Data, scheme:"light"|"dark"="light",density=0) => cases.push({
     id:`${variant}/${id}`,mount,config,scheme,density,state:config.state,
     focusTarget:config.state==="focus"?input:undefined,
-    properties:[...fieldProperties,"webkitTextFillColor"],
+    properties:[...fieldProperties,"webkitTextFillColor","backgroundImage"],
     parts:[...parts,...interaction("verifiedState",input,config.state)],
   });
   for (const scheme of ["light","dark"] as const) {
@@ -68,6 +70,8 @@ for (const variant of ["filled","outlined"] as const) {
     labelWidth:variant==="outlined"?"120.625px":undefined,
   });
   add("coverage/with-icons",{...base,withoutAffixes:true,populated:true});
+  add("coverage/empty-no-icons",{...base,withoutIcons:true,withoutAffixes:true});
+  add("coverage/empty-with-icons",{...base,withoutAffixes:true});
   if (variant === "filled") {
     cases.push({
       id: "filled/target/no-icons",
@@ -87,4 +91,4 @@ for (const variant of ["filled","outlined"] as const) {
     properties:fieldProperties,parts:[...parts,part("verifiedState",target+":focus-visible")],
   });
 }
-await runFieldFixture("text-field",cases,id=>["root","field","input","label","helper",...(id.endsWith("/no-icons")?[]:["leadingIcon","trailingIcon"]),...(id.startsWith("outlined")?["outline","notch"]:[])]);
+await runFieldFixture("text-field",cases,id=>["root","field","input","label","helper",...(id.endsWith("no-icons")?[]:["leadingIcon","trailingIcon"]),...(id.startsWith("outlined")?["outline","notch"]:[])]);
