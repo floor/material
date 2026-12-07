@@ -212,3 +212,18 @@ test("interaction colour needs a positive state selector and unambiguous declara
   expect(bindProbeTokens({ ...checks, sidecar: [{ ...exact, selector: ".control:not(:hover) .control__label" }] })[0]?.state)
     .toBe("review");
 });
+
+test("uses the authored WebKit text fill only when the element paints text", () => {
+  const target = { ...labelTarget, property: "webkitTextFillColor" };
+  const fills = { ...input.sidecar[0]!, property: "-webkit-text-fill-color" };
+  const element = { ...label, styles: { color: "rgb(11, 22, 33)", "-webkit-text-fill-color": "rgb(22, 33, 44)" } };
+  const fixture = input.cases[0]!;
+  const withElement = (node: ProbeElement) => ({ ...input, cases: [{ ...fixture, elements: [node] }] });
+  expect(bindProbeTokens({ ...withElement(element), targets: [labelTarget] })[0]?.state).toBe("literal");
+  const text = { ...element, styles: { ...element.styles, "-webkit-text-fill-color": "rgb(11, 22, 33)" } };
+  const bound = bindProbeTokens({ ...withElement(text), targets: [target], sidecar: [fills] })[0];
+  expect(bound?.state).toBe("bound");
+  expect(bound?.candidates[0]?.property).toBe("-webkit-text-fill-color");
+  expect(bindProbeTokens({ ...withElement({ ...text, ownText: false }), targets: [target], sidecar: [fills] })[0]?.state)
+    .toBe("literal");
+});
