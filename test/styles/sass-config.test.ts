@@ -54,6 +54,7 @@ describe("public configure-once Sass", () => {
   // The selected Small square uses the round token in components/_button.scss.
   // The held button ripple rule in components/_button.scss moves main.
   // The time picker period alignment in components/_timepicker.scss moves main.
+  // Removing var() from pre-upgrade @container queries in components/_scaffold.scss moves main.
   for (const [entry, digest] of Object.entries(baseline.sources)) {
     test(`${entry}: adding the gateway is neutral`, () => {
       const original = compile(`@use "${entry}";`);

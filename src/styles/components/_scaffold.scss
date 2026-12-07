@@ -904,8 +904,6 @@ $page-preview: true !default;
   @property #{$p}-preupgrade-fit { syntax: "<length>"; inherits: true; initial-value: 752px; }
   @property #{$p}-preupgrade-frame { syntax: "<length>"; inherits: true; initial-value: 0px; }
   @property #{$p}-preupgrade-threshold { syntax: "<length>"; inherits: true; initial-value: 840px; }
-  $two: "style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-min) and style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-fit)";
-
   @include c.host('scaffold') {
     // Pre-upgrade ruler properties and opt-in physical safe-area padding on the
     // hand-written host so slotted bars, rails and panes read the same rulers
@@ -1084,25 +1082,7 @@ $page-preview: true !default;
         }
       }
 
-      @container mtrl-preupgrade-scaffold (600px <= width < 840px) and
-        (width >= var(#{$p}-preupgrade-min)) and (width >= var(#{$p}-preupgrade-fit)) {
-        &[navigation='auto'] > [slot='leading'] { display: none; }
-        &[navigation='auto'] > [slot='bottom'] { display: block; }
-      }
 
-      @supports (display: css-if("style(--a: 1): block; else: none")) {
-        @container mtrl-preupgrade-scaffold (600px <= width < 840px) {
-          &[navigation='auto'] > [slot='leading'] {
-            #{$p}-preupgrade-frame: 100cqw;
-            display: css-if("#{$two}: none; else: block");
-          }
-
-          &[navigation='auto'] > [slot='bottom'] {
-            #{$p}-preupgrade-frame: 100cqw;
-            display: css-if("#{$two}: block; else: none");
-          }
-        }
-      }
 
       @container mtrl-preupgrade-scaffold (width >= 840px) {
         > [slot='list'] {
@@ -1154,70 +1134,9 @@ $page-preview: true !default;
 
       // Engines without if() still follow a custom minimum. The if() block below
       // repeats the same choice and wins where it is supported.
-      @container mtrl-preupgrade-scaffold (width < var(#{$p}-preupgrade-threshold)) {
-        &[two-pane-min-width] {
-          &:not([pane='detail']) > [slot='detail'],
-          &[pane='detail'] > [slot='list'] {
-            display: none;
-          }
 
-          > [slot='list'] {
-            flex: 1 1 0;
-          }
 
-          // The 840 px rule has already set the two-pane end margin. A single
-          // pane uses 24 px on both sides, which is what the upgraded pane has.
-          > [slot='detail'] {
-            margin-inline: 24px;
-          }
-        }
-      }
 
-      @container mtrl-preupgrade-scaffold (width >= var(#{$p}-preupgrade-threshold)) {
-        &[two-pane-min-width] {
-          &:not([pane='detail']) > [slot='detail'],
-          &[pane='detail'] > [slot='list'] {
-            display: block;
-          }
-
-          > [slot='list'] {
-            flex: 0 0 var(#{$p}-preupgrade-fixed, 360px);
-            margin-inline: 24px;
-          }
-
-          > [slot='detail'] {
-            flex: 1 1 0;
-            margin-inline: 0 24px;
-          }
-        }
-      }
-
-      @container mtrl-preupgrade-scaffold (width >= var(#{$p}-preupgrade-threshold)) and (width < 600px) {
-        &[two-pane-min-width] > :is([slot='list'], [slot='detail']) {
-          margin-inline: 16px;
-        }
-      }
-
-      @supports (display: css-if("style(--a: 1): block; else: none")) {
-        &[two-pane-min-width],
-        &[fixed-pane-width] {
-          &:not([pane='detail']) > [slot='detail'],
-          &[pane='detail'] > [slot='list'] {
-            display: css-if("#{$two}: block; else: none");
-          }
-
-          > [slot='list'] {
-            flex-grow: css-if("#{$two}: 0; else: 1");
-            flex-shrink: css-if("#{$two}: 0; else: 1");
-            flex-basis: css-if("#{$two}: var(#{$p}-preupgrade-fixed, 360px); else: 0px");
-            margin-inline: css-if("#{$two}: var(#{$p}-margin-start) 24px; else: var(#{$p}-margin-start) var(#{$p}-margin-end)");
-          }
-
-          > [slot='detail'] {
-            margin-inline: css-if("#{$two}: 0 var(#{$p}-margin-end); else: var(#{$p}-margin-start) var(#{$p}-margin-end)");
-          }
-        }
-      }
     }
 
     // Hand-written split-pane pre-upgrade layout: isolated from list-detail so
@@ -1290,24 +1209,7 @@ $page-preview: true !default;
         }
       }
 
-      @container mtrl-preupgrade-scaffold (600px <= width < 840px) and (width < var(#{$p}-preupgrade-min)) {
-        &[navigation='auto'] > [slot='leading'] { display: block; }
-        &[navigation='auto'] > [slot='bottom'] { display: none; }
-      }
 
-      @supports (display: css-if("style(--a: 1): block; else: none")) {
-        @container mtrl-preupgrade-scaffold (600px <= width < 840px) {
-          &[navigation='auto'] > [slot='leading'] {
-            #{$p}-preupgrade-frame: 100cqw;
-            display: css-if("style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-min): none; else: block");
-          }
-
-          &[navigation='auto'] > [slot='bottom'] {
-            #{$p}-preupgrade-frame: 100cqw;
-            display: css-if("style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-min): block; else: none");
-          }
-        }
-      }
 
       @container mtrl-preupgrade-scaffold (width >= 840px) {
         &[navigation='auto'] > [slot='bottom'] {
