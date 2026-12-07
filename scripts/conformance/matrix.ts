@@ -117,7 +117,7 @@ function compareColour(
     };
     return { light: read("light"), dark: read("dark"), seed: read("seed") };
   });
-  const { role, transparent, resolved } = readColourRoles(readings, palettes);
+  const { role, roles, transparent, resolved } = readColourRoles(readings, palettes);
   const primary = resolved[0]!;
   const comparison = role ?? (transparent ? "transparent" : null);
   const material: MaterialValue = {
@@ -129,9 +129,16 @@ function compareColour(
       resolvedEngines: Object.fromEntries(rows.map(({ engine }, index) => [engine, resolved[index]!])),
     } : {}),
   };
+  // Several roles can share one colour (Shadow and Scrim are both black). The
+  // reading matches a reference it names without picking a unique role.
   const status = (reference: string | null): Status =>
-    reference === null ? "no-value" : comparison === reference ? "match" : "drift";
-  const note = role === null && !transparent ? "The measured colour does not resolve to a unique theme role across all three themes." : "";
+    reference === null ? "no-value"
+      : comparison === reference ? "match"
+      : role === null && !transparent && roles.includes(reference) ? "match"
+      : "drift";
+  const note = role === null && !transparent && !(roles.length > 0)
+    ? "The measured colour does not resolve to a unique theme role across all three themes."
+    : "";
   return { material, palettes, status, note };
 }
 
@@ -544,6 +551,18 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
           if ("radius" in details && reference.value === "CornerNone" && result.role === null) {
             return status(details.radius, fromSpec);
           }
+          // Several roles share baseline metrics (LabelLarge and TitleSmall).
+          // The readings match the role the reference names without picking a
+          // unique one, when every candidate metric equals the reference's.
+          if (result.role === null && result.roles?.includes(reference.value) && "tracking" in details && result.resolved) {
+            const measured = result.resolved as { size?: string; weight?: string; lineHeight?: string; tracking?: string };
+            const same = (a: string | undefined, b: string | undefined) =>
+              a !== undefined && b !== undefined && Number.parseFloat(a) === Number.parseFloat(b);
+            if (same(measured.size, details.size) && same(measured.weight, details.weight) &&
+                same(measured.lineHeight, details.lineHeight) && same(measured.tracking, details.tracking)) {
+              return "match";
+            }
+          }
           if (result.role !== reference.value) return "drift";
           if ("elevation" in details) return values.every(([, value]) => elevationRole(value) === result.role) ? "match" : "drift";
           if ("radius" in details) {
@@ -559,7 +578,8 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
           }
           throw new Error(`${id}: unsupported resolved reference for ${metric.style}`);
         };
-        const note = !weightOnly && result.role === null ? "The measured value could not be assigned a unique role." : "";
+        const note = !weightOnly && result.role === null && !result.roles?.length
+          ? "The measured value could not be assigned a unique role." : "";
         component.properties.push({
           ...metadata, spec, compose,
           material: {

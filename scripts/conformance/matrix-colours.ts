@@ -38,5 +38,5 @@ export function readColourRoles(readings: ResolvedColours[], palettes: ThemePale
     };
     return { light: hex(0), dark: hex(1), seed: hex(2) };
   });
-  return { role, transparent, resolved };
+  return { role, roles, transparent, resolved };
 }
