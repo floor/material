@@ -78,3 +78,26 @@ test("scalar comparison can read the identified typescale role and detect an unr
   expect(measureMetric(probe, [row, mismatched], "0.1px", row.id)).toMatchObject({ role: null });
   expect(measureMetric(probe, [row, mismatched], "0.1px", row.id).roleTypography).toBeUndefined();
 });
+
+test("the prominent label-medium weight resolves without losing the underlying type dimensions", () => {
+  const part = {
+    style: { fontSize: "12px", fontWeight: "700", lineHeight: "16px", letterSpacing: "0.5px" },
+    rect: { x: 0, y: 0, width: 10, height: 10 },
+  };
+  const parts = { label: part };
+  const nominal = { size: "12px", weight: "500", lineHeight: "16px", tracking: "0.5px" };
+  const row: CaseResult = {
+    id: "label", state: "rest", density: 0, zoom: 1, parts,
+    themes: { palettes: { light: {}, dark: {}, seed: {} }, light: parts, dark: parts, seed: parts },
+    metrics: { compact: parts, shapeProfile: parts, typography: { LabelMedium: nominal } },
+  };
+  const probe = { part: "label", kind: "typography", style: "fontWeight" } as const;
+  const result = measureMetric(probe, [row], "700", row.id);
+  expect(result).toMatchObject({
+    role: "LabelMediumProminent",
+    roleTypography: { ...nominal, weight: "700" },
+  });
+  const shifted = { label: { ...part, style: { ...part.style, fontWeight: "600" } } };
+  const mismatched = { ...row, themes: { ...row.themes!, dark: shifted } };
+  expect(measureMetric(probe, [row, mismatched], "700", row.id).role).toBeNull();
+});
