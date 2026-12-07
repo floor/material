@@ -40,10 +40,27 @@ function toProbeElement(node: PaintedNode): ProbeElement {
   };
 }
 
+type FixtureContext = ProbeSnapshot["cases"][number]["context"];
+
+function configuredContext({ config }: FixtureContext): Record<string, string> {
+  const values = config && typeof config === "object" ? config as Record<string, unknown> : {};
+  const context: Record<string, string> = {};
+  for (const key of ["variant", "size", "group", "scope", "orientation", "emphasis", "partGroup"]) {
+    if (typeof values[key] === "string") context[key] = values[key];
+  }
+  if (values.toggle === true && typeof values.selected === "boolean") {
+    context.toggle = values.selected ? "selected" : "unselected";
+  }
+  if (!context.scope && values.popup === true) context.scope = "popup";
+  if (!context.scope && values.error === true) context.scope = "error";
+  if (!context.group && (values.shape === "round" || values.shape === "square")) context.group = values.shape;
+  return context;
+}
+
 /** The state proof and Sass selector observations are preserved independently of named parts. */
 export function snapshotCases(
   snapshot: ProbeSnapshot,
-  contextFor: (fixture: ProbeSnapshot["cases"][number]) => ProbeCase["context"],
+  contextFor: (fixture: ProbeSnapshot["cases"][number]) => ProbeCase["context"] = fixture => configuredContext(fixture.context),
 ): ProbeCase[] {
   if (snapshot.schema !== 1 || snapshot.engine !== "chromium" || !snapshot.complete || snapshot.exit !== 0 ||
       snapshot.caseCount === 0 || snapshot.caseCount !== snapshot.cases.length) {
