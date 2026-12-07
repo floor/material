@@ -48,8 +48,8 @@
         "spec": {
           "value": "20dp",
           "url": "https://m3.material.io/components/radio-button/specs",
-          "section": "Measurements",
-          "read": "2026-11-26"
+          "section": "Tokens & specs · Radio Button · md.comp.radio-button.icon.size",
+          "read": "2026-12-07"
         },
         "compose": {
           "value": "20.0dp",
@@ -115,6 +115,221 @@
         "issue": null
       },
       {
+        "id": "radios/selected-disabled-icon-colour",
+        "property": "Selected disabled icon colour",
+        "aspect": "colour",
+        "variant": "selected",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/radio-button/specs",
+          "section": "Tokens & specs · Radio Button · md.comp.radio-button.disabled.selected.icon.color",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurface",
+          "file": "RadioButtonTokens.kt",
+          "symbol": "DisabledSelectedIconColor",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/RadioButtonTokens.kt#L24",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "radios/selected-focus-icon-colour",
+        "property": "Selected focused icon colour",
+        "aspect": "colour",
+        "variant": "selected",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/radio-button/specs",
+          "section": "Tokens & specs · Radio Button · md.comp.radio-button.selected.focus.icon.color",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": "Primary",
+          "file": "RadioButtonTokens.kt",
+          "symbol": "SelectedFocusIconColor",
+          "line": 35,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/RadioButtonTokens.kt#L35",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "radios/selected-hover-icon-colour",
+        "property": "Selected hovered icon colour",
+        "aspect": "colour",
+        "variant": "selected",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/radio-button/specs",
+          "section": "Tokens & specs · Radio Button · md.comp.radio-button.selected.hover.icon.color",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": "Primary",
+          "file": "RadioButtonTokens.kt",
+          "symbol": "SelectedHoverIconColor",
+          "line": 38,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/RadioButtonTokens.kt#L38",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "radios/selected-pressed-icon-colour",
+        "property": "Selected pressed icon colour",
+        "aspect": "colour",
+        "variant": "selected",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/radio-button/specs",
+          "section": "Tokens & specs · Radio Button · md.comp.radio-button.selected.pressed.icon.color",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": "Primary",
+          "file": "RadioButtonTokens.kt",
+          "symbol": "SelectedPressedIconColor",
+          "line": 44,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/RadioButtonTokens.kt#L44",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "radios/state-layer-size",
+        "property": "State layer diameter",
+        "aspect": "size",
+        "variant": "selected",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "40dp",
+          "url": "https://m3.material.io/components/radio-button/specs",
+          "section": "Tokens & specs · Radio Button · md.comp.radio-button.state-layer.size",
+          "read": "2026-12-07"
+        },
+        "compose": {
+          "value": "40.0dp",
+          "file": "RadioButtonTokens.kt",
+          "symbol": "StateLayerSize",
+          "line": 47,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/RadioButtonTokens.kt#L47"
+        },
+        "material": {
+          "value": "40px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "radios/target-size",
         "property": "Hit target width",
         "aspect": "size",
@@ -143,11 +358,241 @@
         },
         "note": "The website gives the minimum interactive target size.",
         "issue": null
+      },
+      {
+        "id": "radios/unselected-disabled-icon-colour",
+        "property": "Unselected disabled icon colour",
+        "aspect": "colour",
+        "variant": "unselected",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/radio-button/specs",
+          "section": "Tokens & specs · Radio Button · md.comp.radio-button.disabled.unselected.icon.color",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurface",
+          "file": "RadioButtonTokens.kt",
+          "symbol": "DisabledUnselectedIconColor",
+          "line": 28,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/RadioButtonTokens.kt#L28",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "radios/unselected-focus-icon-colour",
+        "property": "Unselected focused icon colour",
+        "aspect": "colour",
+        "variant": "unselected",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/radio-button/specs",
+          "section": "Tokens & specs · Radio Button · md.comp.radio-button.unselected.focus.icon.color",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurface",
+          "file": "RadioButtonTokens.kt",
+          "symbol": "UnselectedFocusIconColor",
+          "line": 50,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/RadioButtonTokens.kt#L50",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "radios/unselected-hover-icon-colour",
+        "property": "Unselected hovered icon colour",
+        "aspect": "colour",
+        "variant": "unselected",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/radio-button/specs",
+          "section": "Tokens & specs · Radio Button · md.comp.radio-button.unselected.hover.icon.color",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurface",
+          "file": "RadioButtonTokens.kt",
+          "symbol": "UnselectedHoverIconColor",
+          "line": 53,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/RadioButtonTokens.kt#L53",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "radios/unselected-icon-colour",
+        "property": "Unselected icon colour",
+        "aspect": "colour",
+        "variant": "unselected",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/radio-button/specs",
+          "section": "Tokens & specs · Radio Button · md.comp.radio-button.unselected.icon.color",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": "OnSurfaceVariant",
+          "file": "RadioButtonTokens.kt",
+          "symbol": "UnselectedIconColor",
+          "line": 56,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/RadioButtonTokens.kt#L56",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "radios/unselected-pressed-icon-colour",
+        "property": "Unselected pressed icon colour",
+        "aspect": "colour",
+        "variant": "unselected",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/radio-button/specs",
+          "section": "Tokens & specs · Radio Button · md.comp.radio-button.unselected.pressed.icon.color",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurface",
+          "file": "RadioButtonTokens.kt",
+          "symbol": "UnselectedPressedIconColor",
+          "line": 59,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/RadioButtonTokens.kt#L59",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
       }
     ]
   },
   "provenance": {
-    "inputHash": "b13f3d6f84933b1095904b62912736a6c439c2d64a1bea065dc3133b876495ce",
-    "measurementHash": "d5a2c7221bcef643a729258ae2a906110f50d6674d60026b615bd31b185a98ec"
+    "inputHash": "8e3b32a784249af9fca10dd620b26557e3d22fc830729787f8cdf0135c791f36",
+    "measurementHash": "8e1bf0b7106317ea99bab2a3a90ac1a663e66214c4fac136e7c6e0f8f4014bd4"
   }
 }
