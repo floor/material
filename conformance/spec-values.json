@@ -4938,17 +4938,269 @@
     "section": "Tokens & specs · Tabs - Secondary navigation · Secondary navigation tab container color",
     "read": "2026-11-26"
   },
+  "tabs/container-elevation/primary": {
+    "value": "Level0",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Measurements",
+    "read": "2026-12-07",
+    "resolved": {
+      "elevation": "0dp"
+    }
+  },
+  "tabs/container-elevation/secondary": {
+    "value": "Level0",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Measurements",
+    "read": "2026-12-07",
+    "resolved": {
+      "elevation": "0dp"
+    }
+  },
+  "tabs/container-shape/primary": {
+    "value": "CornerNone",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Measurements",
+    "read": "2026-12-07",
+    "resolved": {
+      "radius": "0dp"
+    }
+  },
+  "tabs/container-shape/secondary": {
+    "value": "CornerNone",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Measurements",
+    "read": "2026-12-07",
+    "resolved": {
+      "radius": "0dp"
+    }
+  },
+  "tabs/divider-colour/primary": {
+    "value": "SurfaceVariant",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "tabs/divider-colour/secondary": {
+    "value": "SurfaceVariant",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "tabs/divider-height/primary": {
+    "value": "1dp",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "tabs/divider-height/secondary": {
+    "value": "1dp",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "tabs/focus-colour/primary": {
+    "value": "Secondary",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "tabs/focus-colour/secondary": {
+    "value": "Secondary",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "tabs/icon-colour/primary/active": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "tabs/icon-colour/primary/active-focus": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "tabs/icon-colour/primary/active-hover": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "tabs/icon-colour/primary/active-pressed": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "tabs/icon-colour/primary/inactive": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "tabs/icon-colour/primary/inactive-focus": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "tabs/icon-colour/primary/inactive-hover": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "tabs/icon-colour/primary/inactive-pressed": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "tabs/icon-colour/secondary/active": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "tabs/icon-colour/secondary/focus": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "tabs/icon-colour/secondary/hover": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "tabs/icon-colour/secondary/inactive": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "tabs/icon-colour/secondary/pressed": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "tabs/icon-size/primary": {
+    "value": "24dp",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "tabs/icon-size/secondary": {
+    "value": "24dp",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
   "tabs/indicator-colour/primary": {
     "value": "Primary",
     "url": "https://m3.material.io/components/tabs/specs",
     "section": "Tokens & specs · Tabs - Primary navigation · Primary navigation tab active indicator color",
     "read": "2026-11-26"
   },
+  "tabs/indicator-colour/secondary": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
   "tabs/indicator-height/primary": {
     "value": "3dp",
     "url": "https://m3.material.io/components/tabs/specs",
     "section": "Tokens & specs · Tabs - Primary navigation · Primary navigation tab active indicator height",
     "read": "2026-11-26"
+  },
+  "tabs/indicator-height/secondary": {
+    "value": "2dp",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "tabs/label-colour/primary/active": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "tabs/label-colour/primary/active-focus": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "tabs/label-colour/primary/active-hover": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "tabs/label-colour/primary/active-pressed": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "tabs/label-colour/primary/inactive": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "tabs/label-colour/primary/inactive-focus": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "tabs/label-colour/primary/inactive-hover": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "tabs/label-colour/primary/inactive-pressed": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "tabs/label-colour/secondary/active": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "tabs/label-colour/secondary/focus": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "tabs/label-colour/secondary/hover": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "tabs/label-colour/secondary/inactive": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "tabs/label-colour/secondary/pressed": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
   },
   "tabs/label-line-height/primary/rest": {
     "value": "20pt",
@@ -4961,6 +5213,60 @@
     "url": "https://m3.material.io/components/tabs/specs",
     "section": "Tokens & specs · Tabs - Secondary navigation · Secondary navigation tab label text line height",
     "read": "2026-11-28"
+  },
+  "tabs/state-layer-colour/primary/active/focus": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "tabs/state-layer-colour/primary/active/hover": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "tabs/state-layer-colour/primary/active/pressed": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "tabs/state-layer-colour/primary/inactive/focus": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "tabs/state-layer-colour/primary/inactive/hover": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "tabs/state-layer-colour/primary/inactive/pressed": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "tabs/state-layer-colour/secondary/focus": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "tabs/state-layer-colour/secondary/hover": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "tabs/state-layer-colour/secondary/pressed": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
   },
   "text-field/active-indicator-colour/filled/disabled": {
     "value": "OnSurface",
