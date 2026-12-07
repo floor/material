@@ -2835,6 +2835,16 @@
       "read": "2026-11-28"
     }
   },
+  "split-button/outer-corner-size/size-xs": {
+    "reason": "The Compose token is declared as a float in percentage points.",
+    "compose": {
+      "value": "50%",
+      "file": "SplitButtonXSmallTokens.kt",
+      "symbol": "OuterCornerCornerSizePercent",
+      "line": 43,
+      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SplitButtonXSmallTokens.kt#L43"
+    }
+  },
   "split-button/state-layer/filled-trailing/selected": {
     "reason": "The website specifies a selected layer over the unchanged container tone. Compose uses pressed opacity underneath the ripple.",
     "spec": {
