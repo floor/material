@@ -6,6 +6,7 @@
 // keys are reported separately from stale or regressed rows.
 import { describe, expect, test } from "bun:test";
 import {
+  expectedFirstPaintShift,
   KNOWN_FIRST_PAINT,
   knownFirstPaintVerdict,
   missingKnownRows,
@@ -25,6 +26,7 @@ const passing: FirstPaintReadings = {
   firstRightInset: 16,
   settledRightInset: 16,
   expectedRightInset: 16,
+  settledLabelWidth: 80.91,
   otherDelta: 0,
 };
 
@@ -41,8 +43,7 @@ describe("the known first-paint waiver stays narrow", () => {
       settledRightInset: 16,
     })).toEqual({ kind: "known" });
 
-    // WebKit: first frame already corrects onto the settled 16 px edge
-    // (29.75 px shift).
+    // WebKit on DejaVu Sans (server): wider label (settledWidth 89.25 px -> +29.75 px shift).
     expect(knownFirstPaintVerdict(webkitKey, {
       ...passing,
       firstPaint: 29.75,
@@ -50,7 +51,22 @@ describe("the known first-paint waiver stays narrow", () => {
       beforeRightInset: 45.75,
       firstRightInset: 16,
       settledRightInset: 16,
+      settledLabelWidth: 89.25,
     })).toEqual({ kind: "known" });
+
+    // WebKit on Liberation Sans (CI container): narrower label (settledWidth 79.50 px -> +26.50 px shift).
+    expect(knownFirstPaintVerdict(webkitKey, {
+      ...passing,
+      firstPaint: 26.5,
+      settled: 26.5,
+      beforeRightInset: 42.5,
+      firstRightInset: 16,
+      settledRightInset: 16,
+      settledLabelWidth: 79.5,
+    })).toEqual({ kind: "known" });
+
+    expect(expectedFirstPaintShift(89.25)).toBeCloseTo(29.75, 2);
+    expect(expectedFirstPaintShift(79.5)).toBeCloseTo(26.5, 2);
   });
 
   test("a first-frame shift away from the settled edge fails (Round 5 mutation)", () => {
