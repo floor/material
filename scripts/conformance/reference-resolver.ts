@@ -241,3 +241,53 @@ export function resolveToken(token: string, { cataloguePage, measured }: Resolut
 export function resolveCatalogue(measuredByPage: ReadonlyMap<string, ReadonlySet<string>> = new Map()): Resolution[] {
   return catalogueEntries().map(entry => resolveEntry(entry, measuredByPage.get(entry.cataloguePage)?.has(entry.token) ?? false));
 }
+
+export type MeasurementEvidence = { token: string; cataloguePage: string };
+type CatalogueResolution = Omit<Resolution, "token" | "cataloguePage" | "reference" | "role" | "property" | "issueKey"> & {
+  reference: string | null;
+  role: string | null;
+  property: string | null;
+  issueKey: string | null;
+};
+export type ReferenceCatalogue = {
+  schema: 1;
+  snapshot: ReturnType<typeof m3Snapshot>;
+  counts: { total: number; denominator: number; states: Record<ResolutionState, number> };
+  /** Borrowed tokens may have distinct states or sets on each catalogue page. */
+  tokens: Record<string, Record<string, CatalogueResolution>>;
+};
+
+/** Build the export from pinned references and page-scoped, verified measurement evidence. */
+export function exportReferenceCatalogue(evidence: readonly MeasurementEvidence[] = []): ReferenceCatalogue {
+  const measuredByPage = new Map<string, Set<string>>();
+  for (const { token, cataloguePage } of evidence) {
+    if (!cataloguePage || !catalogueEntry(token, cataloguePage)) {
+      throw new Error(`Measurement evidence is outside the pinned catalogue: ${cataloguePage} / ${token}`);
+    }
+    const measured = measuredByPage.get(cataloguePage) ?? new Set<string>();
+    measured.add(token);
+    measuredByPage.set(cataloguePage, measured);
+  }
+
+  const records = resolveCatalogue(measuredByPage);
+  const states: Record<ResolutionState, number> = {
+    measured: 0,
+    "not-yet-measured": 0,
+    "not-measurable": 0,
+    "not-applicable": 0,
+    "not-implemented": 0,
+  };
+  const tokens: ReferenceCatalogue["tokens"] = {};
+  let denominator = 0;
+  for (const { token, cataloguePage, reference, role, property, issueKey, ...resolution } of records) {
+    if (!cataloguePage) throw new Error(`Missing catalogue page: ${token}`);
+    const pages = tokens[token] ??= {};
+    if (Object.hasOwn(pages, cataloguePage)) throw new Error(`Repeated catalogue entry: ${cataloguePage} / ${token}`);
+    pages[cataloguePage] = {
+      ...resolution, reference: reference ?? null, role: role ?? null, property: property ?? null, issueKey: issueKey ?? null,
+    };
+    states[resolution.state]++;
+    if (resolution.inDenominator) denominator++;
+  }
+  return { schema: 1, snapshot: m3Snapshot(), counts: { total: records.length, denominator, states }, tokens };
+}

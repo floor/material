@@ -4,11 +4,14 @@
 // Each value here was settled by hand during the 2026-12-07 hand checks; the
 // snapshot-drift gate fails when the M3 snapshot moves without a re-read.
 import { describe, expect, test } from "bun:test";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import pins from "../../conformance/reference-pins.json";
 import compose from "../../conformance/compose-tokens-1.5.0.json";
 import {
   catalogueEntry, composeTypescaleValue, librarySetFor, m3Snapshot,
-  resolveCatalogue, resolveReference, resolveToken, supersededBy,
+  exportReferenceCatalogue, resolveCatalogue, resolveReference, resolveToken, supersededBy, type ReferenceCatalogue,
 } from "../../scripts/conformance/reference-resolver";
 
 describe("the reference resolver keeps M3 first and labels Compose falls back", () => {
@@ -134,4 +137,41 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
     expect(resolveToken("md.comp.scroll-field.selection.transition").reasonCode).toBe("motion");
     expect(resolveToken("md.comp.unknown.example").inDenominator).toBe(false);
   });
+});
+
+test("the exported catalogue covers every pinned page entry and preserves denominators and evidence", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "reference-catalogue-"));
+  const out = join(directory, "analysis", "reference-resolver.json");
+  const measured = join(directory, "measured.json");
+  const token = "md.comp.button.filled.container.color";
+  try {
+    await Bun.write(measured, JSON.stringify([{ cataloguePage: "buttons", token }]));
+    const proc = Bun.spawnSync([
+      process.execPath, "run", "scripts/conformance/export-reference-catalogue.ts", "--out", out, "--measured", measured,
+    ], { cwd: join(import.meta.dir, "../..") });
+    expect(proc.stderr.toString()).toBe("");
+    expect(proc.exitCode).toBe(0);
+    const exported: ReferenceCatalogue = await Bun.file(out).json();
+    expect(exported.schema).toBe(1);
+    expect(exported.snapshot).toEqual(m3Snapshot());
+    expect(exported.counts).toEqual({
+      total: 4722,
+      denominator: 4599,
+      states: { measured: 1, "not-yet-measured": 4486, "not-measurable": 39, "not-applicable": 123, "not-implemented": 73 },
+    });
+    const pages = Object.values(exported.tokens).flatMap(byPage => Object.values(byPage));
+    expect(pages).toHaveLength(4722);
+    expect(pages.filter(row => row.inDenominator)).toHaveLength(4599);
+    expect(exported.tokens[token]?.buttons).toMatchObject({
+      state: "measured", value: "Primary", source: { kind: "m3" }, set: "md.comp.button",
+      reference: "md.sys.color.primary", role: "primary", property: null, issueKey: null,
+    });
+    expect(exported.tokens[token]?.["split-button"]?.state).toBe("not-yet-measured");
+    expect(pages.filter(row => row.issueKey === "fab/branded")).toHaveLength(24);
+    expect(pages.filter(row => row.issueKey === "extended-fab/branded")).toHaveLength(33);
+    expect(pages.filter(row => row.issueKey === "dialog/fullscreen-header-action")).toHaveLength(16);
+    expect(() => exportReferenceCatalogue([{ token, cataloguePage: "icon-buttons" }])).toThrow("outside the pinned catalogue");
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
 });

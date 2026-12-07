@@ -135,3 +135,19 @@ bun run conformance --matrix --components=split-button \
 Run browser commands inside the team's browser lock. Preview files carry
 their actual engine roster. The regular matrix writer and verifier retain
 their configured engine roster.
+
+## Reference catalogue export
+
+From the repository root, `bun run scripts/conformance/export-reference-catalogue.ts`
+writes `analysis/reference-resolver.json`. The output is indexed by token ID
+then catalogue page, so a token borrowed by another component retains its
+own evidence and state there. It includes the pinned source of each value,
+the set, canonical role and property when available, and variant issue keys.
+
+Pass `--measured=/path/to/verified-measurements.json` with an array of
+`{ "cataloguePage": "buttons", "token": "md.comp.button.filled.container.color" }`
+entries from verified measurements. The exporter only uses these entries to
+mark a token measured. Without this input it writes the reference inventory,
+with eligible rows awaiting measurement. Use `--out` to choose another path.
+The final export can call `exportReferenceCatalogue` in
+`scripts/conformance/reference-resolver.ts` with the same evidence.
