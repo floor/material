@@ -2,7 +2,7 @@ import { parseArgs } from "node:util";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { bindings } from "./matrix-bindings";
-import { bindProbeTokens, permuteProbeRoles, type BinderInput, type BindingCandidate } from "./probe-bindings";
+import { bindProbeTokens, permuteProbeRoles, removeProbePart, type BinderInput, type BindingCandidate } from "./probe-bindings";
 import { resolveCatalogue } from "./reference-resolver";
 import { publishedReviewInventory, reviewedProbeBindings, type PublishedRow } from "./probe-reviewed-bindings";
 import { probePaintProperty, resolveProbeTargets } from "./probe-resolver-bindings";
@@ -40,6 +40,10 @@ export function sweepComponent(
   const protectedAddresses = new Map<string, string>();
   let falseBindings = 0;
   let permutations = 0;
+  let reviewedPermutations = 0;
+  let reviewedFalseBindings = 0;
+  let removalAttempts = 0;
+  let removalFailures = 0;
   let results = new Map<string, ReturnType<typeof bindProbeTokens>[number]>();
 
   if (verified) {
@@ -55,6 +59,7 @@ export function sweepComponent(
     results = new Map(bindProbeTokens(input).map(row => [row.token, row]));
     const targetsByToken = new Map(targets.map(target => [target.token, target]));
     const permuted = permuteProbeRoles(input);
+    const permutedByToken = new Map(permuted.map(target => [target.token, target]));
     permutations = permuted.length;
     falseBindings = bindProbeTokens({ ...input, targets: permuted }).filter(row => row.state === "bound").length;
     const fixtures = new Map(cases.filter(row => row.entered).map(row => [row.id, row]));
@@ -75,12 +80,29 @@ export function sweepComponent(
       const target = targetsByToken.get(expected.token);
       const captured = fixtures.get(expected.case);
       if (!target || !captured) continue;
+      const swapped = permutedByToken.get(expected.token);
+      if (swapped) {
+        reviewedPermutations++;
+        const controlled = bindProbeTokens({ ...input, targets: [swapped], cases: [captured] })[0];
+        if (controlled?.state === "bound") reviewedFalseBindings++;
+      }
       const found = bindProbeTokens({ ...input, targets: [target], cases: [captured] })[0];
       if (found?.state !== "bound") continue;
       const candidate = found.candidates[0]!;
       if (reviewedAddress(candidate) !== reviewedAddress(expected)) {
         contradictions.push({ cataloguePage: byToken.get(expected.token)?.cataloguePage, expected, observed: candidate });
       }
+    }
+    for (const result of results.values()) {
+      if (result.state !== "bound" || knownTokens.has(result.token)) continue;
+      const candidate = result.candidates[0]!;
+      const target = targetsByToken.get(result.token);
+      const captured = fixtures.get(candidate.case);
+      if (!target || !captured || protectedAddresses.has(reviewedAddress(candidate))) continue;
+      removalAttempts++;
+      const altered = removeProbePart({ ...input, cases: [captured] }, component, target.part);
+      const controlled = bindProbeTokens({ ...input, cases: altered, targets: [target] })[0];
+      if (altered[0]?.elements.length === captured.elements.length || controlled?.state !== "fixture-gap") removalFailures++;
     }
   }
 
@@ -99,11 +121,12 @@ export function sweepComponent(
       const result = results.get(token);
       const candidate = result?.state === "bound" ? result.candidates[0] : undefined;
       const publishedRow = candidate && protectedAddresses.get(reviewedAddress(candidate));
-      if (candidate && !publishedRow && !falseBindings) {
+      const failedControl = falseBindings > 0 || reviewedFalseBindings > 0 || removalFailures > 0;
+      if (candidate && !publishedRow && !failedControl) {
         candidates.push({ ...identity, binding: candidate });
       } else if (candidate || result?.state === "review") {
         const reason = publishedRow ? "Binding address already belongs to a reviewed row"
-          : candidate ? "Component failed its permutation control" : result!.reason;
+          : candidate ? "Component failed a negative control" : result!.reason;
         review.push({ ...identity, reason, candidates: result!.candidates, ...(publishedRow && { publishedRow }) });
       } else {
         remaining.push({ ...identity, state: result?.state ?? "literal", reason: result?.reason ?? "No probe target" });
@@ -113,7 +136,8 @@ export function sweepComponent(
 
   const unattributedReviewed = inventory.filter(row => row.tokens.size === 0).map(row => row.id);
   return { component, fixture, verified, protectedTokens: knownTokens.size, unattributedReviewed, candidates, contradictions, review, remaining,
-    permutation: { attempted: permutations, falseBindings } };
+    permutation: { attempted: permutations, falseBindings, reviewedAttempts: reviewedPermutations, reviewedFalseBindings },
+    removal: { attempted: removalAttempts, failures: removalFailures } };
 }
 
 function increment(tally: Record<string, number>, key: string, count = 1): void {
@@ -159,7 +183,7 @@ if (import.meta.main) {
     increment(remainingByCause, "binding-ready: Awaiting real-theme measurement", result.candidates.length);
     totals.push({ component: id, verified: result.verified, bindingReady: result.candidates.length, newlyMeasured: 0,
       review: result.review.length, remaining: result.remaining.length, contradictions: result.contradictions.length,
-      permutation: result.permutation });
+      permutation: result.permutation, removal: result.removal });
   }
   const mapped = new Set(bindings.map(row => row.id));
   const missingFixtures = resolveCatalogue().filter(row => row.cataloguePage && !mapped.has(tokenComponentFor(row.cataloguePage, row.token)));
@@ -177,7 +201,8 @@ if (import.meta.main) {
     reviewQueue: totals.reduce((sum, row) => sum + row.review, 0),
     protectedContradictions: totals.reduce((sum, row) => sum + row.contradictions, 0),
     remainingNotYet: Object.values(remainingByCause).reduce((sum, count) => sum + count, 0),
-    falseBindings: totals.reduce((sum, row) => sum + row.permutation.falseBindings, 0),
+    falseBindings: totals.reduce((sum, row) => sum + row.permutation.falseBindings + row.permutation.reviewedFalseBindings, 0),
+    removalFailures: totals.reduce((sum, row) => sum + row.removal.failures, 0),
   };
   await Bun.write(join(values.out, "summary.json"), JSON.stringify({
     head, inputs: values, measurementStatus: "Probe binding only; real-theme receipts are required for new measured rows",
