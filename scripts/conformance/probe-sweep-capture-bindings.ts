@@ -38,7 +38,7 @@ export async function readSweepCapture(path: string, requested: ReadonlySet<stri
     } else if (footer) {
       throw new Error("Unexpected data after sweep capture footer");
     } else {
-      const fixture = JSON.parse(line.startsWith(",") ? line.slice(1) : line) as Case;
+      const fixture = JSON.parse(line.endsWith(",") ? line.slice(0, -1) : line) as Case;
       cases.push({ ...fixture, nodes: fixture.nodes.map(node => compactNode(node, properties)) });
     }
   }

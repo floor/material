@@ -31,3 +31,25 @@ test("the sweep protects both cited tokens and existing reviewed paint addresses
   expect(protectedRows.candidates.some(row => row.token === target)).toBe(false);
   expect(protectedRows.contradictions).toEqual([]);
 });
+
+test("the streaming reader accepts the dumper's trailing commas and complete footer", async () => {
+  const { mkdtemp, rm } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { readSweepCapture } = await import("../../scripts/conformance/probe-sweep-capture-bindings");
+  const dir = await mkdtemp(join(tmpdir(), "probe-sweep-test-"));
+  const file = join(dir, "select.json");
+  const fixture = { state: "rest", proof: { status: "verified" }, context: {}, nodes: [] };
+  try {
+    await Bun.write(file, [
+      '{"schema":1,"component":"select","engine":"chromium","theme":{},"cases":[',
+      JSON.stringify({ ...fixture, id: "first" }) + ",",
+      JSON.stringify({ ...fixture, id: "second" }),
+      '],"caseCount":2,"complete":true,"exit":0}',
+    ].join("\n"));
+    const snapshot = await readSweepCapture(file, new Set());
+    expect(snapshot.cases.map(row => row.id)).toEqual(["first", "second"]);
+  } finally {
+    await rm(dir, { recursive: true });
+  }
+});
