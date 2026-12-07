@@ -29,7 +29,9 @@ const tables: ComponentTables = {
   ],
   manual: [
     ...["container.color", "container.elevation", "container.height", "container.shadow-color", "container.shape",
-      "focus.indicator.color", "focus.label-text.color", "hover.label-text.color", "pressed.label-text.color",
+      "focus.indicator.color", "focus.indicator.outline.offset", "focus.indicator.thickness",
+      "focus.label-text.color", "hover.label-text.color", "pressed.label-text.color",
+      "label-text.font", "label-text.line-height", "label-text.size", "label-text.tracking", "label-text.weight",
       "with-icon.focus.icon.color", "with-icon.hover.icon.color", "with-icon.icon.size", "with-icon.pressed.icon.color",
     ].map(suffix => ({
       suffix: `md.comp.secondary-navigation-tab.${suffix}`,
