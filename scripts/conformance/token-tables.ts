@@ -151,6 +151,7 @@ export const PROPERTY_TABLE: Readonly<Record<string, PropertyRule>> = {
   width: box("container", "width"),
   size: box("container", "width"),
   "container.height": box("container", "height"),
+  "with-icon-and-label-text.container.height": box("container", "height"),
   "container.width": box("container", "width"),
   "container.size": box("container", "width"),
   "min-width": style("container", "size", "minWidth"),
@@ -344,7 +345,47 @@ const sheetCorner = (edge: "top" | "start"): PropertyRule => ({
   probe: part => ({ part, style: corners[0], corners: edge === "top" ? [corners[0], corners[1]] : [corners[0], corners[3]] }),
 });
 
+const searchRules: Readonly<Record<string, PropertyRule>> = {
+  ...textRules("input-text"),
+  ...textRules("supporting-text"),
+  "input-text.opacity": opacity("input-text", "color"),
+  "supporting-text.opacity": opacity("supporting-text", "color"),
+  "leading-icon.color": style("leading-icon", "colour", "color"),
+  "leading-icon.size": box("leading-icon", "width"),
+  "leading-icon.opacity": opacity("leading-icon", "color"),
+  "trailing-icon.color": style("trailing-icon", "colour", "color"),
+  "trailing-icon.size": box("trailing-icon", "width"),
+  "trailing-icon.opacity": opacity("trailing-icon", "color"),
+  "avatar.size": box("avatar", "width"),
+  "avatar.shape": { ...shape, part: "avatar" },
+  "avatar.opacity": opacity("avatar", "color"),
+  "divider.color": style("divider", "colour", "backgroundColor"),
+  "divider.height": box("divider", "height"),
+  "background.color": style("surface", "colour", "backgroundColor"),
+  "results.shape": { ...shape, part: "results" },
+};
+
+const tabRules: Readonly<Record<string, PropertyRule>> = {
+  "divider.color": style("divider", "colour", "backgroundColor"),
+  "divider.height": box("divider", "height"),
+};
+
+const headlineLabelRules: Readonly<Record<string, PropertyRule>> = textRules("headline", "label-text");
+
 export function contextualPropertyFor(component: string, tail: string, match: TokenMatch): PropertyRule | undefined {
+  if (component === "tabs") {
+    const rule = tabRules[tail];
+    if (rule) return rule;
+  }
+  if (component === "search") {
+    const leaf = tail.replace(/^(?:contained|header)\./, "");
+    const rule = searchRules[leaf] ?? searchRules[tail];
+    if (rule) return rule;
+  }
+  if (component === "side-sheet" && tail.startsWith("headline.")) {
+    const rule = headlineLabelRules[tail];
+    if (rule) return rule;
+  }
   if ((component === "select" || component === "text-field") && match.scope !== "popup") {
     const stateRules = match.state === "focus-visible" ? focusedFieldRules
       : match.state === "disabled" ? disabledFieldRules : undefined;

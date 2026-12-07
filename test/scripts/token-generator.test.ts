@@ -190,9 +190,10 @@ test("branded lowered FAB tokens require a lowered case in both families", () =>
 test("navigation tab tokens with no toggle stay off the unselected tab", () => {
   const { rows, manual } = generateComponentRows("tabs");
   const unmatched = manual.filter(entry => entry.reason.includes("no matching fixture case"));
-  expect(unmatched.filter(entry => entry.token.startsWith("md.comp.secondary-navigation-tab."))).toHaveLength(30);
-  expect(unmatched.filter(entry => entry.token.startsWith("md.comp.primary-navigation-tab."))).toHaveLength(42);
-  expect(rows).toHaveLength(0);
+  expect(unmatched.filter(entry => entry.token.startsWith("md.comp.secondary-navigation-tab."))).toHaveLength(22);
+  expect(unmatched.filter(entry => entry.token.startsWith("md.comp.primary-navigation-tab."))).toHaveLength(17);
+  expect(rows.every(row => /\.(?:active|inactive)\./.test(row.m3Token))).toBe(true);
+  expect(rows).toHaveLength(20);
   const onlyPrimary = generateComponentRows("tabs", {
     parts: { container: "item" }, cases: [{ match: { variant: "primary" }, fixtureCase: "primary-stacked/rest" }],
   });

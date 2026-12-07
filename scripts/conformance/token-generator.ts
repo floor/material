@@ -229,7 +229,8 @@ function parse(token: SpineToken): { match: TokenMatch; tail: string } | undefin
   const time = name === "time-picker" || name === "time-input" || name === "time-pickers";
   const dialog = name === "dialog" || name === "full-screen-dialog";
   const tooltipVariant = /^(plain|rich)-tooltip$/.exec(name ?? "")?.[1];
-  const match: TokenMatch = { state: "rest", variant: field?.[1] ?? setVariant ?? tooltipVariant };
+  const searchVariant = name === "search-bar" ? "bar" : name === "search-view" ? "view" : undefined;
+  const match: TokenMatch = { state: "rest", variant: field?.[1] ?? setVariant ?? tooltipVariant ?? searchVariant };
   if (chip) match.group = name;
   if (sheet) {
     const family = parts.shift();
