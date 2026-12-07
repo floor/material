@@ -47,7 +47,6 @@ export const datePickerCoverageSpecs: RowSpec[] = [
   ["modal/date-hover-layer-colour", "Date unselected hover state layer color", "colour", "modal/hover", colour("dayLayer")], // md.comp.date-picker.modal.date.unselected.hover.state-layer.color
   ["modal/date-pressed-layer-colour", "Date unselected pressed state layer color", "colour", "modal/pressed", colour("dayLayer")], // md.comp.date-picker.modal.date.unselected.pressed.state-layer.color
   ["modal/date-hover-layer-opacity", "Date hover state layer opacity", "colour", "modal/hover", { part: "dayLayer", read: "opacity", paint: "backgroundColor" }], // md.comp.date-picker.modal.date.hover.state-layer.opacity
-  ["modal/date-focus-layer-opacity", "Date focus state layer opacity", "colour", "modal/focus", { part: "dayLayer", read: "opacity", paint: "backgroundColor" }], // md.comp.date-picker.modal.date.focus.state-layer.opacity
   ["modal/date-pressed-layer-opacity", "Date pressed state layer opacity", "colour", "modal/pressed", { part: "dayLayer", read: "opacity", paint: "backgroundColor" }], // md.comp.date-picker.modal.date.pressed.state-layer.opacity
   ["modal/weekdays-label-colour", "Weekdays label text color", "colour", "modal/single/day/light", css("weekday", "color")], // md.comp.date-picker.modal.weekdays.label-text.color
   ["modal/weekdays-label-size", "Weekdays label text size", "typography", "modal/single/day/light", css("weekday", "fontSize")], // md.comp.date-picker.modal.weekdays.label-text.size
@@ -98,7 +97,6 @@ export const datePickerCoverageSpecs: RowSpec[] = [
   ["docked/date-hover-layer-colour", "Date unselected hover state layer color", "colour", "docked/hover", colour("dayLayer")], // md.comp.date-picker.docked.date.unselected.hover.state-layer.color
   ["docked/date-pressed-layer-colour", "Date unselected pressed state layer color", "colour", "docked/pressed", colour("dayLayer")], // md.comp.date-picker.docked.date.unselected.pressed.state-layer.color
   ["docked/date-hover-layer-opacity", "Date hover state layer opacity", "colour", "docked/hover", { part: "dayLayer", read: "opacity", paint: "backgroundColor" }], // md.comp.date-picker.docked.date.hover.state-layer.opacity
-  ["docked/date-focus-layer-opacity", "Date focus state layer opacity", "colour", "docked/focus", { part: "dayLayer", read: "opacity", paint: "backgroundColor" }], // md.comp.date-picker.docked.date.focus.state-layer.opacity
   ["docked/date-pressed-layer-opacity", "Date pressed state layer opacity", "colour", "docked/pressed", { part: "dayLayer", read: "opacity", paint: "backgroundColor" }], // md.comp.date-picker.docked.date.pressed.state-layer.opacity
   ["docked/weekdays-label-colour", "Weekdays label text color", "colour", "docked/single/day/light", css("weekday", "color")], // md.comp.date-picker.docked.weekdays.label-text.color
   ["docked/weekdays-label-size", "Weekdays label text size", "typography", "docked/single/day/light", css("weekday", "fontSize")], // md.comp.date-picker.docked.weekdays.label-text.size

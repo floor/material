@@ -5374,13 +5374,6 @@
     "read": "2026-12-06",
     "token": "md.comp.date-picker.docked.date.container.width"
   },
-  "datepicker/docked/date-focus-layer-opacity": {
-    "value": "0.1",
-    "url": "https://m3.material.io/components/date-pickers/specs",
-    "section": "Tokens & specs · Date picker - Docked · State layer · Date focus state layer opacity",
-    "read": "2026-12-06",
-    "token": "md.comp.date-picker.docked.date.focus.state-layer.opacity"
-  },
   "datepicker/docked/date-hover-layer-colour": {
     "value": "OnSurfaceVariant",
     "url": "https://m3.material.io/components/date-pickers/specs",
@@ -5880,13 +5873,6 @@
     "section": "Tokens & specs · Date picker - Modal · Container · Date container width",
     "read": "2026-12-06",
     "token": "md.comp.date-picker.modal.date.container.width"
-  },
-  "datepicker/modal/date-focus-layer-opacity": {
-    "value": "0.1",
-    "url": "https://m3.material.io/components/date-pickers/specs",
-    "section": "Tokens & specs · Date picker - Modal · State layer · Date focus state layer opacity",
-    "read": "2026-12-06",
-    "token": "md.comp.date-picker.modal.date.focus.state-layer.opacity"
   },
   "datepicker/modal/date-hover-layer-colour": {
     "value": "OnSurfaceVariant",
