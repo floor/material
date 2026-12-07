@@ -7,6 +7,9 @@
         "id": "loading-indicator/container-height",
         "property": "Container height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.loading-indicator.container.height"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -37,6 +40,9 @@
         "id": "loading-indicator/container-width",
         "property": "Container width",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.loading-indicator.container.width"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -102,7 +108,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "7daa74d11c253f6fc324d3eb7d3f8cf75a5e98dd99120857342ecd06e64a9b55",
-    "measurementHash": "06c37df054b8d1ee8b61f2ec2b916212748dda263b4dd0d1df6a354e634e87d6"
+    "inputHash": "57c077622d608cc9d54e9c795188bce8b1c309687e95f86a6fd503877bd49e77",
+    "measurementHash": "c3038b0781226c9219bcefa7ad497f9db901c0078c7f3bbb35011974ef89c764"
   }
 }

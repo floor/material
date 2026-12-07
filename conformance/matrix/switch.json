@@ -7,6 +7,9 @@
         "id": "switch/handle-colour/selected/rest",
         "property": "Selected handle colour",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.switch.selected.handle.color"
+        ],
         "variant": "selected",
         "state": "rest",
         "density": 0,
@@ -53,6 +56,9 @@
         "id": "switch/handle-colour/unselected/rest",
         "property": "Unselected handle colour",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.switch.unselected.handle.color"
+        ],
         "variant": "unselected",
         "state": "rest",
         "density": 0,
@@ -99,6 +105,9 @@
         "id": "switch/handle-corner/selected/rest",
         "property": "Selected handle corner shape",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.switch.handle.shape"
+        ],
         "variant": "selected",
         "state": "rest",
         "density": 0,
@@ -179,6 +188,9 @@
         "id": "switch/handle-height/selected/rest",
         "property": "Selected handle height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.switch.selected.handle.height"
+        ],
         "variant": "selected",
         "state": "rest",
         "density": 0,
@@ -210,6 +222,9 @@
         "id": "switch/handle-height/unselected/rest",
         "property": "Unselected handle height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.switch.unselected.handle.height"
+        ],
         "variant": "unselected",
         "state": "rest",
         "density": 0,
@@ -241,6 +256,9 @@
         "id": "switch/handle-width/unselected/rest",
         "property": "Unselected handle width",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.switch.unselected.handle.width"
+        ],
         "variant": "unselected",
         "state": "rest",
         "density": 0,
@@ -2114,6 +2132,9 @@
         "id": "switch/selected-disabled-handle-colour",
         "property": "Disabled selected handle tone",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.switch.disabled.selected.handle.color"
+        ],
         "state": "disabled",
         "density": 0,
         "spec": {
@@ -2159,6 +2180,9 @@
         "id": "switch/selected-handle-width",
         "property": "Selected handle width",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.switch.selected.handle.width"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -2189,6 +2213,9 @@
         "id": "switch/selected-track-colour",
         "property": "Selected track tone",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.switch.selected.track.color"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -2234,6 +2261,9 @@
         "id": "switch/track-colour/unselected/disabled",
         "property": "Disabled unselected track tone",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.switch.disabled.unselected.track.color"
+        ],
         "variant": "unselected",
         "state": "disabled",
         "density": 0,
@@ -2280,6 +2310,9 @@
         "id": "switch/track-height",
         "property": "Track height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.switch.track.height"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -2310,6 +2343,9 @@
         "id": "switch/track-opacity/unselected/disabled",
         "property": "Disabled unselected track opacity",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.switch.disabled.track.opacity"
+        ],
         "variant": "unselected",
         "state": "disabled",
         "density": 0,
@@ -2341,6 +2377,9 @@
         "id": "switch/track-width",
         "property": "Track width",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.switch.track.width"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -2370,7 +2409,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "3b0f42b28ddcdf5fda096e4baabdafd1c38db928d03eaa5648ad4b3ad23768b6",
-    "measurementHash": "9871f842042e5b7b210311a59caf9d037509dc85b164671a7fb4d07f8f081a3e"
+    "inputHash": "f41233b827f6da63e3b3ad41509ca953f0902e7a8f7ae3fd60b7e0ec530daa91",
+    "measurementHash": "98f76bdc548aa6100af6b2e3320531b1cae3a5bf3bc437133b96d05107c44ad6"
   }
 }

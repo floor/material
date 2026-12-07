@@ -67,6 +67,9 @@
         "id": "segmented-button/container-height",
         "property": "Container height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.outlined-segmented-button.container.height"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -257,6 +260,9 @@
         "id": "segmented-button/icon-size",
         "property": "Icon size",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.outlined-segmented-button.with-icon.icon.size"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -1621,6 +1627,9 @@
         "id": "segmented-button/outline-colour",
         "property": "Outline tone",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.outlined-segmented-button.outline.color"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -1666,6 +1675,9 @@
         "id": "segmented-button/outline-width",
         "property": "Outline width",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.outlined-segmented-button.outline.width"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -1772,6 +1784,9 @@
         "id": "segmented-button/selected-container-colour/single",
         "property": "Selected container tone",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.outlined-segmented-button.selected.container.color"
+        ],
         "variant": "single-select",
         "state": "rest",
         "density": 0,
@@ -1818,6 +1833,9 @@
         "id": "segmented-button/selected-label-colour",
         "property": "Selected label tone",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.outlined-segmented-button.selected.label-text.color"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -1863,6 +1881,9 @@
         "id": "segmented-button/unselected-label-colour",
         "property": "Unselected label tone",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.outlined-segmented-button.unselected.label-text.color"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -1907,7 +1928,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "eae5b4c36db60e1a1b2f58b18c33a4661db3f76d9f78cd46a55530a0ffd48888",
-    "measurementHash": "5a03f8a669b934a63d93a96722d39040e110288a51b3482dd0d4826d535d5b6b"
+    "inputHash": "2ef5a1a0d5b2d8564f58a311ea5f5c03b9bdaaa35c19fabc2ba034a9119feca4",
+    "measurementHash": "9ece6f705cb34e72b7ca14031e4336243c9c6a63d1395f2291652d98719987d4"
   }
 }

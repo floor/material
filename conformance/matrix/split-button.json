@@ -7,6 +7,9 @@
         "id": "split-button/container-height/l",
         "property": "Container height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.split-button.large.container.height"
+        ],
         "variant": "filled, size l",
         "state": "rest",
         "density": 0,
@@ -38,6 +41,9 @@
         "id": "split-button/container-height/m",
         "property": "Container height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.split-button.medium.container.height"
+        ],
         "variant": "filled, size m",
         "state": "rest",
         "density": 0,
@@ -69,6 +75,9 @@
         "id": "split-button/container-height/s",
         "property": "Container height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.split-button.small.container.height"
+        ],
         "variant": "filled, size s",
         "state": "rest",
         "density": 0,
@@ -100,6 +109,9 @@
         "id": "split-button/container-height/xl",
         "property": "Container height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.split-button.xlarge.container.height"
+        ],
         "variant": "filled, size xl",
         "state": "rest",
         "density": 0,
@@ -131,6 +143,9 @@
         "id": "split-button/container-height/xs",
         "property": "Container height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.split-button.xsmall.container.height"
+        ],
         "variant": "filled, size xs",
         "state": "rest",
         "density": 0,
@@ -162,6 +177,9 @@
         "id": "split-button/gap/size-l",
         "property": "Button gap",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.split-button.large.between-space"
+        ],
         "variant": "filled, size l",
         "state": "rest",
         "density": 0,
@@ -194,6 +212,9 @@
         "id": "split-button/gap/size-m",
         "property": "Button gap",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.split-button.medium.between-space"
+        ],
         "variant": "filled, size m",
         "state": "rest",
         "density": 0,
@@ -225,6 +246,9 @@
         "id": "split-button/gap/size-s",
         "property": "Button gap",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.split-button.small.between-space"
+        ],
         "variant": "filled, size s",
         "state": "rest",
         "density": 0,
@@ -257,6 +281,9 @@
         "id": "split-button/gap/size-xl",
         "property": "Button gap",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.split-button.xlarge.between-space"
+        ],
         "variant": "filled, size xl",
         "state": "rest",
         "density": 0,
@@ -289,6 +316,9 @@
         "id": "split-button/gap/size-xs",
         "property": "Button gap",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.split-button.xsmall.between-space"
+        ],
         "variant": "filled, size xs",
         "state": "rest",
         "density": 0,
@@ -538,6 +568,9 @@
         "id": "split-button/inner-corner-hovered/size-l",
         "property": "Hovered inner corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.split-button.large.inner-corner.hovered.corner-size"
+        ],
         "state": "hover",
         "density": 0,
         "spec": {
@@ -578,6 +611,9 @@
         "id": "split-button/inner-corner-hovered/size-m",
         "property": "Hovered inner corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.split-button.medium.inner-corner.hovered.corner-size"
+        ],
         "state": "hover",
         "density": 0,
         "spec": {
@@ -618,6 +654,9 @@
         "id": "split-button/inner-corner-hovered/size-s",
         "property": "Hovered inner corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.split-button.small.inner-corner.hovered.corner-size"
+        ],
         "state": "hover",
         "density": 0,
         "spec": {
@@ -658,6 +697,9 @@
         "id": "split-button/inner-corner-hovered/size-xl",
         "property": "Hovered inner corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.split-button.xlarge.inner-corner.hovered.corner-size"
+        ],
         "state": "hover",
         "density": 0,
         "spec": {
@@ -698,6 +740,9 @@
         "id": "split-button/inner-corner-hovered/size-xs",
         "property": "Hovered inner corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.split-button.xsmall.inner-corner.hovered.corner-size"
+        ],
         "state": "hover",
         "density": 0,
         "spec": {
@@ -738,6 +783,9 @@
         "id": "split-button/inner-corner-pressed/size-l",
         "property": "Pressed inner corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.split-button.large.inner-corner.pressed.corner-size"
+        ],
         "state": "pressed",
         "density": 0,
         "spec": {
@@ -778,6 +826,9 @@
         "id": "split-button/inner-corner-pressed/size-m",
         "property": "Pressed inner corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.split-button.medium.inner-corner.pressed.corner-size"
+        ],
         "state": "pressed",
         "density": 0,
         "spec": {
@@ -818,6 +869,9 @@
         "id": "split-button/inner-corner-pressed/size-s",
         "property": "Pressed inner corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.split-button.small.inner-corner.pressed.corner-size"
+        ],
         "state": "pressed",
         "density": 0,
         "spec": {
@@ -858,6 +912,9 @@
         "id": "split-button/inner-corner-pressed/size-xl",
         "property": "Pressed inner corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.split-button.xlarge.inner-corner.pressed.corner-size"
+        ],
         "state": "pressed",
         "density": 0,
         "spec": {
@@ -898,6 +955,9 @@
         "id": "split-button/inner-corner-pressed/size-xs",
         "property": "Pressed inner corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.split-button.xsmall.inner-corner.pressed.corner-size"
+        ],
         "state": "pressed",
         "density": 0,
         "spec": {
@@ -938,6 +998,9 @@
         "id": "split-button/inner-corner/filled-l/rest",
         "property": "Inner corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.split-button.large.inner-corner.corner-size"
+        ],
         "variant": "filled-l",
         "state": "rest",
         "density": 0,
@@ -978,6 +1041,9 @@
         "id": "split-button/inner-corner/filled-m/rest",
         "property": "Inner corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.split-button.medium.inner-corner.corner-size"
+        ],
         "variant": "filled-m",
         "state": "rest",
         "density": 0,
@@ -1018,6 +1084,9 @@
         "id": "split-button/inner-corner/filled-s/rest",
         "property": "Inner corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.split-button.small.inner-corner.corner-size"
+        ],
         "variant": "filled, size s",
         "state": "rest",
         "density": 0,
@@ -1059,6 +1128,9 @@
         "id": "split-button/inner-corner/filled-xl/rest",
         "property": "Inner corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.split-button.xlarge.inner-corner.corner-size"
+        ],
         "variant": "filled-xl",
         "state": "rest",
         "density": 0,
@@ -1099,6 +1171,9 @@
         "id": "split-button/inner-corner/filled-xs/rest",
         "property": "Inner corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.split-button.xsmall.inner-corner.corner-size"
+        ],
         "variant": "filled, size xs",
         "state": "rest",
         "density": 0,
@@ -1140,6 +1215,9 @@
         "id": "split-button/leading-padding-end/size-l",
         "property": "Leading button end padding",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.split-button.large.leading-button.trailing-space"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -1171,6 +1249,9 @@
         "id": "split-button/leading-padding-end/size-m",
         "property": "Leading button end padding",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.split-button.medium.leading-button.trailing-space"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -1202,6 +1283,9 @@
         "id": "split-button/leading-padding-end/size-s",
         "property": "Leading button end padding",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.split-button.small.leading-button.trailing-space"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -1233,6 +1317,9 @@
         "id": "split-button/leading-padding-end/size-xl",
         "property": "Leading button end padding",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.split-button.xlarge.leading-button.trailing-space"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -1264,6 +1351,9 @@
         "id": "split-button/leading-padding-end/size-xs",
         "property": "Leading button end padding",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.split-button.xsmall.leading-button.trailing-space"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -1295,6 +1385,9 @@
         "id": "split-button/leading-padding-start/size-l",
         "property": "Leading button start padding",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.split-button.large.leading-button.leading-space"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -1326,6 +1419,9 @@
         "id": "split-button/leading-padding-start/size-m",
         "property": "Leading button start padding",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.split-button.medium.leading-button.leading-space"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -1357,6 +1453,9 @@
         "id": "split-button/leading-padding-start/size-s",
         "property": "Leading button start padding",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.split-button.small.leading-button.leading-space"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -1388,6 +1487,9 @@
         "id": "split-button/leading-padding-start/size-xl",
         "property": "Leading button start padding",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.split-button.xlarge.leading-button.leading-space"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -1419,6 +1521,9 @@
         "id": "split-button/leading-padding-start/size-xs",
         "property": "Leading button start padding",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.split-button.xsmall.leading-button.leading-space"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -5813,6 +5918,9 @@
         "id": "split-button/outer-corner-size/size-xs",
         "property": "Outer corner size",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.split-button.xsmall.outer-corner.corner-size"
+        ],
         "variant": "filled, size xs",
         "state": "rest",
         "density": 0,
@@ -5845,6 +5953,9 @@
         "id": "split-button/outer-corner/size-l",
         "property": "Outer corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.split-button.large.container.shape"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -5876,6 +5987,9 @@
         "id": "split-button/outer-corner/size-m",
         "property": "Outer corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.split-button.medium.container.shape"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -5907,6 +6021,9 @@
         "id": "split-button/outer-corner/size-s",
         "property": "Outer corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.split-button.small.container.shape"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -5938,6 +6055,9 @@
         "id": "split-button/outer-corner/size-xl",
         "property": "Outer corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.split-button.xlarge.container.shape"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -5969,6 +6089,9 @@
         "id": "split-button/outer-corner/size-xs",
         "property": "Outer corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.split-button.xsmall.container.shape"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -6062,6 +6185,9 @@
         "id": "split-button/trailing-icon/size-l",
         "property": "Trailing icon size",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.split-button.large.trailing-button.icon.size"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -6093,6 +6219,9 @@
         "id": "split-button/trailing-icon/size-m",
         "property": "Trailing icon size",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.split-button.medium.trailing-button.icon.size"
+        ],
         "variant": "filled, size m",
         "state": "rest",
         "density": 0,
@@ -6124,6 +6253,9 @@
         "id": "split-button/trailing-icon/size-s",
         "property": "Trailing icon size",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.split-button.small.trailing-button.icon.size"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -6155,6 +6287,9 @@
         "id": "split-button/trailing-icon/size-xl",
         "property": "Trailing icon size",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.split-button.xlarge.trailing-button.icon.size"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -6186,6 +6321,9 @@
         "id": "split-button/trailing-icon/size-xs",
         "property": "Trailing icon size",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.split-button.xsmall.trailing-button.icon.size"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -6217,6 +6355,9 @@
         "id": "split-button/trailing-padding-end/size-l",
         "property": "Trailing button end padding",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.split-button.large.trailing-button.trailing-space"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -6248,6 +6389,9 @@
         "id": "split-button/trailing-padding-end/size-m",
         "property": "Trailing button end padding",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.split-button.medium.trailing-button.trailing-space"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -6279,6 +6423,9 @@
         "id": "split-button/trailing-padding-end/size-s",
         "property": "Trailing button end padding",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.split-button.small.trailing-button.trailing-space"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -6310,6 +6457,9 @@
         "id": "split-button/trailing-padding-end/size-xl",
         "property": "Trailing button end padding",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.split-button.xlarge.trailing-button.trailing-space"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -6341,6 +6491,9 @@
         "id": "split-button/trailing-padding-end/size-xs",
         "property": "Trailing button end padding",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.split-button.xsmall.trailing-button.trailing-space"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -6372,6 +6525,9 @@
         "id": "split-button/trailing-padding-start/size-l",
         "property": "Trailing button start padding",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.split-button.large.trailing-button.leading-space"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -6403,6 +6559,9 @@
         "id": "split-button/trailing-padding-start/size-m",
         "property": "Trailing button start padding",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.split-button.medium.trailing-button.leading-space"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -6434,6 +6593,9 @@
         "id": "split-button/trailing-padding-start/size-s",
         "property": "Trailing button start padding",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.split-button.small.trailing-button.leading-space"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -6465,6 +6627,9 @@
         "id": "split-button/trailing-padding-start/size-xl",
         "property": "Trailing button start padding",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.split-button.xlarge.trailing-button.leading-space"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -6496,6 +6661,9 @@
         "id": "split-button/trailing-padding-start/size-xs",
         "property": "Trailing button start padding",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.split-button.xsmall.trailing-button.leading-space"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -6527,6 +6695,9 @@
         "id": "split-button/trailing-selected-corner/size-l",
         "property": "Selected trailing inner corner",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.split-button.large.trailing-button.inner-corner.selected.corner-size"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -6558,6 +6729,9 @@
         "id": "split-button/trailing-selected-corner/size-m",
         "property": "Selected trailing inner corner",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.split-button.medium.trailing-button.inner-corner.selected.corner-size"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -6589,6 +6763,9 @@
         "id": "split-button/trailing-selected-corner/size-s",
         "property": "Selected trailing inner corner",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.split-button.small.trailing-button.inner-corner.selected.corner-size"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -6620,6 +6797,9 @@
         "id": "split-button/trailing-selected-corner/size-xl",
         "property": "Selected trailing inner corner",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.split-button.xlarge.trailing-button.inner-corner.selected.corner-size"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -6651,6 +6831,9 @@
         "id": "split-button/trailing-selected-corner/size-xs",
         "property": "Selected trailing inner corner",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.split-button.xsmall.trailing-button.inner-corner.selected.corner-size"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -6681,7 +6864,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "c89bc7101108031964eb987fd29e46c3002dfaafd9e4d83aba0450b6d989137e",
-    "measurementHash": "dc5425338891fac66f6f6a3ffc65ea0f0d67d5e6ed25a9f077b7ece24f60f240"
+    "inputHash": "79e004662f5fb6a692bb882bfa106d204114813b587474ec73b966497d54d230",
+    "measurementHash": "4b416a631c242c2df5b6933f6bda17a8a4eec6b26d327059f483f1e052b688a9"
   }
 }

@@ -7,6 +7,9 @@
         "id": "app-bar/container-colour/small",
         "property": "Container tone",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.app-bar.container.color"
+        ],
         "variant": "small",
         "state": "rest",
         "density": 0,
@@ -54,6 +57,9 @@
         "id": "app-bar/container-elevation/small",
         "property": "Container elevation",
         "aspect": "elevation",
+        "m3Tokens": [
+          "md.comp.app-bar.container.elevation"
+        ],
         "variant": "small",
         "state": "rest",
         "density": 0,
@@ -96,6 +102,9 @@
         "id": "app-bar/container-height/centre",
         "property": "Bar height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.app-bar.small.container.height"
+        ],
         "variant": "centre-aligned",
         "state": "rest",
         "density": 0,
@@ -128,6 +137,9 @@
         "id": "app-bar/container-height/large",
         "property": "Bar height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.app-bar.large.container.height"
+        ],
         "variant": "large",
         "state": "rest",
         "density": 0,
@@ -160,6 +172,9 @@
         "id": "app-bar/container-height/large-flexible",
         "property": "Bar height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.app-bar.large-flexible.container.height"
+        ],
         "variant": "large flexible",
         "state": "rest",
         "density": 0,
@@ -192,6 +207,9 @@
         "id": "app-bar/container-height/large-flexible/with-subtitle",
         "property": "Bar height with subtitle",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.app-bar.large-flexible.with-subtitle.container.height"
+        ],
         "variant": "large flexible",
         "state": "with-subtitle",
         "density": 0,
@@ -224,6 +242,9 @@
         "id": "app-bar/container-height/medium",
         "property": "Bar height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.app-bar.medium.container.height"
+        ],
         "variant": "medium",
         "state": "rest",
         "density": 0,
@@ -256,6 +277,9 @@
         "id": "app-bar/container-height/medium-flexible",
         "property": "Bar height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.app-bar.medium-flexible.container.height"
+        ],
         "variant": "medium flexible",
         "state": "rest",
         "density": 0,
@@ -288,6 +312,9 @@
         "id": "app-bar/container-height/medium-flexible/with-subtitle",
         "property": "Bar height with subtitle",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.app-bar.medium-flexible.with-subtitle.container.height"
+        ],
         "variant": "medium flexible",
         "state": "with-subtitle",
         "density": 0,
@@ -320,6 +347,9 @@
         "id": "app-bar/container-height/small",
         "property": "Bar height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.app-bar.small.container.height"
+        ],
         "variant": "small",
         "state": "rest",
         "density": 0,
@@ -352,6 +382,9 @@
         "id": "app-bar/container-shape/small",
         "property": "Container radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.app-bar.container.shape"
+        ],
         "variant": "small",
         "state": "rest",
         "density": 0,
@@ -393,6 +426,9 @@
         "id": "app-bar/leading-icon-colour/small",
         "property": "Leading icon tone",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.app-bar.leading-icon.color"
+        ],
         "variant": "small",
         "state": "rest",
         "density": 0,
@@ -440,6 +476,9 @@
         "id": "app-bar/leading-icon-size/large",
         "property": "Leading icon size",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.app-bar.large.icon.size"
+        ],
         "variant": "large",
         "state": "rest",
         "density": 0,
@@ -472,6 +511,9 @@
         "id": "app-bar/leading-icon-size/medium",
         "property": "Leading icon size",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.app-bar.medium.icon.size"
+        ],
         "variant": "medium",
         "state": "rest",
         "density": 0,
@@ -504,6 +546,9 @@
         "id": "app-bar/leading-icon-size/small",
         "property": "Leading icon size",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.app-bar.small.icon.size"
+        ],
         "variant": "small",
         "state": "rest",
         "density": 0,
@@ -536,6 +581,9 @@
         "id": "app-bar/leading-inset/small",
         "property": "Leading target inset",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.app-bar.leading-space"
+        ],
         "variant": "small",
         "state": "rest",
         "density": 0,
@@ -568,6 +616,9 @@
         "id": "app-bar/scroll-colour/small",
         "property": "Scrolled container tone",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.app-bar.on-scroll.container.color"
+        ],
         "variant": "small, scrolled",
         "state": "rest",
         "density": 0,
@@ -615,6 +666,9 @@
         "id": "app-bar/scroll-elevation/large-flexible",
         "property": "Scrolled container elevation",
         "aspect": "elevation",
+        "m3Tokens": [
+          "md.comp.app-bar.on-scroll.container.elevation"
+        ],
         "variant": "large flexible, scrolled",
         "state": "rest",
         "density": 0,
@@ -657,6 +711,9 @@
         "id": "app-bar/scroll-elevation/medium-flexible",
         "property": "Scrolled container elevation",
         "aspect": "elevation",
+        "m3Tokens": [
+          "md.comp.app-bar.on-scroll.container.elevation"
+        ],
         "variant": "medium flexible, scrolled",
         "state": "rest",
         "density": 0,
@@ -699,6 +756,9 @@
         "id": "app-bar/scroll-elevation/small",
         "property": "Scrolled container elevation",
         "aspect": "elevation",
+        "m3Tokens": [
+          "md.comp.app-bar.on-scroll.container.elevation"
+        ],
         "variant": "small, scrolled",
         "state": "rest",
         "density": 0,
@@ -741,6 +801,9 @@
         "id": "app-bar/subtitle-colour/medium-flexible",
         "property": "Subtitle tone",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.app-bar.subtitle.color"
+        ],
         "variant": "medium flexible",
         "state": "rest",
         "density": 0,
@@ -788,6 +851,9 @@
         "id": "app-bar/subtitle-type/large-flexible",
         "property": "Subtitle typography",
         "aspect": "typography",
+        "m3Tokens": [
+          "md.comp.app-bar.large-flexible.subtitle.font"
+        ],
         "variant": "large flexible",
         "state": "rest",
         "density": 0,
@@ -838,6 +904,9 @@
         "id": "app-bar/subtitle-type/medium-flexible",
         "property": "Subtitle typography",
         "aspect": "typography",
+        "m3Tokens": [
+          "md.comp.app-bar.medium-flexible.subtitle.font"
+        ],
         "variant": "medium flexible",
         "state": "rest",
         "density": 0,
@@ -888,6 +957,9 @@
         "id": "app-bar/title-colour/small",
         "property": "Title tone",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.app-bar.title.color"
+        ],
         "variant": "small",
         "state": "rest",
         "density": 0,
@@ -935,6 +1007,9 @@
         "id": "app-bar/title-type/large",
         "property": "Title typography",
         "aspect": "typography",
+        "m3Tokens": [
+          "md.comp.app-bar.large.title.font"
+        ],
         "variant": "large",
         "state": "rest",
         "density": 0,
@@ -985,6 +1060,9 @@
         "id": "app-bar/title-type/large-flexible",
         "property": "Title typography",
         "aspect": "typography",
+        "m3Tokens": [
+          "md.comp.app-bar.large-flexible.title.font"
+        ],
         "variant": "large flexible",
         "state": "rest",
         "density": 0,
@@ -1035,6 +1113,9 @@
         "id": "app-bar/title-type/medium",
         "property": "Title typography",
         "aspect": "typography",
+        "m3Tokens": [
+          "md.comp.app-bar.medium.title.font"
+        ],
         "variant": "medium",
         "state": "rest",
         "density": 0,
@@ -1085,6 +1166,9 @@
         "id": "app-bar/title-type/medium-flexible",
         "property": "Title typography",
         "aspect": "typography",
+        "m3Tokens": [
+          "md.comp.app-bar.medium-flexible.title.font"
+        ],
         "variant": "medium flexible",
         "state": "rest",
         "density": 0,
@@ -1135,6 +1219,9 @@
         "id": "app-bar/title-type/small",
         "property": "Title typography",
         "aspect": "typography",
+        "m3Tokens": [
+          "md.comp.app-bar.small.title.font"
+        ],
         "variant": "small",
         "state": "rest",
         "density": 0,
@@ -1185,6 +1272,9 @@
         "id": "app-bar/trailing-icon-colour/small",
         "property": "Trailing icon tone",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.app-bar.trailing-icon.color"
+        ],
         "variant": "small",
         "state": "rest",
         "density": 0,
@@ -1232,6 +1322,9 @@
         "id": "app-bar/trailing-icon-size/common",
         "property": "Trailing icon size",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.app-bar.icon.size"
+        ],
         "variant": "small",
         "state": "rest",
         "density": 0,
@@ -1295,6 +1388,9 @@
         "id": "top-app-bar/leading-space/small/rest",
         "property": "Small bar leading button inset",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.app-bar.leading-space"
+        ],
         "variant": "small",
         "state": "rest",
         "density": 0,
@@ -1513,6 +1609,9 @@
         "id": "top-app-bar/trailing-icon-gap/small-compact/rest",
         "property": "Gap between small app bar trailing buttons at 480 px",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.app-bar.icon-button-space"
+        ],
         "variant": "small-compact",
         "state": "rest",
         "density": 0,
@@ -1576,6 +1675,9 @@
         "id": "top-app-bar/trailing-icon-gap/small/rest",
         "property": "Gap between small app bar trailing buttons at 880 px",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.app-bar.icon-button-space"
+        ],
         "variant": "small",
         "state": "rest",
         "density": 0,
@@ -1608,6 +1710,9 @@
         "id": "top-app-bar/trailing-space/small/rest",
         "property": "Small bar trailing button inset",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.app-bar.trailing-space"
+        ],
         "variant": "small",
         "state": "rest",
         "density": 0,
@@ -1639,7 +1744,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "02566f844555eb351e3e4df06a1dcf8837e5c9acf35a450af29d2492b637e47b",
-    "measurementHash": "127a8d555dbb501fd47ec0a3ed3ca6307d26ae8a62750f84faa4b0cd82d28efe"
+    "inputHash": "c9f8e41764b4e455b3bdebc3a0194d372e0876028c7fd5fc16ddaf365343e39c",
+    "measurementHash": "21aaa166176776b51df6cb41ab6c5c90635bed99dc62ea14de09cd773cdf3e5f"
   }
 }

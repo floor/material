@@ -7,6 +7,9 @@
         "id": "extended-fab/container-height/large",
         "property": "Container height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.extended-fab.large.container.height"
+        ],
         "variant": "large",
         "state": "rest",
         "density": 0,
@@ -38,6 +41,9 @@
         "id": "extended-fab/container-height/medium",
         "property": "Container height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.extended-fab.medium.container.height"
+        ],
         "variant": "medium",
         "state": "rest",
         "density": 0,
@@ -69,6 +75,9 @@
         "id": "extended-fab/container-height/small",
         "property": "Container height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.extended-fab.small.container.height"
+        ],
         "variant": "small",
         "state": "rest",
         "density": 0,
@@ -100,6 +109,9 @@
         "id": "extended-fab/icon-label-gap/large",
         "property": "Icon to label space",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.extended-fab.large.icon-label-space"
+        ],
         "variant": "large",
         "state": "rest",
         "density": 0,
@@ -131,6 +143,9 @@
         "id": "extended-fab/icon-label-gap/medium",
         "property": "Icon to label space",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.extended-fab.medium.icon-label-space"
+        ],
         "variant": "medium",
         "state": "rest",
         "density": 0,
@@ -162,6 +177,9 @@
         "id": "extended-fab/icon-label-gap/small",
         "property": "Icon to label space",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.extended-fab.small.icon-label-space"
+        ],
         "variant": "small",
         "state": "rest",
         "density": 0,
@@ -193,6 +211,9 @@
         "id": "extended-fab/icon-size/large",
         "property": "Icon size",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.extended-fab.large.icon.size"
+        ],
         "variant": "large",
         "state": "rest",
         "density": 0,
@@ -224,6 +245,9 @@
         "id": "extended-fab/icon-size/medium",
         "property": "Icon size",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.extended-fab.medium.icon.size"
+        ],
         "variant": "medium",
         "state": "rest",
         "density": 0,
@@ -255,6 +279,9 @@
         "id": "extended-fab/icon-size/small",
         "property": "Icon size",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.extended-fab.small.icon.size"
+        ],
         "variant": "small",
         "state": "rest",
         "density": 0,
@@ -5985,7 +6012,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "0b19f661f8d12d0d6122f9ed849adf2f98dc7d199513b4cad653466ea7c898c5",
-    "measurementHash": "ed00c2d06a79df0fc6703b559bc137a709f2bf765a24a929e9da902fc027859e"
+    "inputHash": "d69a18c66c62a8d5ede9c5b71e5d789e82c7ce0380e43a8582ebccd2336e0da2",
+    "measurementHash": "8f5d53067a396e8814ac89d7deecda197e41c91fa260e3dfb6616c01a437a776"
   }
 }

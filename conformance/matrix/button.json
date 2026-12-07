@@ -815,6 +815,9 @@
         "id": "button/container-height/baseline/rest",
         "property": "Container height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.button.container.height"
+        ],
         "variant": "filled, size s",
         "state": "rest",
         "density": 0,
@@ -1001,6 +1004,9 @@
         "id": "button/container-height/filled/l",
         "property": "Container height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.button.large.container.height"
+        ],
         "variant": "filled, size l",
         "state": "rest",
         "density": 0,
@@ -1032,6 +1038,9 @@
         "id": "button/container-height/filled/m",
         "property": "Container height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.button.medium.container.height"
+        ],
         "variant": "filled, size m",
         "state": "rest",
         "density": 0,
@@ -1063,6 +1072,9 @@
         "id": "button/container-height/filled/s",
         "property": "Container height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.button.small.container.height"
+        ],
         "variant": "filled, size s",
         "state": "rest",
         "density": 0,
@@ -1094,6 +1106,9 @@
         "id": "button/container-height/filled/xl",
         "property": "Container height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.button.xlarge.container.height"
+        ],
         "variant": "filled, size xl",
         "state": "rest",
         "density": 0,
@@ -1125,6 +1140,9 @@
         "id": "button/container-height/filled/xs",
         "property": "Container height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.button.xsmall.container.height"
+        ],
         "variant": "filled, size xs",
         "state": "rest",
         "density": 0,
@@ -2613,6 +2631,9 @@
         "id": "button/icon-label-gap/baseline/rest",
         "property": "Icon to label space",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.button.icon-label-space"
+        ],
         "variant": "filled, size s",
         "state": "rest",
         "density": 0,
@@ -2644,6 +2665,9 @@
         "id": "button/icon-label-gap/l",
         "property": "Icon to label space",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.button.large.icon-label-space"
+        ],
         "variant": "filled, size l",
         "state": "rest",
         "density": 0,
@@ -2675,6 +2699,9 @@
         "id": "button/icon-label-gap/m",
         "property": "Icon to label space",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.button.medium.icon-label-space"
+        ],
         "variant": "filled, size m",
         "state": "rest",
         "density": 0,
@@ -2706,6 +2733,9 @@
         "id": "button/icon-label-gap/s",
         "property": "Icon to label space",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.button.small.icon-label-space"
+        ],
         "variant": "filled, size s",
         "state": "rest",
         "density": 0,
@@ -2737,6 +2767,9 @@
         "id": "button/icon-label-gap/xl",
         "property": "Icon to label space",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.button.xlarge.icon-label-space"
+        ],
         "variant": "filled, size xl",
         "state": "rest",
         "density": 0,
@@ -2768,6 +2801,9 @@
         "id": "button/icon-label-gap/xs",
         "property": "Icon to label space",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.button.xsmall.icon-label-space"
+        ],
         "variant": "filled, size xs",
         "state": "rest",
         "density": 0,
@@ -2799,6 +2835,9 @@
         "id": "button/icon-size/baseline/rest",
         "property": "Icon size",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.button.icon.size"
+        ],
         "variant": "filled, size s",
         "state": "rest",
         "density": 0,
@@ -2830,6 +2869,9 @@
         "id": "button/icon-size/l",
         "property": "Icon size",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.button.large.icon.size"
+        ],
         "variant": "filled, size l",
         "state": "rest",
         "density": 0,
@@ -2861,6 +2903,9 @@
         "id": "button/icon-size/m",
         "property": "Icon size",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.button.medium.icon.size"
+        ],
         "variant": "filled, size m",
         "state": "rest",
         "density": 0,
@@ -2892,6 +2937,9 @@
         "id": "button/icon-size/s",
         "property": "Icon size",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.button.small.icon.size"
+        ],
         "variant": "filled, size s",
         "state": "rest",
         "density": 0,
@@ -2954,6 +3002,9 @@
         "id": "button/icon-size/xl",
         "property": "Icon size",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.button.xlarge.icon.size"
+        ],
         "variant": "filled, size xl",
         "state": "rest",
         "density": 0,
@@ -2985,6 +3036,9 @@
         "id": "button/icon-size/xs",
         "property": "Icon size",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.button.xsmall.icon.size"
+        ],
         "variant": "filled, size xs",
         "state": "rest",
         "density": 0,
@@ -16549,6 +16603,9 @@
         "id": "button/padding-end/l",
         "property": "Content end padding",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.button.large.trailing-space"
+        ],
         "variant": "filled, size l",
         "state": "rest",
         "density": 0,
@@ -16580,6 +16637,9 @@
         "id": "button/padding-end/m",
         "property": "Content end padding",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.button.medium.trailing-space"
+        ],
         "variant": "filled, size m",
         "state": "rest",
         "density": 0,
@@ -16611,6 +16671,9 @@
         "id": "button/padding-end/s",
         "property": "Content end padding",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.button.small.trailing-space"
+        ],
         "variant": "filled, size s",
         "state": "rest",
         "density": 0,
@@ -16642,6 +16705,9 @@
         "id": "button/padding-end/xl",
         "property": "Content end padding",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.button.xlarge.trailing-space"
+        ],
         "variant": "filled, size xl",
         "state": "rest",
         "density": 0,
@@ -16673,6 +16739,9 @@
         "id": "button/padding-end/xs",
         "property": "Content end padding",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.button.xsmall.trailing-space"
+        ],
         "variant": "filled, size xs",
         "state": "rest",
         "density": 0,
@@ -16735,6 +16804,9 @@
         "id": "button/padding-start/l",
         "property": "Content start padding",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.button.large.leading-space"
+        ],
         "variant": "filled, size l",
         "state": "rest",
         "density": 0,
@@ -16766,6 +16838,9 @@
         "id": "button/padding-start/m",
         "property": "Content start padding",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.button.medium.leading-space"
+        ],
         "variant": "filled, size m",
         "state": "rest",
         "density": 0,
@@ -16797,6 +16872,9 @@
         "id": "button/padding-start/s",
         "property": "Content start padding",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.button.small.leading-space"
+        ],
         "variant": "filled, size s",
         "state": "rest",
         "density": 0,
@@ -16828,6 +16906,9 @@
         "id": "button/padding-start/xl",
         "property": "Content start padding",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.button.xlarge.leading-space"
+        ],
         "variant": "filled, size xl",
         "state": "rest",
         "density": 0,
@@ -16859,6 +16940,9 @@
         "id": "button/padding-start/xs",
         "property": "Content start padding",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.button.xsmall.leading-space"
+        ],
         "variant": "filled, size xs",
         "state": "rest",
         "density": 0,
@@ -16890,6 +16974,9 @@
         "id": "button/round-corner/baseline/rest",
         "property": "Round corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.container.shape.round"
+        ],
         "variant": "filled, size s",
         "state": "rest",
         "density": 0,
@@ -16930,6 +17017,9 @@
         "id": "button/round-corner/l",
         "property": "Round corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.large.container.shape.round"
+        ],
         "variant": "filled, size l",
         "state": "rest",
         "density": 0,
@@ -16970,6 +17060,9 @@
         "id": "button/round-corner/m",
         "property": "Round corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.medium.container.shape.round"
+        ],
         "variant": "filled, size m",
         "state": "rest",
         "density": 0,
@@ -17010,6 +17103,9 @@
         "id": "button/round-corner/s",
         "property": "Round corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.small.container.shape.round"
+        ],
         "variant": "filled, size s",
         "state": "rest",
         "density": 0,
@@ -17090,6 +17186,9 @@
         "id": "button/round-corner/xl",
         "property": "Round corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.xlarge.container.shape.round"
+        ],
         "variant": "filled, size xl",
         "state": "rest",
         "density": 0,
@@ -17130,6 +17229,9 @@
         "id": "button/round-corner/xs",
         "property": "Round corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.xsmall.container.shape.round"
+        ],
         "variant": "filled, size xs",
         "state": "rest",
         "density": 0,
@@ -17170,6 +17272,9 @@
         "id": "button/selected-corner/baseline-round/selected",
         "property": "Selected corner from round",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.selected.container.shape.round"
+        ],
         "variant": "filled, size s",
         "state": "selected",
         "density": 0,
@@ -17210,6 +17315,9 @@
         "id": "button/selected-corner/baseline-square/selected",
         "property": "Selected corner from square",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.selected.container.shape.square"
+        ],
         "variant": "filled, size s",
         "state": "selected",
         "density": 0,
@@ -17250,6 +17358,9 @@
         "id": "button/selected-corner/round-l/selected",
         "property": "Selected corner from round",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.large.selected.container.shape.round"
+        ],
         "variant": "filled, size l",
         "state": "selected",
         "density": 0,
@@ -17290,6 +17401,9 @@
         "id": "button/selected-corner/round-m/selected",
         "property": "Selected corner from round",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.medium.selected.container.shape.round"
+        ],
         "variant": "filled, size m",
         "state": "selected",
         "density": 0,
@@ -17330,6 +17444,9 @@
         "id": "button/selected-corner/round-xl/selected",
         "property": "Selected corner from round",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.xlarge.selected.container.shape.round"
+        ],
         "variant": "filled, size xl",
         "state": "selected",
         "density": 0,
@@ -17370,6 +17487,9 @@
         "id": "button/selected-corner/round-xs/selected",
         "property": "Selected corner from round",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.xsmall.selected.container.shape.round"
+        ],
         "variant": "filled, size xs",
         "state": "selected",
         "density": 0,
@@ -17410,6 +17530,9 @@
         "id": "button/selected-corner/square-l/selected",
         "property": "Selected corner from square",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.large.selected.container.shape.square"
+        ],
         "variant": "filled, size l",
         "state": "selected",
         "density": 0,
@@ -17450,6 +17573,9 @@
         "id": "button/selected-corner/square-m/selected",
         "property": "Selected corner from square",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.medium.selected.container.shape.square"
+        ],
         "variant": "filled, size m",
         "state": "selected",
         "density": 0,
@@ -17490,6 +17616,9 @@
         "id": "button/selected-corner/square-s/selected",
         "property": "Selected corner from square",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.small.selected.container.shape.square"
+        ],
         "variant": "filled, size s",
         "state": "selected",
         "density": 0,
@@ -17530,6 +17659,9 @@
         "id": "button/selected-corner/square-xl/selected",
         "property": "Selected corner from square",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.xlarge.selected.container.shape.square"
+        ],
         "variant": "filled, size xl",
         "state": "selected",
         "density": 0,
@@ -17570,6 +17702,9 @@
         "id": "button/selected-corner/square-xs/selected",
         "property": "Selected corner from square",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.xsmall.selected.container.shape.square"
+        ],
         "variant": "filled, size xs",
         "state": "selected",
         "density": 0,
@@ -17610,6 +17745,9 @@
         "id": "button/square-corner/baseline/rest",
         "property": "Square corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.container.shape.square"
+        ],
         "variant": "filled, size s",
         "state": "rest",
         "density": 0,
@@ -17650,6 +17788,9 @@
         "id": "button/square-corner/l",
         "property": "Square corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.large.container.shape.square"
+        ],
         "variant": "filled, size l",
         "state": "rest",
         "density": 0,
@@ -17690,6 +17831,9 @@
         "id": "button/square-corner/m",
         "property": "Square corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.medium.container.shape.square"
+        ],
         "variant": "filled, size m",
         "state": "rest",
         "density": 0,
@@ -17730,6 +17874,9 @@
         "id": "button/square-corner/s",
         "property": "Square corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.small.container.shape.square"
+        ],
         "variant": "filled, size s",
         "state": "rest",
         "density": 0,
@@ -17770,6 +17917,9 @@
         "id": "button/square-corner/xl",
         "property": "Square corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.xlarge.container.shape.square"
+        ],
         "variant": "filled, size xl",
         "state": "rest",
         "density": 0,
@@ -17810,6 +17960,9 @@
         "id": "button/square-corner/xs",
         "property": "Square corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.xsmall.container.shape.square"
+        ],
         "variant": "filled, size xs",
         "state": "rest",
         "density": 0,
@@ -17849,7 +18002,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "26fc153d639413f4497bc5395dc38e55a3b5f2a0bce31ee64e5bcefa68e8c35a",
-    "measurementHash": "89a60c6c3f9f9ec624c878e4c6b51b54e4f6525fff68f3e397a4f869ed13f559"
+    "inputHash": "2549500aeb23725166a7a88011ae5d6468c1e314b4712183cc066f9cb60dbf31",
+    "measurementHash": "0ac204929699f6f381cc84630bde15e04cfd63d6662265d0126bb1713d436ba1"
   }
 }

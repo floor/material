@@ -7,6 +7,9 @@
         "id": "fab/container-height/default",
         "property": "Container height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.fab.container.height"
+        ],
         "variant": "default",
         "state": "rest",
         "density": 0,
@@ -38,6 +41,9 @@
         "id": "fab/container-height/large",
         "property": "Container height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.fab.large.container.height"
+        ],
         "variant": "large",
         "state": "rest",
         "density": 0,
@@ -69,6 +75,9 @@
         "id": "fab/container-height/medium",
         "property": "Container height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.fab.medium.container.height"
+        ],
         "variant": "medium",
         "state": "rest",
         "density": 0,
@@ -100,6 +109,9 @@
         "id": "fab/container-width/default",
         "property": "Container width",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.fab.container.width"
+        ],
         "variant": "default",
         "state": "rest",
         "density": 0,
@@ -131,6 +143,9 @@
         "id": "fab/container-width/large",
         "property": "Container width",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.fab.large.container.width"
+        ],
         "variant": "large",
         "state": "rest",
         "density": 0,
@@ -162,6 +177,9 @@
         "id": "fab/container-width/medium",
         "property": "Container width",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.fab.medium.container.width"
+        ],
         "variant": "medium",
         "state": "rest",
         "density": 0,
@@ -229,6 +247,9 @@
         "id": "fab/icon-size/default",
         "property": "Icon size",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.fab.icon.size"
+        ],
         "variant": "default",
         "state": "rest",
         "density": 0,
@@ -260,6 +281,9 @@
         "id": "fab/icon-size/large",
         "property": "Icon size",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.fab.large.icon.size"
+        ],
         "variant": "large",
         "state": "rest",
         "density": 0,
@@ -291,6 +315,9 @@
         "id": "fab/icon-size/medium",
         "property": "Icon size",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.fab.medium.icon.size"
+        ],
         "variant": "medium",
         "state": "rest",
         "density": 0,
@@ -4370,7 +4397,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "14df9ba2e0066ae76053dcd65e6b31daf76f3abf999c87d3f6a5b7df6e499c37",
-    "measurementHash": "983064bb02f9a2c794e88909239fdcc64230c5c310350dac7f13d321e5745600"
+    "inputHash": "a44d5399510237155d10dc9667726f511e48e81f511b3fcd931bac0e75e032ce",
+    "measurementHash": "0dcef705649bc3f2994370587008ec5f3895c5d435c34f79767443534b693583"
   }
 }

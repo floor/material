@@ -7,6 +7,9 @@
         "id": "fab-menu/button-height",
         "property": "Close button height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.fab-menu.close-button.container.height"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -37,6 +40,9 @@
         "id": "fab-menu/button-icon",
         "property": "Close icon size",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.fab-menu.close-button.icon.size"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -67,6 +73,9 @@
         "id": "fab-menu/item-height",
         "property": "Item height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.fab-menu.menu-item.container.height"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -97,6 +106,9 @@
         "id": "fab-menu/item-icon",
         "property": "Item icon size",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.fab-menu.menu-item.icon.size"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -127,6 +139,9 @@
         "id": "fab-menu/item-tracking",
         "property": "Item letter spacing",
         "aspect": "typography",
+        "m3Tokens": [
+          "md.comp.fab-menu.menu-item.label-text"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -1395,7 +1410,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "28ecf3e8beeefe0868b60811b5316c0e990f44e588d03da660ef026914e2ed2d",
-    "measurementHash": "4c34938513da39a28781dc2e20bd0952bed4899b455a4ec3f53d44a81dfa44f7"
+    "inputHash": "cd155182c71a2da7ac77a85209333008e7c4d8cdaf4d44cb897e05e5fa8efa50",
+    "measurementHash": "7d3fb62b3ec4c6adc98e1b233371c6caca51a99c73355ca8ab7cea89853265d3"
   }
 }

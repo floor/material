@@ -7,6 +7,9 @@
         "id": "bottom-app-bar/container-colour/no-fab/rest",
         "property": "Bottom app bar tone without FAB",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.bottom-app-bar.container.color"
+        ],
         "variant": "no-fab",
         "state": "rest",
         "density": 0,
@@ -84,6 +87,9 @@
         "id": "bottom-app-bar/container-height/end-fab/rest",
         "property": "Bar height with end FAB",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.bottom-app-bar.with-fab.container.height"
+        ],
         "variant": "end-fab",
         "state": "rest",
         "density": 0,
@@ -115,6 +121,9 @@
         "id": "bottom-app-bar/container-height/no-fab/rest",
         "property": "Bottom app bar height without FAB",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.bottom-app-bar.container.height"
+        ],
         "variant": "no-fab",
         "state": "rest",
         "density": 0,
@@ -249,7 +258,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "4374755cfb40dd4a24c9827f239427591920c5d8138b2c1f35a515f9b265a53b",
-    "measurementHash": "29bc640cb0be11409b93a9859131dd4fa36baac7d6e9d243bdabc0686ca9a817"
+    "inputHash": "e4c5d61f51dee90df8f3d248fdb43bb02b233dbe436ebe0e3fd610a5243482a3",
+    "measurementHash": "19b1f82112a9e336f905ff3d72dd63be2cad90c0b398761ff73ea878293e3206"
   }
 }
