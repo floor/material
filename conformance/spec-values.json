@@ -80,6 +80,69 @@
       "radius": "28dp"
     }
   },
+  "bottom-sheet/corner/minimized-modal": {
+    "value": "CornerNone",
+    "url": "https://m3.material.io/components/bottom-sheets/specs",
+    "section": "Tokens & specs · Sheets - Bottom · Sheet bottom docked minimized container shape",
+    "read": "2026-12-07",
+    "resolved": {
+      "radius": "0dp"
+    }
+  },
+  "bottom-sheet/container-elevation/modal": {
+    "value": "Level1",
+    "url": "https://m3.material.io/components/bottom-sheets/specs",
+    "section": "Tokens & specs · Sheets - Bottom · Sheet bottom docked modal container elevation",
+    "read": "2026-12-07",
+    "resolved": {
+      "elevation": "1dp"
+    }
+  },
+  "bottom-sheet/container-elevation/standard": {
+    "value": "Level1",
+    "url": "https://m3.material.io/components/bottom-sheets/specs",
+    "section": "Tokens & specs · Sheets - Bottom · Sheet bottom docked standard container elevation",
+    "read": "2026-12-07",
+    "resolved": {
+      "elevation": "1dp"
+    }
+  },
+  "bottom-sheet/drag-handle-colour/modal": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/bottom-sheets/specs",
+    "section": "Tokens & specs · Sheets - Bottom · Sheet bottom docked drag handle color",
+    "read": "2026-12-07"
+  },
+  "bottom-sheet/drag-handle-height/modal": {
+    "value": "4dp",
+    "url": "https://m3.material.io/components/bottom-sheets/specs",
+    "section": "Tokens & specs · Sheets - Bottom · Sheet bottom docked drag handle height",
+    "read": "2026-12-07"
+  },
+  "bottom-sheet/drag-handle-width/modal": {
+    "value": "32dp",
+    "url": "https://m3.material.io/components/bottom-sheets/specs",
+    "section": "Tokens & specs · Sheets - Bottom · Sheet bottom docked drag handle width",
+    "read": "2026-12-07"
+  },
+  "bottom-sheet/focus-indicator-colour/modal": {
+    "value": "Secondary",
+    "url": "https://m3.material.io/components/bottom-sheets/specs",
+    "section": "Tokens & specs · Sheets - Bottom · Sheet bottom focus indicator color",
+    "read": "2026-12-07"
+  },
+  "bottom-sheet/focus-indicator-thickness/modal": {
+    "value": "3dp",
+    "url": "https://m3.material.io/components/bottom-sheets/specs",
+    "section": "Tokens & specs · Sheets - Bottom · Sheet bottom focus indicator thickness",
+    "read": "2026-12-07"
+  },
+  "bottom-sheet/focus-indicator-offset/modal": {
+    "value": "2dp",
+    "url": "https://m3.material.io/components/bottom-sheets/specs",
+    "section": "Tokens & specs · Sheets - Bottom · Sheet bottom focus indicator outer offset",
+    "read": "2026-12-07"
+  },
   "button/container-colour/filled": {
     "value": "Primary",
     "url": "https://m3.material.io/components/buttons/specs",

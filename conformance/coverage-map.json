@@ -86,19 +86,27 @@
         "PressedWidth",
         "Shape",
         "Width"
-      ]
+      ],
+      "unmeasuredNotes": {
+        "Color": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "ContainerWidth": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "DraggedColor": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "DraggedElevation": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "DraggedHeight": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "DraggedShape": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "DraggedWidth": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "Elevation": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "Height": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "PressedColor": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "PressedElevation": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "PressedHeight": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "PressedShape": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "PressedWidth": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "Shape": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "Width": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle."
+      }
     },
-    "SheetBottomTokens.kt": {
-      "unmeasured": [
-        "DockedDragHandleColor",
-        "DockedDragHandleHeight",
-        "DockedDragHandleWidth",
-        "DockedMinimizedContainerShape",
-        "DockedModalContainerElevation",
-        "DockedStandardContainerElevation",
-        "FocusIndicatorColor"
-      ]
-    }
+    "SheetBottomTokens.kt": {}
   },
   "button": {
     "BaselineButtonTokens.kt": {
