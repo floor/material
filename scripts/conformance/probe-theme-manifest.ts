@@ -7,12 +7,17 @@
 //
 // Typography is runtime only in a compile with $typescale-tokens: true
 // (src/styles/_config.scss forwards the flag). The package build leaves the
-// flag false, so those variables are absent there.
+// flag false, so those variables are absent there. There is no separate probe
+// build flag.
 //
-// State-layer opacity and elevation are compile-time map reads
-// (v.state, f.get-state-opacity, f.get-elevation). Their probe values are
-// declared here for the build flag. Until that flag compiles them, a computed
-// opacity or box-shadow is not a probe reading.
+// t.state emits var(--mtrl-sys-state-<key>) and no theme sets those variables,
+// so the probe page can set the four state opacities at runtime. The surveyed
+// sheets do not call t.state. State layers read the Sass map through
+// f.get-state-opacity, so those computed opacities stay the stock literals
+// until a sheet consumes the variable.
+//
+// Elevation needs no probe override. The six stock shadows are already
+// distinct, and the binder matches the computed box-shadow to the level.
 
 /** Survey counts at c4d201142. The helper-count guard expects these figures. */
 export const probeHelperGuard = {
@@ -67,28 +72,28 @@ export const SHAPE_PROBE_PX = {
 } as const;
 
 /**
- * State opacities. Focus and pressed are both 0.1 in the stock map, so the
- * probe splits them. Not emitted until the build flag replaces $state.
+ * State opacities the probe page sets on --mtrl-sys-state-<key>. Focus and
+ * pressed are both 0.1 in the stock map, so the probe splits them. The keys
+ * are the $state map keys.
  */
 export const STATE_PROBE_OPACITY = {
-  hover: "0.081",
-  focus: "0.101",
-  pressed: "0.102",
-  dragged: "0.161",
+  "hover-state-layer-opacity": "0.081",
+  "focus-state-layer-opacity": "0.101",
+  "pressed-state-layer-opacity": "0.102",
+  "dragged-state-layer-opacity": "0.161",
 } as const;
 
 /**
- * Elevation probe shadows. Level 0 stays none. Each other level keeps the
- * stock layers and nudges only the first blur so the strings differ by 0.01px.
- * Not emitted until the build flag replaces $elevation.
+ * Stock elevation shadows from $elevation. Already distinct, including level 0
+ * as none. The binder matches these literals. The probe does not replace them.
  */
 export const ELEVATION_PROBE_SHADOW = {
   "level-0": "none",
-  "level-1": "0px 1px 2.01px rgba(0, 0, 0, 0.3), 0px 1px 3px 1px rgba(0, 0, 0, 0.15)",
-  "level-2": "0px 1px 2.02px rgba(0, 0, 0, 0.3), 0px 2px 6px 2px rgba(0, 0, 0, 0.15)",
-  "level-3": "0px 1px 3.01px rgba(0, 0, 0, 0.3), 0px 4px 8px 3px rgba(0, 0, 0, 0.15)",
-  "level-4": "0px 2px 3.02px rgba(0, 0, 0, 0.3), 0px 6px 10px 4px rgba(0, 0, 0, 0.15)",
-  "level-5": "0px 4px 4.01px rgba(0, 0, 0, 0.3), 0px 8px 12px 6px rgba(0, 0, 0, 0.15)",
+  "level-1": "0px 1px 2px rgba(0, 0, 0, 0.3), 0px 1px 3px 1px rgba(0, 0, 0, 0.15)",
+  "level-2": "0px 1px 2px rgba(0, 0, 0, 0.3), 0px 2px 6px 2px rgba(0, 0, 0, 0.15)",
+  "level-3": "0px 1px 3px rgba(0, 0, 0, 0.3), 0px 4px 8px 3px rgba(0, 0, 0, 0.15)",
+  "level-4": "0px 2px 3px rgba(0, 0, 0, 0.3), 0px 6px 10px 4px rgba(0, 0, 0, 0.15)",
+  "level-5": "0px 4px 4px rgba(0, 0, 0, 0.3), 0px 8px 12px 6px rgba(0, 0, 0, 0.15)",
 } as const;
 
 const unique = (kind: string, values: readonly string[]) => {
@@ -115,7 +120,7 @@ export const stateProbeMarkers = (): ProbeMarker[] =>
   Object.entries(STATE_PROBE_OPACITY).map(([role, value]) => ({
     kind: "state",
     role,
-    property: "opacity",
+    property: `--mtrl-sys-state-${role}`,
     value,
   }));
 

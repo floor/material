@@ -36,8 +36,10 @@ describe("the probe theme contract", () => {
       expect(new Set(values).size).toBe(values.length);
     }
     expect(SHAPE_PROBE_PX.medium).toBe("12.01px");
-    expect(STATE_PROBE_OPACITY.focus).not.toBe(STATE_PROBE_OPACITY.pressed);
+    expect(STATE_PROBE_OPACITY["focus-state-layer-opacity"]).not.toBe(STATE_PROBE_OPACITY["pressed-state-layer-opacity"]);
+    expect(stateProbeMarkers()[0]?.property).toBe("--mtrl-sys-state-hover-state-layer-opacity");
     expect(ELEVATION_PROBE_SHADOW["level-0"]).toBe("none");
+    expect(ELEVATION_PROBE_SHADOW["level-1"]).not.toBe(ELEVATION_PROBE_SHADOW["level-2"]);
   });
 
   test("nudges a typescale role without sharing the colour hex space", () => {
