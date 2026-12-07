@@ -78,7 +78,8 @@ export function sweepComponent(
           if (target.part !== gap.part) continue;
           if (matchesProbeContext(fixtureCase, target)) declaredByToken.set(target.token, gap);
           // The plain tooltip's rest tokens describe the surface drawn on hover.
-          if (tooltipSurface && declaration.disposition === "literal" && target.state === "rest" &&
+          if (fixture === "tooltip" && fixtureCase.id === "plain/hover" && gap.part === "container" &&
+              declaration.disposition === "literal" && target.state === "rest" &&
               matchesProbeContext({ ...fixtureCase, state: "rest" }, target)) {
             declaredByToken.set(target.token, gap);
             literalOnly.add(target.token);
