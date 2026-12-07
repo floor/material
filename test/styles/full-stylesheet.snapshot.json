@@ -420,6 +420,7 @@
     ".mtrl-chip--input.mtrl-chip--avatar .mtrl-chip__action",
     ".mtrl-chip--input.mtrl-chip--leading .mtrl-chip__action",
     ".mtrl-chip--input.mtrl-chip--trailing .mtrl-chip__action",
+    ".mtrl-chip--input:not(.mtrl-chip--disabled).mtrl-chip--dragged:not(.mtrl-chip--disabled):not(.mtrl-chip--selected)",
     ".mtrl-chip--input:not(.mtrl-chip--disabled).mtrl-chip--selected,.mtrl-chip--input:not(.mtrl-chip--disabled):hover,.mtrl-chip--input:not(.mtrl-chip--disabled):has(:focus-visible),.mtrl-chip--input:not(.mtrl-chip--disabled):focus-visible,.mtrl-chip--input:not(.mtrl-chip--disabled):active",
     ".mtrl-chip--leading .mtrl-chip__action",
     ".mtrl-chip--motion .mtrl-chip__action",

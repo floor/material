@@ -213,6 +213,10 @@ $container: "#{base.$prefix}-chips";
             --#{base.$prefix}-chip-leading-color: #{t.color("primary")};
             --#{base.$prefix}-chip-checkmark-color: #{t.color("primary")};
         }
+        // Compose UnselectedDraggedTrailingIconColor (InputChipTokens.kt line 106): primary.
+        &.#{$component}--dragged:not(.#{$component}--disabled):not(.#{$component}--selected) {
+            --#{base.$prefix}-chip-trailing-color: #{t.color("primary")};
+        }
     }
     &--elevated {
         outline-color: transparent;
