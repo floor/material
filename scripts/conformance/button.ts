@@ -71,7 +71,7 @@ for (const state of ["hover", "focus", "pressed"] as const) {
   }
 }
 
-// The press reads the ripple wave: `::before` keeps the hover opacity.
+// The held ripple wave paints the pressed state layer.
 cases.push({
   id: "filled/m/pressed (ripple wave)",
   state: "pressed",

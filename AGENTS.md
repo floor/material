@@ -242,22 +242,21 @@ the two disagree, say so and state which one the change follows and why.
 
 ## Changelog fragments
 
-A change under `src/` ships with one file in `.changes/`; the directory is created by the first
-fragment. `bun run changelog:check` fails a branch that touches `src/` without one, and fails a
-branch other than `release/*` that edits `CHANGELOG.md`.
+Add one fragment to `.changes/` for a source change. Use [the template](.changes/template.txt)
+and write a user-facing bullet of at most 160 characters, including the list marker the
+assembler adds.
 
 ```markdown
 Section: Fixed
-Migration: Replace `createThing()` with `createOtherThing()`.
 
-**What changed.** Why it changed, what stays the same, and the measured before and after.
+**Button**: The pressed layer stays inside the button. (#123)
 ```
 
-`Section` is `Added`, `Changed`, `Deprecated` or `Fixed`. `Migration` is optional and only for a
-change a consumer must act on. The bold lead names the component; its pull request link is added
-after the pull request exists — a follow-up commit on the branch, or left out, because the release
-pull request assembles the section from the fragments as written. Name the file `<slug>.md`; a date
-prefix orders it within its section.
+Name a component from `src/components/` and end with the pull request or issue number.
+Use Added, Changed, Deprecated, Removed, Fixed or Security. Deprecated and Removed
+entries end with “Use X instead.” A date prefix orders fragments within a section.
+`changelog:check` validates new and edited fragments. Release branches assemble the
+fragments into `CHANGELOG.md`. The `docs/changelog-style` migration may edit the history.
 
 ## Size budgets and pins
 

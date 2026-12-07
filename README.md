@@ -12,7 +12,7 @@ Material Design 3 for the web. Custom elements, React, Vue, Svelte, Solid and pl
 
 <!-- install -->
 ```bash
-npm install material@next
+npm install material
 ```
 <!-- /install -->
 <!-- example: run, shows "Sign up" -->
@@ -141,7 +141,7 @@ What a bundler keeps, minified and gzipped (kB is 1,000 bytes), measured from th
 | `material/styles/base` | 3.1 kB |
 | `material/styles/base-lite` | 1.7 kB |
 | `material/styles/base` and `material/styles/button` | 5.8 kB |
-| `material/styles`, the full stylesheet | 70.0 kB |
+| `material/styles`, the full stylesheet | 70.1 kB |
 <!-- /sizes -->
 
 `bun run size` measures the initial and deferred JavaScript for each component. Release checks report the change from the previous release. Each component's page on [md3.io](https://md3.io/components/) gives its size. The measured table — minified, gzipped and deferred, per component against the core kernel — is in [SIZES.md](https://github.com/floor/material/blob/main/SIZES.md).
@@ -156,7 +156,7 @@ For the 3.16 → 3.17 changes, see the [3.17 migration guide](https://github.com
 
 For the package rename, upgrade to the latest `mtrl` 0.10.x first, then follow the [migration guide](https://github.com/floor/material/blob/main/MIGRATING.md), verified against 3.0.5. It starts with silent theme fallbacks and lists renamed and removed APIs with their replacements.
 
-Earlier upgrades have their own notes: [from 0.9.x](https://github.com/floor/material/blob/main/CHANGELOG.md#migrating-from-09x) and [the 0.8.0 changes](https://github.com/floor/material/blob/main/CHANGELOG.md#080---2026-09-15).
+Earlier upgrades have their own notes: [from 0.9.x](https://github.com/floor/material/blob/main/changelog/0.10.md#migrating-from-09x) and [the 0.8.0 changes](https://github.com/floor/material/blob/main/changelog/0.8.md#080---2026-09-15).
 
 ## Where this came from
 

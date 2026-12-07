@@ -1,6 +1,6 @@
 {
   "name": "material",
-  "version": "3.17.3-next.0",
+  "version": "3.17.3",
   "description": "Material Design 3 components for the web: plain JavaScript, web components, and React, Vue, Svelte and Solid components. TypeScript, zero dependencies.",
   "author": "floor",
   "license": "MIT",
@@ -636,6 +636,7 @@
     "docs-imports:check": "bun run scripts/check-docs-imports.ts",
     "release:prepare": "bun run scripts/release-prepare.ts",
     "changelog:assemble": "bun run scripts/changelog-fragments.ts assemble",
+    "changelog:json": "bun run scripts/changelog-fragments.ts json",
     "changelog:check": "bun run scripts/changelog-fragments.ts check",
     "ssr-worker:check": "bun run scripts/check-ssr-worker.ts",
     "declaration-docs:check": "bun run scripts/check-declaration-docs.ts",
@@ -709,6 +710,7 @@
     "text-field-preupgrade:check": "bun run scripts/check-text-field-select-preupgrade.ts && bun run scripts/check-text-field-ssr-notch.ts",
     "upgrade-focus-rest:check": "bun run scripts/check-upgrade-focus-rest.ts && bun run scripts/check-upgrade-checked-adapters.ts --button-focus-known",
     "upgrade-focus:check": "bun run scripts/check-upgrade-focus.ts && bun run scripts/check-upgrade-focus.ts --engine=firefox && bun run scripts/check-upgrade-focus.ts --engine=webkit",
+    "button-selected-square:check": "bun run scripts/check-button-selected-square.ts",
     "button-group-pressed-corner:check": "bun run scripts/check-button-group-pressed-corner.ts",
     "button-group-coupled:check": "bun run scripts/check-button-group-coupled.ts",
     "button-group-equal-width:check": "bun run scripts/check-button-group-equal-width.ts",

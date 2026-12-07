@@ -48,7 +48,10 @@ describe("public configure-once Sass", () => {
   // are included in the stylesheet pin check.
   // Compact row touch extensions in components/_list.scss move it too.
   // The app bar pre-upgrade rules move the elements entry.
-  // The time picker period margin alignment moves the main entry.
+  // The select-owned menu cap in components/_select.scss moves the main digest.
+  // The selected Small square uses the round token in components/_button.scss.
+  // The held button ripple rule in components/_button.scss moves main.
+  // The time picker period alignment in components/_timepicker.scss moves main.
   for (const [entry, digest] of Object.entries(baseline.sources)) {
     test(`${entry}: adding the gateway is neutral`, () => {
       const original = compile(`@use "${entry}";`);

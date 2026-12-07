@@ -220,7 +220,7 @@ Core helpers left the root: for example, import `pipe` from `material/core/compo
 
 Replace `core/compose/features` with `core/compose`; nested component folders such as `components/chips/chip` no longer resolve. Use public component factories instead.
 
-See the [full 3.0.0 migration notes](CHANGELOG.md#migrating-from-010x) for event payload and other behavioral changes beyond these names, and the [older migration notes](CHANGELOG.md#migrating-from-09x) if starting before 0.10.
+See the [full 3.0.0 migration notes](changelog/3.0.md#migrating-from-010x) for event payload and other behavioral changes beyond these names, and the [older migration notes](changelog/0.10.md#migrating-from-09x) if starting before 0.10.
 
 ## 3.16 to 3.17 README notes (2026-12-06)
 
