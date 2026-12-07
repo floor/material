@@ -632,7 +632,7 @@ export const bindings: FixtureBinding[] = [
     ["stop-size/xs", "Stop indicator size · md.comp.slider.stop-indicator.size", "size", "xs/rest/light", css("dot", "width"), "SliderTokens.StopIndicatorSize", "size xs"],
     ["stop-colour/xs", "Stop indicator colour · md.comp.slider.stop-indicator.color", "colour", "xs/rest/light", colour("dot"), "SliderTokens.StopIndicatorColor", "size xs"],
     ["value-colour/xs", "Value indicator colour · md.comp.slider.value-indicator.container.color", "colour", "xs/focus/light", colour("bubble"), "SliderTokens.ValueIndicatorContainerColor", "size xs"],
-    ["value-label-colour/xs", "Value indicator label colour · md.comp.slider.value-indicator.label.label-text.color", "colour", "xs/focus/light", css("bubble", "color"), "SliderTokens.ValueIndicatorLabelLabelTextColor", "size xs"],
+    ["value-label-colour/xs", "Value indicator label colour · md.comp.slider.value-indicator.label.label-text.color", "colour", "xs/focus/light", css("bubble", "color"), "SliderTokens.ValueIndicatorLabelTextColor", "size xs"],
     ["icon-size/m", "Inset icon size · md.comp.slider.medium.icon.size", "size", "m/rest/light", css("insetWrapper", "width"), undefined, "size m"],
     ["icon-size/l", "Inset icon size · md.comp.slider.large.icon.size", "size", "l/rest/light", css("insetWrapper", "width"), undefined, "size l"],
     ["icon-size/xl", "Inset icon size · md.comp.slider.xlarge.icon.size", "size", "xl/rest/light", css("insetWrapper", "width"), undefined, "size xl"],
