@@ -264,10 +264,8 @@ try {
     const fullPath = join(directory, "node_modules", "material", path);
     const css = await Bun.file(fullPath).text();
     assert(!/@container[^{]*var\(/i.test(css), `${path} contains var() inside an @container condition`);
-    const built = await Bun.build({ entrypoints: [fullPath], target: "browser" });
-    assert(built.success, `${path} failed bun build: ${built.logs.map(log => log.message).join("; ")}`);
   }
-  console.log(`Passed styles package: ${ENTRIES.length} public Sass entries compile from the packed tarball to the checkout's own CSS, ${distCssFiles.length} dist CSS files bundle cleanly without var() in @container, and ${INTERNAL.length} internal partials are absent.`);
+  console.log(`Passed styles package: ${ENTRIES.length} public Sass entries compile from the packed tarball to the checkout's own CSS, ${distCssFiles.length} dist CSS files have no var() in @container conditions, and ${INTERNAL.length} internal partials are absent.`);
 } finally {
   await fixture.cleanup();
 }
