@@ -1,4 +1,4 @@
-import type { ProbeCase, ProbeElement } from "./probe-bindings";
+import type { ProbeCase, ProbeElement, ProbeStateWitness } from "./probe-bindings";
 
 type Paint = { visible: boolean; opacity: number; width: number | null; height: number | null };
 type PaintedNode = {
@@ -32,7 +32,7 @@ export type ProbeSnapshot = {
   cases: readonly {
     id: string;
     state: ProbeCase["state"] | "focus";
-    proof: { status: "verified" | "unverified" };
+    proof: { status: "verified" | "unverified"; witnesses?: readonly ProbeStateWitness[] };
     context: Readonly<Record<string, unknown>>;
     nodes: readonly (PaintedNode & { pseudos?: readonly PaintedNode[] })[];
   }[];
@@ -83,6 +83,7 @@ export function snapshotCases(
     id: fixture.id,
     state: fixture.state === "focus" ? "focus-visible" : fixture.state,
     entered: fixture.proof.status === "verified",
+    stateWitnesses: fixture.proof.witnesses,
     context: contextFor(fixture),
     elements: fixture.nodes.flatMap(node => [toProbeElement(node), ...(node.pseudos ?? []).map(toProbeElement)]),
   }));

@@ -304,3 +304,47 @@ test("colliding typography tuples need independent citations for all of their me
   const withoutPart = removeProbePart(check, "button", "label-text");
   expect(bindProbeTokens({ ...check, allowedRoleCollisions, cases: withoutPart })[0]?.state).toBe("fixture-gap");
 });
+
+test("uses a verified interaction on the same DOM path for invariant paint", () => {
+  const parent = { ...icon, id: "button", partNames: ["container"], selectors: [".control"] };
+  const child = { ...label, parent: parent.id };
+  const witnesses = [
+    { kind: "fixture", node: label.id, selector: ".control__label:hover" },
+    { kind: "native", node: label.id, selector: ".control__label" },
+  ];
+  const fixture = { ...input.cases[0]!, state: "hover" as const, stateWitnesses: witnesses, elements: [parent, child] };
+  const target = { ...labelTarget, state: "hover" as const };
+  const probe = { ...input, cases: [fixture], targets: [target] };
+  expect(bindProbeTokens(probe)[0]).toMatchObject({
+    state: "bound",
+    candidates: [{ element: child.id, selectors: [".control__label"], interaction: { node: label.id, selector: ".control__label:hover" } }],
+  });
+  const ancestorOnly = { ...fixture, stateWitnesses: witnesses.map(row => ({ ...row, node: parent.id })) };
+  expect(bindProbeTokens({ ...probe, cases: [ancestorOnly] })[0]?.state).toBe("review");
+  const noNative = { ...fixture, stateWitnesses: witnesses.slice(0, 1) };
+  expect(bindProbeTokens({ ...probe, cases: [noNative] })[0]?.state).toBe("review");
+  const conflicting = [...probe.sidecar, { ...probe.sidecar[0]!, role: "other-colour" }];
+  expect(bindProbeTokens({ ...probe, sidecar: conflicting })[0]?.state).toBe("review");
+  const removed = removeProbePart(probe, "button", "label-text");
+  expect(bindProbeTokens({ ...probe, cases: removed })[0]?.state).toBe("fixture-gap");
+});
+
+test("qualifies inherited paint with a verified hold on its originating control", () => {
+  const parent = { ...label, id: "button", selectors: [".control"], partNames: ["container"], ownText: false };
+  const child = { ...label, parent: parent.id };
+  const witnesses = [
+    { kind: "fixture", node: parent.id, selector: ".control:active" },
+    { kind: "native", node: parent.id, selector: ".control" },
+  ];
+  const fixture = { ...input.cases[0]!, state: "pressed" as const, stateWitnesses: witnesses, elements: [parent, child] };
+  const target = { ...labelTarget, state: "pressed" as const };
+  const sidecar = [{ ...input.sidecar[0]!, selector: ".control", part: "container" }];
+  const probe = { ...input, cases: [fixture], targets: [target], sidecar };
+  expect(bindProbeTokens(probe)[0]).toMatchObject({
+    state: "bound",
+    candidates: [{ element: child.id, inheritance: { ancestor: parent.id, paintedElement: child.id },
+      interaction: { node: parent.id, selector: ".control:active" } }],
+  });
+  const release = { ...fixture, stateWitnesses: [{ ...witnesses[0]!, selector: ".control.active" }, witnesses[1]!] };
+  expect(bindProbeTokens({ ...probe, cases: [release] })[0]?.state).toBe("review");
+});
