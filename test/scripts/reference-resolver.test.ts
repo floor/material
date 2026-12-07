@@ -5,7 +5,7 @@
 // snapshot-drift gate fails when the M3 snapshot moves without a re-read.
 import { describe, expect, test } from "bun:test";
 import pins from "../../conformance/reference-pins.json";
-import { composeTypescaleValue, m3Snapshot, resolveToken, supersededBy } from "../../scripts/conformance/reference-resolver";
+import { composeTypescaleValue, librarySetFor, m3Snapshot, resolveToken, supersededBy } from "../../scripts/conformance/reference-resolver";
 
 describe("the reference resolver keeps M3 first and labels Compose falls back", () => {
   test("an M3 colour resolves from the dated snapshot", () => {
@@ -43,6 +43,17 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
     expect(baseline.reason).toContain("superseded by md.comp.nav-rail");
     expect(supersededBy("md.comp.navigation-bar.container.color")).toBe("md.comp.nav-bar");
     expect(supersededBy("md.comp.nav-rail.item.icon.size")).toBeUndefined();
+  });
+
+  test("the alias chain resolves shapes and elevations to their M3 roles", () => {
+    expect(resolveToken("md.comp.badge.large.shape").value).toBe("CornerFull");
+    expect(resolveToken("md.comp.app-bar.on-scroll.container.elevation").value).toBe("Level2");
+  });
+
+  test("the library set map names the Expressive set for the rail and the short bar", () => {
+    expect(librarySetFor("navigation-rail")).toBe("md.comp.nav-rail");
+    expect(librarySetFor("navigation-bar")).toBe("md.comp.nav-bar");
+    expect(librarySetFor("button")).toBeUndefined();
   });
 
   test("the snapshot the resolver reads is the pinned one (snapshot-drift gate)", () => {

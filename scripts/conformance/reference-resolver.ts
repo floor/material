@@ -92,6 +92,18 @@ export function tokenSet(token: string): string {
   return match?.[1] ?? token;
 }
 
+// The M3 set each library component implements. The rail and the short
+// navigation bar are Expressive; their baseline namespaces are superseded.
+const librarySets: Readonly<Record<string, string>> = {
+  "navigation-rail": "md.comp.nav-rail",
+  "navigation-bar": "md.comp.nav-bar",
+};
+
+/** The M3 set the library implements for a component, where it differs from every set on the page. */
+export function librarySetFor(componentId: string): string | undefined {
+  return librarySets[componentId];
+}
+
 const typescaleSymbols = {
   font: "Font", "line-height": "LineHeight", size: "Size", weight: "Weight", tracking: "Tracking",
 } as const;
@@ -145,6 +157,14 @@ export function resolveToken(token: string): Resolution {
       return { token, value: fromCompose, source: composeSource(), set, role, property, state: "measured" };
     }
     return { token, value: systemValue(catalogued) ?? null, source: m3Source(), set, role, property, state: "measured" };
+  }
+  if (catalogued?.startsWith("md.sys.shape.corner.")) {
+    const role = catalogued.slice("md.sys.shape.corner.".length);
+    return { token, value: `Corner${pascal(role)}`, source: m3Source(), set, state: "measured" };
+  }
+  if (catalogued?.startsWith("md.sys.elevation.")) {
+    const role = catalogued.slice("md.sys.elevation.".length);
+    return { token, value: pascal(role), source: m3Source(), set, state: "measured" };
   }
   if (catalogued?.startsWith("md.sys.color.")) {
     // A colour resolves to its M3 role; the palette supplies the pixels.
