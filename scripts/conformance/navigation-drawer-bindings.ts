@@ -40,5 +40,5 @@ export const navigationDrawerCoverageSpecs: RowSpec[] = [
   ["inactive-pressed-label-colour", "Inactive pressed label tone", "colour", "modal/light/ltr/unselected/pressed/0", css("label", "color")], // md.comp.navigation-drawer.inactive.pressed.label-text.color
   ["inactive-hover-icon-colour", "Inactive hover icon tone", "colour", "modal/light/ltr/unselected/hover/0", css("icon", "color")], // md.comp.navigation-drawer.inactive.hover.icon.color
   ["inactive-pressed-icon-colour", "Inactive pressed icon tone", "colour", "modal/light/ltr/unselected/pressed/0", css("icon", "color")], // md.comp.navigation-drawer.inactive.pressed.icon.color
-  ["focus-indicator-colour", "Focus indicator tone", "focus", "modal/light/ltr/selected/focus/0", outline("target")], // md.comp.navigation-drawer.focus.indicator.color
+  ["focus-indicator-colour", "Focus indicator tone", "focus", "modal/light/ltr/selected/focus/0", outline("item")], // md.comp.navigation-drawer.focus.indicator.color
 ];
