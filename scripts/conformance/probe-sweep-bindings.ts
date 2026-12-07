@@ -2,6 +2,8 @@ import { parseArgs } from "node:util";
 import { mkdir, realpath } from "node:fs/promises";
 import { join, sep } from "node:path";
 import { bindings } from "./matrix-bindings";
+import { snapshotPaletteRoles } from "./probe-component-proof-bindings";
+import { readSweepCapture } from "./probe-sweep-capture-bindings";
 import { bindProbeTokens, permuteProbeRoles, removeProbePart, type BinderInput, type BindingCandidate } from "./probe-bindings";
 import { resolveCatalogue } from "./reference-resolver";
 import { publishedReviewInventory, reviewedProbeBindings, type PublishedRow } from "./probe-reviewed-bindings";
@@ -30,9 +32,9 @@ export function sweepComponent(
   const knownTokens = new Set(inventory.flatMap(row => [...row.tokens]));
   const catalogue = resolveCatalogue().filter(row => row.cataloguePage && tokenComponentFor(row.cataloguePage, row.token) === component);
   const byToken = new Map(catalogue.map(row => [row.token, row]));
-  const resolved = resolveProbeTargets(new Set([component]), true);
+  const resolved = resolveProbeTargets(new Set([component]), manifest !== undefined);
   const bypass = new Map(resolved.bypass.map(row => [row.resolution.token, row]));
-  const verified = snapshot !== undefined && manifest !== undefined && sidecar !== undefined;
+  const verified = snapshot !== undefined && sidecar !== undefined;
   const candidates: Array<{ token: string; cataloguePage: string; binding: BindingCandidate }> = [];
   const contradictions = [];
   const review = [];
@@ -47,14 +49,14 @@ export function sweepComponent(
   let results = new Map<string, ReturnType<typeof bindProbeTokens>[number]>();
 
   if (verified) {
-    if (snapshot.component !== fixture || snapshot.theme.kind !== "probe" || !servedSheets.includes(manifest.css.file)) {
+    if (snapshot.component !== fixture || snapshot.theme.kind !== "probe" || !servedSheets.includes(manifest?.css.file ?? "styles.css")) {
       throw new Error(`Expected a matching probe receipt and served stylesheets for ${fixture}`);
     }
     const delivered = sassWitnesses(snapshot, sidecar, servedSheets);
     const cases = snapshotCases(snapshot).map(row => ({ ...row, component }));
-    const targets = resolved.targets.map(runtimeBindingTarget);
-    const roleMarkers = runtimeProbeRoles(snapshot, manifest);
-    const allowedRoleCollisions = manifest.typographyCollisions.map(group => group.map(role => "md.sys.typescale." + role));
+    const targets = manifest ? resolved.targets.map(runtimeBindingTarget) : resolved.targets;
+    const roleMarkers = manifest ? runtimeProbeRoles(snapshot, manifest) : snapshotPaletteRoles(snapshot);
+    const allowedRoleCollisions = manifest?.typographyCollisions.map(group => group.map(role => "md.sys.typescale." + role));
     const input: BinderInput = { cases, targets, roles: roleMarkers, allowedRoleCollisions, sidecar: delivered.sidecar, parts: delivered.parts };
     results = new Map(bindProbeTokens(input).map(row => [row.token, row]));
     const targetsByToken = new Map(targets.map(target => [target.token, target]));
@@ -149,11 +151,11 @@ if (import.meta.main) {
     captures: { type: "string" }, sidecar: { type: "string" }, manifest: { type: "string" },
     sheets: { type: "string" }, out: { type: "string" },
   } });
-  if (!values.captures || !values.sidecar || !values.manifest || !values.sheets || !values.out) {
-    throw new Error("Usage: bun run scripts/conformance/probe-sweep-bindings.ts --captures=<dir> --sidecar=<json> --manifest=<json> --sheets=<json> --out=<dir>");
+  if (!values.captures || !values.sidecar || !values.sheets || !values.out) {
+    throw new Error("Usage: bun run scripts/conformance/probe-sweep-bindings.ts --captures=<dir> --sidecar=<json> [--manifest=<json>] --sheets=<json> --out=<dir>");
   }
-  const [delivery, manifest, sheets]: [SassSidecar, RuntimeProbeManifest, Record<string, readonly string[]>] = await Promise.all([
-    Bun.file(values.sidecar).json(), Bun.file(values.manifest).json(), Bun.file(values.sheets).json(),
+  const [delivery, manifest, sheets]: [SassSidecar, RuntimeProbeManifest | undefined, Record<string, readonly string[]>] = await Promise.all([
+    Bun.file(values.sidecar).json(), values.manifest ? Bun.file(values.manifest).json() : undefined, Bun.file(values.sheets).json(),
   ]);
   await mkdir(values.out, { recursive: true });
   const out = await realpath(values.out);
@@ -170,7 +172,9 @@ if (import.meta.main) {
     let result: ReturnType<typeof sweepComponent>;
     let captureError: string | undefined;
     try {
-      const snapshot: ProbeSnapshot | undefined = await capture.exists() ? await capture.json() : undefined;
+      const properties = new Set(resolveProbeTargets(new Set([id]), manifest !== undefined).targets.flatMap(target =>
+        [target.property, ...(target.alternateProperty ? [target.alternateProperty] : [])]));
+      const snapshot = await capture.exists() ? await readSweepCapture(join(values.captures, `${fixture}.json`), properties) : undefined;
       result = sweepComponent(fixture, record.component.properties, snapshot, manifest, delivery, sheets[fixture]);
     } catch (error) {
       captureError = error instanceof Error ? error.message : String(error);

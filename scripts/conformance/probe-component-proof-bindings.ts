@@ -43,6 +43,10 @@ function snapshotShapeRoles(snapshot: ProbeSnapshot): ProbeRole[] {
   }));
 }
 
+export function snapshotPaletteRoles(snapshot: ProbeSnapshot): ProbeRole[] {
+  return [...snapshotColourRoles(snapshot), ...snapshotShapeRoles(snapshot)];
+}
+
 function verifyWitnessBuild(snapshot: ProbeSnapshot, witnesses: WitnessBuild) {
   if (snapshot.theme.kind !== "probe") throw new Error("Binding proof requires a probe-theme receipt");
   if (!witnesses.css.length || !witnesses.sidecar.length) {
@@ -72,7 +76,7 @@ export function provePublishedComponent(
       target.role?.startsWith(colourPrefix) || (scope.kind === "runtime" && target.role?.startsWith(shapePrefix)));
   const proofRoles = scope.kind === "manifest" ? runtimeProbeRoles(snapshot, scope.manifest)
     : scope.kind === "full" ? scope.roles
-      : scope.kind === "runtime" ? [...snapshotColourRoles(snapshot), ...snapshotShapeRoles(snapshot)] : snapshotColourRoles(snapshot);
+      : scope.kind === "runtime" ? snapshotPaletteRoles(snapshot) : snapshotColourRoles(snapshot);
   if (!proofRoles.length) throw new Error("Binding proof requires probe role markers");
   const { reviewed, unavailable } = reviewedProbeBindings(component, published, targets, cases);
   const allowedRoleCollisions = scope.kind === "manifest"
