@@ -223,7 +223,8 @@ $container: "#{base.$prefix}-chips";
     // A focused chip: a button inside it, or, in a chip set's grid, the cell itself.
     // --pointer-focus: a cell focused by a click, which draws no keyboard focus. The
     // chip sets it where the browser would still match :focus-visible.
-    &:is(:has(:focus-visible), :focus-visible):not(.#{$component}--disabled):not(.#{$component}--selected):not(.#{$component}--elevated):not(.#{$component}--pointer-focus) { outline-color: t.color("on-surface-variant"); }
+    // An assist chip has its own rule below: its outline is on-surface, and this one would win on specificity.
+    &:is(:has(:focus-visible), :focus-visible):not(.#{$component}--disabled):not(.#{$component}--selected):not(.#{$component}--elevated):not(.#{$component}--pointer-focus):not(.#{$component}--assist) { outline-color: t.color("on-surface-variant"); }
     &--assist:is(:has(:focus-visible), :focus-visible):not(.#{$component}--disabled):not(.#{$component}--elevated):not(.#{$component}--pointer-focus) { outline-color: t.color("on-surface"); }
     // A focused cell draws the focus ring itself: its outline is the chip's stroke, so
     // the ring is a ::before 2dp outside the chip, 3dp wide.
