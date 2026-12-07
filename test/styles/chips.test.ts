@@ -96,6 +96,10 @@ describe('trailing action and dragged state', () => {
     expect(value(`${root}--dragged`, 'box-shadow')).toBeDefined();
     expect(value(`${root}--dragged:not(${root}--disabled)::after`, 'opacity')).toBe('0.16');
   });
+
+  test('an unselected dragged input chip paints its trailing icon primary (UnselectedDraggedTrailingIconColor)', () => {
+    expect(value(`${root}--input:not(${root}--disabled)${root}--dragged:not(${root}--disabled):not(${root}--selected)`,'--mtrl-chip-trailing-color')).toBe('var(--mtrl-sys-color-primary)');
+  });
 });
 
 describe('the secondary action mirrors in every artefact', () => {
