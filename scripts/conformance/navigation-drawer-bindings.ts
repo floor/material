@@ -31,11 +31,11 @@ export const navigationDrawerCoverageSpecs: RowSpec[] = [
   ["badge-label-colour", "Badge label tone", "colour", "modal/light/ltr/selected/rest/0", css("badge", "color")], // md.comp.navigation-drawer.large-badge-label.color
   ["badge-label-weight", "Badge label weight", "typography", "modal/light/ltr/selected/rest/0", css("badge", "fontWeight")], // md.comp.navigation-drawer.large-badge-label.weight
   ["active-hover-layer-colour", "Active hover state layer tone", "colour", "modal/light/ltr/selected/hover/0", colour("layer")], // md.comp.navigation-drawer.active.hover.state-layer.color
-  ["active-pressed-layer-colour", "Active pressed state layer tone", "colour", "modal/light/ltr/selected/pressed/0", colour("layer")], // md.comp.navigation-drawer.active.pressed.state-layer.color
+  ["active-pressed-layer-colour", "Active pressed state layer tone", "colour", "modal/light/ltr/selected/pressed/0", colour("ripple")], // md.comp.navigation-drawer.active.pressed.state-layer.color
   ["active-hover-layer-opacity", "Active hover state layer opacity", "colour", "modal/light/ltr/selected/hover/0", paintedOpacity("layer", "backgroundColor")], // md.comp.navigation-drawer.hover.state-layer.opacity
-  ["active-pressed-layer-opacity", "Active pressed state layer opacity", "colour", "modal/light/ltr/selected/pressed/0", paintedOpacity("layer", "backgroundColor")], // md.comp.navigation-drawer.pressed.state-layer.opacity
-  ["inactive-hover-layer-colour", "Inactive hover state layer tone", "colour", "modal/light/ltr/unselected/hover/0", colour("target")], // md.comp.navigation-drawer.inactive.hover.state-layer.color
-  ["inactive-pressed-layer-colour", "Inactive pressed state layer tone", "colour", "modal/light/ltr/unselected/pressed/0", colour("target")], // md.comp.navigation-drawer.inactive.pressed.state-layer.color
+  ["active-pressed-layer-opacity", "Active pressed state layer opacity", "colour", "modal/light/ltr/selected/pressed/0", paintedOpacity("ripple", "backgroundColor")], // md.comp.navigation-drawer.pressed.state-layer.opacity
+  ["inactive-hover-layer-colour", "Inactive hover state layer tone", "colour", "modal/light/ltr/unselected/hover/0", colour("layer")], // md.comp.navigation-drawer.inactive.hover.state-layer.color
+  ["inactive-pressed-layer-colour", "Inactive pressed state layer tone", "colour", "modal/light/ltr/unselected/pressed/0", colour("ripple")], // md.comp.navigation-drawer.inactive.pressed.state-layer.color
   ["inactive-hover-label-colour", "Inactive hover label tone", "colour", "modal/light/ltr/unselected/hover/0", css("label", "color")], // md.comp.navigation-drawer.inactive.hover.label-text.color
   ["inactive-pressed-label-colour", "Inactive pressed label tone", "colour", "modal/light/ltr/unselected/pressed/0", css("label", "color")], // md.comp.navigation-drawer.inactive.pressed.label-text.color
   ["inactive-hover-icon-colour", "Inactive hover icon tone", "colour", "modal/light/ltr/unselected/hover/0", css("icon", "color")], // md.comp.navigation-drawer.inactive.hover.icon.color

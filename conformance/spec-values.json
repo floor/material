@@ -8896,7 +8896,7 @@
     "token": "md.comp.navigation-drawer.inactive.pressed.icon.color"
   },
   "navigation-drawer/focus-indicator-colour": {
-    "value": "Secondary",
+    "value": "Visible keyboard focus ring",
     "url": "https://m3.material.io/components/navigation-drawers/specs",
     "section": "Tokens & specs · Navigation drawers (baseline) · Focus indicator · Navigation drawers focus indicator color",
     "read": "2026-12-07",

@@ -40,6 +40,7 @@ const parts: Part[] = [
   { name: "indicator", selector: indicator },
   { name: "indicatorFill", selector: indicator, pseudo: "::before" },
   { name: "layer", selector: indicator, pseudo: "::after" },
+  { name: "ripple", selector: `${item} .mtrl-ripple` },
   { name: "target", selector: item, pseudo: "::after" },
   { name: "label", selector: `${item} .mtrl-drawer__item-label` },
   { name: "icon", selector: `${item} .mtrl-drawer__item-icon svg` },
