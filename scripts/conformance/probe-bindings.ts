@@ -338,7 +338,9 @@ function inheritedColourCandidate(
     const declarations = colourDeclarations(ancestor);
     if (!declarations.length) continue;
     const sourceInteraction = interaction?.node === ancestor.id ? interaction : undefined;
-    if (!witnessesForState(partSelector, target.state) && !sourceInteraction) return;
+    // A verified interaction on the chain can qualify the child part, while an
+    // unqualified paint declaration still needs a witness on its exact source.
+    if (!witnessesForState(partSelector, target.state) && !interaction) return;
     const scoped = paintWitnesses(declarations, target.state, sourceInteraction);
     if (!scoped.declarations.length || scoped.declarations.some(row => row.role !== role.id)) return;
     return {
