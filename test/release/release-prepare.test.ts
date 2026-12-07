@@ -353,7 +353,8 @@ describe("release:prepare refuses to write outside its own files", () => {
       const manifest = JSON.parse(await readFile(manifestFile, "utf8"));
       manifest.scripts = { "heap-budgets:check": "bun -e 'throw Error(\"unexpected measurement\")'" };
       await writeFile(manifestFile, JSON.stringify(manifest));
-      await git(root, "commit", "-qam", "prepare heap report fixture");
+      await git(root, "add", "package.json", `analysis/${HEAP_JSON}`, `analysis/${HEAP_MARKDOWN}`);
+      await git(root, "commit", "-qm", "prepare heap report fixture");
       const child = spawnPrepare(root, ["--analysis", join(root, "analysis"),
         "--version", "1.1.0", "--date", "2026-11-28", "--skip-measure", "--trailer", "Agent: fixture"], "stale");
       const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
