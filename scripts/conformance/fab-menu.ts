@@ -12,6 +12,7 @@
  * bun run scripts/conformance/compose-tokens.ts --only=FabMenuBaselineTokens,…`.
  */
 import { assertFixture, createConformanceHarness, fixtureEngine, selectFixtureCases, type Case } from "./measure";
+import type { StateProbe } from "./state-driver";
 
 const COLORS = ["primary", "secondary", "tertiary"] as const;
 const SIZES = ["default", "medium", "large"] as const;
@@ -113,20 +114,52 @@ for (const color of COLORS) {
 }
 
 // States on the close face and on an item. The state lands on the first
-// part, so the item's own row puts the item first.
-cases.push({ id: "primary/close hover", state: "hover", mount, config: { color: "primary" }, parts, properties });
+// part, so the item's own row puts the item first. The driver presses the
+// real control: the FAB's own ::before is its state layer, and an item's
+// ::before is its item layer; each part's shadow carries the elevation.
+const closeProbe: StateProbe = {
+  target: { selector: ".mtrl-fab-menu__fab" },
+  layer: { part: "fab layer" },
+  elevation: "fab",
+};
+cases.push({
+  id: "primary/close hover",
+  state: "hover",
+  mount,
+  config: { color: "primary" },
+  parts: [...parts, { name: "fab layer", selector: ".mtrl-fab-menu__fab", pseudo: "::before" as const }],
+  properties,
+  stateProbe: closeProbe,
+});
+const itemProbe: StateProbe = {
+  target: { selector: ".mtrl-fab-menu__item:nth-child(1)" },
+  layer: { part: "item layer" },
+  elevation: "item 1",
+};
+const itemParts = [
+  { name: "item 1", selector: ".mtrl-fab-menu__item:nth-child(1)" },
+  { name: "item layer", selector: ".mtrl-fab-menu__item:nth-child(1)", pseudo: "::before" as const },
+  { name: "list", selector: ".mtrl-fab-menu__list" },
+];
 cases.push({
   id: "primary/item hover",
   state: "hover",
   mount,
   config: { color: "primary" },
   before: 450,
-  parts: [
-    { name: "item 1", selector: ".mtrl-fab-menu__item:nth-child(1)" },
-    { name: "item layer", selector: ".mtrl-fab-menu__item:nth-child(1)", pseudo: "::before" as const },
-    { name: "list", selector: ".mtrl-fab-menu__list" },
-  ],
+  parts: itemParts,
   properties: ["height", "width", "boxShadow", "backgroundColor", "borderTopLeftRadius", "opacity", "content"],
+  stateProbe: itemProbe,
+});
+cases.push({
+  id: "primary/item focus",
+  state: "focus-visible",
+  mount,
+  config: { color: "primary" },
+  before: 450,
+  parts: itemParts,
+  properties: ["height", "width", "boxShadow", "backgroundColor", "borderTopLeftRadius", "opacity", "content"],
+  stateProbe: itemProbe,
 });
 cases.push({
   id: "primary/item pressed",
@@ -134,11 +167,12 @@ cases.push({
   mount,
   config: { color: "primary" },
   before: 450,
-  parts: [
-    { name: "item 1", selector: ".mtrl-fab-menu__item:nth-child(1)" },
-    { name: "list", selector: ".mtrl-fab-menu__list" },
-  ],
+  parts: itemParts,
   properties: ["height", "width", "boxShadow", "backgroundColor", "borderTopLeftRadius"],
+  stateProbe: {
+    ...itemProbe,
+    marker: { selector: ".mtrl-fab-menu__item:nth-child(1) .mtrl-ripple-wave" },
+  },
 });
 
 // The anchor: the m3 page says the menu opens from the FAB's top trailing

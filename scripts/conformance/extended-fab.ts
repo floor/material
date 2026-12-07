@@ -12,6 +12,7 @@
  * bun run scripts/conformance/compose-tokens.ts --only=ExtendedFabSmallTokens,…`.
  */
 import { assertFixture, createConformanceHarness, fixtureEngine, selectFixtureCases, type Case } from "./measure";
+import type { StateProbe } from "./state-driver";
 
 const SIZES = ["small", "medium", "large"] as const;
 const VARIANTS = ["primary-container", "secondary-container", "tertiary-container", "primary", "secondary", "tertiary"] as const;
@@ -69,8 +70,29 @@ for (const variant of VARIANTS) {
 }
 
 // States on the default style: the layer's own opacity and the elevation step.
+// The root is the pressable control; its ::before is the state layer and its
+// own shadow carries the elevation. Press draws its ripple on the wave part.
+const stateProbe: StateProbe = {
+  target: { selector: ".mtrl-extended-fab" },
+  layer: { part: "state layer" },
+  elevation: "root",
+};
+const pressedProbe: StateProbe = {
+  ...stateProbe,
+  marker: { selector: ".mtrl-extended-fab .mtrl-ripple-wave" },
+  layer: { part: "ripple wave" },
+};
+const pressedParts = [...parts, { name: "ripple wave", selector: ".mtrl-ripple-wave" }];
 for (const state of ["hover", "focus", "pressed"] as const) {
-  cases.push({ id: `primary-container/small/${state}`, state, mount, config: { variant: "primary-container" }, parts, properties });
+  cases.push({
+    id: `primary-container/small/${state}`,
+    state,
+    mount,
+    config: { variant: "primary-container" },
+    parts: state === "pressed" ? pressedParts : parts,
+    properties,
+    stateProbe: state === "pressed" ? pressedProbe : stateProbe,
+  });
 }
 cases.push({
   id: "primary-container/small/pressed (ripple wave)",
