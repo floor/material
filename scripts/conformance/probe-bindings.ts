@@ -18,6 +18,7 @@ export type BindingTarget = {
   part: string;
   property: string;
   alternateProperty?: string;
+  fixtureCase?: string;
   state: State;
   context?: Readonly<Record<string, string>>;
 };
@@ -352,7 +353,8 @@ function inheritedColourCandidate(
 }
 
 export function matchesProbeContext(fixture: ProbeCase, target: BindingTarget): boolean {
-  return fixture.state === target.state && fixture.context?.toggle === target.context?.toggle &&
+  return (!target.fixtureCase || fixture.id === target.fixtureCase) &&
+    fixture.state === target.state && fixture.context?.toggle === target.context?.toggle &&
     fixture.context?.scope === target.context?.scope && Object.entries(target.context ?? {}).every(([key, value]) => fixture.context?.[key] === value);
 }
 
