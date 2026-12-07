@@ -1,35 +1,46 @@
-import type { ComponentTables } from "../token-tables";
+import type { ComponentTables, TokenState } from "../token-tables";
 
 /**
- * Tabs. The shared navigation fixture mounts a primary or secondary tablist with
- * the first tab selected; the item part is the first tab, its label and icon sit
- * inside it, and the focus ring is drawn on the item.
+ * Tabs. The shared navigation fixture mounts a primary or secondary tablist;
+ * the item part is the first tab, its label and icon sit inside it, the
+ * indicator and divider have their own parts and the focus ring is drawn on the
+ * item. Active/inactive tokens now parse as the selected/unselected toggle, and
+ * with-label-text as a group, so each variant has a case per state and toggle.
  *
- * The primary and secondary catalogue sets each use their own fixture cases.
- * The table does not supply selected-state or state-layer probes.
+ * The fixture adds no state-layer part (measureNavigation exposes item,
+ * interaction and focusVisible only), so the state-layer rows stay manual.
  */
+const variants = ["primary", "secondary"] as const;
+const states: ReadonlyArray<readonly [TokenState, string]> = [
+  ["rest", "rest"], ["hover", "hover"], ["focus-visible", "focus"], ["pressed", "pressed"],
+];
+
 const tables: ComponentTables = {
   parts: {
     container: "item",
     "focus-visible.container": "item",
+    "active-indicator": "indicator",
+    "active-indicator.color": "indicator",
+    divider: "divider",
     "label-text": "label",
     icon: "icon",
+    "with-label-text.label-text": "label",
+    "with-label-text.icon": "icon",
+    "with-icon.icon": "icon",
   },
   cases: [
-    { match: { variant: "secondary", state: "hover" }, fixtureCase: "secondary-stacked/light/ltr/unselected/hover/0" },
-    { match: { variant: "secondary", state: "focus-visible" }, fixtureCase: "secondary-stacked/light/ltr/unselected/focus/0" },
-    { match: { variant: "secondary", state: "pressed" }, fixtureCase: "secondary-stacked/light/ltr/unselected/pressed/0" },
-    { match: { variant: "secondary", state: "rest" }, fixtureCase: "secondary-stacked/light/ltr/unselected/rest/0" },
-    { match: { variant: "primary", state: "hover" }, fixtureCase: "primary-stacked/light/ltr/unselected/hover/0" },
-    { match: { variant: "primary", state: "focus-visible" }, fixtureCase: "primary-stacked/light/ltr/unselected/focus/0" },
-    { match: { variant: "primary", state: "pressed" }, fixtureCase: "primary-stacked/light/ltr/unselected/pressed/0" },
-    { match: { variant: "primary", state: "rest" }, fixtureCase: "primary-stacked/light/ltr/unselected/rest/0" },
+    ...variants.flatMap(variant => [
+      ...states.flatMap(([state, fixtureState]) => [
+        { match: { variant, state }, fixtureCase: `${variant}-stacked/light/ltr/unselected/${fixtureState}/0` },
+        { match: { variant, state, toggle: "selected" as const }, fixtureCase: `${variant}-stacked/light/ltr/selected/${fixtureState}/0` },
+        { match: { variant, state, toggle: "unselected" as const }, fixtureCase: `${variant}-stacked/light/ltr/unselected/${fixtureState}/0` },
+      ]),
+    ]),
   ],
-  approved: {
-    "md.comp.secondary-navigation-tab.container.color": "tabs/container-colour/secondary/selected",
-    "md.comp.secondary-navigation-tab.container.height": "tabs/container-height/secondary-text",
-    "md.comp.secondary-navigation-tab.label-text.line-height": "tabs/label-line-height/secondary/rest",
-  },
+  manual: [
+    { suffix: "state-layer.color", reason: "the tabs fixture adds no state-layer part; measureNavigation exposes item, interaction and focusVisible only" },
+    { suffix: "state-layer.opacity", reason: "the tabs fixture adds no state-layer part; measureNavigation exposes item, interaction and focusVisible only" },
+  ],
 };
 
 export default tables;
