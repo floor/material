@@ -11,7 +11,7 @@ import {
   sameMatrixIndexContent, writeMatrixFile, type ComponentRecord, type MatrixHeader,
 } from "./matrix-store";
 import { bindings, matrixRowId } from "./matrix-bindings";
-import { colourThemes, parseColour, readColourRoles, type ResolvedColours, type ThemePalettes } from "./matrix-colours";
+import { colourThemes, parseColour, readColourRoles, unwrapGradientColour, type ResolvedColours, type ThemePalettes } from "./matrix-colours";
 import { elevationRole, measureMetric, metricProbe } from "./matrix-metrics";
 import { matrixTokens } from "./matrix-reference";
 import type { CaseResult, Engine, PartResult } from "./measure";
@@ -42,9 +42,11 @@ const asHex = (r: string, g: string, b: string) =>
   "#" + [r, g, b].map(value => Number(value).toString(16).padStart(2, "0")).join("").toUpperCase();
 
 function colorValue(value: string): string | undefined {
-  const rgb = colorMatch.exec(value);
-  const srgb = /^color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)(?: \/ ([\d.]+))?\)$/.exec(value);
-  if (!rgb && !srgb) return /^(?:\w+ )?(#[A-F\d]{6})$/i.exec(value)?.[1]?.toUpperCase();
+  const unwrapped = unwrapGradientColour(value).trim();
+  if (unwrapped.toLowerCase() === "transparent") return "transparent";
+  const rgb = colorMatch.exec(unwrapped);
+  const srgb = /^color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)(?: \/ ([\d.]+))?\)$/.exec(unwrapped);
+  if (!rgb && !srgb) return /^(?:\w+ )?(#[A-F\d]{6})$/i.exec(unwrapped)?.[1]?.toUpperCase();
   const color = rgb ?? srgb!;
   const alpha = Number(color[4] ?? 1);
   if (alpha === 0) return "transparent";

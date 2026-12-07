@@ -7,10 +7,44 @@ export type ThemePalettes = Record<ColourTheme, Record<string, string>>;
 
 const byteHex = (value: number) => Math.round(value).toString(16).padStart(2, "0").toUpperCase();
 
+/** Extract the first colour stop from a CSS linear-gradient() layer (e.g. a painted state layer). */
+export function unwrapGradientColour(value: string): string {
+  const trimmed = value.trim();
+  if (!/^linear-gradient\(/i.test(trimmed)) return value;
+  const open = trimmed.indexOf("(");
+  let depth = 0;
+  let close = -1;
+  for (let i = open; i < trimmed.length; i++) {
+    if (trimmed[i] === "(") depth++;
+    else if (trimmed[i] === ")" && --depth === 0) { close = i; break; }
+  }
+  if (close === -1) return value;
+  const args: string[] = [];
+  let start = open + 1;
+  depth = 0;
+  for (let i = open + 1; i < close; i++) {
+    if (trimmed[i] === "(") depth++;
+    else if (trimmed[i] === ")") depth--;
+    else if (trimmed[i] === "," && depth === 0) {
+      args.push(trimmed.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  args.push(trimmed.slice(start, close).trim());
+  const first = args.find(arg => !/^(?:to\s|in\s|-?[\d.]+(?:deg|rad|grad|turn)\b)/i.test(arg));
+  if (!first) return value;
+  // Strip trailing stop positions (e.g. "0%", "100%", "12px") while keeping function calls intact.
+  const call = /^(?:rgba?|color)\([^)]*\)/i.exec(first);
+  if (call) return call[0];
+  return first.split(/\s+/)[0]!;
+}
+
 export function parseColour(value: string): { hex: string; opacity: number } {
-  if (/^#[\da-f]{6}$/i.test(value)) return { hex: value.toUpperCase(), opacity: 1 };
-  const rgb = /^rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)$/.exec(value);
-  const srgb = /^color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)(?: \/ ([\d.]+))?\)$/.exec(value);
+  const unwrapped = unwrapGradientColour(value).trim();
+  if (unwrapped.toLowerCase() === "transparent") return { hex: "#000000", opacity: 0 };
+  if (/^#[\da-f]{6}$/i.test(unwrapped)) return { hex: unwrapped.toUpperCase(), opacity: 1 };
+  const rgb = /^rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)$/.exec(unwrapped);
+  const srgb = /^color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)(?: \/ ([\d.]+))?\)$/.exec(unwrapped);
   const channels = rgb ?? srgb;
   if (!channels) throw new Error(`Cannot read colour "${value}"`);
   const hex = "#" + channels.slice(1, 4).map(channel => byteHex(Number(channel) * (rgb ? 1 : 255))).join("");

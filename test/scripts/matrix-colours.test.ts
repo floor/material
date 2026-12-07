@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { readColourRoles, type ThemePalettes } from "../../scripts/conformance/matrix-colours";
+import { comparable } from "../../scripts/conformance/matrix";
+import { parseColour, readColourRoles, type ThemePalettes } from "../../scripts/conformance/matrix-colours";
 
 const palettes: ThemePalettes = {
   light: { Primary: "#6750A4", Secondary: "#6750A4" },
@@ -52,5 +53,26 @@ describe("matrix colour roles", () => {
     const clear = { light: "rgba(0, 0, 0, 0)", dark: "rgba(17, 12, 6, 0)", seed: "color(srgb 0 0 0 / 0)" };
     expect(readColourRoles([clear, clear], palettes).transparent).toBe(true);
     expect(readColourRoles([clear, { ...clear, seed: "rgba(0, 0, 0, 0.001)" }], palettes).transparent).toBe(false);
+  });
+
+  test("decodes a two-stop linear-gradient state layer to painted colour and alpha", () => {
+    const rgbaGradient = "linear-gradient(rgba(29, 27, 32, 0.08), rgba(29, 27, 32, 0.08))";
+    const srgbGradient = "linear-gradient(color(srgb 0.113725 0.105882 0.12549 / 0.08), color(srgb 0.113725 0.105882 0.12549 / 0.08))";
+    const stoppedGradient = "linear-gradient(180deg, rgba(29, 27, 32, 0.12) 0%, rgba(29, 27, 32, 0.12) 100%)";
+    expect(parseColour(rgbaGradient)).toEqual({ hex: "#1D1B20", opacity: 0.08 });
+    expect(parseColour(srgbGradient)).toEqual({ hex: "#1D1B20", opacity: 0.08 });
+    expect(parseColour(stoppedGradient)).toEqual({ hex: "#1D1B20", opacity: 0.12 });
+    expect(comparable(rgbaGradient)).toBe("#1D1B20 at 0.08 opacity");
+    expect(comparable(srgbGradient)).toBe("#1D1B20 at 0.08 opacity");
+    expect(comparable(stoppedGradient)).toBe("#1D1B20 at 0.12 opacity");
+  });
+
+  test("decodes a transparent-stops linear-gradient as transparent", () => {
+    const rgbaClear = "linear-gradient(to bottom, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0) 100%)";
+    const keywordClear = "linear-gradient(transparent, transparent)";
+    expect(parseColour(rgbaClear)).toEqual({ hex: "#000000", opacity: 0 });
+    expect(parseColour(keywordClear)).toEqual({ hex: "#000000", opacity: 0 });
+    expect(comparable(rgbaClear)).toBe("transparent");
+    expect(comparable(keywordClear)).toBe("transparent");
   });
 });
