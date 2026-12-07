@@ -22,9 +22,13 @@ const tables: ComponentTables = {
     "input-text": "input",
     "supporting-text": "label",
     avatar: "avatar",
+    // The avatar's own box is the 30 dp child inside the 48 dp tap target.
+    "avatar.size": "avatarGlyph",
+    "avatar.shape": "avatarGlyph",
     divider: "divider",
   },
   cases: [
+    { match: { variant: "bar", scope: "avatar" }, fixtureCase: "contained/bar/light/avatar" },
     { match: { variant: "bar", state: "hover" }, fixtureCase: "contained/bar/light/hover" },
     { match: { variant: "bar", state: "focus-visible" }, fixtureCase: "contained/bar/light/focus" },
     { match: { variant: "bar", state: "pressed" }, fixtureCase: "contained/bar/light/pressed" },
@@ -36,6 +40,16 @@ const tables: ComponentTables = {
   manual: [
     { suffix: "md.comp.search-view.container.color", reason: "the core keeps one container lookup per state, so a generated row would read the collapsed bar's header; the surface case measures the view" },
     { suffix: "md.comp.search-view.container.elevation", reason: "the core keeps one container lookup per state, so a generated row would read the collapsed bar's header; the surface case measures the view" },
+    ...["md.comp.search-bar.supporting-text", "md.comp.search-view.header.supporting-text"].flatMap(prefix =>
+      ["color", "font", "size", "line-height", "tracking", "weight", "type"].map(property => ({
+        suffix: `${prefix}.${property}`,
+        reason: "The fixture mounts no supporting text; its label part is the input placeholder, so a row would read the wrong element.",
+      }))),
+    ...["md.comp.search-bar", "md.comp.search-view"].flatMap(prefix =>
+      ["leading-space", "trailing-space"].map(property => ({
+        suffix: `${prefix}.${property}`,
+        reason: "The M3 space measures the bar's inset from the screen edge; the fixture bar is full width and the core rule reads the container padding, so the row is manual.",
+      }))),
   ],
 };
 

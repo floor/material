@@ -229,6 +229,7 @@ function parse(token: SpineToken): { match: TokenMatch; tail: string } | undefin
   const time = name === "time-picker" || name === "time-input" || name === "time-pickers";
   const dialog = name === "dialog" || name === "full-screen-dialog";
   const tooltipVariant = /^(plain|rich)-tooltip$/.exec(name ?? "")?.[1];
+  const search = name === "search-bar" || name === "search-view";
   const searchVariant = name === "search-bar" ? "bar" : name === "search-view" ? "view" : undefined;
   const match: TokenMatch = { state: "rest", variant: field?.[1] ?? setVariant ?? tooltipVariant ?? searchVariant };
   if (chip) match.group = name;
@@ -345,6 +346,7 @@ function parse(token: SpineToken): { match: TokenMatch; tail: string } | undefin
     if (tail[0] === "trailing-icon") match.scope ??= "with-trailing-icon";
     if (tail[0] === "avatar") match.scope ??= "with-avatar";
   }
+  if (search && tail[0] === "avatar") match.scope ??= "avatar";
   if (menu && match.group === "menu-item" && tail[0] === "supporting-text") match.scope ??= "supporting";
   if (menu && (tail[0] === "group" || tail[0] === "first-child" || tail[0] === "last-child")) match.scope ??= "grouped";
   if (menu && tail[0] === "cascading-menu-indicator") match.scope ??= "submenu";
