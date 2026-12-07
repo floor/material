@@ -7,9 +7,8 @@ import type { ComponentTables, TokenState } from "../token-tables";
  * item. Active/inactive tokens now parse as the selected/unselected toggle, and
  * with-label-text as a group, so each variant has a case per state and toggle.
  *
- * The primary and secondary catalogue sets each use their own fixture cases.
- * The fixture adds no state-layer part (measureNavigation exposes item,
- * interaction and focusVisible only), so the state-layer rows stay manual.
+ * The ripple-free tab paints the interaction layer on the item background.
+ * The primary catalogue assigns these layers to selected and unselected cases.
  */
 const variants = ["primary", "secondary"] as const;
 const states: ReadonlyArray<readonly [TokenState, string]> = [
@@ -19,6 +18,8 @@ const states: ReadonlyArray<readonly [TokenState, string]> = [
 const tables: ComponentTables = {
   parts: {
     container: "item",
+    "state-layer": "item",
+    "pressed.state-layer": "item",
     "focus-visible.container": "item",
     "active-indicator": "indicator",
     "active-indicator.color": "indicator",
@@ -46,8 +47,6 @@ const tables: ComponentTables = {
     "md.comp.secondary-navigation-tab.label-text.line-height": "tabs/label-line-height/secondary/rest",
   },
   manual: [
-    { suffix: "state-layer.color", reason: "the tabs fixture adds no state-layer part; measureNavigation exposes item, interaction and focusVisible only" },
-    { suffix: "state-layer.opacity", reason: "the tabs fixture adds no state-layer part; measureNavigation exposes item, interaction and focusVisible only" },
     { suffix: "secondary-navigation-tab.container.shadow-color", reason: "The secondary tab container at rest has no elevation shadow paint." },
   ],
 };
