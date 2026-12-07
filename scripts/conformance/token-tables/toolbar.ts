@@ -1,39 +1,51 @@
 import type { ComponentTables } from "../token-tables";
 
-/**
- * Toolbar. The fixture mounts floating and docked bars in standard and vibrant
- * colours; the standard-coloured floating bar carries the item cases
- * (`floating/standard/icon/{selected,unselected}/{state}/light`). The painted
- * container is the bar.
- *
- * Only the `md.comp.toolbar.standard.*` family parses: the core has no variant
- * for vibrant, no group for floating/docked/fab, and no property rule for the
- * `button.container.color`, `vibrant.*`, `floating.*` or `docked.*` tails, so
- * those tokens are manual. The fixture also disables one target per case, so the
- * disabled label tokens are manual while the disabled icon tokens read the
- * disabled icon case. The bottom-app-bar tokens this page used to carry are a
- * separate component in the current core and are not part of this table.
- */
+const variants = ["standard", "vibrant"] as const;
+const interactions = [
+  ["hover", "hover", "hovered"],
+  ["focus-visible", "focus", "focused"],
+  ["pressed", "pressed", "pressed"],
+] as const;
+
 const tables: ComponentTables = {
   parts: {
     container: "bar",
     "label-text": "labelText",
     icon: "iconGlyph",
+    "button-icon": "iconGlyph",
+    "fab.icon": "fabIcon",
     "state-layer": "iconLayer",
-    "hover.state-layer": "iconLayer",
-    "focus.state-layer": "iconLayer",
-    "pressed.state-layer": "iconLayer",
+    "pressed.state-layer": "iconRipple",
   },
   cases: [
-    { match: { variant: "standard", state: "hover", toggle: "selected" }, fixtureCase: "floating/standard/icon/selected/hover/light" },
-    { match: { variant: "standard", state: "focus-visible", toggle: "selected" }, fixtureCase: "floating/standard/icon/selected/focus/light" },
-    { match: { variant: "standard", state: "pressed", toggle: "selected" }, fixtureCase: "floating/standard/icon/selected/pressed/light" },
-    { match: { variant: "standard", state: "rest", toggle: "selected" }, fixtureCase: "floating/standard/icon/selected/rest/light" },
-    { match: { variant: "standard", state: "rest" }, fixtureCase: "floating/standard/base/light" },
+    ...variants.flatMap(variant => [
+      { match: { variant }, fixtureCase: `floating/${variant}/base/light` },
+      { match: { variant, toggle: "selected" as const }, fixtureCase: `floating/${variant}/icon/selected/rest/light` },
+      { match: { variant, state: "disabled" as const }, fixtureCase: `floating/${variant}/icon/unselected/disabled/light` },
+      { match: { variant, scope: "floating" as const, group: "fab" }, fixtureCase: `floating/${variant}/fab-default/light` },
+      ...interactions.flatMap(([state, fixtureState]) => [
+        { match: { variant, state }, fixtureCase: `floating/${variant}/icon/unselected/${fixtureState}/light` },
+        { match: { variant, state, toggle: "selected" as const }, fixtureCase: `floating/${variant}/icon/selected/${fixtureState}/light` },
+      ]),
+    ]),
+    ...(["selected", "unselected"] as const).map(toggle => ({
+      match: { variant: "vibrant", scope: "floating" as const, toggle },
+      fixtureCase: `floating/vibrant/icon/${toggle}/rest/light`,
+    })),
   ],
   manual: [
-    { suffix: "md.comp.toolbar.standard.disabled.label-text.color", reason: "the fixture's disabled case disables only its target item, so the disabled label would read the enabled label" },
-    { suffix: "md.comp.toolbar.standard.disabled.label-text.opacity", reason: "the fixture's disabled case disables only its target item, so the disabled label would read the enabled label" },
+    { suffix: "disabled.label-text.color", reason: "The case disables the icon action. The disabled label needs its own case." },
+    { suffix: "disabled.label-text.opacity", reason: "The case disables the icon action. The disabled label needs its own case." },
+    ...interactions.flatMap(([, , state]) => [
+      ...variants.map(variant => ({
+        suffix: `md.comp.toolbar.${variant}.${state}.label-text.color`,
+        reason: "The case acts on the icon. Label interaction colour needs the label case.",
+      })),
+      {
+        suffix: `md.comp.toolbar.vibrant.selected.${state}.label-text.color`,
+        reason: "The case acts on the icon. Label interaction colour needs the label case.",
+      },
+    ]),
   ],
 };
 
