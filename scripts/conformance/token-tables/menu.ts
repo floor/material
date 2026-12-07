@@ -46,6 +46,7 @@ const tables: ComponentTables = {
       "list-item.label-text.size", "list-item.label-text.line-height",
       "list-item.label-text.tracking", "list-item.label-text.weight",
       "menu-item.supporting-text.size", "menu-item.supporting-text.line-height",
+      "menu-item.supporting-text.tracking",
       "menu-item.trailing-supporting-text.size", "menu-item.trailing-supporting-text.line-height",
       "menu-item.trailing-supporting-text.tracking", "menu-item.trailing-supporting-text.weight",
     ].map(suffix => ({
