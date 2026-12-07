@@ -166,18 +166,19 @@ test("rail modes, item controls, orientations and active selection route to dist
 
 test("branded lowered FAB tokens require a lowered case in both families", () => {
   const fixture: ComponentTables = {
-    parts: { container: "root" },
+    parts: { container: "root", "branded.lowered.container": "lowered" },
     cases: [
-      { match: { group: "branded" }, fixtureCase: "branded" },
+      { match: { variant: "branded" }, fixtureCase: "branded" },
       ...(["rest", "focus-visible", "hover", "pressed"] as const).map(state => ({
-        match: { group: "branded", scope: "lowered" as const, state }, fixtureCase: `lowered/${state}`,
+        match: { variant: "branded", emphasis: "lowered" as const, state }, fixtureCase: `lowered/${state}`,
       })),
     ],
   };
   for (const id of ["fab", "extended-fab"]) {
     const lowered = generateComponentRows(id, fixture).rows.filter(row => row.m3Token.includes(".branded.lowered."));
     expect(lowered).toHaveLength(5);
-    expect(lowered.every(row => row.case.startsWith("lowered/"))).toBe(true);
+    expect(lowered.every(row => row.case.startsWith("lowered/") && row.element === "lowered" && row.variant === "branded"))
+      .toBe(true);
     const ordinary = generateComponentRows(id, { ...fixture, cases: fixture.cases.slice(0, 1) });
     const held = ordinary.manual.filter(entry => entry.token.includes(".branded.lowered."));
     expect(held).toHaveLength(5);
