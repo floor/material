@@ -11,6 +11,7 @@ type LiteralCss = {
 type LiteralSidecar = SassSidecar & {
   deliveries: Readonly<Record<string, {
     parts?: Readonly<Record<string, Readonly<Record<string, string>>>>;
+    propertyParts?: Readonly<Record<string, Readonly<Record<string, Readonly<Record<string, string>>>>>>;
     literals?: Readonly<Record<string, Readonly<Record<string, Readonly<Record<string, readonly LiteralCss[]>>>>>>;
   }>>;
 };
@@ -34,7 +35,7 @@ type LiteralReading = {
 
 export type LiteralResult = Omit<LiteralTarget, "state"> & { caseState: ProbeCase["state"] } & (
   { state: "read"; reading: LiteralReading } |
-  { state: "review" | "fixture-gap"; reason: string }
+  { state: "review" | "fixture-gap"; reason: string; partSelectors?: readonly string[] }
 );
 
 type Node = ProbeSnapshot["cases"][number]["nodes"][number];
@@ -70,13 +71,16 @@ export function readProbeLiterals(
   sassWitnesses(snapshot, sidecar, [servedSheet]);
   const delivery = sidecar.deliveries[servedSheet]!;
   const parts = Object.values(delivery.parts ?? {});
+  const propertyParts = Object.values(delivery.propertyParts ?? {});
   const literals = Object.values(delivery.literals ?? {});
   const verified = new Map(snapshotCases(snapshot).filter(fixture => fixture.entered).map(fixture => [fixture.id, fixture.state]));
   const cases = new Map(snapshot.cases.map(fixture => [fixture.id, fixture]));
 
   return targets.map(({ state: caseState, ...target }): LiteralResult => {
     const coordinates = { ...target, caseState };
-    const fallback = (state: "review" | "fixture-gap", reason: string): LiteralResult => ({ ...coordinates, state, reason });
+    const fallback = (state: "review" | "fixture-gap", reason: string, partSelectors?: readonly string[]): LiteralResult => ({
+      ...coordinates, state, reason, ...(partSelectors && { partSelectors }),
+    });
     const fixture = cases.get(target.case);
     if (!fixture || verified.get(target.case) !== caseState) return fallback("fixture-gap", "Case or requested state was not captured");
 
@@ -92,18 +96,21 @@ export function readProbeLiterals(
     }
 
     const grammarPart = partName(target.grammarPart);
-    const selectors = node.selectors.filter(selector => parts.some(index =>
-      Object.hasOwn(index, selector) && partName(index[selector]!) === grammarPart));
+    const selectors = node.selectors.filter(selector => {
+      const scoped = propertyParts.flatMap(index => index[selector]?.[property] ?? []);
+      return scoped.length ? scoped.every(part => partName(part) === grammarPart) : parts.some(index =>
+        Object.hasOwn(index, selector) && partName(index[selector]!) === grammarPart);
+    });
     if (!selectors.length) return fallback("review", "No delivered selector names the grammar part");
     const value = node.style[property]?.trim();
-    if (!value) return fallback("review", "No computed value was captured for the property");
+    if (!value) return fallback("review", "No computed value was captured for the property", selectors);
     if (snapshot.theme.kind === "control" && stockPaint(node, property, value)) {
       return { ...coordinates, state: "read", reading: { element: node.id, property, value, selectors, source: "stock-control" } };
     }
 
     const authored = selectors.filter(selector => literals.some(index => index[selector]?.[property]?.some(declaration =>
       literalLength(declaration, node.style) === value)));
-    if (!authored.length) return fallback("review", "Needs a stock capture or an exact authored literal");
+    if (!authored.length) return fallback("review", "Needs a stock capture or an exact authored literal", selectors);
     return { ...coordinates, state: "read", reading: { element: node.id, property, value, selectors: authored, source: "authored-length" } };
   });
 }

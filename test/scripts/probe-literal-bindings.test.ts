@@ -49,3 +49,23 @@ test("stock readings require an exact receipt and actual paint", () => {
   expect(readProbeLiterals({ ...stock, cases: [{ ...fixture, nodes: [hidden] }] }, sidecar, [colour])[0]?.state).toBe("review");
   expect(() => readProbeLiterals({ ...stock, theme: { ...stock.theme, css: [] } }, sidecar, [colour])).toThrow("does not match");
 });
+
+test("uses a property-scoped part witness for the visible outline edge only", () => {
+  const partNode = { ...node, paint: { ...node.paint, border: ["top"] },
+    style: { "border-top-color": "rgb(11, 22, 33)", "background-color": "rgb(11, 22, 33)" } };
+  const stock: ProbeSnapshot = { ...snapshot, theme: { ...snapshot.theme, kind: "control" },
+    cases: [{ ...fixture, nodes: [partNode] }] };
+  const delivery = {
+    ...sidecar, deliveries: { "styles.css": {
+      ...sidecar.deliveries["styles.css"],
+      parts: { button: { [selector]: "outline-leading" } },
+      propertyParts: { button: { [selector]: { "border-top-color": "container" } } },
+    } },
+  };
+  expect(readProbeLiterals(stock, delivery, [{ ...target, property: "border-top-color" }])[0]).toMatchObject({
+    state: "read", reading: { property: "border-top-color", source: "stock-control" },
+  });
+  expect(readProbeLiterals(stock, delivery, [{ ...target, property: "background-color" }])[0]).toMatchObject({
+    state: "review", reason: "No delivered selector names the grammar part",
+  });
+});
