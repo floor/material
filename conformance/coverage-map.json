@@ -881,35 +881,9 @@
     }
   },
   "navigation-bar": {
-    "NavigationBarTokens.kt": {
-      "unmeasured": [
-        "ContainerElevation",
-        "ItemActiveIndicatorColor",
-        "ItemActiveIndicatorIconLabelSpace",
-        "ItemActiveIndicatorShape",
-        "ItemActiveLabelTextColor",
-        "ItemBetweenSpace",
-        "ItemInactiveIconColor",
-        "ItemInactiveLabelTextColor",
-        "LabelTextFont",
-        "NavShape"
-      ]
-    },
-    "NavigationBarHorizontalItemTokens.kt": {
-      "unmeasured": [
-        "ActiveIndicatorHeight",
-        "ActiveIndicatorLeadingSpace",
-        "IconSize"
-      ]
-    },
-    "NavigationBarVerticalItemTokens.kt": {
-      "unmeasured": [
-        "ActiveIndicatorHeight",
-        "ActiveIndicatorWidth",
-        "ContainerBetweenSpace",
-        "IconSize"
-      ]
-    }
+    "NavigationBarTokens.kt": {},
+    "NavigationBarHorizontalItemTokens.kt": {},
+    "NavigationBarVerticalItemTokens.kt": {}
   },
   "navigation-drawer": {
     "NavigationDrawerTokens.kt": {
