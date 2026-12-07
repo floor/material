@@ -158,6 +158,40 @@ describe("Sass paint sidecar", () => {
     }
   });
 
+
+  test("attests field surfaces, a scoped outline edge and a ripple surface without inferring paint", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "sass-structural-surfaces-"));
+    const indicator = ".mtrl-text-field--filled .mtrl-text-field__field::before";
+    const outline = ".mtrl-text-field__outline-leading";
+    const ripple = ".mtrl-ripple-wave.active";
+    try {
+      await Bun.write(join(directory, "styles.css"), `
+        .mtrl-text-field__field { position: relative; }
+        ${indicator} { background-color: var(--mtrl-sys-color-primary); }
+        ${outline} { border: var(--mtrl-text-field-outline-width, 1px) solid var(--mtrl-text-field-outline-color, var(--mtrl-sys-color-outline)); }
+        .mtrl-ripple-wave { background-color: currentColor; }
+        ${ripple} { opacity: .1; }
+        .unknown { background-color: currentColor; }
+      `);
+      const delivery = compileSassRoleSidecar(["text-field", "ripple"], directory).deliveries!["styles.css"]!;
+      expect(delivery.parts["text-field"]?.[".mtrl-text-field__field"]).toBe("container");
+      expect(delivery.parts["text-field"]?.[indicator]).toBe("active-indicator");
+      expect(delivery.sheets["text-field"]?.[indicator]?.["background-color"]).toEqual([
+        { role: "md.sys.color.primary", channel: "rgb", part: "active-indicator" },
+      ]);
+      expect(delivery.parts["text-field"]?.[outline]).toBe("outline-leading");
+      expect(delivery.propertyParts["text-field"]?.[outline]).toEqual({ "border-top-color": "container" });
+      expect(delivery.sheets["text-field"]?.[outline]).toBeUndefined();
+      expect(delivery.parts.ripple).toEqual({ [ripple]: "state-layer" });
+      expect(delivery.sheets.ripple?.[ripple]?.opacity).toEqual([
+        { role: "md.sys.state.pressed.state-layer-opacity", channel: "css" },
+      ]);
+      expect(delivery.sheets.ripple?.[".mtrl-ripple-wave"]).toBeUndefined();
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
   test("attests the runtime state variable only with the same Sass role and stock fallback", async () => {
     const directory = await mkdtemp(join(tmpdir(), "sass-runtime-state-"));
     try {

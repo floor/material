@@ -14,6 +14,7 @@ export type SassPaint = {
 };
 export type SheetRoles = Record<string, Record<string, SassPaint[]>>;
 export type SheetParts = Record<string, string>;
+type SheetPropertyParts = Record<string, Record<string, string>>;
 export type LiteralDeclaration = {
   value: string;
   fallbackFor?: string;
@@ -24,6 +25,7 @@ type SassDelivery = {
   sha256: string;
   sheets: Record<string, SheetRoles>;
   parts: Record<string, SheetParts>;
+  propertyParts: Record<string, SheetPropertyParts>;
   literals: Record<string, SheetLiterals>;
 };
 export type SassRoleSidecar = {
@@ -116,7 +118,7 @@ function declarations(node: Declaration): Array<{ property: string; value: strin
   }
   if (/^(?:outline|border(?:-(?:top|right|bottom|left))?)$/.test(property)) {
     const paint = list.space(value).filter(part => part.startsWith("var(") || part.startsWith("color-mix("));
-    if (paint.length !== 1) return [];
+    if (paint.length !== 1) return [{ property, value }];
     const properties = property === "border" ? sides.map(side => `border-${side}-color`) : [`${property}-color`];
     return properties.map(property => ({ property, value: paint[0]! }));
   }
@@ -180,6 +182,7 @@ function selectorPart(selector: string): string | undefined {
   const blocks = new Set(classes.map(value => value.replace(/^mtrl-/, "").split(/__|--/)[0]));
   const parts = new Set(classes.flatMap(value => /__(.+?)(?:--|$)/.exec(value)?.[1] ?? []));
   if (terminal.includes("::")) {
+    if (terminal === ".mtrl-text-field__field::before" && /^\.mtrl-text-field--filled(?=[. :])/.test(selector)) return "active-indicator";
     // The Button's ::before is its own interaction layer. Leave other
     // pseudos unnamed until their selector identifies what they paint.
     return blocks.size === 1 && blocks.has("button") && parts.size === 0 && terminal.endsWith("::before") ? "state-layer" : undefined;
@@ -329,6 +332,7 @@ function retainDelivered(sheet: SheetRoles, normal: ReadonlyMap<string, Set<stri
 
 function structuralPart(selector: string): string | undefined {
   const part = selectorPart(selector);
+  if (part === "field" && /^\.mtrl-text-field__field$/.test(subject(selector))) return "container";
   if (part === "helper" && /^\.mtrl-text-field__helper(?:\b|$)/.test(subject(selector))) return "supporting-text";
   if (part || subject(selector) !== "svg") return part;
   const parent = /^(.+?)(?:\s*>\s*|\s+)svg$/.exec(selector)?.[1];
@@ -336,18 +340,36 @@ function structuralPart(selector: string): string | undefined {
   return parentPart && /(?:^|-)icon$/.test(parentPart) ? parentPart : undefined;
 }
 
-/** A part selector can witness inherited paint without supplying any role itself. */
-function deliveredParts(normal: ReadonlyMap<string, Set<string>>, delivered: ReadonlyMap<string, Set<string>>): SheetParts {
+/** Structural evidence never supplies a colour role or proves an interaction. */
+function deliveredParts(
+  normal: ReadonlyMap<string, Set<string>>,
+  delivered: ReadonlyMap<string, Set<string>>,
+  paint: SheetRoles,
+) {
   const parts: SheetParts = Object.create(null);
+  const propertyParts: SheetPropertyParts = Object.create(null);
   for (const [key, values] of normal) {
-    const [selector, , guards] = JSON.parse(key) as [string, string, string[]];
-    if (guards.length || Object.hasOwn(parts, selector)) continue;
-    const part = structuralPart(selector);
-    if (!part) continue;
+    const [selector, property, guards] = JSON.parse(key) as [string, string, string[]];
+    if (guards.length) continue;
     const actual = delivered.get(key);
-    if (actual && [...values].some(value => actual.has(value))) parts[selector] = part;
+    if (!actual) continue;
+    const exact = [...values].filter(value => actual.has(value));
+    if (!exact.length) continue;
+    const part = structuralPart(selector);
+    if (part) parts[selector] = part;
+
+    // The outline segment draws the container's border. Its box is a separate part.
+    if (selector === ".mtrl-text-field__outline-leading" && property === "border" &&
+        exact.some(value => value.includes("var(--mtrl-text-field-outline-color,"))) {
+      propertyParts[selector] = { "border-top-color": "container" };
+    }
   }
-  return parts;
+
+  // The opacity declaration identifies the ripple surface, but its class stays
+  // on the fading wave after release. Keep this out of paint and state evidence.
+  const wave = ".mtrl-ripple-wave.active";
+  if (paint[wave]?.opacity?.some(row => row.role === stateRole("pressed") && !row.guards?.length)) parts[wave] = "state-layer";
+  return { parts, propertyParts };
 }
 
 const literalLengthProperty = /^(?:width|height|row-gap|column-gap|padding-(?:top|right|bottom|left)|border-(?:top|bottom)-(?:left|right)-radius)$/;
@@ -424,10 +446,14 @@ export function compileSassRoleSidecar(names = Object.keys(sources), dist?: stri
     for (const asset of delivered) {
       if (!asset.names.includes(name)) continue;
       const delivery = deliveries[asset.path] ??= {
-        sha256: asset.sha256, sheets: Object.create(null), parts: Object.create(null), literals: Object.create(null),
+        sha256: asset.sha256, sheets: Object.create(null), parts: Object.create(null),
+        propertyParts: Object.create(null), literals: Object.create(null),
       };
-      delivery.sheets[name] = retainDelivered(sheet, declared, asset.declarations);
-      delivery.parts[name] = deliveredParts(declared, asset.declarations);
+      const paint = retainDelivered(sheet, declared, asset.declarations);
+      const { parts, propertyParts } = deliveredParts(declared, asset.declarations, paint);
+      delivery.sheets[name] = paint;
+      delivery.parts[name] = parts;
+      if (Object.keys(propertyParts).length) delivery.propertyParts[name] = propertyParts;
       delivery.literals[name] = deliveredLiterals(declared, asset.declarations);
     }
   }
