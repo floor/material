@@ -43,9 +43,9 @@ const tables: ComponentTables = {
     { match: { state: "rest" }, fixtureCase: "baseline/light/unselected/rest" },
   ],
   approved: {
-    "md.comp.menus.menu-item.container.elevation": "menu/elevation/baseline",
-    "md.comp.menus.menu-item.leading-space": "menu/leading-space/baseline/rest",
-    "md.comp.menus.menu-item.trailing-space": "menu/trailing-space/baseline/rest",
+    "md.comp.menus.menu-item.container.elevation": "menu/container-elevation/baseline/rest",
+    "md.comp.menus.menu-item.leading-space": "menu/item-padding-left/baseline/rest",
+    "md.comp.menus.menu-item.trailing-space": "menu/item-padding-right/baseline/rest",
   },
   manual: [
     { suffix: "horizontal", reason: "The fixture renders the vertical menu; the horizontal set is not exercised." },
