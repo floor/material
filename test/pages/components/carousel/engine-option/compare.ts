@@ -14,6 +14,8 @@
 // (RECORD=print also prints them, packed, for a run whose files do not stay):
 //   mkdir -p tmp/native && git archive v3.17.0-next.8 src | tar -x -C tmp/native
 //   RECORD=1 SOURCE=tmp/native/src ENGINES=chromium,firefox,webkit bun run test/pages/components/carousel/engine-option/compare.ts
+// The reduced-motion multi-browse preview intentionally differs from native's.
+// Record that geometry separately with RECORD_REDUCED_MOTION=1 RECORD=print SOURCE=src.
 import { resolve } from "node:path";
 import { chromium, firefox, webkit, type Page } from "playwright";
 import * as sass from "sass";
@@ -22,10 +24,12 @@ import { directionArmsPrelude, sassOptions } from "../../../../../scripts/build-
 const root = resolve(import.meta.dir, "../../../../..");
 process.chdir(root);
 const scratch = resolve(root, "tmp/carousel-engine");
-/** Native's numbers in one browser */
-const fixtureOf = (browser: string): string => resolve(import.meta.dir, `native-geometry.${browser}.json`);
+const fixtureOf = (browser: string, reducedMotion = false): string =>
+  resolve(import.meta.dir, `${reducedMotion ? "reduced-motion-geometry" : "native-geometry"}.${browser}.json`);
 const record = !!process.env.RECORD;
-if (record && !process.env.SOURCE) throw new Error("RECORD needs SOURCE: the src of a release that scrolls natively");
+const recordReducedMotion = record && process.env.RECORD_REDUCED_MOTION === "1";
+if (record && !process.env.SOURCE) throw new Error("RECORD needs SOURCE for the geometry being recorded");
+const reducedMotionReference = (key: string): boolean => key.startsWith("multi-browse ") && key.includes(" reduce ");
 const source = resolve(process.env.SOURCE ?? "src");
 await Bun.write(resolve(scratch, "compare-entry.ts"), `
   import { createCarousel } from "${source}/components/carousel/index";
@@ -156,27 +160,27 @@ const LIMIT = 1;
 /** A difference at the file's precision: the same every run. */
 const over = (a: number, b: number, limit: number): boolean => Math.round(Math.abs(a - b) * PRECISION) > limit * PRECISION;
 
-/** How the engine differs from native at one case, and its largest difference in pixels. */
-const differences = (native: Omit<Measured, "mounted">, engine: Measured): { faults: string[]; worst: number } => {
-  const a = native.boxes, b = engine.boxes, faults: string[] = [];
+/** How the engine differs from the reference at one case, and its largest difference in pixels. */
+const differences = (reference: Omit<Measured, "mounted">, engine: Measured, source: string): { faults: string[]; worst: number } => {
+  const a = reference.boxes, b = engine.boxes, faults: string[] = [];
   let worst = 0;
   for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) {
-    if (!a[key] || !b[key]) { faults.push(`${a[key] ? "engine" : "native"} lacks slide ${key} ${JSON.stringify(a[key] ?? b[key])}`); continue; }
+    if (!a[key] || !b[key]) { faults.push(`${a[key] ? "engine" : source} lacks slide ${key} ${JSON.stringify(a[key] ?? b[key])}`); continue; }
     for (const field of ["at", "length", "from", "to", "height"] as const) {
       const off = Math.abs(a[key][field] - b[key][field]);
       worst = Math.max(worst, off);
-      if (over(a[key][field], b[key][field], LIMIT)) faults.push(`${key}.${field} native ${a[key][field].toFixed(2)} engine ${b[key][field].toFixed(2)}`);
+      if (over(a[key][field], b[key][field], LIMIT)) faults.push(`${key}.${field} ${source} ${a[key][field].toFixed(2)} engine ${b[key][field].toFixed(2)}`);
     }
-    if (a[key].corner !== b[key].corner) faults.push(`${key}.corner native ${a[key].corner} engine ${b[key].corner}`);
-    if (over(a[key].fade, b[key].fade, 0.02)) faults.push(`${key}.fade native ${a[key].fade} engine ${b[key].fade}`);
+    if (a[key].corner !== b[key].corner) faults.push(`${key}.corner ${source} ${a[key].corner} engine ${b[key].corner}`);
+    if (over(a[key].fade, b[key].fade, 0.02)) faults.push(`${key}.fade ${source} ${a[key].fade} engine ${b[key].fade}`);
     // The engine's names say the place and the total too: most of its slides are not in the page to be counted.
     const ordinal = `${Number(key) + 1} of ${engine.count}`;
     if (b[key].label !== (a[key].label === ordinal ? ordinal : `${a[key].label}, ${ordinal}`)) faults.push(`${key}.label ${a[key].label} ${b[key].label}`);
   }
   const margins = (shown: Record<string, Box>, limit: number) => [Math.min(...Object.values(shown).map(({ from }) => from)), limit - Math.max(...Object.values(shown).map(({ to }) => to))];
-  const [theirs, ours] = [margins(a, native.limit), margins(b, engine.limit)];
-  for (const side of [0, 1]) if (over(ours[side]!, theirs[side]!, LIMIT)) faults.push(`margin ${side} native ${theirs[side]!.toFixed(2)} engine ${ours[side]!.toFixed(2)}`);
-  if (native.value !== engine.value) faults.push(`value native ${native.value} engine ${engine.value}`);
+  const [theirs, ours] = [margins(a, reference.limit), margins(b, engine.limit)];
+  for (const side of [0, 1]) if (over(ours[side]!, theirs[side]!, LIMIT)) faults.push(`margin ${side} ${source} ${theirs[side]!.toFixed(2)} engine ${ours[side]!.toFixed(2)}`);
+  if (reference.value !== engine.value) faults.push(`value ${source} ${reference.value} engine ${engine.value}`);
   return { faults, worst };
 };
 
@@ -238,7 +242,8 @@ const report = (label: string, native: Omit<Measured, "mounted">, faults: string
   return true;
 };
 
-const variants = ["multi-browse", "uncontained", "hero", "hero-center", "full-screen"].filter((variant) => !process.env.VARIANT || process.env.VARIANT === variant);
+const selectedVariant = recordReducedMotion ? "multi-browse" : process.env.VARIANT;
+const variants = ["multi-browse", "uncontained", "hero", "hero-center", "full-screen"].filter((variant) => !selectedVariant || selectedVariant === variant);
 let faulty = 0;
 const written: Fixture[] = [];
 try {
@@ -247,7 +252,9 @@ try {
       ? { recorded: { from: process.env.RECORD_FROM ?? "", commit: process.env.RECORD_COMMIT ?? "", command: process.env.RECORD_COMMAND ?? "", at: new Date().toISOString(), browser: name }, corners: [], cases: {} }
       : await Bun.file(fixtureOf(name)).json();
     if (record) written.push(fixture);
-    const recorded = fixture.cases;
+    const reducedFixture: Fixture | undefined = !record && variants.includes("multi-browse")
+      ? await Bun.file(fixtureOf(name, true)).json()
+      : undefined;
     const browser = await ({ chromium, firefox, webkit } as Record<string, typeof chromium>)[name]!.launch();
     try {
       const page = await browser.newPage({ viewport: { width: 1200, height: 800 } });
@@ -261,26 +268,30 @@ try {
           const key = label(row.count);
           cases++;
           if (record) {
-            recorded[key] = pack(row, fixture.corners);
+            if (!recordReducedMotion || reducedMotionReference(key)) fixture.cases[key] = pack(row, fixture.corners);
             continue;
           }
-          if (!recorded[key]) { faulty++; console.log(`FAIL ${name} ${key}: not recorded`); continue; }
-          const native = unpack(recorded[key], row.count, fixture.corners);
+          const usesReducedReference = reducedMotionReference(key);
+          const baseline = usesReducedReference ? reducedFixture! : fixture;
+          const expected = baseline.cases[key];
+          if (!expected) { faulty++; console.log(`FAIL ${name} ${key}: not recorded`); continue; }
+          const native = unpack(expected, row.count, baseline.corners);
           const reference = key.startsWith("uncontained ") ? withoutUncontainedEndPadding(native, key.includes(" rtl ")) : native;
-          const { faults, worst: off } = differences(reference, row);
+          const { faults, worst: off } = differences(reference, row, usesReducedReference ? "reference" : "native");
           worst = Math.max(worst, off);
           mounted = Math.max(mounted, row.mounted);
           if (!Object.keys(row.boxes).length) faults.push("nothing shows");
           if (report(`${name} ${key}`, native, faults)) faulty++;
         }
       };
-      for (const variant of variants) for (const width of [360, 900]) for (const rtl of [false, true]) {
+      if (!recordReducedMotion) for (const variant of variants) for (const width of [360, 900]) for (const rtl of [false, true]) {
         const options = { variant, width, rtl, counts: [1, 3, 5, 8, 40, 200] };
         await page.evaluate((options) => (window as never as { mount: (o: unknown) => Promise<void> }).mount(options), options);
         for (const which of [0, 1, "mid", -2, -1]) await run((count) => `${variant} ${width} ${rtl ? "rtl" : "ltr"} count ${count} slide ${which}`, which);
       }
       // Widths between whole pixels, and reduced motion, whose keylines can leave slivers inside the strip.
       for (const reducedMotion of ["no-preference", "reduce"] as const) {
+        if (recordReducedMotion && reducedMotion !== "reduce") continue;
         await page.emulateMedia({ reducedMotion });
         for (const variant of variants) for (const width of [560.25, 719.5, 905.75]) for (const rtl of [false, true]) {
           const options = { variant, width, rtl, counts: [3, 8, 40] };
@@ -298,7 +309,7 @@ try {
   }
 } finally { server.stop(true); }
 for (const fixture of written) {
-  const file = fixtureOf(fixture.recorded.browser);
+  const file = fixtureOf(fixture.recorded.browser, recordReducedMotion);
   const text = write(fixture);
   await Bun.write(file, text);
   console.log(`recorded ${file}, ${text.length} bytes`);
