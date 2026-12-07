@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Carousel**: The reduced-motion last slide reaches the trailing inset on client renders and SSR with a matching authored width. (#1122)
+**Carousel**: Fixed reduced-motion end spacing on client renders and matching authored-width SSR. Fluid SSR can still stop short. (#1122)
