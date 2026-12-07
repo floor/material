@@ -16,13 +16,12 @@ import { assertFixture, createConformanceHarness, fixtureEngine, selectFixtureCa
 const SIZES = ["default", "medium", "large"] as const;
 const VARIANTS = ["primary-container", "secondary-container", "tertiary-container", "primary", "secondary", "tertiary"] as const;
 
-const ICON = `<svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true"><path fill="currentColor" d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg>`;
-
 const parts = [
   { name: "root", selector: ".mtrl-fab" },
   { name: "icon", selector: ".mtrl-fab__icon" },
   { name: "state layer", selector: ".mtrl-fab", pseudo: "::before" as const },
 ];
+const rippleWave = { name: "ripple wave", selector: ".mtrl-ripple-wave" };
 
 const properties = [
   "height", "width", "minWidth", "maxWidth", "paddingLeft", "paddingRight", "gap", "columnGap",
@@ -34,11 +33,12 @@ const properties = [
 
 type MountOptions = { variant?: string; size?: string };
 
-/** One mount for every case; the icon rides on the module namespace. */
+/** Each themed page mounts its own icon. */
 const mount = (mtrl: Record<string, (...args: never[]) => unknown>, host: HTMLElement, config?: unknown) => {
   const options = (config ?? {}) as MountOptions;
   const create = mtrl.createFab as unknown as (settings: Record<string, unknown>) => { element: HTMLElement };
-  const settings: Record<string, unknown> = { icon: mtrl.__icon, ariaLabel: "Create" };
+  const icon = `<svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true"><path fill="currentColor" d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg>`;
+  const settings: Record<string, unknown> = { icon, ariaLabel: "Create" };
   for (const key of ["variant", "size"] as const) {
     if (options[key] !== undefined) settings[key] = options[key];
   }
@@ -61,14 +61,17 @@ for (const variant of VARIANTS) {
 // States on the default style: the 8 % hover, 10 % focus and 10 % pressed
 // layers, and the hover elevation step the m3 states section names.
 for (const state of ["hover", "focus", "pressed"] as const) {
-  cases.push({ id: `primary-container/default/${state}`, state, mount, config: { variant: "primary-container" }, parts, properties });
+  cases.push({
+    id: `primary-container/default/${state}`, state, mount, config: { variant: "primary-container" },
+    parts: state === "pressed" ? [...parts, rippleWave] : parts, properties,
+  });
 }
 cases.push({
   id: "primary-container/default/pressed (ripple wave)",
   state: "pressed",
   mount,
   config: { variant: "primary-container" },
-  parts: [{ name: "root", selector: ".mtrl-fab" }, { name: "icon", selector: ".mtrl-fab__icon" }, { name: "ripple wave", selector: ".mtrl-ripple-wave" }],
+  parts: [{ name: "root", selector: ".mtrl-fab" }, { name: "icon", selector: ".mtrl-fab__icon" }, rippleWave],
   properties: ["opacity", "backgroundColor", "width", "height"],
 });
 
@@ -83,9 +86,6 @@ const chosen = selectFixtureCases(cases);
 const engine = fixtureEngine();
 
 const harness = await createConformanceHarness({ component: "fab", engine });
-await harness.page.evaluate((svg) => {
-  (window as unknown as { mtrl: Record<string, unknown> }).mtrl.__icon = svg;
-}, ICON);
 try {
   const rows = await harness.measure(chosen);
   assertFixture(rows);
