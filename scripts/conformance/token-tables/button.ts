@@ -20,21 +20,6 @@ function casesFor(variant: string, size: string, match: TokenMatch): CaseRule[] 
   ];
 }
 
-const geometry = [
-  ["container.height", "container-height/filled"],
-  ["icon.size", "icon-size"],
-  ["icon-label-space", "icon-label-gap"],
-  ["leading-space", "padding-start"],
-  ["trailing-space", "padding-end"],
-  ["container.shape.round", "round-corner"],
-  ["container.shape.square", "square-corner"],
-] as const;
-const approved = Object.fromEntries(sizes.flatMap(([long, size]) => [
-  ...geometry.map(([token, row]) => [`md.comp.button.${long}.${token}`, `button/${row}/${size}`]),
-  [`md.comp.button.${long}.selected.container.shape.square`, `button/selected-corner/square-${size}/selected`],
-  ...(size === "s" ? [] : [[`md.comp.button.${long}.selected.container.shape.round`, `button/selected-corner/round-${size}/selected`]]),
-]));
-
 const tables: ComponentTables = {
   parts: {
     container: "root",
@@ -44,6 +29,11 @@ const tables: ComponentTables = {
     "pressed.state-layer.color": "ripple wave",
   },
   cases: [
+    // The per-size padding tokens describe a label-only button. The small
+    // button reduces its leading padding when it carries an icon.
+    ...sizes.map(([, size]) => ({
+      match: { size }, fixtureCase: `filled/${size}/rest`, properties: ["leading-space", "trailing-space"],
+    })),
     ...variants.flatMap(variant => [
       ...casesFor(variant, "s", { variant }),
       ...sizes.flatMap(([, size]) => casesFor(variant, size, { variant, size })),
@@ -59,19 +49,12 @@ const tables: ComponentTables = {
       { match: { group, toggle: "selected" as const }, fixtureCase: `filled/s/selected (${group} toggle)` },
     ]),
   ],
-  approved: {
-    ...approved,
-    "md.comp.button.container.height": "button/container-height/baseline/rest",
-    "md.comp.button.icon.size": "button/icon-size/baseline/rest",
-    "md.comp.button.icon-label-space": "button/icon-label-gap/baseline/rest",
-    "md.comp.button.container.shape.round": "button/round-corner/baseline/rest",
-    "md.comp.button.container.shape.square": "button/square-corner/baseline/rest",
-    "md.comp.button.selected.container.shape.round": "button/selected-corner/baseline-round/selected",
-    "md.comp.button.selected.container.shape.square": "button/selected-corner/baseline-square/selected",
-  },
   manual: [
     { suffix: "pressed.state-layer.opacity", reason: "The held ripple and hover layer paint simultaneously. The wave opacity alone does not establish a composite opacity." },
-    { suffix: "container.shadow-color", reason: "The fixture reads shadow geometry. A separate shadow paint probe is needed to compare its role." },
+    ...["md.comp.button.container.shadow-color", "filled.container.shadow-color", "tonal.container.shadow-color"].map(suffix => ({
+      suffix,
+      reason: "The default fixture has no outer shadow at rest. The elevated variant has a painted shadow.",
+    })),
     ...["label-text", "small.label-text", "xsmall.label-text"].map(token => ({
       suffix: `md.comp.button.${token}`,
       reason: "The measured LabelLarge and TitleSmall metrics coincide. The fixture cannot identify the role from them alone.",

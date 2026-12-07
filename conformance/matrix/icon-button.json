@@ -500,9 +500,6 @@
         "id": "icon-button/corner/pressed-l",
         "property": "Pressed container corner radius",
         "aspect": "shape",
-        "m3Tokens": [
-          "md.comp.icon-button.large.pressed.container.shape"
-        ],
         "variant": "filled, square, size l",
         "state": "pressed",
         "density": 0,
@@ -543,9 +540,6 @@
         "id": "icon-button/corner/pressed-m",
         "property": "Pressed container corner radius",
         "aspect": "shape",
-        "m3Tokens": [
-          "md.comp.icon-button.medium.pressed.container.shape"
-        ],
         "variant": "filled, square, size m",
         "state": "pressed",
         "density": 0,
@@ -586,10 +580,6 @@
         "id": "icon-button/corner/pressed-s",
         "property": "Pressed container corner radius",
         "aspect": "shape",
-        "m3Tokens": [
-          "md.comp.icon-button.pressed.container.shape",
-          "md.comp.icon-button.small.pressed.container.shape"
-        ],
         "variant": "filled, square, size s",
         "state": "pressed",
         "density": 0,
@@ -630,9 +620,6 @@
         "id": "icon-button/corner/pressed-xl",
         "property": "Pressed container corner radius",
         "aspect": "shape",
-        "m3Tokens": [
-          "md.comp.icon-button.xlarge.pressed.container.shape"
-        ],
         "variant": "filled, square, size xl",
         "state": "pressed",
         "density": 0,
@@ -673,9 +660,6 @@
         "id": "icon-button/corner/pressed-xs",
         "property": "Pressed container corner radius",
         "aspect": "shape",
-        "m3Tokens": [
-          "md.comp.icon-button.xsmall.pressed.container.shape"
-        ],
         "variant": "filled, square, size xs",
         "state": "pressed",
         "density": 0,
@@ -1776,6 +1760,9 @@
         "id": "icon-button/icon-colour/filled/rest",
         "property": "Icon colour",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.icon-button.filled.icon.color"
+        ],
         "variant": "filled",
         "state": "rest",
         "density": 0,
@@ -1822,6 +1809,9 @@
         "id": "icon-button/icon-colour/filled/selected",
         "property": "Icon colour",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.icon-button.filled.selected.icon.color"
+        ],
         "variant": "filled, toggle selected",
         "state": "selected",
         "density": 0,
@@ -1868,6 +1858,9 @@
         "id": "icon-button/icon-colour/filled/unselected",
         "property": "Icon colour",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.icon-button.filled.unselected.icon.color"
+        ],
         "variant": "filled, toggle unselected",
         "state": "unselected",
         "density": 0,
@@ -1914,6 +1907,9 @@
         "id": "icon-button/icon-colour/outlined/rest",
         "property": "Icon colour",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.icon-button.outlined.icon.color"
+        ],
         "variant": "outlined",
         "state": "rest",
         "density": 0,
@@ -1960,6 +1956,9 @@
         "id": "icon-button/icon-colour/outlined/selected",
         "property": "Icon colour",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.icon-button.outlined.selected.icon.color"
+        ],
         "variant": "outlined, toggle selected",
         "state": "selected",
         "density": 0,
@@ -2006,6 +2005,9 @@
         "id": "icon-button/icon-colour/outlined/unselected",
         "property": "Icon colour",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.icon-button.outlined.unselected.icon.color"
+        ],
         "variant": "outlined, toggle unselected",
         "state": "unselected",
         "density": 0,
@@ -2052,6 +2054,9 @@
         "id": "icon-button/icon-colour/standard/rest",
         "property": "Icon colour",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.icon-button.standard.icon.color"
+        ],
         "variant": "standard",
         "state": "rest",
         "density": 0,
@@ -2098,6 +2103,9 @@
         "id": "icon-button/icon-colour/standard/selected",
         "property": "Icon colour",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.icon-button.standard.selected.icon.color"
+        ],
         "variant": "standard, toggle selected",
         "state": "selected",
         "density": 0,
@@ -2144,6 +2152,9 @@
         "id": "icon-button/icon-colour/standard/unselected",
         "property": "Icon colour",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.icon-button.standard.unselected.icon.color"
+        ],
         "variant": "standard, toggle unselected",
         "state": "unselected",
         "density": 0,
@@ -2190,6 +2201,9 @@
         "id": "icon-button/icon-colour/tonal/rest",
         "property": "Icon colour",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.icon-button.tonal.icon.color"
+        ],
         "variant": "tonal",
         "state": "rest",
         "density": 0,
@@ -2236,6 +2250,9 @@
         "id": "icon-button/icon-colour/tonal/selected",
         "property": "Icon colour",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.icon-button.tonal.selected.icon.color"
+        ],
         "variant": "tonal, toggle selected",
         "state": "selected",
         "density": 0,
@@ -2282,6 +2299,9 @@
         "id": "icon-button/icon-colour/tonal/unselected",
         "property": "Icon colour",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.icon-button.tonal.unselected.icon.color"
+        ],
         "variant": "tonal, toggle unselected",
         "state": "unselected",
         "density": 0,
@@ -3004,6 +3024,72 @@
         "issue": null
       },
       {
+        "id": "icon-button/m3/icon-button/default/leading-space",
+        "property": "Leading space",
+        "aspect": "spacing",
+        "m3Token": "md.comp.icon-button.default.leading-space",
+        "case": "filled/s/rest",
+        "element": "icon",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "8dp",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.default.leading-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "8px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/m3/icon-button/default/trailing-space",
+        "property": "Trailing space",
+        "aspect": "spacing",
+        "m3Token": "md.comp.icon-button.default.trailing-space",
+        "case": "filled/s/rest",
+        "element": "icon",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "8dp",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.default.trailing-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "8px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "icon-button/m3/icon-button/filled/disabled/container/color",
         "property": "Container color",
         "aspect": "colour",
@@ -3521,6 +3607,150 @@
         "issue": null
       },
       {
+        "id": "icon-button/m3/icon-button/large/pressed/container/shape",
+        "property": "Container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.icon-button.large.pressed.container.shape",
+        "case": "filled/l/square pressed",
+        "element": "root",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "CornerLarge",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.large.pressed.container.shape",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "CornerLarge",
+          "file": "LargeIconButtonTokens.kt",
+          "symbol": "PressedContainerShape",
+          "line": 45,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/LargeIconButtonTokens.kt#L45",
+          "resolved": {
+            "radius": "16.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "16px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/m3/icon-button/medium/pressed/container/shape",
+        "property": "Container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.icon-button.medium.pressed.container.shape",
+        "case": "filled/m/square pressed",
+        "element": "root",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "CornerMedium",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.medium.pressed.container.shape",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "CornerMedium",
+          "file": "MediumIconButtonTokens.kt",
+          "symbol": "PressedContainerShape",
+          "line": 51,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/MediumIconButtonTokens.kt#L51",
+          "resolved": {
+            "radius": "12.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerMedium",
+          "engines": null,
+          "resolved": {
+            "radius": "12px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/m3/icon-button/narrow/leading-space",
+        "property": "Leading space",
+        "aspect": "spacing",
+        "m3Token": "md.comp.icon-button.narrow.leading-space",
+        "case": "filled/s/width narrow",
+        "element": "icon",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "4dp",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.narrow.leading-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "4px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/m3/icon-button/narrow/trailing-space",
+        "property": "Trailing space",
+        "aspect": "spacing",
+        "m3Token": "md.comp.icon-button.narrow.trailing-space",
+        "case": "filled/s/width narrow",
+        "element": "icon",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "4dp",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.narrow.trailing-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "4px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "icon-button/m3/icon-button/outlined/disabled/icon/color",
         "property": "Icon color",
         "aspect": "colour",
@@ -3653,6 +3883,42 @@
         "issue": null
       },
       {
+        "id": "icon-button/m3/icon-button/pressed/container/shape",
+        "property": "Container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.icon-button.pressed.container.shape",
+        "case": "filled/s/square pressed",
+        "element": "root",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "CornerSmall",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.pressed.container.shape",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerSmall",
+          "engines": null,
+          "resolved": {
+            "radius": "8px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "icon-button/m3/icon-button/selected/container/color",
         "property": "Container color",
         "aspect": "colour",
@@ -3739,6 +4005,45 @@
         "status": {
           "spec": "match",
           "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/m3/icon-button/small/pressed/container/shape",
+        "property": "Container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.icon-button.small.pressed.container.shape",
+        "case": "filled/s/square pressed",
+        "element": "root",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "CornerSmall",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.small.pressed.container.shape",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "CornerSmall",
+          "file": "SmallIconButtonTokens.kt",
+          "symbol": "PressedContainerShape",
+          "line": 51,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SmallIconButtonTokens.kt#L51",
+          "resolved": {
+            "radius": "8.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerSmall",
+          "engines": null,
+          "resolved": {
+            "radius": "8px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -4201,6 +4506,150 @@
             "light": "#49454F",
             "dark": "#CAC4D0",
             "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/m3/icon-button/wide/leading-space",
+        "property": "Leading space",
+        "aspect": "spacing",
+        "m3Token": "md.comp.icon-button.wide.leading-space",
+        "case": "filled/s/width wide",
+        "element": "icon",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "14dp",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.wide.leading-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "14px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/m3/icon-button/wide/trailing-space",
+        "property": "Trailing space",
+        "aspect": "spacing",
+        "m3Token": "md.comp.icon-button.wide.trailing-space",
+        "case": "filled/s/width wide",
+        "element": "icon",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "14dp",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.wide.trailing-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "14px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/m3/icon-button/xlarge/pressed/container/shape",
+        "property": "Container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.icon-button.xlarge.pressed.container.shape",
+        "case": "filled/xl/square pressed",
+        "element": "root",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "CornerLarge",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.xlarge.pressed.container.shape",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "CornerLarge",
+          "file": "XLargeIconButtonTokens.kt",
+          "symbol": "PressedContainerShape",
+          "line": 51,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/XLargeIconButtonTokens.kt#L51",
+          "resolved": {
+            "radius": "16.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "16px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/m3/icon-button/xsmall/pressed/container/shape",
+        "property": "Container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.icon-button.xsmall.pressed.container.shape",
+        "case": "filled/xs/square pressed",
+        "element": "root",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "CornerSmall",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.xsmall.pressed.container.shape",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "CornerSmall",
+          "file": "XSmallIconButtonTokens.kt",
+          "symbol": "PressedContainerShape",
+          "line": 51,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/XSmallIconButtonTokens.kt#L51",
+          "resolved": {
+            "radius": "8.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerSmall",
+          "engines": null,
+          "resolved": {
+            "radius": "8px"
           }
         },
         "status": {
@@ -4925,7 +5374,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "8a48eb78083376360252ae63cffca953c48bf17ea5de243a6d870e44a23cfe01",
-    "measurementHash": "fcc72566f1d126974ae9684e8c857e6e474af31ef5f4b16fcb63a10c573b07c0"
+    "inputHash": "91f042afaf0967d2241329a0f2201146c84a0951b892c9981ba0485f60b81974",
+    "measurementHash": "b4f17dcf2dd982d727d21567bdb411202f3eea402c096f05037377e9ac3efbeb"
   }
 }

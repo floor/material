@@ -58,9 +58,10 @@ const cases: Case[] = (["light", "dark"] as const).flatMap(scheme => {
   return layouts;
 });
 
+const chosen = selectFixtureCases(cases);
 const harness = await createConformanceHarness({ component: "snackbar", engine });
 try {
-  const rows = await harness.measure(selectFixtureCases(cases));
+  const rows = await harness.measure(chosen);
   for (const row of rows) {
     assert.ok(row.parts.container && row.parts.message, row.id);
     const icon = row.parts.icon?.style;

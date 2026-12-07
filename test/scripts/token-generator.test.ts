@@ -192,10 +192,18 @@ test("branded lowered FAB tokens require a lowered case in both families", () =>
 test("navigation tab tokens with no toggle stay off the unselected tab", () => {
   const { rows, manual } = generateComponentRows("tabs");
   const unmatched = manual.filter(entry => entry.reason.includes("no matching fixture case"));
-  expect(unmatched.filter(entry => entry.token.startsWith("md.comp.secondary-navigation-tab."))).toHaveLength(22);
-  expect(unmatched.filter(entry => entry.token.startsWith("md.comp.primary-navigation-tab."))).toHaveLength(17);
-  expect(rows.every(row => /\.(?:active|inactive)\./.test(row.m3Token))).toBe(true);
-  expect(rows).toHaveLength(20);
+  expect(unmatched.filter(entry => entry.token.startsWith("md.comp.secondary-navigation-tab."))).toHaveLength(24);
+  expect(unmatched.filter(entry => entry.token.startsWith("md.comp.primary-navigation-tab."))).toHaveLength(13);
+  expect(rows).toHaveLength(40);
+  const layers = rows.filter(row => row.m3Token.includes(".state-layer."));
+  expect(layers).toHaveLength(12);
+  expect(layers.every(row => row.probe.part === "item")).toBe(true);
+  const shared = rows.filter(row => !/\.(?:active|inactive)\./.test(row.m3Token));
+  expect(shared).toHaveLength(8);
+  expect(shared.every(row => row.aspect === "typography" && row.probe.part === "label" &&
+    /-text\/light\/ltr\/selected\/rest\/0$/.test(row.case))).toBe(true);
+  expect(manual.find(row => row.token === "md.comp.secondary-navigation-tab.container.height")?.reason)
+    .toContain("no matching fixture case");
   const onlyPrimary = generateComponentRows("tabs", {
     parts: { container: "item" }, cases: [{ match: { variant: "primary" }, fixtureCase: "primary-stacked/rest" }],
   });
@@ -304,12 +312,16 @@ test("system values resolve paint and spacing, and typescale scalars follow the 
   expect(scrollField.rows.find(row => row.m3Token === token)?.spec.value).toBe("0.08");
 });
 
-test("menu routes the item label's scaled typography to manual across every metric", () => {
-  const { rows, manual } = generateComponentRows("menu");
-  for (const tail of ["size", "line-height", "tracking", "weight"]) {
-    const token = `md.comp.menu.list-item.label-text.${tail}`;
-    expect(rows.some(row => row.m3Token === token)).toBe(false);
-    expect(manual.find(entry => entry.token === token)?.reason).toContain("different typescale role");
+test("menu and select map the four typography scalars to the painted label", () => {
+  const menu = generateComponentRows("menu");
+  const select = generateComponentRows("select");
+  for (const [tail, style] of Object.entries({
+    size: "fontSize", "line-height": "lineHeight", tracking: "letterSpacing", weight: "fontWeight",
+  })) {
+    expect(menu.rows.find(row => row.m3Token === `md.comp.menu.list-item.label-text.${tail}`)?.probe)
+      .toEqual({ part: "label", style });
+    expect(select.rows.find(row => row.m3Token === `md.comp.outlined-select.menu.list-item.label-text.${tail}`)?.probe)
+      .toEqual({ part: "optionText", style });
   }
 });
 
@@ -517,4 +529,50 @@ test("qualified paint tokens stay manual where the fixture cannot sample a layer
     }
   }
   expect(generateComponentRows("tabs").manual.some(row => row.token === "md.comp.secondary-navigation-tab.container.shadow-color")).toBe(true);
+});
+
+test("chip default icon-colour cases leave conflicting toggle references manual", () => {
+  const { rows, manual } = generateComponentRows("chips");
+  const prefix = "md.comp.input-chip.with-leading-icon.";
+  expect(rows.find(row => row.m3Token === prefix + "disabled.leading-icon.color")).toMatchObject({
+    case: "input/icon/disabled", probe: { part: "leading icon", style: "color" },
+  });
+  expect(rows.find(row => row.m3Token === prefix + "unselected.hover.leading-icon.color")?.case).toBe("input/icon/hover");
+  expect(manual.find(row => row.token === prefix + "hover.leading-icon.color")?.reason).toContain("Both explicit toggle references");
+  expect(manual.some(row => row.token === prefix + "disabled.leading-icon.opacity")).toBe(true);
+});
+
+test("input chip default state-layer tokens use the equivalent unselected case", () => {
+  const { rows, manual } = generateComponentRows("chips");
+  const prefix = "md.comp.input-chip.";
+  expect(rows.find(row => row.m3Token === prefix + "pressed.state-layer.opacity")).toMatchObject({
+    case: "input/pressed", probe: { part: "ripple", read: "opacity" },
+  });
+  expect(rows.find(row => row.m3Token === prefix + "selected.hover.state-layer.color")).toMatchObject({
+    case: "input/selected/hover", probe: { part: "chip ::after", style: "backgroundColor" },
+  });
+  expect(manual.some(row => row.token === prefix + "hover.label-text.color")).toBe(true);
+});
+
+test("button spacing uses the label-only case and shadow colour needs elevation", () => {
+  const { rows, manual } = generateComponentRows("button");
+  const prefix = "md.comp.button.";
+  expect(rows.find(row => row.m3Token === prefix + "small.leading-space")?.case).toBe("filled/s/rest");
+  expect(rows.find(row => row.m3Token === prefix + "small.icon-label-space")?.case).toBe("filled/s/icon rest");
+  expect(rows.find(row => row.m3Token === prefix + "elevated.container.shadow-color")?.probe).toMatchObject({
+    part: "root", style: "boxShadow", shadowColour: true,
+  });
+  expect(manual.some(row => row.token === prefix + "filled.container.shadow-color")).toBe(true);
+});
+
+test("icon-button spacing reads icon insets and pressed geometry keeps its size", () => {
+  const { rows } = generateComponentRows("icon-button");
+  const prefix = "md.comp.icon-button.";
+  expect(rows.find(row => row.m3Token === prefix + "small.default.leading-space")).toMatchObject({
+    case: "filled/s/rest", probe: { part: "icon", inset: "left", relativeTo: "root" },
+  });
+  expect(rows.find(row => row.m3Token === prefix + "xlarge.wide.trailing-space")).toMatchObject({
+    case: "filled/xl/width wide", probe: { part: "icon", inset: "right", relativeTo: "root" },
+  });
+  expect(rows.find(row => row.m3Token === prefix + "medium.pressed.container.shape")?.case).toBe("filled/m/square pressed");
 });

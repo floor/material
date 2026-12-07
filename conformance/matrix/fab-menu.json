@@ -554,6 +554,84 @@
         "issue": null
       },
       {
+        "id": "fab-menu/m3/fab-menu/primary-container/list-item/focused/state-layer/color",
+        "property": "State layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab-menu.primary-container.list-item.focused.state-layer.color",
+        "case": "primary/item focus",
+        "element": "item layer",
+        "variant": "primary-container",
+        "state": "focus-visible",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimaryContainer",
+          "url": "https://m3.material.io/components/fab-menu/specs",
+          "section": "Tokens & specs · md.comp.fab-menu.primary-container.list-item.focused.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#21005D",
+            "dark": "#EADDFF",
+            "seed": "#005138"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnPrimaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#21005D",
+            "dark": "#EADDFF",
+            "seed": "#005138"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab-menu/m3/fab-menu/primary-container/list-item/focused/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab-menu.primary-container.list-item.focused.state-layer.opacity",
+        "case": "primary/item focus",
+        "element": "item layer",
+        "variant": "primary-container",
+        "state": "focus-visible",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/fab-menu/specs",
+          "section": "Tokens & specs · md.comp.fab-menu.primary-container.list-item.focused.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "fab-menu/m3/fab-menu/primary-container/list-item/hovered/container/elevation",
         "property": "Container elevation",
         "aspect": "elevation",
@@ -798,6 +876,84 @@
         "candidate": true
       },
       {
+        "id": "fab-menu/m3/fab-menu/primary-container/list-item/pressed/state-layer/color",
+        "property": "State layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab-menu.primary-container.list-item.pressed.state-layer.color",
+        "case": "primary/item pressed",
+        "element": "item layer",
+        "variant": "primary-container",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimaryContainer",
+          "url": "https://m3.material.io/components/fab-menu/specs",
+          "section": "Tokens & specs · md.comp.fab-menu.primary-container.list-item.pressed.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#21005D",
+            "dark": "#EADDFF",
+            "seed": "#005138"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnPrimaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#21005D",
+            "dark": "#EADDFF",
+            "seed": "#005138"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab-menu/m3/fab-menu/primary-container/list-item/pressed/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab-menu.primary-container.list-item.pressed.state-layer.opacity",
+        "case": "primary/item pressed",
+        "element": "item layer",
+        "variant": "primary-container",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/fab-menu/specs",
+          "section": "Tokens & specs · md.comp.fab-menu.primary-container.list-item.pressed.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "fab-menu/m3/fab-menu/primary/close-button/container/color",
         "property": "Container color",
         "aspect": "colour",
@@ -833,6 +989,84 @@
             "dark": "#D0BCFF",
             "seed": "#1F6A4E"
           }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab-menu/m3/fab-menu/primary/close-button/focused/state-layer/color",
+        "property": "State layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab-menu.primary.close-button.focused.state-layer.color",
+        "case": "primary/close focus",
+        "element": "fab layer",
+        "variant": "primary",
+        "state": "focus-visible",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimary",
+          "url": "https://m3.material.io/components/fab-menu/specs",
+          "section": "Tokens & specs · md.comp.fab-menu.primary.close-button.focused.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab-menu/m3/fab-menu/primary/close-button/focused/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab-menu.primary.close-button.focused.state-layer.opacity",
+        "case": "primary/close focus",
+        "element": "fab layer",
+        "variant": "primary",
+        "state": "focus-visible",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/fab-menu/specs",
+          "section": "Tokens & specs · md.comp.fab-menu.primary.close-button.focused.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
         },
         "status": {
           "spec": "match",
@@ -924,6 +1158,84 @@
         "issue": null
       },
       {
+        "id": "fab-menu/m3/fab-menu/primary/close-button/hovered/state-layer/color",
+        "property": "State layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab-menu.primary.close-button.hovered.state-layer.color",
+        "case": "primary/close hover",
+        "element": "fab layer",
+        "variant": "primary",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimary",
+          "url": "https://m3.material.io/components/fab-menu/specs",
+          "section": "Tokens & specs · md.comp.fab-menu.primary.close-button.hovered.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab-menu/m3/fab-menu/primary/close-button/hovered/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab-menu.primary.close-button.hovered.state-layer.opacity",
+        "case": "primary/close hover",
+        "element": "fab layer",
+        "variant": "primary",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "0.08",
+          "url": "https://m3.material.io/components/fab-menu/specs",
+          "section": "Tokens & specs · md.comp.fab-menu.primary.close-button.hovered.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.08",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "fab-menu/m3/fab-menu/primary/close-button/icon/color",
         "property": "Icon color",
         "aspect": "colour",
@@ -968,6 +1280,84 @@
         "issue": null
       },
       {
+        "id": "fab-menu/m3/fab-menu/primary/close-button/pressed/state-layer/color",
+        "property": "State layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab-menu.primary.close-button.pressed.state-layer.color",
+        "case": "primary/close pressed",
+        "element": "fab layer",
+        "variant": "primary",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimary",
+          "url": "https://m3.material.io/components/fab-menu/specs",
+          "section": "Tokens & specs · md.comp.fab-menu.primary.close-button.pressed.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab-menu/m3/fab-menu/primary/close-button/pressed/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab-menu.primary.close-button.pressed.state-layer.opacity",
+        "case": "primary/close pressed",
+        "element": "fab layer",
+        "variant": "primary",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/fab-menu/specs",
+          "section": "Tokens & specs · md.comp.fab-menu.primary.close-button.pressed.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "fab-menu/m3/fab-menu/secondary-container/list-item/container/color",
         "property": "Container color",
         "aspect": "colour",
@@ -1003,6 +1393,162 @@
             "dark": "#4A4458",
             "seed": "#CFE9D9"
           }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab-menu/m3/fab-menu/secondary-container/list-item/focused/state-layer/color",
+        "property": "State layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab-menu.secondary-container.list-item.focused.state-layer.color",
+        "case": "secondary/item focus",
+        "element": "item layer",
+        "variant": "secondary-container",
+        "state": "focus-visible",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/fab-menu/specs",
+          "section": "Tokens & specs · md.comp.fab-menu.secondary-container.list-item.focused.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab-menu/m3/fab-menu/secondary-container/list-item/focused/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab-menu.secondary-container.list-item.focused.state-layer.opacity",
+        "case": "secondary/item focus",
+        "element": "item layer",
+        "variant": "secondary-container",
+        "state": "focus-visible",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/fab-menu/specs",
+          "section": "Tokens & specs · md.comp.fab-menu.secondary-container.list-item.focused.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab-menu/m3/fab-menu/secondary-container/list-item/hovered/state-layer/color",
+        "property": "State layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab-menu.secondary-container.list-item.hovered.state-layer.color",
+        "case": "secondary/item hover",
+        "element": "item layer",
+        "variant": "secondary-container",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/fab-menu/specs",
+          "section": "Tokens & specs · md.comp.fab-menu.secondary-container.list-item.hovered.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab-menu/m3/fab-menu/secondary-container/list-item/hovered/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab-menu.secondary-container.list-item.hovered.state-layer.opacity",
+        "case": "secondary/item hover",
+        "element": "item layer",
+        "variant": "secondary-container",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "0.08",
+          "url": "https://m3.material.io/components/fab-menu/specs",
+          "section": "Tokens & specs · md.comp.fab-menu.secondary-container.list-item.hovered.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.08",
+          "engines": null
         },
         "status": {
           "spec": "match",
@@ -1100,6 +1646,84 @@
         "issue": null
       },
       {
+        "id": "fab-menu/m3/fab-menu/secondary-container/list-item/pressed/state-layer/color",
+        "property": "State layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab-menu.secondary-container.list-item.pressed.state-layer.color",
+        "case": "secondary/item pressed",
+        "element": "item layer",
+        "variant": "secondary-container",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/fab-menu/specs",
+          "section": "Tokens & specs · md.comp.fab-menu.secondary-container.list-item.pressed.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab-menu/m3/fab-menu/secondary-container/list-item/pressed/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab-menu.secondary-container.list-item.pressed.state-layer.opacity",
+        "case": "secondary/item pressed",
+        "element": "item layer",
+        "variant": "secondary-container",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/fab-menu/specs",
+          "section": "Tokens & specs · md.comp.fab-menu.secondary-container.list-item.pressed.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "fab-menu/m3/fab-menu/secondary/close-button/container/color",
         "property": "Container color",
         "aspect": "colour",
@@ -1135,6 +1759,162 @@
             "dark": "#CCC2DC",
             "seed": "#4D6357"
           }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab-menu/m3/fab-menu/secondary/close-button/focused/state-layer/color",
+        "property": "State layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab-menu.secondary.close-button.focused.state-layer.color",
+        "case": "secondary/close focus",
+        "element": "fab layer",
+        "variant": "secondary",
+        "state": "focus-visible",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondary",
+          "url": "https://m3.material.io/components/fab-menu/specs",
+          "section": "Tokens & specs · md.comp.fab-menu.secondary.close-button.focused.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#332D41",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSecondary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#332D41",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab-menu/m3/fab-menu/secondary/close-button/focused/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab-menu.secondary.close-button.focused.state-layer.opacity",
+        "case": "secondary/close focus",
+        "element": "fab layer",
+        "variant": "secondary",
+        "state": "focus-visible",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/fab-menu/specs",
+          "section": "Tokens & specs · md.comp.fab-menu.secondary.close-button.focused.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab-menu/m3/fab-menu/secondary/close-button/hovered/state-layer/color",
+        "property": "State layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab-menu.secondary.close-button.hovered.state-layer.color",
+        "case": "secondary/close hover",
+        "element": "fab layer",
+        "variant": "secondary",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondary",
+          "url": "https://m3.material.io/components/fab-menu/specs",
+          "section": "Tokens & specs · md.comp.fab-menu.secondary.close-button.hovered.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#332D41",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSecondary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#332D41",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab-menu/m3/fab-menu/secondary/close-button/hovered/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab-menu.secondary.close-button.hovered.state-layer.opacity",
+        "case": "secondary/close hover",
+        "element": "fab layer",
+        "variant": "secondary",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "0.08",
+          "url": "https://m3.material.io/components/fab-menu/specs",
+          "section": "Tokens & specs · md.comp.fab-menu.secondary.close-button.hovered.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.08",
+          "engines": null
         },
         "status": {
           "spec": "match",
@@ -1188,6 +1968,84 @@
         "issue": null
       },
       {
+        "id": "fab-menu/m3/fab-menu/secondary/close-button/pressed/state-layer/color",
+        "property": "State layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab-menu.secondary.close-button.pressed.state-layer.color",
+        "case": "secondary/close pressed",
+        "element": "fab layer",
+        "variant": "secondary",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondary",
+          "url": "https://m3.material.io/components/fab-menu/specs",
+          "section": "Tokens & specs · md.comp.fab-menu.secondary.close-button.pressed.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#332D41",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSecondary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#332D41",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab-menu/m3/fab-menu/secondary/close-button/pressed/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab-menu.secondary.close-button.pressed.state-layer.opacity",
+        "case": "secondary/close pressed",
+        "element": "fab layer",
+        "variant": "secondary",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/fab-menu/specs",
+          "section": "Tokens & specs · md.comp.fab-menu.secondary.close-button.pressed.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "fab-menu/m3/fab-menu/tertiary-container/list-item/container/color",
         "property": "Container color",
         "aspect": "colour",
@@ -1223,6 +2081,162 @@
             "dark": "#633B48",
             "seed": "#C1E8FB"
           }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab-menu/m3/fab-menu/tertiary-container/list-item/focused/state-layer/color",
+        "property": "State layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab-menu.tertiary-container.list-item.focused.state-layer.color",
+        "case": "tertiary/item focus",
+        "element": "item layer",
+        "variant": "tertiary-container",
+        "state": "focus-visible",
+        "density": 0,
+        "spec": {
+          "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/fab-menu/specs",
+          "section": "Tokens & specs · md.comp.fab-menu.tertiary-container.list-item.focused.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnTertiaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab-menu/m3/fab-menu/tertiary-container/list-item/focused/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab-menu.tertiary-container.list-item.focused.state-layer.opacity",
+        "case": "tertiary/item focus",
+        "element": "item layer",
+        "variant": "tertiary-container",
+        "state": "focus-visible",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/fab-menu/specs",
+          "section": "Tokens & specs · md.comp.fab-menu.tertiary-container.list-item.focused.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab-menu/m3/fab-menu/tertiary-container/list-item/hovered/state-layer/color",
+        "property": "State layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab-menu.tertiary-container.list-item.hovered.state-layer.color",
+        "case": "tertiary/item hover",
+        "element": "item layer",
+        "variant": "tertiary-container",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/fab-menu/specs",
+          "section": "Tokens & specs · md.comp.fab-menu.tertiary-container.list-item.hovered.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnTertiaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab-menu/m3/fab-menu/tertiary-container/list-item/hovered/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab-menu.tertiary-container.list-item.hovered.state-layer.opacity",
+        "case": "tertiary/item hover",
+        "element": "item layer",
+        "variant": "tertiary-container",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "0.08",
+          "url": "https://m3.material.io/components/fab-menu/specs",
+          "section": "Tokens & specs · md.comp.fab-menu.tertiary-container.list-item.hovered.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.08",
+          "engines": null
         },
         "status": {
           "spec": "match",
@@ -1320,6 +2334,84 @@
         "issue": null
       },
       {
+        "id": "fab-menu/m3/fab-menu/tertiary-container/list-item/pressed/state-layer/color",
+        "property": "State layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab-menu.tertiary-container.list-item.pressed.state-layer.color",
+        "case": "tertiary/item pressed",
+        "element": "item layer",
+        "variant": "tertiary-container",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/fab-menu/specs",
+          "section": "Tokens & specs · md.comp.fab-menu.tertiary-container.list-item.pressed.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnTertiaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab-menu/m3/fab-menu/tertiary-container/list-item/pressed/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab-menu.tertiary-container.list-item.pressed.state-layer.opacity",
+        "case": "tertiary/item pressed",
+        "element": "item layer",
+        "variant": "tertiary-container",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/fab-menu/specs",
+          "section": "Tokens & specs · md.comp.fab-menu.tertiary-container.list-item.pressed.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "fab-menu/m3/fab-menu/tertiary/close-button/container/color",
         "property": "Container color",
         "aspect": "colour",
@@ -1355,6 +2447,162 @@
             "dark": "#EFB8C8",
             "seed": "#3D6373"
           }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab-menu/m3/fab-menu/tertiary/close-button/focused/state-layer/color",
+        "property": "State layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab-menu.tertiary.close-button.focused.state-layer.color",
+        "case": "tertiary/close focus",
+        "element": "fab layer",
+        "variant": "tertiary",
+        "state": "focus-visible",
+        "density": 0,
+        "spec": {
+          "value": "OnTertiary",
+          "url": "https://m3.material.io/components/fab-menu/specs",
+          "section": "Tokens & specs · md.comp.fab-menu.tertiary.close-button.focused.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#492532",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnTertiary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#492532",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab-menu/m3/fab-menu/tertiary/close-button/focused/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab-menu.tertiary.close-button.focused.state-layer.opacity",
+        "case": "tertiary/close focus",
+        "element": "fab layer",
+        "variant": "tertiary",
+        "state": "focus-visible",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/fab-menu/specs",
+          "section": "Tokens & specs · md.comp.fab-menu.tertiary.close-button.focused.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab-menu/m3/fab-menu/tertiary/close-button/hovered/state-layer/color",
+        "property": "State layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab-menu.tertiary.close-button.hovered.state-layer.color",
+        "case": "tertiary/close hover",
+        "element": "fab layer",
+        "variant": "tertiary",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnTertiary",
+          "url": "https://m3.material.io/components/fab-menu/specs",
+          "section": "Tokens & specs · md.comp.fab-menu.tertiary.close-button.hovered.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#492532",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnTertiary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#492532",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab-menu/m3/fab-menu/tertiary/close-button/hovered/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab-menu.tertiary.close-button.hovered.state-layer.opacity",
+        "case": "tertiary/close hover",
+        "element": "fab layer",
+        "variant": "tertiary",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "0.08",
+          "url": "https://m3.material.io/components/fab-menu/specs",
+          "section": "Tokens & specs · md.comp.fab-menu.tertiary.close-button.hovered.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.08",
+          "engines": null
         },
         "status": {
           "spec": "match",
@@ -1406,11 +2654,89 @@
         },
         "note": "",
         "issue": null
+      },
+      {
+        "id": "fab-menu/m3/fab-menu/tertiary/close-button/pressed/state-layer/color",
+        "property": "State layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab-menu.tertiary.close-button.pressed.state-layer.color",
+        "case": "tertiary/close pressed",
+        "element": "fab layer",
+        "variant": "tertiary",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnTertiary",
+          "url": "https://m3.material.io/components/fab-menu/specs",
+          "section": "Tokens & specs · md.comp.fab-menu.tertiary.close-button.pressed.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#492532",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnTertiary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#492532",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab-menu/m3/fab-menu/tertiary/close-button/pressed/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab-menu.tertiary.close-button.pressed.state-layer.opacity",
+        "case": "tertiary/close pressed",
+        "element": "fab layer",
+        "variant": "tertiary",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/fab-menu/specs",
+          "section": "Tokens & specs · md.comp.fab-menu.tertiary.close-button.pressed.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
       }
     ]
   },
   "provenance": {
-    "inputHash": "4f79d3f52e0f806e409b84e0afcff385116225ac5a2da8241dd3cea4ead90991",
-    "measurementHash": "a769c7c1653acf6e0c7c09bf1db406a950f16810810aebae900ebf74a881f1cd"
+    "inputHash": "da111c32a39458f5f76516d249bb485ccfda93dadfa55a6a4cff9f3367fccb13",
+    "measurementHash": "3c5acd034324cac7c6b2325952a6bae19eb7e5216fd1592f6f13e1fb549442b7"
   }
 }

@@ -12,8 +12,10 @@
  */
 import { createConformanceHarness, fixtureEngine, selectFixtureCases, type Case } from "./measure";
 
-// The root is first: the harness aims hover/press at parts[0], and the root's
-// box covers the track and thumb.
+const input = ".mtrl-switch__input";
+
+// The wrapper covers the track and thumb for pointer cases. The native
+// input owns keyboard focus, checked state, and the disabled state.
 const parts = [
   { name: "root", selector: ".mtrl-switch" },
   { name: "track", selector: ".mtrl-switch__track" },
@@ -21,18 +23,21 @@ const parts = [
   { name: "thumb", selector: ".mtrl-switch__thumb" },
   { name: "icon", selector: ".mtrl-switch__thumb-icon" },
   { name: "icon svg", selector: ".mtrl-switch__thumb-icon svg" },
-  { name: "input", selector: ".mtrl-switch__input" },
+  { name: "input", selector: input },
 ];
 
-type MountOptions = { checked?: boolean; disabled?: boolean };
+type MountOptions = { checked?: boolean; disabled?: boolean; unselectedIcon?: boolean };
 
 const mount = (mtrl: Record<string, (...args: never[]) => unknown>, host: HTMLElement, config?: unknown) => {
-  const { checked, disabled } = (config ?? {}) as MountOptions;
+  const { checked, disabled, unselectedIcon } = (config ?? {}) as MountOptions;
   const create = mtrl.createSwitch as unknown as (settings: Record<string, unknown>) => { element: HTMLElement };
   const sw = create({
     ariaLabel: "Sync",
     checked: checked ?? false,
     ...(disabled ? { disabled: true } : {}),
+    ...(unselectedIcon ? {
+      unselectedIcon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 11h14v2H5z"/></svg>',
+    } : {}),
   });
   host.append(sw.element);
 };
@@ -42,16 +47,40 @@ const cases: Case[] = [];
 for (const checked of [false, true]) {
   const name = checked ? "selected" : "unselected";
   cases.push({ id: `${name}/rest`, mount, config: { checked }, parts });
+  const inputProbe: NonNullable<Case["stateProbe"]> = { target: { selector: input }, selection: name };
   for (const state of ["hover", "focus", "pressed"] as const) {
-    cases.push({ id: `${name}/${state}`, state, mount, config: { checked }, parts });
+    cases.push({
+      id: `${name}/${state}`, state, mount, config: { checked }, parts,
+      ...(state === "focus" && { stateProbe: inputProbe }),
+    });
   }
-  cases.push({ id: `${name}/disabled`, state: "disabled", mount, config: { checked, disabled: true }, parts });
+  cases.push({
+    id: `${name}/disabled`, state: "disabled", mount, config: { checked, disabled: true }, parts,
+    stateProbe: inputProbe,
+  });
   cases.push({ id: `${name}/rest/dark`, scheme: "dark", mount, config: { checked }, parts });
 }
 
 for (const density of [0, -1, -2, -3]) {
   cases.push({ id: `unselected/rest/density ${density}`, density, mount, config: {}, parts });
 }
+
+// Exercise the opt-in unselected glyph separately from the compact default handle.
+for (const state of ["rest", "hover", "focus", "pressed", "disabled"] as const) {
+  cases.push({
+    id: `with-unselected-icon/${state}`,
+    state, mount, parts,
+    config: { checked: false, disabled: state === "disabled", unselectedIcon: true, toggle: true, selected: false },
+    stateProbe: { target: { selector: ".mtrl-switch__input" }, selection: "unselected" },
+  });
+}
+cases.push({
+  id: "state-layer/rest",
+  mount,
+  config: { checked: false },
+  parts: [...parts, { name: "state-layer", selector: ".mtrl-switch__track", pseudo: "::after" }],
+  stateProbe: { target: { selector: ".mtrl-switch__input" }, selection: "unselected" },
+});
 
 const chosen = selectFixtureCases(cases);
 const engine = fixtureEngine();

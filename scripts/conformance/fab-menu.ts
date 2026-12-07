@@ -122,67 +122,39 @@ for (const color of COLORS) {
   });
 }
 
-// States on the close face and on an item. The state lands on the first
-// part, so the item's own row puts the item first. The driver presses the
-// real control: the FAB's own ::before is its state layer, and an item's
-// ::before is its item layer; each part's shadow carries the elevation.
-const closeProbe: StateProbe = {
-  target: { selector: ".mtrl-fab-menu__fab" },
-  layer: { part: "fab layer" },
-  elevation: "fab",
-};
-cases.push({
-  id: "primary/close hover",
-  state: "hover",
-  mount,
-  config: { color: "primary" },
-  parts: [...parts, { name: "fab layer", selector: ".mtrl-fab-menu__fab", pseudo: "::before" as const }],
-  properties,
-  stateProbe: closeProbe,
-});
-const itemProbe: StateProbe = {
-  target: { selector: ".mtrl-fab-menu__item:nth-child(1)" },
-  layer: { part: "item layer" },
-  elevation: "item 1",
-};
-const itemParts = [
-  { name: "item 1", selector: ".mtrl-fab-menu__item:nth-child(1)" },
-  { name: "item layer", selector: ".mtrl-fab-menu__item:nth-child(1)", pseudo: "::before" as const },
-  { name: "list", selector: ".mtrl-fab-menu__list" },
-];
-cases.push({
-  id: "primary/item hover",
-  state: "hover",
-  mount,
-  config: { color: "primary" },
-  before: 450,
-  parts: itemParts,
-  properties: ["height", "width", "boxShadow", "backgroundColor", "borderTopLeftRadius", "opacity", "content"],
-  stateProbe: itemProbe,
-});
-cases.push({
-  id: "primary/item focus",
-  state: "focus-visible",
-  mount,
-  config: { color: "primary" },
-  before: 450,
-  parts: itemParts,
-  properties: ["height", "width", "boxShadow", "backgroundColor", "borderTopLeftRadius", "opacity", "content"],
-  stateProbe: itemProbe,
-});
-cases.push({
-  id: "primary/item pressed",
-  state: "pressed",
-  mount,
-  config: { color: "primary" },
-  before: 450,
-  parts: itemParts,
-  properties: ["height", "width", "boxShadow", "backgroundColor", "borderTopLeftRadius"],
-  stateProbe: {
-    ...itemProbe,
-    marker: { selector: ".mtrl-fab-menu__item:nth-child(1) .mtrl-ripple-wave" },
-  },
-});
+// The close control and list item paint their steady layer on ::before.
+// A held press paints on that control's active ripple wave.
+const close = ".mtrl-fab-menu__fab";
+const firstItem = ".mtrl-fab-menu__item:nth-child(1)";
+for (const color of COLORS) {
+  for (const [state, label] of [["hover", "hover"], ["focus-visible", "focus"], ["pressed", "pressed"]] as const) {
+    for (const [control, selector, targetPart, layerPart] of [
+      ["close", close, "fab", "fab layer"],
+      ["item", firstItem, "item 1", "item layer"],
+    ] as const) {
+      const pressed = state === "pressed";
+      const wave = `${selector} .mtrl-ripple-wave.active:not(.fade-out)`;
+      const stateProbe: StateProbe = {
+        target: { selector },
+        ...(pressed && { marker: { selector: wave } }),
+        layer: { part: layerPart },
+      };
+      cases.push({
+        id: `${color}/${control} ${label}`,
+        state,
+        mount,
+        config: { color },
+        before: 450,
+        parts: [
+          ...(control === "close" ? parts.slice(0, 2) : [{ name: targetPart, selector }, { name: "list", selector: ".mtrl-fab-menu__list" }]),
+          pressed ? { name: layerPart, selector: wave } : { name: layerPart, selector, pseudo: "::before" },
+        ],
+        properties,
+        stateProbe,
+      });
+    }
+  }
+}
 
 // The anchor: the m3 page says the menu opens from the FAB's top trailing
 // edge. The viewport at its left edge cannot fit a 155 px list to the left of
@@ -228,6 +200,12 @@ try {
   // the harness's own settle time covers it, and the list is read after it.
   const rows = await harness.measure(chosen);
   assertFixture(rows);
+  for (const { id, stateReading } of rows) {
+    const layer = stateReading?.layer;
+    if (layer && !(layer.opacity > 0 && layer.opacity < 1)) {
+      throw new Error(`${id}: expected a painted interaction layer, got opacity ${layer.opacity}`);
+    }
+  }
   console.log(JSON.stringify({ component: "fab-menu", source: harness.source, engine, rows }, null, 2));
 } finally {
   await harness.close();

@@ -815,9 +815,6 @@
         "id": "button/container-height/baseline/rest",
         "property": "Container height",
         "aspect": "size",
-        "m3Tokens": [
-          "md.comp.button.container.height"
-        ],
         "variant": "filled, size s",
         "state": "rest",
         "density": 0,
@@ -1004,9 +1001,6 @@
         "id": "button/container-height/filled/l",
         "property": "Container height",
         "aspect": "size",
-        "m3Tokens": [
-          "md.comp.button.large.container.height"
-        ],
         "variant": "filled, size l",
         "state": "rest",
         "density": 0,
@@ -1038,9 +1032,6 @@
         "id": "button/container-height/filled/m",
         "property": "Container height",
         "aspect": "size",
-        "m3Tokens": [
-          "md.comp.button.medium.container.height"
-        ],
         "variant": "filled, size m",
         "state": "rest",
         "density": 0,
@@ -1072,9 +1063,6 @@
         "id": "button/container-height/filled/s",
         "property": "Container height",
         "aspect": "size",
-        "m3Tokens": [
-          "md.comp.button.small.container.height"
-        ],
         "variant": "filled, size s",
         "state": "rest",
         "density": 0,
@@ -1106,9 +1094,6 @@
         "id": "button/container-height/filled/xl",
         "property": "Container height",
         "aspect": "size",
-        "m3Tokens": [
-          "md.comp.button.xlarge.container.height"
-        ],
         "variant": "filled, size xl",
         "state": "rest",
         "density": 0,
@@ -1140,9 +1125,6 @@
         "id": "button/container-height/filled/xs",
         "property": "Container height",
         "aspect": "size",
-        "m3Tokens": [
-          "md.comp.button.xsmall.container.height"
-        ],
         "variant": "filled, size xs",
         "state": "rest",
         "density": 0,
@@ -2631,9 +2613,6 @@
         "id": "button/icon-label-gap/baseline/rest",
         "property": "Icon to label space",
         "aspect": "spacing",
-        "m3Tokens": [
-          "md.comp.button.icon-label-space"
-        ],
         "variant": "filled, size s",
         "state": "rest",
         "density": 0,
@@ -2665,9 +2644,6 @@
         "id": "button/icon-label-gap/l",
         "property": "Icon to label space",
         "aspect": "spacing",
-        "m3Tokens": [
-          "md.comp.button.large.icon-label-space"
-        ],
         "variant": "filled, size l",
         "state": "rest",
         "density": 0,
@@ -2699,9 +2675,6 @@
         "id": "button/icon-label-gap/m",
         "property": "Icon to label space",
         "aspect": "spacing",
-        "m3Tokens": [
-          "md.comp.button.medium.icon-label-space"
-        ],
         "variant": "filled, size m",
         "state": "rest",
         "density": 0,
@@ -2733,9 +2706,6 @@
         "id": "button/icon-label-gap/s",
         "property": "Icon to label space",
         "aspect": "spacing",
-        "m3Tokens": [
-          "md.comp.button.small.icon-label-space"
-        ],
         "variant": "filled, size s",
         "state": "rest",
         "density": 0,
@@ -2767,9 +2737,6 @@
         "id": "button/icon-label-gap/xl",
         "property": "Icon to label space",
         "aspect": "spacing",
-        "m3Tokens": [
-          "md.comp.button.xlarge.icon-label-space"
-        ],
         "variant": "filled, size xl",
         "state": "rest",
         "density": 0,
@@ -2801,9 +2768,6 @@
         "id": "button/icon-label-gap/xs",
         "property": "Icon to label space",
         "aspect": "spacing",
-        "m3Tokens": [
-          "md.comp.button.xsmall.icon-label-space"
-        ],
         "variant": "filled, size xs",
         "state": "rest",
         "density": 0,
@@ -2835,9 +2799,6 @@
         "id": "button/icon-size/baseline/rest",
         "property": "Icon size",
         "aspect": "size",
-        "m3Tokens": [
-          "md.comp.button.icon.size"
-        ],
         "variant": "filled, size s",
         "state": "rest",
         "density": 0,
@@ -2869,9 +2830,6 @@
         "id": "button/icon-size/l",
         "property": "Icon size",
         "aspect": "size",
-        "m3Tokens": [
-          "md.comp.button.large.icon.size"
-        ],
         "variant": "filled, size l",
         "state": "rest",
         "density": 0,
@@ -2903,9 +2861,6 @@
         "id": "button/icon-size/m",
         "property": "Icon size",
         "aspect": "size",
-        "m3Tokens": [
-          "md.comp.button.medium.icon.size"
-        ],
         "variant": "filled, size m",
         "state": "rest",
         "density": 0,
@@ -2937,9 +2892,6 @@
         "id": "button/icon-size/s",
         "property": "Icon size",
         "aspect": "size",
-        "m3Tokens": [
-          "md.comp.button.small.icon.size"
-        ],
         "variant": "filled, size s",
         "state": "rest",
         "density": 0,
@@ -3002,9 +2954,6 @@
         "id": "button/icon-size/xl",
         "property": "Icon size",
         "aspect": "size",
-        "m3Tokens": [
-          "md.comp.button.xlarge.icon.size"
-        ],
         "variant": "filled, size xl",
         "state": "rest",
         "density": 0,
@@ -3036,9 +2985,6 @@
         "id": "button/icon-size/xs",
         "property": "Icon size",
         "aspect": "size",
-        "m3Tokens": [
-          "md.comp.button.xsmall.icon.size"
-        ],
         "variant": "filled, size xs",
         "state": "rest",
         "density": 0,
@@ -3937,6 +3883,117 @@
         "issue": null
       },
       {
+        "id": "button/m3/button/container/height",
+        "property": "Container height",
+        "aspect": "size",
+        "m3Token": "md.comp.button.container.height",
+        "case": "filled/s/icon rest",
+        "element": "root",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "40dp",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · md.comp.button.container.height",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "40.0dp",
+          "file": "BaselineButtonTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 30,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/BaselineButtonTokens.kt#L30"
+        },
+        "material": {
+          "value": "40px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/m3/button/container/shape/round",
+        "property": "Container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.button.container.shape.round",
+        "case": "filled/s/icon rest",
+        "element": "root",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · md.comp.button.container.shape.round",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "BaselineButtonTokens.kt",
+          "symbol": "ContainerShapeRound",
+          "line": 33,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/BaselineButtonTokens.kt#L33",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "20px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/m3/button/container/shape/square",
+        "property": "Container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.button.container.shape.square",
+        "case": "filled/s/square rest",
+        "element": "root",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerMedium",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · md.comp.button.container.shape.square",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "CornerMedium",
+          "file": "BaselineButtonTokens.kt",
+          "symbol": "ContainerShapeSquare",
+          "line": 36,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/BaselineButtonTokens.kt#L36",
+          "resolved": {
+            "radius": "12.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerMedium",
+          "engines": null,
+          "resolved": {
+            "radius": "12px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "button/m3/button/disabled/container/color",
         "property": "Container color",
         "aspect": "colour",
@@ -4309,6 +4366,50 @@
           "compose": "match"
         },
         "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/m3/button/elevated/container/shadow-color",
+        "property": "Container shadow color",
+        "aspect": "colour",
+        "m3Token": "md.comp.button.elevated.container.shadow-color",
+        "case": "elevated/s/icon rest",
+        "element": "root",
+        "variant": "elevated",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Shadow",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · md.comp.button.elevated.container.shadow-color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "#000000",
+          "engines": null,
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The measured colour does not resolve to a unique theme role across all three themes.",
         "issue": null
       },
       {
@@ -9263,6 +9364,117 @@
         "issue": null
       },
       {
+        "id": "button/m3/button/large/container/height",
+        "property": "Container height",
+        "aspect": "size",
+        "m3Token": "md.comp.button.large.container.height",
+        "case": "filled/l/icon rest",
+        "element": "root",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "96dp",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · md.comp.button.large.container.height",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "96.0dp",
+          "file": "ButtonLargeTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonLargeTokens.kt#L24"
+        },
+        "material": {
+          "value": "96px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/m3/button/large/container/shape/round",
+        "property": "Container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.button.large.container.shape.round",
+        "case": "filled/l/icon rest",
+        "element": "root",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · md.comp.button.large.container.shape.round",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "ButtonLargeTokens.kt",
+          "symbol": "ContainerShapeRound",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonLargeTokens.kt#L27",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "48px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/m3/button/large/container/shape/square",
+        "property": "Container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.button.large.container.shape.square",
+        "case": "filled/l/square rest",
+        "element": "root",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerExtraLarge",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · md.comp.button.large.container.shape.square",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "CornerExtraLarge",
+          "file": "ButtonLargeTokens.kt",
+          "symbol": "ContainerShapeSquare",
+          "line": 30,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonLargeTokens.kt#L30",
+          "resolved": {
+            "radius": "28.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerExtraLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "28px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "button/m3/button/large/label-text",
         "property": "Label text",
         "aspect": "typography",
@@ -9356,6 +9568,195 @@
           "symbol": "PressedContainerShape",
           "line": 45,
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonLargeTokens.kt#L45",
+          "resolved": {
+            "radius": "16.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "16px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/m3/button/large/selected/container/shape/round",
+        "property": "Container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.button.large.selected.container.shape.round",
+        "case": "filled/l/selected (round toggle)",
+        "element": "root",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerExtraLarge",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · md.comp.button.large.selected.container.shape.round",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "ButtonLargeTokens.kt",
+          "symbol": "SelectedContainerShapeRound",
+          "line": 48,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonLargeTokens.kt#L48",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerExtraLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "28px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/m3/button/large/selected/container/shape/square",
+        "property": "Container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.button.large.selected.container.shape.square",
+        "case": "filled/l/selected (square toggle)",
+        "element": "root",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · md.comp.button.large.selected.container.shape.square",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "CornerExtraLarge",
+          "file": "ButtonLargeTokens.kt",
+          "symbol": "SelectedContainerShapeSquare",
+          "line": 51,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonLargeTokens.kt#L51",
+          "resolved": {
+            "radius": "28.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "48px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/m3/button/medium/container/height",
+        "property": "Container height",
+        "aspect": "size",
+        "m3Token": "md.comp.button.medium.container.height",
+        "case": "filled/m/icon rest",
+        "element": "root",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "56dp",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · md.comp.button.medium.container.height",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "56.0dp",
+          "file": "ButtonMediumTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonMediumTokens.kt#L24"
+        },
+        "material": {
+          "value": "56px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/m3/button/medium/container/shape/round",
+        "property": "Container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.button.medium.container.shape.round",
+        "case": "filled/m/icon rest",
+        "element": "root",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · md.comp.button.medium.container.shape.round",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "ButtonMediumTokens.kt",
+          "symbol": "ContainerShapeRound",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonMediumTokens.kt#L27",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "28px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/m3/button/medium/container/shape/square",
+        "property": "Container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.button.medium.container.shape.square",
+        "case": "filled/m/square rest",
+        "element": "root",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerLarge",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · md.comp.button.medium.container.shape.square",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "CornerLarge",
+          "file": "ButtonMediumTokens.kt",
+          "symbol": "ContainerShapeSquare",
+          "line": 30,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonMediumTokens.kt#L30",
           "resolved": {
             "radius": "16.0dp all corners"
           }
@@ -9482,6 +9883,84 @@
         "status": {
           "spec": "match",
           "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/m3/button/medium/selected/container/shape/round",
+        "property": "Container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.button.medium.selected.container.shape.round",
+        "case": "filled/m/selected (round toggle)",
+        "element": "root",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerLarge",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · md.comp.button.medium.selected.container.shape.round",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "ButtonMediumTokens.kt",
+          "symbol": "SelectedContainerShapeRound",
+          "line": 48,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonMediumTokens.kt#L48",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "16px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/m3/button/medium/selected/container/shape/square",
+        "property": "Container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.button.medium.selected.container.shape.square",
+        "case": "filled/m/selected (square toggle)",
+        "element": "root",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · md.comp.button.medium.selected.container.shape.square",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "CornerLarge",
+          "file": "ButtonMediumTokens.kt",
+          "symbol": "SelectedContainerShapeSquare",
+          "line": 51,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonMediumTokens.kt#L51",
+          "resolved": {
+            "radius": "16.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "28px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
         },
         "note": "",
         "issue": null
@@ -12136,6 +12615,84 @@
         "issue": null
       },
       {
+        "id": "button/m3/button/selected/container/shape/round",
+        "property": "Container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.button.selected.container.shape.round",
+        "case": "filled/s/selected (round toggle)",
+        "element": "root",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerMedium",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · md.comp.button.selected.container.shape.round",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "BaselineButtonTokens.kt",
+          "symbol": "SelectedContainerShapeRound",
+          "line": 108,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/BaselineButtonTokens.kt#L108",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerMedium",
+          "engines": null,
+          "resolved": {
+            "radius": "12px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/m3/button/selected/container/shape/square",
+        "property": "Container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.button.selected.container.shape.square",
+        "case": "filled/s/selected (square toggle)",
+        "element": "root",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · md.comp.button.selected.container.shape.square",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "CornerMedium",
+          "file": "BaselineButtonTokens.kt",
+          "symbol": "SelectedContainerShapeSquare",
+          "line": 111,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/BaselineButtonTokens.kt#L111",
+          "resolved": {
+            "radius": "12.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "20px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "button/m3/button/selected/focused/icon/color",
         "property": "Icon color",
         "aspect": "colour",
@@ -12601,6 +13158,117 @@
         "issue": null
       },
       {
+        "id": "button/m3/button/small/container/height",
+        "property": "Container height",
+        "aspect": "size",
+        "m3Token": "md.comp.button.small.container.height",
+        "case": "filled/s/icon rest",
+        "element": "root",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "40dp",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · md.comp.button.small.container.height",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "40.0dp",
+          "file": "ButtonSmallTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonSmallTokens.kt#L24"
+        },
+        "material": {
+          "value": "40px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/m3/button/small/container/shape/round",
+        "property": "Container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.button.small.container.shape.round",
+        "case": "filled/s/icon rest",
+        "element": "root",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · md.comp.button.small.container.shape.round",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "ButtonSmallTokens.kt",
+          "symbol": "ContainerShapeRound",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonSmallTokens.kt#L27",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "20px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/m3/button/small/container/shape/square",
+        "property": "Container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.button.small.container.shape.square",
+        "case": "filled/s/square rest",
+        "element": "root",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerMedium",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · md.comp.button.small.container.shape.square",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "CornerMedium",
+          "file": "ButtonSmallTokens.kt",
+          "symbol": "ContainerShapeSquare",
+          "line": 30,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonSmallTokens.kt#L30",
+          "resolved": {
+            "radius": "12.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerMedium",
+          "engines": null,
+          "resolved": {
+            "radius": "12px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "button/m3/button/small/outlined/outline/width",
         "property": "Outline width",
         "aspect": "size",
@@ -12703,6 +13371,45 @@
           "engines": null,
           "resolved": {
             "radius": "12px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/m3/button/small/selected/container/shape/square",
+        "property": "Container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.button.small.selected.container.shape.square",
+        "case": "filled/s/selected (square toggle)",
+        "element": "root",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · md.comp.button.small.selected.container.shape.square",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "CornerMedium",
+          "file": "ButtonSmallTokens.kt",
+          "symbol": "SelectedContainerShapeSquare",
+          "line": 51,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonSmallTokens.kt#L51",
+          "resolved": {
+            "radius": "12.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "20px"
           }
         },
         "status": {
@@ -16183,6 +16890,117 @@
         "issue": null
       },
       {
+        "id": "button/m3/button/xlarge/container/height",
+        "property": "Container height",
+        "aspect": "size",
+        "m3Token": "md.comp.button.xlarge.container.height",
+        "case": "filled/xl/icon rest",
+        "element": "root",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "136dp",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · md.comp.button.xlarge.container.height",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "136.0dp",
+          "file": "ButtonXLargeTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonXLargeTokens.kt#L24"
+        },
+        "material": {
+          "value": "136px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/m3/button/xlarge/container/shape/round",
+        "property": "Container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.button.xlarge.container.shape.round",
+        "case": "filled/xl/icon rest",
+        "element": "root",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · md.comp.button.xlarge.container.shape.round",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "ButtonXLargeTokens.kt",
+          "symbol": "ContainerShapeRound",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonXLargeTokens.kt#L27",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "68px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/m3/button/xlarge/container/shape/square",
+        "property": "Container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.button.xlarge.container.shape.square",
+        "case": "filled/xl/square rest",
+        "element": "root",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerExtraLarge",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · md.comp.button.xlarge.container.shape.square",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "CornerExtraLarge",
+          "file": "ButtonXLargeTokens.kt",
+          "symbol": "ContainerShapeSquare",
+          "line": 30,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonXLargeTokens.kt#L30",
+          "resolved": {
+            "radius": "28.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerExtraLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "28px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "button/m3/button/xlarge/label-text",
         "property": "Label text",
         "aspect": "typography",
@@ -16295,6 +17113,195 @@
         "issue": null
       },
       {
+        "id": "button/m3/button/xlarge/selected/container/shape/round",
+        "property": "Container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.button.xlarge.selected.container.shape.round",
+        "case": "filled/xl/selected (round toggle)",
+        "element": "root",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerExtraLarge",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · md.comp.button.xlarge.selected.container.shape.round",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "ButtonXLargeTokens.kt",
+          "symbol": "SelectedContainerShapeRound",
+          "line": 48,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonXLargeTokens.kt#L48",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerExtraLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "28px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/m3/button/xlarge/selected/container/shape/square",
+        "property": "Container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.button.xlarge.selected.container.shape.square",
+        "case": "filled/xl/selected (square toggle)",
+        "element": "root",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · md.comp.button.xlarge.selected.container.shape.square",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "CornerExtraLarge",
+          "file": "ButtonXLargeTokens.kt",
+          "symbol": "SelectedContainerShapeSquare",
+          "line": 51,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonXLargeTokens.kt#L51",
+          "resolved": {
+            "radius": "28.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "68px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/m3/button/xsmall/container/height",
+        "property": "Container height",
+        "aspect": "size",
+        "m3Token": "md.comp.button.xsmall.container.height",
+        "case": "filled/xs/icon rest",
+        "element": "root",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "32dp",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · md.comp.button.xsmall.container.height",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "32.0dp",
+          "file": "ButtonXSmallTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonXSmallTokens.kt#L24"
+        },
+        "material": {
+          "value": "32px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/m3/button/xsmall/container/shape/round",
+        "property": "Container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.button.xsmall.container.shape.round",
+        "case": "filled/xs/icon rest",
+        "element": "root",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · md.comp.button.xsmall.container.shape.round",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "ButtonXSmallTokens.kt",
+          "symbol": "ContainerShapeRound",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonXSmallTokens.kt#L27",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "16px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/m3/button/xsmall/container/shape/square",
+        "property": "Container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.button.xsmall.container.shape.square",
+        "case": "filled/xs/square rest",
+        "element": "root",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerMedium",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · md.comp.button.xsmall.container.shape.square",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "CornerMedium",
+          "file": "ButtonXSmallTokens.kt",
+          "symbol": "ContainerShapeSquare",
+          "line": 30,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonXSmallTokens.kt#L30",
+          "resolved": {
+            "radius": "12.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerMedium",
+          "engines": null,
+          "resolved": {
+            "radius": "12px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "button/m3/button/xsmall/outlined/outline/width",
         "property": "Outline width",
         "aspect": "size",
@@ -16363,6 +17370,84 @@
         "status": {
           "spec": "match",
           "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/m3/button/xsmall/selected/container/shape/round",
+        "property": "Container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.button.xsmall.selected.container.shape.round",
+        "case": "filled/xs/selected (round toggle)",
+        "element": "root",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerMedium",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · md.comp.button.xsmall.selected.container.shape.round",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "ButtonXSmallTokens.kt",
+          "symbol": "SelectedContainerShapeRound",
+          "line": 48,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonXSmallTokens.kt#L48",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerMedium",
+          "engines": null,
+          "resolved": {
+            "radius": "12px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/m3/button/xsmall/selected/container/shape/square",
+        "property": "Container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.button.xsmall.selected.container.shape.square",
+        "case": "filled/xs/selected (square toggle)",
+        "element": "root",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · md.comp.button.xsmall.selected.container.shape.square",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "CornerMedium",
+          "file": "ButtonXSmallTokens.kt",
+          "symbol": "SelectedContainerShapeSquare",
+          "line": 51,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonXSmallTokens.kt#L51",
+          "resolved": {
+            "radius": "12.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "16px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
         },
         "note": "",
         "issue": null
@@ -16603,9 +17688,6 @@
         "id": "button/padding-end/l",
         "property": "Content end padding",
         "aspect": "spacing",
-        "m3Tokens": [
-          "md.comp.button.large.trailing-space"
-        ],
         "variant": "filled, size l",
         "state": "rest",
         "density": 0,
@@ -16637,9 +17719,6 @@
         "id": "button/padding-end/m",
         "property": "Content end padding",
         "aspect": "spacing",
-        "m3Tokens": [
-          "md.comp.button.medium.trailing-space"
-        ],
         "variant": "filled, size m",
         "state": "rest",
         "density": 0,
@@ -16671,9 +17750,6 @@
         "id": "button/padding-end/s",
         "property": "Content end padding",
         "aspect": "spacing",
-        "m3Tokens": [
-          "md.comp.button.small.trailing-space"
-        ],
         "variant": "filled, size s",
         "state": "rest",
         "density": 0,
@@ -16705,9 +17781,6 @@
         "id": "button/padding-end/xl",
         "property": "Content end padding",
         "aspect": "spacing",
-        "m3Tokens": [
-          "md.comp.button.xlarge.trailing-space"
-        ],
         "variant": "filled, size xl",
         "state": "rest",
         "density": 0,
@@ -16739,9 +17812,6 @@
         "id": "button/padding-end/xs",
         "property": "Content end padding",
         "aspect": "spacing",
-        "m3Tokens": [
-          "md.comp.button.xsmall.trailing-space"
-        ],
         "variant": "filled, size xs",
         "state": "rest",
         "density": 0,
@@ -16804,9 +17874,6 @@
         "id": "button/padding-start/l",
         "property": "Content start padding",
         "aspect": "spacing",
-        "m3Tokens": [
-          "md.comp.button.large.leading-space"
-        ],
         "variant": "filled, size l",
         "state": "rest",
         "density": 0,
@@ -16838,9 +17905,6 @@
         "id": "button/padding-start/m",
         "property": "Content start padding",
         "aspect": "spacing",
-        "m3Tokens": [
-          "md.comp.button.medium.leading-space"
-        ],
         "variant": "filled, size m",
         "state": "rest",
         "density": 0,
@@ -16872,9 +17936,6 @@
         "id": "button/padding-start/s",
         "property": "Content start padding",
         "aspect": "spacing",
-        "m3Tokens": [
-          "md.comp.button.small.leading-space"
-        ],
         "variant": "filled, size s",
         "state": "rest",
         "density": 0,
@@ -16906,9 +17967,6 @@
         "id": "button/padding-start/xl",
         "property": "Content start padding",
         "aspect": "spacing",
-        "m3Tokens": [
-          "md.comp.button.xlarge.leading-space"
-        ],
         "variant": "filled, size xl",
         "state": "rest",
         "density": 0,
@@ -16940,9 +17998,6 @@
         "id": "button/padding-start/xs",
         "property": "Content start padding",
         "aspect": "spacing",
-        "m3Tokens": [
-          "md.comp.button.xsmall.leading-space"
-        ],
         "variant": "filled, size xs",
         "state": "rest",
         "density": 0,
@@ -16974,9 +18029,6 @@
         "id": "button/round-corner/baseline/rest",
         "property": "Round corner radius",
         "aspect": "shape",
-        "m3Tokens": [
-          "md.comp.button.container.shape.round"
-        ],
         "variant": "filled, size s",
         "state": "rest",
         "density": 0,
@@ -17017,9 +18069,6 @@
         "id": "button/round-corner/l",
         "property": "Round corner radius",
         "aspect": "shape",
-        "m3Tokens": [
-          "md.comp.button.large.container.shape.round"
-        ],
         "variant": "filled, size l",
         "state": "rest",
         "density": 0,
@@ -17060,9 +18109,6 @@
         "id": "button/round-corner/m",
         "property": "Round corner radius",
         "aspect": "shape",
-        "m3Tokens": [
-          "md.comp.button.medium.container.shape.round"
-        ],
         "variant": "filled, size m",
         "state": "rest",
         "density": 0,
@@ -17103,9 +18149,6 @@
         "id": "button/round-corner/s",
         "property": "Round corner radius",
         "aspect": "shape",
-        "m3Tokens": [
-          "md.comp.button.small.container.shape.round"
-        ],
         "variant": "filled, size s",
         "state": "rest",
         "density": 0,
@@ -17186,9 +18229,6 @@
         "id": "button/round-corner/xl",
         "property": "Round corner radius",
         "aspect": "shape",
-        "m3Tokens": [
-          "md.comp.button.xlarge.container.shape.round"
-        ],
         "variant": "filled, size xl",
         "state": "rest",
         "density": 0,
@@ -17229,9 +18269,6 @@
         "id": "button/round-corner/xs",
         "property": "Round corner radius",
         "aspect": "shape",
-        "m3Tokens": [
-          "md.comp.button.xsmall.container.shape.round"
-        ],
         "variant": "filled, size xs",
         "state": "rest",
         "density": 0,
@@ -17272,9 +18309,6 @@
         "id": "button/selected-corner/baseline-round/selected",
         "property": "Selected corner from round",
         "aspect": "shape",
-        "m3Tokens": [
-          "md.comp.button.selected.container.shape.round"
-        ],
         "variant": "filled, size s",
         "state": "selected",
         "density": 0,
@@ -17315,9 +18349,6 @@
         "id": "button/selected-corner/baseline-square/selected",
         "property": "Selected corner from square",
         "aspect": "shape",
-        "m3Tokens": [
-          "md.comp.button.selected.container.shape.square"
-        ],
         "variant": "filled, size s",
         "state": "selected",
         "density": 0,
@@ -17358,9 +18389,6 @@
         "id": "button/selected-corner/round-l/selected",
         "property": "Selected corner from round",
         "aspect": "shape",
-        "m3Tokens": [
-          "md.comp.button.large.selected.container.shape.round"
-        ],
         "variant": "filled, size l",
         "state": "selected",
         "density": 0,
@@ -17401,9 +18429,6 @@
         "id": "button/selected-corner/round-m/selected",
         "property": "Selected corner from round",
         "aspect": "shape",
-        "m3Tokens": [
-          "md.comp.button.medium.selected.container.shape.round"
-        ],
         "variant": "filled, size m",
         "state": "selected",
         "density": 0,
@@ -17444,9 +18469,6 @@
         "id": "button/selected-corner/round-xl/selected",
         "property": "Selected corner from round",
         "aspect": "shape",
-        "m3Tokens": [
-          "md.comp.button.xlarge.selected.container.shape.round"
-        ],
         "variant": "filled, size xl",
         "state": "selected",
         "density": 0,
@@ -17487,9 +18509,6 @@
         "id": "button/selected-corner/round-xs/selected",
         "property": "Selected corner from round",
         "aspect": "shape",
-        "m3Tokens": [
-          "md.comp.button.xsmall.selected.container.shape.round"
-        ],
         "variant": "filled, size xs",
         "state": "selected",
         "density": 0,
@@ -17530,9 +18549,6 @@
         "id": "button/selected-corner/square-l/selected",
         "property": "Selected corner from square",
         "aspect": "shape",
-        "m3Tokens": [
-          "md.comp.button.large.selected.container.shape.square"
-        ],
         "variant": "filled, size l",
         "state": "selected",
         "density": 0,
@@ -17573,9 +18589,6 @@
         "id": "button/selected-corner/square-m/selected",
         "property": "Selected corner from square",
         "aspect": "shape",
-        "m3Tokens": [
-          "md.comp.button.medium.selected.container.shape.square"
-        ],
         "variant": "filled, size m",
         "state": "selected",
         "density": 0,
@@ -17616,9 +18629,6 @@
         "id": "button/selected-corner/square-s/selected",
         "property": "Selected corner from square",
         "aspect": "shape",
-        "m3Tokens": [
-          "md.comp.button.small.selected.container.shape.square"
-        ],
         "variant": "filled, size s",
         "state": "selected",
         "density": 0,
@@ -17659,9 +18669,6 @@
         "id": "button/selected-corner/square-xl/selected",
         "property": "Selected corner from square",
         "aspect": "shape",
-        "m3Tokens": [
-          "md.comp.button.xlarge.selected.container.shape.square"
-        ],
         "variant": "filled, size xl",
         "state": "selected",
         "density": 0,
@@ -17702,9 +18709,6 @@
         "id": "button/selected-corner/square-xs/selected",
         "property": "Selected corner from square",
         "aspect": "shape",
-        "m3Tokens": [
-          "md.comp.button.xsmall.selected.container.shape.square"
-        ],
         "variant": "filled, size xs",
         "state": "selected",
         "density": 0,
@@ -17745,9 +18749,6 @@
         "id": "button/square-corner/baseline/rest",
         "property": "Square corner radius",
         "aspect": "shape",
-        "m3Tokens": [
-          "md.comp.button.container.shape.square"
-        ],
         "variant": "filled, size s",
         "state": "rest",
         "density": 0,
@@ -17788,9 +18789,6 @@
         "id": "button/square-corner/l",
         "property": "Square corner radius",
         "aspect": "shape",
-        "m3Tokens": [
-          "md.comp.button.large.container.shape.square"
-        ],
         "variant": "filled, size l",
         "state": "rest",
         "density": 0,
@@ -17831,9 +18829,6 @@
         "id": "button/square-corner/m",
         "property": "Square corner radius",
         "aspect": "shape",
-        "m3Tokens": [
-          "md.comp.button.medium.container.shape.square"
-        ],
         "variant": "filled, size m",
         "state": "rest",
         "density": 0,
@@ -17874,9 +18869,6 @@
         "id": "button/square-corner/s",
         "property": "Square corner radius",
         "aspect": "shape",
-        "m3Tokens": [
-          "md.comp.button.small.container.shape.square"
-        ],
         "variant": "filled, size s",
         "state": "rest",
         "density": 0,
@@ -17917,9 +18909,6 @@
         "id": "button/square-corner/xl",
         "property": "Square corner radius",
         "aspect": "shape",
-        "m3Tokens": [
-          "md.comp.button.xlarge.container.shape.square"
-        ],
         "variant": "filled, size xl",
         "state": "rest",
         "density": 0,
@@ -17960,9 +18949,6 @@
         "id": "button/square-corner/xs",
         "property": "Square corner radius",
         "aspect": "shape",
-        "m3Tokens": [
-          "md.comp.button.xsmall.container.shape.square"
-        ],
         "variant": "filled, size xs",
         "state": "rest",
         "density": 0,
@@ -18002,7 +18988,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "150c70a666b6e3f8729a5219b9c6f40fcd1de9be440d7618ebb0e6accd70806c",
-    "measurementHash": "73d7b974672218d0877d7f831b6f77b6f086211bc903e708c190cb83ad9bc87e"
+    "inputHash": "27ed812c3e9f07ce8255f920f1dfc939b54749fca17d4356a2a36075104412cf",
+    "measurementHash": "317e53f3b9e46c3b08653e258c5bdff7f2012d1da0c5d22c59de4866b9c8440d"
   }
 }

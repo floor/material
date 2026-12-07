@@ -581,6 +581,162 @@
         "issue": null
       },
       {
+        "id": "navigation-drawer/m3/navigation-drawer/headline/line-height",
+        "property": "Headline line height",
+        "aspect": "typography",
+        "m3Token": "md.comp.navigation-drawer.headline.line-height",
+        "case": "standard/light/ltr/selected/rest/0",
+        "element": "headline",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "20.0sp",
+          "url": "https://m3.material.io/components/navigation-drawer/specs",
+          "section": "Tokens & specs · md.comp.navigation-drawer.headline.line-height",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "20px",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "issue": null
+      },
+      {
+        "id": "navigation-drawer/m3/navigation-drawer/headline/size",
+        "property": "Headline size",
+        "aspect": "typography",
+        "m3Token": "md.comp.navigation-drawer.headline.size",
+        "case": "standard/light/ltr/selected/rest/0",
+        "element": "headline",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "14sp",
+          "url": "https://m3.material.io/components/navigation-drawer/specs",
+          "section": "Tokens & specs · md.comp.navigation-drawer.headline.size",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "14px",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "issue": null
+      },
+      {
+        "id": "navigation-drawer/m3/navigation-drawer/headline/tracking",
+        "property": "Headline tracking",
+        "aspect": "typography",
+        "m3Token": "md.comp.navigation-drawer.headline.tracking",
+        "case": "standard/light/ltr/selected/rest/0",
+        "element": "headline",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "0.1sp",
+          "url": "https://m3.material.io/components/navigation-drawer/specs",
+          "section": "Tokens & specs · md.comp.navigation-drawer.headline.tracking",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1px",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "issue": null
+      },
+      {
+        "id": "navigation-drawer/m3/navigation-drawer/headline/weight",
+        "property": "Headline weight",
+        "aspect": "typography",
+        "m3Token": "md.comp.navigation-drawer.headline.weight",
+        "case": "standard/light/ltr/selected/rest/0",
+        "element": "headline",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "500",
+          "url": "https://m3.material.io/components/navigation-drawer/specs",
+          "section": "Tokens & specs · md.comp.navigation-drawer.headline.weight",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "500",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "issue": null
+      },
+      {
         "id": "navigation-drawer/m3/navigation-drawer/icon/size",
         "property": "Icon size",
         "aspect": "size",
@@ -854,7 +1010,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "b983ebaed2330e9a2b4fbb6ec15bbe690484f5d5d6acecf691eba1a031ddde45",
-    "measurementHash": "310211e2d37408cf2e59af52c4cab86cf5d100d8ea03024b6930777465bc61a5"
+    "inputHash": "255a35855fb5ae01c2883394e23e97252f37f66983cc3a9540b9dc52b42de134",
+    "measurementHash": "a70f6cb70002b6420bae959a91f5565dc62858301073f20edf2a0c0730700f53"
   }
 }

@@ -49,10 +49,44 @@ for (const kind of kinds) {
   }
 }
 
+// These no-toggle citations are safe on the default unselected fixture: disabled
+// paint is shared, and the input chip references agree with the unselected set
+// for the other states listed here.
+const iconColourCases = [
+  ["filter", "with-leading-icon", "leading-icon.color", ["disabled"]],
+  ["filter", "with-trailing-icon", "trailing-icon.color", ["disabled"]],
+  ["input", "with-leading-icon", "leading-icon.color", ["rest", "disabled", "dragged"]],
+  ["input", "with-trailing-icon", "trailing-icon.color", ["rest", "disabled", "hover", "focus-visible", "pressed"]],
+] as const satisfies readonly (readonly [(typeof kinds)[number], ChipScope, string, readonly TokenState[]])[];
+
+for (const [kind, scope, property, allowed] of iconColourCases) {
+  for (const [state] of interactions) {
+    if (!(allowed as readonly TokenState[]).includes(state)) continue;
+    const source = scopedCases.find(({ match }) => match.group === `${kind}-chip` && match.scope === scope
+      && match.variant === "flat" && match.toggle === "unselected" && match.state === state);
+    if (!source) throw new Error(`chips: missing ${kind} ${scope} ${state} case`);
+    scopedCases.push({ match: { ...source.match, toggle: undefined }, fixtureCase: source.fixtureCase, properties: [property] });
+  }
+}
+
+// The input chip's no-toggle layer colour and opacity have the same reference
+// as its explicit unselected tokens. The selected layer has its own cases.
+const layerProperties = ["state-layer.color", "state-layer.opacity"] as const;
+const inputLayerCases = scopedCases.filter(({ match }) => match.group === "input-chip" && match.variant === "flat"
+  && match.toggle === "unselected" && !match.scope && match.state !== "rest" && match.state !== "disabled");
+scopedCases.push(...inputLayerCases.map(({ match, fixtureCase }) => ({
+  match: { ...match, toggle: undefined }, fixtureCase, properties: layerProperties,
+})));
+
+const scopedIconColour = /\.with-(leading|trailing)-icon\.(?:[a-z-]+\.)*\1-icon\.(?:(?:un)?selected\.)?color$/;
 const approved: Record<string, string> = {};
 for (const [key, property] of chipCoverageSpecs) {
   const token = / · (md\.comp\.[a-z0-9.-]+)$/.exec(property)?.[1];
-  if (token) approved[token] ??= `chips/${key}`;
+  // These legacy rows lack an exported catalogue ID. Bind the colour tokens
+  // separately so their exact names and references survive the export.
+  if (token && !scopedIconColour.test(token) && !/\.state-layer\.(?:color|opacity)$/.test(token)) {
+    approved[token] ??= `chips/${key}`;
+  }
 }
 for (const kind of kinds) {
   approved[`md.comp.${kind}-chip.container.height`] = `chips/container-height/${kind}`;
@@ -82,9 +116,21 @@ export default {
     "label-text.type": "label-text",
     "indicator.offset": "indicator.outline.offset",
   },
-  cases: scopedCases,
+  cases: [
+    ...(["filter", "input"] as const).map(kind => ({
+      match: { group: `${kind}-chip`, variant: "flat" },
+      onlyProperties: ["size", "weight", "line-height", "tracking"].map(metric => `label-text.${metric}`),
+      fixtureCase: `${kind}/rest`,
+    })),
+    ...scopedCases,
+  ],
   approved,
   manual: [
+    ...["hover", "focus", "pressed"].map(state => ({
+      suffix: `md.comp.input-chip.with-leading-icon.${state}.leading-icon.color`,
+      reason: "The no-toggle reference is OnSurfaceVariant. Both explicit toggle references specify Primary for this interaction.",
+    })),
+    { suffix: "md.comp.input-chip.with-trailing-icon.dragged.trailing-icon.color", reason: "The no-toggle reference is OnSurfaceVariant. Both explicit dragged toggle references specify Primary." },
     { suffix: "md.comp.chips.unselected.state-layer.color", reason: "At rest the state layer is transparent; the fixture only paints its token role during interaction." },
     { suffix: "md.comp.chips.selected.state-layer.color", reason: "At rest the state layer is transparent; the fixture only paints its token role during interaction." },
     ...["selected.outline.width", "filter.elevated.unselected.outline.width"].map(suffix => ({
