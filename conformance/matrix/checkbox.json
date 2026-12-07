@@ -13,8 +13,7 @@
           "value": "2dp",
           "url": "https://m3.material.io/components/checkbox/specs",
           "section": "Measurements",
-          "read": "2026-12-02",
-          "token": "md.comp.checkbox.container.shape"
+          "read": "2026-12-02"
         },
         "compose": {
           "value": "2dp",
@@ -47,8 +46,7 @@
           "value": "18dp",
           "url": "https://m3.material.io/components/checkbox/specs",
           "section": "Tokens & specs · Checkbox · Checkbox container height",
-          "read": "2026-11-26",
-          "token": "md.comp.checkbox.container.size"
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "20dp",
@@ -78,8 +76,7 @@
           "value": "18dp",
           "url": "https://m3.material.io/components/checkbox/specs",
           "section": "Tokens & specs · Checkbox · Checkbox container width",
-          "read": "2026-11-26",
-          "token": "md.comp.checkbox.container.size"
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "20dp",
@@ -110,7 +107,6 @@
           "url": "https://m3.material.io/components/checkbox/specs",
           "section": "Tokens & specs · Checkbox · Checkbox selected container color",
           "read": "2026-11-26",
-          "token": "md.comp.checkbox.selected.container.color",
           "resolved": {
             "light": "#6750A4",
             "dark": "#D0BCFF",
@@ -606,8 +602,7 @@
           "value": "18dp",
           "url": "https://m3.material.io/components/checkbox/specs",
           "section": "Measurements",
-          "read": "2026-12-02",
-          "token": "md.comp.checkbox.icon.size"
+          "read": "2026-12-02"
         },
         "compose": {
           "value": "18.0dp",
@@ -1867,8 +1862,7 @@
           "value": "40dp",
           "url": "https://m3.material.io/components/checkbox/specs",
           "section": "Measurements",
-          "read": "2026-12-02",
-          "token": "md.comp.checkbox.state-layer.size"
+          "read": "2026-12-02"
         },
         "compose": {
           "value": "40.0dp",
@@ -2713,7 +2707,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "e87b106595645f4cbe074c3c881857e5581443de0fe7ef4702ad77ce9934e5b1",
-    "measurementHash": "c199223178a6fcff6cf1e2a55383d88506863401ee5dccc2478adfbae5b3ca85"
+    "inputHash": "851c94d2c1c1520c98690daf88797c571d7a03f72db0c15b77ec8f8d99c4ef8d",
+    "measurementHash": "d359a9e502c14d2acb8242eb92a77b13c9f2902be5e075bbd0811f8f0252d9dc"
   }
 }

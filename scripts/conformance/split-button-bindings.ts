@@ -6,7 +6,6 @@ import type { Probe, RowSpec } from "./matrix-types";
 
 const css = (part: string, style: string): Probe => ({ part, style });
 const width = (part: string): Probe => ({ part, box: "width" });
-const corner = (part: string): Probe => css(part, "borderTopLeftRadius");
 
 const SIZES = ["xs", "s", "m", "l", "xl"] as const;
 

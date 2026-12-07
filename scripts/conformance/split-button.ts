@@ -186,7 +186,7 @@ try {
     // so the round shape is not read as an arbitrary pixel radius.
     const lead = row.parts.leading ?? row.parts["trailing layer"];
     if (lead?.rect.height) {
-      for (const [name, part] of [["leading", row.parts.leading], ["trailing layer", row.parts["trailing layer"]]] as const) {
+      for (const part of [row.parts.leading, row.parts["trailing layer"]]) {
         if (!part) continue;
         const radius = part.style.borderTopLeftRadius ?? part.style.borderTopRightRadius;
         if (radius?.endsWith("px")) {

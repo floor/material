@@ -349,8 +349,8 @@
         "spec": {
           "value": "CornerLarge",
           "url": "https://m3.material.io/components/navigation-rail/specs",
-          "section": "Tokens & specs · Nav rail - Expanded · md.comp.nav-rail.expanded.modal.container.shape",
-          "read": "2026-12-06",
+          "section": "Tokens & specs · Nav rail - Expanded · Nav rail expanded modal container shape",
+          "read": "2026-11-26",
           "resolved": {
             "radius": "16dp"
           }
@@ -389,8 +389,8 @@
         "spec": {
           "value": "96dp",
           "url": "https://m3.material.io/components/navigation-rail/specs",
-          "section": "Tokens & specs · Nav rail - Collapsed · md.comp.nav-rail.collapsed.container.width",
-          "read": "2026-12-06"
+          "section": "Tokens & specs · Nav rail - Collapsed · Nav rail collapsed container width",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "96.0dp",
@@ -759,8 +759,8 @@
         "spec": {
           "value": "24dp",
           "url": "https://m3.material.io/components/navigation-rail/specs",
-          "section": "Tokens & specs · Nav rail item - Common · md.comp.nav-rail.item.icon.size",
-          "read": "2026-12-06"
+          "section": "Tokens & specs · Nav rail item - Common · Nav rail item icon size",
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "24.0dp",
@@ -1325,8 +1325,8 @@
         "spec": {
           "value": "56dp",
           "url": "https://m3.material.io/components/navigation-rail/specs",
-          "section": "Tokens & specs · Nav rail item - Common · md.comp.nav-rail.item.short.container.height",
-          "read": "2026-12-06"
+          "section": "Tokens & specs · Nav rail item - Common · Nav rail item short container height",
+          "read": "2026-12-03"
         },
         "compose": {
           "value": "56dp",
@@ -2487,7 +2487,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "b70e8cfbcd496535aaef9f618131dd1299171f0b39dac3d83483c462d4f0eadd",
-    "measurementHash": "58a5064c80b7c40cf92750bf0814b5964f78d13a546fda9556d2ef63ee150c1f"
+    "inputHash": "4d4118757058d6c17cb36a34d0ba6cefb87925364db6114de6e971b25f90347e",
+    "measurementHash": "aac59d44823d5b66e093c4c8ae2bb9ab246e5bb3385444f369c120e185e3e3df"
   }
 }
