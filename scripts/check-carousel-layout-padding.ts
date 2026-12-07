@@ -205,7 +205,7 @@ const run = async (browser: Browser, engine: string): Promise<string[]> => {
         }
         if (spec.corner !== undefined) near("corner", start.corner, spec.corner);
         const smallest = Math.min(...start.sizes);
-        if (spec.small && start.sizes.length > 2 && (smallest < 39.5 || smallest > 56.5)) {
+        if (spec.small && (smallest < 39.5 || smallest > 56.5)) {
           failures.push(`${label}: small width ${smallest}, expected within [40, 56]`);
         }
         const maximum = width;
