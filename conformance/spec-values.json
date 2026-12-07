@@ -9944,57 +9944,42 @@
     "token": "md.comp.split-button.xlarge.trailing-button.icon.size"
   },
   "split-button/outer-corner/size-xs": {
-    "value": "CornerFull",
+    "value": "50%",
     "url": "https://m3.material.io/components/split-button/specs",
     "section": "Tokens & specs · Split button · Xsmall · Xsmall.Container shape",
     "read": "2026-12-07",
-    "token": "md.comp.split-button.xsmall.container.shape",
-    "resolved": {
-      "radius": "circle (CornerFull)"
-    }
+    "token": "md.comp.split-button.xsmall.container.shape"
   },
   "split-button/outer-corner/size-s": {
-    "value": "CornerFull",
+    "value": "50%",
     "url": "https://m3.material.io/components/split-button/specs",
     "section": "Tokens & specs · Split button · Small · Small.Container shape",
     "read": "2026-12-07",
-    "token": "md.comp.split-button.small.container.shape",
-    "resolved": {
-      "radius": "circle (CornerFull)"
-    }
+    "token": "md.comp.split-button.small.container.shape"
   },
   "split-button/outer-corner/size-m": {
-    "value": "CornerFull",
+    "value": "50%",
     "url": "https://m3.material.io/components/split-button/specs",
     "section": "Tokens & specs · Split button · Medium · Medium.Container shape",
     "read": "2026-12-07",
-    "token": "md.comp.split-button.medium.container.shape",
-    "resolved": {
-      "radius": "circle (CornerFull)"
-    }
+    "token": "md.comp.split-button.medium.container.shape"
   },
   "split-button/outer-corner/size-l": {
-    "value": "CornerFull",
+    "value": "50%",
     "url": "https://m3.material.io/components/split-button/specs",
     "section": "Tokens & specs · Split button · Large · Large.Container shape",
     "read": "2026-12-07",
-    "token": "md.comp.split-button.large.container.shape",
-    "resolved": {
-      "radius": "circle (CornerFull)"
-    }
+    "token": "md.comp.split-button.large.container.shape"
   },
   "split-button/outer-corner/size-xl": {
-    "value": "CornerFull",
+    "value": "50%",
     "url": "https://m3.material.io/components/split-button/specs",
     "section": "Tokens & specs · Split button · Xlarge · Xlarge.Container shape",
     "read": "2026-12-07",
-    "token": "md.comp.split-button.xlarge.container.shape",
-    "resolved": {
-      "radius": "circle (CornerFull)"
-    }
+    "token": "md.comp.split-button.xlarge.container.shape"
   },
   "split-button/inner-corner-hovered/size-xs": {
-    "value": "CornerValueSmall",
+    "value": "CornerSmall",
     "url": "https://m3.material.io/components/split-button/specs",
     "section": "Tokens & specs · Split button · Xsmall · Xsmall.Inner Corner.Hovered corner size",
     "read": "2026-12-07",
@@ -10004,7 +9989,7 @@
     }
   },
   "split-button/inner-corner-hovered/size-s": {
-    "value": "CornerValueMedium",
+    "value": "CornerMedium",
     "url": "https://m3.material.io/components/split-button/specs",
     "section": "Tokens & specs · Split button · Small · Small.Inner Corner.Hovered corner size",
     "read": "2026-12-07",
@@ -10014,7 +9999,7 @@
     }
   },
   "split-button/inner-corner-hovered/size-m": {
-    "value": "CornerValueMedium",
+    "value": "CornerMedium",
     "url": "https://m3.material.io/components/split-button/specs",
     "section": "Tokens & specs · Split button · Medium · Medium.Inner Corner.Hovered corner size",
     "read": "2026-12-07",
@@ -10024,7 +10009,7 @@
     }
   },
   "split-button/inner-corner-hovered/size-l": {
-    "value": "CornerValueLargeIncreased",
+    "value": "CornerLargeIncreased",
     "url": "https://m3.material.io/components/split-button/specs",
     "section": "Tokens & specs · Split button · Large · Large.Inner Corner.Hovered corner size",
     "read": "2026-12-07",
@@ -10034,7 +10019,7 @@
     }
   },
   "split-button/inner-corner-hovered/size-xl": {
-    "value": "CornerValueLargeIncreased",
+    "value": "CornerLargeIncreased",
     "url": "https://m3.material.io/components/split-button/specs",
     "section": "Tokens & specs · Split button · Xlarge · Xlarge.Inner Corner.Hovered corner size",
     "read": "2026-12-07",
@@ -10044,7 +10029,7 @@
     }
   },
   "split-button/inner-corner-pressed/size-xs": {
-    "value": "CornerValueSmall",
+    "value": "CornerSmall",
     "url": "https://m3.material.io/components/split-button/specs",
     "section": "Tokens & specs · Split button · Xsmall · Xsmall.Inner Corner.Pressed corner size",
     "read": "2026-12-07",
@@ -10054,7 +10039,7 @@
     }
   },
   "split-button/inner-corner-pressed/size-s": {
-    "value": "CornerValueMedium",
+    "value": "CornerMedium",
     "url": "https://m3.material.io/components/split-button/specs",
     "section": "Tokens & specs · Split button · Small · Small.Inner Corner.Pressed corner size",
     "read": "2026-12-07",
@@ -10064,7 +10049,7 @@
     }
   },
   "split-button/inner-corner-pressed/size-m": {
-    "value": "CornerValueMedium",
+    "value": "CornerMedium",
     "url": "https://m3.material.io/components/split-button/specs",
     "section": "Tokens & specs · Split button · Medium · Medium.Inner Corner.Pressed corner size",
     "read": "2026-12-07",
@@ -10074,7 +10059,7 @@
     }
   },
   "split-button/inner-corner-pressed/size-l": {
-    "value": "CornerValueLargeIncreased",
+    "value": "CornerLargeIncreased",
     "url": "https://m3.material.io/components/split-button/specs",
     "section": "Tokens & specs · Split button · Large · Large.Inner Corner.Pressed corner size",
     "read": "2026-12-07",
@@ -10084,7 +10069,7 @@
     }
   },
   "split-button/inner-corner-pressed/size-xl": {
-    "value": "CornerValueLargeIncreased",
+    "value": "CornerLargeIncreased",
     "url": "https://m3.material.io/components/split-button/specs",
     "section": "Tokens & specs · Split button · Xlarge · Xlarge.Inner Corner.Pressed corner size",
     "read": "2026-12-07",
@@ -10129,7 +10114,7 @@
     "token": "md.comp.split-button.xlarge.trailing-button.inner-corner.selected.corner-size"
   },
   "split-button/inner-corner/filled-xs/rest": {
-    "value": "CornerValueExtraSmall",
+    "value": "CornerExtraSmall",
     "url": "https://m3.material.io/components/split-button/specs",
     "section": "Tokens & specs · Split button · Xsmall · Xsmall.Inner Corner corner size",
     "read": "2026-12-07",
@@ -10139,7 +10124,7 @@
     }
   },
   "split-button/inner-corner/filled-s/rest": {
-    "value": "CornerValueExtraSmall",
+    "value": "CornerExtraSmall",
     "url": "https://m3.material.io/components/split-button/specs",
     "section": "Tokens & specs · Split button · Small · Small.Inner Corner corner size",
     "read": "2026-12-07",
