@@ -50,6 +50,27 @@ describe("the browser matrix", () => {
     expect(shards.find(shard => shard.group === "host-03")?.browsers).toBe("chromium webkit");
   });
 
+  test("splits scaffold into two groups under the per-group deadline with the same engines", () => {
+    const scaffoldA = GROUPS.find(group => group.group === "scaffold-a");
+    const scaffoldB = GROUPS.find(group => group.group === "scaffold-b");
+    expect(scaffoldA?.browsers).toBe("chromium firefox webkit");
+    expect(scaffoldB?.browsers).toBe("chromium firefox webkit");
+    expect([...(scaffoldA?.checks ?? []), ...(scaffoldB?.checks ?? [])]).toEqual([
+      "scaffold:check",
+      "scaffold-server:check",
+      "scaffold-adapters:check",
+      "scaffold-split-pane:check",
+      "scaffold-pane-bars:check",
+      "scaffold-drag-handle:check",
+      "scaffold-rulers:check",
+      "scaffold-third-pane:check",
+      "scaffold-nav-swap:check",
+    ]);
+    const container02 = browserShards(GROUPS).find(shard => shard.group === "container-02");
+    expect(container02?.groups.map(group => group.group)).toEqual(["scaffold-a", "scaffold-b", "chip-hit-target", "shadow-host"]);
+    expect(container02?.browsers).toBe("chromium firefox webkit");
+  });
+
   test("packages only the selected check and retains its arguments and engines", () => {
     const selected = pick(["scripts/check-theme-documents.ts"]).matrix;
     expect(selected).toHaveLength(1);
