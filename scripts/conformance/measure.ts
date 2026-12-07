@@ -37,7 +37,7 @@
  *
  *   bun run scripts/conformance/measure.ts button     # the worked example
  */
-import { appendFileSync, existsSync, readFileSync, statSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 import * as sass from "sass";
@@ -199,20 +199,32 @@ export function fixtureEngine(): Engine {
   return process.argv.includes("--webkit") ? "webkit" : "chromium";
 }
 
+let snapshotCaseIds: Set<string> | undefined;
+
 export const selectFixtureCases = <T extends { id: string }>(cases: T[]): T[] => {
   const args = process.argv.slice(2);
   const exact = args.find(arg => arg.startsWith("--cases="));
+  let selected: T[];
   if (exact) {
     const ids = new Set<string>(JSON.parse(exact.slice("--cases=".length)));
-    const selected = cases.filter(row => ids.has(row.id));
+    selected = cases.filter(row => ids.has(row.id));
     for (const row of selected) ids.delete(row.id);
     if (ids.size || !selected.length) throw new Error(`Missing fixture cases: ${JSON.stringify([...ids])}`);
-    return selected;
+  } else {
+    const flag = args.find(arg => arg.startsWith("--case="));
+    const filter = flag ? flag.slice("--case=".length) : args.find(arg => !arg.startsWith("--"));
+    selected = filter === undefined ? cases : cases.filter(row => filter && row.id.includes(filter));
+    if (!selected.length) throw new Error(filter ? `No case matches ${JSON.stringify(filter)}` : "No fixture cases selected");
   }
-  const flag = args.find(arg => arg.startsWith("--case="));
-  const filter = flag ? flag.slice("--case=".length) : args.find(arg => !arg.startsWith("--"));
-  const selected = filter === undefined ? cases : cases.filter(row => filter && row.id.includes(filter));
-  if (!selected.length) throw new Error(filter ? `No case matches ${JSON.stringify(filter)}` : "No fixture cases selected");
+  const planning = process.env.MATERIAL_CONFORMANCE_SNAPSHOT_PLAN === "1";
+  if (planning || process.env.MATERIAL_CONFORMANCE_SNAPSHOT_FILE) {
+    snapshotCaseIds = new Set(selected.map(row => row.id));
+    if (snapshotCaseIds.size !== selected.length) throw new Error("Duplicate snapshot fixture case ID");
+  }
+  if (planning) {
+    writeFileSync(1, JSON.stringify(selected.map(row => ({ id: row.id, state: ("state" in row && row.state) || "rest" }))) + "\n");
+    process.exit(0);
+  }
   return selected;
 };
 
@@ -305,6 +317,9 @@ const serve = (entryCode: string, themeCode: string | undefined, styles: () => s
  * runs the cases. The caller closes it.
  */
 export const createConformanceHarness = async (options: HarnessOptions): Promise<Harness> => {
+  if (process.env.MATERIAL_CONFORMANCE_SNAPSHOT_PLAN === "1") {
+    throw new Error("Select the declared fixture cases before opening a browser");
+  }
   const snapshotFile = process.env.MATERIAL_CONFORMANCE_SNAPSHOT_FILE;
   const probeStyles = snapshotFile ? process.env.MATERIAL_CONFORMANCE_PROBE_STYLES : undefined;
   const probeDist = probeStyles && existsSync(join(probeStyles, "index.js")) ? probeStyles : undefined;
@@ -572,7 +587,7 @@ export const createConformanceHarness = async (options: HarnessOptions): Promise
           const theme = themeLabel ?? testCase.scheme ?? "light";
           throw new Error(`${testCase.id} (${theme}): the verified state vanished before the read: no element matches ${verified.selector}`);
         }
-        if (captureSnapshot) {
+        if (captureSnapshot && snapshotCaseIds?.has(testCase.id)) {
           snapshot = await captureSnapshot(testCase);
           const rootStyle = snapshot.nodes[0]?.style;
           for (const [property, value] of probeVariables) {

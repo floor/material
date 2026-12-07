@@ -153,6 +153,10 @@ Use `--colour-probe` for the runtime colour palette and `--shape-probe` for corn
 receipt includes the exact active role maps and their digests. The elevation map describes stock
 shadows. State-layer opacity and typography literals stay on the grammar path.
 
+Use `--plan` to enumerate the declared case IDs and states without opening a browser. Save the
+result and pass it to the capture with `--expect-plan=<path>` to check the complete roster. The
+capture excludes auxiliary measurements used only by fixture behaviour assertions.
+
 Each Chromium page produces one JSON file with a stylesheet hash roster and a `cases` array.
 An exit after a partial capture writes `<component>.partial.json` and leaves any complete snapshot
 at its original path. Case context includes the fixture config, scheme, density, zoom and keyboard
