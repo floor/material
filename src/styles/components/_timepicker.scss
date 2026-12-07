@@ -265,9 +265,8 @@ $_standard-default-spatial: 325ms v.spring-linear((
     flex-shrink: 0;
     width: 52px;
     height: 80px;
-    // Move the old top clearance below the painted column. The row still
-    // reserves 98px, so its alignment does not shift the dial or footer.
-    margin: 0 0 18px;
+    // The top is flush with the fields. Keep the lower hit clearance.
+    margin: 0 0 9px;
     margin-inline-start: 12px;
     border-radius: f.get-shape('small');
     // PeriodSelectorOutlineColor is Outline, not OutlineVariant.
@@ -535,10 +534,17 @@ $_standard-default-spatial: 325ms v.spring-linear((
   .#{$component}__separator { height: 72px; }
   .#{$component}__period {
     height: 72px;
-    margin-block: 0 26px;
+    margin-block: 0 13px;
   }
 
   &.#{$component}__dialog--horizontal .#{$component}__period { margin-block: 12px 0; }
+}
+
+// Both vertical AM/PM variants used 98px with symmetric margins. Reserve
+// that original height on the row after removing the painted column's top
+// margin, including when input labels are present.
+.#{$component}__dialog--vertical:not(.#{$component}--expressive) .#{$component}__input-container:has(> .#{$component}__period) {
+  min-block-size: 98px;
 }
 
 // The vertical AM target is locally aligned to the bottom of its painted

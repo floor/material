@@ -202,7 +202,7 @@ for (const [engine, browserType] of Object.entries({ chromium, firefox, webkit }
                 const root = option.getRootNode() as Document | ShadowRoot;
                 const hits = [[left + 1, middleY], [right - 1, middleY], [middleX, top + 1], [middleX, bottom - 1]]
                   .every(([x, y]) => option.contains(root.elementFromPoint(x!, y!)));
-                return { width, height, hits };
+                return { width, height, hits, left, right, top, bottom };
               });
               return { painted, targets, topDelta, dialogHeight, fieldTop };
             });
@@ -222,6 +222,8 @@ for (const [engine, browserType] of Object.entries({ chromium, firefox, webkit }
             if (fixture.type !== "scroll" && fixture.orientation === "vertical") {
               assert(topDelta !== null && Math.abs(topDelta) <= 0.5,
                 `AM/PM top must align with the hour field within 0.5 px (got ${topDelta?.toFixed(2)} px)`);
+              assert(targets.length === 2 && targets[0]!.bottom <= targets[1]!.top + 0.5,
+                "AM and PM hit areas must stay separate");
             }
             if (fixture.type !== "scroll") {
               const expectedHeight = fixture.type === "input" ? 72 : fixture.orientation === "vertical" ? 80 : 38;
