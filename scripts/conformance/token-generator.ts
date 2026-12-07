@@ -394,7 +394,8 @@ function caseFor(tables: ComponentTables, match: TokenMatch, componentId: string
     const dimensions = ["group", "variant", "size", "partGroup"] as const;
     if (dimensions.some(key => expected[key] !== undefined && expected[key] !== match[key] &&
       !(key === "variant" && baselineFallback))) return [];
-    const rank = baselineFallback ? -1 : dimensions.filter(key => expected[key] !== undefined).length;
+    const rank = baselineFallback ? -1
+      : dimensions.filter(key => expected[key] !== undefined).length + Number(!!entry.properties);
     return [{ fixtureCase: entry.fixtureCase, rank }];
   });
   const rank = Math.max(...ranked.map(entry => entry.rank));

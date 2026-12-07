@@ -541,3 +541,14 @@ test("input chip default state-layer tokens use the equivalent unselected case",
   });
   expect(manual.some(row => row.token === prefix + "hover.label-text.color")).toBe(true);
 });
+
+test("button spacing uses the label-only case and shadow colour needs elevation", () => {
+  const { rows, manual } = generateComponentRows("button");
+  const prefix = "md.comp.button.";
+  expect(rows.find(row => row.m3Token === prefix + "small.leading-space")?.case).toBe("filled/s/rest");
+  expect(rows.find(row => row.m3Token === prefix + "small.icon-label-space")?.case).toBe("filled/s/icon rest");
+  expect(rows.find(row => row.m3Token === prefix + "elevated.container.shadow-color")?.probe).toMatchObject({
+    part: "root", style: "boxShadow", shadowColour: true,
+  });
+  expect(manual.some(row => row.token === prefix + "filled.container.shadow-color")).toBe(true);
+});
