@@ -7,7 +7,7 @@ export type ThemePalettes = Record<ColourTheme, Record<string, string>>;
 
 const byteHex = (value: number) => Math.round(value).toString(16).padStart(2, "0").toUpperCase();
 
-/** Extract the first colour stop from a CSS linear-gradient() layer (e.g. a painted state layer). */
+/** Read a uniform linear-gradient() layer as its shared stop colour. */
 export function unwrapGradientColour(value: string): string {
   const trimmed = value.trim();
   if (!/^linear-gradient\(/i.test(trimmed)) return value;
@@ -18,7 +18,7 @@ export function unwrapGradientColour(value: string): string {
     if (trimmed[i] === "(") depth++;
     else if (trimmed[i] === ")" && --depth === 0) { close = i; break; }
   }
-  if (close === -1) return value;
+  if (close !== trimmed.length - 1) return value;
   const args: string[] = [];
   let start = open + 1;
   depth = 0;
@@ -31,12 +31,14 @@ export function unwrapGradientColour(value: string): string {
     }
   }
   args.push(trimmed.slice(start, close).trim());
-  const first = args.find(arg => !/^(?:to\s|in\s|-?[\d.]+(?:deg|rad|grad|turn)\b)/i.test(arg));
-  if (!first) return value;
-  // Strip trailing stop positions (e.g. "0%", "100%", "12px") while keeping function calls intact.
-  const call = /^(?:rgba?|color)\([^)]*\)/i.exec(first);
-  if (call) return call[0];
-  return first.split(/\s+/)[0]!;
+  if (/^(?:to\s|in\s|[+-]?[\d.]+(?:deg|rad|grad|turn)\b)/i.test(args[0]!)) args.shift();
+  // Ignore stop positions, preserving whitespace between CSS colour channels.
+  const colours = args.map(stop => /^(?:rgba?\([^)]*\)|color\([^)]*\)|#[\da-f]+|[a-z][\w-]*)(?=\s|$)/i.exec(stop)?.[0]);
+  const first = colours[0];
+  if (!first || colours.length < 2) return value;
+  const normalize = (colour: string) => colour.toLowerCase().replace(/\s*([,/])\s*/g, "$1").replace(/\s+/g, " ");
+  const reference = normalize(first);
+  return colours.every(colour => colour !== undefined && normalize(colour) === reference) ? first : value;
 }
 
 export function parseColour(value: string): { hex: string; opacity: number } {

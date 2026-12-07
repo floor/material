@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { comparable } from "../../scripts/conformance/matrix";
-import { parseColour, readColourRoles, type ThemePalettes } from "../../scripts/conformance/matrix-colours";
+import { parseColour, readColourRoles, unwrapGradientColour, type ThemePalettes } from "../../scripts/conformance/matrix-colours";
 
 const palettes: ThemePalettes = {
   light: { Primary: "#6750A4", Secondary: "#6750A4" },
@@ -74,5 +74,14 @@ describe("matrix colour roles", () => {
     expect(parseColour(keywordClear)).toEqual({ hex: "#000000", opacity: 0 });
     expect(comparable(rgbaClear)).toBe("transparent");
     expect(comparable(keywordClear)).toBe("transparent");
+  });
+
+  test.each([
+    "linear-gradient(to top, #79747E 1px, transparent 1px)",
+    "linear-gradient(transparent 4px, #79747E 4px)",
+  ])("keeps the mixed gradient %s as a gradient", gradient => {
+    expect(() => parseColour(gradient)).toThrow("Cannot read colour");
+    expect(unwrapGradientColour(gradient)).toBe(gradient);
+    expect(comparable(gradient)).toBe(gradient.toLowerCase());
   });
 });
