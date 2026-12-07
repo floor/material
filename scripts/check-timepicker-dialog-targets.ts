@@ -46,6 +46,7 @@ type Fixture = {
   showSeconds?: boolean;
   title?: string;
   width: number;
+  viewportHeight?: number;
   expectedHeight?: number;
   expectedFieldTop?: number;
 };
@@ -64,7 +65,7 @@ const fixtures: Fixture[] = [
 ];
 
 async function mount(page: Page, surface: Surface, fixture: Fixture, dir: "ltr" | "rtl") {
-  await page.setViewportSize({ width: fixture.width, height: 800 });
+  await page.setViewportSize({ width: fixture.width, height: fixture.viewportHeight ?? 800 });
   await page.setContent(`<!doctype html><html dir="${dir}" data-theme="baseline"><body></body></html>`);
   await page.addStyleTag({ content: surface === "factory" ? base + Object.values(sheets).join("") : base });
   await page.addScriptTag({ content: code });
@@ -95,6 +96,43 @@ async function mount(page: Page, surface: Surface, fixture: Fixture, dir: "ltr" 
   return group;
 }
 
+async function checkDialogOverflow(page: Page, scenario: "compact landscape" | "short landscape" | "rounded corner") {
+  const horizontal = scenario !== "rounded corner";
+  const group = await mount(page, "factory", {
+    type: "dial",
+    orientation: horizontal ? "horizontal" : "vertical",
+    width: scenario === "compact landscape" ? 360 : 900,
+    viewportHeight: scenario === "short landscape" ? 440 : 800,
+    title: scenario === "short landscape" ? "A long heading for this scheduling window. ".repeat(24) : "Select time",
+  }, "ltr");
+  const dialog = group.locator("xpath=ancestor::dialog");
+  if (scenario === "rounded corner") {
+    const leaks = await dialog.evaluate(element => {
+      const probe = document.createElement("span");
+      probe.style.cssText = "position:absolute;inset:0 auto auto 0;width:10px;height:10px;background:red";
+      element.append(probe);
+      const box = element.getBoundingClientRect();
+      const leaks = document.elementFromPoint(box.left + 1, box.top + 1) === probe;
+      probe.remove();
+      return leaks;
+    });
+    assert.equal(leaks, false, "dialog content must be clipped at the rounded corner");
+    return;
+  }
+  const geometry = await dialog.evaluate(element => {
+    const content = element.querySelector<HTMLElement>(".mtrl-time-picker__content")!;
+    const footer = element.querySelector(".mtrl-time-picker__confirm")!.getBoundingClientRect();
+    const box = element.getBoundingClientRect();
+    content.scrollTop = content.scrollHeight;
+    return { footerBottom: footer.bottom - box.top, dialogHeight: box.height, scrollTop: content.scrollTop };
+  });
+  if (scenario === "short landscape") {
+    assert(geometry.scrollTop > 0, "wrapped landscape content must retain its scroll range");
+  }
+  assert(Math.abs(geometry.footerBottom - 496) <= 0.5 && geometry.footerBottom <= geometry.dialogHeight,
+    `OK must stay 496 px from the dialog top, inside the dialog (got ${geometry.footerBottom.toFixed(2)} px)`);
+}
+
 const failures: string[] = [];
 let minWidth = Infinity;
 let minHeight = Infinity;
@@ -102,6 +140,17 @@ let passed = 0;
 for (const [engine, browserType] of Object.entries({ chromium, firefox, webkit })) {
   const browser = await browserType.launch({ headless: true });
   try {
+    for (const scenario of ["compact landscape", "short landscape", "rounded corner"] as const) {
+      const page = await browser.newPage({ reducedMotion: "reduce" });
+      try {
+        await checkDialogOverflow(page, scenario);
+        console.log(`${engine} ${scenario}: dialog clipping and layout passed`);
+      } catch (error) {
+        failures.push(`${engine} ${scenario}: ${(error as Error).message}`);
+      } finally {
+        await page.close();
+      }
+    }
     for (const surface of ["factory", "element"] as const) {
       // A fresh document gets its own custom element registry.
       for (const fixture of fixtures) {
