@@ -79,7 +79,7 @@ type FixtureWindow = Window & {
   carousel: CarouselComponent | ElementCarousel;
 };
 
-const mount = async (page: Page, path: Path, fixture: Fixture, width: number, rtl: boolean) => {
+const mount = async (page: Page, path: Path, fixture: Fixture, width: number, rtl: boolean, fluidSsr = false) => {
   const { variant, mixedRatios } = fixture;
   const slides = Array.from({ length: slideCount }, (_, index) => {
     const [imageWidth, imageHeight] = mixedRatios ? [[1600, 900], [900, 1600], [1200, 1200], [900, 1200]][index % 4]! : [1600, 900];
@@ -88,7 +88,7 @@ const mount = async (page: Page, path: Path, fixture: Fixture, width: number, rt
   const children = slides.map(slide =>
     `<m-carousel-item title="${slide.title}" width="${slide.width}" height="${slide.height}"></m-carousel-item>`).join("");
   const style = `width:${width}px;height:240px`;
-  const markup = path === "ssr" ? renderElement("m-carousel", { variant, style, "aria-label": "Places" }, children)
+  const markup = path === "ssr" ? renderElement("m-carousel", { variant, style: fluidSsr ? "height:240px" : style, "aria-label": "Places" }, children)
     : path === "element" ? `<m-carousel variant="${variant}" aria-label="Places" style="${style}">${children}</m-carousel>` : "";
   await page.setContent(`<!doctype html><body style="margin:0"><div id="host" style="${style};direction:${rtl ? "rtl" : "ltr"}">${markup}</div></body>`);
   await page.addStyleTag({ content: theme + sheets.ripple + sheets.carousel });
@@ -122,9 +122,8 @@ const mount = async (page: Page, path: Path, fixture: Fixture, width: number, rt
 
 const measure = (page: Page, last: number, vertical: boolean, atEnd: boolean, {
   navigate = atEnd,
-  includeClipped = false,
 } = {}) =>
-  page.evaluate(async ({ last, vertical, atEnd, navigate, includeClipped }) => {
+  page.evaluate(async ({ last, vertical, atEnd, navigate }) => {
     const carousel = (window as unknown as FixtureWindow).carousel;
     const host = "element" in carousel ? carousel.element : carousel;
     const root = host.shadowRoot ?? host;
@@ -157,7 +156,7 @@ const measure = (page: Page, last: number, vertical: boolean, atEnd: boolean, {
       const bounds = scroller.getBoundingClientRect();
       const mainSize = vertical ? bounds.height : bounds.width;
       const paints = (row: typeof rows[number]) => row.visible && row.end > 0 && row.start < mainSize;
-      const item = rows.find(row => row.index === target && (includeClipped || paints(row)));
+      const item = rows.find(row => row.index === target && paints(row));
       if (!item) continue;
       const sample = JSON.stringify(rows);
       equalFrames = previous === sample ? equalFrames + 1 : 0;
@@ -179,22 +178,7 @@ const measure = (page: Page, last: number, vertical: boolean, atEnd: boolean, {
       };
     }
     throw new Error(`Slide ${target} did not become visible and settle`);
-  }, { last, vertical, atEnd, navigate, includeClipped });
-
-// A change to this measured gap requires revisiting the known case, even if it is an improvement.
-const knownReducedMotionEnd = {
-  issue: "https://github.com/floor/material/issues/1122",
-  trailing: 539.2,
-  tolerance: 0.5,
-};
-
-const checkKnownEnd = (trailing: number, label: string) => {
-  const { issue, trailing: expected, tolerance } = knownReducedMotionEnd;
-  if (!Number.isFinite(trailing) || Math.abs(trailing - expected) > tolerance) {
-    throw new Error(`known trailing inset changed from ${expected}px to ${trailing.toFixed(3)}px (${issue})`);
-  }
-  console.log(`${label}: KNOWN, last slide ${lastSlide} trailing ${trailing.toFixed(3)}px (${issue})`);
-};
+  }, { last, vertical, atEnd, navigate });
 
 const run = async (browser: Browser, engine: string, reducedMotion: "no-preference" | "reduce"): Promise<string[]> => {
   const failures: string[] = [];
@@ -212,18 +196,10 @@ const run = async (browser: Browser, engine: string, reducedMotion: "no-preferen
       try {
         await mount(page, path, fixture, width, rtl);
         const vertical = variant === "full-screen";
-        const knownEnd = reducedMotion === "reduce" && variant === "multi-browse" && width === 840;
-        const start = await measure(page, lastSlide, vertical, false, { includeClipped: knownEnd });
+        const start = await measure(page, lastSlide, vertical, false);
         const end = await measure(page, lastSlide, vertical, true);
-        // The oversized preview also puts the first slide outside the viewport.
-        if (knownEnd) {
-          if (start.paints) failures.push(`${label}: known clipped opening changed (${knownReducedMotionEnd.issue})`);
-          console.log(`${label}: slide 0 leading edge ${start.lead.toFixed(3)}px, gap ${start.gap}`);
-        } else {
-          near("leading at rest", start.lead, spec.lead);
-        }
-        if (knownEnd) checkKnownEnd(end.trail, label);
-        else near("trailing at scroll end", end.trail, spec.trail);
+        near("leading at rest", start.lead, spec.lead);
+        near("trailing at scroll end", end.trail, spec.trail);
         if (vertical) {
           near("vertical gap", end.gap, spec.gap);
         } else {
@@ -242,7 +218,7 @@ const run = async (browser: Browser, engine: string, reducedMotion: "no-preferen
         }
         const maximum = width;
         if (!vertical && Math.max(...start.sizes) > maximum + 0.5) failures.push(`${label}: item exceeds ${maximum}px container`);
-        if (!knownEnd) console.log(`${label}: last slide ${lastSlide} trailing ${end.trail.toFixed(3)}px`);
+        console.log(`${label}: last slide ${lastSlide} trailing ${end.trail.toFixed(3)}px`);
       } catch (error) {
         failures.push(`${label}: ${String(error)}`);
       } finally {
@@ -255,20 +231,61 @@ const run = async (browser: Browser, engine: string, reducedMotion: "no-preferen
   return failures;
 };
 
-const checkReducedMotionKeyboardEnd = async (browser: Browser, engine: string): Promise<string[]> => {
+const checkReducedMotionBands = async (browser: Browser, engine: string): Promise<string[]> => {
   const failures: string[] = [];
-  const context = await browser.newContext({ viewport: { width: 1280, height: 500 }, reducedMotion: "reduce" });
+  const context = await browser.newContext({ viewport: { width: 1536, height: 500 }, reducedMotion: "reduce" });
   try {
-    for (const path of paths) for (const rtl of [false, true]) {
-      const label = `${engine}/${path}/${rtl ? "css-rtl" : "ltr"}/840/multi-browse/reduce/End`;
+    // Check both edges and an integer midpoint of every affected band (#1122).
+    const bandWidths = [522, 544, 567, 810, 832, 833, 840, 855, 1098, 1120, 1143, 1386, 1408, 1431];
+    for (const width of bandWidths) for (const path of paths) for (const rtl of [false, true]) {
+      const label = `${engine}/${path}/${rtl ? "css-rtl" : "ltr"}/${width}/multi-browse/reduce`;
       const page = await context.newPage();
       page.setDefaultTimeout(5000);
       try {
-        await mount(page, path, { variant: "multi-browse" }, 840, rtl);
+        await mount(page, path, { variant: "multi-browse" }, width, rtl);
+        const direct = await measure(page, lastSlide, false, true);
+        assert.ok(Math.abs(direct.trail - specByVariant["multi-browse"].trail) <= 0.5,
+          `goTo trailing inset ${direct.trail.toFixed(3)}px, expected 16px`);
+        console.log(`${label}/goTo: last slide ${lastSlide} trailing ${direct.trail.toFixed(3)}px`);
+        await page.evaluate(() => (window as unknown as FixtureWindow).carousel.goTo(0));
         await page.locator('.mtrl-carousel__item[data-index="0"]').focus();
         await page.keyboard.press("End");
         const end = await measure(page, lastSlide, false, true, { navigate: false });
-        checkKnownEnd(end.trail, label);
+        assert.ok(Math.abs(end.trail - specByVariant["multi-browse"].trail) <= 0.5,
+          `End trailing inset ${end.trail.toFixed(3)}px, expected 16px`);
+        const last = page.locator(`.mtrl-carousel__item[data-index="${lastSlide}"]`);
+        assert.equal(await last.getAttribute("aria-label"), "Slide 8, 8 of 8");
+        assert.ok(await last.evaluate(item => item.matches(":focus")), "End should focus the last slide");
+        console.log(`${label}/End: last slide ${lastSlide} trailing ${end.trail.toFixed(3)}px, focused Slide 8, 8 of 8`);
+      } catch (error) {
+        failures.push(`${label}: ${String(error)}`);
+      } finally {
+        await page.close();
+      }
+    }
+  } finally {
+    await context.close();
+  }
+  return failures;
+};
+
+const checkFluidReducedMotionEnd = async (browser: Browser, engine: string): Promise<string[]> => {
+  const failures: string[] = [];
+  const context = await browser.newContext({ viewport: { width: 1280, height: 500 }, reducedMotion: "reduce" });
+  try {
+    for (const rtl of [false, true]) for (const method of ["goTo", "End"] as const) {
+      const label = `${engine}/fluid-ssr/${rtl ? "css-rtl" : "ltr"}/840/multi-browse/reduce/${method}`;
+      const page = await context.newPage();
+      try {
+        await mount(page, "ssr", { variant: "multi-browse" }, 840, rtl, true);
+        if (method === "End") {
+          await page.locator('.mtrl-carousel__item[data-index="0"]').focus();
+          await page.keyboard.press("End");
+        }
+        const { trail } = await measure(page, lastSlide, false, true, { navigate: method === "goTo" });
+        const issue = "https://github.com/floor/material/issues/1122";
+        assert.ok(Math.abs(trail - 539.2) <= 0.5, `known trailing inset moved from 539.2px to ${trail.toFixed(3)}px (${issue})`);
+        console.log(`${label}: KNOWN, last slide ${lastSlide} trailing ${trail.toFixed(3)}px (${issue})`);
       } catch (error) {
         failures.push(`${label}: ${String(error)}`);
       } finally {
@@ -287,7 +304,8 @@ for (const [engine, launcher] of [["chromium", chromium], ["webkit", webkit]] as
   const browser = await launcher.launch();
   try {
     for (const motion of ["no-preference", "reduce"] as const) failures.push(...await run(browser, engine, motion));
-    failures.push(...await checkReducedMotionKeyboardEnd(browser, engine));
+    failures.push(...await checkReducedMotionBands(browser, engine));
+    failures.push(...await checkFluidReducedMotionEnd(browser, engine));
   } finally {
     await browser.close();
   }

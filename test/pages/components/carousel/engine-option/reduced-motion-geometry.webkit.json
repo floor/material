@@ -1,0 +1,17 @@
+{"recorded":{"from":"defect-gated reduced-motion runtime","commit":"793805295d","command":"","at":"2026-12-07T21:04:34.483Z","browser":"webkit"},
+"corners":["28px hidden"],
+"cases":{
+"multi-browse 560.25 ltr reduce count 3 slide 0":[0,560,0,null,[[0,12,280,4,184,0,0.971],[1,288,280,8,184,0,0.942]]],
+"multi-browse 560.25 ltr reduce count 8 slide 0":[0,560,0,null,[[0,12,280,4,184,0,0.971],[1,288,280,8,184,0,0.942]]],
+"multi-browse 560.25 ltr reduce count 40 slide 0":[0,560,0,null,[[0,12,280,4,184,0,0.971],[1,288,280,8,184,0,0.942]]],
+"multi-browse 560.25 ltr reduce count 3 slide -1":[2,560,0,null,[[1,-8,280,8,184,0,0.942],[2,268,280,4,184,0,0.971]]],
+"multi-browse 560.25 ltr reduce count 8 slide -1":[7,560,0,null,[[6,-8,280,8,184,0,0.942],[7,268,280,4,184,0,0.971]]],
+"multi-browse 560.25 ltr reduce count 40 slide -1":[39,560,0,null,[[38,-8,280,8,184,0,0.942],[39,268,280,4,184,0,0.971]]],
+"multi-browse 560.25 rtl reduce count 3 slide 0":[0,560,0,null,[[0,268.25,280,4,184,0,0.971],[1,-7.75,280,8,184,0,0.942]]],
+"multi-browse 560.25 rtl reduce count 8 slide 0":[0,560,0,null,[[0,268.25,280,4,184,0,0.971],[1,-7.75,280,8,184,0,0.942]]],
+"multi-browse 560.25 rtl reduce count 40 slide 0":[0,560,0,null,[[0,268.25,280,4,184,0,0.971],[1,-7.75,280,8,184,0,0.942]]],
+"multi-browse 560.25 rtl reduce count 3 slide -1":[2,560,0,null,[[1,288.25,280,8,184,0,0.942],[2,12.25,280,4,184,0,0.971]]],
+"multi-browse 560.25 rtl reduce count 8 slide -1":[7,560,0,null,[[6,288.25,280,8,184,0,0.942],[7,12.25,280,4,184,0,0.971]]],
+"multi-browse 560.25 rtl reduce count 40 slide -1":[39,560,0,null,[[38,288.25,280,8,184,0,0.942],[39,12.25,280,4,184,0,0.971]]]
+}
+}
