@@ -308,8 +308,8 @@ export const createConformanceHarness = async (options: HarnessOptions): Promise
   const snapshotFile = process.env.MATERIAL_CONFORMANCE_SNAPSHOT_FILE;
   const probeStyles = snapshotFile ? process.env.MATERIAL_CONFORMANCE_PROBE_STYLES : undefined;
   const probeDist = probeStyles && existsSync(join(probeStyles, "index.js")) ? probeStyles : undefined;
-  const colourProbe = snapshotFile && process.env.MATERIAL_CONFORMANCE_COLOUR_PROBE
-    ? Object.entries(JSON.parse(process.env.MATERIAL_CONFORMANCE_COLOUR_PROBE) as Record<string, string>) : [];
+  const probeVariables = snapshotFile && process.env.MATERIAL_CONFORMANCE_PROBE_VARIABLES
+    ? Object.entries(JSON.parse(process.env.MATERIAL_CONFORMANCE_PROBE_VARIABLES) as Record<string, string>) : [];
   const entry = await loadEntry(options, probeDist);
   const selectedCases = (flag: string) => {
     const arg = process.argv.find(arg => arg.startsWith(flag));
@@ -359,12 +359,11 @@ export const createConformanceHarness = async (options: HarnessOptions): Promise
       // The mount is a function, so it crosses as source and is rebuilt
       // inside the page, where the module namespace lives.
       await page.evaluate(
-        async ({ mountSource, mountConfig, density, zoom, scheme, colourProbe }) => {
+        async ({ mountSource, mountConfig, density, zoom, scheme, probeVariables }) => {
           const host = document.querySelector<HTMLElement>("#mount")!;
           host.replaceChildren();
           document.documentElement.style.zoom = String(zoom);
           document.documentElement.setAttribute("data-theme-mode", scheme);
-          for (const [role, hex] of colourProbe) document.documentElement.style.setProperty(`--mtrl-sys-color-${role}`, hex);
           if (density === null) document.documentElement.style.removeProperty("--mtrl-density");
           else document.documentElement.style.setProperty("--mtrl-density", String(density));
           const mtrl = (window as unknown as { mtrl: Record<string, (...args: never[]) => unknown> }).mtrl;
@@ -374,6 +373,7 @@ export const createConformanceHarness = async (options: HarnessOptions): Promise
             config: unknown,
           ) => void;
           mount(mtrl, host, mountConfig);
+          for (const [property, value] of probeVariables) document.documentElement.style.setProperty(property, value);
           // A mount that returns before its layout settles (a font, an image,
           // a transition's first frame) gets two frames to commit.
           await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
@@ -384,7 +384,7 @@ export const createConformanceHarness = async (options: HarnessOptions): Promise
           density: densityOverride ?? testCase.density ?? null,
           zoom: testCase.zoom ?? 1,
           scheme: scheme ?? testCase.scheme ?? "light",
-          colourProbe,
+          probeVariables,
         },
       );
       if (testCase.before) await page.waitForTimeout(testCase.before);
@@ -575,9 +575,9 @@ export const createConformanceHarness = async (options: HarnessOptions): Promise
         if (captureSnapshot) {
           snapshot = await captureSnapshot(testCase);
           const rootStyle = snapshot.nodes[0]?.style;
-          for (const [role, hex] of colourProbe) {
-            if (rootStyle?.[`--mtrl-sys-color-${role}`]?.trim().toUpperCase() !== hex) {
-              throw new Error(`${testCase.id}: the probe override for ${role} was lost`);
+          for (const [property, value] of probeVariables) {
+            if (rootStyle?.[property]?.trim().toLowerCase() !== value.toLowerCase()) {
+              throw new Error(`${testCase.id}: the probe override for ${property} was lost`);
             }
           }
         }

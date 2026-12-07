@@ -149,9 +149,9 @@ bun run scripts/conformance/dump-probe-snapshots.ts \
 A full probe build supplies both the package entries and stylesheets. A stylesheet-only probe
 uses the checkout's built package entries. Omitting `--components` selects all fixture pages. Use `--case` or `--cases` for a bounded
 receipt. `--control` labels a normal-theme replay so the binder can distinguish it from a probe.
-Use `--colour-probe` to apply the runtime colour role palette to a fixture run. Its receipt includes
-the exact role map and map digest. With ordinary stylesheets this probes colours only; use the
-Sass probe build to distinguish compile-time state, shape, elevation, and type metrics.
+Use `--colour-probe` for the runtime colour palette and `--shape-probe` for corner roles. The
+receipt includes the exact active role maps and their digests. The elevation map describes stock
+shadows. State-layer opacity and typography literals stay on the grammar path.
 
 Each Chromium page produces one JSON file with a stylesheet hash roster and a `cases` array.
 An exit after a partial capture writes `<component>.partial.json` and leaves any complete snapshot
