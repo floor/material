@@ -1,6 +1,6 @@
 import type { CaseResult, PartResult } from "./measure";
-import { colourThemes } from "./matrix-colours";
-import type { RowBinding } from "./matrix-types";
+import { colourThemes, parseColour } from "./matrix-colours";
+import type { CornerProperty, RowBinding } from "./matrix-types";
 
 export type TypographyDetails = {
   size: string;
@@ -9,7 +9,9 @@ export type TypographyDetails = {
   tracking: string;
 };
 export type MetricDetails = { radius: string } | { elevation: string; shadow?: string } | TypographyDetails;
-type MetricProbe = { part: string; kind: "shape" | "typography" | "elevation"; style: string };
+type MetricProbe = {
+  part: string; kind: "shape" | "typography" | "elevation"; style: string; corners?: readonly CornerProperty[];
+};
 
 export const typographyRoles = [
   "display-large", "display-medium", "display-small",
@@ -70,10 +72,28 @@ const isDockedGuard = (layer: string): boolean => {
   return [x, y, blur, spread].every(Number.isFinite) && blur === 0 && spread === 0 && (x !== 0) !== (y !== 0);
 };
 
+const shadowPaint = /(?:rgba?\([^)]*\)|color\(srgb[^)]*\))/g;
+
+/** Use a single RGB paint for the outer elevation layers. Alpha can differ by layer. */
+export function shadowColour(value: string): string | null {
+  const colours = new Set<string>();
+  for (const layer of value.split(/,(?![^()]*\))/)) {
+    const geometry = layer.replace(shadowPaint, "").trim().replace(/\s+/g, " ");
+    if (geometry.split(" ").includes("inset") || isDockedGuard(geometry)) continue;
+    const paint = layer.match(shadowPaint);
+    if (paint?.length !== 1) return null;
+    const { hex, opacity } = parseColour(paint[0]!);
+    if (opacity > 0) colours.add(hex);
+  }
+  return colours.size === 1 ? colours.values().next().value! : null;
+}
+
 export function elevationRole(value: string): ElevationLevel | null {
-  const geometry = value.replace(/(?:rgba?\([^)]*\)|color\(srgb[^)]*\))/g, "")
-    .split(",").map(layer => layer.trim().replace(/\s+/g, " ")).filter(layer => !isDockedGuard(layer)).join(", ");
-  if (geometry === "none" || geometry === "0dp") return "Level0";
+  const layers = value.replace(shadowPaint, "")
+    .split(",").map(layer => layer.trim().replace(/\s+/g, " "));
+  const elevation = layers.filter(layer => !isDockedGuard(layer));
+  const geometry = elevation.join(", ");
+  if (!elevation.length || geometry === "none" || geometry === "0dp") return "Level0";
   if (/^Level ?[0-5]$/.test(value)) return value.replace(" ", "") as ElevationLevel;
   return Object.hasOwn(elevationShadows, geometry) ? elevationShadows[geometry]! : null;
 }
@@ -85,11 +105,11 @@ export function metricProbe(row: RowBinding): MetricProbe | undefined {
   if (row.aspect === "elevation") return { part: probe.part, style: "boxShadow", kind: "elevation" };
 }
 
-const corners = ["borderTopLeftRadius", "borderTopRightRadius", "borderBottomRightRadius", "borderBottomLeftRadius"];
+const corners = ["borderTopLeftRadius", "borderTopRightRadius", "borderBottomRightRadius", "borderBottomLeftRadius"] as const;
 
-function isFull(part: PartResult): boolean {
+function isFull(part: PartResult, measuredCorners: readonly CornerProperty[]): boolean {
   const half = Math.min(part.rect.width, part.rect.height) / 2;
-  return half > 0 && corners.every(corner => {
+  return half > 0 && measuredCorners.every(corner => {
     const radius = part.style[corner];
     return radius === "50%" || (radius?.endsWith("px") && Number.parseFloat(radius) >= half - 0.01);
   });
@@ -106,13 +126,15 @@ export function measureMetric(probe: MetricProbe, rows: readonly [CaseResult, ..
   };
   const variants = rows.flatMap(row => [...colourThemes.map(theme => get(row.themes?.[theme])), get(row.metrics?.compact)]);
   if (probe.kind === "shape") {
-    const signature = rows.map(row => get(row.metrics?.shapeProfile).style[probe.style]);
-    const sameRadius = variants.every(part => part.style[probe.style] === variants[0]!.style[probe.style]);
+    const properties = probe.corners ?? [probe.style];
+    const signature = rows.flatMap(row => properties.map(property => get(row.metrics?.shapeProfile).style[property]));
+    const radii = variants.flatMap(part => properties.map(property => part.style[property]));
+    const sameRadius = radii.every(radius => radius === radii[0]);
     const token = sameRadius ? shapeRoles.find(step =>
       signature.every(value => value === shapeOverrides[`--mtrl-sys-shape-corner-${step}`]),
     ) : undefined;
-    let role = token ? `Corner${pascal(token)}` : variants.every(isFull) ? "CornerFull" : null;
-    if ((role === "CornerExtraSmall" || role === "CornerExtraLarge") &&
+    let role = token ? `Corner${pascal(token)}` : variants.every(part => isFull(part, probe.corners ?? corners)) ? "CornerFull" : null;
+    if (!probe.corners && (role === "CornerExtraSmall" || role === "CornerExtraLarge") &&
         probe.style === "borderTopLeftRadius" && variants.every(part =>
       part.style.borderTopRightRadius === part.style.borderTopLeftRadius &&
       part.style.borderBottomLeftRadius === "0px" && part.style.borderBottomRightRadius === "0px",

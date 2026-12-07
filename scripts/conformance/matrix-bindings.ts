@@ -5,7 +5,9 @@ import { listCoverageSpecs } from "./list-bindings";
 import { menuCoverageSpecs } from "./menu-bindings";
 import { selectCoverageSpecs } from "./select-bindings";
 import { textFieldCoverageSpecs } from "./text-field-bindings";
-import type { FixtureBinding, Probe, RowBinding, RowSpec } from "./matrix-types";
+import type { FixtureBinding, Probe, RowBinding, RowSpec, SpecReference } from "./matrix-types";
+import { appendGeneratedRows, generateComponentRows, loadComponentTables } from "./token-generator";
+import publishedSpecs from "../../conformance/spec-values.json";
 
 const height = (part: string): Probe => ({ part, box: "height" });
 const width = (part: string): Probe => ({ part, box: "width" });
@@ -27,11 +29,21 @@ const different = (part: string, relativeTo: string, axis: "width" | "height" | 
 const widthPair = (part: string, secondCase: string): Probe => ({ part, widthPair: secondCase });
 
 type Spec = RowSpec;
-const spec = ([key, property, aspect, fixtureCase, probe, token, variant]: Spec): RowBinding =>
-  ({ key, property, aspect, case: fixtureCase, probe, token, variant });
+const spec = ([key, property, aspect, fixtureCase, probe, token, variant, m3Token, reference]: Spec): RowBinding =>
+  ({ key, property, aspect, case: fixtureCase, probe, token, variant, ...(m3Token && { m3Token }), ...(reference && { spec: reference }) });
 
 function fixture(fixtureName: string, name: string, specs: Spec[], id = fixtureName): FixtureBinding {
-  return { fixture: fixtureName, id, name, rows: specs.map(spec) };
+  const approved = specs.map(spec);
+  const tables = loadComponentTables(id);
+  if (!tables) return { fixture: fixtureName, id, name, rows: approved };
+  const existing = new Set(approved.map(row => matrixRowId(id, row.key)));
+  const references = publishedSpecs as Record<string, SpecReference & { token?: string }>;
+  const tokens = [...existing].flatMap(row => references[row]?.token ? [references[row]!.token!] : []);
+  for (const [token, row] of Object.entries(tables.approved ?? {})) {
+    if (!existing.has(row)) throw new Error(`${id}: approved alias ${token} names unknown row ${row}`);
+    tokens.push(token);
+  }
+  return { fixture: fixtureName, id, name, rows: appendGeneratedRows(approved, generateComponentRows(id, tables).rows, tokens) };
 }
 
 const buttonSizes = [
