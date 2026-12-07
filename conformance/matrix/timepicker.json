@@ -413,6 +413,86 @@
         "issue": null
       },
       {
+        "id": "timepicker/m3/time-picker/container/elevation",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "m3Token": "md.comp.time-picker.container.elevation",
+        "case": "dial/base/light",
+        "element": "surface",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Level3",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-picker.container.elevation",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Level3",
+          "engines": null,
+          "resolved": {
+            "elevation": "6dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 3px 0px, rgba(0, 0, 0, 0.15) 0px 4px 8px 3px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/m3/time-pickers/focused/indicator/color",
+        "property": "Indicator color",
+        "aspect": "focus",
+        "m3Token": "md.comp.time-pickers.focused.indicator.color",
+        "case": "input/period-selected/focus/light",
+        "element": "selectedPeriod",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Secondary",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-pickers.focused.indicator.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Secondary",
+          "engines": null,
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "timepicker/period-height/dial-horizontal",
         "property": "Period selector height",
         "aspect": "size",
@@ -836,7 +916,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "609bd0a7f7e887c6672afb2c0d878026e331dd4eb690f587fd386bafe3b1d0c9",
-    "measurementHash": "8b743de4c358857afd56fc6e522fda363b5b31849cec768fc7c701685783c8ad"
+    "inputHash": "95a04b5b80b81aa37d6d1c66b30e8604f25777aba5320c32612aebc3b7f11761",
+    "measurementHash": "d98a31c1269f8ccf9c3a44773867549a9e74d2082fb21c5b7b0e72a077967c83"
   }
 }
