@@ -1,0 +1,85 @@
+import { expect, test } from "bun:test";
+import { appendGeneratedRows, generateComponentRows } from "../../scripts/conformance/token-generator";
+import type { RowBinding } from "../../scripts/conformance/matrix-types";
+import type { ComponentTables } from "../../scripts/conformance/token-tables";
+
+const tables: ComponentTables = {
+  parts: {
+    container: "root",
+    "state-layer": "steady",
+    "pressed.state-layer": "wave",
+    "trailing-button.icon": "chevron",
+  },
+  cases: [
+    { match: { variant: "filled" }, fixtureCase: "filled/m/rest" },
+    { match: { size: "xs" }, fixtureCase: "filled/xs/rest" },
+    { match: { variant: "filled", state: "hover" }, fixtureCase: "filled/m/hover (leading icon)" },
+    { match: { variant: "filled", state: "pressed" }, fixtureCase: "filled/m/pressed (leading icon)" },
+    { match: { group: "trailing-button", size: "xs" }, fixtureCase: "filled/xs/rest" },
+  ],
+};
+
+test("state-layer tokens use a held ripple probe or a steady layer from their state", () => {
+  const { rows, manual, notMeasurable } = generateComponentRows("split-button", tables);
+  const pressed = rows.find(row => row.m3Token === "md.comp.button.filled.pressed.state-layer.opacity");
+  const hovered = rows.find(row => row.m3Token === "md.comp.button.filled.hovered.state-layer.opacity");
+  expect(pressed).toMatchObject({
+    case: "filled/m/pressed (leading icon)", probe: { part: "wave", read: "opacity" },
+    spec: { value: "0.1", url: "https://m3.material.io/components/split-button/specs", read: "2026-12-06" },
+  });
+  expect(hovered?.probe).toEqual({ part: "steady", read: "opacity" });
+  expect(manual.find(row => row.token === "md.comp.button.filled.selected.pressed.state-layer.color")?.reason).toContain("case");
+  expect(rows.length + manual.length + notMeasurable.length).toBe(263);
+});
+
+test("qualified token parts and sizes survive normalization", () => {
+  const { rows } = generateComponentRows("split-button", tables);
+  expect(rows.find(row => row.m3Token === "md.comp.split-button.xsmall.trailing-button.icon.size")).toMatchObject({
+    case: "filled/xs/rest", aspect: "size", probe: { part: "chevron", box: "width" },
+  });
+  expect(rows.find(row => row.m3Token === "md.comp.split-button.xsmall.container.shape")?.probe).toMatchObject({
+    part: "root", corners: ["borderTopLeftRadius", "borderTopRightRadius", "borderBottomRightRadius", "borderBottomLeftRadius"],
+  });
+});
+
+test("a missing ripple or ambiguous case is reported for manual placement", () => {
+  const { "pressed.state-layer": _wave, ...withoutWave } = tables.parts;
+  const result = generateComponentRows("split-button", { parts: withoutWave, cases: tables.cases });
+  expect(result.manual.find(row => row.token === "md.comp.button.filled.pressed.state-layer.opacity")?.reason).toContain("part");
+  const ambiguous = generateComponentRows("split-button", {
+    ...tables, cases: [...tables.cases, { match: { variant: "filled" }, fixtureCase: "different/rest" }],
+  });
+  expect(ambiguous.manual.find(row => row.token === "md.comp.button.filled.container.color")?.reason).toContain("ambiguous");
+});
+
+test("motion tokens are accounted for separately from missing table entries", () => {
+  const result = generateComponentRows("button-group", { parts: {}, cases: [] });
+  expect(result.notMeasurable.length).toBeGreaterThan(0);
+  expect(result.notMeasurable.every(item => item.reason === "motion")).toBe(true);
+  expect(result.manual.length + result.notMeasurable.length).toBe(55);
+});
+
+test("approved bindings retain their object and order and shadow only equivalent generated rows", () => {
+  const approved: RowBinding = {
+    key: "trailing-icon", property: "Approved icon size", aspect: "size", case: "filled/xs/rest",
+    probe: { box: "width", part: "chevron" }, token: "SplitButtonXSmallTokens.TrailingIconSize",
+  };
+  const { rows } = generateComponentRows("split-button", tables);
+  const merged = appendGeneratedRows([approved], rows);
+  expect(merged[0]).toBe(approved);
+  expect(merged.length).toBe(rows.length);
+  expect(merged.some(row => row.m3Token === "md.comp.split-button.xsmall.trailing-button.icon.size")).toBe(false);
+});
+
+
+test("explicit manual suffixes and reviewed approved M3 aliases are distinct", () => {
+  const token = "md.comp.button.filled.container.color";
+  const scope = generateComponentRows("split-button", tables);
+  expect(scope.rows.some(row => row.m3Token === token)).toBe(true);
+  expect(appendGeneratedRows([], scope.rows, [token]).some(row => row.m3Token === token)).toBe(false);
+  const excluded = generateComponentRows("split-button", {
+    ...tables, manual: [{ suffix: "filled.container.color", reason: "review existing paint fixture" }],
+  });
+  expect(excluded.manual).toContainEqual({ token, reason: "review existing paint fixture" });
+  expect(excluded.counts.total).toBe(excluded.counts.placeable + excluded.counts.manual + excluded.counts.notMeasurable);
+});

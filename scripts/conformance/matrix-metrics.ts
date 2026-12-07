@@ -1,6 +1,6 @@
 import type { CaseResult, PartResult } from "./measure";
 import { colourThemes } from "./matrix-colours";
-import type { RowBinding } from "./matrix-types";
+import type { CornerProperty, RowBinding } from "./matrix-types";
 
 export type TypographyDetails = {
   size: string;
@@ -9,7 +9,9 @@ export type TypographyDetails = {
   tracking: string;
 };
 export type MetricDetails = { radius: string } | { elevation: string; shadow?: string } | TypographyDetails;
-type MetricProbe = { part: string; kind: "shape" | "typography" | "elevation"; style: string };
+type MetricProbe = {
+  part: string; kind: "shape" | "typography" | "elevation"; style: string; corners?: readonly CornerProperty[];
+};
 
 export const typographyRoles = [
   "display-large", "display-medium", "display-small",
@@ -85,11 +87,11 @@ export function metricProbe(row: RowBinding): MetricProbe | undefined {
   if (row.aspect === "elevation") return { part: probe.part, style: "boxShadow", kind: "elevation" };
 }
 
-const corners = ["borderTopLeftRadius", "borderTopRightRadius", "borderBottomRightRadius", "borderBottomLeftRadius"];
+const corners = ["borderTopLeftRadius", "borderTopRightRadius", "borderBottomRightRadius", "borderBottomLeftRadius"] as const;
 
-function isFull(part: PartResult): boolean {
+function isFull(part: PartResult, measuredCorners: readonly CornerProperty[]): boolean {
   const half = Math.min(part.rect.width, part.rect.height) / 2;
-  return half > 0 && corners.every(corner => {
+  return half > 0 && measuredCorners.every(corner => {
     const radius = part.style[corner];
     return radius === "50%" || (radius?.endsWith("px") && Number.parseFloat(radius) >= half - 0.01);
   });
@@ -106,13 +108,15 @@ export function measureMetric(probe: MetricProbe, rows: readonly [CaseResult, ..
   };
   const variants = rows.flatMap(row => [...colourThemes.map(theme => get(row.themes?.[theme])), get(row.metrics?.compact)]);
   if (probe.kind === "shape") {
-    const signature = rows.map(row => get(row.metrics?.shapeProfile).style[probe.style]);
-    const sameRadius = variants.every(part => part.style[probe.style] === variants[0]!.style[probe.style]);
+    const properties = probe.corners ?? [probe.style];
+    const signature = rows.flatMap(row => properties.map(property => get(row.metrics?.shapeProfile).style[property]));
+    const radii = variants.flatMap(part => properties.map(property => part.style[property]));
+    const sameRadius = radii.every(radius => radius === radii[0]);
     const token = sameRadius ? shapeRoles.find(step =>
       signature.every(value => value === shapeOverrides[`--mtrl-sys-shape-corner-${step}`]),
     ) : undefined;
-    let role = token ? `Corner${pascal(token)}` : variants.every(isFull) ? "CornerFull" : null;
-    if ((role === "CornerExtraSmall" || role === "CornerExtraLarge") &&
+    let role = token ? `Corner${pascal(token)}` : variants.every(part => isFull(part, probe.corners ?? corners)) ? "CornerFull" : null;
+    if (!probe.corners && (role === "CornerExtraSmall" || role === "CornerExtraLarge") &&
         probe.style === "borderTopLeftRadius" && variants.every(part =>
       part.style.borderTopRightRadius === part.style.borderTopLeftRadius &&
       part.style.borderBottomLeftRadius === "0px" && part.style.borderBottomRightRadius === "0px",

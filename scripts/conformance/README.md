@@ -59,3 +59,40 @@ bun run conformance tokens --only=LinearProgressIndicatorTokens,CircularProgress
 An existing copy of the pinned Kotlin directory works as `COMPOSE_TOKENS_DIR`. The extractor returns the raw token, resolved value and source line. Use `--files` to find matching token files or `--only` when the AndroidX component name differs. Keep measurement output, upstream checkouts, and the audit tables outside tracked files.
 
 The [public conformance matrix](../../conformance/README.md) reuses selected fixture cases in Chromium and WebKit. Generate it with `bun run conformance --matrix`.
+
+## Generated M3 token bindings
+
+Add a default export of type `ComponentTables` to
+`scripts/conformance/token-tables/<componentId>.ts`. The table's `parts`
+maps token parts to the names in `Case.parts`. A key can qualify a part by
+group and state, for example `trailing-button.icon` or
+`trailing-button.pressed.state-layer`. Held-press paint requires a
+pressed-specific key that names the fixture's live ripple part.
+
+Each `cases` entry contains a `match` and an exact `fixtureCase` ID.
+Match dimensions are `group`, `variant`, `size`, `state` and `toggle`.
+Sizes use `xs/s/m/l/xl` and keyboard focus uses `focus-visible`. Omit
+`state` for rest and `toggle` for an ordinary case. Use `selected` or
+`unselected` when the fixture mounts a toggle. A unique most-specific
+case must match. The generator reports missing and ambiguous cases and
+parts for manual review, and lists non-measurable tokens separately.
+Use the optional `approved` map from a full M3 token ID to an existing public
+row ID for a reviewed legacy alias. The matrix also recognizes explicit M3
+IDs in existing spec entries and equivalent Compose case/probe bindings.
+
+`generateComponentRows(componentId, tables?)` returns the proposed rows
+and both review lists. Get the same report as JSON with
+`bun scripts/conformance/token-generator.ts <component> --json`.
+The matrix appends candidates with stable M3 token
+IDs and pinned references while preserving approved bindings. The
+disposable Chromium preview uses the same matrix reader and fixture cases:
+
+```sh
+proof=$(mktemp -d "$TMPDIR/m3-token-proof.XXXXXX")
+bun run conformance --matrix --components=split-button \
+  --preview="$proof/split-button.json" --chromium
+```
+
+Run browser commands inside the team's browser lock. Preview files carry
+their actual engine roster. The regular matrix writer and verifier retain
+their configured engine roster.
