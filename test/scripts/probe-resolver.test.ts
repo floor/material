@@ -54,10 +54,34 @@ test("the published-row proof requires a probe receipt and witnesses from its ex
   };
   const witnesses = {
     css: [{ file, sha256: "b".repeat(64) }],
-    roles: [{ id: "md.sys.color.primary", kind: "colour" as const, markers: [{ value: "#123456", channel: "rgb" as const }] }],
     sidecar: [{ selector: ".mtrl-button--filled", role: "md.sys.color.primary", part: "container", property: "background-color" }],
   };
-  expect(() => provePublishedComponent(snapshot, witnesses, [], "container")).toThrow("requires a probe-theme receipt");
-  expect(() => provePublishedComponent({ ...snapshot, theme: { ...snapshot.theme, kind: "probe" } }, witnesses, [], "container"))
+  expect(() => provePublishedComponent(snapshot, witnesses, [], "container", { kind: "colour" })).toThrow("requires a probe-theme receipt");
+  expect(() => provePublishedComponent({ ...snapshot, theme: { ...snapshot.theme, kind: "probe" } }, witnesses, [], "container", { kind: "colour" }))
     .toThrow("does not match the probe snapshot");
+});
+
+test("Sass witnesses require the measured stylesheet and omit guarded and unknown parts", async () => {
+  const { sassWitnesses } = await import("../../scripts/conformance/probe-sass-bindings");
+  const theme = {
+    kind: "probe" as const, source: "source", css: [{ file: "elements/css/button.css", sha256: "a" }],
+  };
+  const snapshot = {
+    schema: 1 as const, component: "button", engine: "chromium" as const, complete: true, exit: 0, caseCount: 0, cases: [], theme,
+  };
+  const role = "md.sys.color.primary";
+  const ruler = {
+    schema: 1 as const, sourceHash: "source", sheetDigests: {
+      button: { normal: "a", traced: "b" }, select: { normal: "c", traced: "d" },
+    },
+    sheets: {
+      button: { ".button": { "background-color": [{ role, part: "container" }, { role }, { role, part: "container", guards: ["@supports"] }] } },
+      select: { ".select": { "background-color": [{ role, part: "container" }] } },
+    },
+  };
+  expect(sassWitnesses(snapshot, ruler)).toEqual({
+    witnesses: { css: theme.css, sidecar: [{ selector: ".button", property: "background-color", role, part: "container" }] },
+    unmatchedSheets: ["elements/css/select.css"],
+  });
+  expect(() => sassWitnesses(snapshot, { ...ruler, sourceHash: "another" })).toThrow("does not match the probe snapshot");
 });
