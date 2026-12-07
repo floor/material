@@ -120,8 +120,8 @@ const mount = async (page: Page, path: Path, fixture: Fixture, width: number, rt
   });
 };
 
-const measure = (page: Page, last: number, vertical: boolean, atEnd: boolean) =>
-  page.evaluate(async ({ last, vertical, atEnd }) => {
+const measure = (page: Page, last: number, vertical: boolean, atEnd: boolean, navigate = atEnd) =>
+  page.evaluate(async ({ last, vertical, atEnd, navigate }) => {
     const carousel = (window as unknown as FixtureWindow).carousel;
     const host = "element" in carousel ? carousel.element : carousel;
     const root = host.shadowRoot ?? host;
@@ -143,7 +143,7 @@ const measure = (page: Page, last: number, vertical: boolean, atEnd: boolean) =>
         };
       });
     };
-    if (atEnd) carousel.goTo(last);
+    if (navigate) carousel.goTo(last);
     const target = atEnd ? last : 0;
     const started = performance.now();
     let previous = "";
@@ -174,7 +174,7 @@ const measure = (page: Page, last: number, vertical: boolean, atEnd: boolean) =>
       };
     }
     throw new Error(`Slide ${target} did not become visible and settle`);
-  }, { last, vertical, atEnd });
+  }, { last, vertical, atEnd, navigate });
 
 const run = async (browser: Browser, engine: string): Promise<string[]> => {
   const failures: string[] = [];
@@ -223,12 +223,52 @@ const run = async (browser: Browser, engine: string): Promise<string[]> => {
   return failures;
 };
 
+// A change to this measured gap requires revisiting the known case, even if it is an improvement.
+const knownReducedMotionEnd = {
+  issue: "https://github.com/floor/material/issues/1122",
+  trailing: 539.203,
+  tolerance: 0.02,
+};
+
+const checkReducedMotionEnd = async (browser: Browser, engine: string): Promise<string[]> => {
+  const failures: string[] = [];
+  const context = await browser.newContext({ viewport: { width: 1280, height: 500 }, reducedMotion: "reduce" });
+  try {
+    for (const path of ["factory", "element"] as const) for (const rtl of [false, true]) for (const method of ["goTo", "End"] as const) {
+      const label = `${engine}/${path}/${rtl ? "css-rtl" : "ltr"}/840/multi-browse/reduced-motion/${method}`;
+      const page = await context.newPage();
+      page.setDefaultTimeout(5000);
+      try {
+        await mount(page, path, { variant: "multi-browse" }, 840, rtl);
+        if (method === "End") {
+          await page.locator('.mtrl-carousel__item[data-index="0"]').focus();
+          await page.keyboard.press("End");
+        }
+        const end = await measure(page, lastSlide, false, true, method === "goTo");
+        const { trailing, tolerance, issue } = knownReducedMotionEnd;
+        if (Math.abs(end.trail - trailing) > tolerance) {
+          throw new Error(`known trailing inset changed from ${trailing}px to ${end.trail.toFixed(3)}px (${issue})`);
+        }
+        console.log(`${label}: KNOWN, last slide ${lastSlide} trailing ${end.trail.toFixed(3)}px (${issue})`);
+      } catch (error) {
+        failures.push(`${label}: ${String(error)}`);
+      } finally {
+        await page.close();
+      }
+    }
+  } finally {
+    await context.close();
+  }
+  return failures;
+};
+
 const failures: string[] = [];
 for (const [engine, launcher] of [["chromium", chromium], ["webkit", webkit]] as const) {
   if (engine === "webkit" && process.argv.includes("--skip-missing-webkit")) continue;
   const browser = await launcher.launch();
   try {
     failures.push(...await run(browser, engine));
+    failures.push(...await checkReducedMotionEnd(browser, engine));
   } finally {
     await browser.close();
   }
