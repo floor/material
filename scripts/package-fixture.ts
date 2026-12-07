@@ -43,8 +43,8 @@ export function catalogueForSize(document: string): string {
  * The tarball is the one a release publishes, not the working tree's: the
  * packable files are staged exactly as publish.yml stages them, with the
  * shipped Sass normalized (scripts/package-stage.ts), publish.yml's own step
- * runs there (it strips the manifest and puts npm-readme.md in README.md's
- * place), and npm packs the result. Size measurements use a fixed source
+ * strips repository-only fields from the manifest, and npm packs the result.
+ * Size measurements use a fixed source
  * commit in the staged token catalogue. The built catalogue and the
  * publishing workflow keep the actual source commit.
  */

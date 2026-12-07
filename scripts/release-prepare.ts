@@ -3,7 +3,7 @@
  * `release:prepare`: one command writes one release commit.
  *
  * It holds the version bump, the assembled changelog, the conformance
- * version, and the size tables — SIZES.md, README.md and npm-readme.md —
+ * version, and the size tables — SIZES.md and README.md —
  * filled from a measurement of this tree. CI on the release pull request
  * measures the same tree again and fails when a committed value differs
  * (scripts/size-report.ts, release mode), so the tables are a pre-fill, not
@@ -22,7 +22,7 @@ import assert from "node:assert/strict";
 import { readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 
-import { assemble, FRAGMENT_DIR, parseFragment, type Fragment } from "./changelog-fragments";
+import { assemble, CHANGELOG_JSON, FRAGMENT_DIR, parseFragment, type Fragment } from "./changelog-fragments";
 import { checkMatrixProvenance, provenanceFailure } from "./check-matrix-provenance";
 import { hasSplitMatrix, legacyMatrixPath, matrixIndexPath } from "./conformance/matrix-store";
 import { FILES, installSectionProblems } from "./readme-blocks";
@@ -188,6 +188,7 @@ async function main(): Promise<void> {
   const changes = [
     `package.json: version ${manifest.version} → ${options.version}`,
     `CHANGELOG.md: a ${options.version} section from ${fragments.length} fragment(s), and ${fragments.map((fragment) => fragment.path).join(", ")} deleted`,
+    ...(changelog.json === undefined ? [] : [`${CHANGELOG_JSON}: generated from the same release entries`]),
     `${matrixFile}: material ${matrix.material} → ${options.version}`,
     ...Object.keys(tables).map((path) => `${path}: ${committed[path] === undefined ? "created" : diffs.some((diff) => diff.startsWith(`${path}:`)) ? "changed" : "unchanged"} from the local measurement`),
   ];
@@ -203,11 +204,13 @@ async function main(): Promise<void> {
   const nextManifest = `${JSON.stringify({ ...manifest, version: options.version }, null, 2)}\n`;
   await writeFile(paths.manifest, nextManifest);
   await writeFile(paths.changelog, changelog.changelog);
+  if (changelog.json !== undefined) await writeFile(join(options.root, CHANGELOG_JSON), changelog.json);
   await writeFile(paths.matrix, `${JSON.stringify({ ...matrix, material: options.version }, null, 2)}\n`);
   for (const [path, text] of Object.entries(tables)) await writeFile(join(options.root, path), text);
   for (const fragment of fragments) await rm(join(options.root, fragment.path));
 
   const staged = ["package.json", "CHANGELOG.md", matrixFile, ...Object.keys(tables), ...fragments.map((fragment) => fragment.path)];
+  if (changelog.json !== undefined) staged.push(CHANGELOG_JSON);
   await run(["git", "add", "--", ...staged], options.root);
   await run(["git", "commit", "-m", `release: bump material to ${options.version}`, "-m", options.trailer!], options.root);
   const head = (await new Command("git", ["log", "-1", "--oneline"], options.root).text()).trim();

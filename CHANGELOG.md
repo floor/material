@@ -17,6 +17,36 @@ below are kept as they were published, and the release they announce as 1.0.0 is
 
 ## [Unreleased]
 
+## [3.17.3] - 2026-12-07
+
+Size: 1,058,322 B packed (+5,811 B since 3.17.2).
+
+### Changed
+
+- **Date picker**: Builds the calendar on first open, with focus and accessible name in that frame. Earlier calendar calls, values and bounds apply. (#995)
+- **Text field**: Prepares counter and outline strings on first use and creates the placement observer map when needed. (#1037)
+- **Text field**: Prepares the helper ID and supporting row when the field first needs helper text. (#1037)
+- **Text field**: Shares the supporting row lifecycle between helper text and the character counter. (#1037)
+- **Text field**: Shares slot operations for leading icons, prefixes and suffixes, reducing allocations when they are omitted. (#1037)
+- **Text field**: Shares a live helper-text read with the error feature to reduce allocations. (#1037)
+- **Date picker**: [@jay23606](https://github.com/jay23606) added coverage that calendar navigation reuses the live announcement node. (#1024)
+
+### Fixed
+
+- **Button**: A selected 40 px Small square toggle rounds from 12 to 20 px, standalone and in a standard group. See #1032. (#1039)
+- **Button**: A ripple held on a hovered button paints one 10% pressed layer. The ripple still expands and fades, and hover returns on release. (#1033)
+- **Top app bar**: An overlay bar keeps its grid neighbour on the same row through upgrade. In-flow bars still reserve their surface height. (#949)
+- **Top app bar**: Reads scroll on the frame after connection, reflects an already scrolled page then, and preserves caller-set scroll state. (#996)
+- **Bottom app bar**: Reads scroll on the frame after connection only when auto-hide is on, avoiding a layout flush during creation. (#996)
+- **Top app bar**: Default, small, medium and large bars keep actions on one row when titles wrap. Medium and large titles wrap below it. (#949)
+- **Bottom app bar**: Its surface and actions stay at the bottom of the positioned container, and its first action stays put in inherited RTL. (#949)
+- **Top app bar**: Fixed hosts keep their 64, 112 or 152 px pre-upgrade height. Out-of-flow bars contribute zero height. (#949)
+- **Top app bar**: Matching static styles for the part and the undefined host reserve the full in-flow height in scaffold and grid slots. (#949)
+- **Scaffold**: With a 700 px cutoff at 760 px, Firefox holds the list at 360 px through upgrade, where it used to shrink from 712 px. (#984)
+- **Scaffold**: With a 900 px cutoff, Firefox stays single-pane at 860 px and holds the detail at 851 px at 899 px, where it was 875 px. (#984)
+- **Select**: Applies the menu's 20rem cap during measurement and paint, so it opens flush with the field when it flips above. (#1035)
+- **Time picker**: Aligns AM/PM with the time fields again, removing a 9 px offset in dial mode and a 13 px offset in input mode. (#1089)
+
 ## [3.17.3-next.0] - 2026-12-06
 
 Size: 1,056,234 B packed (+3,723 B since 3.17.2).
@@ -8122,7 +8152,8 @@ Changed and fixed, by component
   push and pull request; releases publish to npm with trusted publishing
   from a version tag.
 
-[Unreleased]: https://github.com/floor/material/compare/v3.17.3-next.0...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.17.3...HEAD
+[3.17.3]: https://github.com/floor/material/compare/v3.17.2...v3.17.3
 [3.17.3-next.0]: https://github.com/floor/material/compare/v3.17.2...v3.17.3-next.0
 [3.17.2]: https://github.com/floor/material/compare/v3.17.1...v3.17.2
 [3.17.1]: https://github.com/floor/material/compare/v3.17.0...v3.17.1

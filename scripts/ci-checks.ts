@@ -101,7 +101,7 @@ export const GROUPS: readonly Group[] = [
   { group: "carousel-fluid-webkit", browsers: "webkit", checks: ["carousel-fluid-sweep-webkit:check"] },
   { group: "progress-updates", browsers: "chromium firefox webkit", checks: ["progress-updates:check", "ssr-progress-first-frame:check"] },
   { group: "button-group-pressed-corner", browsers: "chromium webkit", checks: ["button-group-pressed-corner:check"] },
-  { group: "button-group-coupled", browsers: "chromium firefox webkit", checks: ["button-group-coupled:check", "button-group-equal-width:check"] },
+  { group: "button-group-coupled", browsers: "chromium firefox webkit", checks: ["button-group-coupled:check", "button-group-equal-width:check", "button-selected-square:check"] },
   { group: "tabs-fixed-row", browsers: "chromium firefox webkit", checks: ["tabs-fixed-row:check"] },
   { group: "tabs-scrollable", browsers: "chromium firefox webkit", checks: ["tabs-scrollable:check"] },
   { group: "timepicker-scroll", browsers: "chromium firefox webkit", checks: ["timepicker-scroll:check"] },
@@ -178,6 +178,7 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
   "carousel-fluid-sweep:check": ["carousel"],
   "carousel-fluid-sweep-firefox:check": ["carousel"],
   "carousel-fluid-sweep-webkit:check": ["carousel"],
+  "button-selected-square:check": ["button", "button-group"],
   "button-group-pressed-corner:check": ["button-group"],
   "button-group-coupled:check": ["button-group"],
   "button-group-equal-width:check": ["button-group"],
@@ -360,8 +361,8 @@ export const checksOfScript = (file: string, scripts: Readonly<Record<string, st
 export const classify = (file: string, components: ReadonlySet<string>, scripts: Readonly<Record<string, string>>):
   { kind: "none" } | { kind: "full"; why: string } | { kind: "component"; name: string } | { kind: "checks"; checks: string[] } => {
   if (NEUTRAL.has(file)) return { kind: "none" };
-  // README.md and npm-readme.md hold examples a browser check runs.
-  if (file === "README.md" || file === "npm-readme.md") return { kind: "checks", checks: ["readme-browser:check"] };
+  // README.md holds examples a browser check runs.
+  if (file === "README.md") return { kind: "checks", checks: ["readme-browser:check"] };
   if (file.endsWith(".md") || file.startsWith("docs/") || file.startsWith(".changes/") || file.startsWith(".github/ISSUE_TEMPLATE/")) return { kind: "none" };
   // Unit tests run whole in their own job.
   if (file.startsWith("test/")) return { kind: "none" };
