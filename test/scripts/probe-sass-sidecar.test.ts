@@ -1,0 +1,99 @@
+import { describe, expect, test } from "bun:test";
+import { createHash } from "node:crypto";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { compileSassRoleSidecar, indexSassPaint, sassSelectorWitnesses } from "../../scripts/conformance/probe-sass-sidecar";
+
+describe("Sass paint sidecar", () => {
+  test("pins each helper family to the emitted Button or field selector and longhand", () => {
+    const { sheets, sheetDigests } = compileSassRoleSidecar(["button", "select", "text-field"]);
+    const button = sheets.button!;
+    expect(button[".mtrl-button--filled"]?.["background-color"]).toEqual([
+      { role: "md.sys.color.primary", channel: "rgb", part: "container" },
+    ]);
+    expect(button[".mtrl-button:focus-visible"]?.["outline-color"]).toEqual([
+      { role: "md.sys.color.secondary", channel: "rgb", part: "container" },
+    ]);
+    expect(button[".mtrl-button:hover::before"]?.opacity).toEqual([
+      { role: "md.sys.state.hover.state-layer-opacity", channel: "css", part: "state-layer" },
+    ]);
+    expect(button[".mtrl-button:focus-visible::before"]?.opacity?.[0]?.role).toBe("md.sys.state.focus.state-layer-opacity");
+    expect(button[".mtrl-button:active:not(:has(>.mtrl-ripple))::before"]?.opacity?.[0]?.role)
+      .toBe("md.sys.state.pressed.state-layer-opacity");
+    expect(button[".mtrl-button--elevated"]?.["box-shadow"]?.[0]?.role).toBe("md.sys.elevation.level1");
+    expect(button[".mtrl-button"]?.["letter-spacing"]?.[0]?.role).toBe("md.sys.typescale.label-large.tracking");
+    const input = sheets["text-field"]![".mtrl-text-field__input"]!;
+    expect(input["border-top-left-radius"]?.[0]?.role).toBe("md.sys.shape.corner.extra-small");
+    expect(input.color?.[0]).toEqual({ role: "md.sys.color.on-surface", channel: "rgb", part: "input-text" });
+    expect(sheets.select![".mtrl-menu.mtrl-select__menu--baseline-surface"]?.["background-color"]?.[0]?.role)
+      .toBe("md.sys.color.surface-container");
+    expect(sheetDigests.button!.normal).not.toBe(sheetDigests.button!.traced);
+  });
+
+  test("retains selector-list arms and separate hue and alpha witnesses", () => {
+    const selector = '.mtrl-button:is([data-style="a+b,c"], .other) > .mtrl-button__text';
+    const sheet = indexSassPaint(`
+      ${selector}, .mtrl-button__icon {
+        --local-layer-colour: var(--mtrl-sys-color-primary);
+        background-color: color-mix(in srgb, var(--local-layer-colour) 8.1731%, transparent);
+      }
+    `);
+    expect(Object.keys(sheet)).toEqual([selector, ".mtrl-button__icon"]);
+    expect(sheet[selector]?.["background-color"]).toEqual([
+      { role: "md.sys.color.primary", channel: "rgb", part: "label-text" },
+      { role: "md.sys.state.hover.state-layer-opacity", channel: "alpha", part: "label-text" },
+    ]);
+    expect(sheet[".mtrl-button__icon"]?.["background-color"]?.[0]?.part).toBe("icon");
+  });
+
+  test("leaves inherited, multi-role, literal-alpha and unproven aliases for review", () => {
+    const sheet = indexSassPaint(`
+      .mtrl-button { color: var(--mtrl-sys-color-primary); }
+      .mtrl-button__text { color: inherit; font-size: inherit; }
+      .mtrl-button__icon { background: currentColor; }
+      .mtrl-button__mixed { color: color-mix(in srgb, var(--mtrl-sys-color-primary) 50%, var(--mtrl-sys-color-error)); }
+      .mtrl-button__fixed { color: color-mix(in srgb, var(--mtrl-sys-color-primary) 10%, transparent); }
+      .mtrl-button__external { color: var(--external, var(--mtrl-sys-color-primary)); }
+      .mtrl-button__ambiguous { --tone: var(--mtrl-sys-color-primary); --tone: var(--mtrl-sys-color-error); color: var(--tone); }
+    `);
+    expect(Object.keys(sheet)).toEqual([".mtrl-button", ".mtrl-button__fixed"]);
+    expect(sheet[".mtrl-button__fixed"]?.color).toEqual([
+      { role: "md.sys.color.primary", channel: "rgb", part: "fixed" },
+    ]);
+  });
+
+  test("does not promote conditional paint or unrecognised pseudo-elements to an unconditional part witness", () => {
+    const sheet = indexSassPaint(`
+      @media (forced-colors: active) {
+        .mtrl-select::before { color: var(--mtrl-sys-color-primary); }
+      }
+      @keyframes paint {
+        to { color: var(--mtrl-sys-color-error); }
+      }
+      .mtrl-ripple-wave { color: var(--mtrl-sys-color-primary); }
+    `);
+    expect(sheet[".mtrl-select::before"]?.color).toEqual([
+      { role: "md.sys.color.primary", channel: "rgb", guards: ["@media (forced-colors: active)"] },
+    ]);
+    expect(sheet.to).toBeUndefined();
+    expect(sheet[".mtrl-ripple-wave"]?.color?.[0]?.part).toBeUndefined();
+    expect(sassSelectorWitnesses({ sheets: { select: sheet } }, ["select"])).toEqual([]);
+  });
+
+  test("attests delivered bytes and omits declarations that disagree with the source", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "sass-role-sidecar-"));
+    try {
+      const css = ".mtrl-button--filled { background-color: var(--mtrl-sys-color-primary); color: var(--mtrl-sys-color-error); }";
+      await Bun.write(join(directory, "styles.css"), css);
+      const sidecar = compileSassRoleSidecar(["button"], directory);
+      const full = sidecar.deliveries!["styles.css"]!;
+      expect(full.sha256).toBe(createHash("sha256").update(css).digest("hex"));
+      expect(sassSelectorWitnesses(full, ["button"])).toEqual([{
+        selector: ".mtrl-button--filled", property: "background-color", role: "md.sys.color.primary", channel: "rgb", part: "container",
+      }]);
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+});
