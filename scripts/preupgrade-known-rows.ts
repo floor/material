@@ -8,8 +8,8 @@
 // first frame after the upgrade (d1) and against the settled raster it
 // settles away from (d2). The settled label's own inset from the field's edge
 // stays asserted — it reads the settled geometry alone — so a regression in
-// the settled layout still fails the check, and a listed row whose first
-// paint heals fails the stale verdict so its entry is removed with the fix.
+// the settled layout still fails the check, and a listed row that passes
+// every metric fails the stale verdict so its entry is removed with the fix.
 
 /** Row keys: `<engine> <case name>`, as the check prints them. */
 export const KNOWN_FIRST_PAINT = new Set([
@@ -62,8 +62,11 @@ export function knownFirstPaintVerdict(key: string, readings: FirstPaintReadings
       reason: `the settled inset regressed (settled rightInset=${readings.settledRightInset.toFixed(1)} against ${readings.settledRightInsetExpected})`,
     };
   }
-  if (readings.firstPaint <= LIMIT) {
-    return { kind: "stale", reason: "the first paint healed; remove the row from KNOWN_FIRST_PAINT" };
+  // The mismatch reaches the first frame in WebKit (d1) and only the settled
+  // raster in Chromium (d1 green, d2 red), so a row is stale only when every
+  // metric is green.
+  if (readings.firstPaint <= LIMIT && readings.settled <= LIMIT) {
+    return { kind: "stale", reason: "the row passes; remove it from KNOWN_FIRST_PAINT" };
   }
   return { kind: "known" };
 }

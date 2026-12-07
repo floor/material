@@ -41,8 +41,12 @@ describe("the known first-paint waiver stays narrow", () => {
   test("a listed row whose first paint healed is stale", () => {
     expect(knownFirstPaintVerdict(knownKey, waived)).toEqual({
       kind: "stale",
-      reason: "the first paint healed; remove the row from KNOWN_FIRST_PAINT",
+      reason: "the row passes; remove it from KNOWN_FIRST_PAINT",
     });
+  });
+
+  test("a Chromium-shaped mismatch - first frame green, settled raster red - is waived, not stale", () => {
+    expect(knownFirstPaintVerdict(knownKey, { ...waived, settled: 26.97 })).toEqual({ kind: "known" });
   });
 
   test("a row outside the list is not the waiver's business", () => {
