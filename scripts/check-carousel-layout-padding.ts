@@ -223,13 +223,6 @@ const run = async (browser: Browser, engine: string): Promise<string[]> => {
   return failures;
 };
 
-// A change to this measured gap requires revisiting the known case, even if it is an improvement.
-const knownReducedMotionEnd = {
-  issue: "https://github.com/floor/material/issues/1122",
-  trailing: 539.203,
-  tolerance: 0.02,
-};
-
 const checkReducedMotionEnd = async (browser: Browser, engine: string): Promise<string[]> => {
   const failures: string[] = [];
   const context = await browser.newContext({ viewport: { width: 1280, height: 500 }, reducedMotion: "reduce" });
@@ -245,11 +238,11 @@ const checkReducedMotionEnd = async (browser: Browser, engine: string): Promise<
           await page.keyboard.press("End");
         }
         const end = await measure(page, lastSlide, false, true, method === "goTo");
-        const { trailing, tolerance, issue } = knownReducedMotionEnd;
-        if (Math.abs(end.trail - trailing) > tolerance) {
-          throw new Error(`known trailing inset changed from ${trailing}px to ${end.trail.toFixed(3)}px (${issue})`);
+        const trailing = specByVariant["multi-browse"].trail;
+        if (Math.abs(end.trail - trailing) > 0.5) {
+          throw new Error(`trailing inset ${end.trail.toFixed(3)}px, expected ${trailing}px`);
         }
-        console.log(`${label}: KNOWN, last slide ${lastSlide} trailing ${end.trail.toFixed(3)}px (${issue})`);
+        console.log(`${label}: last slide ${lastSlide} trailing ${end.trail.toFixed(3)}px`);
       } catch (error) {
         failures.push(`${label}: ${String(error)}`);
       } finally {
