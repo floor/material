@@ -7,7 +7,7 @@
 import { describe, expect, test } from "bun:test";
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { browserShards, COVERS, FAST_TIER_VARIABLE, FULL_LABEL, GROUPS, NO_CHECK_OF_ITS_OWN, SMOKE, classify, componentFolders, componentImports, dependentsOf, hostGroups, select } from "../../scripts/ci-checks";
 
 const { YAML } = Bun as unknown as { YAML: { parse(text: string): unknown } };
@@ -439,5 +439,66 @@ describe("push to next", () => {
     expect(runLookup("push", "refs/heads/next", sha)).toBe("Size: next explanation");
     expect(runLookup("push", "refs/heads/main", sha)).toBe("Size: main explanation");
     expect(runLookup("schedule", "refs/heads/main", sha)).toBe("Size: next explanation");
+  });
+
+  test("reports growth as warnings only on pushes to next", () => {
+    const dir = mkdtempSync(join(tmpdir(), "ci-size-policy-"));
+    const base = join(dir, "base");
+    const head = join(dir, "head");
+    const script = resolve("scripts/size-report.ts");
+    try {
+      for (const [tree, packageBytes, componentBytes] of [[base, 1000, 100], [head, 4000, 1500]] as const) {
+        const analysis = join(tree, "analysis");
+        mkdirSync(analysis, { recursive: true });
+        writeFileSync(join(analysis, "package-size.json"), JSON.stringify({
+          rows: [{ name: "Packed", gate: "packed", bytes: packageBytes }],
+          package: { size: packageBytes },
+        }));
+        writeFileSync(join(analysis, "component-size.json"), JSON.stringify({
+          rows: [{ name: "Button gzip", gate: "component-gzip", bytes: componentBytes }],
+        }));
+      }
+
+      const run = (event: string, ref: string, body = "") => {
+        writeFileSync(join(head, "analysis", "size-push-pr-body.txt"), body);
+        return Bun.spawnSync([process.execPath, script], {
+          cwd: head,
+          stdout: "pipe",
+          stderr: "pipe",
+          env: {
+            ...process.env,
+            GITHUB_EVENT_NAME: event, GITHUB_REF: ref, GITHUB_EVENT_PATH: "", GITHUB_STEP_SUMMARY: "",
+            MTRL_SIZE_BASE: base, MTRL_SIZE_TAG: "v3.17.4", MTRL_SIZE_RELEASE: "false",
+          },
+        });
+      };
+
+      for (const body of ["", "Size: explained growth"]) {
+        const result = run("push", "refs/heads/next", body);
+        expect(result.exitCode, result.stderr.toString()).toBe(0);
+        const warnings = result.stdout.toString().split("\n").filter(line => line.startsWith("::warning"));
+        expect(warnings).toHaveLength(2);
+        expect(warnings[0]).toContain("Packed grew by 3000 B");
+        expect(warnings[1]).toContain("Button gzip grew by 1400 B");
+        const report = readFileSync(join(head, "analysis", "size-report.md"), "utf8");
+        expect(report).toContain("| Packed | 1,000 B | 4,000 B | +3,000 B |");
+        expect(report).toContain("| Button gzip | 100 B | 1,500 B | +1,400 B |");
+      }
+
+      for (const [event, ref] of [
+        ["pull_request", "refs/pull/1/merge"],
+        ["push", "refs/heads/main"],
+        ["merge_group", "refs/heads/gh-readonly-queue/main/pr-1-deadbeef"],
+        ["schedule", "refs/heads/next"],
+      ] as const) {
+        const result = run(event, ref);
+        expect(result.exitCode).toBe(1);
+        expect(result.stderr.toString()).toContain("Add a Size: line to the PR body");
+        expect(result.stdout.toString()).not.toContain("::warning");
+        expect(run(event, ref, "Size: explained growth").exitCode).toBe(0);
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

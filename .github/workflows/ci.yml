@@ -557,6 +557,7 @@ jobs:
               jq -r --arg sha "$sha" --arg branch "$branch" '[.[] | select(.merged_at != null and .merge_commit_sha == $sha and .base.ref == $branch) | .body // ""][0] // ""' \
               > analysis/size-push-pr-body.txt
           fi
+      # Direct pushes to next report growth as warnings. Other events still gate it.
       - name: Report and gate growth since the previous release
         env:
           MTRL_SIZE_BASE: .size-release-base
