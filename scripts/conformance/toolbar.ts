@@ -69,6 +69,7 @@ const mount: Case["mount"] = (mtrl, host, data) => {
 const root = ".mtrl-toolbar";
 const icon = `${root} [aria-label='Action icon']`;
 const label = `${root} .mtrl-button`;
+const iconRipple = `${icon} .mtrl-ripple-wave`;
 const parts = [
   part("stage", "#mount"), part("root", root), part("bar", root+"__bar"), part("fabWrap", root+"__fab"),
   part("icon", icon), part("iconGlyph", icon+" svg"), part("iconLayer", icon, "::before"),
@@ -84,10 +85,17 @@ for (const mode of ["floating","docked"] as const) {
     const add = (id: string, options: Partial<Config>, scheme: "light" | "dark" = "light", density = 0) => {
       const target = options.target === "label" ? label : icon;
       const state = options.state ?? "rest";
+      const iconPress = state === "pressed" && options.target === "icon";
       cases.push({
         id: `${mode}/${color}/${id}`, config: { mode, color, direction: "ltr", ...options } satisfies Config,
-        mount, parts: [part("stateTarget",target),...parts,...interaction("verifiedState",target,state)],
+        mount, parts: [
+          part("stateTarget", target), ...parts, ...interaction("verifiedState", target, state),
+          ...(iconPress ? [part("iconRipple", iconRipple)] : []),
+        ],
         properties, scheme, density, state, focusTarget: state === "focus" ? target : undefined,
+        ...(iconPress && {
+          stateProbe: { target: { selector: target }, marker: { selector: iconRipple }, layer: { part: "iconRipple" } },
+        }),
       });
     };
     for (const scheme of ["light","dark"] as const) {
