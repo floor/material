@@ -44,6 +44,9 @@ const variants = new Set([
   "elevated", "filled", "tonal", "outlined", "text", "standard", "connected",
   "primary", "secondary", "tertiary", "primary-container", "secondary-container", "tertiary-container", "surface",
 ]);
+const railControls = new Set(["item", "menu"]);
+const railLimits = new Set(["minimum", "maximum"]);
+const railModes = new Set(["collapsed", "expanded"]);
 const controls = new Set(["leading-button", "trailing-button", "menu-item", "close-button"]);
 const groups = new Set([...controls, "default", "narrow", "wide", "uniform", "with-icon", "branded", "lowered", "round", "square"]);
 const composeFiles: Record<string, Record<string, unknown>> = compose.files;
@@ -58,6 +61,7 @@ const catalogueIds: Readonly<Record<string, string>> = {
 };
 const componentIdFor = (id: string) => Object.hasOwn(catalogueIds, id) ? catalogueIds[id]! : id;
 const selectToken = /^md\.comp\.(?:filled|outlined)-select\./;
+const bottomAppBarToken = /^md\.comp\.bottom-app-bar\./;
 let pinnedComponents: Map<string, Map<string, SpineToken>> | undefined;
 function pinnedSpine(): Map<string, Map<string, SpineToken>> {
   if (pinnedComponents) return pinnedComponents;
@@ -74,8 +78,9 @@ function pinnedSpine(): Map<string, Map<string, SpineToken>> {
       const component = componentIdFor(page);
       for (const token of tokens) {
         if (token.deprecated) continue;
-        // The text-field page publishes two separate component families.
-        const id = component === "text-field" && selectToken.test(token.token) ? "select" : component;
+        // These export pages each contain two separate matrix component families.
+        const id = component === "text-field" && selectToken.test(token.token) ? "select"
+          : component === "toolbar" && bottomAppBarToken.test(token.token) ? "bottom-app-bar" : component;
         const byId = components.get(id) ?? new Map<string, SpineToken>();
         if (!byId.has(token.token)) byId.set(token.token, token);
         components.set(id, byId);
@@ -131,13 +136,16 @@ function excluded(parts: readonly string[]): NotMeasurableReason | undefined {
 function parse(token: SpineToken): { match: TokenMatch; tail: string } | undefined {
   if (!tokenName.test(token.token) || (token.set?.startsWith("md.comp.") && !token.token.startsWith(token.set + "."))) return;
   const [, , name, ...parts] = token.token.split(".");
+  const rail = name === "nav-rail" || name === "navigation-rail";
+  const brandedFab = (name === "fab" || name === "extended-fab") && parts.includes("branded");
   const setVariant = token.set?.split(", ").find(part => variants.has(part));
   const embeddedVariant = /^(filled|outlined)-(?:text-field|select|autocomplete)$/.exec(name ?? "")?.[1];
   const match: TokenMatch = { state: "rest", variant: setVariant ?? embeddedVariant };
   const tail: string[] = [];
   let interaction = false;
   for (const raw of parts) {
-    const part = raw === "list-item" ? "menu-item" : raw;
+    const part = raw === "list-item" ? "menu-item"
+      : rail && raw === "active" ? "selected" : rail && raw === "inactive" ? "unselected" : raw;
     if (Object.hasOwn(sizes, part)) {
       const size = sizes[part]!;
       if (match.size && match.size !== size) return;
@@ -147,17 +155,24 @@ function parse(token: SpineToken): { match: TokenMatch; tail: string } | undefin
       if (interaction && match.state !== state) return;
       match.state = state;
       interaction = true;
-    } else if (variants.has(part)) {
+    } else if (variants.has(part) || (rail && railModes.has(part))) {
       if (match.variant && match.variant !== part) return;
       match.variant = part;
     } else if (part === "selected" || part === "unselected") {
       if (match.toggle && match.toggle !== part) return;
       match.toggle = part;
-    } else if (groups.has(part)) {
+    } else if (rail && (part === "vertical" || part === "horizontal")) {
+      if (match.orientation && match.orientation !== part) return;
+      match.orientation = part;
+    } else if ((rail && (part === "modal" || part === "full-width" || part === "no-label" || part === "short")) ||
+      (brandedFab && part === "lowered")) {
+      if (match.scope && match.scope !== part) return;
+      match.scope = part;
+    } else if (groups.has(part) || (rail && (railControls.has(part) || railLimits.has(part)))) {
       if (match.group && match.group !== part) return;
       match.group = part;
     } else {
-      tail.push(part);
+      tail.push(rail && part === "indicator" ? "active-indicator" : part);
     }
   }
   const state = token.stateGroup && Object.hasOwn(states, token.stateGroup) ? states[token.stateGroup] : undefined;
@@ -175,8 +190,11 @@ function parse(token: SpineToken): { match: TokenMatch; tail: string } | undefin
 function caseFor(tables: ComponentTables, match: TokenMatch): { fixtureCase: string } | { reason: string } {
   const ranked = tables.cases.flatMap(entry => {
     const expected = entry.match;
-    if ((expected.state ?? "rest") !== match.state || expected.toggle !== match.toggle) return [];
-    if (match.group && controls.has(match.group) && match.state !== "rest" && expected.group !== match.group) return [];
+    if ((expected.state ?? "rest") !== match.state || expected.toggle !== match.toggle ||
+      expected.orientation !== match.orientation || expected.scope !== match.scope) return [];
+    if (match.variant && railModes.has(match.variant) && expected.variant !== match.variant) return [];
+    if (match.group && expected.group !== match.group && (railControls.has(match.group) || railLimits.has(match.group) ||
+      (controls.has(match.group) && match.state !== "rest"))) return [];
     const dimensions = ["group", "variant", "size"] as const;
     if (dimensions.some(key => expected[key] !== undefined && expected[key] !== match[key])) return [];
     return [{ fixtureCase: entry.fixtureCase, rank: dimensions.filter(key => expected[key] !== undefined).length }];
@@ -188,13 +206,15 @@ function caseFor(tables: ComponentTables, match: TokenMatch): { fixtureCase: str
 }
 
 function partFor(parts: ComponentTables["parts"], part: string, tail: string, match: TokenMatch): string | undefined {
-  const { group, state } = match;
+  const { group, state, orientation, scope } = match;
   const names = [tail, part];
   const qualified = (prefix: string) => names.map(name => `${prefix}.${name}`);
   const heldPaint = state === "pressed" && part === "state-layer";
-  const specific = group && state ? qualified(`${group}.${state}`) : [];
-  const byGroup = group && !heldPaint ? [...qualified(group), ...(part === "container" ? [group] : [])] : [];
-  const generic = group && controls.has(group)
+  const context = [group, orientation, scope].filter(Boolean).join(".");
+  const prefixes = [...new Set([context, group].filter((prefix): prefix is string => !!prefix))];
+  const specific = state ? prefixes.flatMap(prefix => qualified(`${prefix}.${state}`)) : [];
+  const byGroup = heldPaint ? [] : prefixes.flatMap(prefix => [...qualified(prefix), ...(part === "container" ? [prefix] : [])]);
+  const generic = group && (controls.has(group) || railControls.has(group))
     ? [] : [...(state ? qualified(state) : []), ...(heldPaint ? [] : names)];
   for (const key of [...specific, ...byGroup, ...generic]) {
     if (Object.hasOwn(parts, key) && parts[key]?.trim()) return parts[key];
@@ -212,7 +232,7 @@ function composeToken(token: SpineToken): string | undefined {
 export function generateComponentRows(componentId: string, tables = loadComponentTables(componentId)): TokenGeneration {
   componentId = componentIdFor(componentId);
   const tokens = pinnedSpine().get(componentId);
-  if (!tokens) throw new Error(`No pinned M3 component: ${componentId}`);
+  if (!tokens) throw new Error(`Unknown or unpinned M3 component ID: ${componentId}`);
   const rows: GeneratedRow[] = [];
   const manual: Refusal[] = [];
   const notMeasurable: TokenGeneration["notMeasurable"] = [];
