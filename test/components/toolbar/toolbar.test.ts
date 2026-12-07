@@ -20,8 +20,12 @@ g.KeyboardEvent = dom.window.KeyboardEvent;
 g.FocusEvent = dom.window.FocusEvent;
 g.CustomEvent = dom.window.CustomEvent;
 g.MutationObserver = dom.window.MutationObserver;
+// The frame stub lives on the document's window too: the toolbar schedules on
+// its own document's view, as a browser does (window is the global there).
 g.requestAnimationFrame = (cb: FrameRequestCallback) => setTimeout(() => cb(Date.now()), 0);
 g.cancelAnimationFrame = () => {};
+dom.window.requestAnimationFrame = g.requestAnimationFrame as typeof dom.window.requestAnimationFrame;
+dom.window.cancelAnimationFrame = g.cancelAnimationFrame as typeof dom.window.cancelAnimationFrame;
 
 import createToolbar from "../../../src/components/toolbar";
 import type { ToolbarComponent, ToolbarConfig } from "../../../src/components/toolbar";
