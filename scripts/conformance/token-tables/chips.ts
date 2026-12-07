@@ -6,8 +6,23 @@ const interactions = [
   ["rest", "rest"], ["hover", "hover"], ["focus-visible", "focus"],
   ["pressed", "pressed"], ["disabled", "disabled"], ["dragged", "dragged"],
 ] as const satisfies readonly (readonly [TokenState, string])[];
+const scopes = [undefined, "with-icon", "with-leading-icon", "with-trailing-icon", "with-avatar"] as const;
+type ChipScope = (typeof scopes)[number];
 const scopedCases: ComponentTables["cases"] = [];
-const extraIds = new Set(chipExtraCases.map(({ id }) => id));
+const mountedCases = new Set([
+  ...chipExtraCases.map(({ id }) => id),
+  ...kinds.flatMap(kind => interactions.filter(([, state]) => state !== "dragged").map(([, state]) => `${kind}/${state}`)),
+  "filter/selected/rest", "filter/selected/focus", "filter/selected/disabled",
+  "input/selected/rest", "input/selected/disabled",
+  "assist/icon/rest", "filter/icon/rest", "filter/icon/selected/rest", "filter/icons/rest",
+  "input/icon/rest", "input/avatar/rest", "input/trailing/rest", "suggestion/icon/rest",
+]);
+
+function sharedKind(scope: ChipScope, toggle: TokenMatch["toggle"]) {
+  if (scope === "with-avatar" || scope === "with-trailing-icon") return "input";
+  if (toggle) return "filter";
+  return "assist";
+}
 
 for (const kind of kinds) {
   const group = `${kind}-chip`;
@@ -15,16 +30,19 @@ for (const kind of kinds) {
   const toggles = selectable ? ([undefined, "unselected", "selected"] as const) : [undefined];
   for (const toggle of toggles) {
     for (const [state, interaction] of interactions) {
-      const match: TokenMatch = { group, toggle, state };
-      const flags = { kind, state: interaction, selected: toggle === "selected" };
-      const fixtureCase = chipCaseId(flags);
-      const builtIn = interaction !== "dragged" && (toggle !== "selected"
-        || interaction === "rest" || interaction === "disabled" || (kind === "filter" && interaction === "focus"));
-      if (builtIn || extraIds.has(fixtureCase)) scopedCases.push({ match, fixtureCase });
-
-      const elevated = chipCaseId({ ...flags, elevated: true });
-      if (extraIds.has(elevated)) {
-        scopedCases.push({ match: { ...match, variant: "elevated" }, fixtureCase: elevated });
+      for (const scope of scopes) {
+        const flags = {
+          kind, state: interaction, selected: toggle === "selected",
+          icon: scope === "with-icon" || scope === "with-leading-icon" || (kind === "filter" && scope === "with-trailing-icon"),
+          trailing: scope === "with-trailing-icon", avatar: scope === "with-avatar",
+        };
+        for (const variant of ["flat", "elevated"] as const) {
+          const fixtureCase = chipCaseId({ ...flags, elevated: variant === "elevated" });
+          if (!mountedCases.has(fixtureCase)) continue;
+          const match: TokenMatch = { group, scope, toggle, state, variant };
+          scopedCases.push({ match, fixtureCase });
+          if (kind === sharedKind(scope, toggle)) scopedCases.push({ match: { ...match, group: "chips" }, fixtureCase });
+        }
       }
     }
   }
@@ -44,18 +62,35 @@ export default {
   parts: {
     container: "chip",
     "label-text": "label",
+    icon: "leading icon",
+    "icon.size": "leading glyph",
+    "leading-icon": "leading icon",
+    "leading-icon.size": "leading glyph",
+    "trailing-icon": "trailing icon",
+    avatar: "avatar",
     "state-layer": "chip ::after",
     "pressed.state-layer": "ripple",
     "indicator.color": "action",
     "indicator.thickness": "action",
     "indicator.outline.offset": "action",
   },
-  // These cases require the token's family (for example assist-chip) to survive parsing.
+  propertyAliases: {
+    "outline.color": "css-outline.color",
+    "outline.width": "css-outline.width",
+    "outline.opacity": "css-outline.opacity",
+    "label-text.type": "label-text",
+    "indicator.offset": "indicator.outline.offset",
+  },
   cases: scopedCases,
   approved,
   manual: [
-    { suffix: "outline.color", reason: "Chip outlines are CSS outlines. The shared outline probe reads border paint." },
-    { suffix: "outline.width", reason: "Chip outlines are CSS outlines. The shared outline probe reads border width." },
-    { suffix: "outline.opacity", reason: "Chip outline opacity is encoded in the CSS outline paint." },
+    { suffix: "md.comp.chips.unselected.state-layer.color", reason: "At rest the state layer is transparent; the fixture only paints its token role during interaction." },
+    { suffix: "md.comp.chips.selected.state-layer.color", reason: "At rest the state layer is transparent; the fixture only paints its token role during interaction." },
+    ...["selected.outline.width", "filter.elevated.unselected.outline.width"].map(suffix => ({
+      suffix,
+      reason: "The catalogue's DIPS entry has no numeric magnitude.",
+    })),
+    { suffix: "md.comp.filter-chip.container.shadow-color", reason: "The flat resting filter chip has no painted shadow to sample." },
+    { suffix: "container.surface-tint-layer.color", reason: "The fixture uses tonal container surfaces without a standalone surface-tint layer." },
   ],
 } satisfies ComponentTables;

@@ -6,7 +6,7 @@ import referencePins from "../../conformance/reference-pins.json";
 import { canonicalJson, sha256 } from "./matrix-hash";
 import { pascal, shapeRoles, typographyRoles } from "./matrix-metrics";
 import type { RowBinding, SpecReference } from "./matrix-types";
-import { displayValue, PROPERTY_TABLE, propertyOf, type ComponentTables, type GeneratedSpec, type TokenMatch, type TokenState } from "./token-tables";
+import { CHIP_PROPERTY_TABLE, displayValue, PROPERTY_TABLE, propertyOf, RADIO_PROPERTY_TABLE, type ComponentTables, type GeneratedSpec, type TokenMatch, type TokenState } from "./token-tables";
 
 type SpineToken = {
   token: string;
@@ -151,6 +151,12 @@ function excluded(parts: readonly string[]): NotMeasurableReason | undefined {
   if (parts.some(part => /^(?:behaviour|behavior)$/.test(part))) return "behaviour";
 }
 
+const chipFamilies = new Set(["assist-chip", "filter-chip", "input-chip", "suggestion-chip", "chips"]);
+const chipAttachments = {
+  "with-icon": "with-icon", "with-leading-icon": "with-leading-icon",
+  "with-trailing-icon": "with-trailing-icon", "with-avatar": "with-avatar",
+} as const;
+
 function parse(token: SpineToken): { match: TokenMatch; tail: string } | undefined {
   if (!tokenName.test(token.token) || (token.set?.startsWith("md.comp.") && !token.token.startsWith(token.set + "."))) return;
   const [, , name, ...parts] = token.token.split(".");
@@ -162,6 +168,7 @@ function parse(token: SpineToken): { match: TokenMatch; tail: string } | undefin
   const toolbar = name === "toolbar";
   const appBar = name === "app-bar";
   const sheet = name === "sheet";
+  const chip = !!name && chipFamilies.has(name);
   const fab = name === "fab" || name === "extended-fab";
   const brandedFab = fab && parts.includes("branded");
   const tonalFabColour = fab && /^tonal[ ,]+(primary|secondary|tertiary)$/.exec(token.set ?? "")?.[1];
@@ -170,6 +177,7 @@ function parse(token: SpineToken): { match: TokenMatch; tail: string } | undefin
   const embeddedVariant = /^(filled|outlined)-(?:text-field|select|autocomplete)$/.exec(name ?? "")?.[1];
   const tooltipVariant = /^(plain|rich)-tooltip$/.exec(name ?? "")?.[1];
   const match: TokenMatch = { state: "rest", variant: setVariant ?? embeddedVariant ?? tooltipVariant };
+  if (chip) match.group = name;
   if (sheet) {
     const family = parts.shift();
     if ((family !== "bottom" && family !== "side") || (token.set && token.set !== family)) return;
@@ -182,7 +190,13 @@ function parse(token: SpineToken): { match: TokenMatch; tail: string } | undefin
   for (const raw of parts) {
     const part = raw === "list-item" ? "menu-item"
       : (navigation || tab) && raw === "active" ? "selected" : (navigation || tab) && raw === "inactive" ? "unselected" : raw;
-    if (Object.hasOwn(sizes, part)) {
+    if (chip && Object.hasOwn(chipAttachments, part)) {
+      const chipAttachment = chipAttachments[part as keyof typeof chipAttachments];
+      if (match.scope && match.scope !== chipAttachment) return;
+      match.scope = chipAttachment;
+    } else if (chip && name === "chips" && (part === "filter" || part === "input")) {
+      match.group = `${part}-chip`;
+    } else if (Object.hasOwn(sizes, part)) {
       const size = sizes[part]!;
       if (match.size && match.size !== size) return;
       match.size = size;
@@ -191,7 +205,7 @@ function parse(token: SpineToken): { match: TokenMatch; tail: string } | undefin
       if (interaction && match.state !== state) return;
       match.state = state;
       interaction = true;
-    } else if (variants.has(part) || (presentationVariants.has(part) && (menu || toolbar || !!tooltipVariant)) ||
+    } else if (variants.has(part) || (chip && part === "flat") || (presentationVariants.has(part) && (menu || toolbar || !!tooltipVariant)) ||
       (rail && railModes.has(part)) || (appBar && flexibleAppBars.has(part)) ||
       ((sheet || drawer) && part === "modal") ||
       (brandedFab && part === "branded")) {
@@ -231,6 +245,12 @@ function parse(token: SpineToken): { match: TokenMatch; tail: string } | undefin
     if (match.toggle && match.toggle !== token.toggle) return;
     match.toggle = token.toggle;
   }
+  if (chip) {
+    match.variant ??= "flat";
+    if (tail[0] === "leading-icon") match.scope ??= "with-leading-icon";
+    if (tail[0] === "trailing-icon") match.scope ??= "with-trailing-icon";
+    if (tail[0] === "avatar") match.scope ??= "with-avatar";
+  }
   if (appBar && tail[0] === "subtitle") match.scope ??= "with-subtitle";
   return { match, tail: tail.join(".") };
 }
@@ -243,6 +263,7 @@ function caseFor(tables: ComponentTables, match: TokenMatch, componentId: string
     if ((expected.state ?? "rest") !== match.state || expected.toggle !== match.toggle ||
       expected.orientation !== match.orientation || expected.scope !== match.scope ||
       expected.emphasis !== match.emphasis) return [];
+    if (componentId === "chips" && (expected.group !== match.group || expected.variant !== match.variant)) return [];
     if (match.variant && (railModes.has(match.variant) || flexibleAppBars.has(match.variant) ||
       presentationVariants.has(match.variant) || match.variant === "branded" || match.variant === "modal" ||
       componentId.endsWith("-sheet") || componentId === "tabs") &&
@@ -289,6 +310,8 @@ export function generateComponentRows(componentId: string, tables = loadComponen
   componentId = componentIdFor(componentId);
   const tokens = pinnedSpine().get(componentId);
   if (!tokens) throw new Error(`Unknown or unpinned M3 component ID: ${componentId}`);
+  const componentProperties = componentId === "chips" ? CHIP_PROPERTY_TABLE
+    : componentId === "radios" ? RADIO_PROPERTY_TABLE : undefined;
   const rows: GeneratedRow[] = [];
   const manual: Refusal[] = [];
   const notMeasurable: TokenGeneration["notMeasurable"] = [];
@@ -305,7 +328,10 @@ export function generateComponentRows(componentId: string, tables = loadComponen
     const parsed = parse(source);
     if (!parsed) { addManual("unrecognised or ambiguous token name"); continue; }
     const { tail, match } = parsed;
-    const property = Object.hasOwn(PROPERTY_TABLE, tail) ? PROPERTY_TABLE[tail] : undefined;
+    const aliases = tables?.propertyAliases;
+    const rule = aliases && Object.hasOwn(aliases, tail) ? aliases[tail]! : tail;
+    const property = componentProperties && Object.hasOwn(componentProperties, rule) ? componentProperties[rule]
+      : Object.hasOwn(PROPERTY_TABLE, rule) ? PROPERTY_TABLE[rule] : undefined;
     if (!property) { addManual(`no property rule for "${tail}"`); continue; }
     if (!tables) { addManual("no component table"); continue; }
     const spec = tokenSpec(source);
