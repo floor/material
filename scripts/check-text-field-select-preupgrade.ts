@@ -345,6 +345,7 @@ const runEngine = async (engine: "chromium" | "webkit" | "firefox", edgeOnly = f
           firstRightInset: first.rightInset,
           settledRightInset: settled.rightInset,
           expectedRightInset: 16,
+          settledLabelWidth: settled.label.width,
           otherDelta,
         });
         if (verdict.kind === "known") {

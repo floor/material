@@ -16,7 +16,7 @@ export default {
     "icon.opacity": "stroke.opacity",
   },
   cases: [
-    { match: {}, fixtureCase: "unselected/rest" },
+    // A token with no toggle does not use the unselected rest fixture.
     ...(["selected", "unselected"] as const).flatMap(toggle =>
       interactions.map(([state, fixture]) => ({
         match: { toggle, state }, fixtureCase: `${toggle}/${fixture}`,

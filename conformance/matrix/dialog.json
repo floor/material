@@ -1118,7 +1118,7 @@
         "aspect": "typography",
         "m3Token": "md.comp.dialog.subhead.line-height",
         "case": "900/medium/light/subhead",
-        "element": "subhead",
+        "element": "title",
         "variant": "basic",
         "state": "rest",
         "density": 0,
@@ -1136,17 +1136,17 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyMedium",
+          "value": "HeadlineSmall",
           "engines": null,
           "resolved": {
-            "size": "14px",
+            "size": "24px",
             "weight": "400",
-            "lineHeight": "20px",
-            "tracking": "0.25px"
+            "lineHeight": "32px",
+            "tracking": "0px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
@@ -1158,7 +1158,7 @@
         "aspect": "typography",
         "m3Token": "md.comp.dialog.subhead.size",
         "case": "900/medium/light/subhead",
-        "element": "subhead",
+        "element": "title",
         "variant": "basic",
         "state": "rest",
         "density": 0,
@@ -1176,17 +1176,17 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyMedium",
+          "value": "HeadlineSmall",
           "engines": null,
           "resolved": {
-            "size": "14px",
+            "size": "24px",
             "weight": "400",
-            "lineHeight": "20px",
-            "tracking": "0.25px"
+            "lineHeight": "32px",
+            "tracking": "0px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
@@ -2567,7 +2567,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "b54c6f9ac8a05173a5ecbf868574e89299d714f7bc30f2e4372601c8f9d19dcf",
-    "measurementHash": "9e1d5271ae50761ee9c65d8b9350ab5d957560cbd5fee644398b71435fd61349"
+    "inputHash": "d1ff79db10737b730c507770e7879cc90c8239cc81c136f497fdfa14a5952f7a",
+    "measurementHash": "767470a56938119dec5674954b87f612fea449bf0174dd51cb25d681b6048a4d"
   }
 }
