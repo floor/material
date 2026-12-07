@@ -552,6 +552,13 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
         const metricStatus = (reference: SpecReference | ComposeReference, fromSpec: boolean): Status => {
           const details = reference.resolved;
           if (!details) {
+            if (metric.kind === "shape" && row.m3Token && reference.value) {
+              // Compose stores percentage points as floats in named Percent tokens.
+              const hasPercentSymbol = "symbol" in reference && reference.symbol?.endsWith("Percent");
+              const percent = hasPercentSymbol && /^\d+(?:\.\d+)?$/.test(reference.value)
+                ? `${reference.value}%` : reference.value;
+              if (/^50(?:\.0+)?%$/.test(percent)) return result.role === "CornerFull" ? "match" : "drift";
+            }
             if (fromSpec && row.m3Token && reference.value) {
               const expected = reference.value;
               if (metric.kind === "elevation") {
@@ -560,7 +567,6 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
               }
               if (metric.kind === "shape") {
                 if (expected === "CornerNone") return status("0dp", true);
-                if (expected === "50%" && result.role === "CornerFull") return "match";
                 if (/^Corner(?:Value)?[A-Z]/.test(expected)) {
                   return result.role === expected.replace(/^CornerValue/, "Corner") ? "match" : "drift";
                 }
