@@ -83,3 +83,13 @@ test("explicit manual suffixes and reviewed approved M3 aliases are distinct", (
   expect(excluded.manual).toContainEqual({ token, reason: "review existing paint fixture" });
   expect(excluded.counts.total).toBe(excluded.counts.placeable + excluded.counts.manual + excluded.counts.notMeasurable);
 });
+
+test("shadow-colour tokens use the actual outer shadow paint", () => {
+  const { rows } = generateComponentRows("split-button", tables);
+  const related = rows.find(row => row.m3Token === "md.comp.button.filled.container.shadow-color");
+  expect(related).toMatchObject({
+    aspect: "colour",
+    probe: { part: "root", style: "boxShadow", shadowColour: true },
+    spec: { value: "Shadow" },
+  });
+});

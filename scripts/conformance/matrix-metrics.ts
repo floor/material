@@ -1,5 +1,5 @@
 import type { CaseResult, PartResult } from "./measure";
-import { colourThemes } from "./matrix-colours";
+import { colourThemes, parseColour } from "./matrix-colours";
 import type { CornerProperty, RowBinding } from "./matrix-types";
 
 export type TypographyDetails = {
@@ -72,8 +72,24 @@ const isDockedGuard = (layer: string): boolean => {
   return [x, y, blur, spread].every(Number.isFinite) && blur === 0 && spread === 0 && (x !== 0) !== (y !== 0);
 };
 
+const shadowPaint = /(?:rgba?\([^)]*\)|color\(srgb[^)]*\))/g;
+
+/** Use a single RGB paint for the outer elevation layers. Alpha can differ by layer. */
+export function shadowColour(value: string): string | null {
+  const colours = new Set<string>();
+  for (const layer of value.split(/,(?![^()]*\))/)) {
+    const geometry = layer.replace(shadowPaint, "").trim().replace(/\s+/g, " ");
+    if (geometry.split(" ").includes("inset") || isDockedGuard(geometry)) continue;
+    const paint = layer.match(shadowPaint);
+    if (paint?.length !== 1) return null;
+    const { hex, opacity } = parseColour(paint[0]!);
+    if (opacity > 0) colours.add(hex);
+  }
+  return colours.size === 1 ? colours.values().next().value! : null;
+}
+
 export function elevationRole(value: string): ElevationLevel | null {
-  const geometry = value.replace(/(?:rgba?\([^)]*\)|color\(srgb[^)]*\))/g, "")
+  const geometry = value.replace(shadowPaint, "")
     .split(",").map(layer => layer.trim().replace(/\s+/g, " ")).filter(layer => !isDockedGuard(layer)).join(", ");
   if (geometry === "none" || geometry === "0dp") return "Level0";
   if (/^Level ?[0-5]$/.test(value)) return value.replace(" ", "") as ElevationLevel;
