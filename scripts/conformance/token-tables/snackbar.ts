@@ -1,4 +1,4 @@
-import type { ComponentTables } from "./token-tables";
+import type { ComponentTables } from "../token-tables";
 
 /**
  * Snackbar. The fixture shows the snackbar with a message, an action and a

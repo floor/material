@@ -1,4 +1,4 @@
-import type { ComponentTables } from "./token-tables";
+import type { ComponentTables } from "../token-tables";
 
 /**
  * Toolbar. The fixture mounts floating and docked bars in standard and vibrant

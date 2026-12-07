@@ -1,4 +1,4 @@
-import type { ComponentTables } from "./token-tables";
+import type { ComponentTables } from "../token-tables";
 
 /**
  * Carousel. The fixture mounts six slides per variant; a slide is the item

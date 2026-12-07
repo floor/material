@@ -1,4 +1,4 @@
-import type { ComponentTables } from "./token-tables";
+import type { ComponentTables } from "../token-tables";
 
 /**
  * Search. The fixture mounts the bar and the expanded docked/full-screen view;

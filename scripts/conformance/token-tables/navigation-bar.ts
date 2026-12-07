@@ -1,4 +1,4 @@
-import type { ComponentTables } from "./token-tables";
+import type { ComponentTables } from "../token-tables";
 
 /**
  * Navigation bar. The fixture mounts the vertical and horizontal item layouts

@@ -1,4 +1,4 @@
-import type { ComponentTables } from "./token-tables";
+import type { ComponentTables } from "../token-tables";
 
 /**
  * Tooltip. The fixture mounts a plain and a rich tooltip over a target button;
