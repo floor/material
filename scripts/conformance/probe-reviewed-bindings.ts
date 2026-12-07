@@ -6,7 +6,7 @@ import type { ReviewedProbeBinding } from "./probe-proof-bindings";
 import { probePaintProperty } from "./probe-resolver-bindings";
 import { loadComponentTables } from "./token-generator";
 
-export type PublishedRow = { id: string; m3Token?: string };
+export type PublishedRow = { id: string; m3Token?: string; m3Tokens?: readonly string[] };
 type Unavailable = { row: string; token?: string; reason: string; required: boolean };
 
 const references: Record<string, SpecReference & { token?: string }> = publishedSpecs;
@@ -23,12 +23,15 @@ export function publishedReviewInventory(component: string, published: readonly 
     tokens.push(token);
     approved.set(id, tokens);
   }
-  return published.map(({ id, m3Token }) => {
+  return published.map(({ id, m3Token, m3Tokens }) => {
     const row = byId.get(id);
     const reference = references[id];
     const section = reference?.section.split(" · ").at(-1);
     const cited = section && /^md\.comp\.[a-z0-9.-]+$/.test(section) ? section : undefined;
-    const tokens = new Set([m3Token, row?.m3Token, reference?.token, cited, ...approved.get(id) ?? []]
+    const tokens = new Set([
+      m3Token, row?.m3Token, reference?.token, cited,
+      ...(m3Tokens ?? []), ...(row?.m3Tokens ?? []), ...(approved.get(id) ?? []),
+    ]
       .filter(token => token !== undefined));
     return { id, row, tokens };
   });

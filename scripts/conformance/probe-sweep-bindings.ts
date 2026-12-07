@@ -259,7 +259,7 @@ if (import.meta.main) {
     });
     const inputKey = createHash("sha256").update(JSON.stringify([
       runKey, file && [file.ino, file.size, file.mtimeMs, file.ctimeMs],
-      published.map(row => [row.id, row.m3Token]),
+      published.map(row => [row.id, row.m3Token, row.m3Tokens]),
     ])).digest("hex");
     const previous = await report.exists() ? await report.json() as ReturnType<typeof sweepComponent> & {
       inputKey?: string;

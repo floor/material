@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { matchesProbeContext } from "../../scripts/conformance/probe-bindings";
 import { provePublishedComponent } from "../../scripts/conformance/probe-component-proof-bindings";
-import { reviewedProbeBindings } from "../../scripts/conformance/probe-reviewed-bindings";
+import { publishedReviewInventory, reviewedProbeBindings } from "../../scripts/conformance/probe-reviewed-bindings";
 import { resolveProbeTargets } from "../../scripts/conformance/probe-resolver-bindings";
 
 test("probe targets preserve pinned role IDs and the Button and Select token grammar", () => {
@@ -46,6 +46,12 @@ test("canonical probe cases preserve token context and require the exact fixture
   expect(matchesProbeContext(fixture, target)).toBe(true);
   expect(matchesProbeContext({ ...fixture, id: "filled/m/square toggle selected" }, target)).toBe(false);
   expect(matchesProbeContext({ ...fixture, context: { variant: "filled", toggle: "unselected" } }, target)).toBe(false);
+});
+
+test("published matrix alias lists protect every named token", () => {
+  const aliases = ["md.comp.switch.track.shape", "md.comp.switch.selected.track.color"];
+  const [inventory] = publishedReviewInventory("switch", [{ id: "switch/track-colour/selected/rest", m3Tokens: aliases }]);
+  expect(aliases.every(alias => inventory?.tokens.has(alias))).toBe(true);
 });
 
 test("reviewed inventory joins the legacy spec citation to the measured part and reports missing snapshots", () => {
