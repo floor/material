@@ -1825,6 +1825,288 @@
         "issue": null
       },
       {
+        "id": "timepicker/minutes-colour/dial",
+        "property": "Unselected time field tone · md.comp.time-picker.time-selector.unselected.container.color",
+        "aspect": "colour",
+        "variant": "dial",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "SurfaceContainerHighest",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#E6E0E9",
+            "dark": "#36343B",
+            "seed": "#DEE4DE"
+          }
+        },
+        "compose": {
+          "value": "SurfaceContainerHighest",
+          "file": "TimePickerTokens.kt",
+          "symbol": "TimeSelectorUnselectedContainerColor",
+          "line": 168,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TimePickerTokens.kt#L168",
+          "resolved": {
+            "light": "#E6E0E9",
+            "dark": "#36343B",
+            "seed": "#DEE4DE"
+          }
+        },
+        "material": {
+          "value": "SurfaceContainerHighest",
+          "engines": null,
+          "resolved": {
+            "light": "#E6E0E9",
+            "dark": "#36343B",
+            "seed": "#DEE4DE"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/minutes-label-colour/dial",
+        "property": "Unselected time field label · md.comp.time-picker.time-selector.unselected.label-text.color",
+        "aspect": "colour",
+        "variant": "dial",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurface",
+          "file": "TimePickerTokens.kt",
+          "symbol": "TimeSelectorUnselectedLabelTextColor",
+          "line": 177,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TimePickerTokens.kt#L177",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/minutes-label-colour/dial/hover",
+        "property": "Hovered unselected time field label · md.comp.time-picker.time-selector.unselected.hover.label-text.color",
+        "aspect": "colour",
+        "variant": "dial",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurface",
+          "file": "TimePickerTokens.kt",
+          "symbol": "TimeSelectorUnselectedHoverLabelTextColor",
+          "line": 174,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TimePickerTokens.kt#L174",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/minutes-label-colour/dial/pressed",
+        "property": "Pressed unselected time field label · md.comp.time-picker.time-selector.unselected.pressed.label-text.color",
+        "aspect": "colour",
+        "variant": "dial",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurface",
+          "file": "TimePickerTokens.kt",
+          "symbol": "TimeSelectorUnselectedPressedLabelTextColor",
+          "line": 180,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TimePickerTokens.kt#L180",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/period-font/dial",
+        "property": "Period label · md.comp.time-picker.period-selector.label-text.font",
+        "aspect": "typography",
+        "variant": "dial",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "TitleMedium",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "size": "16pt",
+            "weight": "500",
+            "lineHeight": "24pt",
+            "tracking": "0.15pt"
+          }
+        },
+        "compose": {
+          "value": "TitleMedium",
+          "file": "TimePickerTokens.kt",
+          "symbol": "PeriodSelectorLabelTextFont",
+          "line": 90,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TimePickerTokens.kt#L90",
+          "resolved": {
+            "size": "16sp",
+            "weight": "500",
+            "lineHeight": "24.0sp",
+            "tracking": "0.2sp"
+          }
+        },
+        "material": {
+          "value": "TitleMedium",
+          "engines": null,
+          "resolved": {
+            "size": "16px",
+            "weight": "500",
+            "lineHeight": "24px",
+            "tracking": "0.15px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/period-font/input",
+        "property": "Period label · md.comp.time-input.period-selector.label-text.font",
+        "aspect": "typography",
+        "variant": "input",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "TitleMedium",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Measurements",
+          "read": "2026-12-07",
+          "resolved": {
+            "size": "16pt",
+            "weight": "500",
+            "lineHeight": "24pt",
+            "tracking": "0.15pt"
+          }
+        },
+        "compose": {
+          "value": "TitleMedium",
+          "file": "TimeInputTokens.kt",
+          "symbol": "PeriodSelectorLabelTextFont",
+          "line": 51,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TimeInputTokens.kt#L51",
+          "resolved": {
+            "size": "16sp",
+            "weight": "500",
+            "lineHeight": "24.0sp",
+            "tracking": "0.2sp"
+          }
+        },
+        "material": {
+          "value": "TitleMedium",
+          "engines": null,
+          "resolved": {
+            "size": "16px",
+            "weight": "500",
+            "lineHeight": "24px",
+            "tracking": "0.15px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "timepicker/period-height/dial-horizontal",
         "property": "Period height · md.comp.time-picker.period-selector.horizontal.container.height",
         "aspect": "size",
@@ -3668,7 +3950,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "654e87d1efd5b7aeb3c0d2b721089e5995239ca2223427979af87b4fe63f17f6",
-    "measurementHash": "a8b2c63fd33826c058dc1553c41380948e562f34c5e94fba0e6e3c80770a6e90"
+    "inputHash": "d3cbe859bd875b3dddef33f573c5bc963161abadd6faa173b40f34eb3d050ed4",
+    "measurementHash": "43ded5d05fa3add9042a16480bec80e6cc6845dac4b0b3bccb9efe8aa95d019d"
   }
 }
