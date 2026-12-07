@@ -13,7 +13,7 @@ const mount: Case["mount"] = (mtrl, host, data) => {
   const icon = '<svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/></svg>';
   const create = mtrl.createDrawer as unknown as (config: DrawerConfig) => DrawerComponent;
   const drawer = create({
-    variant, open: true, position, dense, ripple: false, headline: "Navigation",
+    variant, open: true, position, dense, ripple: true, headline: "Navigation",
     items: [
       { id: "home", label: "Home", icon, badge: "3", active: selected, disabled },
       { id: "trips", label: "Trips", icon, active: !selected },
@@ -34,11 +34,13 @@ const item = '.mtrl-drawer__item[data-id="home"]';
 const indicator = `${item} .mtrl-drawer__active-indicator`;
 const parts: Part[] = [
   { name: "container", selector: ".mtrl-drawer__sheet" },
+  { name: "item", selector: item },
   { name: "root", selector: ".mtrl-drawer" },
   { name: "items", selector: ".mtrl-drawer__items" },
   { name: "indicator", selector: indicator },
   { name: "indicatorFill", selector: indicator, pseudo: "::before" },
   { name: "layer", selector: indicator, pseudo: "::after" },
+  { name: "ripple", selector: `${item} .mtrl-ripple` },
   { name: "target", selector: item, pseudo: "::after" },
   { name: "label", selector: `${item} .mtrl-drawer__item-label` },
   { name: "icon", selector: `${item} .mtrl-drawer__item-icon svg` },
