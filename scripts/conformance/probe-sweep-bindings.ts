@@ -14,6 +14,8 @@ import { sassWitnesses, type SassSidecar } from "./probe-sass-bindings";
 import { snapshotCases, type DeclaredProbeGap, type ProbeSnapshot } from "./probe-snapshot-bindings";
 import { tokenComponentFor } from "./token-generator";
 
+const probeOnlyFixture = "scroll-field";
+
 function reviewedAddress(candidate: Pick<BindingCandidate, "case" | "element" | "property">) {
   return JSON.stringify([candidate.case, candidate.element, candidate.property]);
 }
@@ -27,8 +29,10 @@ export function sweepComponent(
   servedSheets: readonly string[] = [],
 ) {
   const binding = bindings.find(row => row.fixture === fixture);
-  if (!binding) throw new Error(`Unknown sweep fixture: ${fixture}`);
-  const component = binding.id;
+  if (!binding && (fixture !== probeOnlyFixture || published.length)) {
+    throw new Error(`Unknown sweep fixture: ${fixture}`);
+  }
+  const component = binding?.id ?? probeOnlyFixture;
   const inventory = publishedReviewInventory(component, published);
   const knownTokens = new Set(inventory.flatMap(row => [...row.tokens]));
   const catalogue = resolveCatalogue().filter(row => row.cataloguePage && tokenComponentFor(row.cataloguePage, row.token) === component);
@@ -239,11 +243,16 @@ if (import.meta.main) {
   const excludedByCause: Record<string, number> = {};
   const failures: { fixture: string; error: string }[] = [];
   const declaredGaps: Array<DeclaredProbeGap & { fixture: string; case: string }> = [];
-  for (const { id, fixture } of bindings) {
+  const roster: Array<{ id: string; fixture: string; hasMatrix: boolean }> = bindings.map(({ id, fixture }) =>
+    ({ id, fixture, hasMatrix: true }));
+  if (Object.hasOwn(sheets, probeOnlyFixture)) {
+    roster.push({ id: probeOnlyFixture, fixture: probeOnlyFixture, hasMatrix: false });
+  }
+  for (const { id, fixture, hasMatrix } of roster) {
     const capture = join(values.captures, `${fixture}.json`);
     const report = Bun.file(join(out, `${id}.probe-report.json`));
-    const record = await Bun.file(join(matrix, `${id}.json`)).json();
-    const published: PublishedRow[] = record.component.properties;
+    const published: PublishedRow[] = hasMatrix
+      ? (await Bun.file(join(matrix, `${id}.json`)).json()).component.properties : [];
     // Completed pages are atomically renamed by the dumper. Restat them on every replay.
     const file = await stat(capture).catch(error => {
       if (error.code !== "ENOENT") throw error;
@@ -290,7 +299,7 @@ if (import.meta.main) {
       reviewedLiteralEvidence: reviewedLiterals?.reviewedLiteralEvidence.length ?? 0,
       reviewedLiteralUnresolved: reviewedLiterals?.reviewedLiteralUnresolved.length ?? 0 });
   }
-  const mapped = new Set(bindings.map(row => row.id));
+  const mapped = new Set(roster.map(row => row.id));
   const missingFixtures = resolveCatalogue().filter(row => row.cataloguePage && !mapped.has(tokenComponentFor(row.cataloguePage, row.token)));
   for (const row of missingFixtures) {
     const unresolved = row.state === "measured" || row.state === "not-yet-measured";
