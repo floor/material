@@ -8272,12 +8272,6 @@
     "section": "Measurements",
     "read": "2026-12-07"
   },
-  "timepicker/hours-colour/dial": {
-    "value": "PrimaryContainer",
-    "url": "https://m3.material.io/components/time-pickers/specs",
-    "section": "Measurements",
-    "read": "2026-12-07"
-  },
   "timepicker/hours-label-colour/dial": {
     "value": "OnPrimaryContainer",
     "url": "https://m3.material.io/components/time-pickers/specs",
