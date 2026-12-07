@@ -11,10 +11,18 @@ type PaintedNode = {
   svgCurrentColor?: readonly ("fill" | "stroke")[];
 };
 
+export type ProbeStylesheet = { file: string; sha256: string };
+export type ProbeThemeEvidence = {
+  kind: "control" | "probe";
+  source: string | null;
+  css: readonly ProbeStylesheet[];
+};
+
 export type ProbeSnapshot = {
   schema: 1;
   component: string;
   engine: "chromium";
+  theme: ProbeThemeEvidence;
   caseCount: number;
   complete: boolean;
   exit: number;

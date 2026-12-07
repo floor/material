@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { provePublishedComponent } from "../../scripts/conformance/probe-component-proof-bindings";
 import { reviewedProbeBindings } from "../../scripts/conformance/probe-reviewed-bindings";
 import { resolveProbeTargets } from "../../scripts/conformance/probe-resolver-bindings";
 
@@ -40,6 +41,23 @@ test("reviewed inventory joins the legacy spec citation to the measured part and
   const uncaptured = reviewedProbeBindings(component, published, targets, []);
   expect(uncaptured.reviewed).toEqual([]);
   expect(uncaptured.unavailable).toEqual([{
-    row: published[0]!.id, token, reason: "Reviewed fixture case is absent or unverified",
+    row: published[0]!.id, token, required: true, reason: "Reviewed fixture case is absent or unverified",
   }]);
+});
+
+test("the published-row proof requires a probe receipt and witnesses from its exact stylesheets", () => {
+  const file = "components/button/styles.css";
+  const digest = "a".repeat(64);
+  const snapshot = {
+    schema: 1 as const, component: "button", engine: "chromium" as const, complete: true, exit: 0, caseCount: 0, cases: [],
+    theme: { kind: "control" as const, source: null, css: [{ file, sha256: digest }] },
+  };
+  const witnesses = {
+    css: [{ file, sha256: "b".repeat(64) }],
+    roles: [{ id: "md.sys.color.primary", kind: "colour" as const, markers: [{ value: "#123456", channel: "rgb" as const }] }],
+    sidecar: [{ selector: ".mtrl-button--filled", role: "md.sys.color.primary", part: "container", property: "background-color" }],
+  };
+  expect(() => provePublishedComponent(snapshot, witnesses, [], "container")).toThrow("requires a probe-theme receipt");
+  expect(() => provePublishedComponent({ ...snapshot, theme: { ...snapshot.theme, kind: "probe" } }, witnesses, [], "container"))
+    .toThrow("does not match the probe snapshot");
 });
