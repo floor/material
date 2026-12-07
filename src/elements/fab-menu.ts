@@ -59,10 +59,11 @@ const create = (config: FabMenuConfig & { host: HTMLElement }): FabMenuElementCo
   // Reflected before the element dispatches the events, so a listener reads the new state
   menu.on("open", () => host.toggleAttribute("open", true));
   menu.on("close", () => host.removeAttribute("open"));
-  return Object.assign(menu, {
-    show: (): void => void menu.open(),
-    hide: (): void => void menu.close(),
-  });
+  // Named stores keep this object fast. Object.assign puts it in dictionary mode.
+  const component: FabMenuElementComponent = menu as FabMenuElementComponent;
+  component.show = (): void => void menu.open();
+  component.hide = (): void => void menu.close();
+  return component;
 };
 
 const rendered = "data-mtrl-fab-menu-ssr";
