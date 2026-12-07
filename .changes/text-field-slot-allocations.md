@@ -1,3 +1,3 @@
 Section: Changed
 
-**Text field.** Leading icons, prefixes, and suffixes share their slot implementation, reducing allocations for fields that omit these decorations.
+**Text field**: Shares slot operations for leading icons, prefixes and suffixes, reducing allocations when they are omitted. (#1037)

@@ -1,3 +1,3 @@
 Section: Changed
 
-**Text field.** The helper ID and supporting row are prepared when the field first needs helper text.
+**Text field**: Prepares the helper ID and supporting row when the field first needs helper text. (#1037)

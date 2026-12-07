@@ -1,3 +1,3 @@
 Section: Changed
 
-**Text field.** The helper text and error features share a live internal read with lower allocation overhead.
+**Text field**: Shares a live helper-text read with the error feature to reduce allocations. (#1037)

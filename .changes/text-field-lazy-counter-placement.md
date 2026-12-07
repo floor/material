@@ -1,3 +1,3 @@
 Section: Changed
 
-**Text field.** The character counter and outline prepare their strings on first use, and the placement observer map is created when placement starts.
+**Text field**: Prepares counter and outline strings on first use and creates the placement observer map when needed. (#1037)
