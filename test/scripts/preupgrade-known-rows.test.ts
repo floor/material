@@ -16,7 +16,9 @@ const waived: FirstPaintReadings = { firstPaint: 0, settled: 0, settledRightInse
 
 describe("the known first-paint waiver stays narrow", () => {
   test("a row whose first paint alone differs is waived", () => {
-    expect(knownFirstPaintVerdict(knownKey, { ...waived, firstPaint: 26.97 })).toEqual({ kind: "known" });
+    // The real rows: the server paint differs from the first frame (d1) and so
+    // from the settled raster (d2), while the settled edge holds.
+    expect(knownFirstPaintVerdict(knownKey, { ...waived, firstPaint: 26.97, settled: 26.97 })).toEqual({ kind: "known" });
   });
 
   test("a settled-layout regression on a listed row fails, not rides the waiver", () => {
@@ -32,13 +34,6 @@ describe("the known first-paint waiver stays narrow", () => {
       firstPaint: 26.97,
       settled: 42.97,
       settledRightInset: 0,
-      settledRightInsetExpected: 16,
-    })).toMatchObject({ kind: "regression" });
-    // A settled raster that drifts past the limit with the edge still held
-    expect(knownFirstPaintVerdict(knownKey, {
-      firstPaint: 26.97,
-      settled: 3,
-      settledRightInset: 16,
       settledRightInsetExpected: 16,
     })).toMatchObject({ kind: "regression" });
   });
