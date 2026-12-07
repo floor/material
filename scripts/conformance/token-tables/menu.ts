@@ -1,46 +1,44 @@
 import type { ComponentTables } from "../token-tables";
 
-/**
- * The menu fixture renders the baseline, standard and vibrant presentations
- * (vertical), with selected and unselected items and a submenu. The horizontal
- * layout and the vibrant token set's qualifiers are left to the core's alias
- * handling; tokens the fixture has no case for stay manual.
- */
+const states = [
+  ["rest", "rest"], ["hover", "hover"], ["focus-visible", "focus"], ["pressed", "pressed"], ["disabled", "disabled"],
+] as const;
+const toggles = [undefined, "selected", "unselected"] as const;
+const colours = [undefined, "standard", "vibrant"] as const;
+
 const tables: ComponentTables = {
   parts: {
-    container: "root",
-    "menu-item.container": "item",
-    "menu-item.label-text": "label",
-    "menu-item.state-layer": "layer",
-    "label-text": "label",
-    "state-layer": "layer",
-    icon: "icon",
-    "focus-visible.container": "item",
-    "focus-visible.state-layer": "layer",
+    container: "root", label: "label", "label-text": "label", icon: "icon",
+    "state-layer": "layer", "focus-visible.container": "item", "focus-visible.state-layer": "layer",
+    "menu-item.container": "item", "menu-item.label-text": "label",
+    "menu-item.leading-icon": "icon", "menu-item.leading-icon.size": "iconSvg",
+    "menu-item.icon": "icon", "menu-item.supporting-text": "itemSupport",
+    "menu-item.trailing-supporting-text": "shortcut",
+    "menu-item.with-leading-icon.icon": "icon",
+    "menu-item.state-layer": "layer", "menu-item.pressed.state-layer": "pressedLayer",
     "menu-item.between-space": "root",
+    "menu-item.first-child": "item", "menu-item.last-child": "third",
+    group: "group", divider: "divider", chevron: "submenuArrow",
   },
   cases: [
-    { match: { variant: "standard", group: "menu-item", toggle: "selected", state: "focus-visible" }, fixtureCase: "standard/light/selected/focus" },
-    { match: { variant: "standard", group: "menu-item", toggle: "selected", state: "hover" }, fixtureCase: "standard/light/selected/hover" },
-    { match: { variant: "standard", group: "menu-item", toggle: "selected", state: "pressed" }, fixtureCase: "standard/light/selected/pressed" },
-    { match: { variant: "standard", group: "menu-item", toggle: "selected", state: "disabled" }, fixtureCase: "standard/light/selected/disabled" },
-    { match: { variant: "standard", group: "menu-item", toggle: "selected" }, fixtureCase: "standard/light/selected/rest" },
-    { match: { variant: "standard", group: "menu-item", state: "focus-visible" }, fixtureCase: "standard/light/unselected/focus" },
-    { match: { variant: "standard", group: "menu-item", state: "hover" }, fixtureCase: "standard/light/unselected/hover" },
-    { match: { variant: "standard", group: "menu-item", state: "pressed" }, fixtureCase: "standard/light/unselected/pressed" },
-    { match: { variant: "standard", group: "menu-item", state: "disabled" }, fixtureCase: "standard/light/unselected/disabled" },
-    { match: { variant: "standard", group: "menu-item" }, fixtureCase: "standard/light/unselected/rest" },
-    { match: { group: "menu-item", toggle: "selected" }, fixtureCase: "standard/light/selected/rest" },
-    { match: { group: "menu-item", state: "focus-visible" }, fixtureCase: "standard/light/unselected/focus" },
-    { match: { group: "menu-item", state: "hover" }, fixtureCase: "standard/light/unselected/hover" },
-    { match: { group: "menu-item", state: "pressed" }, fixtureCase: "standard/light/unselected/pressed" },
-    { match: { group: "menu-item", state: "disabled" }, fixtureCase: "standard/light/unselected/disabled" },
-    { match: { group: "menu-item" }, fixtureCase: "standard/light/unselected/rest" },
-    { match: { state: "focus-visible" }, fixtureCase: "standard/light/unselected/focus" },
-    { match: { state: "hover" }, fixtureCase: "standard/light/unselected/hover" },
-    { match: { state: "pressed" }, fixtureCase: "standard/light/unselected/pressed" },
-    { match: { state: "disabled" }, fixtureCase: "standard/light/unselected/disabled" },
-    { match: { state: "rest" }, fixtureCase: "standard/light/unselected/rest" },
+    ...colours.flatMap(variant => toggles.flatMap(toggle => states.map(([state, name]) => ({
+      match: { variant, toggle, state, group: "menu-item" },
+      fixtureCase: `${variant ?? "standard"}/light/${toggle ?? "unselected"}/${name}`,
+    })))),
+    ...colours.flatMap(variant => toggles.flatMap(toggle => states.map(([state, name]) => ({
+      match: { variant, toggle, state, group: "menu-item", scope: "supporting" as const },
+      fixtureCase: `${variant ?? "standard"}/coverage/${toggle ?? "unselected"}/${name}`,
+    })))),
+    ...colours.flatMap(variant => states.map(([state, name]) => ({
+      match: { variant, state }, fixtureCase: `${variant ?? "standard"}/light/unselected/${name}`,
+    }))),
+    ...toggles.flatMap(toggle => states.map(([state, name]) => ({
+      match: { variant: "baseline", toggle, state, group: "menu-item", scope: "with-leading-icon" as const },
+      fixtureCase: `baseline/light/${toggle ?? "unselected"}/${name}`,
+    }))),
+    { match: { scope: "grouped" }, fixtureCase: "segmented/light/unselected/rest" },
+    { match: { scope: "grouped", group: "menu-item" }, fixtureCase: "segmented/light/unselected/rest" },
+    { match: { scope: "submenu" }, fixtureCase: "baseline/light/unselected/rest" },
   ],
   approved: {
     "md.comp.menus.menu-item.container.elevation": "menu/container-elevation/baseline/rest",
@@ -49,12 +47,6 @@ const tables: ComponentTables = {
   },
   manual: [
     { suffix: "horizontal", reason: "The fixture renders the vertical menu; the horizontal set is not exercised." },
-    { suffix: "group.padding", reason: "The segmented menu group's padding is not read; the group part is present but the padding probe is not in the shared table." },
-    { suffix: "group.shape", reason: "The segmented menu group's shape is not read; the group part is present but the shape probe is not in the shared table." },
-    { suffix: "menu-item.pressed.state-layer.color", reason: "The pressed layer is delegated to the ripple; the fixture reads the layer part, not the ripple paint." },
-    { suffix: "menu-item.pressed.state-layer.opacity", reason: "The pressed layer is delegated to the ripple; the fixture reads the layer part, not the ripple paint." },
-    { suffix: "menu-item.selected.pressed.state-layer.color", reason: "The pressed layer is delegated to the ripple; the fixture reads the layer part, not the ripple paint." },
-    { suffix: "menu-item.selected.pressed.state-layer.opacity", reason: "The pressed layer is delegated to the ripple; the fixture reads the layer part, not the ripple paint." },
   ],
 };
 

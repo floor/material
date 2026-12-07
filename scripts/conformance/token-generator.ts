@@ -130,7 +130,12 @@ function specValue(value: string | null): string | null {
 }
 
 function tokenSpec(token: SpineToken): SpecReference {
-  const resolved = specValue(token.value);
+  // These two sheet tokens name a corner treatment on one edge.
+  const sheetCorner = token.token === "md.comp.sheet.bottom.docked.container.shape" && token.value === "md.sys.shape.corner.extra-large.top"
+    ? "CornerExtraLarge"
+    : token.token === "md.comp.sheet.side.docked.modal.container.shape" && token.value === "md.sys.shape.corner.large.start"
+      ? "CornerLarge" : undefined;
+  const resolved = sheetCorner ?? specValue(token.value);
   const bound = /\.(min|max)-spacing$/.exec(token.token)?.[1];
   const value = resolved?.endsWith("dp") && bound ? `${resolved} (${bound === "min" ? "minimum" : "maximum"})` : resolved;
   return { value, url: token.page, section: `Tokens & specs · ${token.token}`, read: token.read };
@@ -172,7 +177,8 @@ function parse(token: SpineToken): { match: TokenMatch; tail: string } | undefin
   const drawer = name === "navigation-drawer";
   const navigation = rail || drawer || name === "nav-bar" || name === "navigation-bar";
   const tab = name === "primary-navigation-tab" || name === "secondary-navigation-tab";
-  const menu = name === "menus";
+  const menu = name === "menus" || name === "menu";
+  const list = name === "list";
   const toolbar = name === "toolbar";
   const appBar = name === "app-bar";
   const sheet = name === "sheet";
@@ -219,7 +225,16 @@ function parse(token: SpineToken): { match: TokenMatch; tail: string } | undefin
   for (const raw of parts) {
     const part = raw === "list-item" && !date ? "menu-item"
       : (navigation || tab) && raw === "active" ? "selected" : (navigation || tab) && raw === "inactive" ? "unselected" : raw;
-    if (field && part === "error" && !match.scope) {
+    if (menu && (part === "with-leading-icon" || part === "with-trailing-icon")) {
+      match.scope = part;
+      if (name === "menu") match.variant = "baseline";
+    } else if (list && (part === "expressive" || part === "segmented")) {
+      match.scope ??= "segmented";
+    } else if (list && (part === "expand" || part === "reorder" || part === "reveal")) {
+      match.scope = part;
+    } else if (list && (part === "one-line" || part === "two-line" || part === "three-line")) {
+      match.scope = part;
+    } else if (field && part === "error" && !match.scope) {
       match.scope = "error";
     } else if (field && part === "populated" && !match.scope) {
       match.scope = "populated";
@@ -293,6 +308,17 @@ function parse(token: SpineToken): { match: TokenMatch; tail: string } | undefin
     if (tail[0] === "trailing-icon") match.scope ??= "with-trailing-icon";
     if (tail[0] === "avatar") match.scope ??= "with-avatar";
   }
+  if (menu && match.group === "menu-item" && tail[0] === "supporting-text") match.scope ??= "supporting";
+  if (menu && (tail[0] === "group" || tail[0] === "first-child" || tail[0] === "last-child")) match.scope ??= "grouped";
+  if (menu && tail[0] === "cascading-menu-indicator") match.scope ??= "submenu";
+  if (list && match.scope === "segmented" && tail[0] === "leading-image") match.scope = "segmented-image";
+  if (list && !match.scope) {
+    if (tail[0] === "leading-avatar" || tail[0] === "leading-avatar-label") match.scope = "with-avatar";
+    if (tail[0] === "leading-image") match.scope = "image";
+    if (tail[0] === "leading-video") match.scope = tail[1] === "shape" ? "segmented-video" : "video";
+    if (match.group === "menu-item" && (tail[0] === "top-space" || tail[0] === "bottom-space")) match.scope = "segmented";
+    if (tail[0] === "trailing-supporting-text") match.scope = "metadata";
+  }
   if (dialog && tail[0] === "subhead") match.scope ??= "with-subtitle";
   if (appBar && tail[0] === "subtitle") match.scope ??= "with-subtitle";
   return { match, tail: tail.join(".") };
@@ -315,7 +341,7 @@ function caseFor(tables: ComponentTables, match: TokenMatch, componentId: string
     if (componentId === "chips" && (expected.group !== match.group || expected.variant !== match.variant)) return [];
     if (match.variant && (railModes.has(match.variant) || flexibleAppBars.has(match.variant) ||
       presentationVariants.has(match.variant) || match.variant === "branded" || match.variant === "modal" ||
-      componentId.endsWith("-sheet") || exactVariantFixtures.has(componentId)) &&
+      componentId === "menu" || componentId.endsWith("-sheet") || exactVariantFixtures.has(componentId)) &&
       variant !== match.variant) return [];
     if (match.group && expected.group !== match.group && (railControls.has(match.group) || railLimits.has(match.group) ||
       match.group === "fab" ||

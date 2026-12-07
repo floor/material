@@ -17,6 +17,7 @@ import { createConformanceHarness, fixtureEngine, selectFixtureCases, type Case 
 const parts = [
   { name: "root", selector: ".mtrl-switch" },
   { name: "track", selector: ".mtrl-switch__track" },
+  { name: "layer", selector: ".mtrl-switch__track", pseudo: "::after" as const },
   { name: "thumb", selector: ".mtrl-switch__thumb" },
   { name: "icon", selector: ".mtrl-switch__thumb-icon" },
   { name: "icon svg", selector: ".mtrl-switch__thumb-icon svg" },

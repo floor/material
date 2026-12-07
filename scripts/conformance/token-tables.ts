@@ -6,7 +6,9 @@ export type TokenMatch = {
   partGroup?: "active-indicator" | "badge" | "large-badge";
   orientation?: "horizontal" | "vertical";
   scope?: "modal" | "full-width" | "no-label" | "short" | "on-scroll" | "with-subtitle" | "detached" | "floating" | "docked" | "with-icon" | "with-leading-icon" | "with-trailing-icon" | "with-avatar"
-    | "24h" | "error" | "popup" | "range-selection" | "year-selection" | "with-divider" | "populated";
+    | "24h" | "error" | "popup" | "range-selection" | "year-selection" | "with-divider" | "populated"
+    | "grouped" | "submenu" | "supporting" | "segmented" | "expand" | "reorder" | "reveal" | "one-line" | "two-line" | "three-line"
+    | "image" | "segmented-image" | "video" | "segmented-video" | "metadata";
   emphasis?: "lowered";
   variant?: string;
   size?: string;
@@ -212,7 +214,7 @@ const nestedParts: Readonly<Record<string, readonly string[]>> = {
 };
 
 const pickerAndDialogRules: Readonly<Record<string, PropertyRule>> = textRules("headline");
-const dialogRules: Readonly<Record<string, PropertyRule>> = {
+const dividerRules: Readonly<Record<string, PropertyRule>> = {
   "divider.color": style("divider", "colour", "backgroundColor"),
   "divider.height": box("divider", "height"),
 };
@@ -249,6 +251,99 @@ const disabledFieldRules: Readonly<Record<string, PropertyRule>> = {
   },
 };
 
+const paintedParts = (part: string): Record<string, PropertyRule> => ({
+  [`${part}.color`]: style(part, "colour", "backgroundColor"),
+  [`${part}.opacity`]: opacity(part),
+  [`${part}.width`]: box(part, "width"),
+  [`${part}.height`]: box(part, "height"),
+  [`${part}.size`]: box(part, "width"),
+  [`${part}.shape`]: { ...shape, part },
+});
+
+const edgePadding = (part: string, side: "top" | "bottom") =>
+  style(part, "spacing", side === "top" ? "paddingTop" : "paddingBottom");
+const insetBetween = (part: string, relativeTo: string, inset: "left" | "right" | "bottom"): PropertyRule => ({
+  part, aspect: "spacing", probe: element => ({ part: element, inset, relativeTo }),
+});
+const gapBetween = (part: string, relativeTo: string): PropertyRule => ({
+  part, aspect: "spacing", probe: element => ({ part: element, gap: "bottom", relativeTo }),
+});
+const accessoryRules = {
+  "leading-icon.size": box("leading-icon", "width"),
+  "trailing-icon.size": box("trailing-icon", "width"),
+  "leading-icon.opacity": opacity("leading-icon", "color"),
+  "trailing-icon.opacity": opacity("trailing-icon", "color"),
+  "supporting-text.opacity": opacity("supporting-text", "color"),
+  "trailing-supporting-text.opacity": opacity("trailing-supporting-text", "color"),
+};
+const navigationRailRules = {
+  "label-text.letter-spacing": PROPERTY_TABLE["label-text.tracking"]!,
+  "label-text.font-size": PROPERTY_TABLE["label-text.size"]!,
+  "label-text.font-family": PROPERTY_TABLE["label-text.font"]!,
+  "large-badge-label.font-family": PROPERTY_TABLE["large-badge-label.font"]!,
+  "top-space": style("container", "spacing", "paddingBlockStart"),
+  "between-item-space": gapBetween("item", "next-item"),
+  "vertical-space": gapBetween("item", "next-item"),
+  "container.vertical-space": insetBetween("label-text", "item", "bottom"),
+  "header-space-minimum": gapBetween("header", "item"),
+};
+const directionalRailInsets = {
+  "leading-space": insetBetween("icon", "active-indicator", "left"),
+  "trailing-space": insetBetween("icon", "active-indicator", "right"),
+};
+const horizontalRailTrailing = insetBetween("label-text", "active-indicator", "right");
+
+const blockEdgeShape = (part: string, edge: "top" | "bottom"): PropertyRule => {
+  const edgeCorners = edge === "top" ? [corners[0], corners[1]] : [corners[2], corners[3]];
+  return { ...shape, part, probe: element => ({ part: element, style: edgeCorners[0]!, corners: edgeCorners }) };
+};
+const componentProbeRules: Readonly<Record<string, Readonly<Record<string, PropertyRule>>>> = {
+  menu: {
+    ...accessoryRules, ...dividerRules,
+    "top-space": edgePadding("container", "top"),
+    "bottom-space": edgePadding("container", "bottom"),
+    "group.padding": pair("group", "paddingTop", "paddingBottom"),
+    "group.shape": { ...shape, part: "group" },
+    "first-child.shape": blockEdgeShape("first-child", "top"),
+    "first-child.inner-corner.corner-size": blockEdgeShape("first-child", "bottom"),
+    "last-child.shape": blockEdgeShape("last-child", "bottom"),
+    "last-child.inner-corner.corner-size": blockEdgeShape("last-child", "top"),
+    "cascading-menu-indicator.icon.color": style("chevron", "colour", "backgroundColor"),
+    "cascading-menu-indicator.icon.size": style("chevron", "size", "width"),
+  },
+  list: {
+    ...accessoryRules, ...dividerRules,
+    ...textRules("overline"), ...textRules("leading-avatar-label"),
+    ...paintedParts("leading-avatar"), ...paintedParts("leading-image"), ...paintedParts("leading-video"),
+    "overline.opacity": opacity("overline", "color"),
+    "top-space": edgePadding("container", "top"),
+    "bottom-space": edgePadding("container", "bottom"),
+    "divider.top-space": style("divider", "spacing", "marginBlockStart"),
+    "divider.bottom-space": style("divider", "spacing", "marginBlockEnd"),
+    "divider.leading-space": style("divider", "spacing", "marginInlineStart"),
+    "divider.trailing-space": style("divider", "spacing", "marginInlineEnd"),
+    "gap": { ...axisGap, probe: part => ({ part, style: "rowGap" }) },
+  },
+  "navigation-rail": navigationRailRules,
+  switch: {
+    ...paintedParts("track"), ...paintedParts("handle"),
+    "track.outline.color": style("track", "colour", "borderTopColor"),
+    "track.outline.width": style("track", "size", "borderTopWidth"),
+    "handle.elevation": { ...elevation, part: "handle" },
+    "handle.shadow-color": { ...PROPERTY_TABLE["container.shadow-color"]!, part: "handle" },
+    "indicator.offset": PROPERTY_TABLE["indicator.outline.offset"]!,
+    "state-layer.shape": { ...shape, part: "state-layer" },
+    "state-layer.size": style("state-layer", "size", "width"),
+  },
+  "bottom-sheet": paintedParts("drag-handle"),
+  "side-sheet": pickerAndDialogRules,
+};
+
+const sheetCorner = (edge: "top" | "start"): PropertyRule => ({
+  ...shape,
+  probe: part => ({ part, style: corners[0], corners: edge === "top" ? [corners[0], corners[1]] : [corners[0], corners[3]] }),
+});
+
 export function contextualPropertyFor(component: string, tail: string, match: TokenMatch): PropertyRule | undefined {
   if ((component === "select" || component === "text-field") && match.scope !== "popup") {
     const stateRules = match.state === "focus-visible" ? focusedFieldRules
@@ -256,9 +351,25 @@ export function contextualPropertyFor(component: string, tail: string, match: To
     const rule = stateRules?.[tail] ?? fieldRules[tail];
     if (rule) return rule;
   }
+  if (component === "navigation-rail" && match.group === "item") {
+    if (match.orientation === "vertical") {
+      const probe = directionalRailInsets[tail as keyof typeof directionalRailInsets];
+      if (probe) return probe;
+    }
+    if (match.orientation === "horizontal" && match.scope === "full-width") {
+      if (tail === "trailing-space") return horizontalRailTrailing;
+      if (tail === "leading-space") return directionalRailInsets[tail];
+    }
+  }
+  if (tail === "container.shape") {
+    if (component === "bottom-sheet") return sheetCorner("top");
+    if (component === "side-sheet" && match.variant === "modal") return sheetCorner("start");
+  }
+  const componentRule = componentProbeRules[component]?.[tail];
+  if (componentRule) return componentRule;
   const subjects = nestedParts[component];
   if (!subjects) return;
-  const direct = (component === "dialog" ? dialogRules[tail] : undefined) ?? pickerAndDialogRules[tail];
+  const direct = (component === "dialog" ? dividerRules[tail] : undefined) ?? pickerAndDialogRules[tail];
   if (direct) return direct;
   for (const subject of subjects) {
     if (!tail.startsWith(subject + ".")) continue;
