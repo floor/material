@@ -44,11 +44,16 @@ type Fixture = {
   type: "dial" | "input" | "scroll";
   orientation: "vertical" | "horizontal";
   showSeconds?: boolean;
+  title?: string;
   width: number;
+  expectedHeight?: number;
+  expectedFieldTop?: number;
 };
 const fixtures: Fixture[] = [
-  { type: "dial", orientation: "vertical", width: 900 },
-  { type: "input", orientation: "vertical", width: 900 },
+  { type: "dial", orientation: "vertical", width: 900, expectedHeight: 482, expectedFieldTop: 0 },
+  { type: "input", orientation: "vertical", width: 900, expectedHeight: 202, expectedFieldTop: 0 },
+  { type: "dial", orientation: "vertical", width: 900, title: "Select time", expectedHeight: 520, expectedFieldTop: 56 },
+  { type: "input", orientation: "vertical", width: 900, title: "Select time", expectedHeight: 258, expectedFieldTop: 56 },
   { type: "dial", orientation: "horizontal", width: 900 },
   { type: "input", orientation: "horizontal", width: 900 },
   { type: "dial", orientation: "vertical", width: 360, showSeconds: true },
@@ -64,10 +69,10 @@ async function mount(page: Page, surface: Surface, fixture: Fixture, dir: "ltr" 
   await page.addStyleTag({ content: surface === "factory" ? base + Object.values(sheets).join("") : base });
   await page.addScriptTag({ content: code });
   await page.evaluate(({ surface, fixture }) => {
-    const { type, orientation, showSeconds } = fixture;
+    const { type, orientation, showSeconds, title } = fixture;
     if (surface === "factory") {
       const create = (window as unknown as { createTimePicker: typeof createTimePicker }).createTimePicker;
-      const picker = create({ format: "12h", value: "07:00", type, orientation, showSeconds });
+      const picker = create({ format: "12h", value: "07:00", type, orientation, showSeconds, ...(title ? { title } : {}) });
       document.body.append(picker.element);
       picker.open();
     } else {
@@ -76,6 +81,7 @@ async function mount(page: Page, surface: Surface, fixture: Fixture, dir: "ltr" 
         picker.setAttribute(key, value);
       }
       if (showSeconds) picker.setAttribute("show-seconds", "");
+      if (title) picker.setAttribute("label", title);
       document.body.append(picker);
       picker.show();
     }
@@ -101,13 +107,18 @@ for (const [engine, browserType] of Object.entries({ chromium, firefox, webkit }
       for (const fixture of fixtures) {
         for (const dir of ["ltr", "rtl"] as const) {
           const page = await browser.newPage({ reducedMotion: "reduce" });
-          const label = `${engine} ${surface} ${fixture.type}/${fixture.orientation} ${fixture.width}px ${dir}${fixture.showSeconds ? " with seconds" : ""}`;
+          const label = `${engine} ${surface} ${fixture.type}/${fixture.orientation} ${fixture.width}px ${dir}${fixture.title ? " titled" : ""}${fixture.showSeconds ? " with seconds" : ""}`;
           try {
             const group = await mount(page, surface, fixture, dir);
-            const { painted, targets, topDelta } = await group.evaluate(element => {
+            const { painted, targets, topDelta, dialogHeight, fieldTop } = await group.evaluate(element => {
+              const dialog = element.closest("dialog")!;
+              const dialogRect = dialog.getBoundingClientRect();
               const bounds = element.getBoundingClientRect();
-              const hours = element.closest("dialog")!.querySelector(".mtrl-time-picker__hours");
-              const topDelta = hours ? bounds.top - hours.getBoundingClientRect().top : null;
+              const hours = dialog.querySelector(".mtrl-time-picker__hours");
+              const hoursRect = hours?.getBoundingClientRect() ?? null;
+              const topDelta = hoursRect ? bounds.top - hoursRect.top : null;
+              const dialogHeight = dialogRect.height;
+              const fieldTop = hoursRect ? hoursRect.top - dialogRect.top : null;
               const outline = getComputedStyle(element, "::before");
               const painted = outline.content === '""'
                 ? { width: parseFloat(outline.width), height: parseFloat(outline.height) }
@@ -139,11 +150,20 @@ for (const [engine, browserType] of Object.entries({ chromium, firefox, webkit }
                   .every(([x, y]) => option.contains(root.elementFromPoint(x!, y!)));
                 return { width, height, hits };
               });
-              return { painted, targets, topDelta };
+              return { painted, targets, topDelta, dialogHeight, fieldTop };
             });
             if (engine === "chromium" && surface === "factory" && dir === "ltr") {
               const align = topDelta === null ? "" : `, topDelta ${topDelta.toFixed(1)} px`;
-              console.log(`${label}: paint ${painted.width}×${painted.height} px, targets ${targets.map(target => `${target.width}×${target.height}`).join(" and ")} px${align}`);
+              const geom = fixture.expectedHeight === undefined ? "" : `, dialog ${dialogHeight.toFixed(1)} px, fieldTop ${fieldTop?.toFixed(1)} px`;
+              console.log(`${label}: paint ${painted.width}×${painted.height} px, targets ${targets.map(target => `${target.width}×${target.height}`).join(" and ")} px${align}${geom}`);
+            }
+            if (fixture.expectedHeight !== undefined) {
+              assert(Math.abs(dialogHeight - fixture.expectedHeight) <= 0.5,
+                `dialog height must stay ${fixture.expectedHeight} px (got ${dialogHeight.toFixed(2)} px)`);
+            }
+            if (fixture.expectedFieldTop !== undefined) {
+              assert(fieldTop !== null && Math.abs(fieldTop - fixture.expectedFieldTop) <= 0.5,
+                `hour field top must stay ${fixture.expectedFieldTop} px (got ${fieldTop?.toFixed(2)} px)`);
             }
             if (fixture.type !== "scroll" && fixture.orientation === "vertical") {
               assert(topDelta !== null && Math.abs(topDelta) <= 0.5,
