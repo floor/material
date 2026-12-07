@@ -41,8 +41,9 @@ export function sweepComponent(
   const review = [];
   const remaining = [];
   const protectedAddresses = new Map<string, string>();
-  const declaredGaps: Array<DeclaredProbeGap & { case: string }> = [];
+  const declaredGaps: Array<DeclaredProbeGap & { case: string; capturedPart?: string }> = [];
   const declaredByToken = new Map<string, (typeof declaredGaps)[number]>();
+  const literalOnly = new Set<string>();
   const unrestrictedFalse: Array<ReturnType<typeof bindProbeTokens>[number]> = [];
   const reviewedFalse: Array<ReturnType<typeof bindProbeTokens>[number]> = [];
   let permutations = 0;
@@ -57,21 +58,35 @@ export function sweepComponent(
     }
     const delivered = sassWitnesses(snapshot, sidecar, servedSheets);
     const cases = snapshotCases(snapshot).map(row => ({ ...row, component }));
-    const targets = manifest ? resolved.targets.map(runtimeBindingTarget) : resolved.targets;
+    const allTargets = manifest ? resolved.targets.map(runtimeBindingTarget) : resolved.targets;
     for (const [index, raw] of snapshot.cases.entries()) {
       const fixtureCase = cases[index]!;
-      for (const declaration of raw.declaredGaps ?? []) {
+      const tooltipSurface = fixture === "tooltip" && fixtureCase.id === "plain/hover" &&
+        raw.captureGap?.status === "declared gap" && raw.captureGap.part === "surface";
+      const declarations = [...raw.declaredGaps ?? [], ...(tooltipSurface ? [{
+        part: "container", capturedPart: raw.captureGap!.part, reason: raw.captureGap!.reason,
+        disposition: "literal" as const,
+      }] : [])];
+      for (const declaration of declarations) {
         if (!declaration.part || !declaration.reason ||
             (declaration.disposition !== "literal" && declaration.disposition !== "fixture-gap")) {
           throw new Error(`Invalid declared probe gap in ${fixtureCase.id}`);
         }
         const gap = { case: fixtureCase.id, ...declaration };
         declaredGaps.push(gap);
-        for (const target of targets) {
-          if (target.part === gap.part && matchesProbeContext(fixtureCase, target)) declaredByToken.set(target.token, gap);
+        for (const target of allTargets) {
+          if (target.part !== gap.part) continue;
+          if (matchesProbeContext(fixtureCase, target)) declaredByToken.set(target.token, gap);
+          // The plain tooltip's rest tokens describe the surface drawn on hover.
+          if (tooltipSurface && declaration.disposition === "literal" && target.state === "rest" &&
+              matchesProbeContext({ ...fixtureCase, state: "rest" }, target)) {
+            declaredByToken.set(target.token, gap);
+            literalOnly.add(target.token);
+          }
         }
       }
     }
+    const targets = allTargets.filter(target => !literalOnly.has(target.token));
     const roleMarkers = manifest ? runtimeProbeRoles(snapshot, manifest) : snapshotPaletteRoles(snapshot);
     const allowedRoleCollisions = manifest?.typographyCollisions.map(group => group.map(role => "md.sys.typescale." + role));
     const input: BinderInput = { cases, targets, roles: roleMarkers, allowedRoleCollisions, sidecar: delivered.sidecar, parts: delivered.parts };
@@ -158,8 +173,10 @@ export function sweepComponent(
   const unverifiedCases = verified ? snapshot.cases.filter(row => row.proof.status !== "verified")
     .map(row => ({ case: row.id, state: row.state })) : [];
   const capturedCases = verified ? snapshot.caseCount : 0;
+  const reviewedDeclaredGaps = [...declaredByToken].filter(([token]) => knownTokens.has(token))
+    .map(([token, gap]) => ({ token, publishedRows: inventory.filter(row => row.tokens.has(token)).map(row => row.id), ...gap }));
   const unattributedReviewed = inventory.filter(row => row.tokens.size === 0).map(row => row.id);
-  return { component, fixture, verified, capturedCases, unverifiedCases, protectedTokens: knownTokens.size, unattributedReviewed, candidates, contradictions, review, remaining, declaredGaps,
+  return { component, fixture, verified, capturedCases, unverifiedCases, protectedTokens: knownTokens.size, unattributedReviewed, candidates, contradictions, review, remaining, declaredGaps, reviewedDeclaredGaps,
     permutation: { attempted: permutations, falseBindings: unrestrictedFalse.length,
       reviewedAttempts: reviewedPermutations, reviewedFalseBindings: reviewedFalse.length,
       unrestricted: unrestrictedFalse, reviewed: reviewedFalse },

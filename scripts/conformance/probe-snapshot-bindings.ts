@@ -50,6 +50,7 @@ export type ProbeSnapshot = {
     proof: { status: "verified" | "unverified"; witnesses?: readonly ProbeStateWitness[] };
     context: Readonly<Record<string, unknown>>;
     declaredGaps?: readonly DeclaredProbeGap[];
+    captureGap?: { part: string; status: "declared gap"; reason: string };
     nodes: readonly (PaintedNode & { pseudos?: readonly PaintedNode[] })[];
   }[];
 };
