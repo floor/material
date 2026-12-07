@@ -19,8 +19,8 @@ export const splitButtonCoverageSpecs: RowSpec[] = [
     [`trailing-padding-end/size-${size}`, "Trailing button end padding", "spacing", `filled/${size}/rest`, css("trailing", "paddingRight")], // md.comp.split-button.<set>.trailing-button.trailing-space
     ...(size === "m" ? [] : [[`trailing-icon/size-${size}`, "Trailing icon size", "size", `filled/${size}/icon rest`, width("chevron")] as RowSpec]), // md.comp.split-button.<set>.trailing-button.icon.size
     [`outer-corner/size-${size}`, "Outer corner radius", "shape", `filled/${size}/rest`, css("leading", "radiusPercent")], // md.comp.split-button.<set>.container.shape
-    [`inner-corner-hovered/size-${size}`, "Hovered inner corner radius", "shape", `filled/${size}/hover (leading)`, css("leading", "borderTopRightRadius")], // md.comp.split-button.<set>.inner-corner.hovered.corner-size
-    [`inner-corner-pressed/size-${size}`, "Pressed inner corner radius", "shape", `filled/${size}/pressed (leading)`, css("leading", "borderTopRightRadius")], // md.comp.split-button.<set>.inner-corner.pressed.corner-size
+    [`inner-corner-hovered/size-${size}`, "Hovered inner corner radius", "shape", `filled/${size}/hover (leading icon)`, css("leading", "borderTopRightRadius")], // md.comp.split-button.<set>.inner-corner.hovered.corner-size
+    [`inner-corner-pressed/size-${size}`, "Pressed inner corner radius", "shape", `filled/${size}/pressed (leading icon)`, css("leading", "borderTopRightRadius")], // md.comp.split-button.<set>.inner-corner.pressed.corner-size
     [`trailing-selected-corner/size-${size}`, "Selected trailing inner corner", "shape", `selected layer/${size}`, css("trailing layer", "radiusPercent")], // md.comp.split-button.<set>.trailing-button.inner-corner.selected.corner-size
   ]),
   ["inner-corner/filled-xs/rest", "Inner corner radius", "shape", "filled/xs/rest", css("leading", "borderTopRightRadius"), "SplitButtonXSmallTokens.InnerCornerCornerSize", "filled, size xs"], // md.comp.split-button.xsmall.inner-corner.corner-size
