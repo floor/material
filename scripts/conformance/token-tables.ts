@@ -5,7 +5,7 @@ export type TokenMatch = {
   group?: string;
   partGroup?: "active-indicator" | "badge" | "large-badge";
   orientation?: "horizontal" | "vertical";
-  scope?: "modal" | "full-width" | "no-label" | "short" | "on-scroll" | "with-subtitle" | "detached" | "floating" | "docked" | "with-icon" | "with-leading-icon" | "with-trailing-icon" | "with-avatar"
+  scope?: "modal" | "full-width" | "no-label" | "short" | "on-scroll" | "with-subtitle" | "detached" | "floating" | "docked" | "with-icon" | "with-leading-icon" | "with-trailing-icon" | "with-avatar" | "avatar" | "fullscreen"
     | "24h" | "error" | "popup" | "range-selection" | "year-selection" | "with-divider" | "populated"
     | "grouped" | "submenu" | "supporting" | "segmented" | "expand" | "reorder" | "reveal" | "one-line" | "two-line" | "three-line"
     | "image" | "segmented-image" | "video" | "segmented-video" | "metadata";
