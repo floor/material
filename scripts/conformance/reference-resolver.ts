@@ -23,7 +23,7 @@ const root = join(import.meta.dir, "../..");
 
 export type ResolutionState = "measured" | "not-yet-measured" | "not-measurable" | "not-applicable";
 export type ValueSource =
-  | { kind: "m3"; snapshot: string; carbon: string; date: string; sha256: string }
+  | { kind: "m3"; snapshot: string; carbon?: string; date: string; sha256: string }
   | { kind: "compose"; version: string; commit: string };
 export type Resolution = {
   token: string;
@@ -72,8 +72,11 @@ export function catalogueEntry(token: string): { value?: string | null } | undef
 }
 
 /** The M3 snapshot the values come from; the export records it once per run. */
-export function m3Snapshot(): { file: string; sha256: string; carbon: string; read: string } {
-  return { file: m3Pin.file, sha256: m3Pin.sha256, carbon: m3Pin.carbon, read: m3Pin.read };
+export function m3Snapshot(): { file: string; sha256: string; carbon?: string; read: string } {
+  // The dated page snapshot carries its dsdb carbon id; the all-components catalogue is
+  // read from the exports and has none, so the field stays absent rather than invented.
+  const carbon = (m3Pin as { carbon?: string }).carbon;
+  return { file: m3Pin.file, sha256: m3Pin.sha256, ...(carbon ? { carbon } : {}), read: m3Pin.read };
 }
 
 // A set M3 marks superseded by the one the library implements is never bound.
@@ -127,7 +130,8 @@ export function composeTypescaleValue(reference: string): string | undefined {
 }
 
 function m3Source(): ValueSource {
-  return { kind: "m3", snapshot: m3Pin.file, carbon: m3Pin.carbon, date: m3Pin.read, sha256: m3Pin.sha256 };
+  const carbon = (m3Pin as { carbon?: string }).carbon;
+  return { kind: "m3", snapshot: m3Pin.file, ...(carbon ? { carbon } : {}), date: m3Pin.read, sha256: m3Pin.sha256 };
 }
 
 function composeSource(): ValueSource {

@@ -79,7 +79,7 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
     const snapshot = m3Snapshot();
     expect(snapshot.file).toBe(pins.pins.m3AllComponents.file);
     expect(snapshot.sha256).toBe(pins.pins.m3AllComponents.sha256);
-    expect(snapshot.carbon).toBe(pins.pins.m3AllComponents.carbon);
+    expect(snapshot.carbon).toBe((pins.pins.m3AllComponents as { carbon?: string }).carbon);
     const resolved = resolveToken("md.comp.nav-rail.item.inactive.icon.color");
     expect(resolved.source.kind).toBe("m3");
     if (resolved.source.kind === "m3") {
