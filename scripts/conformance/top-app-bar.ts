@@ -10,6 +10,8 @@ type Config = {
   noLeading?: boolean;
   keepHeight?: boolean;
   subtitle?: string;
+  size?: "s" | "m" | "l";
+  scope?: "with-subtitle";
   compat?: boolean;
   compatCss?: string;
   expressive?: "medium-flexible" | "large-flexible" | "subtitle" | "search";
@@ -109,6 +111,15 @@ for (const [type, scrolled] of [["medium-flexible", true], ["large-flexible", fa
     id: `${type}/subtitle${scrolled ? "-scrolled" : ""}`,
     config: { type, direction: "ltr", subtitle: "Details", scrolled } satisfies Config,
     mount, parts, properties,
+  });
+}
+// Exercise the native sizes with the subtitle option. Keep the real subtitle
+// selector so the capture records its absence on a non-flexible layout.
+for (const [type, size] of [["small", "s"], ["medium", "m"], ["large", "l"]] as const) {
+  cases.push({
+    id: `probe/${type}/native-subtitle`,
+    config: { type, size, scope: "with-subtitle", direction: "ltr", subtitle: "Details" } satisfies Config,
+    mount, parts, properties, stateProbe: { target: { selector: root + "__headline" } },
   });
 }
 await runFieldFixture("top-app-bar", cases, id => [
