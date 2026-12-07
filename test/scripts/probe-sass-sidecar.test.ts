@@ -223,6 +223,29 @@ describe("Sass paint sidecar", () => {
     }
   });
 
+  test("maps delivered Icon Button paint parts without inventing inherited color roles", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "sass-icon-button-parts."));
+    try {
+      await Bun.write(join(directory, "styles.css"), `
+        .mtrl-icon-button--outlined { color: var(--mtrl-sys-color-on-surface-variant); }
+        .mtrl-icon-button__icon { display: inline-flex; }
+        .mtrl-icon-button::before { background-color: currentColor; }
+        .mtrl-icon-button:hover::before { opacity: .08; }
+      `);
+      const delivery = compileSassRoleSidecar(["icon-button"], directory).deliveries!["styles.css"]!;
+      expect(delivery.propertyParts["icon-button"]).toMatchObject({
+        ".mtrl-icon-button--outlined": { color: "container" },
+        ".mtrl-icon-button__icon": { color: "icon" },
+        ".mtrl-icon-button::before": { "background-color": "state-layer" },
+        ".mtrl-icon-button:hover::before": { opacity: "state-layer" },
+      });
+      expect(delivery.sheets["icon-button"]?.[".mtrl-icon-button__icon"]?.color).toBeUndefined();
+      expect(delivery.sheets["icon-button"]?.[".mtrl-icon-button::before"]?.["background-color"]).toBeUndefined();
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
   test("attests the runtime state variable only with the same Sass role and stock fallback", async () => {
     const directory = await mkdtemp(join(tmpdir(), "sass-runtime-state-"));
     try {

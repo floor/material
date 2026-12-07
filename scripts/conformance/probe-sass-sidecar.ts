@@ -185,9 +185,10 @@ function selectorPart(selector: string): string | undefined {
   const parts = new Set(classes.flatMap(value => /__(.+?)(?:--|$)/.exec(value)?.[1] ?? []));
   if (terminal.includes("::")) {
     if (terminal === ".mtrl-text-field__field::before" && /^\.mtrl-text-field--filled(?=[. :])/.test(selector)) return "active-indicator";
-    // The Button's ::before is its own interaction layer. Leave other
-    // pseudos unnamed until their selector identifies what they paint.
-    return blocks.size === 1 && blocks.has("button") && parts.size === 0 && terminal.endsWith("::before") ? "state-layer" : undefined;
+    // Button and Icon Button use ::before for the interaction layer.
+    // Other pseudos remain unnamed without a known paint part.
+    return blocks.size === 1 && (blocks.has("button") || blocks.has("icon-button")) &&
+      parts.size === 0 && terminal.endsWith("::before") ? "state-layer" : undefined;
   }
   if (parts.size === 1) {
     const part = [...parts][0]!;
@@ -361,19 +362,20 @@ function deliveredParts(
     if (part) parts[selector] = part;
 
     const terminal = subject(selector);
-    // Button label and icon selectors name the recipient of inherited color.
-    // These are structural mappings. They never add a role declaration.
-    if (/^\.mtrl-button__(?:text|icon)(?=[.:]|$)/.test(terminal) ||
-        (terminal === "svg" && /\.mtrl-button__icon(?:\s*>\s*|\s+)svg$/.test(selector))) {
+    // These parts can inherit color from the button. Identifying the recipient
+    // does not attest the cascade winner or create a role declaration.
+    const buttonRoot = /^\.mtrl-(?:button|icon-button)(?=--|[.:]|$)/.test(terminal);
+    if (/^\.mtrl-(?:button__(?:text|icon)|icon-button__icon)(?=[.:]|$)/.test(terminal) ||
+        (terminal === "svg" && /\.mtrl-(?:button|icon-button)__icon(?:\s*>\s*|\s+)svg$/.test(selector))) {
       if (part === "label-text" || part === "icon") {
         (propertyParts[selector] ??= Object.create(null)).color = part;
       }
     }
-    if (part === "container" && /^\.mtrl-button(?=[.:-]|$)/.test(terminal) &&
+    if (part === "container" && buttonRoot &&
         ["color", "background-color", "border-top-color"].includes(property)) {
       (propertyParts[selector] ??= Object.create(null))[property] = part;
     }
-    if (part === "state-layer" && /^\.mtrl-button(?=[.:-]|$)/.test(terminal) &&
+    if (part === "state-layer" && buttonRoot &&
         (property === "opacity" || property === "background-color" && exact.includes("currentColor"))) {
       (propertyParts[selector] ??= Object.create(null))[property] = part;
     }
