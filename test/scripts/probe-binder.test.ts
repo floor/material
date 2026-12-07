@@ -1,0 +1,131 @@
+import { describe, expect, test } from "bun:test";
+import {
+  bindProbeTokens, permuteProbeRoles, removeProbePart, type BinderInput, type BindingTarget, type ProbeElement,
+} from "../../scripts/conformance/probe-bindings";
+
+const label: ProbeElement = {
+  id: "label", partNames: ["label"], selectors: [".control__label"],
+  styles: { color: "rgb(11, 22, 33)" }, ownText: true,
+  box: { width: 20, height: 12 }, visible: true,
+};
+const icon: ProbeElement = {
+  id: "icon", partNames: ["icon"], selectors: [".control__icon"],
+  styles: { color: "rgb(22, 33, 44)" }, currentColourSvg: true,
+  box: { width: 16, height: 16 }, visible: true,
+};
+const labelTarget: BindingTarget = {
+  token: "md.comp.button.filled.label-text.color", component: "button", role: "on-primary",
+  part: "label-text", property: "color", state: "rest", context: { variant: "filled" },
+};
+const iconTarget: BindingTarget = {
+  token: "md.comp.button.filled.icon.color", component: "button", role: "on-secondary",
+  part: "icon", property: "color", state: "rest", context: { variant: "filled" },
+};
+const input: BinderInput = {
+  roles: [
+    { id: "on-primary", kind: "colour", markers: [{ value: "#0B1621", channel: "rgb" }] },
+    { id: "on-secondary", kind: "colour", markers: [{ value: "#16212C", channel: "rgb" }] },
+  ],
+  cases: [{ component: "button", id: "filled/rest", state: "rest", entered: true, context: { variant: "filled" }, elements: [label, icon] }],
+  sidecar: [
+    { selector: ".control__label", property: "color", role: "on-primary", part: "label-text" },
+    { selector: ".control__icon", property: "color", role: "on-secondary", part: "icon" },
+  ],
+  targets: [labelTarget, iconTarget],
+};
+
+describe("probe binder", () => {
+  test("binds visible text and icon with exact part and role witnesses", () => {
+    const results = bindProbeTokens(input);
+    expect(results.map(row => row.state)).toEqual(["bound", "bound"]);
+    expect(results.map(row => row.candidates[0]?.element)).toEqual(["label", "icon"]);
+    expect(results[0]?.candidates[0]?.selectors).toEqual([".control__label"]);
+  });
+
+  test("does not bind an inherited role or a CSS selector for a different part", () => {
+    const fixture = input.cases[0]!;
+    const inherited = { ...label, ownText: false };
+    const muted = bindProbeTokens({ ...input, cases: [{ ...fixture, elements: [inherited, icon] }] });
+    expect(muted[0]?.state).toBe("literal");
+    const wrongPart = bindProbeTokens({ ...input, sidecar: input.sidecar.map(row => ({ ...row, part: "container" })) });
+    expect(wrongPart.map(row => row.state)).toEqual(["review", "review"]);
+  });
+
+  test("permutes unlike roles within the same component and kind without auto-bindings", () => {
+    const targets = permuteProbeRoles(input);
+    expect(targets.map(token => token.role)).toEqual(["on-secondary", "on-primary"]);
+    expect(bindProbeTokens({ ...input, targets }).filter(row => row.state === "bound")).toEqual([]);
+  });
+
+  test("removing a part leaves a fixture gap even when another node paints its role", () => {
+    const fixture = input.cases[0]!;
+    const unrelated = { ...icon, ownText: true, styles: label.styles };
+    const cases = [{ ...fixture, elements: [label, unrelated] }];
+    const removed = removeProbePart({ ...input, cases }, "button", "label-text");
+    const result = bindProbeTokens({ ...input, cases: removed, targets: [labelTarget] })[0];
+    expect(result?.state).toBe("fixture-gap");
+    expect(result?.candidates.map(candidate => candidate.element)).toEqual(["icon"]);
+  });
+
+  test("requires the requested case context and a held state witness", () => {
+    const fixture = input.cases[0]!;
+    const targets = [{ ...labelTarget, state: "hover" as const }];
+    const cases = [{ ...fixture, state: "hover" as const, entered: false }];
+    expect(bindProbeTokens({ ...input, targets, cases })[0]?.state).toBe("fixture-gap");
+    expect(bindProbeTokens({ ...input, targets: [{ ...labelTarget, context: { variant: "tonal" } }] })[0]?.state).toBe("fixture-gap");
+  });
+
+  test("does not bind an outline default or a hidden edge", () => {
+    const fixture = input.cases[0]!;
+    const targets = [{ ...labelTarget, property: "outlineColor" }];
+    const sidecar = [{ ...input.sidecar[0]!, property: "outline-color" }];
+    for (const [width, style] of [["0px", "solid"], ["2px", "none"]]) {
+      const bad = { ...label, styles: { outlineColor: "rgb(11, 22, 33)", outlineWidth: width!, outlineStyle: style! } };
+      expect(bindProbeTokens({ ...input, targets, sidecar, cases: [{ ...fixture, elements: [bad] }] })[0]?.state).toBe("literal");
+    }
+  });
+
+  test("a transparent colour cannot be a painted witness", () => {
+    const fixture = input.cases[0]!;
+    const element = { ...label, styles: { color: "rgba(11, 22, 33, 0)" } };
+    expect(bindProbeTokens({ ...input, cases: [{ ...fixture, elements: [element] }] })[0]?.state).toBe("literal");
+  });
+
+  test("decodes state-layer colour and alpha independently and requires exact values", () => {
+    const fixture = input.cases[0]!;
+    const element = {
+      ...label, id: "state-layer", partNames: ["state-layer"], selectors: [".control::before"],
+      styles: { "background-color": "color(srgb 0.1 0.2 0.3 / 0.071)" },
+    };
+    const roles: BinderInput["roles"] = [
+      { id: "primary", kind: "colour", markers: [{ value: "#1A334D", channel: "rgb" }] },
+      { id: "hover", kind: "opacity", markers: [{ value: "0.071", channel: "alpha" }] },
+      { id: "focus", kind: "opacity", markers: [{ value: "0.072", channel: "alpha" }] },
+    ];
+    const sidecar = roles.map(role => ({
+      selector: ".control::before", part: "state-layer", property: "background-color", role: role.id,
+    }));
+    const targets = roles.map(role => ({ ...labelTarget, token: role.id, role: role.id, property: "background-color", part: "state-layer" }));
+    expect(bindProbeTokens({ roles, sidecar, targets, cases: [{ ...fixture, elements: [element] }] }).map(row => row.state))
+      .toEqual(["bound", "bound", "literal"]);
+  });
+
+  test("ranks ambiguous painted elements and leaves a default-free miss on the literal path", () => {
+    const fixture = input.cases[0]!;
+    const second = { ...label, id: "first", partNames: ["label-text"] };
+    const cases = [{ ...fixture, elements: [second, label] }];
+    const result = bindProbeTokens({ ...input, cases, targets: [labelTarget] })[0];
+    expect(result?.state).toBe("review");
+    expect(result?.candidates.map(candidate => candidate.element)).toEqual(["label", "first"]);
+    expect(bindProbeTokens({ ...input, targets: [{ ...labelTarget, role: undefined }] })[0]?.state).toBe("literal");
+  });
+
+  test("rejects colliding and CSS-default probe markers", () => {
+    const roles: BinderInput["roles"] = [
+      { id: "surface", kind: "colour", markers: [{ value: "#000000", channel: "rgb" }] },
+    ];
+    expect(() => bindProbeTokens({ ...input, roles })).toThrow(/Default/);
+    const first = input.roles[0]!;
+    expect(() => bindProbeTokens({ ...input, roles: [first, { ...first, id: "duplicate" }] })).toThrow(/collision/);
+  });
+});

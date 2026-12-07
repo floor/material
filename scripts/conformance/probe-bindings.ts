@@ -1,0 +1,283 @@
+import { parseColour } from "./matrix-colours";
+
+type RoleKind = "colour" | "opacity" | "typography" | "shape" | "elevation";
+type Channel = "css" | "rgb" | "alpha";
+type State = "rest" | "hover" | "focus-visible" | "pressed" | "dragged" | "disabled";
+
+export type ProbeRole = {
+  id: string;
+  kind: RoleKind;
+  markers: readonly { value: string; property?: string; channel?: Channel }[];
+};
+
+/** A resolver role and its part, property and context from the M3 token grammar. */
+export type BindingTarget = {
+  token: string;
+  component: string;
+  role?: string;
+  part: string;
+  property: string;
+  state: State;
+  context?: Readonly<Record<string, string>>;
+};
+
+export type ProbeElement = {
+  id: string;
+  partNames: readonly string[];
+  /** Exact selectors observed to match this element or its pseudo-element in this case. */
+  selectors: readonly string[];
+  styles: Readonly<Record<string, string>>;
+  box: { width: number; height: number };
+  visible: boolean;
+  ownText?: boolean;
+  currentColourSvg?: boolean;
+};
+
+export type ProbeCase = {
+  component: string;
+  id: string;
+  state: State;
+  entered: boolean;
+  context?: Readonly<Record<string, string>>;
+  elements: readonly ProbeElement[];
+};
+
+export type SassWitness = {
+  selector: string;
+  part: string;
+  property: string;
+  role: string;
+  channel?: Channel;
+};
+
+export type BinderInput = {
+  roles: readonly ProbeRole[];
+  cases: readonly ProbeCase[];
+  sidecar: readonly SassWitness[];
+  targets: readonly BindingTarget[];
+};
+
+export type BindingCandidate = {
+  case: string;
+  element: string;
+  part: string;
+  property: string;
+  selectors: readonly string[];
+};
+
+export type BindingResult = {
+  token: string;
+  state: "bound" | "review" | "fixture-gap" | "literal";
+  reason: string;
+  candidates: readonly BindingCandidate[];
+};
+
+const cssProperty = (name: string) => name.replace(/[A-Z]/g, letter => "-" + letter.toLowerCase());
+const partName = (name: string) => name.trim().toLowerCase().replace(/_/g, "-")
+  .replace(/(^|\.)label-text(?=\.|$)/g, "$1label");
+
+const propertyValue = (styles: ProbeElement["styles"], property: string) =>
+  styles[property] ?? styles[property.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase())];
+
+function colour(value: string) {
+  if (value === "transparent") return { hex: "#000000", opacity: 0 };
+  try { return parseColour(value); }
+  catch { return undefined; }
+}
+
+function readValue(raw: string, channel: Channel): string | undefined {
+  const value = raw.trim();
+  if (channel === "css") return value;
+  const parsed = colour(value);
+  return parsed && (channel === "rgb" ? parsed.hex : String(parsed.opacity));
+}
+
+function markerValue(raw: string, channel: Channel): string | undefined {
+  if (channel === "alpha" && /^(?:0|1|0?\.\d+)$/.test(raw.trim())) return String(Number(raw));
+  return readValue(raw, channel);
+}
+
+function visibleLine(element: ProbeElement, prefix: string): boolean {
+  const width = Number.parseFloat(propertyValue(element.styles, `${prefix}-width`) ?? "");
+  const style = propertyValue(element.styles, `${prefix}-style`);
+  return width > 0 && !!style && style !== "none" && style !== "hidden";
+}
+
+function painted(element: ProbeElement, property: string, kind: RoleKind, raw: string, part: string): boolean {
+  if (!element.visible || !(element.box.width > 0 && element.box.height > 0)) return false;
+  const opacity = propertyValue(element.styles, "opacity");
+  if (opacity !== undefined && Number(opacity) === 0) return false;
+  if (kind === "typography") return element.ownText === true;
+  if (property === "color") {
+    if ((colour(raw)?.opacity ?? 0) <= 0) return false;
+    if (/(?:^|\.)icon$/.test(part)) return element.currentColourSvg === true;
+    if (/(?:^|\.)label$/.test(part)) return element.ownText === true;
+    return element.ownText === true || element.currentColourSvg === true;
+  }
+  if (property === "fill" || property === "stroke") return element.currentColourSvg === true && (colour(raw)?.opacity ?? 0) > 0;
+  if (/^(?:border-(?:top|right|bottom|left)|outline)-color$/.test(property)) {
+    return visibleLine(element, property.slice(0, -"-color".length)) && (colour(raw)?.opacity ?? 0) > 0;
+  }
+  if (property === "background-color") return (colour(raw)?.opacity ?? 0) > 0;
+  if (kind === "elevation") return raw !== "none";
+  if (kind === "shape") {
+    const background = propertyValue(element.styles, "background-color");
+    return (background !== undefined && (colour(background)?.opacity ?? 0) > 0) ||
+      ["border-top", "border-right", "border-bottom", "border-left"].some(prefix => visibleLine(element, prefix));
+  }
+  if (kind === "opacity" && property === "opacity") {
+    const background = propertyValue(element.styles, "background-color");
+    return (background !== undefined && (colour(background)?.opacity ?? 0) > 0) ||
+      element.ownText === true || element.currentColourSvg === true;
+  }
+  return false;
+}
+
+function cssDefault(value: string, property: string, channel: Channel): boolean {
+  if (channel === "rgb") return value === "#000000";
+  if (channel === "alpha") return value === "0" || value === "1";
+  if (/^(?:none|normal|transparent|initial|unset|auto)$/i.test(value)) return true;
+  if (/^0(?:px|%)?$/.test(value)) return true;
+  return (property === "opacity" && value === "1") ||
+    (property === "font-weight" && value === "400") || (property === "font-size" && value === "16px");
+}
+
+function validateRoles(roles: readonly ProbeRole[]): Map<string, ProbeRole> {
+  const index = new Map<string, ProbeRole>();
+  const signatures = new Set<string>();
+  for (const role of roles) {
+    if (!role.markers.length || index.has(role.id)) throw new Error(`Invalid or repeated probe role: ${role.id}`);
+    const keys = role.markers.map(marker => {
+      const property = cssProperty(marker.property ?? "");
+      const channel = marker.channel ?? "css";
+      const value = markerValue(marker.value, channel);
+      if (!value || cssDefault(value, property, channel)) throw new Error(`Default or invalid probe value for ${role.id}: ${marker.value}`);
+      return JSON.stringify([property, channel, value]);
+    }).sort();
+    const signature = JSON.stringify([role.kind, keys]);
+    if (signatures.has(signature)) throw new Error(`Probe value collision for ${role.id}`);
+    signatures.add(signature);
+    index.set(role.id, role);
+  }
+  return index;
+}
+
+function witnessIndex(sidecar: readonly SassWitness[]) {
+  const result = new Map<string, SassWitness[]>();
+  for (const row of sidecar) {
+    const current = result.get(row.selector) ?? [];
+    current.push(row);
+    result.set(row.selector, current);
+  }
+  return result;
+}
+
+function evidenceFor(element: ProbeElement, sidecar: ReadonlyMap<string, SassWitness[]>): SassWitness[] {
+  return element.selectors.flatMap(selector => sidecar.get(selector) ?? []);
+}
+
+function inContext(fixture: ProbeCase, target: BindingTarget): boolean {
+  return fixture.state === target.state &&
+    Object.entries(target.context ?? {}).every(([key, value]) => fixture.context?.[key] === value);
+}
+
+function asCandidate(fixture: ProbeCase, element: ProbeElement, property: string, selectors: string[], part: string): BindingCandidate {
+  return { case: fixture.id, element: element.id, part, property, selectors: [...new Set(selectors)].sort() };
+}
+
+function ranked(candidates: BindingCandidate[]): BindingCandidate[] {
+  return candidates.sort((a, b) => a.part.localeCompare(b.part) || a.case.localeCompare(b.case) || a.element.localeCompare(b.element));
+}
+
+export function bindProbeTokens(input: BinderInput): BindingResult[] {
+  const roles = validateRoles(input.roles);
+  const sidecar = witnessIndex(input.sidecar);
+  const casesByComponent = new Map<string, ProbeCase[]>();
+  for (const fixture of input.cases) {
+    const cases = casesByComponent.get(fixture.component) ?? [];
+    cases.push(fixture);
+    casesByComponent.set(fixture.component, cases);
+  }
+
+  return input.targets.map(target => {
+    const result = (state: BindingResult["state"], reason: string, candidates: BindingCandidate[] = []): BindingResult =>
+      ({ token: target.token, state, reason, candidates: ranked(candidates) });
+    const cases = casesByComponent.get(target.component)?.filter(fixture => inContext(fixture, target) && fixture.entered) ?? [];
+    if (!cases.length) return result("fixture-gap", "No matching case with verified state");
+    const grammarPart = partName(target.part);
+    const property = cssProperty(target.property);
+    const role = target.role && roles.get(target.role);
+    const matches: BindingCandidate[] = [];
+    const roleOnly: BindingCandidate[] = [];
+    let namedPart = false;
+
+    for (const fixture of cases) {
+      for (const element of fixture.elements) {
+        const evidence = evidenceFor(element, sidecar).filter(row => partName(row.part) === grammarPart);
+        const namesPart = element.partNames.some(name => partName(name) === grammarPart) || evidence.length > 0;
+        namedPart ||= namesPart;
+        if (!role) continue;
+        const selectors: string[] = [];
+        let witnessed = true;
+        const roleMatches = role.markers.every(marker => {
+          const key = cssProperty(marker.property ?? property);
+          const channel = marker.channel ?? "css";
+          const expected = markerValue(marker.value, channel);
+          const actual = propertyValue(element.styles, key);
+          if (!expected || cssDefault(expected, key, channel) || actual === undefined ||
+            !painted(element, key, role.kind, actual, grammarPart) || readValue(actual, channel) !== expected) return false;
+          const witnesses = evidence.filter(row => row.role === role.id && cssProperty(row.property) === key &&
+            (row.channel === undefined || row.channel === channel));
+          witnessed &&= witnesses.length > 0;
+          selectors.push(...witnesses.map(row => row.selector));
+          return true;
+        });
+        if (!roleMatches) continue;
+        const ownName = element.partNames.find(name => partName(name) === grammarPart);
+        if (witnessed) matches.push(asCandidate(fixture, element, property, selectors, ownName ?? evidence[0]!.part));
+        else roleOnly.push(asCandidate(fixture, element, property, [], element.partNames[0] ?? element.id));
+      }
+    }
+
+    if (!namedPart) return result("fixture-gap", "The grammar part is absent", roleOnly);
+    if (!role) return result("literal", "No probe role is available");
+    if (matches.length === 1) return result("bound", "Exact role value and matching Sass selector", matches);
+    if (matches.length > 1) return result("review", "Multiple painted parts have both witnesses", matches);
+    if (roleOnly.length) return result("review", "Role value matched without the grammar-part Sass witness", roleOnly);
+    return result("literal", "No painted probe role matches on the grammar part");
+  });
+}
+
+/** Rotate distinct roles within each component and kind. Single-role groups are not a control. */
+export function permuteProbeRoles(input: BinderInput): BindingTarget[] {
+  const kinds = new Map(input.roles.map(role => [role.id, role.kind]));
+  const groups = new Map<string, Set<string>>();
+  const groupOf = (target: BindingTarget) => JSON.stringify([target.component, kinds.get(target.role ?? "")]);
+  for (const target of input.targets) {
+    if (!target.role || !kinds.has(target.role)) continue;
+    const group = groupOf(target);
+    const roles = groups.get(group) ?? new Set<string>();
+    roles.add(target.role);
+    groups.set(group, roles);
+  }
+  const rotations = new Map([...groups].map(([group, roles]) => {
+    const sorted = [...roles].sort();
+    return [group, new Map(sorted.map((role, i) => [role, sorted[(i + 1) % sorted.length]!]))];
+  }));
+  return input.targets.flatMap(target => {
+    const replacement = rotations.get(groupOf(target))?.get(target.role ?? "");
+    return replacement && replacement !== target.role ? [{ ...target, role: replacement }] : [];
+  });
+}
+
+/** Remove the named part without touching other elements painting the same role. */
+export function removeProbePart(input: BinderInput, component: string, part: string): ProbeCase[] {
+  const index = witnessIndex(input.sidecar);
+  const removed = partName(part);
+  return input.cases.map(fixture => fixture.component !== component ? fixture : ({
+    ...fixture,
+    elements: fixture.elements.filter(element =>
+      !element.partNames.some(name => partName(name) === removed) &&
+      !evidenceFor(element, index).some(row => partName(row.part) === removed)),
+  }));
+}
