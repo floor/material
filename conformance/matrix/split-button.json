@@ -5815,7 +5815,7 @@
           "token": "md.comp.split-button.xsmall.outer-corner.corner-size"
         },
         "compose": {
-          "value": "50%",
+          "value": "50.0",
           "file": "SplitButtonXSmallTokens.kt",
           "symbol": "OuterCornerCornerSizePercent",
           "line": 43,
@@ -5829,7 +5829,7 @@
           "spec": "match",
           "compose": "match"
         },
-        "note": "The Compose token is declared as a float in percentage points.",
+        "note": "",
         "issue": null
       },
       {
@@ -6672,7 +6672,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "3b953f4c953b23004156ac757eaf76366e648f7cb14e9498c17250114b946580",
-    "measurementHash": "617770bbecb82e48be8795fe697b7c45edc8f0ed200aa306b24a0ba58f1f7be6"
+    "inputHash": "84a4c271cb5f77cd84338b5d9a9c814093c4f7f5f58b851fd651ee3ba8beff34",
+    "measurementHash": "d9e5a08e5e4abe0d4ea0c75f62c30cb6553ae2bfeb799bd92286edcd4eff5fe6"
   }
 }
