@@ -53,7 +53,7 @@ const presentationVariants = new Set(["vibrant", "plain", "rich"]);
 const controls = new Set(["leading-button", "trailing-button", "menu-item", "close-button"]);
 const fieldFamily = /^(filled|outlined)-(text-field|select|autocomplete)$/;
 const pickerControls = new Set(["period-selector", "time-selector", "time-input-field"]);
-const exactVariantFixtures = new Set(["select", "text-field", "datepicker", "timepicker", "dialog", "search", "tabs"]);
+const exactVariantFixtures = new Set(["select", "text-field", "datepicker", "timepicker", "dialog", "tabs"]);
 const groups = new Set([...controls, "default", "narrow", "wide", "uniform", "with-icon", "branded", "lowered", "round", "square"]);
 const composeFiles: Record<string, Record<string, unknown>> = compose.files;
 
@@ -181,7 +181,6 @@ function parse(token: SpineToken): { match: TokenMatch; tail: string } | undefin
   const date = name === "date-picker" || name === "date-input";
   const time = name === "time-picker" || name === "time-input" || name === "time-pickers";
   const dialog = name === "dialog" || name === "full-screen-dialog";
-  const search = name === "search-bar" || name === "search-view";
   const tooltipVariant = /^(plain|rich)-tooltip$/.exec(name ?? "")?.[1];
   const match: TokenMatch = { state: "rest", variant: field?.[1] ?? setVariant ?? tooltipVariant };
   if (chip) match.group = name;
@@ -210,10 +209,6 @@ function parse(token: SpineToken): { match: TokenMatch; tail: string } | undefin
     if (family === "inline") parts.shift();
   }
   if (dialog) match.variant = name === "dialog" ? "basic" : "fullscreen";
-  if (search) {
-    match.scope = name === "search-bar" ? "bar" : "view";
-    if (parts[0] === "contained" || parts[0] === "divided") match.variant = parts.shift();
-  }
   const tail: string[] = [];
   let interaction = false;
   for (const raw of parts) {
@@ -232,8 +227,6 @@ function parse(token: SpineToken): { match: TokenMatch; tail: string } | undefin
       match.orientation = "vertical";
     } else if (dialog && (part === "with-divider" || part === "with-icon" || part === "on-scroll")) {
       match.scope = part;
-    } else if (search && name === "search-view" && (part === "docked" || part === "full-screen")) {
-      match.scope = part === "full-screen" ? "fullscreen" : "docked";
     } else if (chip && Object.hasOwn(chipAttachments, part)) {
       const chipAttachment = chipAttachments[part as keyof typeof chipAttachments];
       if (match.scope && match.scope !== chipAttachment) return;
@@ -268,7 +261,7 @@ function parse(token: SpineToken): { match: TokenMatch; tail: string } | undefin
       match.scope = part;
     } else if (brandedFab && part === "lowered") {
       match.emphasis = part;
-    } else if (groups.has(part) || (tab && (part === "with-label-text" || part === "with-icon-and-label-text")) ||
+    } else if (groups.has(part) || (tab && part === "with-label-text") ||
       (navigation && railControls.has(part)) || (rail && railLimits.has(part)) ||
       (toolbar && part === "fab")) {
       if (match.group && match.group !== part) return;
@@ -295,13 +288,7 @@ function parse(token: SpineToken): { match: TokenMatch; tail: string } | undefin
     if (tail[0] === "trailing-icon") match.scope ??= "with-trailing-icon";
     if (tail[0] === "avatar") match.scope ??= "with-avatar";
   }
-  if (tab && !match.group && tail.join(".") === "container.height") match.group = "with-label-text";
   if (dialog && tail[0] === "subhead") match.scope ??= "with-subtitle";
-  if (search && match.scope === "bar" && tail[0] === "input-text" && match.state === "rest") match.scope = "populated";
-  if (search && match.scope === "bar" && tail[0] === "avatar") match.scope = "with-avatar";
-  if (search && match.scope === "view" && match.variant === "contained" && tail[0] === "background") {
-    match.scope = "fullscreen";
-  }
   if (appBar && tail[0] === "subtitle") match.scope ??= "with-subtitle";
   return { match, tail: tail.join(".") };
 }
@@ -334,7 +321,7 @@ function caseFor(tables: ComponentTables, match: TokenMatch, componentId: string
   return { reason: candidates.length > 1 ? `ambiguous fixture case: ${candidates.join(", ")}` : "no matching fixture case" };
 }
 
-function partFor(parts: ComponentTables["parts"], part: string, tail: string, match: TokenMatch): string | undefined {
+function partFor(parts: ComponentTables["parts"], part: string, tail: string, match: TokenMatch, componentId: string): string | undefined {
   const { group, state, orientation, scope, variant, emphasis, toggle } = match;
   const names = [tail, part];
   const qualified = (prefix: string) => names.map(name => `${prefix}.${name}`);
@@ -344,10 +331,13 @@ function partFor(parts: ComponentTables["parts"], part: string, tail: string, ma
   const prefixes = [...new Set([context, parent].filter((prefix): prefix is string => !!prefix))];
   const specific = state ? prefixes.flatMap(prefix => qualified(`${prefix}.${state}`)) : [];
   const byGroup = heldPaint ? [] : prefixes.flatMap(prefix => [...qualified(prefix), ...(part === "container" ? [prefix] : [])]);
-  const generic = scope === "popup" || group && (controls.has(group) || railControls.has(group) || group === "fab")
+  const fieldPopup = componentId === "select" && scope === "popup";
+  const generic = fieldPopup || group && (controls.has(group) || railControls.has(group) || group === "fab")
     ? [] : [...(state ? qualified(state) : []), ...(heldPaint ? [] : names)];
   const keys = [...specific, ...byGroup, ...generic];
-  for (const key of [...(toggle ? keys.map(key => `${toggle}.${key}`) : []), ...keys]) {
+  const byToggle = toggle && (componentId === "datepicker" || componentId === "timepicker")
+    ? keys.map(key => `${toggle}.${key}`) : [];
+  for (const key of [...byToggle, ...keys]) {
     if (Object.hasOwn(parts, key) && parts[key]?.trim()) return parts[key];
   }
 }
@@ -371,7 +361,8 @@ export function generateComponentRows(componentId: string, tables = loadComponen
   const notMeasurable: TokenGeneration["notMeasurable"] = [];
   for (const source of tokens.values()) {
     const token = source.token;
-    const exclusion = source.value?.startsWith("md.sys.motion.") ? "motion" : excluded(token.split("."));
+    const exclusion = componentId === "timepicker" && source.value?.startsWith("md.sys.motion.")
+      ? "motion" : excluded(token.split("."));
     if (exclusion) {
       notMeasurable.push({ token, reason: exclusion });
       continue;
@@ -396,7 +387,7 @@ export function generateComponentRows(componentId: string, tables = loadComponen
     }
     const selected = caseFor(tables, match, componentId);
     if ("reason" in selected) { addManual(`${selected.reason} for ${JSON.stringify(match)}`); continue; }
-    const part = partFor(tables.parts, property.part, tail, match);
+    const part = partFor(tables.parts, property.part, tail, match, componentId);
     if (!part) { addManual(`no fixture part for "${property.part}" in ${JSON.stringify(match)}`); continue; }
     let probeMatch = match;
     if (/^(?:inner|outer)-corner\./.test(tail) && match.group !== "leading-button" && match.group !== "trailing-button") {
@@ -408,7 +399,7 @@ export function generateComponentRows(componentId: string, tables = loadComponen
     }
     let probe = property.probe(part, probeMatch);
     if ("relativeTo" in probe) {
-      const relativeTo = partFor(tables.parts, probe.relativeTo, probe.relativeTo, match);
+      const relativeTo = partFor(tables.parts, probe.relativeTo, probe.relativeTo, match, componentId);
       if (!relativeTo) {
         addManual(`no fixture reference part for "${probe.relativeTo}"`);
         continue;

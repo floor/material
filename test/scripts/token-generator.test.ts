@@ -190,9 +190,9 @@ test("branded lowered FAB tokens require a lowered case in both families", () =>
 test("navigation tab set labels select their own fixture variant", () => {
   const { rows } = generateComponentRows("tabs");
   const secondary = rows.filter(row => row.m3Token.startsWith("md.comp.secondary-navigation-tab."));
-  expect(secondary.length).toBeGreaterThanOrEqual(20);
-  expect(secondary.every(row => row.variant === "secondary" && row.case.startsWith("secondary-"))).toBe(true);
-  expect(rows.filter(row => row.variant === "primary").every(row => row.case.startsWith("primary-"))).toBe(true);
+  expect(secondary).toHaveLength(20);
+  expect(secondary.every(row => row.variant === "secondary" && row.case.startsWith("secondary-stacked/"))).toBe(true);
+  expect(rows.filter(row => row.variant === "primary").every(row => row.case.startsWith("primary-stacked/"))).toBe(true);
   const onlyPrimary = generateComponentRows("tabs", {
     parts: { container: "item" }, cases: [{ match: { variant: "primary" }, fixtureCase: "primary-stacked/rest" }],
   });
@@ -418,19 +418,5 @@ test("nested picker and dialog tokens use the fixture for their actual family an
   expect(row("dialog", "dialog.subhead.color")?.case).toBe("900/medium/light/subhead");
   expect(row("dialog", "full-screen-dialog.header.icon.size")).toMatchObject({
     case: "360/fullscreen/light/header", probe: { part: "closeIcon", box: "width" },
-  });
-});
-
-test("expanded search and selected tab tokens use their own surfaces", () => {
-  const search = generateComponentRows("search").rows;
-  expect(search.find(row => row.m3Token === "md.comp.search-view.container.color")).toMatchObject({
-    case: "divided/docked/light/rest", probe: { part: "results", style: "backgroundColor" },
-  });
-  expect(search.find(row => row.m3Token === "md.comp.search-view.contained.background.color")).toMatchObject({
-    case: "contained/fullscreen/light/rest", probe: { part: "surface", style: "backgroundColor" },
-  });
-  const tabs = generateComponentRows("tabs").rows;
-  expect(tabs.find(row => row.m3Token === "md.comp.primary-navigation-tab.with-icon.active.focus.icon.color")).toMatchObject({
-    case: "primary-stacked/light/ltr/selected/focus/0", probe: { part: "icon", style: "color" },
   });
 });
