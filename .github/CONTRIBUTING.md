@@ -347,7 +347,8 @@ when GitHub Actions has no successful scheduled run on `main` in the previous
 
 1. Open a release pull request that bumps `package.json` (`x.y.z`, or
    `x.y.z-next.N` for a pre-release), assembles the changelog and updates
-   the size tables in `README.md` and `SIZES.md`. Merge it
+   the size tables in `README.md` and `SIZES.md` and the idle heap reports in
+   `HEAP.md` and `heap-budgets.json`. Merge it
    when CI passes.
 
    Build the release tree with CI's pinned Bun (1.4.5), then use CI's Node and
@@ -368,9 +369,12 @@ when GitHub Actions has no successful scheduled run on `main` in the previous
    `[Unreleased]`, moves the comparison links and deletes the fragments (the
    same assembler as `bun run changelog:assemble <version> <YYYY-MM-DD>`),
    bumps `package.json`, records the version in `conformance/matrix/index.json`, and
-   fills `SIZES.md` and both README size tables from a local measurement
-   (`bun run size` and `bun run size:check`; `--skip-measure` reuses the
-   `analysis/` they leave). A real run refuses a tree whose index or worktree
+   fills `SIZES.md` and the README size table from `bun run size` and
+   `bun run size:check`. It also runs the full Chromium heap budget check.
+   To reuse measurements with `--skip-measure`, put the size files and the
+   target version's heap reports in `analysis/`. Generate the heap reports
+   there with `bun run heap-budgets:check --write --version=x.y.z --output-dir=analysis`.
+   A real run refuses a tree whose index or worktree
    is not clean, so nothing else rides in the commit. The dry run is plan-only
    and never measures: run those two commands first, then
    `--dry-run --skip-measure`. Then add the section's
