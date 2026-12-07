@@ -231,25 +231,33 @@ const run = async (browser: Browser, engine: string, reducedMotion: "no-preferen
   return failures;
 };
 
-const checkReducedMotionKeyboardEnd = async (browser: Browser, engine: string): Promise<string[]> => {
+const checkReducedMotionBand = async (browser: Browser, engine: string): Promise<string[]> => {
   const failures: string[] = [];
   const context = await browser.newContext({ viewport: { width: 1280, height: 500 }, reducedMotion: "reduce" });
   try {
-    for (const path of paths) for (const rtl of [false, true]) {
-      const label = `${engine}/${path}/${rtl ? "css-rtl" : "ltr"}/840/multi-browse/reduce/End`;
+    // The affected band is 810–855 px inclusive (#1122). Test both integer midpoints.
+    for (const width of [810, 832, 833, 840, 855]) for (const path of paths) for (const rtl of [false, true]) {
+      const label = `${engine}/${path}/${rtl ? "css-rtl" : "ltr"}/${width}/multi-browse/reduce`;
       const page = await context.newPage();
       page.setDefaultTimeout(5000);
       try {
-        await mount(page, path, { variant: "multi-browse" }, 840, rtl);
+        await mount(page, path, { variant: "multi-browse" }, width, rtl);
+        if (width !== 840) {
+          const direct = await measure(page, lastSlide, false, true);
+          assert.ok(Math.abs(direct.trail - specByVariant["multi-browse"].trail) <= 0.5,
+            `goTo trailing inset ${direct.trail.toFixed(3)}px, expected 16px`);
+          console.log(`${label}/goTo: last slide ${lastSlide} trailing ${direct.trail.toFixed(3)}px`);
+          await page.evaluate(() => (window as unknown as FixtureWindow).carousel.goTo(0));
+        }
         await page.locator('.mtrl-carousel__item[data-index="0"]').focus();
         await page.keyboard.press("End");
         const end = await measure(page, lastSlide, false, true, { navigate: false });
         assert.ok(Math.abs(end.trail - specByVariant["multi-browse"].trail) <= 0.5,
-          `last slide trailing ${end.trail.toFixed(3)}px, expected 16px`);
+          `End trailing inset ${end.trail.toFixed(3)}px, expected 16px`);
         const last = page.locator(`.mtrl-carousel__item[data-index="${lastSlide}"]`);
         assert.equal(await last.getAttribute("aria-label"), "Slide 8, 8 of 8");
         assert.ok(await last.evaluate(item => item.matches(":focus")), "End should focus the last slide");
-        console.log(`${label}: last slide ${lastSlide} trailing ${end.trail.toFixed(3)}px, focused Slide 8, 8 of 8`);
+        console.log(`${label}/End: last slide ${lastSlide} trailing ${end.trail.toFixed(3)}px, focused Slide 8, 8 of 8`);
       } catch (error) {
         failures.push(`${label}: ${String(error)}`);
       } finally {
@@ -268,7 +276,7 @@ for (const [engine, launcher] of [["chromium", chromium], ["webkit", webkit]] as
   const browser = await launcher.launch();
   try {
     for (const motion of ["no-preference", "reduce"] as const) failures.push(...await run(browser, engine, motion));
-    failures.push(...await checkReducedMotionKeyboardEnd(browser, engine));
+    failures.push(...await checkReducedMotionBand(browser, engine));
   } finally {
     await browser.close();
   }
