@@ -47,6 +47,7 @@ const variants = new Set([
 const railControls = new Set(["item", "menu"]);
 const railLimits = new Set(["minimum", "maximum"]);
 const railModes = new Set(["collapsed", "expanded"]);
+const flexibleAppBars = new Set(["medium-flexible", "large-flexible"]);
 const controls = new Set(["leading-button", "trailing-button", "menu-item", "close-button"]);
 const groups = new Set([...controls, "default", "narrow", "wide", "uniform", "with-icon", "branded", "lowered", "round", "square"]);
 const composeFiles: Record<string, Record<string, unknown>> = compose.files;
@@ -137,6 +138,7 @@ function parse(token: SpineToken): { match: TokenMatch; tail: string } | undefin
   if (!tokenName.test(token.token) || (token.set?.startsWith("md.comp.") && !token.token.startsWith(token.set + "."))) return;
   const [, , name, ...parts] = token.token.split(".");
   const rail = name === "nav-rail" || name === "navigation-rail";
+  const appBar = name === "app-bar";
   const brandedFab = (name === "fab" || name === "extended-fab") && parts.includes("branded");
   const setVariant = token.set?.split(", ").find(part => variants.has(part));
   const embeddedVariant = /^(filled|outlined)-(?:text-field|select|autocomplete)$/.exec(name ?? "")?.[1];
@@ -155,7 +157,8 @@ function parse(token: SpineToken): { match: TokenMatch; tail: string } | undefin
       if (interaction && match.state !== state) return;
       match.state = state;
       interaction = true;
-    } else if (variants.has(part) || (rail && railModes.has(part))) {
+    } else if (variants.has(part) || (rail && railModes.has(part)) || (appBar && flexibleAppBars.has(part)) ||
+      (brandedFab && part === "branded")) {
       if (match.variant && match.variant !== part) return;
       match.variant = part;
     } else if (part === "selected" || part === "unselected") {
@@ -165,9 +168,11 @@ function parse(token: SpineToken): { match: TokenMatch; tail: string } | undefin
       if (match.orientation && match.orientation !== part) return;
       match.orientation = part;
     } else if ((rail && (part === "modal" || part === "full-width" || part === "no-label" || part === "short")) ||
-      (brandedFab && part === "lowered")) {
+      (appBar && (part === "on-scroll" || part === "with-subtitle"))) {
       if (match.scope && match.scope !== part) return;
       match.scope = part;
+    } else if (brandedFab && part === "lowered") {
+      match.emphasis = part;
     } else if (groups.has(part) || (rail && (railControls.has(part) || railLimits.has(part)))) {
       if (match.group && match.group !== part) return;
       match.group = part;
@@ -184,6 +189,7 @@ function parse(token: SpineToken): { match: TokenMatch; tail: string } | undefin
     if (match.toggle && match.toggle !== token.toggle) return;
     match.toggle = token.toggle;
   }
+  if (appBar && tail[0] === "subtitle") match.scope ??= "with-subtitle";
   return { match, tail: tail.join(".") };
 }
 
@@ -191,8 +197,10 @@ function caseFor(tables: ComponentTables, match: TokenMatch): { fixtureCase: str
   const ranked = tables.cases.flatMap(entry => {
     const expected = entry.match;
     if ((expected.state ?? "rest") !== match.state || expected.toggle !== match.toggle ||
-      expected.orientation !== match.orientation || expected.scope !== match.scope) return [];
-    if (match.variant && railModes.has(match.variant) && expected.variant !== match.variant) return [];
+      expected.orientation !== match.orientation || expected.scope !== match.scope ||
+      expected.emphasis !== match.emphasis) return [];
+    if (match.variant && (railModes.has(match.variant) || flexibleAppBars.has(match.variant) || match.variant === "branded") &&
+      expected.variant !== match.variant) return [];
     if (match.group && expected.group !== match.group && (railControls.has(match.group) || railLimits.has(match.group) ||
       (controls.has(match.group) && match.state !== "rest"))) return [];
     const dimensions = ["group", "variant", "size"] as const;
@@ -206,12 +214,13 @@ function caseFor(tables: ComponentTables, match: TokenMatch): { fixtureCase: str
 }
 
 function partFor(parts: ComponentTables["parts"], part: string, tail: string, match: TokenMatch): string | undefined {
-  const { group, state, orientation, scope } = match;
+  const { group, state, orientation, scope, variant, emphasis } = match;
   const names = [tail, part];
   const qualified = (prefix: string) => names.map(name => `${prefix}.${name}`);
   const heldPaint = state === "pressed" && part === "state-layer";
-  const context = [group, orientation, scope].filter(Boolean).join(".");
-  const prefixes = [...new Set([context, group].filter((prefix): prefix is string => !!prefix))];
+  const parent = variant === "branded" ? variant : group;
+  const context = [parent, orientation, scope, emphasis].filter(Boolean).join(".");
+  const prefixes = [...new Set([context, parent].filter((prefix): prefix is string => !!prefix))];
   const specific = state ? prefixes.flatMap(prefix => qualified(`${prefix}.${state}`)) : [];
   const byGroup = heldPaint ? [] : prefixes.flatMap(prefix => [...qualified(prefix), ...(part === "container" ? [prefix] : [])]);
   const generic = group && (controls.has(group) || railControls.has(group))

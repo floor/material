@@ -166,23 +166,59 @@ test("rail modes, item controls, orientations and active selection route to dist
 
 test("branded lowered FAB tokens require a lowered case in both families", () => {
   const fixture: ComponentTables = {
-    parts: { container: "root" },
+    parts: { container: "root", "branded.lowered.container": "lowered" },
     cases: [
-      { match: { group: "branded" }, fixtureCase: "branded" },
+      { match: { variant: "branded" }, fixtureCase: "branded" },
       ...(["rest", "focus-visible", "hover", "pressed"] as const).map(state => ({
-        match: { group: "branded", scope: "lowered" as const, state }, fixtureCase: `lowered/${state}`,
+        match: { variant: "branded", emphasis: "lowered" as const, state }, fixtureCase: `lowered/${state}`,
       })),
     ],
   };
   for (const id of ["fab", "extended-fab"]) {
     const lowered = generateComponentRows(id, fixture).rows.filter(row => row.m3Token.includes(".branded.lowered."));
     expect(lowered).toHaveLength(5);
-    expect(lowered.every(row => row.case.startsWith("lowered/"))).toBe(true);
+    expect(lowered.every(row => row.case.startsWith("lowered/") && row.element === "lowered" && row.variant === "branded"))
+      .toBe(true);
     const ordinary = generateComponentRows(id, { ...fixture, cases: fixture.cases.slice(0, 1) });
     const held = ordinary.manual.filter(entry => entry.token.includes(".branded.lowered."));
     expect(held).toHaveLength(5);
     expect(held.every(entry => entry.reason.includes("no matching fixture case"))).toBe(true);
   }
+});
+
+test("App Bar tokens distinguish text and icon parts, scrolled paint and flexible height", () => {
+  const appBar: ComponentTables = {
+    parts: {
+      container: "root", title: "title", subtitle: "subtitle",
+      "leading-icon": "leadingGlyph", "trailing-icon": "trailingGlyph",
+    },
+    cases: [
+      { match: {}, fixtureCase: "small/rest/light" },
+      { match: { size: "s" }, fixtureCase: "small/rest/light" },
+      { match: { scope: "on-scroll" }, fixtureCase: "small/scrolled/light" },
+      { match: { scope: "with-subtitle" }, fixtureCase: "small/subtitle" },
+      { match: { variant: "large-flexible" }, fixtureCase: "small/large-flexible" },
+      { match: { variant: "large-flexible", scope: "with-subtitle" }, fixtureCase: "large-flexible/subtitle" },
+    ],
+  };
+  const { rows, manual } = generateComponentRows("app-bar", appBar);
+  const row = (tail: string) => rows.find(entry => entry.m3Token === `md.comp.app-bar.${tail}`);
+  expect(row("title.color")?.probe).toEqual({ part: "title", style: "color" });
+  expect(row("small.title.font")?.probe).toEqual({ part: "title", style: "fontSize" });
+  expect(row("leading-icon.color")?.probe).toEqual({ part: "leadingGlyph", style: "color" });
+  expect(row("trailing-icon.color")?.probe).toEqual({ part: "trailingGlyph", style: "color" });
+  expect(row("on-scroll.container.color")).toMatchObject({
+    case: "small/scrolled/light", probe: { part: "root", style: "backgroundColor" },
+  });
+  expect(row("on-scroll.container.elevation")?.case).toBe("small/scrolled/light");
+  expect(row("subtitle.color")?.case).toBe("small/subtitle");
+  expect(row("large-flexible.container.height")?.case).toBe("small/large-flexible");
+  expect(row("large-flexible.with-subtitle.container.height")).toMatchObject({
+    case: "large-flexible/subtitle", probe: { part: "root", box: "height" },
+  });
+  expect(row("large-flexible.subtitle.font")?.case).toBe("large-flexible/subtitle");
+  expect(manual.find(entry => entry.token === "md.comp.app-bar.medium-flexible.title.font")?.reason)
+    .toContain("no matching fixture case");
 });
 
 test("catalogue role names are usable and unresolved system values stay manual", () => {
