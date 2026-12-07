@@ -52,11 +52,14 @@ export type SassWitness = {
   channel?: Channel;
 };
 
+export type SassPartWitness = { selector: string; part: string };
+
 export type BinderInput = {
   roles: readonly ProbeRole[];
   allowedRoleCollisions?: readonly (readonly string[])[];
   cases: readonly ProbeCase[];
   sidecar: readonly SassWitness[];
+  parts?: readonly SassPartWitness[];
   targets: readonly BindingTarget[];
 };
 
@@ -219,12 +222,33 @@ const inheritedPartAliases: Readonly<Record<string, readonly string[]>> = {
   "supporting-text": ["supporting-text", "supporting", "helper"],
 };
 
-function inheritedPartSelector(element: ProbeElement, part: string, state: State = "rest"): string | undefined {
+function indexedParts(parts: readonly SassPartWitness[] | undefined) {
+  if (!parts) return;
+  const index = new Map<string, Set<string>>();
+  for (const { selector, part } of parts) {
+    const seen = index.get(selector) ?? new Set<string>();
+    seen.add(partName(part));
+    index.set(selector, seen);
+  }
+  return index;
+}
+
+function inheritedPartSelector(
+  element: ProbeElement,
+  part: string,
+  state: State,
+  parts: ReturnType<typeof indexedParts>,
+): string | undefined {
   if (!element.partNames.length) return;
   const aliases = inheritedPartAliases[part] ?? [part];
   return element.selectors.find(selector => {
+    if (!witnessesForState(selector, state)) return false;
+    if (parts) {
+      const witnesses = parts.get(selector);
+      return witnesses?.size === 1 && witnesses.has(part);
+    }
     const suffix = /\.[\w-]+__([\w-]+)(?:\s+(?:>\s*)?svg)?$/.exec(selector)?.[1];
-    return !!suffix && aliases.includes(suffix) && witnessesForState(selector, state);
+    return !!suffix && aliases.includes(suffix);
   });
 }
 
@@ -311,6 +335,7 @@ function ranked(candidates: BindingCandidate[]): BindingCandidate[] {
 export function bindProbeTokens(input: BinderInput): BindingResult[] {
   const roles = validateRoles(input);
   const sidecar = witnessIndex(input.sidecar);
+  const parts = indexedParts(input.parts);
   const casesByComponent = new Map<string, ProbeCase[]>();
   const domByCase = new Map<ProbeCase, ReturnType<typeof indexedElements>>();
   for (const fixture of input.cases) {
@@ -335,7 +360,7 @@ export function bindProbeTokens(input: BinderInput): BindingResult[] {
     for (const fixture of cases) {
       for (const element of fixture.elements) {
         const evidence = evidenceFor(element, sidecar).filter(row => partName(row.part) === grammarPart);
-        const partSelector = properties.includes("color") ? inheritedPartSelector(element, grammarPart) : undefined;
+        const partSelector = properties.includes("color") ? inheritedPartSelector(element, grammarPart, "rest", parts) : undefined;
         const namesPart = element.partNames.some(name => partName(name) === grammarPart) || evidence.length > 0 || !!partSelector;
         namedPart ||= namesPart;
         if (!role) continue;
@@ -361,7 +386,7 @@ export function bindProbeTokens(input: BinderInput): BindingResult[] {
             selectors.push(...witnesses.map(row => row.selector));
             return true;
           });
-          const scopedPart = property === "color" && partSelector && (target.state === "rest" ? partSelector : inheritedPartSelector(element, grammarPart, target.state));
+          const scopedPart = property === "color" && partSelector && (target.state === "rest" ? partSelector : inheritedPartSelector(element, grammarPart, target.state, parts));
           if ((!roleMatches || !witnessed) && scopedPart) {
             const inherited = inheritedColourCandidate(fixture, element, target, role, scopedPart, domByCase.get(fixture)!, sidecar);
             if (inherited) {
@@ -411,12 +436,13 @@ export function permuteProbeRoles(input: BinderInput): BindingTarget[] {
 /** Remove the named part without touching other elements painting the same role. */
 export function removeProbePart(input: BinderInput, component: string, part: string): ProbeCase[] {
   const index = witnessIndex(input.sidecar);
+  const parts = indexedParts(input.parts);
   const removed = partName(part);
   return input.cases.map(fixture => fixture.component !== component ? fixture : ({
     ...fixture,
     elements: fixture.elements.filter(element =>
       !element.partNames.some(name => partName(name) === removed) &&
-      !inheritedPartSelector(element, removed) &&
+      !inheritedPartSelector(element, removed, "rest", parts) &&
       !evidenceFor(element, index).some(row => partName(row.part) === removed)),
   }));
 }

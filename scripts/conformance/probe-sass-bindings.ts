@@ -1,4 +1,4 @@
-import type { SassWitness } from "./probe-bindings";
+import type { SassPartWitness, SassWitness } from "./probe-bindings";
 import type { WitnessBuild } from "./probe-component-proof-bindings";
 import type { ProbeSnapshot, ProbeStylesheet } from "./probe-snapshot-bindings";
 
@@ -11,6 +11,7 @@ export type SassSidecar = {
   deliveries: Readonly<Record<string, {
     sha256: string;
     sheets: Readonly<Record<string, TraceSelectors>>;
+    parts?: Readonly<Record<string, Readonly<Record<string, string>>>>;
   }>>;
 };
 
@@ -20,6 +21,8 @@ export function sassWitnesses(snapshot: ProbeSnapshot, sidecar: SassSidecar, ser
   }
   const css: ProbeStylesheet[] = [];
   const witnesses: SassWitness[] = [];
+  const parts: SassPartWitness[] = [];
+  let hasPartIndex = false;
   const measured = new Map(snapshot.theme.css.map(sheet => [sheet.file, sheet.sha256]));
 
   for (const file of servedSheets) {
@@ -28,6 +31,12 @@ export function sassWitnesses(snapshot: ProbeSnapshot, sidecar: SassSidecar, ser
       throw new Error(`Sass witness delivery does not match the probe snapshot: ${file}`);
     }
     css.push({ file, sha256: delivery.sha256 });
+    if (delivery.parts) {
+      hasPartIndex = true;
+      for (const selectors of Object.values(delivery.parts)) {
+        for (const [selector, part] of Object.entries(selectors)) parts.push({ selector, part });
+      }
+    }
     for (const selectors of Object.values(delivery.sheets)) {
       for (const [selector, properties] of Object.entries(selectors)) {
         for (const [property, rows] of Object.entries(properties)) {
@@ -39,5 +48,5 @@ export function sassWitnesses(snapshot: ProbeSnapshot, sidecar: SassSidecar, ser
     }
   }
 
-  return { css, sidecar: witnesses };
+  return { css, sidecar: witnesses, ...(hasPartIndex && { parts }) };
 }

@@ -239,6 +239,12 @@ test("binds inherited text colour through a witnessed ancestor and a separate pa
   expect(run([parent, middle, text])?.candidates[0]).toMatchObject({
     element: "text", inheritance: { ancestor: "parent", paintedElement: "text", partSelector: ".control:hover .control__text" },
   });
+  const exact = { ...input, sidecar, targets: [target], cases: [{ ...fixture, elements: [parent, middle, text] }] };
+  const part = { selector: ".control:hover .control__text", part: "label-text" };
+  expect(bindProbeTokens({ ...exact, parts: [part] })[0]?.state).toBe("bound");
+  expect(bindProbeTokens({ ...exact, parts: [] })[0]?.state).toBe("fixture-gap");
+  expect(bindProbeTokens({ ...exact, parts: [part, { ...part, part: "supporting-text" }] })[0]?.state)
+    .toBe("fixture-gap");
   const unrelated = { ...middle, styles: { color: "rgb(11, 22, 33)" }, selectors: [".section"] };
   expect(run([parent, { ...unrelated, styles: icon.styles }, text])?.state).toBe("review");
   expect(run([parent, middle, { ...text, selectors: [".control__text"] }])?.state).toBe("review");

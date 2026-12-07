@@ -11,29 +11,41 @@ type Unavailable = { row: string; token?: string; reason: string; required: bool
 
 const references: Record<string, SpecReference & { token?: string }> = publishedSpecs;
 
+/** Published row identity is independent of fixture coverage and the probe result. */
+export function publishedReviewInventory(component: string, published: readonly PublishedRow[]) {
+  const componentBinding = bindings.find(binding => binding.id === component);
+  if (!componentBinding) throw new Error(`Missing matrix bindings for ${component}`);
+  const byId = new Map(componentBinding.rows.map(row => [matrixRowId(component, row.key), row]));
+  const approved = new Map<string, string[]>();
+  for (const [token, id] of Object.entries(loadComponentTables(component)?.approved ?? {})) {
+    const tokens = approved.get(id) ?? [];
+    tokens.push(token);
+    approved.set(id, tokens);
+  }
+  return published.map(({ id, m3Token }) => {
+    const row = byId.get(id);
+    const reference = references[id];
+    const section = reference?.section.split(" · ").at(-1);
+    const cited = section && /^md\.comp\.[a-z0-9.-]+$/.test(section) ? section : undefined;
+    const tokens = new Set([m3Token, row?.m3Token, reference?.token, cited, ...approved.get(id) ?? []]
+      .filter(token => token !== undefined));
+    return { id, row, tokens };
+  });
+}
+
 export function reviewedProbeBindings(
   component: string,
   published: readonly PublishedRow[],
   targets: readonly BindingTarget[],
   cases: readonly ProbeCase[],
 ) {
-  const componentBinding = bindings.find(binding => binding.id === component);
-  if (!componentBinding) throw new Error(`Missing matrix bindings for ${component}`);
-  const byId = new Map(componentBinding.rows.map(row => [matrixRowId(component, row.key), row]));
   const targetsInComponent = new Set(targets.filter(target => target.component === component).map(target => target.token));
   const fixtureCases = new Map(cases.filter(fixture => fixture.component === component && fixture.entered)
     .map(fixture => [fixture.id, fixture]));
-  const aliases = Object.entries(loadComponentTables(component)?.approved ?? {});
   const reviewed: ReviewedProbeBinding[] = [];
   const unavailable: Unavailable[] = [];
 
-  for (const { id, m3Token } of published) {
-    const row = byId.get(id);
-    const reference = references[id];
-    const section = reference?.section.split(" · ").at(-1);
-    const cited = section && /^md\.comp\.[a-z0-9.-]+$/.test(section) ? section : undefined;
-    const tokens = new Set([m3Token, row?.m3Token, reference?.token, cited, ...aliases.filter(([, alias]) => alias === id).map(([token]) => token)]
-      .filter(token => token !== undefined));
+  for (const { id, row, tokens } of publishedReviewInventory(component, published)) {
     if (!tokens.size || !row) {
       unavailable.push({ row: id, required: !row, reason: row ? "No pinned token citation or approved alias" : "No matrix row binding" });
       continue;
