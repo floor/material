@@ -104,8 +104,10 @@ for (const [engine, browserType] of Object.entries({ chromium, firefox, webkit }
           const label = `${engine} ${surface} ${fixture.type}/${fixture.orientation} ${fixture.width}px ${dir}${fixture.showSeconds ? " with seconds" : ""}`;
           try {
             const group = await mount(page, surface, fixture, dir);
-            const { painted, targets } = await group.evaluate(element => {
+            const { painted, targets, topDelta } = await group.evaluate(element => {
               const bounds = element.getBoundingClientRect();
+              const hours = element.closest("dialog")!.querySelector(".mtrl-time-picker__hours");
+              const topDelta = hours ? bounds.top - hours.getBoundingClientRect().top : null;
               const outline = getComputedStyle(element, "::before");
               const painted = outline.content === '""'
                 ? { width: parseFloat(outline.width), height: parseFloat(outline.height) }
@@ -137,10 +139,15 @@ for (const [engine, browserType] of Object.entries({ chromium, firefox, webkit }
                   .every(([x, y]) => option.contains(root.elementFromPoint(x!, y!)));
                 return { width, height, hits };
               });
-              return { painted, targets };
+              return { painted, targets, topDelta };
             });
             if (engine === "chromium" && surface === "factory" && dir === "ltr") {
-              console.log(`${label}: paint ${painted.width}×${painted.height} px, targets ${targets.map(target => `${target.width}×${target.height}`).join(" and ")} px`);
+              const align = topDelta === null ? "" : `, topDelta ${topDelta.toFixed(1)} px`;
+              console.log(`${label}: paint ${painted.width}×${painted.height} px, targets ${targets.map(target => `${target.width}×${target.height}`).join(" and ")} px${align}`);
+            }
+            if (fixture.type === "dial" && fixture.orientation === "vertical") {
+              assert(topDelta !== null && Math.abs(topDelta) <= 0.5,
+                `AM/PM top must align with the hour field within 0.5 px (got ${topDelta?.toFixed(2)} px)`);
             }
             if (fixture.type !== "scroll") {
               const expectedHeight = fixture.type === "input" ? 72 : fixture.orientation === "vertical" ? 80 : 38;
