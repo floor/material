@@ -418,44 +418,6 @@
         "issue": null
       },
       {
-        "id": "search/m3/search-bar/container/elevation",
-        "property": "Container elevation",
-        "aspect": "elevation",
-        "m3Token": "md.comp.search-bar.container.elevation",
-        "case": "contained/bar/light/rest",
-        "element": "header",
-        "variant": "bar",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "Level3",
-          "url": "https://m3.material.io/components/search/specs",
-          "section": "Tokens & specs · md.comp.search-bar.container.elevation",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "Level0",
-          "engines": null,
-          "resolved": {
-            "elevation": "0dp",
-            "shadow": "none"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
         "id": "search/m3/search-bar/container/height",
         "property": "Container height",
         "aspect": "size",
@@ -1023,7 +985,7 @@
         "property": "Contained background color",
         "aspect": "colour",
         "m3Token": "md.comp.search-view.contained.background.color",
-        "case": "contained/docked/light/rest",
+        "case": "contained/fullscreen/light/rest",
         "element": "surface",
         "variant": "view",
         "state": "rest",
@@ -1047,16 +1009,16 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "transparent",
+          "value": "SurfaceContainerLow",
           "engines": null,
           "resolved": {
-            "light": "#00000000",
-            "dark": "#00000000",
-            "seed": "#00000000"
+            "light": "#F7F2FA",
+            "dark": "#1D1B20",
+            "seed": "#EFF5EF"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
@@ -1494,7 +1456,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "0c2503efb778cf28d02adad58780c911a72c2678ba76442b1a95ef692ca8a349",
-    "measurementHash": "31818b7e624efc03668cc349d2898ef9b6f35953289d5d530ba92b10f009a530"
+    "inputHash": "f33229c1d09fa56ad5ec147a9e392a91e7e12722ebb35824bdf252ddffcc24bf",
+    "measurementHash": "37c3bd1306b38334eae39c5cef511e737b7aaf2d1cd15baf6194189b6317ec5c"
   }
 }

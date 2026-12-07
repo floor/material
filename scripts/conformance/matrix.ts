@@ -364,6 +364,11 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
   const referenceText = await referenceFile.text();
   const pin = JSON.parse(referenceText) as typeof referencePin;
   const overrides: Record<string, Override> = await Bun.file(join(root, "conformance", "overrides.json")).json();
+  // A generated difference is a candidate until a hand check confirms it real;
+  // the confirmed ids live with the records so the mark survives a rebind.
+  const confirmations = await Bun.file(join(root, "conformance", "drift-confirmations.json")).json()
+    .catch(() => ({ confirmed: [] as string[] })) as { confirmed?: string[] };
+  const confirmedDrifts = new Set(confirmations.confirmed ?? []);
   const specValues: Record<string, SpecReference> = await Bun.file(join(root, "conformance", "spec-values.json")).json();
   const allIds = new Set<string>();
   const fixtures = new Set<string>();
@@ -465,6 +470,8 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
     density: number; spec: SpecReference; compose: ComposeReference;
     material: MaterialValue;
     status: { spec: Status; compose: Status }; note: string; issue: null;
+    /** A generated difference no hand check has confirmed yet. */
+    candidate?: true;
   };
   const components = new Map<string, { id: string; name: string; properties: MatrixRow[] }>();
   for (const binding of selected) {
@@ -691,9 +698,13 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
   if (await measuredBuildHash() !== builtSourceHash) {
     throw new Error("src/ and dist/ changed during measurement. Run bun run build and regenerate the conformance matrix.");
   }
-  const measuredComponents = sorted.map(component => ({
-    ...component, properties: component.properties.sort((a, b) => a.id.localeCompare(b.id, "en")),
-  }));
+  const measuredComponents = sorted.map(component => {
+    const properties = component.properties.sort((a, b) => a.id.localeCompare(b.id, "en"));
+    for (const row of properties) {
+      if (row.m3Token && row.status.spec === "drift" && !confirmedDrifts.has(row.id)) row.candidate = true;
+    }
+    return { ...component, properties };
+  });
   const header: MatrixHeader = {
     schema: 1, material: version.version, commit: pin.materialCommit, measured: pin.measured,
     references: {

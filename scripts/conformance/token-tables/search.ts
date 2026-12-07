@@ -34,12 +34,16 @@ const tables: ComponentTables = {
     { match: { variant: "bar", state: "pressed" }, fixtureCase: "contained/bar/light/pressed" },
     { match: { variant: "bar", state: "disabled" }, fixtureCase: "contained/bar/light/disabled" },
     { match: { variant: "bar", state: "rest" }, fixtureCase: "contained/bar/light/rest" },
+    // The contained full-screen backdrop is where SurfaceContainerLow is painted;
+    // the docked view paints SurfaceContainerHigh on the header and results.
+    { match: { variant: "view", scope: "fullscreen" }, fixtureCase: "contained/fullscreen/light/rest" },
     { match: { variant: "view", state: "focus-visible" }, fixtureCase: "contained/docked/light/focus" },
     { match: { variant: "view", state: "rest" }, fixtureCase: "contained/docked/light/rest" },
   ],
   manual: [
     { suffix: "md.comp.search-view.container.color", reason: "the core keeps one container lookup per state, so a generated row would read the collapsed bar's header; the surface case measures the view" },
     { suffix: "md.comp.search-view.container.elevation", reason: "the core keeps one container lookup per state, so a generated row would read the collapsed bar's header; the surface case measures the view" },
+    { suffix: "md.comp.search-bar.container.elevation", reason: "The resting bar is Surface Container High with no default shadow, so Level3 is not a resting elevation. Priam's hand check, 2026-12-07." },
     ...["md.comp.search-bar.supporting-text", "md.comp.search-view.header.supporting-text"].flatMap(prefix =>
       ["color", "font", "size", "line-height", "tracking", "weight", "type"].map(property => ({
         suffix: `${prefix}.${property}`,

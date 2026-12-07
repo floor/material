@@ -347,6 +347,7 @@ function parse(token: SpineToken): { match: TokenMatch; tail: string } | undefin
     if (tail[0] === "avatar") match.scope ??= "with-avatar";
   }
   if (search && tail[0] === "avatar") match.scope ??= "avatar";
+  if (search && tail[0] === "contained" && tail[1] === "background") match.scope ??= "fullscreen";
   if (menu && match.group === "menu-item" && tail[0] === "supporting-text") match.scope ??= "supporting";
   if (menu && (tail[0] === "group" || tail[0] === "first-child" || tail[0] === "last-child")) match.scope ??= "grouped";
   if (menu && tail[0] === "cascading-menu-indicator") match.scope ??= "submenu";

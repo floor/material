@@ -1,0 +1,6 @@
+{
+  "note": "Generated differences (rows with an m3Token) whose non-match a hand check confirmed real. Every other generated drift row is written with candidate: true until its id is listed here.",
+  "confirmed": [
+    "navigation-rail/m3/navigation-rail/active/label-text/weight"
+  ]
+}
