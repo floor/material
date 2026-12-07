@@ -4,7 +4,7 @@ export type TokenState = "rest" | "hover" | "focus-visible" | "pressed" | "dragg
 export type TokenMatch = {
   group?: string;
   orientation?: "horizontal" | "vertical";
-  scope?: "modal" | "full-width" | "no-label" | "short" | "on-scroll" | "with-subtitle" | "detached";
+  scope?: "modal" | "full-width" | "no-label" | "short" | "on-scroll" | "with-subtitle" | "detached" | "with-icon" | "with-leading-icon" | "with-trailing-icon" | "with-avatar";
   emphasis?: "lowered";
   variant?: string;
   size?: string;
@@ -17,6 +17,8 @@ export type ComponentTables = {
   parts: Record<string, string>;
   /** Omitted state means rest. Toggle, orientation, scope and emphasis must match exactly. */
   cases: Array<{ match: TokenMatch; fixtureCase: string }>;
+  /** Shared probe rules for properties implemented with a different CSS primitive. */
+  propertyAliases?: Record<string, string>;
   /** Optional suffixes the component cannot map safely with the current fixtures. */
   manual?: Array<{ suffix: string; reason: string }>;
   /** Explicit M3 token ids already covered by an approved public row id. */
@@ -80,6 +82,11 @@ export const PROPERTY_TABLE: Readonly<Record<string, PropertyRule>> = {
   "state-layer.color": style("state-layer", "colour", "backgroundColor"),
   "outline.color": style("container", "colour", "borderTopColor"),
   "outline.width": style("container", "size", "borderTopWidth"),
+  "css-outline.color": style("container", "colour", "outlineColor"),
+  "css-outline.width": style("container", "size", "outlineWidth"),
+  "css-outline.opacity": opacity("container", "outlineColor"),
+  "stroke.color": style("icon", "colour", "borderTopColor"),
+  "stroke.opacity": opacity("icon", "borderTopColor"),
   "indicator.color": style("container", "focus", "outlineColor"),
   "indicator.thickness": style("container", "focus", "outlineWidth"),
   "indicator.outline.offset": style("container", "focus", "outlineOffset"),
@@ -87,6 +94,12 @@ export const PROPERTY_TABLE: Readonly<Record<string, PropertyRule>> = {
   "label-text.opacity": opacity("label-text", "color"),
   "icon.opacity": opacity("icon", "color"),
   "state-layer.opacity": opacity("state-layer"),
+  "state-layer.size": box("state-layer", "width"),
+  "leading-icon.opacity": opacity("leading-icon", "color"),
+  "trailing-icon.opacity": opacity("trailing-icon", "color"),
+  "avatar.opacity": opacity("avatar", "color"),
+  "avatar.size": box("avatar", "width"),
+  "avatar.shape": { ...shape, part: "avatar" },
   shape,
   "container.shape": shape,
   "container.shape.round": shape,
@@ -106,6 +119,8 @@ export const PROPERTY_TABLE: Readonly<Record<string, PropertyRule>> = {
   "container.width": box("container", "width"),
   "container.size": box("container", "width"),
   "icon.size": box("icon", "width"),
+  "leading-icon.size": box("leading-icon", "width"),
+  "trailing-icon.size": box("trailing-icon", "width"),
   "padding-left": leadingSpace,
   "padding-right": trailingSpace,
   "padding-top": style("container", "spacing", "paddingTop"),

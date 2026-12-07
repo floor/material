@@ -265,3 +265,31 @@ test("catalogue role names are usable and unresolved system values stay manual",
   expect(scrollField.manual).toContainEqual({ token, reason: "no resolved M3 value for md.sys.state.hover.state-layer-opacity" });
   expect(scrollField.rows.some(row => row.m3Token === token)).toBe(false);
 });
+
+test("chip family, variant and attachment select the measured paint", () => {
+  const { rows, manual } = generateComponentRows("chips");
+  const row = (token: string) => rows.find(entry => entry.m3Token === `md.comp.${token}`);
+  expect(row("assist-chip.flat.outline.color")).toMatchObject({
+    case: "assist/rest", probe: { part: "chip", style: "outlineColor" },
+  });
+  expect(row("filter-chip.selected.pressed.state-layer.color")).toMatchObject({
+    case: "filter/selected/pressed", probe: { part: "ripple", style: "backgroundColor" },
+  });
+  expect(row("input-chip.with-avatar.disabled.avatar.opacity")).toMatchObject({
+    case: "input/avatar/disabled", probe: { part: "avatar", read: "opacity", paint: "color" },
+  });
+  expect(row("chips.filter.elevated.container.elevation")?.case).toBe("filter/elevated/rest");
+  expect(row("suggestion-chip.label-text.tracking")?.spec.value).toBe("0.1px");
+  expect(manual.some(entry => entry.token === "md.comp.chips.selected.outline.width")).toBe(true);
+});
+
+test("radio icon and steady layer use ring paint and layer geometry", () => {
+  const { rows, manual } = generateComponentRows("radios");
+  const row = (tail: string) => rows.find(entry => entry.m3Token === `md.comp.radio-button.${tail}`);
+  expect(row("disabled.selected.icon.opacity")).toMatchObject({
+    case: "selected/disabled", probe: { part: "circle", read: "opacity", paint: "borderTopColor" },
+  });
+  expect(row("unselected.focus.icon.color")?.probe).toEqual({ part: "circle", style: "borderTopColor" });
+  expect(row("state-layer.size")?.probe).toEqual({ part: "ripple", box: "width" });
+  expect(manual).toHaveLength(6);
+});
