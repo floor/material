@@ -169,6 +169,9 @@ const missingVariants = [
     issue: 1143,
   },
   { pattern: /^md\.comp\.list\.expand\.(?:container\.shape|trailing-icon\.shape|expanded\.list-item\.(?:segmented\.container\.color|container\.color)|(?:expanded|collapsed)\.list-item\.trailing-icon\.(?:container|icon)\.color)$/, key: "list/expand", issue: 1144 },
+  { pattern: /^md\.comp\.navigation-drawer\.bottom\.container\.shape$/, key: "navigation-drawer/bottom", issue: 1161 },
+  { pattern: /^md\.comp\.nav-rail\.collapsed\.narrow\.container\.width$/, key: "navigation-rail/narrow", issue: 1162 },
+  { pattern: /^md\.comp\.nav-rail\.item\.active-indicator\.trailing-space$/, key: "navigation-rail/content-width-indicator", issue: 1163 },
 ] as const;
 
 export function supersededBy(token: string): string | undefined {

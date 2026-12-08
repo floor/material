@@ -127,7 +127,8 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
     expect([...counts].map(([issue, tokens]) => [issue, tokens.length]).sort()).toEqual([
       [1125, 24], [1126, 33], [1134, 20], [1135, 21], [1136, 28],
       [1141, 13], [1142, 12], [1143, 15], [1144, 8],
-      [1145, 1], [1146, 6], [1147, 3], [1148, 7], [1149, 1], [1150, 1], [1151, 1], [981, 16],
+      [1145, 1], [1146, 6], [1147, 3], [1148, 7], [1149, 1], [1150, 1], [1151, 1],
+      [1161, 1], [1162, 1], [1163, 1], [981, 16],
     ]);
     for (const tokens of counts.values()) expect(new Set(tokens.map(row => row.issueKey)).size).toBe(1);
     const available = resolveToken("md.comp.fab.primary.container.color");
