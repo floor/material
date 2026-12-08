@@ -2129,6 +2129,42 @@
         "issue": null
       },
       {
+        "id": "switch/probe/switch/track/shape",
+        "property": "md.comp.switch.track.shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.switch.track.shape",
+        "case": "unselected/rest",
+        "element": "probe:probe/switch/track/shape",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/switch/specs",
+          "section": "Tokens & specs · md.comp.switch.track.shape",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "9999px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "switch/selected-disabled-handle-colour",
         "property": "Disabled selected handle tone",
         "aspect": "colour",
@@ -2409,7 +2445,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "78711740f62f80c5f6c11d7257d089ad457564f13cd0195e9a9a1a25138a0000",
-    "measurementHash": "43029cd50138b02e738aeca66248de3581081680c89bacf743e816836c6985ad"
+    "inputHash": "93b3a24118985010aea0ee9aaa279e9dd0bfcfec49d84a96513e0c9aa1b4458b",
+    "measurementHash": "5ce310a7fb70b02f3098f28fa50844476c7f4d8b6bca2217938f00ef212eb453"
   }
 }
