@@ -5223,7 +5223,7 @@
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
-            "tracking": "0px"
+            "tracking": "0.1px"
           }
         },
         "status": {
@@ -5275,7 +5275,7 @@
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
-            "tracking": "0px"
+            "tracking": "0.1px"
           }
         },
         "status": {
@@ -5327,7 +5327,7 @@
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
-            "tracking": "0px"
+            "tracking": "0.1px"
           }
         },
         "status": {
@@ -5379,7 +5379,7 @@
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
-            "tracking": "0px"
+            "tracking": "0.1px"
           }
         },
         "status": {
@@ -6149,7 +6149,7 @@
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
-            "tracking": "0px"
+            "tracking": "0.1px"
           }
         },
         "status": {
@@ -6189,7 +6189,7 @@
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
-            "tracking": "0px"
+            "tracking": "0.1px"
           }
         },
         "status": {
@@ -6223,22 +6223,21 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "normal",
+          "value": "0.1px",
           "engines": null,
           "resolved": {
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
-            "tracking": "0px"
+            "tracking": "0.1px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "chips/m3/assist-chip/label-text/weight",
@@ -6270,7 +6269,7 @@
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
-            "tracking": "0px"
+            "tracking": "0.1px"
           }
         },
         "status": {
@@ -8226,7 +8225,7 @@
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
-            "tracking": "0px"
+            "tracking": "0.1px"
           }
         },
         "status": {
@@ -8266,7 +8265,7 @@
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
-            "tracking": "0px"
+            "tracking": "0.1px"
           }
         },
         "status": {
@@ -8300,22 +8299,21 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "normal",
+          "value": "0.1px",
           "engines": null,
           "resolved": {
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
-            "tracking": "0px"
+            "tracking": "0.1px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "chips/m3/filter-chip/label-text/weight",
@@ -8347,7 +8345,7 @@
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
-            "tracking": "0px"
+            "tracking": "0.1px"
           }
         },
         "status": {
@@ -10748,7 +10746,7 @@
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
-            "tracking": "0px"
+            "tracking": "0.1px"
           }
         },
         "status": {
@@ -10788,7 +10786,7 @@
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
-            "tracking": "0px"
+            "tracking": "0.1px"
           }
         },
         "status": {
@@ -10822,22 +10820,21 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "normal",
+          "value": "0.1px",
           "engines": null,
           "resolved": {
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
-            "tracking": "0px"
+            "tracking": "0.1px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "chips/m3/input-chip/label-text/weight",
@@ -10869,7 +10866,7 @@
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
-            "tracking": "0px"
+            "tracking": "0.1px"
           }
         },
         "status": {
@@ -13191,7 +13188,7 @@
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
-            "tracking": "0px"
+            "tracking": "0.1px"
           }
         },
         "status": {
@@ -13231,7 +13228,7 @@
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
-            "tracking": "0px"
+            "tracking": "0.1px"
           }
         },
         "status": {
@@ -13265,22 +13262,21 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "normal",
+          "value": "0.1px",
           "engines": null,
           "resolved": {
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
-            "tracking": "0px"
+            "tracking": "0.1px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "chips/m3/suggestion-chip/label-text/weight",
@@ -13312,7 +13308,7 @@
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
-            "tracking": "0px"
+            "tracking": "0.1px"
           }
         },
         "status": {
@@ -16893,7 +16889,7 @@
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
-            "tracking": "0px"
+            "tracking": "0.1px"
           }
         },
         "status": {
@@ -19949,7 +19945,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "d959969a427d90553c7908bd2d29cc7e5f814db7485c7658c59d22f99ea8d169",
-    "measurementHash": "c439397b9c1bbdcc4d73759ec209b21e63294d5a53d9edcfa13e78fd34459537"
+    "inputHash": "2f0f96e35b194a69e618a9d5f54c120e4bc96217d6174204d026c76eb64ba3db",
+    "measurementHash": "df7d2c339ada24ce35d24b452a650651d167a18222ebcb2f1e281afbc49f6ac1"
   }
 }
