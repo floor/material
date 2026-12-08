@@ -329,9 +329,9 @@ $divider-height: 1px;
     > .#{$component}__leading,
     > .#{$component}__trailing { opacity: 0.38; }
   }
-  // Specs table, read 2026-11-25: full width, or inset 16dp at the start and
-  // 24dp at the end, with nothing above or below. Logical margins mirror.
-  &__divider { height: $divider-height; min-height: $divider-height; background: t.color("outline-variant"); margin-block: 0; }
+  // Specs table, read 2026-11-27: md.comp.list.divider.color = Outline;
+  // full width, or inset 16dp at the start and 16dp at the end, with nothing above or below.
+  &__divider { height: $divider-height; min-height: $divider-height; background: t.color("outline"); margin-block: 0; }
   &__divider--inset { margin-inline-start: 16px; margin-inline-end: 16px; }
   &__subheader { @include m.typography("label-large"); color: t.color("on-surface-variant"); padding: 16px 16px 8px; }
   &__empty { @include m.typography("body-medium"); color: t.color("on-surface-variant"); padding: 16px; }

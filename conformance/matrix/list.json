@@ -457,19 +457,19 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OutlineVariant",
+          "value": "Outline",
           "engines": null,
           "resolved": {
-            "light": "#CAC4D0",
-            "dark": "#49454F",
-            "seed": "#BFC9C2"
+            "light": "#79747E",
+            "dark": "#938F99",
+            "seed": "#707973"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "Reference conflict resolved with no change under rule 1. The measured OutlineVariant matches the pinned Compose DividerTokens.Color and the website baseline colour diagram.",
+        "note": "",
         "issue": null
       },
       {
@@ -5727,7 +5727,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "2fe4e3f407e5020db014c3ec97a7df6c278ce34cbc18a570fbe6a4aae42f962f",
-    "measurementHash": "4ee32339e3c770fa0c94ab5cbb05adb9f5e6feb3d135737fc493d865155e91bb"
+    "inputHash": "7f4cd58970b64fed0ab8b2038f535a2d39d0500d558aa3a5aa6bbe7934f95986",
+    "measurementHash": "0e71e41f77bc837bdeaf926ab3395f6e5b4c0b72e00d2ae3613e06e80df6e547"
   }
 }
