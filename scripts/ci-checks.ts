@@ -147,7 +147,7 @@ export const GROUPS: readonly Group[] = [
   { group: "zoom-shadow", browsers: "chromium firefox webkit", checks: ["zoom-shadow:check"] },
   { group: "ripple-zoom", browsers: "chromium firefox webkit", checks: ["ripple-zoom:check"] },
   { group: "datepicker-menu-buttons", browsers: "chromium firefox webkit", checks: ["datepicker-menu-buttons:check", "datepicker-pressed-state:check"] },
-  { group: "search-trailing-space", browsers: "chromium webkit", checks: ["search-trailing-space:check"] },
+  { group: "search-trailing-space", browsers: "chromium webkit", checks: ["search-trailing-space:check", "search-focus-margins:check"] },
   { group: "conformance-matrix", browsers: "chromium firefox webkit", checks: ["matrix:check", "matrix:variants:check"] },
   { group: "toolbar-collapse-label", browsers: "chromium firefox webkit", checks: ["toolbar-collapse-label:check", "toolbar-vibrant-selected-button:check"] },
   { group: "bottom-app-bar-toolbar", browsers: "chromium", checks: ["bottom-app-bar-toolbar:check"] },
@@ -321,6 +321,7 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
   "datepicker-menu-buttons:check": ["datepicker"],
   "datepicker-pressed-state:check": ["datepicker"],
   "search-trailing-space:check": ["search"],
+  "search-focus-margins:check": ["search"],
   "button-profile:check": ["button"],
 };
 
