@@ -150,7 +150,7 @@ function motionFallbacks(selector: ":root" | ":host"): string {
   return `\n${selector} { @include motion-vars.motion-curve-fallbacks; }`;
 }
 
-function compileShadow(source: string, options: sass.StringOptions<"sync">): sass.CompileResult {
+export function compileShadow(source: string, options: sass.StringOptions<"sync">): sass.CompileResult {
   return sass.compileString(
     motionPrelude("standalone") + `@use "abstract/variables" as motion-vars; @use "${source}";` + motionFallbacks(":host"),
     options,
