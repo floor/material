@@ -400,12 +400,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/LinearProgressIndicatorTokens.kt#L42"
         },
         "material": {
-          "value": "3px",
+          "value": "0px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -904,7 +904,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "4e5d760a12cd8a61ca0904a14d65982c5b4a4e1d564e77459bcde663a89f2d82",
-    "measurementHash": "c8cd3d0c519a6d46c8d201e416d3a8a8186d732afa5cb84fe6a07857b65072d5"
+    "inputHash": "969c3a385c00323afb862ee047caa8a91ecff48d8d4afc3febeb5ae69dc7cf47",
+    "measurementHash": "f2ce01ab706c936a0a19afbf87d9b9502370ed31185afa620ac483e42954fb8b"
   }
 }
