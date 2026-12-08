@@ -85,9 +85,6 @@ $transition-easing: cubic-bezier(0.2, 0, 0, 1);
         .#{$component}__container {
             border-radius: $bar-shape;
             height: $bar-height;
-            // M3 search specs (2026-12-06) md.comp.search-bar.container.elevation = level3;
-            // Compose 08ec699d SearchBarTokens.kt:101-102 ContainerElevation = Level3.
-            @include m.elevation(3);
         }
 
         // Hide content area in bar state
@@ -114,9 +111,6 @@ $transition-easing: cubic-bezier(0.2, 0, 0, 1);
         .#{$component}__surface {
             position: fixed;
             z-index: 1000;
-            // M3 search specs (2026-12-06) md.comp.search-view.container.elevation = level3;
-            // Compose 08ec699d SearchViewTokens.kt:80-81 ContainerElevation = Level3.
-            @include m.elevation(3);
         }
     }
 

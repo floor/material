@@ -81,51 +81,6 @@
         "issue": null
       },
       {
-        "id": "search/bar-elevation/contained",
-        "property": "Bar elevation · md.comp.search-bar.container.elevation",
-        "aspect": "elevation",
-        "m3Tokens": [
-          "md.comp.search-bar.container.elevation"
-        ],
-        "variant": "contained",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "Level3",
-          "url": "https://m3.material.io/components/search/specs",
-          "section": "Tokens & specs · Search - Bar · Search bar container elevation",
-          "read": "2026-12-06",
-          "token": "md.comp.search-bar.container.elevation",
-          "resolved": {
-            "elevation": "6dp"
-          }
-        },
-        "compose": {
-          "value": "Level3",
-          "file": "SearchBarTokens.kt",
-          "symbol": "ContainerElevation",
-          "line": 33,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SearchBarTokens.kt#L33",
-          "resolved": {
-            "elevation": "6.0dp"
-          }
-        },
-        "material": {
-          "value": "Level3",
-          "engines": null,
-          "resolved": {
-            "elevation": "6dp",
-            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 3px 0px, rgba(0, 0, 0, 0.15) 0px 4px 8px 3px"
-          }
-        },
-        "status": {
-          "spec": "match",
-          "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
         "id": "search/bar-height/contained",
         "property": "Bar height",
         "aspect": "size",
@@ -1497,56 +1452,11 @@
         },
         "note": "The released search field uses the unlabelled text field padding when its trailing slot is empty.",
         "issue": null
-      },
-      {
-        "id": "search/view-elevation/divided/fullscreen",
-        "property": "View elevation · md.comp.search-view.container.elevation",
-        "aspect": "elevation",
-        "m3Tokens": [
-          "md.comp.search-view.container.elevation"
-        ],
-        "variant": "divided, fullscreen",
-        "state": "fullscreen",
-        "density": 0,
-        "spec": {
-          "value": "Level3",
-          "url": "https://m3.material.io/components/search/specs",
-          "section": "Tokens & specs · Search - View · Search view container elevation",
-          "read": "2026-12-06",
-          "token": "md.comp.search-view.container.elevation",
-          "resolved": {
-            "elevation": "6dp"
-          }
-        },
-        "compose": {
-          "value": "Level3",
-          "file": "SearchViewTokens.kt",
-          "symbol": "ContainerElevation",
-          "line": 27,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SearchViewTokens.kt#L27",
-          "resolved": {
-            "elevation": "6.0dp"
-          }
-        },
-        "material": {
-          "value": "Level3",
-          "engines": null,
-          "resolved": {
-            "elevation": "6dp",
-            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 3px 0px, rgba(0, 0, 0, 0.15) 0px 4px 8px 3px"
-          }
-        },
-        "status": {
-          "spec": "match",
-          "compose": "match"
-        },
-        "note": "",
-        "issue": null
       }
     ]
   },
   "provenance": {
-    "inputHash": "5731c56d48903eb8ba3740d16888ac6810b4dd6a311a45b7654b85453a4e2e80",
-    "measurementHash": "454d714dd6ea5c45219aea0a19702430ac1b697956c9179219705d5711833140"
+    "inputHash": "24c4c0abb4494a36acd16c7785d16337ca1aea43b0c189a8cffcf8ff987625cb",
+    "measurementHash": "7e2f86615af1ac8c3d56d9f3321a7e13a88cb83bfd221947332404bef9310886"
   }
 }

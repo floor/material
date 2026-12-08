@@ -735,6 +735,7 @@
     "SearchBarTokens.kt": {
       "unmeasured": [
         "AvatarShape",
+        "ContainerElevation",
         "ContainerShape",
         "FocusIndicatorColor",
         "HoverSupportingTextColor",
@@ -750,6 +751,7 @@
     "SearchViewTokens.kt": {
       "unmeasured": [
         "ContainerColor",
+        "ContainerElevation",
         "DividerColor",
         "DockedContainerShape",
         "FullScreenContainerShape",
