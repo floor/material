@@ -4,8 +4,9 @@
 
 The stock page stylesheet uses the default layout breakpoints before a hand-written
 `<m-scaffold>` upgrades. To set a custom breakpoint before first paint, load the
-scaffold and element pre-upgrade styles, then put a literal container rule in the
-page head. You can also put the rule in a linked stylesheet loaded after them.
+published `material/styles/scaffold` and `material/elements/preupgrade.css`
+stylesheets, then put a literal container rule in the page head. A linked
+stylesheet loaded after those sheets also works.
 
 This list-detail example uses `two-pane-min-width="780"` and
 `fixed-pane-width="340"` with `navigation="auto"`. The list and detail slots go

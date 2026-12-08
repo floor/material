@@ -10,6 +10,7 @@
 //   - Default scaffold without navigation="auto" stays byte-identical
 //   - Engines: Chromium, Firefox, WebKit
 //
+//   bun run build # the custom-width recipe row reads the published CSS outputs
 //   bun run scripts/check-scaffold-nav-swap.ts
 //   bun run scripts/check-scaffold-nav-swap.ts --engine=chromium --row=factory-breakpoints
 import assert from "node:assert/strict";
