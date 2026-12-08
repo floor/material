@@ -60,10 +60,11 @@ const mount: Case["mount"] = (mtrl, host, data) => {
 
 const root = ".mtrl-top-app-bar";
 const parts = [
+  part("root", root),
   part("mediumFlexible", root+"--medium-flexible .mtrl-top-app-bar__content"),
   part("largeFlexible", root+"--large-flexible .mtrl-top-app-bar__content"),
   part("subtitle", root+"__subtitle:not([hidden])"), part("search", root+" input[type=search]"),
-  part("root", root), part("leadingWrap", root+"__leading"), part("title", root+"__headline"),
+  part("leadingWrap", root+"__leading"), part("title", root+"__headline"),
   part("trailingWrap", root+"__trailing"),
   part("leading", "[data-fixture-part='Back']"), part("leadingIcon", "[data-fixture-part='Back'] svg"),
   part("leadingGlyph", "[data-fixture-part='Back'] svg path"),
