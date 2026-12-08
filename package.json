@@ -866,6 +866,7 @@
     "datepicker-menu-buttons:check": "bun run scripts/check-datepicker-menu-buttons.ts",
     "datepicker-pressed-state:check": "bun run scripts/check-datepicker-pressed-state.ts",
     "search-trailing-space:check": "bun run scripts/check-search-trailing-space.ts",
+    "search-focus-margins:check": "bun run scripts/check-search-focus-margins.ts",
     "surface-tint-role:check": "bun run scripts/check-surface-tint-role.ts",
     "icon-button-tooltip:check": "bun run scripts/check-icon-button-tooltip.ts",
     "carousel-fluid-sweep:check": "bun run scripts/check-carousel-fluid-sweep.ts --engine=chromium",
