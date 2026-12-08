@@ -39,13 +39,18 @@ const mount: Case["mount"] = (mtrl,host,data) => {
     {id:"e",text:"Last",icon},
   ];
   const create=mtrl.createMenu as unknown as (config:MenuConfig)=>MenuComponent;
-  // Start the indicator fixture open without moving focus. Disable document
-  // key interception so the real Tab drive can reach the menu from outside.
-  const focusOptions = focusIndicator ? { visible: true, closeOnEscape: false } : {};
+  // Disable document key interception so the indicator fixture can Tab
+  // from outside the open menu to its first item.
+  const focusOptions = focusIndicator ? { closeOnEscape: false } : {};
   const menu=create({opener,variant,color,items,width:"240px",offset:8,dense:compact,openSubmenuOnHover:true,layer:top?"top":undefined,...focusOptions});
   page.conformanceMenu=menu;
   if (selected) menu.setSelected("a");
-  if (state!=="focus") menu.open(undefined,"mouse");
+  if (focusIndicator) {
+    // The pointer-open path floats focus to the surface. Start the Tab
+    // drive at the opener instead, without focusing the measured item.
+    menu.element.addEventListener("focus", () => opener.focus(), { once: true });
+  }
+  if (state!=="focus" || focusIndicator) menu.open(undefined,"mouse");
 };
 
 const menu=".mtrl-menu:not(.mtrl-menu--submenu)";
