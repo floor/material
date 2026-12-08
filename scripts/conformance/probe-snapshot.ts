@@ -11,6 +11,40 @@ export type Paint = {
   border: string[];
   outline: boolean;
 };
+export type CascadeStylesheet = {
+  sourceURL: string | null;
+  isInline: boolean;
+  startLine: number | null;
+  startColumn: number | null;
+};
+export type ResolvedCustomProperty = {
+  name: string;
+  value: string | null;
+  branch: "defined" | "fallback" | "unresolved";
+  sourceNode: string;
+  selector: string;
+  origin: string;
+  stylesheet: CascadeStylesheet | null;
+};
+export type CascadeDeclaration = {
+  property: string;
+  value: string;
+  important?: boolean;
+  inherited: boolean;
+  sourceNode: string;
+  selector: string;
+  origin: string;
+  stylesheet: CascadeStylesheet | null;
+  customProperties: ResolvedCustomProperty[];
+  currentColor?: Omit<CascadeDeclaration, "currentColor">;
+};
+export type CascadeMap = Partial<Record<string, CascadeDeclaration>>;
+export type HeldNodeProof = {
+  node: string;
+  classes: string[];
+  matchedStateSelectors: string[];
+  paintsLayer: boolean;
+};
 export type SnapshotPseudo = {
   id: string;
   pseudo: string;
@@ -20,6 +54,7 @@ export type SnapshotPseudo = {
   style: Record<string, string>;
   selectors: string[];
   paint: Paint;
+  cascade?: CascadeMap;
 };
 export type SnapshotNode = {
   id: string;
@@ -33,6 +68,7 @@ export type SnapshotNode = {
   style: Record<string, string>;
   selectors: string[];
   paint: Paint;
+  cascade?: CascadeMap;
   pseudos: SnapshotPseudo[];
 };
 export type DeclaredProbeGap = {
@@ -56,6 +92,10 @@ export type SnapshotCase = {
   proof: {
     status: "verified" | "unverified";
     witnesses: Array<{ kind: "driver" | "fixture" | "native" | "rest"; node: string | null; selector: string | null }>;
+    held?: {
+      state: NonNullable<Case["state"]>;
+      nodes: HeldNodeProof[];
+    };
   };
   parts: Record<string, string | null>;
   nodes: SnapshotNode[];
@@ -71,20 +111,342 @@ type ProtocolNode = {
   shadowRoots?: ProtocolNode[];
   pseudoElements?: Array<{ pseudoType: string; nodeId: number }>;
 };
-type MatchedRules = Array<{
+export type ProtocolSourceRange = {
+  startLine: number;
+  startColumn: number;
+  endLine?: number;
+  endColumn?: number;
+};
+export type ProtocolCSSProperty = {
+  name: string;
+  value: string;
+  important?: boolean;
+  implicit?: boolean;
+  disabled?: boolean;
+  parsedOk?: boolean;
+  range?: ProtocolSourceRange;
+};
+export type ProtocolCSSStyle = {
+  styleSheetId?: string;
+  cssProperties: ProtocolCSSProperty[];
+  shorthandEntries?: Array<{ name: string; value: string; important?: boolean }>;
+};
+export type MatchedRules = Array<{
   matchingSelectors: number[];
   rule: {
+    styleSheetId?: string;
     origin: string;
     selectorList: { selectors: Array<{ text: string }> };
-    style: { cssProperties: Array<{ name: string; value: string; disabled?: boolean; parsedOk?: boolean }> };
+    style: ProtocolCSSStyle;
   };
 }>;
-type MatchedStyles = {
+export type MatchedStyles = {
+  inlineStyle?: ProtocolCSSStyle;
+  attributesStyle?: ProtocolCSSStyle;
   matchedCSSRules?: MatchedRules;
   pseudoElements?: Array<{ pseudoType: string; matches: MatchedRules }>;
 };
+export type StyleSheetMeta = {
+  origin: string;
+  sourceURL: string | null;
+  isInline: boolean;
+};
+
+export const CASCADE_PROPERTIES = [
+  "color",
+  "background-color",
+  "border-top-color",
+  "border-right-color",
+  "border-bottom-color",
+  "border-left-color",
+  "outline-color",
+  "fill",
+  "stroke",
+  "opacity",
+] as const;
+
+const INHERITED_PROPERTIES = new Set<string>(["color", "fill", "stroke"]);
+
+const SHORTHANDS_FOR: Readonly<Record<string, readonly string[]>> = {
+  "background-color": ["background"],
+  "border-top-color": ["border-top", "border-color", "border"],
+  "border-right-color": ["border-right", "border-color", "border"],
+  "border-bottom-color": ["border-bottom", "border-color", "border"],
+  "border-left-color": ["border-left", "border-color", "border"],
+  "outline-color": ["outline"],
+};
+
+type RawDeclaration = {
+  property: string;
+  value: string;
+  important: boolean;
+  selector: string;
+  origin: string;
+  stylesheet: CascadeStylesheet | null;
+  sourceNode: string;
+};
+
+type RawNodeCascade = {
+  parent: string | null;
+  props: Map<string, RawDeclaration>;
+  custom: Map<string, RawDeclaration>;
+};
+
+const makeStylesheet = (
+  styleSheetId: string | undefined,
+  range: ProtocolSourceRange | undefined,
+  sheets: ReadonlyMap<string, StyleSheetMeta>,
+): CascadeStylesheet | null => {
+  const meta = styleSheetId ? sheets.get(styleSheetId) : undefined;
+  if (!meta && !range) return null;
+  return {
+    sourceURL: meta?.sourceURL ?? null,
+    isInline: meta?.isInline ?? false,
+    startLine: range?.startLine ?? null,
+    startColumn: range?.startColumn ?? null,
+  };
+};
+
+/** Parse top-level `var(--name[, fallback])` calls from a CSS value string. */
+export function extractVarCalls(value: string): Array<{ name: string; fallback?: string }> {
+  const calls: Array<{ name: string; fallback?: string }> = [];
+  const lower = value.toLowerCase();
+  let index = 0;
+  while (index < value.length) {
+    const start = lower.indexOf("var(", index);
+    if (start < 0) break;
+    let depth = 1;
+    let cursor = start + 4;
+    let comma = -1;
+    while (cursor < value.length && depth > 0) {
+      const ch = value[cursor];
+      if (ch === "(") depth++;
+      else if (ch === ")") depth--;
+      else if (ch === "," && depth === 1 && comma < 0) comma = cursor;
+      cursor++;
+    }
+    if (depth !== 0) break;
+    const end = cursor - 1;
+    const name = (comma >= 0 ? value.slice(start + 4, comma) : value.slice(start + 4, end)).trim();
+    const fallback = comma >= 0 ? value.slice(comma + 1, end).trim() : undefined;
+    if (name.startsWith("--")) calls.push(fallback === undefined ? { name } : { name, fallback });
+    index = cursor;
+  }
+  return calls;
+}
+
+const collectStyleDeclarations = (
+  style: ProtocolCSSStyle | undefined,
+  sourceNode: string,
+  selector: string,
+  origin: string,
+  styleSheetId: string | undefined,
+  sheets: ReadonlyMap<string, StyleSheetMeta>,
+  targetProps: Map<string, RawDeclaration>,
+  targetCustom: Map<string, RawDeclaration>,
+  priority: number,
+  priorities: Map<string, number>,
+): void => {
+  if (!style) return;
+  const active = style.cssProperties.filter(prop => !prop.disabled && prop.parsedOk !== false);
+  const assign = (
+    map: Map<string, RawDeclaration>,
+    key: string,
+    prop: ProtocolCSSProperty,
+    value: string,
+  ) => {
+    const score = priority + (prop.important ? 10 : 0);
+    const prev = priorities.get(key) ?? -1;
+    if (score < prev) return;
+    priorities.set(key, score);
+    map.set(key, {
+      property: key,
+      value,
+      important: Boolean(prop.important),
+      selector,
+      origin,
+      stylesheet: makeStylesheet(styleSheetId ?? style.styleSheetId, prop.range, sheets),
+      sourceNode,
+    });
+  };
+  for (const prop of active) {
+    const trimmed = prop.value.trim();
+    if (prop.name.startsWith("--")) {
+      if (trimmed) assign(targetCustom, prop.name, prop, trimmed);
+      continue;
+    }
+    if ((CASCADE_PROPERTIES as readonly string[]).includes(prop.name) && trimmed) {
+      assign(targetProps, prop.name, prop, trimmed);
+    }
+  }
+  // Pending-substitution longhands from a shorthand containing var(...) leave
+  // the longhand value empty in CDP; fall back to the authored shorthand.
+  for (const longhand of CASCADE_PROPERTIES) {
+    const shorthands = SHORTHANDS_FOR[longhand];
+    if (!shorthands) continue;
+    const hasDirect = active.some(prop => prop.name === longhand && prop.value.trim() !== "");
+    if (hasDirect) continue;
+    for (const shorthand of shorthands) {
+      const match = [...active].reverse().find(prop => prop.name === shorthand && prop.value.trim() !== "");
+      if (match && /var\(/i.test(match.value)) {
+        assign(targetProps, longhand, match, match.value.trim());
+        break;
+      }
+    }
+  }
+};
+
+export function collectOwnCascade(
+  sourceNode: string,
+  parent: string | null,
+  matchedCSSRules: MatchedRules | undefined,
+  inlineStyle: ProtocolCSSStyle | undefined,
+  attributesStyle: ProtocolCSSStyle | undefined,
+  sheets: ReadonlyMap<string, StyleSheetMeta>,
+): RawNodeCascade {
+  const props = new Map<string, RawDeclaration>();
+  const custom = new Map<string, RawDeclaration>();
+  const priorities = new Map<string, number>();
+
+  // Priority order (non-important): attribute (1) < matched author rules (2) < inline (3).
+  // Important adds +10: matched author !important (12) < inline !important (13).
+  collectStyleDeclarations(attributesStyle, sourceNode, "attribute", "attribute", undefined, sheets, props, custom, 1, priorities);
+  for (const { rule, matchingSelectors } of matchedCSSRules ?? []) {
+    if (rule.origin === "user-agent") continue;
+    const selector = matchingSelectors
+      .map(index => rule.selectorList.selectors[index]?.text)
+      .filter((text): text is string => Boolean(text))
+      .join(", ");
+    if (!selector) continue;
+    collectStyleDeclarations(rule.style, sourceNode, selector, rule.origin, rule.styleSheetId, sheets, props, custom, 2, priorities);
+  }
+  collectStyleDeclarations(inlineStyle, sourceNode, "inline", "inline", undefined, sheets, props, custom, 3, priorities);
+
+  return { parent, props, custom };
+}
+
+export function resolveCascadeGraph(nodes: ReadonlyMap<string, RawNodeCascade>): Map<string, CascadeMap> {
+  const lookupCustom = (startId: string, name: string): RawDeclaration | undefined => {
+    let cursor: string | null = startId;
+    while (cursor !== null) {
+      const entry = nodes.get(cursor);
+      const found = entry?.custom.get(name);
+      if (found) {
+        const lower = found.value.toLowerCase();
+        if (lower === "initial" || lower === "unset") return undefined;
+        if (lower !== "inherit") return found;
+      }
+      cursor = entry?.parent ?? null;
+    }
+    return undefined;
+  };
+
+  const resolveVars = (
+    evalNodeId: string,
+    owner: RawDeclaration,
+    value: string,
+    visited: Set<string>,
+    out: ResolvedCustomProperty[],
+  ): void => {
+    for (const { name, fallback } of extractVarCalls(value)) {
+      if (visited.has(name)) continue;
+      const found = lookupCustom(evalNodeId, name);
+      if (found) {
+        out.push({
+          name,
+          value: found.value,
+          branch: "defined",
+          sourceNode: found.sourceNode,
+          selector: found.selector,
+          origin: found.origin,
+          stylesheet: found.stylesheet,
+        });
+        resolveVars(found.sourceNode, found, found.value, new Set([...visited, name]), out);
+      } else if (fallback !== undefined) {
+        out.push({
+          name,
+          value: fallback,
+          branch: "fallback",
+          sourceNode: owner.sourceNode,
+          selector: owner.selector,
+          origin: owner.origin,
+          stylesheet: owner.stylesheet,
+        });
+        resolveVars(evalNodeId, owner, fallback, new Set([...visited, name]), out);
+      } else {
+        out.push({
+          name,
+          value: null,
+          branch: "unresolved",
+          sourceNode: owner.sourceNode,
+          selector: owner.selector,
+          origin: owner.origin,
+          stylesheet: owner.stylesheet,
+        });
+      }
+    }
+  };
+
+  const resolveProperty = (nodeId: string, property: string): Omit<CascadeDeclaration, "currentColor"> | undefined => {
+    let cursor: string | null = nodeId;
+    let inherited = false;
+    while (cursor !== null) {
+      const entry = nodes.get(cursor);
+      const found = entry?.props.get(property);
+      if (found) {
+        const lower = found.value.toLowerCase();
+        if (lower === "inherit" || (lower === "unset" && INHERITED_PROPERTIES.has(property))) {
+          cursor = entry?.parent ?? null;
+          inherited = true;
+          continue;
+        }
+        const customProperties: ResolvedCustomProperty[] = [];
+        resolveVars(cursor, found, found.value, new Set(), customProperties);
+        return {
+          property,
+          value: found.value,
+          ...(found.important ? { important: true } : {}),
+          inherited,
+          sourceNode: found.sourceNode,
+          selector: found.selector,
+          origin: found.origin,
+          stylesheet: found.stylesheet,
+          customProperties,
+        };
+      }
+      if (!INHERITED_PROPERTIES.has(property)) return undefined;
+      cursor = entry?.parent ?? null;
+      inherited = true;
+    }
+    return undefined;
+  };
+
+  const result = new Map<string, CascadeMap>();
+  for (const nodeId of nodes.keys()) {
+    const map: CascadeMap = {};
+    const colorDecl = resolveProperty(nodeId, "color");
+    if (colorDecl) map.color = colorDecl;
+    for (const property of CASCADE_PROPERTIES) {
+      if (property === "color") continue;
+      const decl = resolveProperty(nodeId, property);
+      if (!decl) continue;
+      const usesCurrentColor = /\bcurrentcolor\b/i.test(decl.value) ||
+        decl.customProperties.some(entry => entry.value !== null && /\bcurrentcolor\b/i.test(entry.value));
+      map[property] = usesCurrentColor && colorDecl ? { ...decl, currentColor: colorDecl } : decl;
+    }
+    result.set(nodeId, map);
+  }
+  return result;
+}
+
 type SelectorEvidence = { selectors: string[]; svgPaint: Record<"fill" | "stroke", string[]> };
-type AuthorEvidence = SelectorEvidence & { tag: string; id: string | null; className: string | null; pseudos: Record<string, { present: boolean; selectors: string[]; rect?: Rect }> };
+type AuthorEvidence = SelectorEvidence & {
+  tag: string;
+  id: string | null;
+  className: string | null;
+  cascade: CascadeMap;
+  pseudos: Record<string, { present: boolean; selectors: string[]; rect?: Rect; cascade?: CascadeMap }>;
+};
 
 const authored = (matches: MatchedRules): SelectorEvidence => {
   const selectors = new Set<string>();
@@ -105,26 +467,36 @@ const authored = (matches: MatchedRules): SelectorEvidence => {
   return { selectors: [...selectors], svgPaint: { fill: [...svgPaint.fill], stroke: [...svgPaint.stroke] } };
 };
 
-async function readSelectors(session: CDPSession): Promise<Record<string, AuthorEvidence>> {
+async function readSelectors(session: CDPSession, sheets: ReadonlyMap<string, StyleSheetMeta>): Promise<Record<string, AuthorEvidence>> {
   const { root } = await session.send("DOM.getDocument", { depth: -1, pierce: true }) as { root: ProtocolNode };
-  const indexed: Array<{ id: string; node: ProtocolNode }> = [];
-  const visit = (parent: ProtocolNode, prefix?: string) => {
-    const children = parent.children?.filter(child => child.nodeType === 1) ?? [];
+  const indexed: Array<{ id: string; parent: string | null; node: ProtocolNode }> = [];
+  const visit = (parentNode: ProtocolNode, prefix?: string, parentId: string | null = null) => {
+    const children = parentNode.children?.filter(child => child.nodeType === 1) ?? [];
     children.forEach((node, index) => {
       const id = prefix === undefined ? String(index) : `${prefix}/${index}`;
-      indexed.push({ id, node });
-      visit(node, id);
+      indexed.push({ id, parent: parentId, node });
+      visit(node, id, id);
       const shadow = node.shadowRoots?.find(entry => entry.shadowRootType === "open");
-      if (shadow) visit(shadow, `${id}/shadow`);
+      if (shadow) visit(shadow, `${id}/shadow`, id);
     });
   };
   visit(root);
+  const rawCascades = new Map<string, RawNodeCascade>();
   const proof: Record<string, AuthorEvidence> = {};
   for (let start = 0; start < indexed.length; start += 24) {
-    await Promise.all(indexed.slice(start, start + 24).map(async ({ id, node }) => {
+    await Promise.all(indexed.slice(start, start + 24).map(async ({ id, parent, node }) => {
       const matches = await session.send("CSS.getMatchedStylesForNode", { nodeId: node.nodeId }) as MatchedStyles;
+      rawCascades.set(
+        id,
+        collectOwnCascade(id, parent, matches.matchedCSSRules, matches.inlineStyle, matches.attributesStyle, sheets),
+      );
       const pseudos: AuthorEvidence["pseudos"] = {};
       for (const match of matches.pseudoElements ?? []) {
+        const pseudoId = `${id}::${match.pseudoType}`;
+        rawCascades.set(
+          pseudoId,
+          collectOwnCascade(pseudoId, id, match.matches, undefined, undefined, sheets),
+        );
         pseudos[match.pseudoType] = { selectors: authored(match.matches).selectors, present: false };
       }
       await Promise.all((node.pseudoElements ?? []).map(async pseudo => {
@@ -140,19 +512,34 @@ async function readSelectors(session: CDPSession): Promise<Record<string, Author
       }
       proof[id] = {
         tag: node.localName, id: attributes.get("id") ?? null, className: attributes.get("class") ?? null,
-        ...authored(matches.matchedCSSRules ?? []), pseudos,
+        ...authored(matches.matchedCSSRules ?? []), cascade: {}, pseudos,
       };
     }));
+  }
+  const resolved = resolveCascadeGraph(rawCascades);
+  for (const [id, entry] of Object.entries(proof)) {
+    entry.cascade = resolved.get(id) ?? {};
+    for (const [pseudoType, pseudo] of Object.entries(entry.pseudos)) {
+      pseudo.cascade = resolved.get(`${id}::${pseudoType}`) ?? {};
+    }
   }
   return proof;
 }
 
 export async function createSnapshotCapture(page: Page) {
   const session = await page.context().newCDPSession(page);
+  const sheets = new Map<string, StyleSheetMeta>();
+  session.on("CSS.styleSheetAdded", ({ header }: { header: { styleSheetId: string; origin: string; sourceURL?: string; isInline?: boolean } }) => {
+    sheets.set(header.styleSheetId, {
+      origin: header.origin,
+      sourceURL: header.sourceURL || null,
+      isInline: Boolean(header.isInline),
+    });
+  });
   await session.send("DOM.enable");
   await session.send("CSS.enable");
   return async (fixture: Case) => {
-    const evidence = await readSelectors(session);
+    const evidence = await readSelectors(session, sheets);
     const snapshot = await page.evaluate(({ fixture, evidence }) => {
       const host = document.querySelector("#mount");
       if (!host) throw new Error("Missing fixture mount");
@@ -255,13 +642,15 @@ export async function createSnapshotCapture(page: Page) {
                 : view.content.startsWith('"') ? view.content.slice(1, -1) : "",
               style: computed(view), selectors: receipt?.selectors ?? [],
               paint: paint(view, paints, opacity * Number(view.opacity), pseudoWidth, pseudoHeight),
+              cascade: receipt?.cascade ?? {},
             };
           });
         nodes.push({
           id, parent, tag: element.localName, attributes: Object.fromEntries([...element.attributes].map(attribute => [attribute.name, attribute.value])),
           parts: parts.filter(part => !part.pseudo).map(part => part.name), rect,
           ownText: visible && opacity > 0 ? nativeText || text : "", svgCurrentColor,
-          style: computed(style), selectors: source.selectors, paint: paint(style, visible && box, opacity, width, height), pseudos,
+          style: computed(style), selectors: source.selectors, paint: paint(style, visible && box, opacity, width, height),
+          cascade: source.cascade, pseudos,
         });
         Array.from(element.children).forEach((child, index) => visit(child, `${id}/${index}`, id, drawn, opacity, svgRoles));
         Array.from(element.shadowRoot?.children ?? []).forEach((child, index) => visit(child, `${id}/shadow/${index}`, id, drawn, opacity, svgRoles));
@@ -290,6 +679,46 @@ export async function createSnapshotCapture(page: Page) {
         }[state];
         if (target && selector && node?.matches(selector)) addWitness(state === "rest" ? "rest" : "native", target, node);
       }
+      const heldNodes: HeldNodeProof[] = [];
+      if (state !== "rest") {
+        const nodeById = new Map(nodes.map(node => [node.id, node]));
+        const stateChecks: Array<[string, (el: Element) => boolean]> = [
+          [":hover", el => el.matches(":hover")],
+          [":focus-visible", el => el.matches(":focus-visible")],
+          [":active", el => el.matches(":active")],
+          [":disabled", el => el.matches(':disabled, [aria-disabled="true"]')],
+          [".active:not(.fade-out)", el => el.classList.contains("active") && !el.classList.contains("fade-out")],
+        ];
+        for (const [element, nodeId] of ids.entries()) {
+          if (!host.contains(element)) continue;
+          const snapshotNode = nodeById.get(nodeId);
+          if (!snapshotNode) continue;
+          const matchedStateSelectors = stateChecks.filter(([, test]) => {
+            try { return test(element); } catch { return false; }
+          }).map(([label]) => label);
+          const isRipple = element.classList.contains("mtrl-ripple-wave");
+          const paintsLayer = snapshotNode.paint.background || snapshotNode.paint.outline || snapshotNode.paint.border.length > 0;
+          if (matchedStateSelectors.length || isRipple) {
+            heldNodes.push({
+              node: nodeId,
+              classes: [...element.classList],
+              matchedStateSelectors,
+              paintsLayer,
+            });
+          }
+          for (const pseudo of snapshotNode.pseudos) {
+            const pseudoPaintsLayer = pseudo.paint.background || pseudo.paint.outline || pseudo.paint.border.length > 0;
+            if (matchedStateSelectors.length && pseudoPaintsLayer) {
+              heldNodes.push({
+                node: pseudo.id,
+                classes: [...element.classList],
+                matchedStateSelectors,
+                paintsLayer: true,
+              });
+            }
+          }
+        }
+      }
       const partIds = Object.fromEntries(fixture.parts.map(part => [part.name, null as string | null]));
       for (const node of nodes) {
         for (const name of node.parts) partIds[name] = node.id;
@@ -301,7 +730,11 @@ export async function createSnapshotCapture(page: Page) {
           scheme: fixture.scheme ?? "light", density: fixture.density ?? 0, zoom: fixture.zoom ?? 1,
           viewport: { width: innerWidth, height: innerHeight }, config: fixture.config ?? null, keys: fixture.keys ?? [],
         },
-        proof: { status: witnesses.length ? "verified" : "unverified", witnesses },
+        proof: {
+          status: witnesses.length ? "verified" : "unverified",
+          witnesses,
+          ...(state !== "rest" ? { held: { state, nodes: heldNodes } } : {}),
+        },
         parts: partIds, nodes,
       } satisfies SnapshotCase;
     }, {
