@@ -921,7 +921,9 @@
       "Measurements",
       "Measurements \u00b7 Focused search \u00b7 Contained style",
       "Measurements \u00b7 Search bar",
-      "Tokens & specs \u00b7 Search - Bar \u00b7 Search bar container color"
+      "Tokens & specs \u00b7 Search - Bar \u00b7 Search bar container color",
+      "Tokens & specs \u00b7 Search - Bar \u00b7 Search bar container elevation",
+      "Tokens & specs \u00b7 Search - View \u00b7 Search view container elevation"
     ],
     "https://m3.material.io/components/segmented-buttons/specs": [
       "Density",

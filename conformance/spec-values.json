@@ -6101,6 +6101,26 @@
     "section": "Tokens & specs · Search - Bar · Search bar container color",
     "read": "2026-11-26"
   },
+  "search/bar-elevation/contained": {
+    "value": "Level3",
+    "url": "https://m3.material.io/components/search/specs",
+    "section": "Tokens & specs · Search - Bar · Search bar container elevation",
+    "read": "2026-12-06",
+    "token": "md.comp.search-bar.container.elevation",
+    "resolved": {
+      "elevation": "6dp"
+    }
+  },
+  "search/view-elevation/divided/fullscreen": {
+    "value": "Level3",
+    "url": "https://m3.material.io/components/search/specs",
+    "section": "Tokens & specs · Search - View · Search view container elevation",
+    "read": "2026-12-06",
+    "token": "md.comp.search-view.container.elevation",
+    "resolved": {
+      "elevation": "6dp"
+    }
+  },
   "search/bar-max-width/contained": {
     "value": "720dp",
     "url": "https://m3.material.io/components/search/specs",

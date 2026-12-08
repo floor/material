@@ -1361,21 +1361,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OutlineVariant",
+          "value": "Outline",
           "engines": null,
           "resolved": {
-            "light": "#CAC4D0",
-            "dark": "#49454F",
-            "seed": "#BFC9C2"
+            "light": "#79747E",
+            "dark": "#938F99",
+            "seed": "#707973"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "dialog/m3/full-screen-dialog/action-bar/container/color",
@@ -2349,7 +2348,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "ab1722569730f2c4246cef55a8375490f1984199b893f85d1cb2e98c69162ee3",
-    "measurementHash": "a7a7041c28bd7d7cd7841a9b870aed739418da37c774d1299348be3fbaa04ac6"
+    "inputHash": "252bfe44cb965e66ac26408eec0a7601ded0ac661086eba7872a8233a661276e",
+    "measurementHash": "13bbffe57e84442d7878a54b717c2b68631b65568b99ba9b72e29bd178348e32"
   }
 }

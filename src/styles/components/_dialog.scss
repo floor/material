@@ -446,7 +446,16 @@ dialog.#{$component} {
     margin: 0;
     border: none;
     height: 1px;
-    background-color: t.color("outline-variant");
+    // M3 dialogs specs (2026-12-06): md.comp.dialog.with-divider.divider.color
+    // is outline (Compose 08ec699d uses HorizontalDivider -> DividerTokens OutlineVariant).
+    background-color: t.color("outline");
+}
+
+.#{$component}--fullscreen {
+    .#{$component}__header-divider,
+    .#{$component}__footer-divider {
+        background-color: t.color("outline-variant");
+    }
 }
 
 // Accessibility - Reduced motion preference support

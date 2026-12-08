@@ -834,6 +834,8 @@ export const bindings: FixtureBinding[] = [
     ["docked-min-height/contained", "Docked surface minimum height", "size", "contained/docked/light/short-content", height("surface"), undefined, "contained, docked"],
     ["docked-max-height/contained", "Docked surface maximum height", "size", "contained/docked/light/tall-content", height("surface"), undefined, "contained, docked"],
     ["bar-colour/contained", "Bar tone", "colour", "contained/bar/light/rest", colour("header"), "SearchBarTokens.ContainerColor", "contained"],
+    ["bar-elevation/contained", "Bar elevation · md.comp.search-bar.container.elevation", "elevation", "contained/bar/light/rest", elevation("header"), "SearchBarTokens.ContainerElevation", "contained"],
+    ["view-elevation/divided/fullscreen", "View elevation · md.comp.search-view.container.elevation", "elevation", "divided/fullscreen/light/rest", elevation("surface"), "SearchViewTokens.ContainerElevation", "divided, fullscreen"],
     ["trailing-space/contained-no-actions/enabled", "End padding without actions", "spacing", "contained/bar/light/no-actions", inset("inputWrap", "header", "right"), undefined, "contained"],
     ["trailing-space/divided-no-actions/enabled", "End padding without actions", "spacing", "divided/bar/light/no-actions", inset("inputWrap", "header", "right"), undefined, "divided"],
     ["trailing-icon/contained", "Trailing icon size", "size", "contained/bar/light/rest", width("trailingGlyph"), undefined, "contained"],

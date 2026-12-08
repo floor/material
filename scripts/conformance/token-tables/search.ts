@@ -40,10 +40,12 @@ const tables: ComponentTables = {
     { match: { variant: "view", state: "focus-visible" }, fixtureCase: "contained/docked/light/focus" },
     { match: { variant: "view", state: "rest" }, fixtureCase: "contained/docked/light/rest" },
   ],
+  approved: {
+    "md.comp.search-bar.container.elevation": "search/bar-elevation/contained",
+    "md.comp.search-view.container.elevation": "search/view-elevation/divided/fullscreen",
+  },
   manual: [
     { suffix: "md.comp.search-view.container.color", reason: "the core keeps one container lookup per state, so a generated row would read the collapsed bar's header; the surface case measures the view" },
-    { suffix: "md.comp.search-view.container.elevation", reason: "the core keeps one container lookup per state, so a generated row would read the collapsed bar's header; the surface case measures the view" },
-    { suffix: "md.comp.search-bar.container.elevation", reason: "The resting bar is Surface Container High with no default shadow, so Level3 is not a resting elevation; a hand check on 2026-12-07 confirmed it." },
     ...["md.comp.search-bar.supporting-text", "md.comp.search-view.header.supporting-text"].flatMap(prefix =>
       ["color", "font", "size", "line-height", "tracking", "weight", "type"].map(property => ({
         suffix: `${prefix}.${property}`,
