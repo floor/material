@@ -24,6 +24,7 @@ import { launchChromium } from "./browser-profile";
 import { settle } from "./browser-settle";
 import { baseStyles, componentStyles } from "./style-manifest";
 import type createDialog from "../src/components/dialog";
+import type { DialogConfig } from "../src/components/dialog/types";
 
 type DialogWindow = Window & {
   core: { createDialog: typeof createDialog };
@@ -60,7 +61,10 @@ const runOnPage = async (page: Page, engine: string, reducedMotion: "no-preferen
     if (!ok) failures.push(`${engine}/${reducedMotion} ${name}: ${detail}`);
   };
 
-  const inspectCase = async (cfg: Parameters<typeof createDialog>[0]) => {
+  const inspectCase = async (cfg: DialogConfig) => {
+    // Pass a plain object: Playwright's evaluate generics instantiate the
+    // config's handler types too deeply for the scripts tsconfig (TS2589).
+    const plain = JSON.parse(JSON.stringify(cfg)) as Record<string, unknown>;
     const closed = await page.evaluate((config) => {
       const w = window as unknown as DialogWindow;
       w.dialog?.destroy();
@@ -80,7 +84,7 @@ const runOnPage = async (page: Page, engine: string, reducedMotion: "no-preferen
         w: rect.width,
         h: rect.height,
       };
-    }, cfg);
+    }, plain);
 
     await page.evaluate(() => {
       (window as unknown as DialogWindow).dialog!.open();
