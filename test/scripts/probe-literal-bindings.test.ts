@@ -69,3 +69,31 @@ test("uses a property-scoped part witness for the visible outline edge only", ()
     state: "review", reason: "No delivered selector names the grammar part",
   });
 });
+
+test("Snackbar pressed opacity requires a held wave inside the matching control", () => {
+  const close = ".mtrl-snackbar .mtrl-icon-button.mtrl-snackbar__close";
+  const active = ".mtrl-ripple-wave.active";
+  const wave = { ...node, id: "0/1/1", parent: "0/1", selectors: [active], parts: ["icon.state-layer"],
+    style: { opacity: "0.1" }, paint: { ...node.paint, background: true } };
+  const button = { ...node, id: "0/1", selectors: [close], parts: ["close"] };
+  const pressed = { ...fixture, state: "pressed" as const, nodes: [wave, button],
+    proof: { status: "verified" as const, held: { state: "pressed" as const,
+      nodes: [{ node: wave.id, classes: ["mtrl-ripple-wave", "active"], paintsLayer: true,
+        matchedStateSelectors: [".mtrl-ripple-wave.active:not(.fade-out)"] }],
+    } },
+  };
+  const stock: ProbeSnapshot = { ...snapshot, component: "snackbar",
+    theme: { ...snapshot.theme, kind: "control" }, cases: [pressed] };
+  const delivery = { ...sidecar, deliveries: { "styles.css": {
+    ...sidecar.deliveries["styles.css"], parts: { snackbar: { [close]: "icon" }, ripple: { [active]: "state-layer" } },
+  } } };
+  const opacity = { ...target, fixturePart: "icon.state-layer", grammarPart: "icon.state-layer",
+    property: "opacity", state: "pressed" as const };
+  expect(readProbeLiterals(stock, delivery, [opacity])[0]).toMatchObject({
+    state: "read", reading: { element: wave.id, value: "0.1", selectors: [close, active] },
+  });
+  const unrelated = { ...pressed, nodes: [{ ...wave, parent: "0/2" }, button] };
+  expect(readProbeLiterals({ ...stock, cases: [unrelated] }, delivery, [opacity])[0]?.state).toBe("review");
+  const released = { ...pressed, proof: { ...pressed.proof, held: undefined } };
+  expect(readProbeLiterals({ ...stock, cases: [released] }, delivery, [opacity])[0]?.state).toBe("review");
+});
