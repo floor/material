@@ -661,11 +661,23 @@ $_standard-default-spatial: 325ms v.spring-linear((
 }
 
 // A scroll field: a few rows, placed by their distance from the centre.
+// The inner .mtrl-time-picker__scroll-list clips the scrolling rows to the
+// visual box (120dp dialog / 136dp inline), while ::before extends the hit
+// area block-wise so the adjacent inactive rows each reach M3's 48dp minimum
+// target height without changing the visual field height or row pitch
+// (m3.material.io/components/time-pickers/accessibility, "Targets").
 .#{$component}__scroll-field {
   position: relative;
   box-sizing: border-box;
-  overflow: clip;
+  touch-action: pan-x pinch-zoom;
   cursor: pointer;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    inset-block: calc(-1 * max(0px, #{$minimum-target} - (var(--#{$component}-field-height) - var(--#{$component}-pitch)) / 2));
+  }
 
   &[data-dragging] { cursor: grabbing; }
 }
@@ -713,7 +725,9 @@ $_standard-default-spatial: 325ms v.spring-linear((
 
 .#{$component}__scroll-field[aria-disabled="true"] {
   cursor: default;
+  touch-action: auto;
 
+  &::before { pointer-events: none; }
   .#{$component}__scroll-list { pointer-events: none; touch-action: auto; }
   .#{$component}__scroll-label { color: t.alpha('on-surface', 0.38); }
 }
@@ -730,10 +744,10 @@ $_standard-default-spatial: 325ms v.spring-linear((
   background-color: t.color('surface-container');
 
   .#{$component}__title { padding: 16px 24px 4px; }
-  .#{$component}__content { flex-direction: column; padding: 12px 12px 0; overflow: visible; }
+  .#{$component}__content { flex-direction: column; padding: 14px 12px 0; overflow: visible; }
   .#{$component}__input-container { flex-direction: row; max-width: 100%; }
   .#{$component}__period { flex: none; flex-direction: column; }
-  .#{$component}__actions { padding: 8px 12px 12px; }
+  .#{$component}__actions { padding: 16px 12px 12px; }
 
   // Under 336px the fields give way, not the padding: the focus ring is in it.
   .#{$component}__selectors { min-width: 0; }
