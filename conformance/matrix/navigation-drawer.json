@@ -503,16 +503,15 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "2px",
+          "value": "-3px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "navigation-drawer/m3/navigation-drawer/focus/indicator/thickness",
@@ -1010,7 +1009,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "e2f5ad42f0066cb6eea04ee4e7ba5bb2e7d3c62155ad2b86de169373ea1461bd",
-    "measurementHash": "63d0e1b27347b21e25f7387875c3d9401dc0bc085b6871ef9c13f1887aecb050"
+    "inputHash": "e31720caf8db21b05e979ffcd81cfa2e746823d403b49827d63afd03c7e89876",
+    "measurementHash": "59bc01ffe9454001a445785259ae2541a491d195d61c57b8a2e7c387dde8ba42"
   }
 }
