@@ -64,6 +64,18 @@ for (const density of [0, -1, -2, -3]) {
   cases.push({ id: `unselected/rest/density ${density}`, density, mount, config: {}, parts, properties });
 }
 
+// Target the native .mtrl-radios__input for focus and disabled witnesses so
+// every focus/disabled case carries a verified proof.
+for (const entry of cases) {
+  const hasVerified = entry.parts.some(part => part.name === "verifiedState");
+  if (entry.state === "focus") {
+    entry.focusTarget ??= ".mtrl-radios__item .mtrl-radios__input";
+    if (!hasVerified) entry.parts = [...entry.parts, { name: "verifiedState", selector: ".mtrl-radios__item .mtrl-radios__input:focus-visible" }];
+  } else if (entry.state === "disabled" && !hasVerified) {
+    entry.parts = [...entry.parts, { name: "verifiedState", selector: ".mtrl-radios__item .mtrl-radios__input:disabled" }];
+  }
+}
+
 const chosen = selectFixtureCases(cases);
 const engine = fixtureEngine();
 
