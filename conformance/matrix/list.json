@@ -573,10 +573,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "24dp",
+          "value": "16dp",
           "url": "https://m3.material.io/components/lists/specs",
           "section": "Baseline list item measurements and padding",
-          "read": "2026-12-01"
+          "read": "2026-12-08"
         },
         "compose": {
           "value": "16dp",
@@ -590,10 +590,10 @@
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "match"
         },
-        "note": "The Compose list token sets the trailing inset to 16 dp. The website shows 24 dp for the baseline trailing inset.",
+        "note": "The Compose list token sets the trailing inset to 16 dp. The website shows 24 dp for the baseline trailing inset. The List - Common token table gives 16 dp (md.sys.measurement.space200); the earlier read took the legacy baseline prose table (24 dp). Material paints 16 px and Compose 16 dp, so the row is a match.",
         "issue": null
       },
       {
@@ -5368,10 +5368,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "24dp",
+          "value": "16dp",
           "url": "https://m3.material.io/components/lists/specs",
           "section": "Baseline list item measurements and padding",
-          "read": "2026-12-01"
+          "read": "2026-12-08"
         },
         "compose": {
           "value": "16dp",
@@ -5385,10 +5385,10 @@
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "match"
         },
-        "note": "The website baseline table gives a 24 dp trailing inset. The pinned Compose list item uses 16 dp.",
+        "note": "The website baseline table gives a 24 dp trailing inset. The pinned Compose list item uses 16 dp. The List - Common token table gives 16 dp (md.sys.measurement.space200); the earlier read took the legacy baseline prose table (24 dp). Material paints 16 px and Compose 16 dp, so the row is a match.",
         "issue": null
       },
       {
@@ -5727,7 +5727,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "2fe4e3f407e5020db014c3ec97a7df6c278ce34cbc18a570fbe6a4aae42f962f",
-    "measurementHash": "4ee32339e3c770fa0c94ab5cbb05adb9f5e6feb3d135737fc493d865155e91bb"
+    "inputHash": "c9f018af81c840ef6758b737343da7ed6ef7711a1f4a2cf4d3b7bfb7d54608d7",
+    "measurementHash": "13c43225037e8b52741d64db596f0bcbb75a074bd40163c93cb4925c1164a348"
   }
 }

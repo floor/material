@@ -973,10 +973,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "444dp",
+          "value": "320dp",
           "url": "https://m3.material.io/components/tooltips/specs",
           "section": "Tokens & specs · Tooltip - Plain · Plain tooltip max width",
-          "read": "2026-11-26"
+          "read": "2026-12-08"
         },
         "compose": {
           "value": "200dp",
@@ -1216,7 +1216,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "1c65d6fe1fd5cafd9a689ab98b7b72dd7f35d4b272a5c9758d58308f2bd4c53c",
-    "measurementHash": "01a1d6801d24bf8a07b201dfc66beb6b8a2a32792b728f8fd3214bb39e4a481f"
+    "inputHash": "b82d4f1bad3ae08c611b525620d847b16088066e9d679decef64671d90f8fec7",
+    "measurementHash": "e6a400ba7c7cbc352c83b32e5a8455070fcac57ffede00b8c03295ca2816b60a"
   }
 }
