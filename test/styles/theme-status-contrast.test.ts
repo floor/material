@@ -48,7 +48,7 @@ describe('theme status contrast', () => {
     expect(themes).toContain('baseline');
     expect(themes).toContain('fruit-salad');
     expect(themes).toContain('highcontrast');
-    expect(themes).toHaveLength(20);
+    expect(themes).toHaveLength(10);
   });
 
   for (const theme of themes) {

@@ -12487,7 +12487,7 @@ try {
           .getPropertyValue("--mtrl-sys-color-primary").trim();
       };
       const before = track();
-      document.documentElement.dataset.theme = "ocean";
+      document.documentElement.dataset.theme = "highcontrast";
       const after = track();
       document.documentElement.dataset.theme = "baseline";
       return { before, after };

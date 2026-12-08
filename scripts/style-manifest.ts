@@ -99,10 +99,10 @@ export const optionalStyleProfiles = {
 };
 
 // Themes in the full stylesheet, each also shipped as `material/themes/<name>`.
-// 3.0.0 removed the material, winter, browngreen and legacy themes.
+// 3.0.0 removed the material, winter, browngreen and legacy themes;
+// 3.18.0 removed the 10 non-Material custom colour themes.
 export const themeStyles = [
-  "baseline", "ocean", "desert", "forest", "sunset", "spring", "summer",
-  "autumn", "brownbeige", "sageivory", "tealcaramel", "highcontrast",
+  "baseline", "highcontrast",
 ];
 
 // Themes shipped only as `material/themes/<name>`, outside the full stylesheet, so
