@@ -23,6 +23,8 @@ const ICON = `<svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="t
 const parts = [
   { name: "root", selector: ".mtrl-button" },
   { name: "text", selector: ".mtrl-button__text" },
+  // The grammar part the label-text tokens name; the same node as text.
+  { name: "label-text", selector: ".mtrl-button__text" },
   { name: "icon", selector: ".mtrl-button__icon" },
   { name: "state layer", selector: ".mtrl-button", pseudo: "::before" as const },
 ];
