@@ -106,7 +106,7 @@ export const getWaveAmplitude = (
   size: number
 ): number =>
   isCircular
-    ? PROGRESS_WAVE.CIRCULAR.AMPLITUDE * (size / PROGRESS_MEASUREMENTS.CIRCULAR.SIZE)
+    ? PROGRESS_WAVE.CIRCULAR.AMPLITUDE * (size / PROGRESS_MEASUREMENTS.CIRCULAR.WAVE_SIZE)
     : PROGRESS_WAVE.LINEAR.AMPLITUDE;
 
 /** The container size of a circular indicator: 40dp flat, 48dp wavy */

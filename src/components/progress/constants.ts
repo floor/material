@@ -108,7 +108,7 @@ export const PROGRESS_THICKNESS = {
 /**
  * Wave geometry (LinearProgressIndicatorTokens, CircularProgressIndicatorTokens).
  * Wavelengths and amplitudes are in dp. The linear ones hold at every
- * thickness; the circular ones are for the 40dp size and scale with it.
+ * thickness; the circular ones are for the 48dp wavy size and scale with it.
  */
 export const PROGRESS_WAVE = {
   LINEAR: {
