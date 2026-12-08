@@ -1,8 +1,10 @@
 #!/usr/bin/env bun
 // scripts/check-drift-1075.ts
 // Reproduces #1075 on origin/next (2fa31cfd4):
-// Date picker docked month/year menu rows and leading icons measure
-// OnSurfaceVariant against M3 OnSurface tokens in Chromium and WebKit.
+// Docked month/year menu unselected row label measures OnSurfaceVariant against
+// M3 md.comp.date-picker.docked.menu.list-item.label-text.color = OnSurface.
+// Also measures the painted leading <svg> icon on the selected row against
+// md.comp.date-picker.docked.menu.list-item.selected.leading-icon.color = OnSurface.
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { compileString } from "sass";
@@ -56,7 +58,9 @@ for (const [engine, launcher] of [["chromium", chromium], ["webkit", webkit]] as
     await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
 
     const m = await page.evaluate(() => {
-      const item = document.querySelector(".mtrl-datepicker__calendar[open] .mtrl-datepicker__year[aria-pressed='false']")!;
+      const unselected = document.querySelector(".mtrl-datepicker__calendar[open] .mtrl-datepicker__year[aria-pressed='false']")!;
+      const selected = document.querySelector(".mtrl-datepicker__calendar[open] .mtrl-datepicker__year[aria-pressed='true']")!;
+      const selectedIcon = selected?.querySelector("svg") ?? null;
       const probe = (token: string) => {
         const d = document.createElement("div");
         d.style.color = `var(--mtrl-sys-color-${token})`;
@@ -66,16 +70,17 @@ for (const [engine, launcher] of [["chromium", chromium], ["webkit", webkit]] as
         return v;
       };
       return {
-        labelColor: getComputedStyle(item).color,
-        iconColor: getComputedStyle(item, "::after").color,
+        unselectedLabelColor: getComputedStyle(unselected).color,
+        selectedLabelColor: selected ? getComputedStyle(selected).color : "ABSENT",
+        selectedIconColor: selectedIcon ? getComputedStyle(selectedIcon).color : "ABSENT",
         onSurface: probe("on-surface"),
         onSurfaceVariant: probe("on-surface-variant"),
       };
     });
 
-    const line = `${engine}: docked menu label=${m.labelColor} icon=${m.iconColor} (on-surface-variant=${m.onSurfaceVariant}, want on-surface=${m.onSurface})`;
+    const line = `${engine}: docked menu unselectedLabel=${m.unselectedLabelColor}, selectedLabel=${m.selectedLabelColor}, selectedLeadingIcon(svg)=${m.selectedIconColor} (on-surface-variant=${m.onSurfaceVariant}, want on-surface=${m.onSurface})`;
     console.log(line);
-    if (m.labelColor !== m.onSurface || m.iconColor !== m.onSurface) failures.push(line);
+    if (m.unselectedLabelColor !== m.onSurface || m.selectedIconColor !== m.onSurface) failures.push(line);
   } finally {
     await browser.close();
   }
