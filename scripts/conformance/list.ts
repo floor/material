@@ -12,6 +12,7 @@ type Fixture = {
   lines?: 1 | 2 | 3;
   context?: "block" | "flex";
   leading?: "icon" | "avatar" | "image" | "video";
+  plainAvatarLabel?: boolean;
   withoutLeading?: boolean;
   trailing?: "icon" | "text" | "control";
   width?: number;
@@ -39,7 +40,7 @@ const mount: Case["mount"] = (mtrl, host, data) => {
     supportingText: lines >= 2 ? "Description" : undefined,
     leading: selection === "listbox" || config.withoutLeading
       ? undefined
-      : { type: leadingType, content: { icon, avatar: "<span>A</span>", image: thumbnail, video }[leadingType] },
+      : { type: leadingType, content: { icon, avatar: config.plainAvatarLabel ? "A" : "<span>A</span>", image: thumbnail, video }[leadingType] },
     trailing: { type: trailingType, content: { icon, text: "3 min", control: checkbox }[trailingType] },
   };
   const create = mtrl.createList as unknown as (config: ListConfig<ListItem>) => ListComponent<ListItem>;
@@ -135,6 +136,9 @@ for (const variant of ["standard","segmented"] as const) {
   add(`${variant}/listbox/focus`, {...base,selection:"listbox"}, "focus");
 }
 add(noLeadingCase, { variant: "standard", direction: "ltr", selection: "single", lines: 1, withoutLeading: true });
+add("standard/light/avatar-label", {
+  variant: "standard", direction: "ltr", selection: "single", leading: "avatar", plainAvatarLabel: true,
+});
 
 const engine = fixtureEngine();
 const selectedCases = selectFixtureCases(cases);
