@@ -75,7 +75,13 @@ export const cases: Case[] = [
       { name: "checkmark", selector: ".mtrl-segmented-button__segment--selected .mtrl-segmented-button__checkmark" },
     ],
   },
-  { id: "single/disabled", state: "disabled", mount, config: { disabled: true }, parts },
+  {
+    id: "single/disabled",
+    state: "disabled",
+    mount,
+    config: { disabled: true },
+    parts: [...parts, { name: "verifiedState", selector: ".mtrl-segmented-button__segment:disabled" }],
+  },
   {
     id: "single/target",
     mount,
