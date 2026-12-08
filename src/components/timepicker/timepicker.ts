@@ -1,8 +1,9 @@
 // src/components/timepicker/timePicker.ts
 
-import { pipe } from "../../core/compose";
+import { pipe } from "../../core/compose/pipe";
 import { createBase, withElement } from "../../core/compose/component";
-import { withEvents, withLifecycle } from "../../core/compose/features";
+import { withEvents } from "../../core/compose/features/events";
+import { withLifecycle } from "../../core/compose/features/lifecycle";
 import {
   TimePickerConfig,
   TimePickerComponent,
@@ -41,20 +42,28 @@ const createTimePicker = (
     // backdrop, no focus handling, and a document-wide Escape. `modalElement`
     // stays in the API and is the same element.
     baseConfig.titleId = `${baseConfig.prefix}-time-picker-${++pickers}__title`;
-    const dialogElement = document.createElement("dialog");
+    // Inline, the same content is a group in the page.
+    const surface = baseConfig.inline ? "inline" : "dialog";
+    const dialogElement = document.createElement(baseConfig.inline ? "div" : "dialog");
     dialogElement.className = [
-      `${baseConfig.prefix}-time-picker__dialog`,
+      `${baseConfig.prefix}-time-picker__${surface}`,
       `${baseConfig.prefix}-time-picker__dialog--${baseConfig.type}`,
       `${baseConfig.prefix}-time-picker__dialog--${baseConfig.orientation}`,
       `${baseConfig.prefix}-time-picker__dialog--${baseConfig.format}`,
     ].join(" ");
+    if (baseConfig.inline) {
+      dialogElement.setAttribute("role", "group");
+      baseComponent.element.classList.add(`${baseConfig.prefix}-time-picker--inline`);
+    }
+    dialogElement.toggleAttribute("data-default-dial-spring", baseConfig.dialSpring === "default-spatial");
+    dialogElement.toggleAttribute("data-fast-dial-spring", baseConfig.dialSpring === "fast-spatial");
     const modalElement = dialogElement;
 
     // In the component's own element unless a container is given, as the
     // other modals are: it was portaled to document.body, out of the
     // component's tree and any shadow root the component is in.
     const container =
-      typeof baseConfig.container === "string"
+      baseConfig.inline ? baseComponent.element : typeof baseConfig.container === "string"
         ? document.querySelector(baseConfig.container) || baseComponent.element
         : baseConfig.container || baseComponent.element;
 
@@ -99,7 +108,7 @@ const createTimePicker = (
     // Open when the factory returns, as every overlay's `open` option: the
     // state and `open` now, the surface a task later, where the caller has
     // put the picker by then
-    if (baseConfig.open) (timePicker.open as (later?: boolean) => unknown)(true);
+    if (baseConfig.open && !baseConfig.inline) (timePicker.open as (later?: boolean) => unknown)(true);
 
     return timePicker;
   } catch (error) {

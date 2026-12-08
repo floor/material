@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en" data-theme="baseline">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bottom app bar</title>
+<link rel="stylesheet" href="../../../../dist/styles.css">
+<link rel="stylesheet" href="../../../../dist/styles/bottom-app-bar-toolbar.css">
+<link rel="stylesheet" href="../../shared/harness.css">
+<style>
+  .bar-frame { position: relative; max-inline-size: 360px; }
+  .bottom-frame { height: 80px; }
+  .title-frame { height: 112px; }
+  .slotted-action {
+    display: grid;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<script type="module">
+import { initPage, section, scenario } from "../../shared/harness.js";
+import "../../../../dist/elements/css/bottom-app-bar.js";
+import { defineBottomAppBar } from "../../../../dist/elements/index.js";
+import { createBottomAppBarToolbar } from "../../../../dist/components/bottom-app-bar-toolbar/index.js";
+
+const loadCompat = new URLSearchParams(location.search).get("compat") !== "off";
+if (loadCompat) {
+  const sheet = document.createElement("link");
+  sheet.rel = "stylesheet";
+  sheet.href = "../../../../dist/compat/3.16.css";
+  await new Promise((resolve, reject) => {
+    sheet.onload = resolve;
+    sheet.onerror = reject;
+    document.head.append(sheet);
+  });
+  await import("../../../../dist/compat/3.16-elements.js");
+}
+defineBottomAppBar();
+await initPage({ name: "bottom-app-bar" });
+const main = document.getElementById("tp-main");
+const control = document.createElement("a");
+control.href = loadCompat ? "?compat=off" : "?compat=on";
+control.textContent = loadCompat ? "Open the core-only control" : "Open with the compatibility stylesheet";
+main.append(control);
+const appearances = loadCompat ? ["Compat loaded, flag off", "3.16"] : ["Core only"];
+const states = section(main, "States");
+let bar, action, onSurface, clicks = 0;
+
+scenario(states, {
+  title: "Bare slotted action",
+  lookFor: "Press and hold the bookmark. Then click just beside its glyph to try the expanded target.",
+  expected: "The on-surface layer has 0.10 opacity while pressed. In this LTR sample the 48 × 48 px target starts 4 px from the left edge.",
+  mount(body) {
+    const frame = document.createElement("div");
+    frame.className = "bar-frame bottom-frame";
+    frame.dir = "ltr";
+    bar = document.createElement("m-bottom-app-bar");
+    bar.setAttribute("aria-label", "Example actions");
+    action = document.createElement("button");
+    action.type = "button";
+    action.className = "slotted-action";
+    action.setAttribute("aria-label", "Bookmark");
+    action.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 3h12v18l-6-4-6 4z"/></svg>';
+    action.addEventListener("click", () => clicks++);
+    onSurface = document.createElement("span");
+    onSurface.hidden = true;
+    onSurface.style.color = "var(--mtrl-sys-color-on-surface)";
+    bar.append(action);
+    frame.append(bar, onSurface);
+    body.append(frame);
+  },
+  measure() {
+    const surface = bar.shadowRoot?.querySelector('[part~="bottom-app-bar"]');
+    if (!surface) return "Waiting for the bottom app bar";
+    const layer = getComputedStyle(action, "::before");
+    const target = getComputedStyle(action, "::after");
+    const layerText = layer.content === "none" || layer.content === "normal"
+      ? "No state layer"
+      : `${layer.backgroundColor === getComputedStyle(onSurface).color ? "On-surface" : "Unexpected colour"} · opacity ${Number(layer.opacity).toFixed(2)}`;
+    if (target.content === "none" || target.content === "normal") return `${layerText} · No expanded target`;
+
+    const bounds = surface.getBoundingClientRect();
+    const button = action.getBoundingClientRect();
+    const width = parseFloat(target.width);
+    const center = button.left + button.width / 2;
+    const inset = center - bounds.left - width / 2;
+    const hit = document.elementFromPoint(center - width / 2 + 1, button.top + button.height / 2);
+    return `${layerText} · ${width} × ${parseFloat(target.height)} px target · ${inset.toFixed(1)} px left inset · edge hit ${hit === action ? "yes" : "—"} · ${clicks} clicks`;
+  },
+});
+
+const edges = section(main, "Edge cases");
+const insets = [];
+scenario(edges, {
+  title: "End inset with and without a FAB",
+  lookFor: "Compare the trailing insets with the compatibility flag off and on, in both reading directions.",
+  expected: "Plain bars have a 4 px end inset by default and 16 px in 3.16. Bars with a FAB and toolbar hosts keep 16 px in both appearances.",
+  mount(body) {
+    for (const mode of appearances) {
+      const group = document.createElement("section");
+      if (mode === "3.16") group.dataset.materialCompat = "3.16";
+      const heading = document.createElement("h4");
+      heading.textContent = mode;
+      group.append(heading);
+      for (const dir of ["ltr", "rtl"]) {
+        for (const variant of ["plain", "with FAB", "toolbar host", "toolbar host with FAB"]) {
+          const frame = document.createElement("div");
+          frame.className = "bar-frame bottom-frame";
+          frame.dir = dir;
+          const action = document.createElement("button");
+          action.textContent = "Menu";
+          const toolbar = variant.startsWith("toolbar host") ? createBottomAppBarToolbar({ autoHide: false }) : null;
+          const bar = toolbar?.element ?? document.createElement("m-bottom-app-bar");
+          bar.setAttribute("aria-label", `${mode} ${dir} ${variant} actions`);
+          if (toolbar) toolbar.addAction(action);
+          else bar.append(action);
+          if (variant.endsWith("with FAB")) {
+            const fab = document.createElement("button");
+            fab.textContent = "Add";
+            if (toolbar) toolbar.addFab(fab);
+            else {
+              fab.slot = "fab";
+              bar.append(fab);
+            }
+          }
+          insets.push({ bar, mode, dir, variant, toolbar });
+          frame.append(bar);
+          group.append(frame);
+        }
+      }
+      body.append(group);
+    }
+  },
+  measure: () => insets.map(({ bar, mode, dir, variant, toolbar }) => {
+    const surface = toolbar ? bar : bar.shadowRoot?.querySelector('[part~="bottom-app-bar"]');
+    return surface ? `${mode} ${dir} ${variant}: ${getComputedStyle(surface).paddingInlineEnd}` : "Waiting for the bottom app bar";
+  }).join(" · "),
+});
+
+let topBar;
+scenario(edges, {
+  title: "Top app bar without a leading icon",
+  lookFor: "Compare the title with the leading edge of the top app bar.",
+  expected: "The title starts 16 px from the leading edge.",
+  mount(body) {
+    const frame = document.createElement("div");
+    frame.className = "bar-frame title-frame";
+    topBar = document.createElement("m-app-bar");
+    topBar.setAttribute("type", "medium");
+    topBar.setAttribute("headline", "Bookmarks");
+    topBar.setAttribute("no-scroll", "");
+    frame.append(topBar);
+    body.append(frame);
+  },
+  measure() {
+    const surface = topBar.shadowRoot?.querySelector(".mtrl-top-app-bar");
+    const title = topBar.shadowRoot?.querySelector(".mtrl-top-app-bar__headline");
+    if (!surface || !title) return "Waiting for the top app bar";
+    const barBounds = surface.getBoundingClientRect();
+    const titleBounds = title.getBoundingClientRect();
+    const rtl = getComputedStyle(surface).direction === "rtl";
+    const inset = rtl ? barBounds.right - titleBounds.right : titleBounds.left - barBounds.left;
+    return `${inset.toFixed(1)} px title inset`;
+  },
+});
+</script>
+</body>
+</html>

@@ -14,6 +14,7 @@
 @use '../abstract/direction' as d;
 
 $component: '#{base.$prefix}-datepicker';
+$calendar-width: 360px;
 .#{$component} {
   // A picker is a task context: the density scale stops at its surface.
   --#{base.$prefix}-density: 0;
@@ -44,6 +45,8 @@ $component: '#{base.$prefix}-datepicker';
   --#{$component}-bleed-last-left: 100%;
   --#{$component}-bleed-last-right: auto;
   --#{$component}-flip: none;
+  --#{$component}-nav-month: 159px;
+  --#{$component}-nav-year: 167px;
   @include m.rtl($self: true) {
     --#{$component}-start: 0 0;
     --#{$component}-end: 100% 0;
@@ -52,6 +55,8 @@ $component: '#{base.$prefix}-datepicker';
     --#{$component}-bleed-last-left: auto;
     --#{$component}-bleed-last-right: 100%;
     --#{$component}-flip: scaleX(-1);
+    --#{$component}-nav-month: 167px;
+    --#{$component}-nav-year: 159px;
   }
   &__anchor { display: flex; position: relative; }
   &__label { @include m.typography('body-small'); margin-block-end: 4px; }
@@ -61,13 +66,13 @@ $component: '#{base.$prefix}-datepicker';
     border: 1px solid t.color('outline'); border-radius: v.shape('extra-small');
     background: transparent; color: t.color('on-surface');
     @include m.typography('body-large');
-    &:focus-visible { outline: 2px solid t.color('primary'); outline-offset: -2px; }
+    &:focus-visible { @include m.focus-ring($offset: -3px, $wrap: false); }
     &[aria-invalid='true'] { border-color: t.color('error'); }
     &:disabled { opacity: 0.38; }
   }
   &__anchor &__input { padding-inline-end: 56px; }
   // Normalize only the icon controls; their own font-size rules follow.
-  &__trigger, &__mode-toggle, &__prev, &__next, &__close { font: inherit; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+  &__trigger { font: inherit; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
   &__trigger { position: absolute; top: 4px; @include d.end(4px); font-size: 24px; }
   &__help, &__error { @include m.typography('body-small'); padding: 4px 16px 0; }
   &__help { color: t.color('on-surface-variant'); }
@@ -76,11 +81,17 @@ $component: '#{base.$prefix}-datepicker';
     // The day grid's inline padding, shared by the range band's bleed into it.
     --#{$component}-grid-inset: 12px;
     box-sizing: border-box; padding: 0; border: 0;
-    width: 360px; max-width: calc(100vw - 32px); max-height: calc(100dvh - 32px);
+    width: $calendar-width; max-width: calc(100vw - 32px); max-height: calc(100dvh - 32px);
     overflow: auto; color: t.color('on-surface'); background: t.color('surface-container-high');
     border-radius: v.shape('extra-large'); box-shadow: v.elevation('level-3');
     &::backdrop { background: t.alpha('scrim', 0.32); }
   }
+  @include m.high-contrast {
+    &__calendar:not(.#{$component}--fullscreen) {
+      @include m.high-contrast-edge;
+    }
+  }
+
   &--modal { position: fixed; inset: 0; margin: auto; }
   // Full screen (m3.material.io: recommended on compact screens; the range picker's
   // form): the whole viewport, no corners, level 0 (range-selection.container tokens).
@@ -90,10 +101,10 @@ $component: '#{base.$prefix}-datepicker';
     .#{$component}__content { height: 100%; }
     .#{$component}__modal-header { min-height: 128px; padding: 64px 64px 12px; }
     .#{$component}__close {
-      position: absolute; top: 4px; @include d.start(4px);
+      position: absolute; top: 8px; @include d.start(8px);
     }
     .#{$component}__save {
-      position: absolute; top: 8px; @include d.end(12px);
+      position: absolute; top: 12px; @include d.end(12px);
     }
     .#{$component}__title { margin-bottom: 0; }
     .#{$component}__headline { @include m.typography('title-large'); }
@@ -102,7 +113,7 @@ $component: '#{base.$prefix}-datepicker';
   &__list { flex: 1; min-height: 0; position: relative; overflow-y: auto; overscroll-behavior: contain; }
   &__subhead { @include m.typography('title-small'); color: t.color('on-surface-variant'); padding: 20px 24px 8px; }
   // Docked: corner-large (16dp), where the dialogs are extra-large.
-  &--docked { border-radius: v.shape('large'); }
+  &--docked { border-radius: v.shape('large'); container: #{$component} / inline-size; }
   &--docked {
     position: absolute; inset: auto; top: 100%; @include d.start(0); margin: 8px 0 0; z-index: v.z-index('dropdown');
   }
@@ -116,7 +127,8 @@ $component: '#{base.$prefix}-datepicker';
   &__title { @include m.typography('label-large'); margin-bottom: 20px; }
   &__headline { @include m.typography('headline-large'); overflow-wrap: anywhere; }
   &__mode-toggle {
-    position: absolute; @include d.end(12px); bottom: 12px; font-size: 24px;
+    position: absolute; @include d.end(16px); bottom: 16px;
+    .#{base.$prefix}-ripple { color: t.color('on-surface'); }
   }
   // The arms above need the marker on an ancestor, and dir="rtl" may sit on
   // this root instead — the runtime resolves the factory root from the
@@ -125,28 +137,53 @@ $component: '#{base.$prefix}-datepicker';
   // Nothing of them in the logical form.
   @include d.arms-self-only {
     .#{$component}__trigger { right: auto; left: 4px; }
-    .#{$component}__mode-toggle { right: auto; left: 12px; }
+    .#{$component}__mode-toggle { right: auto; left: 16px; }
   }
   &--fullscreen {
     @include d.arms-self-only {
-      .#{$component}__close { left: auto; right: 4px; }
+      .#{$component}__close { left: auto; right: 8px; }
       .#{$component}__save { right: auto; left: 12px; }
     }
   }
   &--docked {
     @include d.arms-self-only { left: auto; right: 0; }
   }
-  // The month and year row is 56dp, as in Compose (48dp buttons, 4dp above and below).
+  // The month and year row is 56dp in modal (48dp buttons, 4dp above and below) and 64dp in docked.
   &__header { display: flex; align-items: center; padding: 4px 12px; min-height: 56px; box-sizing: border-box; }
-  &__navigation { display: flex; flex: 1; }
-  &__month-selector, &__year-selector { @include m.typography('label-large'); padding: 0 8px; }
-  &__trigger, &__mode-toggle, &__prev, &__next, &__month-selector, &__year-selector,
-  &__cancel, &__confirm, &__close, &__save {
+  &--docked &__header { justify-content: space-between; min-height: 64px; padding: 8px 0; }
+  &__navigation { display: flex; align-items: center; flex: 1; min-width: 0; }
+  &--docked &__navigation {
+    flex: 0 1 var(--#{$component}-nav-month);
+    &:last-child { flex-basis: var(--#{$component}-nav-year); }
+  }
+  // Keep the compact menu row's label and trailing affordance in their
+  // existing lanes while the button supplies paint, focus and a 48px hit area.
+  &__year-menu, &__month-selector, &__year-selector {
+    min-width: 0; max-width: 100%; gap: 4px;
+    justify-content: start; color: t.color('on-surface-variant');
+    .#{base.$prefix}-button__icon { width: 18px; height: 18px; }
+  }
+  &__month-selector, &__year-selector { padding-inline: 8px 0; margin-inline-end: auto; }
+  &--docked &__month-selector:only-child, &--docked &__year-selector:only-child { margin: 0 48px; }
+  &__year-menu {
+    margin: 0 6px; padding: 0 6px;
+    &[aria-expanded='true'] svg { transform: rotate(180deg); }
+  }
+  &__trigger {
     box-sizing: border-box; min-width: 48px; min-height: 48px; border: 0; border-radius: v.shape('full');
     color: t.color('on-surface-variant'); background: transparent; cursor: pointer;
     &:hover:not(:disabled) { background: t.alpha('on-surface', 0.08); }
-    &:focus-visible { outline: 2px solid t.color('primary'); outline-offset: -2px; background: t.alpha('on-surface', v.state('focus-state-layer-opacity')); }
+    &:focus-visible { @include m.focus-ring($offset: -3px, $wrap: false); background: t.alpha('on-surface', v.state('focus-state-layer-opacity')); }
     &:disabled { opacity: 0.38; cursor: default; }
+  }
+  &__prev, &__next { margin-inline: 4px; }
+  &--docked &__prev, &--docked &__next { flex-shrink: 1; min-width: 24px; }
+  // At full width the inter-group gap can accommodate wider font metrics.
+  @container #{$component} (min-width: #{$calendar-width}) {
+    &--docked &__navigation { min-width: max-content; }
+    &--docked &__prev, &--docked &__next { flex-shrink: 0; }
+    // A disabled peer drops its 18px dropdown icon and 4px gap. Keep its label in place.
+    &--docked &__month-selector:disabled, &--docked &__year-selector:disabled { padding-inline-end: 22px; }
   }
   &--animate[open] { animation: #{$component}-appear v.motion('duration-short3') v.motion('easing-standard'); }
   @media (prefers-reduced-motion: reduce) { &--animate[open] { animation: none; } }
@@ -163,6 +200,7 @@ $component: '#{base.$prefix}-datepicker';
   &__weekdays, &__week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
   &__weekday, &__cell { display: flex; align-items: center; justify-content: center; height: 48px; min-width: 0; }
   &__weekday { @include m.typography('body-large'); }
+  &--docked &__weekday { padding-bottom: 8px; box-sizing: border-box; }
   // The in-range band: a 40dp secondary-container strip, starting and ending at the
   // centre of the endpoint circles, square, under the selection (Compose's
   // drawRangeBackground); it was rounded to the cell edge. In-range days read
@@ -196,39 +234,64 @@ $component: '#{base.$prefix}-datepicker';
     background: transparent; color: t.color('on-surface'); cursor: pointer;
     @include m.typography('body-large');
     // ::before is the 40dp selection (fill, today's ring); ::after is the state layer
-    // above it: on-surface-variant, on-primary on the selected day, at 0.08 hover and
-    // 0.10 focus and pressed, with md.comp.focus-ring 2dp outside it.
+    // above it. The press follows the Compose Surface content colour, with
+    // OnSurface on unselected days and OnPrimary on the selected day.
     &::before, &::after { content: ''; position: absolute; z-index: -1; inset: 50% auto auto 50%; transform: translate(-50%, -50%); width: 40px; height: 40px; border-radius: 50%; box-sizing: border-box; }
     --#{$component}-day-layer: #{t.color('on-surface-variant')};
     &:hover:not(:disabled)::after { background: color-mix(in srgb, var(--#{$component}-day-layer) #{v.state('hover-state-layer-opacity') * 100%}, transparent); }
     &:focus-visible { outline: none; &::after { background: color-mix(in srgb, var(--#{$component}-day-layer) #{v.state('focus-state-layer-opacity') * 100%}, transparent); outline: 3px solid t.color('secondary'); outline-offset: 2px; } }
-    &:active:not(:disabled)::after { background: color-mix(in srgb, var(--#{$component}-day-layer) #{v.state('pressed-state-layer-opacity') * 100%}, transparent); }
+    &:active:not(:disabled)::after { background: t.alpha('on-surface', v.state('pressed-state-layer-opacity')); }
     &--outside { color: t.alpha('on-surface', 0.38); }
     &--today { color: t.color('primary'); &::before { border: 1px solid t.color('primary'); } }
     &--highlight { text-decoration: underline; }
     &--selected, &--selected:hover:not(:disabled) { color: t.color('on-primary'); --#{$component}-day-layer: #{t.color('on-primary')}; &::before { background: t.color('primary'); } }
+    &--selected:active:not(:disabled)::after { background: t.alpha('on-primary', v.state('pressed-state-layer-opacity')); }
     &:disabled { opacity: 0.38; cursor: default; }
   }
-  &__months, &__years { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; padding: 16px 24px; }
-  // The year list scrolls vertically within the calendar's own height (a weekday row
-  // and six weeks), so the picker keeps its size.
-  &__years { position: relative; box-sizing: border-box; height: 336px; overflow-y: auto; overscroll-behavior: contain; }
+  &__months, &__years {
+    position: relative; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain;
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: start; gap: 16px 8px; padding: 16px 24px;
+    height: 288px; border-bottom: 1px solid t.color('outline-variant');
+  }
+  &--docked &__months, &--docked &__years {
+    display: flex; flex-direction: column; gap: 0; padding: 8px 0;
+    height: 336px; border-top: 1px solid t.color('outline-variant'); border-bottom: 0;
+  }
   &__month, &__year {
-    position: relative; isolation: isolate; min-width: 0; height: 48px; border: 0; background: transparent;
-    // Without the base reset: a button's UA padding would remain.
-    padding: 0;
+    position: relative; isolation: isolate; justify-self: center;
+    width: 72px; max-width: 100%; height: 36px; border: 0; background: transparent;
+    border-radius: v.shape('full'); padding: 0;
+    // Compose's year is a transparent Surface when unselected. The ripple
+    // inherits the dialog's OnSurface, even though its label uses OnSurfaceVariant.
+    --#{$component}-choice-layer: #{t.color('on-surface')};
     color: t.color('on-surface-variant'); @include m.typography('body-large'); cursor: pointer;
-    &::before { content: ''; position: absolute; z-index: -1; width: 72px; max-width: 100%; height: 36px; inset: 50% auto auto 50%; transform: translate(-50%, -50%); border-radius: v.shape('full'); }
-    &:hover::before { background: t.alpha('on-surface', 0.08); }
-    &[aria-pressed='true'] { color: t.color('on-primary'); &::before { background: t.color('primary'); } }
-    &:focus-visible { outline: none; &::before { outline: 2px solid t.color('primary'); outline-offset: 2px; } }
+    .#{base.$prefix}-ripple { color: var(--#{$component}-choice-layer); }
+    &::after { content: ''; position: absolute; inset: -6px 0; }
+    &[aria-pressed='true'] { --#{$component}-choice-layer: currentColor; color: t.color('on-primary'); background: t.color('primary'); }
+    &:hover:not(:disabled, :active) { @include m.state-layer(var(--#{$component}-choice-layer), 'hover'); }
+    &:focus-visible {
+      @include m.focus-ring($wrap: false);
+      &:not(:active) { @include m.state-layer(var(--#{$component}-choice-layer), 'focus'); }
+    }
+    &:active:not(:disabled) { @include m.state-layer(var(--#{$component}-choice-layer), 'pressed'); }
+    &:disabled { opacity: 0.38; cursor: default; }
+  }
+  &--docked &__month, &--docked &__year {
+    display: flex; align-items: center; gap: 16px; width: 100%; height: 48px; min-height: 48px; padding: 0 16px;
+    box-sizing: border-box; border-radius: 0;
+    &::after { content: none; position: static; }
+    &[aria-pressed='true'] { color: t.color('on-surface'); background: t.color('surface-variant'); }
+    &[aria-pressed='false']::after { content: ''; width: 24px; height: 24px; flex: 0 0 24px; order: -1; }
+    &:focus-visible {
+      // Inset the ring so the scrolling list cannot clip it on full-bleed rows.
+      @include m.focus-ring($offset: -3px, $wrap: false);
+    }
   }
   &__fields { display: grid; gap: 16px; padding: 24px; }
   &__field { display: flex; flex-direction: column; }
-  &__footer { display: flex; justify-content: flex-end; gap: 8px; padding: 4px 12px; }
+  &__footer { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-height: 56px; padding: 4px 12px; }
   // The chevrons point the way the months go: mirrored right to left.
   &__prev svg, &__next svg { transform: var(--#{$component}-flip); }
-  &__cancel, &__confirm, &__save { @include m.typography('label-large'); padding: 0 12px; color: t.color('primary'); }
   &__sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 

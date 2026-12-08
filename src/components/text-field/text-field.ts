@@ -1,14 +1,12 @@
 // src/components/text-field/text-field.ts
-import { pipe } from "../../core/compose";
+import { pipe } from "../../core/compose/pipe";
 import { createBase, withElement } from "../../core/compose/component";
-import {
-  withEvents,
-  withDisabled,
-  withLifecycle,
-  withVariant,
-  withTextInput,
-  withTextLabel,
-} from "../../core/compose/features";
+import { withEvents } from "../../core/compose/features/events";
+import { withDisabled } from "../../core/compose/features/disabled";
+import { withLifecycle } from "../../core/compose/features/lifecycle";
+import { withVariant } from "../../core/compose/features/variant";
+import { withTextInput } from "../../core/compose/features/textinput";
+import { withTextLabel } from "../../core/compose/features/textlabel";
 import { withAPI } from "./api";
 import {
   withLeadingIcon,
@@ -82,8 +80,6 @@ const createTextField = (config: TextFieldConfig = {}): TextFieldComponent => {
       withSuffixText(baseConfig), // Add suffix text (if specified)
       withSupportingText(baseConfig), // Add supporting/helper text (if specified)
       withError(baseConfig), // Add error state management
-      // After withError: it reads the live supportingTextElement of the feature
-      // before it, which a spread in between would copy into a snapshot
       withCounter(baseConfig), // The character counter, while the input has a maxlength
       withDisabled(baseConfig), // Add disabled state management
       withPlacement(), // Add dynamic positioning for elements

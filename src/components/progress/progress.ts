@@ -1,13 +1,11 @@
 // src/components/progress/progress.ts
 
-import { pipe } from "../../core/compose";
+import { pipe } from "../../core/compose/pipe";
 import { createBase, withElement } from "../../core/compose/component";
-import {
-  withEvents,
-  withVariant,
-  withDisabled,
-  withLifecycle,
-} from "../../core/compose/features";
+import { withEvents } from "../../core/compose/features/events";
+import { withVariant } from "../../core/compose/features/variant";
+import { withDisabled } from "../../core/compose/features/disabled";
+import { withLifecycle } from "../../core/compose/features/lifecycle";
 import { withCanvas } from "./features/canvas";
 import { withState } from "./features/state";
 import { withAPI } from "./api";
@@ -16,6 +14,23 @@ import { createBaseConfig, getElementConfig, getApiConfig } from "./config";
 
 /**
  * Creates a new Progress component using canvas rendering
+ *
+ * A wavy indicator reads five custom properties, named as the loading
+ * indicator's `--mtrl-loading-indicator-size`:
+ * `--mtrl-progress-wave-wavelength` (the determinate wavelength, 40px linear,
+ * 15px circular at 40px and growing with the size),
+ * `--mtrl-progress-wave-indeterminate-wavelength` (20px, linear only; the
+ * circular indicator keeps one wavelength), `--mtrl-progress-wave-amplitude`
+ * (the crest height, 3px linear at every thickness, 1.6px circular at 40px
+ * and growing with the size), `--mtrl-progress-wave-speed`
+ * (in wavelengths per second, 1) and `--mtrl-progress-wave-power` (the wave
+ * shape, a sine raised to this power: 0.8; lower rounds the crests, 1 is a
+ * plain sine, higher sharpens them). Lengths are in px as drawn: a set
+ * length replaces the default and no longer follows the circle's size, and a
+ * linear indicator grows to the track plus twice the amplitude. The stylesheet does not declare them, so unset they keep the
+ * defaults; set them on the indicator or any ancestor. They are read once the
+ * indicator is in a document and again when the theme changes, not per frame.
+ *
  * @param {ProgressConfig} config - Progress configuration object
  * @returns {ProgressComponent} Progress component instance
  *

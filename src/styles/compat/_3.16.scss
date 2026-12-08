@@ -1,0 +1,156 @@
+// Loaded after the component styles, or appended to their shadow sheets.
+@use 'sass:map';
+@use '../abstract/base';
+@use '../abstract/functions' as f;
+@use '../abstract/mixins' as m;
+@use '../abstract/theme' as t;
+@use '../abstract/variables' as v;
+
+$p: base.$prefix;
+$mode: --#{$p}-compat-316;
+
+:where(:root) { #{$mode}: 0; }
+:where([data-material-compat="3.16"]),
+:host([data-material-compat="3.16"]) {
+  #{$mode}: 1;
+  --#{$p}-drawer-selected-label-weight: 700;
+  --#{$p}-drawer-section-child-indent: 12px;
+  --#{$p}-drawer-section-reveal-scale: 1;
+  --#{$p}-compat-app-bar-button-display: block;
+  --#{$p}-compat-large-fab-icon-size: 32px;
+  --#{$p}-compat-extended-fab-medium-gap: 16px;
+  --#{$p}-compat-extended-fab-large-gap: 20px;
+  --#{$p}-compat-bottom-app-bar-plain-end: 16px;
+  --#{$p}-compat-checkbox-selected-outline-width: 2px;
+  --#{$p}-compat-chip-selected-radius: #{v.chip("border-radius")};
+  --#{$p}-compat-chip-selected-outline-width: 1px;
+  --#{$p}-compat-menu-inactive-radius: #{v.shape("small")};
+  --#{$p}-compat-menu-item-state-radius: #{v.shape("medium")};
+  --#{$p}-compat-menu-group-edge-radius: #{v.shape("medium")};
+  --#{$p}-compat-menu-dense-supporting-text-size: #{map.get(v.typography("body-medium"), "font-size")};
+  --#{$p}-compat-menu-dense-supporting-text-line-height: #{map.get(v.typography("body-medium"), "line-height")};
+  --#{$p}-compat-app-bar-trailing-gap: 8px;
+
+  @media (max-width: map.get(v.$breakpoints, 'sm')) {
+    --#{$p}-compat-app-bar-trailing-gap: 4px;
+  }
+}
+
+@function size($standard, $previous, $flag: $mode) {
+  @return calc(#{$standard} + (#{$previous} - #{$standard}) * var(#{$flag}, 0));
+}
+
+@function tone($standard, $previous) {
+  @return color-mix(in srgb, #{$standard}, #{$previous} calc(100% * var(#{$mode}, 0)));
+}
+
+// Explicit alignments and the open, symmetrical half keep the core geometry.
+.#{$p}-split-button:not([data-chevron-alignment], .#{$p}-split-button--expanded) .#{$p}-split-button__chevron {
+  inset-inline-start: calc(var(--#{$p}-split-button-chevron-offset) * (1 - var(#{$mode}, 0)));
+}
+
+.#{$p}-tabs,
+m-tabs:not(:defined, [data-mtrl-ssr]) {
+  background-color: var(--#{$p}-tabs-container-color, tone(t.color("surface"), transparent));
+}
+
+.#{$p}-button.#{$p}-tab .#{$p}-button__text {
+  $height: map.get(v.typography("title-small"), "line-height");
+  line-height: var(--#{$p}-tabs-label-line-height, size($height, 1.2em));
+}
+
+.#{$p}-list--segmented:not(.#{$p}-list--tone-surface, .#{$p}-list--tone-surface-container) >
+.#{$p}-list__content > .#{$p}-list__item:not(.#{$p}-list__item--selected) {
+  background-color: var(--#{$p}-list-item-container-color, tone(t.color("surface"), t.color("surface-container")));
+}
+
+.#{$p}-list--segmented:not(.#{$p}-list--row-spacing-lines, .#{$p}-list--row-spacing-uniform) >
+.#{$p}-list__content > .#{$p}-list__item {
+  --#{$p}-list-compat-padding: 8px;
+  padding-block: f.density(size(10px, var(--#{$p}-list-compat-padding)), 0px, 2px);
+
+  &.#{$p}-list__item--three-line { --#{$p}-list-compat-padding: 12px; }
+}
+
+.#{$p}-snackbar .#{$p}-icon-button.#{$p}-snackbar__close.#{$p}-snackbar__close--compat {
+  width: size(48px, 40px);
+  height: size(48px, 40px);
+}
+
+.#{$p}-menu.#{$p}-select__menu--inherited-surface {
+  background-color: tone(t.color("surface-container"), t.color("surface-container-low"));
+  border-radius: size(v.shape("extra-small"), v.shape("large"));
+}
+
+$bar: '#{$p}-top-app-bar';
+$small-icon: '.#{$p}-icon-button:not(.#{$p}-icon-button--xs, .#{$p}-icon-button--m, .#{$p}-icon-button--l, .#{$p}-icon-button--xl, .#{$p}-icon-button--narrow, .#{$p}-icon-button--wide)';
+$slotted-small-icon: '[data-mtrl-icon-button]:is(:not([size]), [size="s"]):is(:not([width]), [width="default"])';
+$bare-button: 'button:not([class*="#{$p}-"])';
+$bare-icon: '#{$bare-button}:has(> svg)';
+
+.#{$bar}:not([data-inset-layout]) {
+  $edges: ':is(.#{$bar}__leading, .#{$bar}__trailing)';
+  --#{$bar}-compat-outer: 16px;
+  padding-inline: size(4px, var(--#{$bar}-compat-outer));
+
+  .#{$bar}__leading:is(:empty, [data-empty]) {
+    inline-size: size(12px, 0px);
+  }
+
+  &:is(.#{$bar}--medium, .#{$bar}--large):not(:where(.#{$bar}--scrolled.#{$bar}--compressible)) {
+    padding-inline: 0;
+
+    .#{$bar}__row:first-child { padding-inline: size(4px, 16px); }
+    .#{$bar}__headline { margin-inline-start: size(0px, 16px); }
+
+    @media (max-width: map.get(v.$breakpoints, 'sm')) {
+      padding-inline: size(0px, 12px);
+    }
+  }
+
+  #{$edges} > #{$small-icon},
+  slot:is([name="leading"], [name="trailing"])::slotted(#{$slotted-small-icon}) {
+    --#{$p}-app-bar-icon-button-size: #{size(48px, f.density(40px, 32px))};
+  }
+
+  // Match the native SVG marker from the standard app bar fix. Chromium
+  // rejects :has() inside ::slotted(), which would also drop the factory rule.
+  #{$edges} > #{$bare-icon},
+  slot:is([name="leading"], [name="trailing"])::slotted(#{$bare-button}[data-mtrl-app-bar-bare-icon]) {
+    display: var(--#{$p}-compat-app-bar-button-display, inline-flex);
+    margin-inline: size(0px, 16px);
+    min-width: size(48px, 0px);
+    min-height: size(48px, 0px);
+  }
+
+  @media (max-width: map.get(v.$breakpoints, 'sm')) {
+    --#{$bar}-compat-outer: 12px;
+
+    #{$edges} > #{$bare-icon} { padding: size(0px, 8px); }
+  }
+}
+
+// These are the placeholder boxes before a custom element builds its root.
+// Declarative shadow hosts use the shadow rules above from first paint.
+:is(m-app-bar, m-top-app-bar):not(:defined, [data-mtrl-ssr], [inset-layout]) {
+  padding-inline: size(16px, 28px) size(4px, 12px);
+
+  &:is([type="medium"], [type="large"]) { padding-inline-start: size(16px, 44px); }
+  &:not([type="medium"], [type="large"]):has(> [slot="leading"]) { padding-inline-start: size(4px, 28px); }
+
+  > m-icon-button:is([slot="leading"], [slot="trailing"]):is(:not([size]), [size="s"]):is(:not([width]), [width="default"]) {
+    width: size(48px, 40px);
+    height: size(48px, 40px);
+  }
+}
+
+// Search: 3.17 bounds the whole contained docked surface, header and gap
+// included. 3.16 bounded the results alone, so the switch restores that.
+// Wide windows only: below the breakpoint the docked search fills the window
+// and the content has no bounds, which compatibility leaves as it is.
+@include m.breakpoint-up("sm") {
+  .#{$p}-search--contained.#{$p}-search--docked.#{$p}-search--view .#{$p}-search__content {
+    min-height: calc(240px * var(#{$mode}, 0) + (1 - var(#{$mode}, 0)) * min(182px, 66.6667vh - 58px));
+    max-height: calc((66.67vh - 56px) * var(#{$mode}, 0) + (1 - var(#{$mode}, 0)) * (66.6667vh - 58px));
+  }
+}

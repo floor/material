@@ -15,6 +15,7 @@
 @use '../../styles/abstract/theme' as t;
 
 $component: '#{base.$prefix}-toolbar';
+$item: '--#{$component}-item';
 
 .#{$component} {
   --#{$component}-container: #{t.color('surface-container')};
@@ -26,6 +27,15 @@ $component: '#{base.$prefix}-toolbar';
   // custom property inherits: a nested LTR instance must not read its RTL
   // parent's -1.
   --#{$component}-dir: 1;
+  // Use the toolbar's own state when a toolbar is nested in a collapsed one.
+  #{$item}-label-position: initial;
+  #{$item}-label-size: initial;
+  #{$item}-label-margin: initial;
+  #{$item}-label-clip: initial;
+  #{$item}-min-width: initial;
+  #{$item}-padding: initial;
+  #{$item}-selected-tonal-container: initial;
+  #{$item}-selected-tonal-color: initial;
 
   display: flex;
   align-items: center;
@@ -86,6 +96,14 @@ $component: '#{base.$prefix}-toolbar';
   // button's rules (styles/components/_button.scss): an icon+label item shows
   // its icon at the target size, a label-only item keeps its label.
   &--collapsed {
+    // The projected items inherit these values through the toolbar's slots
+    // and use them in their own stylesheet, including inside a shadow root.
+    #{$item}-label-position: absolute;
+    #{$item}-label-size: 1px;
+    #{$item}-label-margin: -1px;
+    #{$item}-label-clip: rect(0, 0, 0, 0);
+    #{$item}-min-width: #{v.button('touch-target')};
+    #{$item}-padding: #{v.button('padding-icon')};
     min-height: 48px;
 
     .#{$component}__bar {
@@ -136,6 +154,11 @@ $component: '#{base.$prefix}-toolbar';
     --#{base.$prefix}-button-text-color: #{t.color('on-primary-container')};
     --#{base.$prefix}-icon-button-selected-container: #{t.color('surface-container')};
     --#{base.$prefix}-icon-button-selected-color: #{t.color('on-surface')};
+  }
+
+  &--floating.#{$component}--vibrant .#{$component}__bar {
+    #{$item}-selected-tonal-container: #{t.color('surface-container')};
+    #{$item}-selected-tonal-color: #{t.color('on-surface')};
   }
 
   // Placements, in a positioned container

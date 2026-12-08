@@ -117,12 +117,16 @@ export const retagPreupgrade = (css: string, prefix: string): string =>
 export const preupgradeSheet = (css: string, prefixes: Iterable<string> = [DEFAULT_PREFIX]): string =>
   `@layer ${PREUPGRADE_LAYER}{${Array.from(prefixes, (prefix) => retagPreupgrade(css, prefix)).join("")}${preupgradeRollback()}}`;
 
+/** Appends the opt-in compatibility sheet after all component styles. */
+export const styleNames = (names: readonly string[]): readonly string[] =>
+  sources.has("compat-3.16") ? [...names, "compat-3.16"] : names;
+
 /**
  * Applies the registered entries to a shadow root, in the given order.
  * Falls back to `<style>` elements where constructable stylesheets are missing.
  */
 export const applyStyles = (root: ShadowRoot, names: readonly string[]): void => {
-  const known = names.filter((name) => sources.has(name));
+  const known = styleNames(names).filter((name) => sources.has(name));
   if (canAdopt()) {
     root.adoptedStyleSheets = known.map((name) => sheetFor(name, sources.get(name) as string));
     return;

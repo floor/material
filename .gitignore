@@ -105,8 +105,9 @@ demo/
 # Local Claude Code settings
 .claude/
 
-# Local agent instructions and manifests
+# Local agent instructions and manifests; the root AGENTS.md is versioned
 AGENTS.md
+!/AGENTS.md
 .agents/
 
 # The publish staging copy (scripts/stage-package.ts)
@@ -115,8 +116,8 @@ AGENTS.md
 # CI-only comparator builds
 scripts/fixtures/comparators/.generated/
 
-# The MD2 check's scratch builds
-.md2-check-*/
+# Chromium's worktree profile (scripts/browser-profile.ts)
+.chrome-profile/
 
-# Scratch trees a check leaves while it runs
-.mtrl-doc-proof-*/
+# Scratch builds for the MD2 browser check
+.md2-check-*/

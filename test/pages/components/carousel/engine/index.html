@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carousel test page</title>
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./launcher.js"></script>
+</head>
+<body>
+<main>
+<header>
+  <h1>Carousel test page</h1>
+  <p>Drag the carousel and compare how each release lands.</p>
+</header>
+<p id="build-list-unavailable" class="note" role="status" hidden>Build list unavailable. Run <code>bun run test:pages --engine</code> and open the printed carousel engine URL.</p>
+<form id="choices" aria-label="Carousel choices">
+  <label>Build <select name="build"><option value="throw">Throw candidates</option><option value="next">Today’s next</option><option value="engine">Engine prototype</option></select></label>
+  <label>Throw curve <select name="curve"><option value="A">A · Today</option><option value="B">B · Steady</option><option value="B2">B2 · 2 s limit</option><option value="C">C · Spring</option></select></label>
+  <label>Landing <select name="landing"><option value="platform">Platform</option><option value="compose">Compose</option></select></label>
+  <label id="engine-landing" hidden>Engine landing <select name="engineLanding"><option value="A">A</option><option value="B">B</option></select></label>
+  <label>Layout <select name="layout"><option value="multi-browse">Multi-browse</option><option value="uncontained">Uncontained</option><option value="hero">Hero</option><option value="hero-center">Centered hero</option><option value="full-screen">Full-screen</option></select></label>
+  <label>Items <select name="items"><option value="8">8</option><option value="40">40</option><option value="200">200</option></select></label>
+  <label>Direction <select name="dir"><option value="ltr">LTR</option><option value="rtl">RTL</option></select></label>
+</form>
+<div class="comparison">
+  <button type="button" id="compare" disabled>Compare two</button>
+  <output id="choice" aria-live="polite"></output>
+  <small id="commit"></small>
+</div>
+<p class="note" id="options-note">The curve switch and multi-browse landing are test options. B slows steadily at or below your hand’s speed for a throw. B2 adds a 2 s limit. C uses Compose’s spring.</p>
+<p class="recommendation">Recommended: B and Compose.</p>
+<dl class="readout" aria-label="Last throw" aria-live="polite" aria-atomic="true">
+  <div><dt>Duration</dt><dd id="duration">—</dd></div>
+  <div><dt>Peak against hand</dt><dd id="peak">—</dd></div>
+  <div><dt>Landing</dt><dd id="landing-result">—</dd></div>
+</dl>
+<section class="sample" aria-label="Carousel under test">
+  <iframe id="stage" title="Carousel under test"></iframe>
+</section>
+<p class="note" id="measure-note" aria-live="polite">Drag to measure a release. Reduced motion follows your device.</p>
+</main>
+</body>
+</html>

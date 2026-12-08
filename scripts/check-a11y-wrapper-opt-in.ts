@@ -1,4 +1,4 @@
-/** Off-by-default controlLabelOnly: one semantic name, unchanged default HTML.
+/** Off-by-default controlLabelOnly: one semantic name, default HTML matches the release fixture.
  * WAI-ARIA presentation conflict resolution, read 2026-11-07:
  * https://www.w3.org/TR/wai-aria-1.2/#conflict_resolution_presentation_none
  * https://www.w3.org/TR/html-aam-1.0/#accessible-name-and-description-computation
@@ -6,7 +6,8 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
-import { chromium } from "playwright";
+
+import { launchChromium } from "./browser-profile";
 import * as sass from "sass";
 
 interface Component { element: HTMLElement; getValue(): unknown; setValue(value: string | number | boolean): unknown }
@@ -19,6 +20,7 @@ const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch(req) {
   if (new URL(req.url).pathname === "/app.js") return new Response(js, { headers: { "content-type": "text/javascript" } });
   return new Response(`<!doctype html><html data-theme="baseline" data-theme-mode="light"><head><style>${css}</style></head><body><form id="form"></form><script type="module">window.factories=await import('/app.js');window.ready=true;</script></body></html>`, { headers: { "content-type": "text/html" } });
 } });
+// Capture intentional markup changes from the release candidate with A11Y_WRAPPER_CAPTURE.
 const fixture = "test/fixtures/a11y-wrapper-default-html.json";
 const capture = process.env.A11Y_WRAPPER_CAPTURE;
 const hashes: Record<string, string> = {};
@@ -30,11 +32,11 @@ const cases = [
   { id: "slider", factory: "createSlider", role: "slider", label: "Volume", config: { value: 40 } },
   { id: "range", factory: "createSlider", role: "slider", label: "Volume", config: { range: true, value: 30, secondValue: 70 } },
 ];
-const browser = await chromium.launch({ headless: true });
+const browser = await launchChromium({ headless: true });
 let passed = 0;
 const failures: string[] = [];
 try {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
+  const page = await browser.browser()!.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
   const cdp = await page.context().newCDPSession(page);
@@ -53,7 +55,7 @@ try {
       const hash = createHash("sha256").update(initial.html).digest("hex");
       if (flag !== "true") {
         hashes[id] = hash;
-        if (!capture) assert.equal(hash, expected[id], "default generated HTML is byte-identical to main");
+        if (!capture) assert.equal(hash, expected[id], "default generated HTML is byte-identical to the release fixture");
       }
       const { nodes } = await cdp.send("Accessibility.getFullAXTree");
       const exposed = nodes.filter(node => !node.ignored);

@@ -1,0 +1,212 @@
+import assert from "node:assert/strict";
+import { resolve } from "node:path";
+import { chromium, firefox, webkit, type Page } from "playwright";
+
+const root = resolve(import.meta.dir, "..");
+const pagePath = "/test/pages/components/chips/";
+const server = Bun.serve({
+  hostname: "127.0.0.1",
+  port: 0,
+  async fetch(request) {
+    const path = new URL(request.url).pathname;
+    if (!path.startsWith("/test/pages/") && !path.startsWith("/dist/")) {
+      return new Response(null, { status: 404 });
+    }
+    const file = Bun.file(resolve(root, "." + (path.endsWith("/") ? path + "index.html" : path)));
+    return await file.exists() ? new Response(file) : new Response(null, { status: 404 });
+  },
+});
+
+const title = ["Input chips · factory", "Input chips · element", "Selected filter chips · factory"];
+const failures: string[] = [];
+const selectedShapeOnly = process.argv.includes("--selected-shape");
+
+async function checkSelectedChipShape(page: Page, engine: string): Promise<void> {
+  const shape = (chip: ReturnType<Page["locator"]>) => chip.evaluate(element => {
+    const { width, height } = element.getBoundingClientRect();
+    const style = getComputedStyle(element);
+    const corners = [
+      style.borderTopLeftRadius, style.borderTopRightRadius, style.borderBottomRightRadius, style.borderBottomLeftRadius,
+    ].map(Number.parseFloat);
+    const half = Math.min(width, height) / 2;
+    return { corners, half, full: corners.every(radius => radius >= half), outlineWidth: style.outlineWidth };
+  });
+  await page.goto(new URL(pagePath, server.url).href);
+  for (const api of ["factory", "element"]) {
+    const demo = page.locator("article").filter({
+      has: page.getByRole("heading", { name: `Selected chip shape · ${api}`, exact: true }),
+    });
+    for (const kind of ["filter", "input"]) {
+      const chip = demo.locator('[data-chip-appearance="standard"]').locator(`.mtrl-chip--${kind}`);
+      const action = chip.locator(".mtrl-chip__action");
+      const label = `${engine} ${api} ${kind}`;
+      const isSelected = () => chip.evaluate(element => element.classList.contains("mtrl-chip--selected"));
+      const click = async () => {
+        // Finish the scroll before pointer-down. WebKit can otherwise move the
+        // chip between pointer-down and pointer-up on this smooth-scrolling page.
+        await action.evaluate(element => element.scrollIntoView({ block: "center", behavior: "instant" }));
+        await action.click();
+      };
+      assert.equal(await isSelected(), true, label);
+      const selected = await shape(chip);
+      if (!selected.full) failures.push(`${label}: selected corners ${selected.corners.join("/")}px, expected a full ${selected.half}px cap`);
+      await click();
+      assert.equal(await isSelected(), false, label);
+      const rest = await shape(chip);
+      if (rest.corners.some(radius => radius !== 8)) failures.push(`${label}: deselected corners ${rest.corners.join("/")}px, expected 8px`);
+      await click();
+      assert.equal(await isSelected(), true, label);
+      const reselected = await shape(chip);
+      if (!reselected.full) failures.push(`${label}: reselected corners ${reselected.corners.join("/")}px, expected a full ${reselected.half}px cap`);
+      const outlines = [selected, rest, reselected].map(state => state.outlineWidth);
+      if (outlines.join("/") !== "0px/1px/0px") {
+        failures.push(`${label}: selected/deselected/reselected outlines ${outlines.join("/")}, expected 0px/1px/0px`);
+      }
+      console.log(`${label}: selected ${selected.corners.join("/")}px, deselected ${rest.corners.join("/")}px, reselected ${reselected.corners.join("/")}px, outline widths ${outlines.join("/")}`);
+    }
+  }
+}
+
+try {
+  for (const engine of [chromium, firefox, webkit]) {
+    const browser = await engine.launch();
+    const before = failures.length;
+    try {
+      const shapePage = await browser.newPage();
+      try {
+        await checkSelectedChipShape(shapePage, engine.name());
+      } finally {
+        await shapePage.close();
+      }
+      for (const touch of selectedShapeOnly ? [] : [false, true]) {
+        const page = await browser.newPage({ hasTouch: touch, viewport: { width: 900, height: 1100 } });
+        const errors: string[] = [];
+        page.on("pageerror", error => errors.push(error.message));
+        await page.goto(new URL(pagePath, server.url).href);
+        const press = async ({ x, y }: { x: number; y: number }) => {
+          if (touch) await page.touchscreen.tap(x, y);
+          else await page.mouse.click(x, y);
+        };
+        for (const dir of ["ltr", "rtl"] as const) {
+          for (const density of [0, -5]) {
+            await page.evaluate(({ dir, density }) => {
+              document.documentElement.dir = dir;
+              document.documentElement.style.setProperty("--mtrl-density", String(density));
+            }, { dir, density });
+            for (const name of title) {
+              const demo = page.locator("article").filter({ has: page.getByRole("heading", { name, exact: true }) });
+              await demo.scrollIntoViewIfNeeded();
+              const reset = () => demo.getByRole("button", { name: "Reset chips" }).click();
+              const chips = demo.locator(".mtrl-chip");
+              const label = `${engine.name()} ${touch ? "touch" : "mouse"} ${dir} density ${density} ${name}`;
+              for (const index of [0, 1]) {
+                await reset();
+                const text = chips.nth(index).locator(".mtrl-chip__label");
+                const box = await text.boundingBox();
+                assert(box, `${label}: visible label`);
+                const action = chips.nth(index).locator(".mtrl-chip__action");
+                const selected = await action.getAttribute("aria-checked");
+                await press({ x: dir === "rtl" ? box.x + 2 : box.x + box.width - 2, y: box.y + box.height / 2 });
+                if (await chips.count() !== 6) failures.push(`${label}: label ${index + 1} removed a chip`);
+                else if (await action.getAttribute("aria-checked") === selected) failures.push(`${label}: label ${index + 1} did not change selection`);
+              }
+
+              await reset();
+              const lane = await chips.first().evaluate((chip, dir) => {
+                const root = chip.getRootNode() as Document | ShadowRoot;
+                const label = chip.querySelector(".mtrl-chip__label")!.getBoundingClientRect();
+                const remove = chip.querySelector(".mtrl-chip__remove, .mtrl-chip__trailing-action")!;
+                const edge = dir === "rtl" ? label.left : label.right;
+                const step = dir === "rtl" ? -1 : 1;
+                const y = label.top + label.height / 2;
+                const hitsRemove = (offset: number) => remove.contains(root.elementFromPoint(edge + step * offset, y));
+                return { padding: hitsRemove(3), start: hitsRemove(5), end: hitsRemove(33), outside: hitsRemove(35) };
+              }, dir);
+              if (lane.padding || !lane.start || !lane.end || lane.outside) {
+                failures.push(`${label}: the 30px remove lane starts 4px after the label: ${JSON.stringify(lane)}`);
+              }
+
+              const rows = await demo.evaluate(article => {
+                const selectors = ".mtrl-chip__action, .mtrl-chip__remove, .mtrl-chip__trailing-action";
+                const inner = article.querySelector("m-chips")?.shadowRoot;
+                const root = inner ?? article;
+                const chips = Array.from(root.querySelectorAll(".mtrl-chip"));
+                const upper = chips[0].getBoundingClientRect();
+                const lowerIndex = chips.findIndex(chip => chip.getBoundingClientRect().top >= upper.bottom);
+                if (lowerIndex < 0) return null;
+                const lower = chips[lowerIndex].getBoundingClientRect();
+                const remove = chips[lowerIndex].querySelector(".mtrl-chip__remove, .mtrl-chip__trailing-action")!.getBoundingClientRect();
+                const gapPress = { x: remove.left + remove.width / 2, y: upper.bottom + 3 };
+                // Inspect the stack so the winning target cannot hide a second hit.
+                let overlap = false;
+                for (let y = upper.bottom - .5; y <= lower.top + .5; y += 1) {
+                  for (let x = Math.max(upper.left, lower.left) + .5; x < Math.min(upper.right, lower.right); x += 2) {
+                    const stack = (inner ?? document).elementsFromPoint(x, y);
+                    const hitChips = new Set(stack.map(node => node.closest(selectors))
+                      .filter(node => node && root.contains(node))
+                      .map(node => node!.closest(".mtrl-chip")));
+                    if (hitChips.size > 1) overlap = true;
+                  }
+                }
+                return { lowerIndex, gapPress, overlap };
+              });
+              assert(rows, `${label}: fixture must wrap`);
+              if (rows.overlap) failures.push(`${label}: neighbouring row targets overlap`);
+              const lower = await chips.nth(rows.lowerIndex).elementHandle();
+              assert(lower, `${label}: lower chip exists`);
+              await press(rows.gapPress);
+              if (!await lower.evaluate(chip => chip.isConnected)) failures.push(`${label}: a press in the upper half of the gap removed the lower chip`);
+
+              await reset();
+              const remove = chips.first().getByRole("button", { name: "Remove Alex", exact: true });
+              const target = await remove.boundingBox();
+              assert(target, `${label}: explicit remove control exists`);
+              await press({ x: target.x + target.width / 2, y: target.y + target.height / 2 });
+              if (await chips.count() !== 5) failures.push(`${label}: explicit removal does not remove exactly one`);
+
+              if (!touch && name.startsWith("Input")) {
+                await reset();
+                await chips.first().getByRole("button", { name: "Remove Alex", exact: true }).focus();
+                await page.keyboard.press("Enter");
+                if (await chips.count() !== 5) failures.push(`${label}: Enter changed removal behaviour`);
+              }
+            }
+          }
+        }
+        const standalone = page.locator("article").filter({ has: page.getByRole("heading", { name: "Standalone input chips in a wrapping row" }) });
+        await standalone.scrollIntoViewIfNeeded();
+        const geometry = await standalone.evaluate(article => {
+          const [first, second] = article.querySelectorAll(".mtrl-chip");
+          const [firstBox, secondBox] = [first, second].map(chip => chip.getBoundingClientRect());
+          const action = first.querySelector(".mtrl-chip__action")!;
+          const firstRemove = first.querySelector(".mtrl-chip__remove")!;
+          const secondRemove = second.querySelector(".mtrl-chip__remove")!;
+          const [actionHeight, removeHeight] = [action, firstRemove].map(button => parseFloat(getComputedStyle(button, "::before").height));
+          const hitRemove = (button: Element, y: number) => {
+            const box = button.getBoundingClientRect();
+            return document.elementsFromPoint(box.left + box.width / 2, y).some(node => button.contains(node));
+          };
+          return {
+            actionHeight, removeHeight,
+            gap: secondBox.top - firstBox.bottom,
+            firstRemovalInGap: hitRemove(firstRemove, firstBox.bottom + 2),
+            secondRemovalInGap: hitRemove(secondRemove, secondBox.top - 2),
+          };
+        });
+        if (geometry.actionHeight !== 48 || geometry.removeHeight !== 32 || geometry.gap !== 8 || geometry.firstRemovalInGap || geometry.secondRemovalInGap) {
+          failures.push(`${engine.name()}: standalone hit targets ${JSON.stringify(geometry)}`);
+        }
+        assert.deepEqual(errors, [], `${engine.name()}: owner page errors`);
+        await page.close();
+      }
+    } finally {
+      await browser.close();
+    }
+    console.log(`${engine.name()}: ${failures.length - before} failures`);
+  }
+} finally {
+  server.stop(true);
+}
+
+assert.deepEqual(failures, [], `chip shapes, label hits, wrapped rows and explicit removal\n${failures.join("\n")}`);
+console.log(selectedShapeOnly ? "Selected chip shapes passed." : "Chip selection shapes and hit targets passed.");

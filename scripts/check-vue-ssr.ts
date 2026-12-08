@@ -8,7 +8,8 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { parseHTML } from "linkedom";
-import { chromium } from "playwright";
+
+import { launchChromium } from "./browser-profile";
 import { declarations, elements } from "../src/elements";
 import { cases } from "./fixtures/preupgrade-cases";
 import { pascal as componentName } from "./element-modules";
@@ -16,7 +17,7 @@ import { assertGlobalHost, GLOBAL_HOST_DOM, readGlobalHost } from "./fixtures/ss
 
 // CI runs this twice, on the installed Vue and on the peer floor: the log says which.
 const version = (await Bun.file("node_modules/vue/package.json").json() as { version: string }).version;
-const OPT_OUT = new Set(["carousel", "fab-menu"]);
+const OPT_OUT = new Set<string>();
 const pascal = (name: string): string => name.replace(/(^|-)([a-z])/g, (_, __, c: string) => c.toUpperCase());
 const camel = (name: string): string => name.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
 
@@ -353,7 +354,7 @@ for (const item of defaults) {
   });
 }
 
-const browser = await chromium.launch();
+const browser = await launchChromium();
 const server = Bun.serve({
   hostname: "127.0.0.1", port: 0,
   fetch(request) {
@@ -365,7 +366,7 @@ const server = Bun.serve({
   },
 });
 try {
-  const inert = await browser.newPage({ javaScriptEnabled: false });
+  const inert = await browser.browser()!.newPage({ javaScriptEnabled: false });
   await inert.goto(server.url.href);
   const before = await inert.evaluate(() => [...document.querySelectorAll("[id^='host-']")].map((node) => ({
     id: node.id,
@@ -433,7 +434,7 @@ try {
   await page.close();
 
   const asyncPage = `${server.url.origin}/async`;
-  const asyncInert = await browser.newPage({ javaScriptEnabled: false });
+  const asyncInert = await browser.browser()!.newPage({ javaScriptEnabled: false });
   await asyncInert.goto(asyncPage);
   const asyncShadow = await asyncInert.evaluate(() => ["host-async", "host-outside", "host-sync"].map((id) => ({
     id, shadow: !!document.getElementById(id)?.shadowRoot,

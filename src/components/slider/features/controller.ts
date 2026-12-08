@@ -27,7 +27,7 @@ import { setFormValue } from "../../../core/dom/form-value";
 import { activeElementOf } from "../../../core/dom/focus";
 import {
   arrowSign,
-  bubbleTransform,
+  bubbleTranslate,
   getAxis,
   handleTransform,
   isRtl,
@@ -70,8 +70,8 @@ const getHandleHeight = (size?: SliderSize): number => {
  * size takes the radius of the named size it falls in.
  *
  * It is the corner a piece of track carries where it reaches an end of the
- * slider. On a discrete slider it is also the inset of every value position: the
- * handle and the stops sit that far in from each end of the track.
+ * slider. The values sit on their own scale, HANDLE_END_INSET in from each end,
+ * at every size.
  */
 const getExternalTrackRadius = (size?: SliderSize): number => {
   const trackHeight = getTrackHeight(size);
@@ -81,23 +81,37 @@ const getExternalTrackRadius = (size?: SliderSize): number => {
   return 28;
 };
 
+/**
+ * How far the handle's range — and with it every tick, the pointer's mapping and
+ * the track's own pieces — stays from the track's two ends, at every size and
+ * whether the slider is continuous or discrete. The owner's decision (2026-11-25)
+ * that fixes it: the value span is 6 px in from each end, so at the minimum and
+ * the maximum the handle sits 6 px from the track's end at every size. Compose
+ * names the same space ActiveHandleLeadingSpace / ActiveHandleTrailingSpace at
+ * 6.0 dp (SliderTokens.kt; the thumb-to-track gap, ThumbTrackGapSize, is that
+ * token too).
+ */
+const HANDLE_END_INSET = 6;
+
 /** The steps of the track's corner radii (M3 shape scale: 8 / 12 / 16 / 28). */
 const TRACK_STEPS: Record<number, ShapeStep> = { 8: "small", 12: "medium", 16: "large", 28: "extra-large" };
 
 /**
  * Where a value sits along a track `width` wide, from its fraction of the range,
- * as CSS, so a handle stays in place when the track resizes. A continuous
- * slider spans the whole track (`inset` is 0), so its ends meet the rounded
- * corners. A discrete one insets every step, the first and the last included,
- * by the track's corner radius: the handle centre lands on the stop, and the
- * end stops sit in from the pill
- * (https://m3.material.io/components/sliders/guidelines — "The slider handle snaps
- * to the closest stop.").
+ * as CSS, so a handle stays in place when the track resizes. With no inset it
+ * is the fraction across the whole track, which the track's own pieces use. With
+ * the track's corner radius it insets every step, the first and the last
+ * included: the handle centre lands on the stop, and the end stops sit in from
+ * the pill (https://m3.material.io/components/sliders/guidelines — "The slider
+ * handle snaps to the closest stop."). The handle always reads it this way, and
+ * the track's pieces on a discrete slider.
  */
-const trackPositionCss = (fraction: number, inset: number): string =>
-  inset
-    ? `calc(${fraction * 100}% + ${inset * (1 - 2 * fraction)}px)`
-    : `${fraction * 100}%`;
+const trackPositionCss = (fraction: number, inset: number): string => {
+  if (!inset) return `${fraction * 100}%`;
+  // Rounded like alongCss: 6 * (1 - 0.4) is 3.5999999999999996 in binary.
+  const offset = Math.round(inset * (1 - 2 * fraction) * 1e6) / 1e6;
+  return `calc(${fraction * 100}% ${offset < 0 ? "-" : "+"} ${Math.abs(offset)}px)`;
+};
 
 /** A distance along the track: `f` of its length, plus `p` pixels. No measured width. */
 type Along = { f: number; p: number };
@@ -116,8 +130,6 @@ const fractionOf = (value: number, min: number, max: number): number =>
  * `calc(40% - 8px)`, or a bare percent or pixel length. Rounded so `0.4 * 100`
  * stays `40`. A zero fraction is `0px` (the track tests read that), and a
  * negative pixel term is written ` - ` so a browser does not rewrite `+ -`.
- * `unit` is `%` for positions; ticks pass `cqw`/`cqh` because a percentage in
- * `background-position` is not a fraction of the element.
  */
 const alongCss = (a: Along, unit = "%"): string => {
   const pct = Math.round(a.f * 1e8) / 1e6;
@@ -197,20 +209,42 @@ export const withTracks =
   // The axis is read at each render: a right-to-left layout is known only once the
   // slider is in the document.
   let axis: SliderAxis = getAxis(config);
-  // Writes a position along the axis and clears the opposite side, which an earlier
-  // render may have used: the first one runs before the slider is in the document,
-  // when an RTL layout still reads as left to right.
+  // Horizontal sliders place parts with logical inset-inline-start so LTR and
+  // RTL resolve identically on the server and after upgrade; vertical sliders
+  // write physical top/bottom and clear the opposite side.
   const opposite = { left: "right", right: "left", top: "bottom", bottom: "top" } as const;
   const at = (node: HTMLElement, position: string) => {
-    node.style[opposite[axis.start]] = "";
-    node.style[axis.start] = position;
+    if (axis.vertical) {
+      node.style.insetInlineStart = "";
+      node.style[opposite[axis.start]] = "";
+      node.style[axis.start] = position;
+    } else {
+      node.style.insetInlineStart = position;
+    }
   };
   const visual = element("slider__visual", container);
   visual.setAttribute("aria-hidden", "true");
   const track = element("slider__track", visual);
   const segments = Array.from({ length: 3 }, () => element("slider__segment", track));
-  const ticks = [element("slider__ticks", visual), element("slider__ticks", visual)];
+  const ticks = Array.from({ length: 3 }, () => element("slider__ticks", visual));
   ticks[1].classList.add(component.getClass("slider__ticks--active"));
+  const createTickPath = (layer: HTMLElement) => {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("preserveAspectRatio", "none");
+    const path = document.createElementNS(ns, "path");
+    path.setAttribute("fill", "none");
+    path.setAttribute("stroke", "currentColor");
+    path.setAttribute("stroke-width", String(2 * STOP_INDICATOR_RADIUS));
+    path.setAttribute("stroke-linecap", "round");
+    path.setAttribute("vector-effect", "non-scaling-stroke");
+    svg.append(path);
+    layer.append(svg);
+    return path;
+  };
+  let tickPaths: SVGPathElement[] | undefined;
+  let tickGeometry = "";
+
   // Stop indicators at the start and the end of the inactive track: "all sliders have
   // stops at the end of the inactive track" (m3.material.io slider guidelines), so a
   // centred or range slider, whose track is inactive at both ends, carries both.
@@ -227,10 +261,15 @@ export const withTracks =
     value: config.value ?? 0, secondValue: config.secondValue ?? null,
     min: config.min ?? 0, max: config.max ?? 100, step: config.step ?? 1,
   };
+  // The gap a piece of track keeps from the handle follows a *settled* state —
+  // a focused handle, which narrows — and not the press: a press starts and ends
+  // while the settle spring is still running, and re-rendering the pieces with a
+  // 1 px change on the release restarts their width transition a frame after the
+  // handle's left has started (WebKit runs the two apart), so the pieces and the
+  // handle visibly leave step. The pressed handle still narrows; the gap stays.
   const narrowed = (which: "first" | "second") => {
     const handle = which === "first" ? component.handle : component.secondHandle;
-    const pressed = !!state.pressed && (state.activeHandle === which || (!config.range && which === "first"));
-    return pressed || !!handle?.classList.contains(component.getClass("slider__handle--focused"));
+    return !!handle?.classList.contains(component.getClass("slider__handle--focused"));
   };
 
   // Slider.kt drawTrack, horizontal and left to right.
@@ -243,7 +282,10 @@ export const withTracks =
     // except at a short end.
     const width = lengthOf(container.getBoundingClientRect(), axis) || 0;
     const corner = getExternalTrackRadius(size);
-    const inset = config.ticks ? corner : 0;
+    // The pieces are split around the handle where it is drawn: the handle keeps
+    // HANDLE_END_INSET from both ends whether the slider is continuous or has
+    // ticks, so the gaps, the mask and the pointer's mapping follow that scale.
+    const inset = HANDLE_END_INSET;
     const fraction = (value: number) => fractionOf(value, state.min, state.max);
     // trackPosition, as a fraction plus pixels. The inset stays on at the ends,
     // so a segment that follows the handle stops on the same centre as the tick.
@@ -305,28 +347,61 @@ export const withTracks =
     }
     // A standard slider has no inactive piece at the start of the track.
     const standard = !config.centered && !(config.range && state.secondValue !== null);
-    // A discrete slider's pieces stop at the end ticks. Compose's drawTrack keeps
-    // its corner threshold for the ends whenever the slider has tick fractions,
-    // even where short pieces are otherwise kept: a piece that would only fill the
-    // inset before the first tick or after the last one is dropped, so the end tick
-    // is the track's visual end (Slider.kt drawTrack,
-    // `tickFractions.isNotEmpty()`). A continuous track has no ticks to stop at:
-    // its end pieces keep their ends, and a piece shorter than the corner radius
-    // has its radii scaled to fit (as Skia's RoundRect does), so no end has to be
-    // dropped to avoid a sliver.
-    if (config.ticks) {
-      parts.forEach((part) => {
-        if (cmp(part[0], A0) === 0 && cmp(part[1], px(inset)) <= 0) part[1] = part[0];
-        else if (cmp(part[1], A1) === 0 && cmp(part[0], ap(1, -inset)) >= 0) part[1] = part[0];
-      });
-    }
+    // The pieces stop at the ends' inset. Compose's drawTrack keeps a corner
+    // threshold for the ends (Slider.kt drawTrack): a piece that would only fill
+    // the inset before the first tick or after the last one is dropped, so an end
+    // of track is the visual end. The threshold holds for every slider here,
+    // because the handle keeps that inset whether or not there are ticks — a
+    // stub beyond a handle at the maximum would otherwise hang past it.
+    parts.forEach((part) => {
+      if (cmp(part[0], A0) === 0 && cmp(part[1], px(inset)) <= 0) part[1] = part[0];
+      else if (cmp(part[1], A1) === 0 && cmp(part[0], ap(1, -inset)) >= 0) part[1] = part[0];
+    });
+    // A pressed handle narrows to 2dp, and the track's gap is measured from the
+    // handle's edge (SliderTokens.ThumbTrackGapSize, ActiveHandleLeadingSpace
+    // 6dp): the piece beside it grows 1px toward the handle while the press
+    // lasts. The growth is painted as a 1px box-shadow on the inner edge, not
+    // written into left/width, so the pieces' settle spring for the value
+    // change is not restarted — restarting it a frame after the handle's own
+    // is the click desync #462 fixed.
+    const pressedHandle = state.pressed
+      ? state.activeHandle === "second"
+        ? config.range && state.secondValue !== null ? second : null
+        : state.activeHandle === "first" ? first : null
+      : null;
+    const pressedGap = state.activeHandle === "second" ? secondGap : firstGap;
+    const shadowFor = (side: string, colour: string): string => ({
+      left: `-1px 0 0 0 ${colour}`, right: `1px 0 0 0 ${colour}`,
+      top: `0 -1px 0 0 ${colour}`, bottom: `0 1px 0 0 ${colour}`,
+    })[side] ?? "";
     segments.forEach((segment, index) => {
       const [start, end, active] = parts[index] ?? [A0, A0, false];
       const len = sub(end, start);
       const drawn = (width > 0 ? len.f * width + len.p < 0 : len.f < 0 || (len.f === 0 && len.p < 0)) ? A0 : len;
       at(segment, alongCss(start));
       segment.style[axis.size] = alongCss(drawn);
-      segment.style.borderRadius = radiusOf(start, end);
+      if (axis.vertical) {
+        segment.style.borderRadius = radiusOf(start, end);
+      } else {
+        const outer = cornerToken(TRACK_STEPS[corner]!, corner, PREFIX), inside = `${INSIDE_CORNER}px`;
+        const atStart = cmp(start, A0) === 0 ? outer : inside;
+        const atEnd = cmp(end, A1) === 0 ? outer : inside;
+        segment.style.borderStartStartRadius = atStart;
+        segment.style.borderEndStartRadius = atStart;
+        segment.style.borderStartEndRadius = atEnd;
+        segment.style.borderEndEndRadius = atEnd;
+      }
+      // The piece ending where the pressed gap begins grows toward its end; the
+      // piece starting where it ends grows toward its start.
+      const colour = active ? `var(--${PREFIX}-slider-track-color)` : `var(--${PREFIX}-slider-inactive-track-color)`;
+      const hasLength = cmp(end, start) > 0;
+      const growEnd = hasLength && pressedHandle !== null && cmp(end, sub(pressedHandle, pressedGap)) === 0;
+      const growStart = hasLength && pressedHandle !== null && cmp(start, add(pressedHandle, pressedGap)) === 0;
+      segment.style.boxShadow = growEnd
+        ? shadowFor(opposite[axis.start], colour)
+        : growStart
+          ? shadowFor(axis.start, colour)
+          : "";
       segment.classList.toggle(component.getClass("slider__segment--active"), active);
     });
     // A stop indicator ends each inactive piece that is drawn. With ticks the ends are
@@ -339,46 +414,91 @@ export const withTracks =
     const discrete = !!config.ticks && state.step > 0 && state.max > state.min;
     ticks.forEach(tick => { tick.hidden = !discrete; });
     if (discrete) {
-      // Ticks sit on the same inset scale as the handle, ends included.
-      // TickSize 4dp, and none is drawn within a gap of a handle.
-      // cqw/cqh: background-position percentages are not a fraction of the box.
-      const stepF = state.step / (state.max - state.min);
-      const repeat = `max(0.01px, ${alongCss(ap(stepF, -2 * inset * stepF))})`;
-      const offset = alongCss(ap(-stepF / 2, inset * (1 + stepF)), axis.vertical ? "cqh" : "cqw");
-      const last = atValue(state.min + Math.floor((state.max - state.min) / state.step) * state.step);
-      const holes: [Along, Along][] = [[sub(first, firstGap), add(first, firstGap)]];
-      if (config.range && state.secondValue !== null) holes.push([sub(second, secondGap), add(second, secondGap)]);
-      const mask = (intervals: [Along, Along][]) => {
-        const merged: [Along, Along][] = [];
-        for (const [start, end] of [...intervals].sort((a, b) => cmp(a[0], b[0]))) {
-          const previous = merged[merged.length - 1];
-          if (previous && cmp(start, previous[1]) <= 0) { if (cmp(end, previous[1]) > 0) previous[1] = end; }
-          else merged.push([start, end]);
+      const steps = (state.max - state.min) / state.step;
+      const lastStep = Math.floor(steps);
+      const last = atValue(state.min + lastStep * state.step);
+      const lastFraction = Number.isFinite(steps) ? fraction(state.min + lastStep * state.step) : 1;
+      // Normalised 0..1000 viewBox spanning [firstTick, lastTick] from inline-start
+      // (or vertical axis.start), with non-scaling-stroke keeping each dot a 4px
+      // circle without a measured width. Uniform steps are symmetric inside
+      // [firstTick, lastTick], so inset-inline-start mirrors horizontal RTL
+      // automatically (both dir="rtl" and CSS-inherited direction: rtl) on server
+      // and client alike.
+      const svgBounds = window.getComputedStyle(visual);
+      const tickLength = parseFloat(axis.vertical ? svgBounds.height : svgBounds.width) || 0;
+      const span = tickLength > 0 ? tickLength - 2 * inset : 1024;
+      // Dots closer than a quarter pixel overlap. Sample dense steps at
+      // bounded intervals and always retain both ends of the run.
+      const budget = Math.max(1, Math.ceil(Math.abs(span * lastFraction) * 4));
+      const stride = Math.max(1, Math.ceil(lastStep / budget));
+      const finite = Number.isFinite(steps);
+      const count = finite ? Math.ceil(lastStep / stride) : budget;
+      const anchor = axis.vertical ? axis.start : "inset-inline-start";
+      const across = axis.vertical ? "left" : "top";
+      const unit = axis.vertical ? "cqh" : "cqw";
+      const single = count === 0 || lastFraction <= 0;
+      const extent = single ? "2px" : alongCss(ap(lastFraction, -2 * inset * lastFraction), unit);
+      const geometry = `${anchor}/${state.min}/${state.max}/${state.step}/${count}`;
+      if (geometry !== tickGeometry) {
+        tickGeometry = geometry;
+        // The clipped windows below size their SVGs against the full track.
+        visual.style.containerType = "size";
+        const dots = [];
+        if (single) {
+          dots.push("M1 1h0");
+        } else {
+          for (let index = 0; index <= count; index++) {
+            const along = +((index / count) * 1000).toFixed(4);
+            dots.push(axis.vertical ? `M1 ${along}h0` : `M${along} 1h0`);
+          }
         }
-        const stops = merged.flatMap(([start, end]) => [`black ${alongCss(start)}`, `transparent ${alongCss(start)}`, `transparent ${alongCss(end)}`, `black ${alongCss(end)}`]);
-        const direction = { left: "to right", right: "to left", top: "to bottom", bottom: "to top" }[axis.start];
-        return stops.length ? `linear-gradient(${direction}, black 0px, ${stops.join(",")}, black 100%)` : "none";
-      };
-      ticks.forEach((tick, index) => {
-        tick.style.backgroundSize = axis.vertical ? `100% ${repeat}` : `${repeat} 100%`;
-        tick.style.backgroundPosition = axis.vertical
-          ? `center ${axis.start} ${offset}`
-          : `${axis.start} ${offset} center`;
-        tick.style.maskImage = mask(index === 0 ? [...holes, [sub(activeStart, px(2)), add(activeEnd, px(2))]] : holes);
+        const path = dots.join("");
+        const viewBox = single ? "0 0 2 2" : axis.vertical ? "0 0 2 1000" : "0 0 1000 2";
+        tickPaths ??= ticks.map(createTickPath);
+        tickPaths.forEach(tick => {
+          (tick.parentNode as SVGSVGElement).setAttribute("viewBox", viewBox);
+          tick.setAttribute("d", path);
+        });
+      }
+
+      // Each handle gap touches an endpoint of the active interval. The gaps
+      // and the active interval therefore leave at most three visible windows.
+      // Clip those windows with logical insets so the paint follows the SVG
+      // in inherited RTL, including while the host is still on the server.
+      const lastEdge = add(last, px(2));
+      const activeNear = sub(activeStart, px(2));
+      const activeFar = add(activeEnd, px(2));
+      const activeFrom = [A0, activeNear];
+      const activeTo = [A1, lastEdge, activeFar];
+      const inactiveBefore = [A1, lastEdge, activeNear];
+      const inactiveAfter = [A0, activeFar];
+      const handles: [Along, Along][] = [[first, firstGap]];
+      if (config.range && state.secondValue !== null) handles.push([second, secondGap]);
+      for (const [center, gap] of handles) {
+        const start = sub(center, gap);
+        const end = add(center, gap);
+        inactiveBefore.push(start);
+        inactiveAfter.push(end);
+        if (cmp(center, activeStart) === 0) activeFrom.push(end);
+        else activeTo.push(start);
+      }
+      const windows: [Along[], Along[]][] = [
+        [inactiveAfter, [A1, lastEdge]],
+        [activeFrom, activeTo],
+        [[A0], inactiveBefore],
+      ];
+      const bound = (which: "min" | "max", edges: Along[], units = "%"): string => edges.length === 1
+        ? alongCss(edges[0]!, units)
+        : `${which}(${edges.map(edge => alongCss(edge, units)).join(", ")})`;
+      windows.forEach(([starts, ends], index) => {
+        const start = bound("max", starts);
+        const end = bound("min", ends);
+        ticks[index]!.style.cssText = `position:absolute;inset:auto;${anchor}:${start};${across}:0;${axis.cross}:100%;${axis.size}:max(0px, calc(${end} - ${start}));overflow:hidden`;
+        const svg = tickPaths![index]!.parentNode as SVGSVGElement;
+        const svgStart = inset - (single ? 1 : 0);
+        const offset = bound("max", starts, unit);
+        svg.setAttribute("style", `position:absolute;${anchor}:calc(${svgStart}px - ${offset});${across}:0;${axis.cross}:100%;${axis.size}:${extent};overflow:visible`);
       });
-      // Cut from the start and from the end. min() picks the nearer end without a width.
-      const clip = (fromStart: string, fromEnd: string) => ({
-        left: `inset(0 ${fromEnd} 0 ${fromStart})`,
-        right: `inset(0 ${fromStart} 0 ${fromEnd})`,
-        top: `inset(${fromStart} 0 ${fromEnd} 0)`,
-        bottom: `inset(${fromEnd} 0 ${fromStart} 0)`,
-      })[axis.start];
-      const fromEnd = (edge: Along) => `max(0px, calc(100% - ${alongCss(edge)}))`;
-      ticks[0].style.clipPath = clip("0px", fromEnd(add(last, px(2))));
-      ticks[1].style.clipPath = clip(
-        `max(0px, ${alongCss(sub(activeStart, px(2)))})`,
-        `max(0px, calc(100% - min(${alongCss(add(last, px(2)))}, ${alongCss(add(activeEnd, px(2)))})))`,
-      );
     }
   };
   // Standard sliders at M, L and XL only (m3.material.io specs: 24 / 24 / 32dp). The
@@ -566,15 +686,19 @@ export const withController =
   // UI RENDERING FUNCTIONS
   //=============================================================================
 
-  // A discrete slider insets every step, ends included, by the track's corner
-  // radius; a continuous one spans the whole track (see trackPositionCss).
-  // Read at each use: a right-to-left layout is known only once the slider is placed.
+  // Every value position, on either slider kind and at every size, is
+  // HANDLE_END_INSET in from the track's ends (see that constant): the handle,
+  // the ticks and the pointer's mapping share the one scale. Read at each use: a
+  // right-to-left layout is known only once the slider is placed.
   const axisNow = () => getAxis(config, isRtl(component.element));
-  const inset = () => config.ticks ? getExternalTrackRadius(component.getSize?.() ?? config.size) : 0;
+  const inset = () => HANDLE_END_INSET;
 
-  // Percentage plus the inset stays aligned when the container resizes.
+  // The handle (and its bubble) sits on that scale, so at min and max its centre
+  // is 6 px from the track's end and lands on the first and the last tick of a
+  // discrete slider. The pieces span the whole track; the end threshold below
+  // drops a piece that would only fill that inset.
   const visualPosition = (value: number) =>
-    trackPositionCss(fractionOf(value, state.min, state.max), inset());
+    trackPositionCss(fractionOf(value, state.min, state.max), HANDLE_END_INSET);
 
   /**
    * Gets slider value from a position on the track
@@ -639,20 +763,36 @@ export const withController =
     // Along the axis the position, clearing the side an earlier render or withDom
     // wrote: across a vertical track the stylesheet centres the element, and the
     // value indicator's stylesheet anchors it on the left, which RTL undoes.
-    const place = (element: HTMLElement, value: number, transform: string) => {
-      if (axis.vertical) element.style.left = "";
-      if (axis.start === "right") element.style.left = "auto";
-      if (axis.start === "left") element.style.right = "";
-      element.style[axis.start] = visualPosition(value);
-      element.style.transform = transform;
+    const handleOffset = handleTransform(axis);
+    const bubbleOffset = bubbleTranslate(axis);
+    const place = (element: HTMLElement, value: number, property: "transform" | "translate", offset: string) => {
+      if (axis.vertical) {
+        element.style.insetInlineStart = "";
+        element.style[axis.start] = visualPosition(value);
+        element.style[property] = offset;
+      } else {
+        element.style.insetInlineStart = visualPosition(value);
+        element.style[property] = property === "transform" ? "" : offset;
+      }
     };
-    place(handle, state.value, handleTransform(axis));
-    if (valueBubble) place(valueBubble, state.value, bubbleTransform(axis));
+    place(handle, state.value, "transform", handleOffset);
+    if (valueBubble) place(valueBubble, state.value, "translate", bubbleOffset);
 
     // Update second handle if range slider
     if (config.range && secondHandle && state.secondValue !== null) {
-      place(secondHandle, state.secondValue, handleTransform(axis));
-      if (secondValueBubble) place(secondValueBubble, state.secondValue, bubbleTransform(axis));
+      place(secondHandle, state.secondValue, "transform", handleOffset);
+      if (secondValueBubble) place(secondValueBubble, state.secondValue, "translate", bubbleOffset);
+    }
+
+    // The pressed handle narrows to 2dp (PressedHandleWidth) for as long as the
+    // press lasts, whichever part of the slider it landed on: a press on the
+    // track is a press on the slider, and the handle it moves is the one that
+    // shows it. The stylesheet's `:active` only reaches a press on the handle
+    // itself, and `--dragging` waits for the drag threshold to pass.
+    const pressedClass = component.getClass("slider__handle--pressed");
+    handle.classList.toggle(pressedClass, !!state.pressed && state.activeHandle === "first");
+    if (secondHandle) {
+      secondHandle.classList.toggle(pressedClass, !!state.pressed && state.activeHandle === "second");
     }
 
     // Update ARIA attributes
@@ -696,18 +836,14 @@ export const withController =
     }
   };
 
-  /**
-   * Shows or hides value bubble
-   * Controls visibility for value indicators
-   */
+  const valueVisibleClass = component.getClass("slider__value--visible");
   const showValueBubble = (
-    bubbleElement: HTMLElement | null,
+    bubbleElement: HTMLElement | null | undefined,
     show: boolean,
   ): void => {
     if (!bubbleElement || !config.showValue) return;
 
-    const bubbleClass = component.getClass("slider__value");
-    bubbleElement.classList[show ? "add" : "remove"](`${bubbleClass}--visible`);
+    bubbleElement.classList.toggle(valueVisibleClass, show);
   };
 
   /**
@@ -721,12 +857,13 @@ export const withController =
   const SETTLE_MS = 450; // spring-default-spatial-duration
   let rendered: { value: number; secondValue: number | null } | null = null;
   let settleTimer: ReturnType<typeof setTimeout> | null = null;
-  const settle = () => {
+  const settle = (entering: boolean) => {
     const settling = component.getClass("slider--settling");
     const changed = rendered !== null &&
       (rendered.value !== state.value || rendered.secondValue !== state.secondValue);
     rendered = { value: state.value, secondValue: state.secondValue };
-    if (state.dragging) {
+    // Both positions must reach the new value before a hidden indicator enters.
+    if (state.dragging || entering) {
       if (settleTimer !== null) clearTimeout(settleTimer);
       settleTimer = null;
       component.element.classList.remove(settling);
@@ -741,9 +878,9 @@ export const withController =
     }, SETTLE_MS);
   };
 
-  const render = () => {
+  const render = (entering = false) => {
     try {
-      settle();
+      settle(entering);
       updateHandlePositions();
       updateValueBubbles();
 
@@ -809,8 +946,14 @@ export const withController =
   };
 
   const showActiveBubble = (bubble: HTMLElement | null) => {
-    hideAllBubbles();
-    if (bubble && config.showValue) showValueBubble(bubble, true);
+    clearBubbleHideTimer();
+    if (valueBubble !== bubble) showValueBubble(valueBubble, false);
+    if (secondValueBubble !== bubble) showValueBubble(secondValueBubble, false);
+    if (!bubble || !config.showValue) return false;
+
+    const entering = !bubble.classList.contains(valueVisibleClass);
+    showValueBubble(bubble, true);
+    return entering;
   };
 
   const hideActiveBubble = (bubble: HTMLElement | null, delay = 0) => {
@@ -877,12 +1020,15 @@ export const withController =
     document.addEventListener("mouseup", handleMouseUp);
     document.addEventListener("touchmove", handleMouseMove, { passive: false });
     document.addEventListener("touchend", handleMouseUp);
+    // A cancelled touch is a release: without it the handle would stay pressed.
+    document.addEventListener("touchcancel", handleMouseUp);
   };
   const stopFollowing = () => {
     document.removeEventListener("mousemove", handleMouseMove);
     document.removeEventListener("mouseup", handleMouseUp);
     document.removeEventListener("touchmove", handleMouseMove);
     document.removeEventListener("touchend", handleMouseUp);
+    document.removeEventListener("touchcancel", handleMouseUp);
   };
 
   /**
@@ -903,7 +1049,6 @@ export const withController =
     }
     e.stopPropagation();
 
-    hideAllBubbles();
     clearKeyboardFocus();
 
     // Capture initial position
@@ -917,12 +1062,12 @@ export const withController =
     state.activeBubble = bubbleFor(isSecondHandle);
 
     // Show bubble immediately
-    showActiveBubble(state.activeBubble);
+    const entering = showActiveBubble(state.activeBubble);
 
     // Add global event listeners
     followPointer();
 
-    render();
+    render(entering);
     emitEvent(SLIDER_EVENTS.START, e);
   };
 
@@ -939,7 +1084,6 @@ export const withController =
     if (e.type === "mousedown") {
       e.preventDefault();
     }
-    hideAllBubbles();
     clearKeyboardFocus();
 
     // Determine which handle to move
@@ -968,8 +1112,8 @@ export const withController =
         state.value = newValue;
       }
 
-      // Update UI and trigger events
-      render();
+      // Keep a newly revealed indicator and its handle at the destination.
+      render(showActiveBubble(bubbleFor(isSecondHandle)));
       emitEvent(SLIDER_EVENTS.INPUT, e);
     } catch (error) {
       console.warn("Error handling track click:", error);
@@ -984,24 +1128,21 @@ export const withController =
 
     // For centered sliders, delay starting drag to allow animation
     if (config.centered && !config.range) {
-      // Show bubble
-      showActiveBubble(state.activeBubble);
-
       // Add event listeners but don't start dragging yet
       followPointer();
 
-      // Don't set pressed state for track clicks
-      state.pressed = false;
+      // A press that starts an interaction shows the pressed handle: the
+      // handle narrows until the release, as it does when pressed directly.
+      state.pressed = true;
+      render();
 
       emitEvent(SLIDER_EVENTS.START, e);
     } else {
-      // For non-centered sliders, start drag but don't set pressed since it's a track click
+      // For non-centered sliders the drag starts here; the press shows the
+      // pressed handle until the release, track press or not.
       state.dragging = false;
-      state.pressed = false; // Don't set pressed for track clicks
+      state.pressed = true;
       hasActualDragStarted = false;
-
-      // Show bubble
-      showActiveBubble(state.activeBubble);
 
       // Add event listeners
       followPointer();
@@ -1138,7 +1279,7 @@ export const withController =
     state.activeBubble = bubbleFor(isSecondHandle);
 
     // Show value bubble during keyboard interaction
-    showActiveBubble(state.activeBubble);
+    const entering = showActiveBubble(state.activeBubble);
 
     // Update the value
     if (isSecondHandle) {
@@ -1148,7 +1289,7 @@ export const withController =
     }
 
     // Update UI and trigger events
-    render();
+    render(entering);
     emitEvent(SLIDER_EVENTS.INPUT, e);
     emitEvent(SLIDER_EVENTS.CHANGE, e);
   };
@@ -1174,10 +1315,9 @@ export const withController =
     currentHandle.classList.add(
       `${component.getClass("slider__handle")}--focused`,
     );
-    showActiveBubble(bubbleFor(isSecondHandle));
     state.activeBubble = bubbleFor(isSecondHandle);
     // A focused handle narrows to 2dp and the track's gap follows it.
-    render();
+    render(showActiveBubble(state.activeBubble));
 
     emitEvent(SLIDER_EVENTS.FOCUS, e);
   };

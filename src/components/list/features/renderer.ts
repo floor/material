@@ -71,10 +71,23 @@ export const withRenderer = (config: ListConfig<ListItem>) =>
       empty.setAttribute("role", "presentation"); empty.textContent = "No items"; fragment.append(empty);
     }
     container.replaceChildren(fragment);
+    alignTallRows();
     listeners.forEach(listener => listener());
     if (active !== undefined) rows.find(row => row.id === active)?.action?.focus();
     component.emit?.(LIST_EVENTS.LOAD, { items, loading: false, hasNext: false, hasPrev: false, component: eventTarget.current });
   };
+  const topAligned = getClass("list__item--top-aligned");
+  // ListItem.kt centers below 80 dp and top-aligns at 80. Toggling the class
+  // does not change the row height, so the observer settles.
+  const alignTallRows = () => {
+    if (config.variant !== "segmented" || resources.destroyed) return;
+    for (const row of rows) row.element.classList.toggle(topAligned, row.element.getBoundingClientRect().height >= 80);
+  };
+  if (config.variant === "segmented" && typeof ResizeObserver !== "undefined") {
+    const observer = new ResizeObserver(() => alignTallRows());
+    observer.observe(container);
+    resources.add(() => observer.disconnect());
+  }
   const scrollRow = (row: ListRow | undefined, position: ScrollPosition, animate: boolean) => {
     row?.element.scrollIntoView({ behavior: animate ? "smooth" : "auto", block: position });
   };

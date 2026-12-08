@@ -11,16 +11,16 @@
 // video shows: a tap slides the handle over, peaking about 300ms in with a 3-5%
 // overshoot and settled by 450ms. The default spatial spring peaks at about 270ms
 // with 1.5% and settles in 450ms; the fast one (140ms, 9%) was visibly too strong. The controller sets
-// `--settling` for those changes alone, so a drag follows the pointer and a layout
-// render (the first one, a resize) never moves anything.
+// `--settling` for those changes except when the indicator first appears. A drag
+// follows the pointer and a layout render (the first one, a resize) has no spring.
 //
-// The value indicator grows out of the handle and shrinks back into it: in on
-// motionDurationMedium4 emphasized decelerate, out on motionDurationShort3
-// emphasized accelerate (material-components-android BaseSlider label animator).
-$bubble-in: v.motion('duration-medium4') v.motion('easing-emphasized-decelerate');
-$bubble-out: v.motion('duration-short3') v.motion('easing-emphasized-accelerate');
-$bubble-transition: scale $bubble-out, opacity $bubble-out, visibility 0s linear v.motion('duration-short3');
-$bubble-transition-visible: scale $bubble-in, opacity $bubble-in, visibility 0s;
+// The pill grows and moves away from the handle as in the Material slider demo.
+// Its position along the track is applied separately with the translate property.
+$bubble-enter: transform v.motion('duration-medium1') v.motion('easing-emphasized'), m.spring(opacity, fast-effects), visibility 0s;
+// Material's 200ms exit is faster than the entrance. Hide the pill when the contraction ends.
+$bubble-exit-duration: v.motion('duration-short4');
+$bubble-exit: transform $bubble-exit-duration v.motion('easing-emphasized-accelerate'),
+  opacity 0s linear $bubble-exit-duration, visibility 0s linear $bubble-exit-duration;
 
 $component: '#{base.$prefix}-slider';
 
@@ -130,9 +130,7 @@ $component: '#{base.$prefix}-slider';
     --#{base.$prefix}-slider-tick-opacity: 0.38;
     --#{base.$prefix}-slider-active-tick-opacity: 0.12;
   }
-  // Discrete ticks offset their repeat with cqw/cqh, which resolve against this
-  // box. inset: 0 already gives it a definite size, so size containment holds.
-  &__visual { position: absolute; inset: 0; pointer-events: none; container-type: size; }
+  &__visual { position: absolute; inset: 0; pointer-events: none; }
   &__track { position: absolute; top: 50%; width: 100%; transform: translateY(-50%); }
   // Each piece of the track owns its ends: the outer corner where it reaches an end
   // of the slider (8 / 8 / 12 / 16 / 28 by size) and the inside corner at a handle
@@ -145,8 +143,6 @@ $component: '#{base.$prefix}-slider';
   }
   &__ticks {
     position: absolute; inset: 0; color: var(--#{base.$prefix}-slider-track-color); opacity: var(--#{base.$prefix}-slider-tick-opacity);
-    background-image: radial-gradient(circle at center, currentColor 2px, transparent 2px);
-    background-repeat: repeat-x;
     &--active { color: var(--#{base.$prefix}-slider-tick-color); opacity: var(--#{base.$prefix}-slider-active-tick-opacity); }
   }
   // Inset icon: on the active track it takes the colour of the ticks there
@@ -169,7 +165,8 @@ $component: '#{base.$prefix}-slider';
   &__handle {
     position: absolute;
     top: 50%;
-    transform: translate(-50%, -50%);
+    margin-inline-start: -7px;
+    transform: translateY(-50%);
     cursor: pointer;
     z-index: 4;
     width: 14px;
@@ -211,16 +208,21 @@ $component: '#{base.$prefix}-slider';
     }
     
     // PressedHandleWidth and FocusHandleWidth: 2dp, half the resting 4dp.
+    // `--pressed` is the controller's state, set by a press anywhere on the
+    // slider (the track included) and cleared on release or cancel; the
+    // container's own `:active` narrows the handle from the first frame of any
+    // press inside the component, before a render has run.
     .#{$component}--dragging &::before,
     &:active::before,
     &:focus-visible::before,
-    &--focused::before {
+    &--focused::before,
+    &--pressed::before,
+    .#{$component}__container:active &::before {
       width: 2px;
     }
 
     &:focus-visible::before {
-      outline: 2px solid t.color('secondary');
-      outline-offset: 2px;
+      @include m.focus-ring($wrap: false);
     }
   }
 
@@ -245,7 +247,7 @@ $component: '#{base.$prefix}-slider';
   &__value {
     position: absolute;
     bottom: calc(50% + var(--#{base.$prefix}-slider-handle-height, 44px) / 2 + 12px);
-    left: 0;
+    inset-inline-start: 0;
     box-sizing: border-box;
     min-width: 48px;
     height: 44px;
@@ -258,32 +260,35 @@ $component: '#{base.$prefix}-slider';
     border-radius: v.shape('full'); // the value indicator: a pill
     @include m.typography('label-large');
     white-space: nowrap;
-    transform: translateX(-50%);
+    translate: -50%;
+    transform: translate(var(--#{base.$prefix}-slider-value-entry-offset, 0px, 5px)) scale(0);
     transform-origin: 50% 100%;
-    scale: 0;
+    z-index: 5;
     visibility: hidden;
     opacity: 0;
-    transition: $bubble-transition;
+    transition: $bubble-exit;
     pointer-events: none;
     
     // Show value when interacting
     &--visible {
       visibility: visible;
       opacity: 1;
-      scale: 1;
-      transition: $bubble-transition-visible;
+      transform: translate(0, 0) scale(1);
+      transition: $bubble-enter;
     }
   }
 
-  // Positions are written to left (right in RTL), or to bottom or top on a vertical
-  // slider; lengths to width or height.
-  $settle-position: m.spring(left, default-spatial), m.spring(right, default-spatial), m.spring(bottom, default-spatial), m.spring(top, default-spatial);
+  // Positions are written to inset-inline-start on horizontal sliders, or to
+  // bottom/top on vertical sliders; lengths to width or height.
+  $settle-position: m.spring(inset-inline-start, default-spatial), m.spring(bottom, default-spatial), m.spring(top, default-spatial);
   $settle-length: m.spring(width, default-spatial), m.spring(height, default-spatial);
   &--settling {
     .#{$component}__handle, .#{$component}__inset-icon { transition: $settle-position; }
-    .#{$component}__segment { transition: $settle-position, $settle-length; }
-    .#{$component}__value { transition: $settle-position, $bubble-transition; }
-    .#{$component}__value--visible { transition: $settle-position, $bubble-transition-visible; }
+    // box-shadow rides the same spring: a pressed handle's 1px extension of
+    // each piece's inner edge animates with the value change and never restarts
+    // the piece's own position or length.
+    .#{$component}__segment { transition: $settle-position, $settle-length, m.spring(box-shadow, default-spatial); }
+    .#{$component}__value--visible { transition: $settle-position, $bubble-enter; }
   }
 
   // Vertical: the same parts turned a quarter. withTracks and the
@@ -297,12 +302,12 @@ $component: '#{base.$prefix}-slider';
     .#{$component}__container { height: 100%; min-height: 120px; }
     .#{$component}__track { top: 0; left: 50%; width: auto; height: 100%; transform: translateX(-50%); }
     .#{$component}__segment { width: 100%; }
-    .#{$component}__ticks { background-repeat: repeat-y; }
     .#{$component}__dot { top: auto; left: calc(50% - 2px); }
     .#{$component}__inset-icon { top: auto; left: 50%; transform: translateX(-50%); }
     .#{$component}__handle {
       top: auto;
       left: 50%;
+      margin-inline-start: 0;
       height: 14px;
       &::before { width: 100%; height: 4px; }
     }
@@ -315,10 +320,11 @@ $component: '#{base.$prefix}-slider';
     }
     // The value indicator sits beside the handle, on its start side.
     .#{$component}__value {
-      left: auto;
+      --#{base.$prefix}-slider-value-entry-offset: 5px, 0px;
+      transform-origin: 100% 50%;
+      inset-inline-start: auto;
       bottom: auto;
       right: calc(50% + var(--#{base.$prefix}-slider-handle-height, 44px) / 2 + 12px);
-      transform-origin: 100% 50%;
     }
   }
   

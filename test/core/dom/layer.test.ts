@@ -4,34 +4,37 @@
 // browser's side is stubbed here: showPopover/hidePopover and a dialog's
 // showModal/close flip a flag and queue the event the browser would fire.
 // Without the stubs, JSDOM is the unsupported browser the fallback is for.
-import { describe, test, expect, beforeAll, afterAll, afterEach } from 'bun:test';
+import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
 import { JSDOM } from 'jsdom';
+import { snapshotGlobals, restoreGlobals } from '../../dom-globals';
 import {
   supportsTopLayer,
   showInTopLayer,
   hideFromTopLayer,
+  holdInert,
   onTopLayerClose,
 } from '../../../src/core/dom/layer';
 
 const g = globalThis as unknown as Record<string, unknown>;
 const names = ['document', 'HTMLElement', 'HTMLDialogElement'] as const;
-let previous: Record<string, unknown>;
+let saved: ReturnType<typeof snapshotGlobals>;
 let window: JSDOM['window'];
 let document: Document;
 
-beforeAll(() => {
+beforeEach(() => {
   window = new JSDOM('<!DOCTYPE html><html><body></body></html>', { url: 'http://localhost/' }).window;
   document = window.document;
-  previous = Object.fromEntries(names.map((name) => [name, g[name]]));
+  saved = snapshotGlobals(names);
   for (const name of names) g[name] = name === 'document' ? document : window[name];
-});
-
-afterAll(() => {
-  for (const name of names) g[name] = previous[name];
 });
 
 afterEach(() => {
   document.body.replaceChildren();
+  try {
+    window.close();
+  } finally {
+    restoreGlobals(saved);
+  }
 });
 
 /** Lets the queued toggle and close events fire. */
@@ -90,6 +93,25 @@ const dialog = (): HTMLDialogElement & { calls: string[] } => {
   document.body.append(element);
   return element;
 };
+
+test('an inert release acts only once', () => {
+  const element = document.createElement('div');
+  const first = holdInert(element);
+  const second = holdInert(element);
+
+  first();
+  first();
+  expect(element.hasAttribute('inert')).toBe(true);
+
+  second();
+  expect(element.hasAttribute('inert')).toBe(false);
+
+  const later = holdInert(element);
+  first();
+  expect(element.hasAttribute('inert')).toBe(true);
+  later();
+  expect(element.hasAttribute('inert')).toBe(false);
+});
 
 describe('supportsTopLayer', () => {
   test('is false where the browser has neither popovers nor showModal', () => {

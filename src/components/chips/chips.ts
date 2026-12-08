@@ -1,7 +1,8 @@
 // src/components/chips/chips.ts
 import { pipe } from "../../core/compose/pipe";
 import { createBase, withElement } from "../../core/compose/component";
-import { withEvents, withLifecycle } from "../../core/compose/features";
+import { withEvents } from "../../core/compose/features/events";
+import { withLifecycle } from "../../core/compose/features/lifecycle";
 import {
   withContainer,
   withChipItems,

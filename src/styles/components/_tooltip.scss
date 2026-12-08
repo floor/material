@@ -46,6 +46,10 @@ $arrow-size: 8px;
     overflow: visible;
   }
 
+  @include m.high-contrast {
+    @include m.high-contrast-edge;
+  }
+
   // States
   // Opaque: the plain tooltip is inverse-surface itself, not a tint of it
   &--visible {
@@ -54,6 +58,10 @@ $arrow-size: 8px;
     // A shown tooltip can be hovered, so a pointer can rest on its content
     // (WCAG 1.4.13); hidden, it still lets clicks through
     pointer-events: auto;
+  }
+
+  &--superseded {
+    transition: none;
   }
   
   // Variants

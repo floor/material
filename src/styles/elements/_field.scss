@@ -11,6 +11,14 @@
 // adds the same row (elements/_text-field.scss).
 $supporting-row: 20px;
 
+// Limit the painted label without clipping the host or moving its baseline.
+// The positioned label keeps its intrinsic width when the text fits.
+@mixin clip-label($trailing: 0px) {
+  box-sizing: border-box;
+  max-width: calc(100% - #{2 * v.text-field('padding-horizontal') + $trailing});
+  overflow: hidden;
+}
+
 /**
  * The field: a text field, or a select (`$trailing`: the space its trailing
  * icon takes beside the text).
@@ -27,28 +35,34 @@ $supporting-row: 20px;
   // The input's line, where the upgraded field's text is: 24px down under a
   // label. The half pixel is the line's baseline, as measured: with
   // it, the sibling on this line does not move at upgrade.
-  padding: f.density(24.5px, 12.5px, 3px) (v.text-field('padding-horizontal') + $trailing) 0 v.text-field('padding-horizontal');
+  padding-block: f.density(24.5px, 12.5px, 3px) 0;
+  padding-inline: v.text-field('padding-horizontal') (v.text-field('padding-horizontal') + $trailing);
   border-radius: v.text-field('border-radius') v.text-field('border-radius') 0 0;
   border-bottom: v.text-field('border-width') solid t.color('on-surface-variant');
   background-color: t.color('surface-container-highest');
   color: t.color('on-surface');
   white-space: nowrap;
-  // Clipped without moving the baseline, as `hidden` would.
-  overflow: clip;
   @include m.typography('body-large');
 
   // The value, or a space holding its line; then the label.
+  // Clip the surrogate rather than the host so authored host outlines and
+  // box-shadows stay visible and WebKit does not synthesize a bottom-edge
+  // baseline for the inline-block host.
   &::before {
     content: attr(value) ' ';
+    display: block;
+    max-width: 100%;
     white-space: pre;
+    clip-path: inset(0);
   }
 
   &[label]::after {
     content: attr(label);
     position: absolute;
     top: f.density(v.text-field('padding-vertical'), 8px, 2px);
-    left: v.text-field('padding-horizontal');
+    inset-inline-start: v.text-field('padding-horizontal');
     color: t.color('on-surface-variant');
+    @include clip-label($trailing);
   }
 
   &[label][value]:not([value=''])::after {
@@ -70,7 +84,7 @@ $supporting-row: 20px;
     &[label][value]:not([value=''])::after {
       top: -8px;
       padding: 0 4px;
-      left: 12px;
+      inset-inline-start: 12px;
     }
   }
 
@@ -117,7 +131,7 @@ $supporting-row: 20px;
     // bottom corners keep their radius inside the reserved border
     &[variant='outlined'] {
       padding-top: calc(#{f.density(15.5px, 7.5px, 2px)} + #{v.text-field('border-width')});
-      padding-left: calc(#{v.text-field('padding-horizontal')} + #{v.text-field('border-width')});
+      padding-inline-start: calc(#{v.text-field('padding-horizontal')} + #{v.text-field('border-width')});
       border-width: 0 0 $row;
       border-radius: v.text-field('border-radius') / v.text-field('border-radius') v.text-field('border-radius') calc(#{v.text-field('border-radius')} + #{$row}) calc(#{v.text-field('border-radius')} + #{$row});
       background-image: none;

@@ -34,7 +34,7 @@ const reads = (text: string) => text.match(READS) ?? [];
 // own root, while tooltips, cards and FABs never read it. The exhaustive scan
 // below keeps a new sheet from joining this list by accident.
 const DENSIFYING: Record<string, string[]> = {
-  components: ["button", "button-group", "drawer", "icon-button", "list", "text-field", "toolbar"],
+  components: ["button", "button-group", "drawer", "icon-button", "list", "segmented-button", "split-button", "text-field", "toolbar"],
   // The drawer and navigation-drawer tags share one rule set (shared-drawer).
   elements: ["button", "button-group", "field", "icon-button", "list", "shared-drawer", "text-field"],
 };
@@ -140,17 +140,17 @@ describe("the option aliases set the property and nothing else", () => {
     // Deprecated, not migrated: the menu is a fixed surface, and its dense
     // option keeps the literal item box it always had.
     const css = compile("components/menu");
-    expect(css).toContain(".mtrl-menu--dense {");
+    expect(css).toContain(".mtrl-menu--dense, .mtrl-menu--dense[density] {");
     expect(css).not.toContain(`.mtrl-menu--dense {\n  ${PROPERTY}`);
   });
 });
 
 describe("the floors", () => {
-  test("a button stops at the 32px visible target", () => {
+  test("a small button stops at 28px while medium stops at 32px", () => {
     const css = compile("components/button");
-    expect(css).toContain(`height: max(32px, 40px + 4px * var(${PROPERTY}, 0));`);
+    expect(css).toContain(`height: max(28px, 40px + 4px * var(${PROPERTY}, 0));`);
     expect(css).toContain(`height: max(32px, 56px + 4px * var(${PROPERTY}, 0));`);
-    expect(css).toContain(`border-radius: var(--mtrl-button-shape, max(16px, 20px + 2px * var(${PROPERTY}, 0)));`);
+    expect(css).toContain(`border-radius: var(--mtrl-button-shape, max(14px, 20px + 2px * var(${PROPERTY}, 0)));`);
   });
 
   test("a list row stops at 36px", () => {
@@ -167,6 +167,7 @@ describe("the floors", () => {
   test("a button group scales its height and derives the radius from it", () => {
     const css = compile("components/button-group");
     expect(css).toContain(`--mtrl-button-group-height-scale: max(32px, var(--mtrl-button-group-height) + 4px * var(${PROPERTY}, 0));`);
+    expect(css).toContain(`--mtrl-button-group-height-scale: max(28px, var(--mtrl-button-group-height) + 4px * var(${PROPERTY}, 0));`);
     expect(css).toContain("--mtrl-button-group-radius: calc(var(--mtrl-button-group-height-scale) / 2);");
   });
 });

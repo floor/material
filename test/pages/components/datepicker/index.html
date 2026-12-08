@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en" data-theme="baseline">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Date picker</title>
+<link rel="stylesheet" href="../../../../dist/styles.css">
+<link rel="stylesheet" href="../../shared/harness.css">
+</head>
+<body>
+<script type="module">
+import { initPage, section, scenario } from "../../shared/harness.js";
+import { readOutline } from "../../shared/forced-colors.js";
+import { createDatePicker } from "../../../../dist/components/datepicker/index.js";
+
+const main = await initPage({ name: "datepicker" });
+const pressedStates = document.createElement("a");
+pressedStates.href = "./pressed-state.html";
+pressedStates.textContent = "Try the pressed-state demo";
+main.append(pressedStates);
+const pickers = new Map();
+scenario(section(main, "States"), {
+  title: "Calendar edge in forced colours",
+  lookFor: "Enable forced colours and use each field's Choose date button.",
+  expected: "Docked, modal and modal input pickers keep a 1 px system-colour edge. The fullscreen picker fills the window.",
+  mount: (body) => {
+    for (const variant of ["docked", "modal", "modal-input", "fullscreen"]) {
+      const picker = createDatePicker({ variant, label: `Date (${variant})`, value: "2026-11-29" });
+      pickers.set(variant, picker);
+      body.append(picker.element);
+    }
+  },
+  measure: () => [...pickers].map(([variant, picker]) => {
+    return `${variant}: ${readOutline(picker.element.querySelector(".mtrl-datepicker__calendar"))}`;
+  }).join(" · "),
+});
+
+const menuFrames = new Map();
+scenario(section(main, "Interaction"), {
+  title: "Official month and year menu buttons (single and range, modal and docked, before and after)",
+  lookFor: "Compare Before and After side by side across Docked (single and range) and Modal (single and range). Press the month or year menu button to open the list, press it again or press Escape to return to the days, or choose a year to return directly to the days in the same month.",
+  expected: "Modal has one 'August 2025 ▾' menu button (arrow rotates 180° when open, prev/next hidden, 3-column 72×36 year pills in a 288 px scrolling area with a bottom divider). Docked has '‹ Aug ▾ ›' at the start and '‹ 2025 ▾ ›' at the end (64 px header; when open, the peer button is disabled without an arrow, all four chevrons hide, and a 48 px vertical check-list replaces the calendar). One press on the open menu button or Escape returns to days; choosing a year goes directly to days.",
+  mount: (body) => {
+    const grid = document.createElement("div");
+    grid.style.cssText = "display:grid;gap:24px";
+
+    // Give each picker its own document so opening one does not move focus
+    // out of its sibling, and modal pickers leave the page toolbar usable.
+    const makeComparisonCard = (spec, before) => {
+      const card = document.createElement("div");
+      card.style.cssText = "display:grid;gap:8px";
+      const h = document.createElement("strong");
+      h.textContent = `${before ? "Before (f7febaf73)" : "After"} · ${spec.label}`;
+      const frame = document.createElement("iframe");
+      frame.title = h.textContent;
+      frame.style.cssText = `width:100%;height:${spec.variant === "docked" ? "520px" : "600px"};border:0;border-radius:12px;background:transparent`;
+      const cfg = JSON.stringify({
+        variant: spec.variant,
+        selectionMode: spec.selectionMode,
+        label: spec.label,
+        value: spec.value,
+        minDate: "2020-01-01",
+        maxDate: "2030-12-31",
+      });
+      frame.srcdoc = `<!doctype html>
+<html lang="en" data-theme="baseline">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../../../../dist/styles.css">
+<style>
+  body { margin: 0; padding: 4px; background: transparent; font-family: Roboto, system-ui, sans-serif; }
+  ${before ? `
+  /* f7febaf73 header and 3-column month/year grid styles */
+  .mtrl-datepicker--docked .mtrl-datepicker__header { min-height: 56px; padding: 4px 12px; justify-content: flex-start; }
+  .mtrl-datepicker--docked .mtrl-datepicker__navigation { flex: 1; }
+  .mtrl-datepicker__month-selector, .mtrl-datepicker__year-selector { padding: 0 8px; margin: 0; }
+  .mtrl-datepicker--docked .mtrl-datepicker__months, .mtrl-datepicker--docked .mtrl-datepicker__years {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; padding: 16px 24px;
+    height: 288px; border-top: 0; border-bottom: 1px solid var(--mtrl-sys-color-outline-variant);
+  }
+  .mtrl-datepicker--docked .mtrl-datepicker__month, .mtrl-datepicker--docked .mtrl-datepicker__year {
+    display: inline-block; padding: 0; color: var(--mtrl-sys-color-on-surface-variant);
+  }
+  .mtrl-datepicker--docked .mtrl-datepicker__month::before, .mtrl-datepicker--docked .mtrl-datepicker__year::before {
+    width: 72px; height: 36px; border-radius: 9999px;
+  }
+  .mtrl-datepicker--docked .mtrl-datepicker__month[aria-pressed="true"], .mtrl-datepicker--docked .mtrl-datepicker__year[aria-pressed="true"] {
+    color: var(--mtrl-sys-color-on-primary);
+  }
+  .mtrl-datepicker--docked .mtrl-datepicker__month[aria-pressed="true"]::before, .mtrl-datepicker--docked .mtrl-datepicker__year[aria-pressed="true"]::before {
+    background: var(--mtrl-sys-color-primary);
+  }
+  .mtrl-datepicker--docked .mtrl-datepicker__month[aria-pressed="false"]::after, .mtrl-datepicker--docked .mtrl-datepicker__year[aria-pressed="false"]::after {
+    display: none;
+  }
+  ` : ""}
+</style>
+</head>
+<body>
+<div id="mount"></div>
+<script type="module">
+  import { createDatePicker } from "../../../../dist/components/datepicker/index.js";
+  const syncTheme = () => {
+    try {
+      const p = window.parent.document.documentElement;
+      const d = document.documentElement;
+      for (const attr of ["data-theme", "data-theme-mode", "data-theme-contrast", "dir", "class"]) {
+        const val = p.getAttribute(attr);
+        if (val !== null) d.setAttribute(attr, val); else d.removeAttribute(attr);
+      }
+    } catch {}
+  };
+  syncTheme();
+  try {
+    new MutationObserver(syncTheme).observe(window.parent.document.documentElement, {
+      attributeFilter: ["data-theme", "data-theme-mode", "data-theme-contrast", "dir", "class"],
+    });
+  } catch {}
+  const config = ${cfg};
+  const picker = createDatePicker(config);
+  document.getElementById("mount").append(picker.element);
+  ${before ? `
+  const dialog = picker.element.querySelector("dialog");
+  const monthsLong = Array.from({ length: 12 }, (_, m) => new Intl.DateTimeFormat("en-US", { month: "long" }).format(new Date(2025, m, 1)));
+  const monthsShort = Array.from({ length: 12 }, (_, m) => new Intl.DateTimeFormat("en-US", { month: "short" }).format(new Date(2025, m, 1)));
+  let curMonth = 7, curYear = 2025;
+  const patchF7febaf73 = () => {
+    const grid = dialog.querySelector('[role="grid"]:not([aria-hidden="true"])');
+    if (grid) {
+      const label = grid.getAttribute("aria-label") || "August 2025";
+      const parts = label.split(" ");
+      const mIdx = monthsLong.indexOf(parts[0]);
+      if (mIdx >= 0) curMonth = mIdx;
+      if (parts[1]) curYear = Number(parts[1]);
+    }
+    const header = dialog.querySelector(".mtrl-datepicker__header");
+    if (header) {
+      header.innerHTML = '<div class="mtrl-datepicker__navigation">' +
+        '<button type="button" class="mtrl-datepicker__prev" data-action="prev" aria-label="Previous month"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg></button>' +
+        '<button type="button" class="mtrl-datepicker__month-selector" data-action="month" aria-label="Select month">' + monthsLong[curMonth] + '</button>' +
+        '<button type="button" class="mtrl-datepicker__year-selector" data-action="year" aria-label="Select year">' + curYear + '</button>' +
+        '</div>' +
+        '<button type="button" class="mtrl-datepicker__next" data-action="next" aria-label="Next month"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M8.59 16.59 10 18l6-6-6-6-1.41 1.41L13.17 12z"/></svg></button>';
+    }
+    dialog.querySelectorAll("[data-month]").forEach((btn) => {
+      const m = Number(btn.getAttribute("data-month"));
+      btn.textContent = monthsShort[m];
+    });
+    dialog.querySelectorAll("[data-year] svg").forEach((svg) => svg.remove());
+  };
+  dialog.addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    const action = btn.dataset.action;
+    if (action === "month" || action === "year") {
+      e.stopImmediatePropagation();
+      if (action === "month") picker.calendar.showMonthView();
+      else picker.calendar.showYearView();
+      patchF7febaf73();
+    } else if (btn.dataset.year) {
+      e.stopImmediatePropagation();
+      curYear = Number(btn.dataset.year);
+      picker.calendar.goToDate(new Date(curYear, curMonth, 15));
+      picker.calendar.showMonthView();
+      patchF7febaf73();
+    } else if (btn.dataset.month) {
+      curMonth = Number(btn.dataset.month);
+      setTimeout(patchF7febaf73, 0);
+    } else {
+      setTimeout(patchF7febaf73, 0);
+    }
+  }, true);
+  dialog.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && picker.calendar.getCurrentView() !== "day") {
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      picker.close();
+    }
+  }, true);
+  picker.on("open", () => setTimeout(patchF7febaf73, 0));
+  ` : ""}
+  if (config.variant === "docked") picker.open();
+<\/script>
+</body>
+</html>`;
+      card.append(h, frame);
+      if (!before) menuFrames.set(spec.key, frame);
+      return card;
+    };
+
+    const specs = [
+      { key: "docked-single", variant: "docked", selectionMode: "single", label: "Docked · Single", value: "2025-08-15" },
+      { key: "docked-range", variant: "docked", selectionMode: "range", label: "Docked · Range", value: ["2025-08-10", "2025-08-18"] },
+      { key: "modal-single", variant: "modal", selectionMode: "single", label: "Modal · Single", value: "2025-08-15" },
+      { key: "modal-range", variant: "modal", selectionMode: "range", label: "Modal · Range", value: ["2025-08-10", "2025-08-18"] },
+    ];
+
+    for (const spec of specs) {
+      const pair = document.createElement("div");
+      pair.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:20px;padding:16px;border:1px solid var(--mtrl-sys-color-outline-variant);border-radius:16px;align-items:start";
+      pair.append(makeComparisonCard(spec, true), makeComparisonCard(spec, false));
+      grid.append(pair);
+    }
+    body.append(grid);
+  },
+  measure: () => [...menuFrames].map(([key, frame]) => {
+    const dialog = frame.contentDocument?.querySelector("dialog[open]");
+    if (!dialog) return `${key}: closed`;
+    const view = dialog.querySelector(".mtrl-datepicker__months") ? "month"
+      : dialog.querySelector(".mtrl-datepicker__years") ? "year"
+      : dialog.querySelector(".mtrl-datepicker__fields") ? "input" : "day";
+    return `${key}: view=${view}`;
+  }).join(" · "),
+});
+const rtlSection = section(main, "Right-to-left");
+rtlSection.id = "rtl-docked-targets";
+let rtlPicker;
+scenario(rtlSection, {
+  title: "Docked paging targets with a wider year label",
+  lookFor: "Use the four paging arrows and open either selector. The year text uses wider letter spacing.",
+  expected: "At full calendar width, each paging arrow has a 48 × 48 px target and the year dropdown chevron stays visible.",
+  mount: body => {
+    body.dir = "rtl";
+    body.style.paddingBottom = "420px";
+    const style = document.createElement("style");
+    style.textContent = "#rtl-docked-targets .mtrl-datepicker__year-selector { letter-spacing: 1px; }";
+    rtlPicker = createDatePicker({ variant: "docked", label: "Date", value: "2025-08-15", animate: false });
+    body.append(style, rtlPicker.element);
+    rtlPicker.open();
+  },
+  measure: () => {
+    const arrows = rtlPicker?.element.querySelectorAll('dialog[open] [data-action^="prev"], dialog[open] [data-action^="next"]');
+    if (!arrows?.length) return "Return to the day view to measure the paging targets.";
+    return Array.from(arrows, arrow => {
+      const target = getComputedStyle(arrow, "::after");
+      return `${arrow.ariaLabel}: ${target.width} × ${target.height}`;
+    }).join(" · ");
+  },
+});
+
+const dateActions = section(main, "Material controls");
+for (const [title, variant, value, lookFor, expected] of [
+  ["Actions at rest", "modal", "2026-12-03", "Open the calendar and compare Cancel, OK and the edit pencil.", "Text actions and the icon toggle use the Material button shapes."],
+  ["Hover and press the header", "docked", "2026-12-03", "Hover, then hold an arrow or dropdown button.", "The layer appears on hover and the press shows a ripple. Opening a menu hides the arrows and disables its peer."],
+  ["Keyboard focus", "modal", "2026-12-03", "Open the calendar and Tab to the edit pencil and text actions.", "A visible focus ring follows the focused control."],
+  ["Disabled confirmation", "modal", undefined, "Open the calendar, then select a date.", "OK starts disabled and becomes available when the date can be accepted."],
+]) {
+  scenario(dateActions, {
+    title, lookFor, expected,
+    mount(body) {
+      body.append(createDatePicker({ variant, value, label: title }).element);
+    },
+  });
+}
+scenario(dateActions, {
+  title: "Month and year choice feedback",
+  lookFor: "Open the field's month grid, then move the pointer and keyboard focus between choices.",
+  expected: "Each choice keeps its selection pill and shows the shared state layer, ripple and focus ring.",
+  mount(body) {
+    body.append(createDatePicker({ variant: "modal", initialView: "month", value: "2026-12-03", label: "Choose month" }).element);
+  },
+});
+</script>
+</body>
+</html>

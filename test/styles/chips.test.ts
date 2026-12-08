@@ -1,4 +1,4 @@
-// The chip's 48dp targets, keyboard-only focus layer, remove icon geometry,
+// The chip's hit targets, keyboard-only focus layer, remove icon geometry,
 // disabled avatar and selection motion, in the compiled stylesheet.
 import { beforeAll, describe, expect, test } from 'bun:test';
 import { compileString } from 'sass';
@@ -17,11 +17,14 @@ beforeAll(() => {
 });
 
 describe('chip targets and geometry', () => {
-  test('48px targets on every pointer, not only a coarse one', () => {
+  test('targets share the row gap on all pointer types, capped at 48px high by default geometry', () => {
     expect(css).not.toContain('pointer: coarse');
+    const overhang = 'min(0px, max(-8px, var(--mtrl-chips-row-gap, 8px) / -2) + 1px) max(-8px, var(--mtrl-chips-row-gap, 8px) / -2)';
     expect(value(`${root}__action::before`, 'inset-block')).toBe('-8px');
-    expect(value(`${root}__remove::before`, 'width')).toBe('48px');
-    expect(value(`${root}__remove::before`, 'height')).toBe('48px');
+    expect(value(`${root}__remove::before`, 'inset-block')).toBe('0');
+    expect(value(`.mtrl-chips__container ${root}__action::before`, 'inset-block')).toBe(overhang);
+    expect(value(`.mtrl-chips__container ${root}__remove::before`, 'inset-block')).toBe(overhang);
+    expect(value('.mtrl-chips__container', 'gap')).toBe('var(--mtrl-chips-row-gap, 8px) 8px');
   });
 
   test('the remove icon sits 8px from the label and 8px from the edge', () => {
@@ -50,6 +53,24 @@ describe('chip focus and motion', () => {
     expect(css).toMatch(/\.mtrl-chip:is\(:has\(:focus-visible\), :focus-visible\):not\(\.mtrl-chip--disabled\):not\(\.mtrl-chip--pointer-focus\)::after \{\s*opacity: 0\.1;/);
   });
 
+  test('an assist chip\'s focus outline is on-surface: no focus rule that reaches an assist chip paints on-surface-variant, and the assist rule comes last', () => {
+    const rules = Array.from(css.matchAll(/([^{}]+)\{([^{}]*)\}/g))
+      .map(([, selector, declarations], index) => ({ selector: selector.trim(), declarations, index }));
+    const focusOutline = rules.filter(({ selector, declarations }) =>
+      declarations.includes('outline-color:') && /focus-visible|:has\(/.test(selector) && selector.includes('.mtrl-chip'));
+    // A rule reaches an assist chip unless it excludes assist chips or names the assist modifier itself.
+    const reachesAssist = focusOutline.filter(({ selector }) =>
+      !selector.includes(':not(.mtrl-chip--assist)') && !selector.includes('.mtrl-chip--assist'));
+    for (const { selector, declarations } of focusOutline.filter(r => !r.selector.includes('.mtrl-chip--assist'))) {
+      if (declarations.includes('outline-color: var(--mtrl-sys-color-on-surface-variant)')) expect(selector).toContain(':not(.mtrl-chip--assist)');
+    }
+    const assist = rules.filter(({ selector, declarations }) =>
+      selector.includes('.mtrl-chip--assist') && declarations.includes('outline-color: var(--mtrl-sys-color-on-surface)'));
+    expect(assist.length).toBeGreaterThan(0);
+    const last = Math.max(...reachesAssist.map(r => r.index));
+    expect(assist.at(-1)!.index).toBeGreaterThan(last);
+  });
+
   test('the focus ring is md.comp.focus-ring: 3px at a 2px offset, on buttons and on a focused cell', () => {
     expect(value(`${root}__action:focus-visible`, 'outline')).toBe('3px solid var(--mtrl-sys-color-secondary)');
     expect(value(`${root}__action:focus-visible`, 'outline-offset')).toBe('2px');
@@ -64,6 +85,18 @@ describe('chip focus and motion', () => {
     expect(css).toMatch(/@starting-style\s*\{\s*\.mtrl-chip--motion \.mtrl-chip__leading-icon, \.mtrl-chip--motion \.mtrl-chip__checkmark\s*\{\s*width: 0;/);
   });
 
+  test('when a leading icon and checkmark swap, the 26px slot stays open and only opacity cross-fades', () => {
+    const swapTransition = value(`${root}--motion${root}--swap ${root}__leading-icon`, 'transition') ?? '';
+    expect(swapTransition).toMatch(/^opacity 350ms linear\(/);
+    expect(swapTransition).toContain('visibility 0s');
+    expect(swapTransition).not.toContain('width');
+    expect(value(`${root}--motion${root}--swap ${root}__action`, 'transition')).toBe('none');
+    expect(value(`${root}--swap ${root}__leading-icon[hidden]`, 'display')).toBe('inline-flex');
+    expect(value(`${root}--swap ${root}__leading-icon[hidden]`, 'visibility')).toBe('hidden');
+    expect(value(`${root}--swap ${root}__leading-icon[hidden]`, 'margin-inline-end')).toBe('calc(-1 * 18px)');
+    expect(value(`${root}--swap ${root}__checkmark[hidden]`, 'margin-inline-start')).toBe('calc(-1 * (18px + 8px))');
+  });
+
   test('nothing animates the first render: no transition or starting style outside --motion', () => {
     expect(value(`${root}__leading-icon`, 'transition')).toBeUndefined();
     expect(value(`${root}__action`, 'transition')).toBeUndefined();
@@ -74,22 +107,22 @@ describe('chip focus and motion', () => {
 describe('trailing action and dragged state', () => {
   test('a filter chip\'s trailing button takes the remove button\'s place and target', () => {
     expect(value(`${root}__trailing-action`, 'width')).toBe('calc(18px + 8px)');
-    expect(value(`${root}__trailing-action::before`, 'width')).toBe('48px');
+    expect(value(`${root}__trailing-action::before`, 'inset-inline-start')).toBe('-4px');
   });
 
   test('dragged: elevation level 4 and a 0.16 layer', () => {
     expect(value(`${root}--dragged`, 'box-shadow')).toBeDefined();
     expect(value(`${root}--dragged:not(${root}--disabled)::after`, 'opacity')).toBe('0.16');
   });
+
+  test('an unselected dragged input chip paints its trailing icon primary (UnselectedDraggedTrailingIconColor)', () => {
+    expect(value(`${root}--input:not(${root}--disabled)${root}--dragged:not(${root}--disabled):not(${root}--selected)`,'--mtrl-chip-trailing-color')).toBe('var(--mtrl-sys-color-primary)');
+  });
 });
 
 describe('the secondary action mirrors in every artefact', () => {
-  // The remove button's two start corners and the 48px target behind it: the
-  // adopted sheets keep the logical pair and the target's end inset, which
-  // mirror natively; the lowered artefacts write the physical pair with both
-  // mirrored forms in one aggregated arm at the root, and the target's end
-  // side with the end arm, so no bundler lowering can drag the box off the
-  // end edge (abstract/_direction.scss, scripts/build-styles.ts).
+  // Adopted sheets keep logical insets. The public stylesheets use physical
+  // sides and mirror them using the runtime direction markers.
   const compileArms = (): string =>
     compileString(
       `@use 'abstract/emit' as config with ($direction-arms: true);\n@use 'components/chips';`,
@@ -120,43 +153,18 @@ describe('the secondary action mirrors in every artefact', () => {
     expect(arms).not.toMatch(/border-(start|end)-(start|end)-radius/);
   });
 
-  test("the target runs its 48px back from the chip's end, mirrored by the end arm", () => {
-    // The block is main's, with the end inset through the direction switch:
-    // the adopted sheet keeps the logical end inset, which mirrors natively.
-    expect(css).toContain(
-      '.mtrl-chip__remove::before, .mtrl-chip__trailing-action::before {' +
-        '\n  content: "";' +
-        '\n  position: absolute;' +
-        '\n  top: 50%;' +
-        '\n  inset-inline-end: 0;' +
-        '\n  width: 48px;' +
-        '\n  height: 48px;' +
-        '\n  transform: translateY(-50%);' +
-        '\n}',
-    );
-    // The lowered artefacts write the physical side, and one end arm flips
-    // it: the marker forms the runtime reflects plus the attribute, the
-    // subject list per part, so no :lang() lowering can leave the box on
-    // the left-to-right side of a right-to-left chip.
+  test('the target starts 4px into the chip padding and mirrors with direction', () => {
+    expect(value(`${root}__remove::before`, 'inset-inline-start')).toBe('-4px');
+    expect(value(`${root}__remove::before`, 'inset-inline-end')).toBe('0');
     const arms = compileArms();
-    expect(arms).toContain(
-      '.mtrl-chip__remove::before, .mtrl-chip__trailing-action::before {' +
-        '\n  content: "";' +
-        '\n  position: absolute;' +
-        '\n  top: 50%;' +
-        '\n  right: 0;' +
-        '\n  width: 48px;' +
-        '\n  height: 48px;' +
-        '\n  transform: translateY(-50%);' +
-        '\n}',
+    expect(arms).toContain('.mtrl-chip__remove::before, .mtrl-chip__trailing-action::before {\n  left: -4px;\n}');
+    // WebKit requires the direction guard on the button, before ::before.
+    const selectors = ["remove", "trailing-action"].flatMap(part =>
+      [":where(.mtrl-rtl)", ":where(:host(.mtrl-rtl))", "[dir=rtl]"].map(ancestor =>
+        `${ancestor} .mtrl-chip__${part}:not(:where(.mtrl-ltr, .mtrl-ltr *))::before`
+      )
     );
-    expect(arms).toContain(
-      ':where(.mtrl-rtl) .mtrl-chip__remove::before:not(:where(.mtrl-ltr, .mtrl-ltr *)), :where(:host(.mtrl-rtl)) .mtrl-chip__remove::before:not(:where(.mtrl-ltr, .mtrl-ltr *)), [dir=rtl] .mtrl-chip__remove::before:not(:where(.mtrl-ltr, .mtrl-ltr *)), :where(.mtrl-rtl) .mtrl-chip__trailing-action::before:not(:where(.mtrl-ltr, .mtrl-ltr *)), :where(:host(.mtrl-rtl)) .mtrl-chip__trailing-action::before:not(:where(.mtrl-ltr, .mtrl-ltr *)), [dir=rtl] .mtrl-chip__trailing-action::before:not(:where(.mtrl-ltr, .mtrl-ltr *)) {' +
-        '\n  right: auto;' +
-        '\n  left: 0;' +
-        '\n}',
-    );
-    // No logical end inset is left for a bundler to lower into :lang().
-    expect(arms).not.toContain('inset-inline-end');
+    expect(arms).toContain(`${selectors.join(", ")} {\n  left: 0;\n  right: -4px;\n}`);
+    expect(arms).not.toMatch(/inset-inline-(start|end)/);
   });
 });

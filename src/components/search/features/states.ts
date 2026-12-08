@@ -19,6 +19,7 @@ import { PREFIX } from "../../../core/config";
 import { paintNamedIcon } from "./structure";
 import { hideFromTopLayer, showInTopLayer, onModalEscape, type ModalEscape } from "../../../core/dom/layer";
 import { activeElementOf } from "../../../core/dom/focus";
+import { effectiveZoom } from "../../../core/dom/zoom";
 import { getCleanup, type CleanupScope } from "../../../core/compose/cleanup";
 /**
  * Adds state management features to the search component
@@ -48,6 +49,7 @@ export const withStates =
     config.viewMode || SEARCH_VIEW_MODES.DOCKED;
   let currentVariant: SearchVariant = config.variant === "divided" ? "divided" : "contained";
   let isDisabled = config.disabled === true;
+  let dockedExpansion = 0;
   const resources = getCleanup(component);
   let focusFrame: number | null = null;
   const cancelPendingFocus = (): void => {
@@ -85,9 +87,13 @@ export const withStates =
     const surface = component.structure?.surface;
     if (!surface) return;
     const box = component.element.getBoundingClientRect();
-    surface.style.setProperty(property("top"), `${box.top}px`);
-    surface.style.setProperty(property("left"), `${box.left}px`);
-    surface.style.setProperty(property("width"), `${box.width}px`);
+    // The rect is in viewport pixels, while the fixed surface takes lengths
+    // in its own zoomed space. Its zoom can differ from the bar's, and the
+    // helper reads it across shadow boundaries on either path.
+    const zoom = effectiveZoom(surface);
+    surface.style.setProperty(property("top"), `${box.top / zoom}px`);
+    surface.style.setProperty(property("left"), `${box.left / zoom}px`);
+    surface.style.setProperty(property("width"), `${box.width / zoom}px`);
   };
   // A press on the scrim closes the docked view. A popover's backdrop is not
   // its own target, as a dialog's is: the press lands on whatever is under it,
@@ -102,6 +108,41 @@ export const withStates =
   // Set while the surface moves in or out of the top layer, and focus is put
   // back, so that focus does not reopen the view.
   let refocusing = false;
+  // A full-screen view is a modal dialog, which ignores and inerts everything
+  // outside it. The live region has to sit in that dialog to be announced.
+  // Docked and the closed bar keep it on the root, where it already was.
+  let pendingStatus: { text: string; frame: number } | null = null;
+  const cancelPendingStatus = (): void => {
+    if (pendingStatus) cancelAnimationFrame(pendingStatus.frame);
+    pendingStatus = null;
+  };
+  resources.add(cancelPendingStatus);
+  const placeStatus = (insideModal: boolean): void => {
+    const status = component.structure?.status;
+    const surface = component.structure?.surface;
+    if (!status || !surface) return;
+    const parent = insideModal ? surface : component.element;
+    if (status.parentElement === parent) return;
+
+    // The node can still be blank while a previous move's announcement is
+    // pending. A count rendered since that move takes precedence.
+    const currentText = status.textContent;
+    const text = currentText || pendingStatus?.text;
+    parent.append(status);
+    cancelPendingStatus();
+    if (!text || (!insideModal && currentText)) return;
+
+    // Announce after the last move, once the node is in its final location.
+    if (currentText) status.textContent = "";
+    const frame = requestAnimationFrame(() => {
+      pendingStatus = null;
+      const structure = component.structure;
+      if (!status.textContent && (structure?.input.value || structure?.suggestionsList?.childElementCount)) {
+        status.textContent = text;
+      }
+    });
+    pendingStatus = { text, frame };
+  };
   const openSurface = (): void => {
     const surface = component.structure?.surface;
     if (!surface) return;
@@ -110,12 +151,14 @@ export const withStates =
     refocusing = true;
     if (currentViewMode === SEARCH_VIEW_MODES.FULLSCREEN) {
       // A real modal: the page is inert, and Escape is the dialog's cancel.
+      placeStatus(true);
       surface.removeAttribute("role");
       surface.setAttribute("aria-label", component.structure?.input.getAttribute("aria-label") || "Search");
       showInTopLayer(surface, { kind: "modal" });
       escape?.stop();
       escape = onModalEscape(surface, () => collapseToBar());
     } else {
+      placeStatus(false);
       showInTopLayer(surface, { kind: "popover-manual" });
       document.addEventListener("pointerdown", onOutside, true);
     }
@@ -137,6 +180,7 @@ export const withStates =
     const hadFocus = focused instanceof HTMLElement && surface.contains(focused);
     refocusing = true;
     hideFromTopLayer(surface);
+    placeStatus(false);
     // A closed popover is hidden, and the bar must show in the page.
     surface.removeAttribute("popover");
     surface.removeAttribute("aria-label");
@@ -156,9 +200,11 @@ export const withStates =
    * Transitions from bar state to view state
    */
   const expandToView = (): void => {
-    if (currentState === SEARCH_STATES.VIEW || isDisabled || refocusing) {
-      return;
-    }
+    if (isDisabled || refocusing) return;
+    // An explicit docked expand supersedes a pending focus-exit close, even
+    // when the view is still open and needs no transition or event.
+    if (currentViewMode === SEARCH_VIEW_MODES.DOCKED) dockedExpansion++;
+    if (currentState === SEARCH_STATES.VIEW) return;
 
     const element = component.element;
     const structure = component.structure;
@@ -206,6 +252,7 @@ export const withStates =
     // Update state
     currentState = SEARCH_STATES.BAR;
     cancelPendingFocus();
+    cancelPendingStatus();
 
     // Update classes
     element.classList.remove(getClass(SEARCH_CLASSES.STATE_VIEW));
@@ -389,6 +436,7 @@ export const withStates =
        * Checks if currently expanded (in view state)
        */
       isExpanded: (): boolean => currentState === SEARCH_STATES.VIEW,
+      getDockedExpansion: (): number => dockedExpansion,
 
       /**
        * Sets the view mode

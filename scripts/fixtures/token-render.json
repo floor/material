@@ -1,7 +1,7 @@
 {
  "badge-small": [
   [
-   "0:span.mtrl-badge.mtrl-badge--small",
+   "span.mtrl-badge.mtrl-badge--small",
    "9999px 9999px 9999px 9999px",
    "Roboto, sans-serif",
    true,
@@ -10,7 +10,7 @@
  ],
  "badge-large": [
   [
-   "0:span.mtrl-badge.mtrl-badge--large",
+   "span.mtrl-badge.mtrl-badge--large",
    "9999px 9999px 9999px 9999px",
    "Roboto, sans-serif",
    true,
@@ -19,7 +19,7 @@
  ],
  "badge-large-wide": [
   [
-   "0:span.mtrl-badge.mtrl-badge--large",
+   "span.mtrl-badge.mtrl-badge--large",
    "9999px 9999px 9999px 9999px",
    "Roboto, sans-serif",
    true,
@@ -28,72 +28,65 @@
  ],
  "tooltip": [
   [
-   "0:div.mtrl-tooltip.mtrl-tooltip--bottom",
+   "div.mtrl-tooltip.mtrl-tooltip--bottom",
    "4px 4px 4px 4px",
    "Roboto, sans-serif",
    true,
-   true
-  ],
-  [
-   "1:div.mtrl-tooltip__arrow",
-   "0px 0px 0px 0px",
-   "Roboto, sans-serif",
-   false,
    true
   ]
  ],
  "switch-off": [
   [
-   "0:div.mtrl-switch.mtrl-switch--label-start",
+   "div.mtrl-switch.mtrl-switch--label-start",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "1:div.mtrl-switch__container",
+   "div.mtrl-switch__container",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "2:div.mtrl-switch__content",
+   "div.mtrl-switch__content",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "3:label.mtrl-switch__label.mtrl-switch__label--start",
+   "label.mtrl-switch__label.mtrl-switch__label--start",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "4:input.mtrl-switch__input",
+   "input.mtrl-switch__input",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "5:span.mtrl-switch__track",
+   "span.mtrl-switch__track",
    "9999px 9999px 9999px 9999px",
    "Roboto, sans-serif",
    true,
    true
   ],
   [
-   "6:span.mtrl-switch__thumb",
+   "span.mtrl-switch__thumb",
    "50% 50% 50% 50%",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "7:span.mtrl-switch__thumb-icon",
+   "span.mtrl-switch__thumb-icon",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
@@ -102,56 +95,56 @@
  ],
  "switch-on": [
   [
-   "0:div.mtrl-switch.mtrl-switch--label-start",
+   "div.mtrl-switch.mtrl-switch--label-start",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "1:div.mtrl-switch__container",
+   "div.mtrl-switch__container",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "2:div.mtrl-switch__content",
+   "div.mtrl-switch__content",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "3:label.mtrl-switch__label.mtrl-switch__label--start",
+   "label.mtrl-switch__label.mtrl-switch__label--start",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "4:input.mtrl-switch__input",
+   "input.mtrl-switch__input",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "5:span.mtrl-switch__track",
+   "span.mtrl-switch__track",
    "9999px 9999px 9999px 9999px",
    "Roboto, sans-serif",
    true,
    true
   ],
   [
-   "6:span.mtrl-switch__thumb",
+   "span.mtrl-switch__thumb",
    "50% 50% 50% 50%",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "7:span.mtrl-switch__thumb-icon",
+   "span.mtrl-switch__thumb-icon",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
@@ -160,70 +153,70 @@
  ],
  "list-selected": [
   [
-   "0:div.mtrl-list.mtrl-list--segmented",
+   "div.mtrl-list.mtrl-list--segmented",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "1:div.mtrl-list__content",
+   "div.mtrl-list__content",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "2:div.mtrl-list__item--one-line.mtrl-list__item",
+   "div.mtrl-list__item--one-line.mtrl-list__item",
    "16px 16px 4px 4px",
    "Roboto, sans-serif",
    true,
    true
   ],
   [
-   "3:button.mtrl-list__action",
+   "button.mtrl-list__action",
    "16px 16px 4px 4px",
    "Roboto, sans-serif",
    true,
    true
   ],
   [
-   "4:div.mtrl-list__text",
+   "div.mtrl-list__text",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "5:div.mtrl-list__headline",
+   "div.mtrl-list__headline",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "6:div.mtrl-list__item--one-line.mtrl-list__item",
+   "div.mtrl-list__item--one-line.mtrl-list__item#2",
    "16px 16px 16px 16px",
    "Roboto, sans-serif",
    true,
    true
   ],
   [
-   "7:button.mtrl-list__action",
+   "button.mtrl-list__action#2",
    "16px 16px 16px 16px",
    "Roboto, sans-serif",
    true,
    true
   ],
   [
-   "8:div.mtrl-list__text",
+   "div.mtrl-list__text#2",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "9:div.mtrl-list__headline",
+   "div.mtrl-list__headline#2",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
@@ -232,56 +225,56 @@
  ],
  "list-video": [
   [
-   "0:div.mtrl-list.mtrl-list--standard",
+   "div.mtrl-list.mtrl-list--standard",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "1:div.mtrl-list__content",
+   "div.mtrl-list__content",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "2:div.mtrl-list__item--one-line.mtrl-list__item",
+   "div.mtrl-list__item--one-line.mtrl-list__item",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "3:button.mtrl-list__action",
+   "button.mtrl-list__action",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "4:div.mtrl-list__leading.mtrl-list__leading--video",
-   "8px 8px 8px 8px",
-   "Roboto, sans-serif",
-   true,
-   true
-  ],
-  [
-   "5:div",
+   "div.mtrl-list__leading.mtrl-list__leading--video",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "6:div.mtrl-list__text",
+   "div",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "7:div.mtrl-list__headline",
+   "div.mtrl-list__text",
+   "0px 0px 0px 0px",
+   "Roboto, sans-serif",
+   false,
+   true
+  ],
+  [
+   "div.mtrl-list__headline",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
@@ -290,126 +283,126 @@
  ],
  "bar": [
   [
-   "0:nav.mtrl-navigation-bar.mtrl-navigation-bar--vertical",
+   "nav.mtrl-navigation-bar.mtrl-navigation-bar--vertical",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "1:div.mtrl-navigation-bar__items",
+   "div.mtrl-navigation-bar__items",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "2:button.mtrl-navigation-bar__item.mtrl-navigation-bar__item--badged",
+   "button.mtrl-navigation-bar__item.mtrl-navigation-bar__item--badged",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "3:span.mtrl-navigation-bar__content",
+   "span.mtrl-navigation-bar__content",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "4:span.mtrl-navigation-bar__indicator",
+   "span.mtrl-navigation-bar__indicator",
    "9999px 9999px 9999px 9999px",
    "Roboto, sans-serif",
    true,
    true
   ],
   [
-   "5:span.mtrl-navigation-bar__icon",
+   "span.mtrl-navigation-bar__icon",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "6:span.mtrl-navigation-bar__label",
+   "span.mtrl-navigation-bar__label",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "7:span.mtrl-navigation-bar__badge",
+   "span.mtrl-navigation-bar__badge",
    "9999px 9999px 9999px 9999px",
    "Roboto, sans-serif",
    true,
    true
   ],
   [
-   "8:button.mtrl-navigation-bar__item",
+   "button.mtrl-navigation-bar__item",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "9:span.mtrl-navigation-bar__content",
+   "span.mtrl-navigation-bar__content#2",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "10:span.mtrl-navigation-bar__indicator",
+   "span.mtrl-navigation-bar__indicator#2",
    "9999px 9999px 9999px 9999px",
    "Roboto, sans-serif",
    true,
    true
   ],
   [
-   "11:span.mtrl-navigation-bar__icon",
+   "span.mtrl-navigation-bar__icon#2",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "12:span.mtrl-navigation-bar__label",
+   "span.mtrl-navigation-bar__label#2",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "13:button.mtrl-navigation-bar__item",
+   "button.mtrl-navigation-bar__item#2",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "14:span.mtrl-navigation-bar__content",
+   "span.mtrl-navigation-bar__content#3",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "15:span.mtrl-navigation-bar__indicator",
+   "span.mtrl-navigation-bar__indicator#3",
    "9999px 9999px 9999px 9999px",
    "Roboto, sans-serif",
    true,
    true
   ],
   [
-   "16:span.mtrl-navigation-bar__icon",
+   "span.mtrl-navigation-bar__icon#3",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "17:span.mtrl-navigation-bar__label",
+   "span.mtrl-navigation-bar__label#3",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
@@ -418,105 +411,105 @@
  ],
  "rail": [
   [
-   "0:nav.mtrl-navigation-rail",
+   "nav.mtrl-navigation-rail",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "1:div.mtrl-navigation-rail__header",
+   "div.mtrl-navigation-rail__header",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "2:button.mtrl-navigation-rail__toggle",
+   "button.mtrl-navigation-rail__toggle",
    "50% 50% 50% 50%",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "3:div.mtrl-navigation-rail__items",
+   "div.mtrl-navigation-rail__items",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "4:button.mtrl-navigation-rail__item.mtrl-navigation-rail__item--badged",
+   "button.mtrl-navigation-rail__item.mtrl-navigation-rail__item--badged",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "5:span.mtrl-navigation-rail__content",
+   "span.mtrl-navigation-rail__content",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "6:span.mtrl-navigation-rail__indicator",
+   "span.mtrl-navigation-rail__indicator",
    "9999px 9999px 9999px 9999px",
    "Roboto, sans-serif",
    true,
    true
   ],
   [
-   "7:span.mtrl-navigation-rail__icon",
+   "span.mtrl-navigation-rail__icon",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "8:span.mtrl-navigation-rail__label",
+   "span.mtrl-navigation-rail__label",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "9:span.mtrl-navigation-rail__badge",
+   "span.mtrl-navigation-rail__badge",
    "9999px 9999px 9999px 9999px",
    "Roboto, sans-serif",
    true,
    true
   ],
   [
-   "10:button.mtrl-navigation-rail__item",
+   "button.mtrl-navigation-rail__item",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "11:span.mtrl-navigation-rail__content",
+   "span.mtrl-navigation-rail__content#2",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "12:span.mtrl-navigation-rail__indicator",
+   "span.mtrl-navigation-rail__indicator#2",
    "9999px 9999px 9999px 9999px",
    "Roboto, sans-serif",
    true,
    true
   ],
   [
-   "13:span.mtrl-navigation-rail__icon",
+   "span.mtrl-navigation-rail__icon#2",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "14:span.mtrl-navigation-rail__label",
+   "span.mtrl-navigation-rail__label#2",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
@@ -525,77 +518,77 @@
  ],
  "drawer": [
   [
-   "0:aside.mtrl-drawer.mtrl-drawer--standard",
+   "aside.mtrl-drawer.mtrl-drawer--standard",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "1:div.mtrl-drawer__sheet",
+   "div.mtrl-drawer__sheet",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "2:div.mtrl-drawer__items",
+   "div.mtrl-drawer__items",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "3:button.mtrl-drawer__item.mtrl-drawer__item--active",
+   "button.mtrl-drawer__item.mtrl-drawer__item--active",
    "9999px 9999px 9999px 9999px",
    "Roboto, sans-serif",
    true,
    true
   ],
   [
-   "4:span.mtrl-drawer__active-indicator",
+   "span.mtrl-drawer__active-indicator",
    "9999px 9999px 9999px 9999px",
    "Roboto, sans-serif",
    true,
    true
   ],
   [
-   "5:span.mtrl-drawer__item-label",
+   "span.mtrl-drawer__item-label",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "6:div.mtrl-ripple",
+   "div.mtrl-ripple",
    "9999px 9999px 9999px 9999px",
    "Roboto, sans-serif",
    true,
    true
   ],
   [
-   "7:button.mtrl-drawer__item",
+   "button.mtrl-drawer__item",
    "9999px 9999px 9999px 9999px",
    "Roboto, sans-serif",
    true,
    true
   ],
   [
-   "8:span.mtrl-drawer__active-indicator",
+   "span.mtrl-drawer__active-indicator#2",
    "9999px 9999px 9999px 9999px",
    "Roboto, sans-serif",
    true,
    true
   ],
   [
-   "9:span.mtrl-drawer__item-label",
+   "span.mtrl-drawer__item-label#2",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "10:div.mtrl-ripple",
+   "div.mtrl-ripple#2",
    "9999px 9999px 9999px 9999px",
    "Roboto, sans-serif",
    true,
@@ -604,98 +597,105 @@
  ],
  "slider": [
   [
-   "0:div.mtrl-slider",
+   "div.mtrl-slider",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "1:div.mtrl-slider__container",
+   "div.mtrl-slider__container",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "2:div.mtrl-slider__handle",
+   "div.mtrl-slider__handle",
    "16px 16px 16px 16px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "3:div.mtrl-slider__value",
+   "div.mtrl-slider__value",
    "9999px 9999px 9999px 9999px",
    "Roboto, sans-serif",
    true,
    true
   ],
   [
-   "4:div.mtrl-slider__visual",
+   "div.mtrl-slider__visual",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "5:div.mtrl-slider__track",
+   "div.mtrl-slider__track",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "6:div.mtrl-slider__segment",
+   "div.mtrl-slider__segment",
    "8px 2px 2px 8px",
    "Roboto, sans-serif",
    true,
    true
   ],
   [
-   "7:div.mtrl-slider__segment.mtrl-slider__segment--active",
+   "div.mtrl-slider__segment.mtrl-slider__segment--active",
    "8px 2px 2px 8px",
    "Roboto, sans-serif",
    true,
    true
   ],
   [
-   "8:div.mtrl-slider__segment",
+   "div.mtrl-slider__segment#2",
    "2px 8px 8px 2px",
    "Roboto, sans-serif",
    true,
    true
   ],
   [
-   "9:div.mtrl-slider__ticks",
+   "div.mtrl-slider__ticks",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "10:div.mtrl-slider__ticks.mtrl-slider__ticks--active",
+   "div.mtrl-slider__ticks.mtrl-slider__ticks--active",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "11:div.mtrl-slider__dot.mtrl-slider__dot--start",
+   "div.mtrl-slider__ticks#2",
+   "0px 0px 0px 0px",
+   "Roboto, sans-serif",
+   false,
+   true
+  ],
+  [
+   "div.mtrl-slider__dot.mtrl-slider__dot--start",
    "50% 50% 50% 50%",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "12:div.mtrl-slider__dot",
+   "div.mtrl-slider__dot",
    "50% 50% 50% 50%",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "13:div.mtrl-slider__inset-icon",
+   "div.mtrl-slider__inset-icon",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
@@ -704,70 +704,70 @@
  ],
  "carousel": [
   [
-   "0:div",
+   "div",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "1:div.mtrl-carousel.mtrl-carousel--multi-browse",
+   "div.mtrl-carousel.mtrl-carousel--multi-browse",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "2:div.mtrl-carousel__scroller",
+   "div.mtrl-carousel__scroller",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "3:div.mtrl-carousel__track",
+   "div.mtrl-carousel__track",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "4:div.mtrl-carousel__item",
+   "div.mtrl-carousel__layer",
+   "0px 0px 0px 0px",
+   "Roboto, sans-serif",
+   false,
+   true
+  ],
+  [
+   "div.mtrl-carousel__item",
    "28px 28px 28px 28px",
    "Roboto, sans-serif",
    true,
    true
   ],
   [
-   "5:div",
+   "div#2",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "6:div.mtrl-carousel__item",
+   "div.mtrl-carousel__item#2",
    "28px 28px 28px 28px",
    "Roboto, sans-serif",
    true,
    true
   ],
   [
-   "7:div",
+   "div#3",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "8:div.mtrl-carousel__snap",
-   "0px 0px 0px 0px",
-   "Roboto, sans-serif",
-   false,
-   true
-  ],
-  [
-   "9:div.mtrl-carousel__snap",
+   "div#4",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
@@ -776,21 +776,21 @@
  ],
  "icon-xs-square": [
   [
-   "0:button.mtrl-icon-button.mtrl-icon-button--xs",
+   "button.mtrl-icon-button.mtrl-icon-button--xs",
    "12px 12px 12px 12px",
    "Roboto, sans-serif",
    true,
    true
   ],
   [
-   "1:span.mtrl-icon.mtrl-icon-button__icon",
+   "span.mtrl-icon.mtrl-icon-button__icon",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "2:div.mtrl-ripple",
+   "div.mtrl-ripple",
    "12px 12px 12px 12px",
    "Roboto, sans-serif",
    true,
@@ -799,21 +799,21 @@
  ],
  "icon-m-square": [
   [
-   "0:button.mtrl-icon-button.mtrl-icon-button--m",
+   "button.mtrl-icon-button.mtrl-icon-button--m",
    "16px 16px 16px 16px",
    "Roboto, sans-serif",
    true,
    true
   ],
   [
-   "1:span.mtrl-icon.mtrl-icon-button__icon",
+   "span.mtrl-icon.mtrl-icon-button__icon",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "2:div.mtrl-ripple",
+   "div.mtrl-ripple",
    "16px 16px 16px 16px",
    "Roboto, sans-serif",
    true,
@@ -822,21 +822,21 @@
  ],
  "icon-xl-square": [
   [
-   "0:button.mtrl-icon-button.mtrl-icon-button--xl",
+   "button.mtrl-icon-button.mtrl-icon-button--xl",
    "28px 28px 28px 28px",
    "Roboto, sans-serif",
    true,
    true
   ],
   [
-   "1:span.mtrl-icon.mtrl-icon-button__icon",
+   "span.mtrl-icon.mtrl-icon-button__icon",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "2:div.mtrl-ripple",
+   "div.mtrl-ripple",
    "28px 28px 28px 28px",
    "Roboto, sans-serif",
    true,
@@ -845,21 +845,21 @@
  ],
  "icon-m-square-pressed": [
   [
-   "0:button.mtrl-icon-button.mtrl-icon-button--m",
+   "button.mtrl-icon-button.mtrl-icon-button--m",
    "16px 16px 16px 16px",
    "Roboto, sans-serif",
    true,
    true
   ],
   [
-   "1:span.mtrl-icon.mtrl-icon-button__icon",
+   "span.mtrl-icon.mtrl-icon-button__icon",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "2:div.mtrl-ripple",
+   "div.mtrl-ripple",
    "16px 16px 16px 16px",
    "Roboto, sans-serif",
    true,
@@ -868,70 +868,70 @@
  ],
  "button-group": [
   [
-   "0:div.mtrl-button-group.mtrl-button-group--horizontal",
+   "div.mtrl-button-group.mtrl-button-group--horizontal",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "1:button.mtrl-button.mtrl-button-group__button",
+   "button.mtrl-button.mtrl-button-group__button",
    "20px 20px 20px 20px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "2:span.mtrl-button__text",
+   "span.mtrl-button__text",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "3:div.mtrl-ripple",
+   "div.mtrl-ripple",
    "20px 20px 20px 20px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "4:button.mtrl-button.mtrl-button-group__button",
+   "button.mtrl-button.mtrl-button-group__button#2",
    "8px 8px 8px 8px",
    "Roboto, sans-serif",
    true,
    true
   ],
   [
-   "5:span.mtrl-button__text",
+   "span.mtrl-button__text#2",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "6:div.mtrl-ripple",
+   "div.mtrl-ripple#2",
    "8px 8px 8px 8px",
    "Roboto, sans-serif",
    true,
    true
   ],
   [
-   "7:button.mtrl-button.mtrl-button-group__button",
+   "button.mtrl-button.mtrl-button-group__button#3",
    "8px 20px 20px 8px",
    "Roboto, sans-serif",
    true,
    true
   ],
   [
-   "8:span.mtrl-button__text",
+   "span.mtrl-button__text#3",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "9:div.mtrl-ripple",
+   "div.mtrl-ripple#3",
    "8px 20px 20px 8px",
    "Roboto, sans-serif",
    true,
@@ -940,91 +940,105 @@
  ],
  "fab-menu-list": [
   [
-   "0:div.mtrl-fab-menu.mtrl-fab-menu--primary",
+   "div.mtrl-fab-menu.mtrl-fab-menu--primary",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "1:button.mtrl-fab.mtrl-fab-menu__fab",
+   "button.mtrl-fab.mtrl-fab-menu__fab",
    "28px 28px 28px 28px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "2:span.mtrl-icon.mtrl-fab__icon",
+   "span.mtrl-icon.mtrl-fab__icon",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "3:div.mtrl-ripple",
+   "div.mtrl-ripple",
    "28px 28px 28px 28px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "4:span.mtrl-fab-menu__close",
+   "span.mtrl-fab-menu__close",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "5:div.mtrl-fab-menu__list",
+   "div.mtrl-fab-menu__list",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "6:button.mtrl-fab-menu__item",
+   "button.mtrl-button.mtrl-fab-menu__item",
    "9999px 9999px 9999px 9999px",
    "Roboto, sans-serif",
    true,
    true
   ],
   [
-   "7:span.mtrl-fab-menu__item-content",
-   "0px 0px 0px 0px",
-   "Roboto, sans-serif",
-   false,
-   true
-  ],
-  [
-   "8:span.mtrl-fab-menu__item-icon",
-   "0px 0px 0px 0px",
-   "Roboto, sans-serif",
-   false,
-   true
-  ],
-  [
-   "9:span.mtrl-fab-menu__item-text",
-   "0px 0px 0px 0px",
-   "Roboto, sans-serif",
-   false,
-   true
-  ],
-  [
-   "10:button.mtrl-fab-menu__item",
+   "div.mtrl-ripple#2",
    "9999px 9999px 9999px 9999px",
    "Roboto, sans-serif",
    true,
    true
   ],
   [
-   "11:span.mtrl-fab-menu__item-content",
+   "span.mtrl-fab-menu__item-content",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "12:span.mtrl-fab-menu__item-text",
+   "span.mtrl-fab-menu__item-icon",
+   "0px 0px 0px 0px",
+   "Roboto, sans-serif",
+   false,
+   true
+  ],
+  [
+   "span.mtrl-fab-menu__item-text",
+   "0px 0px 0px 0px",
+   "Roboto, sans-serif",
+   false,
+   true
+  ],
+  [
+   "button.mtrl-button.mtrl-fab-menu__item#2",
+   "9999px 9999px 9999px 9999px",
+   "Roboto, sans-serif",
+   true,
+   true
+  ],
+  [
+   "div.mtrl-ripple#3",
+   "9999px 9999px 9999px 9999px",
+   "Roboto, sans-serif",
+   true,
+   true
+  ],
+  [
+   "span.mtrl-fab-menu__item-content#2",
+   "0px 0px 0px 0px",
+   "Roboto, sans-serif",
+   false,
+   true
+  ],
+  [
+   "span.mtrl-fab-menu__item-text#2",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
@@ -1033,56 +1047,56 @@
  ],
  "toolbar-docked": [
   [
-   "0:div.mtrl-toolbar.mtrl-toolbar--docked",
+   "div.mtrl-toolbar.mtrl-toolbar--docked",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    true,
    true
   ],
   [
-   "1:div.mtrl-toolbar__bar",
+   "div.mtrl-toolbar__bar",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "2:button.mtrl-icon-button.mtrl-icon-button--round",
+   "button.mtrl-icon-button.mtrl-icon-button--round",
    "20px 20px 20px 20px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "3:span.mtrl-icon.mtrl-icon-button__icon",
+   "span.mtrl-icon.mtrl-icon-button__icon",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "4:div.mtrl-ripple",
+   "div.mtrl-ripple",
    "20px 20px 20px 20px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "5:button.mtrl-icon-button.mtrl-icon-button--round",
+   "button.mtrl-icon-button.mtrl-icon-button--round#2",
    "20px 20px 20px 20px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "6:span.mtrl-icon.mtrl-icon-button__icon",
+   "span.mtrl-icon.mtrl-icon-button__icon#2",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "7:div.mtrl-ripple",
+   "div.mtrl-ripple#2",
    "20px 20px 20px 20px",
    "Roboto, sans-serif",
    false,
@@ -1091,56 +1105,56 @@
  ],
  "toolbar-floating-vibrant": [
   [
-   "0:div.mtrl-toolbar.mtrl-toolbar--floating",
+   "div.mtrl-toolbar.mtrl-toolbar--floating",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "1:div.mtrl-toolbar__bar",
+   "div.mtrl-toolbar__bar",
    "9999px 9999px 9999px 9999px",
    "Roboto, sans-serif",
    true,
    true
   ],
   [
-   "2:button.mtrl-icon-button.mtrl-icon-button--round",
+   "button.mtrl-icon-button.mtrl-icon-button--round",
    "20px 20px 20px 20px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "3:span.mtrl-icon.mtrl-icon-button__icon",
+   "span.mtrl-icon.mtrl-icon-button__icon",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "4:div.mtrl-ripple",
+   "div.mtrl-ripple",
    "20px 20px 20px 20px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "5:button.mtrl-icon-button.mtrl-icon-button--round",
+   "button.mtrl-icon-button.mtrl-icon-button--round#2",
    "20px 20px 20px 20px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "6:span.mtrl-icon.mtrl-icon-button__icon",
+   "span.mtrl-icon.mtrl-icon-button__icon#2",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "7:div.mtrl-ripple",
+   "div.mtrl-ripple#2",
    "20px 20px 20px 20px",
    "Roboto, sans-serif",
    false,
@@ -1149,49 +1163,49 @@
  ],
  "split-s": [
   [
-   "0:div.mtrl-split-button.mtrl-split-button--filled",
+   "div.mtrl-split-button.mtrl-split-button--filled",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "1:button.mtrl-button.mtrl-split-button__leading",
+   "button.mtrl-button.mtrl-split-button__leading",
    "20px 4px 4px 20px",
    "Roboto, sans-serif",
    true,
    true
   ],
   [
-   "2:span.mtrl-button__text",
+   "span.mtrl-button__text",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "3:div.mtrl-ripple",
+   "div.mtrl-ripple",
    "20px 4px 4px 20px",
    "Roboto, sans-serif",
    true,
    true
   ],
   [
-   "4:button.mtrl-button.mtrl-split-button__trailing",
+   "button.mtrl-button.mtrl-split-button__trailing",
    "4px 20px 20px 4px",
    "Roboto, sans-serif",
    true,
    true
   ],
   [
-   "5:span.mtrl-icon.mtrl-button__icon",
+   "span.mtrl-icon.mtrl-button__icon",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "6:div.mtrl-ripple",
+   "div.mtrl-ripple#2",
    "4px 20px 20px 4px",
    "Roboto, sans-serif",
    true,
@@ -1200,50 +1214,50 @@
  ],
  "split-l": [
   [
-   "0:div.mtrl-split-button.mtrl-split-button--filled",
+   "div.mtrl-split-button.mtrl-split-button--filled",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "1:button.mtrl-button.mtrl-split-button__leading",
-   "48px 12px 12px 48px",
+   "button.mtrl-button.mtrl-split-button__leading",
+   "48px 8px 8px 48px",
    "Roboto, sans-serif",
    true,
    true
   ],
   [
-   "2:span.mtrl-button__text",
+   "span.mtrl-button__text",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "3:div.mtrl-ripple",
-   "48px 12px 12px 48px",
+   "div.mtrl-ripple",
+   "48px 8px 8px 48px",
    "Roboto, sans-serif",
    true,
    true
   ],
   [
-   "4:button.mtrl-button.mtrl-split-button__trailing",
-   "12px 48px 48px 12px",
+   "button.mtrl-button.mtrl-split-button__trailing",
+   "8px 48px 48px 8px",
    "Roboto, sans-serif",
    true,
    true
   ],
   [
-   "5:span.mtrl-icon.mtrl-button__icon",
+   "span.mtrl-icon.mtrl-button__icon",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "6:div.mtrl-ripple",
-   "12px 48px 48px 12px",
+   "div.mtrl-ripple#2",
+   "8px 48px 48px 8px",
    "Roboto, sans-serif",
    true,
    true
@@ -1251,91 +1265,91 @@
  ],
  "search": [
   [
-   "0:div.mtrl-search.mtrl-search--bar",
+   "div.mtrl-search.mtrl-search--bar",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "1:dialog.mtrl-search__surface",
+   "dialog.mtrl-search__surface",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "2:div.mtrl-search__container",
+   "div.mtrl-search__container",
    "28px 28px 28px 28px",
    "Roboto, sans-serif",
    true,
    true
   ],
   [
-   "3:button.mtrl-search__leading-icon",
+   "button.mtrl-search__leading-icon",
    "50% 50% 50% 50%",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "4:div.mtrl-search__input-wrapper",
+   "div.mtrl-search__input-wrapper",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "5:input.mtrl-search__input",
+   "input.mtrl-search__input",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "6:button.mtrl-search__clear-button.mtrl-search__clear-button--hidden",
+   "button.mtrl-search__clear-button.mtrl-search__clear-button--hidden",
    "50% 50% 50% 50%",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "7:div.mtrl-search__trailing",
+   "div.mtrl-search__trailing",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "8:div.mtrl-search__divider",
+   "div.mtrl-search__divider",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "9:div.mtrl-search__content",
+   "div.mtrl-search__content",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "10:div.mtrl-search__suggestions",
+   "div.mtrl-search__suggestions",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "11:ul.mtrl-search__suggestion-list",
+   "ul.mtrl-search__suggestion-list",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "12:div.mtrl-search__status",
+   "div.mtrl-search__status",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
@@ -1344,133 +1358,133 @@
  ],
  "search-docked-view": [
   [
-   "0:div.mtrl-search.mtrl-search--docked",
+   "div.mtrl-search.mtrl-search--docked",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "1:dialog.mtrl-search__surface",
+   "dialog.mtrl-search__surface",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "2:div.mtrl-search__container",
+   "div.mtrl-search__container",
    "28px 28px 28px 28px",
    "Roboto, sans-serif",
    true,
    true
   ],
   [
-   "3:button.mtrl-search__leading-icon",
+   "button.mtrl-search__leading-icon",
    "50% 50% 50% 50%",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "4:div.mtrl-search__input-wrapper",
+   "div.mtrl-search__input-wrapper",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "5:input.mtrl-search__input",
+   "input.mtrl-search__input",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "6:button.mtrl-search__clear-button.mtrl-search__clear-button--hidden",
+   "button.mtrl-search__clear-button.mtrl-search__clear-button--hidden",
    "50% 50% 50% 50%",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "7:div.mtrl-search__trailing",
+   "div.mtrl-search__trailing",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "8:div.mtrl-search__divider",
+   "div.mtrl-search__divider",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "9:div.mtrl-search__content",
+   "div.mtrl-search__content",
    "12px 12px 12px 12px",
    "Roboto, sans-serif",
    true,
    true
   ],
   [
-   "10:div.mtrl-search__suggestions",
+   "div.mtrl-search__suggestions",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "11:ul.mtrl-search__suggestion-list",
+   "ul.mtrl-search__suggestion-list",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "12:li.mtrl-search__suggestion-item",
+   "li.mtrl-search__suggestion-item",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "13:span.mtrl-search__suggestion-icon",
+   "span.mtrl-search__suggestion-icon",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "14:span.mtrl-search__suggestion-text",
+   "span.mtrl-search__suggestion-text",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "15:li.mtrl-search__suggestion-item",
+   "li.mtrl-search__suggestion-item#2",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "16:span.mtrl-search__suggestion-icon",
+   "span.mtrl-search__suggestion-icon#2",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "17:span.mtrl-search__suggestion-text",
+   "span.mtrl-search__suggestion-text#2",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "18:div.mtrl-search__status",
+   "div.mtrl-search__status",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
@@ -1479,21 +1493,21 @@
  ],
  "button": [
   [
-   "0:button.mtrl-button.mtrl-button--filled",
+   "button.mtrl-button.mtrl-button--filled",
    "20px 20px 20px 20px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "1:span.mtrl-button__text",
+   "span.mtrl-button__text",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "2:div.mtrl-ripple",
+   "div.mtrl-ripple",
    "20px 20px 20px 20px",
    "Roboto, sans-serif",
    false,
@@ -1502,21 +1516,21 @@
  ],
  "button-square": [
   [
-   "0:button.mtrl-button.mtrl-button--filled",
+   "button.mtrl-button.mtrl-button--filled",
    "12px 12px 12px 12px",
    "Roboto, sans-serif",
    true,
    true
   ],
   [
-   "1:span.mtrl-button__text",
+   "span.mtrl-button__text",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "2:div.mtrl-ripple",
+   "div.mtrl-ripple",
    "12px 12px 12px 12px",
    "Roboto, sans-serif",
    true,
@@ -1525,7 +1539,7 @@
  ],
  "card": [
   [
-   "0:div.mtrl-card.mtrl-card--filled",
+   "div.mtrl-card.mtrl-card--filled",
    "12px 12px 12px 12px",
    "Roboto, sans-serif",
    true,
@@ -1534,35 +1548,35 @@
  ],
  "dialog": [
   [
-   "0:div.mtrl-dialog.mtrl-dialog--visible",
+   "div.mtrl-dialog.mtrl-dialog--visible",
    "28px 28px 28px 28px",
    "Roboto, sans-serif",
    true,
    true
   ],
   [
-   "1:div.mtrl-dialog__header",
+   "div.mtrl-dialog__header",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "2:div.mtrl-dialog__header-content",
+   "div.mtrl-dialog__header-content",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "3:h2.mtrl-dialog__header-title",
+   "h2.mtrl-dialog__header-title",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "4:div.mtrl-dialog__content",
+   "div.mtrl-dialog__content",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
@@ -1571,28 +1585,35 @@
  ],
  "text-field": [
   [
-   "0:div.mtrl-text-field.mtrl-text-field--filled",
+   "div.mtrl-text-field.mtrl-text-field--filled",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "1:div.mtrl-text-field__field",
+   "div.mtrl-text-field__field",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "2:label.mtrl-text-field__label.mtrl-text-field__label--start",
+   "span.mtrl-text-field__sizer",
    "0px 0px 0px 0px",
    "Roboto, sans-serif",
    false,
    true
   ],
   [
-   "3:input.mtrl-text-field__input",
+   "label.mtrl-text-field__label.mtrl-text-field__label--start",
+   "0px 0px 0px 0px",
+   "Roboto, sans-serif",
+   false,
+   true
+  ],
+  [
+   "input.mtrl-text-field__input",
    "4px 4px 0px 0px",
    "Roboto, sans-serif",
    true,

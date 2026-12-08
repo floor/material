@@ -1,5 +1,4 @@
 import { createElement } from "../../../core/dom/create";
-import { setStyles } from "../../../core/dom/utils";
 import { createFormValue } from "../../../core/dom/form-value";
 import { SliderConfig } from "../types";
 import { ElementComponent } from "../../../core/compose/component";
@@ -40,10 +39,8 @@ export const withDom =
       container: component.element,
     });
 
-    // Apply styles using setStyles
-    setStyles(container, {
-      position: "relative", // For track and handle positioning
-    });
+    // Containing block for the track and handles
+    container.style.position = "relative";
 
     // Build accessible label for handles
     const label = config.ariaLabel || config.label || "";
@@ -72,9 +69,9 @@ export const withDom =
         container: container,
       });
 
-      setStyles(element, {
-        left: `${((handleValue - min) / (max - min)) * 100}%`,
-      });
+      if (config.orientation !== "vertical") {
+        element.style.insetInlineStart = `${((handleValue - min) / (max - min)) * 100}%`;
+      }
       return element;
     };
 
@@ -92,9 +89,9 @@ export const withDom =
         container: container,
       });
 
-      setStyles(element, {
-        left: `${((bubbleValue - min) / (max - min)) * 100}%`,
-      });
+      if (config.orientation !== "vertical") {
+        element.style.insetInlineStart = `${((bubbleValue - min) / (max - min)) * 100}%`;
+      }
       return element;
     };
 

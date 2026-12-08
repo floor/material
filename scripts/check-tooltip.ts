@@ -1,11 +1,14 @@
 #!/usr/bin/env bun
 /** Browser coverage for the tooltip. Run after build. */
+import { RetryableRunnerError, screenshotError, screenshotFailureExit } from "./ci-retry";
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { chromium } from "playwright";
+
+import { launchChromium } from "./browser-profile";
 import type { TooltipComponent, TooltipConfig, TooltipPosition } from "../src/components/tooltip/types";
 import { TOOLTIP_POSITIONS } from "../src/components/tooltip/constants";
+import { settle } from "./browser-settle";
 
 declare global {
   interface Window {
@@ -39,11 +42,11 @@ const server = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(request) 
   <script type="module">import { createTooltip } from '/tooltip.js';
   window.mountTooltip = (config) => {
     window.tooltip?.destroy();
-    window.tooltip = createTooltip({ target: document.querySelector('#target'), visible: true, ...config });
+    window.tooltip = createTooltip({ target: document.querySelector('#target'), visible: true, caret: true, ...config });
   };
   window.mountPanelTooltip = (config) => {
     window.tooltip?.destroy();
-    window.tooltip = createTooltip({ target: document.querySelector('#panel-target'), visible: true, ...config });
+    window.tooltip = createTooltip({ target: document.querySelector('#panel-target'), visible: true, caret: true, ...config });
   };window.ready=true;</script></body></html>`, { headers: { "Content-Type": "text/html" } });
 } });
 
@@ -60,9 +63,9 @@ const near = (failures: string[], name: string, actual: number, wanted: number, 
   if (Math.abs(actual - wanted) >= tolerance) failures.push(`${name} ${actual.toFixed(1)}, expected ${wanted.toFixed(1)}`);
 };
 
-const browser = await chromium.launch({ headless: true });
+const browser = await launchChromium({ headless: true });
 try {
-  const page = await browser.newPage({ viewport: { width: 800, height: 600 }, reducedMotion: "reduce" });
+  const page = await browser.browser()!.newPage({ viewport: { width: 800, height: 600 }, reducedMotion: "reduce" });
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
   await page.goto(`http://127.0.0.1:${server.port}`);
@@ -82,7 +85,7 @@ try {
         position, variant,
         text: variant === "rich" ? "Rich tooltip with two lines of text to show" : "Search, and filter",
       }), { variant, position });
-      await page.waitForTimeout(30);
+      await settle(page);
       const name = `${variant}-${mode}-${position}`;
       const seen = await page.evaluate(() => {
         const tooltip = document.querySelector(".mtrl-tooltip")!;
@@ -134,12 +137,17 @@ try {
         const r = Math.max(target.right, tip.right), b = Math.max(target.bottom, tip.bottom);
         return { x: x - 48, y: y - 48, width: r - x + 96, height: b - y + 96 };
       });
-      await page.screenshot({ path: `${artifacts}/${name}.png`, clip });
+      try {
+        await page.screenshot({ path: `${artifacts}/${name}.png`, clip });
+      } catch (error) {
+        if (failures.length || errors.length) throw new AggregateError([error, ...failures, ...errors], "Tooltip failures before screenshot");
+        throw screenshotError(error);
+      }
     }
   }
 
   // --------------------------------------------------------------- placements
-  // A tooltip sits DEFAULT_OFFSET (8px) from its target on the named side,
+  // A tooltip with a caret sits 8px from its target on the named side,
   // aligned along the shared edge as start/end says, and its arrow fills the
   // gap: the arrow's tip meets the target's edge and its body stays over the
   // target's span. m3.material.io's tooltip specs are silent on placements,
@@ -147,13 +155,13 @@ try {
   // the twelve TOOLTIP_POSITIONS values, and it must hold in a right-to-left
   // page exactly as in a left-to-right one: every placement path in api.ts
   // is physical.
-  const OFFSET = 8; // DEFAULT_OFFSET, src/components/tooltip/types.ts
+  const OFFSET = 8; // DEFAULT_ARROW_SIZE, src/components/tooltip/types.ts
   for (const dir of ["ltr", "rtl"] as const) {
     await page.goto(`http://127.0.0.1:${server.port}/?dir=${dir}`);
     await page.waitForFunction(() => window.ready);
     for (const position of positions) {
       await page.evaluate(({ position }) => window.mountTooltip({ position, text: "Search, and filter" }), { position });
-      await page.waitForTimeout(30);
+      await settle(page);
       const seen = await page.evaluate(() => {
         const box = (element: Element) => {
           const r = element.getBoundingClientRect();
@@ -224,7 +232,7 @@ try {
       target.style.top = `${y}px`;
       window.mountTooltip({ position, text });
     }, { position, text, x, y });
-    await page.waitForTimeout(30);
+    await settle(page);
     return page.evaluate(() => {
       const box = (element: Element) => {
         const r = element.getBoundingClientRect();
@@ -357,7 +365,7 @@ try {
     await page.evaluate(({ position, layer }) => window.mountTooltip({
       position, layer, text: "Search, and filter",
     }), { position, layer });
-    await page.waitForTimeout(30);
+    await settle(page);
     return boxes();
   };
 
@@ -415,12 +423,12 @@ try {
       document.querySelector("#panel")!.scrollTop = 100;
       window.mountPanelTooltip({ position, layer, text: "Search, and filter" });
     }, { position, layer });
-    await page.waitForTimeout(30);
+    await settle(page);
     const before = await panelBox();
     // 80px keeps the target inside the panel's visible box, so no viewport
     // clamp fires and the section measures following, not clamping
     await page.evaluate(() => { document.querySelector("#panel")!.scrollTop = 180; });
-    await page.waitForTimeout(30);
+    await settle(page);
     const after = await panelBox();
     const moved = { dx: after.target.left - before.target.left, dy: after.target.top - before.target.top };
     const followed = { dx: after.tip.left - before.tip.left, dy: after.tip.top - before.tip.top };
@@ -462,7 +470,7 @@ try {
   await writeFile(`${artifacts}/report.json`, JSON.stringify({ rows, placements: placementRows, collision: collisionRows, scrolled: scrolledRows, container: containerRows, offset: offsetRows, failures, errors }, null, 2));
   assert.deepEqual(failures, []);
   console.log(JSON.stringify({ variants: variants.length, positions: positions.length, modes: 2, checks: rows.length, collision: collisionRows.length, scrolled: scrolledRows.length, container: containerRows.length, offset: offsetRows.length, errors }, null, 2));
-  const touchPage = await browser.newPage({ hasTouch: true, reducedMotion: "reduce" });
+  const touchPage = await browser.browser()!.newPage({ hasTouch: true, reducedMotion: "reduce" });
   await touchPage.goto(`http://127.0.0.1:${server.port}`);
   await touchPage.waitForFunction(() => window.ready);
   await touchPage.evaluate(() => window.mountTooltip({ visible: false, text: "Help", showDelay: 0, hideDelay: 0 }));
@@ -517,4 +525,8 @@ try {
     touch,
     { quickTap: false, duringHold: true, afterRelease: true, afterExpiry: false, beforeOutside: true, afterOutside: false, explicitAfterOutside: true, afterEscape: false, hoverAfterTimeout: true },
   );
+} catch (error) {
+  if (!(error instanceof RetryableRunnerError) || process.env.CI_SCREENSHOT_RETRY !== "1") throw error;
+  console.error(error);
+  process.exitCode = screenshotFailureExit;
 } finally { await browser.close(); server.stop(true); }

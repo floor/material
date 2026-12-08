@@ -28,12 +28,39 @@
 import createTextField from "../components/text-field";
 import { checkTrailingLabel } from "../components/text-field/api";
 import type { TextFieldComponent, TextFieldConfig, TextFieldTrailingPayload } from "../components/text-field/types";
-import { defineElement, type AttributeValue, type DefineOptions, type ElementInstance, type ElementSpec } from "./define";
+import { defineElement, type AttributeValue, type DefineOptions, type ElementHost, type ElementInstance, type ElementSpec } from "./define";
+import { keepingText, TEXT_ORIGIN } from "./keep-text";
 
 /** The text field, with the methods the element adds to it. */
 export type TextFieldElementComponent = TextFieldComponent & {
   /** Selects the field's text. */
   select: () => void;
+};
+
+const passwordFields = new WeakSet<HTMLElement>();
+const upgradedText = new WeakSet<HTMLElement>();
+const passwordType = (type: unknown): boolean =>
+  typeof type === "string" && type.trim().toLowerCase() === "password";
+
+const acceptsState = (host: HTMLElement, component: TextFieldElementComponent | null): boolean => {
+  // A revealed password remains outside browser form-restoration state.
+  // The host carries that decision across rebuilds of its native input.
+  if (component?.input.type === "password" || passwordType(host.getAttribute("type")) ||
+      (!component && passwordType(Object.getOwnPropertyDescriptor(host, "type")?.value))) {
+    passwordFields.add(host);
+  }
+  return !passwordFields.has(host);
+};
+
+const acceptsBrowserState = (host: HTMLElement, component: TextFieldElementComponent | null): boolean =>
+  acceptsState(host, component) && host.getAttribute("autocomplete")?.trim().toLowerCase() !== "off";
+
+const canKeepText = (host: HTMLElement, input: HTMLInputElement | HTMLTextAreaElement): boolean => {
+  if (input.getAttribute(TEXT_ORIGIN) === "protected" || passwordType(input.type) || passwordType(input.getAttribute("type"))) {
+    passwordFields.add(host);
+  }
+  const descriptor = Object.getOwnPropertyDescriptor(host, "type");
+  return (!descriptor || typeof descriptor.value === "string") && acceptsState(host, null);
 };
 
 const create = (config: TextFieldConfig): TextFieldElementComponent => {
@@ -51,6 +78,30 @@ const inputAttribute =
     if (v === null || v === false) c.removeAttribute(name);
     else c.setAttribute(name, v === true ? "" : String(v));
   };
+
+// HTML counts these input types for implicit submission without a button.
+const blockingType = /^(text|search|tel|url|email|password|date|month|week|time|datetime-local|number)$/;
+
+const submitOnEnter = (form: HTMLFormElement): void => {
+  const root = form.getRootNode() as Document | ShadowRoot;
+  type SubmitButton = (HTMLButtonElement | HTMLInputElement) & ElementHost<TextFieldElementComponent>;
+  for (const button of root.querySelectorAll<SubmitButton>("button,input,[type=submit]")) {
+    const owner = button.form ?? (button.component?.element.localName === "button" && button.internals?.form);
+    if (owner !== form || (button.type !== "submit" && button.type !== "image")) continue;
+    if (!button.matches(":disabled")) button.click();
+    return;
+  }
+  // Named controls can shadow form.elements. The collection still includes
+  // associated controls outside the form and fields with no name.
+  const controls = Object.getOwnPropertyDescriptor(HTMLFormElement.prototype, "elements")!.get!.call(form) as HTMLFormControlsCollection;
+  let blockers = 0;
+  for (const control of controls) {
+    const input = control.localName.endsWith("-text-field")
+      ? (control as ElementHost<TextFieldElementComponent>).component?.input : control;
+    if (input?.matches("input") && blockingType.test((input as HTMLInputElement).type) && ++blockers > 1) return;
+  }
+  HTMLFormElement.prototype.requestSubmit.call(form);
+};
 
 const textFieldSpec = {
   name: "text-field",
@@ -154,21 +205,43 @@ const textFieldSpec = {
       state: true,
     },
   },
+  keep: keepingText(canKeepText, host => { upgradedText.add(host); }),
   form: {
     value: (c) => c.getValue(),
     control: (c) => c.input,
     events: ["input", "change"],
     activate: (c) => c.input.focus(),
-    state: (c) => c.getValue(),
+    state: (c, host) => acceptsBrowserState(host, c) && !upgradedText.has(host) ? c.getValue() : null,
+    acceptsState: acceptsBrowserState,
     restore: (c, state) => void c.setValue(state),
     disable: (c, disabled) => void (disabled ? c.disable() : c.enable()),
   },
-  setup: (_host, c) => {
+  setup: (host, c) => {
+    // The rendered input records its original type before any script can
+    // switch it. The marker also distinguishes older markup at upgrade.
+    c.input.setAttribute(TEXT_ORIGIN, acceptsState(host, c) ? "editable" : "protected");
     // The inner input's native `input` event is composed and would reach the
     // page beside the element's own: it stops at the shadow root.
     const stop = (event: Event): void => event.stopPropagation();
-    c.input.addEventListener("input", stop);
-    return () => c.input.removeEventListener("input", stop);
+    const input = c.input;
+    const onEnter: EventListener = (key): void => {
+      const event = key as KeyboardEvent;
+      if (event.key !== "Enter" || !event.isTrusted || event.isComposing || event.keyCode === 229 ||
+          event.ctrlKey || event.altKey || event.metaKey || !blockingType.test(input.type)) return;
+      const form = host.internals?.form;
+      if (!form) return;
+      // The event can still be cancelled outside the shadow root, and the
+      // native input commits any change before this task requests submission.
+      setTimeout(() => {
+        if (!event.defaultPrevented && host.internals?.form === form && input.isConnected && !input.disabled) submitOnEnter(form);
+      });
+    };
+    input.addEventListener("input", stop);
+    input.addEventListener("keydown", onEnter);
+    return () => {
+      input.removeEventListener("input", stop);
+      input.removeEventListener("keydown", onEnter);
+    };
   },
 } satisfies ElementSpec<TextFieldElementComponent>;
 

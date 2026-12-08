@@ -60,6 +60,7 @@ const extendedFabSpec = {
   slot: {
     attribute: "label" as const,
     config: "text",
+    place: (c, slot) => void c.setText(slot as unknown as string),
   },
   form: buttonForm<ExtendedFabComponent>(),
   setup: setupFormButton,

@@ -8,6 +8,7 @@
 // can break and which still reaches names carrying a dot or a colon.
 import { describe, test, expect, beforeEach } from "bun:test";
 import { withIcon } from "../../../../src/core/compose/features/icon";
+import type { IconComponent, IconManager } from "../../../../src/core/compose/features/icon";
 import type { ElementComponent } from "../../../../src/core/compose/component";
 import { PREFIX } from "../../../../src/core/config";
 import "../../../setup"; // Import the jsdom setup
@@ -52,5 +53,128 @@ describe("withIcon", () => {
     const enhanced = withIcon({ componentName: "card" })({ element } as ElementComponent);
     enhanced.icon.setIcon("<i>♥</i>");
     expect(element.firstElementChild?.classList.contains(`${PREFIX}-icon`)).toBe(true);
+  });
+
+  test("removeIcon takes the element out, and the next setIcon builds it again as configured", () => {
+    const element: HTMLElement = document.createElement("div");
+    const other = element.appendChild(document.createElement("b"));
+    const enhanced = withIcon({ componentName: "card", iconPosition: "end", iconSize: "lg", icon: "<i>a</i>" })(
+      { element } as ElementComponent,
+    );
+    const classes = (): string[] => [...(enhanced.icon.getElement()?.classList ?? [])].sort();
+    const configured = [`${PREFIX}-card__icon`, `${PREFIX}-card__icon--end`, `${PREFIX}-icon`, `${PREFIX}-icon--lg`];
+    expect(classes()).toEqual(configured);
+    const first = enhanced.icon.getElement();
+
+    expect(enhanced.icon.removeIcon()).toBe(enhanced.icon);
+    expect(first?.isConnected).toBe(false);
+    expect(first?.parentNode).toBeNull();
+    expect(enhanced.icon.getElement()).toBeNull();
+    expect(enhanced.icon.getIcon()).toBe("");
+    expect([...element.children]).toEqual([other]);
+    // Removing what is not there is nothing.
+    enhanced.icon.removeIcon();
+    expect([...element.children]).toEqual([other]);
+
+    enhanced.icon.setIcon("<i>b</i>");
+    expect(enhanced.icon.getElement()).not.toBe(first);
+    expect(classes()).toEqual(configured);
+    expect(enhanced.icon.getIcon()).toBe("<i>b</i>");
+    // The end position: after what the element already holds.
+    expect(element.lastElementChild).toBe(enhanced.icon.getElement());
+  });
+
+  test("an empty setIcon still changes nothing: removal is removeIcon's", () => {
+    const element: HTMLElement = document.createElement("div");
+    const enhanced = withIcon({ componentName: "card", icon: "<i>a</i>" })({ element } as ElementComponent);
+    enhanced.icon.setIcon("");
+    expect(enhanced.icon.getIcon()).toBe("<i>a</i>");
+    expect(enhanced.icon.getElement()?.parentNode).toBe(element);
+  });
+});
+
+// Where the icon goes when it is created, and what the manager makes of an
+// element the page took away. Each case is run on the code before the change
+// that routed the button through the manager: only the case that threw may
+// behave differently.
+describe("withIcon, the icon's place and an element removed from outside", () => {
+  const ICON = "<i>a</i>";
+  const isIcon = (node: Element | null | undefined): boolean => !!node?.classList.contains(`${PREFIX}-icon`);
+
+  test("a label nested in another child, with a sibling after it: the icon goes first, and nothing throws", () => {
+    const element: HTMLElement = document.createElement("div");
+    const holder = element.appendChild(document.createElement("span"));
+    const label = holder.appendChild(document.createElement("span"));
+    label.className = `${PREFIX}-card__label`;
+    holder.appendChild(document.createElement("b"));
+    const enhanced = withIcon({ componentName: "card" })({ element } as ElementComponent);
+    expect(() => enhanced.icon.setIcon(ICON)).not.toThrow();
+    expect(isIcon(element.firstElementChild)).toBe(true);
+    expect(element.children.length).toBe(2);
+  });
+
+  test("a label nested in another child, last in it: the icon is appended, as before", () => {
+    const element: HTMLElement = document.createElement("div");
+    const holder = element.appendChild(document.createElement("span"));
+    holder.appendChild(document.createElement("span")).className = `${PREFIX}-card__label`;
+    const enhanced = withIcon({ componentName: "card" })({ element } as ElementComponent);
+    enhanced.icon.setIcon(ICON);
+    expect(isIcon(element.lastElementChild)).toBe(true);
+    expect(element.firstElementChild).toBe(holder);
+  });
+
+  test("a label that is a child, with a sibling after it: the icon goes between them, as before", () => {
+    const { element, label } = componentWithLabel("card");
+    const after = element.appendChild(document.createElement("b"));
+    const enhanced = withIcon({ componentName: "card" })({ element } as ElementComponent);
+    enhanced.icon.setIcon(ICON);
+    expect(isIcon(label.nextElementSibling)).toBe(true);
+    expect(element.lastElementChild).toBe(after);
+  });
+
+  test("an icon element the page removed is built again by the next setIcon, in the component", () => {
+    const element: HTMLElement = document.createElement("div");
+    element.appendChild(document.createElement("b"));
+    const enhanced = withIcon({ componentName: "card", icon: ICON })({ element } as ElementComponent);
+    const first = enhanced.icon.getElement()!;
+    first.remove();
+    enhanced.icon.setIcon("<i>b</i>");
+    const current = enhanced.icon.getElement()!;
+    expect(current.parentNode).toBe(element);
+    expect(current.innerHTML).toBe("<i>b</i>");
+    expect(element.querySelectorAll(`.${PREFIX}-icon`).length).toBe(1);
+    expect(isIcon(element.firstElementChild)).toBe(true);
+  });
+
+  test("an icon element that is still in the component is updated in place", () => {
+    const element: HTMLElement = document.createElement("div");
+    const enhanced = withIcon({ componentName: "card", icon: ICON })({ element } as ElementComponent);
+    const first = enhanced.icon.getElement()!;
+    enhanced.icon.setIcon("<i>b</i>");
+    expect(enhanced.icon.getElement()).toBe(first);
+    expect(first.innerHTML).toBe("<i>b</i>");
+  });
+});
+
+// The public contract: a manager a consumer wrote with the three methods
+// IconManager always had still type-checks where an IconManager is asked for.
+// The removal is on the manager withIcon builds, under a type of its own.
+describe("the icon manager's types", () => {
+  test("a manager with setIcon, getIcon and getElement is an IconManager, and a component's icon", () => {
+    const own: IconManager = {
+      setIcon: () => own,
+      getIcon: () => "",
+      getElement: () => null,
+    };
+    const icon: IconComponent["icon"] = own;
+    expect(icon.getIcon()).toBe("");
+    expect("removeIcon" in own).toBe(false);
+  });
+
+  test("the manager withIcon builds can remove its element", () => {
+    const element: HTMLElement = document.createElement("div");
+    const enhanced = withIcon({ componentName: "card", icon: "<i>a</i>" })({ element } as ElementComponent);
+    expect(enhanced.icon.removeIcon().getElement()).toBeNull();
+    expect(element.childElementCount).toBe(0);
   });
 });

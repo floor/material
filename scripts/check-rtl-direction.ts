@@ -31,7 +31,8 @@
 //
 //   bun run build && bun run scripts/check-rtl-direction.ts
 import assert from "node:assert/strict";
-import { chromium, type Browser, type Page } from "playwright";
+import { type Browser, type Page } from "playwright";
+import { launchChromium } from "./browser-profile";
 import * as sass from "sass";
 
 const WIDTH = 600;
@@ -89,16 +90,16 @@ const FIXTURES: Fixture[] = [
     rootStyle: "position:relative;width:200px;height:80px",
     html: `<div class="mtrl-datepicker">
         <span class="mtrl-datepicker__trigger"></span>
-        <span class="mtrl-datepicker__mode-toggle"></span>
+        <button class="mtrl-datepicker__mode-toggle mtrl-icon-button mtrl-icon-button--round mtrl-icon-button--standard"></button>
       </div>`,
     reads: [
       { key: "trigger", sel: ".mtrl-datepicker__trigger", within: ".mtrl-datepicker", kind: "edges" },
       { key: "modeToggle", sel: ".mtrl-datepicker__mode-toggle", within: ".mtrl-datepicker", kind: "edges" },
     ],
-    // The affordances carry the 48dp minimum themselves.
+    // Measure the icon button's 40px face; its shared hit area extends to 48px.
     ltr: {
       trigger: { left: 148, right: 4, width: 48, boxWidth: 200 },
-      modeToggle: { left: 140, right: 12, width: 48, boxWidth: 200 },
+      modeToggle: { left: 144, right: 16, width: 40, boxWidth: 200 },
     },
     mirrored: true,
   },
@@ -107,16 +108,16 @@ const FIXTURES: Fixture[] = [
     roots: ".mtrl-datepicker",
     rootStyle: "position:relative;width:600px;height:100px",
     html: `<div class="mtrl-datepicker mtrl-datepicker--fullscreen">
-        <span class="mtrl-datepicker__close"></span>
-        <span class="mtrl-datepicker__save"></span>
+        <button class="mtrl-datepicker__close mtrl-icon-button mtrl-icon-button--round mtrl-icon-button--standard"></button>
+        <button class="mtrl-datepicker__save mtrl-button mtrl-button--round mtrl-button--text"><span class="mtrl-button__text">Save</span></button>
       </div>`,
     reads: [
       { key: "close", sel: ".mtrl-datepicker__close", within: ".mtrl-datepicker", kind: "edges" },
       { key: "save", sel: ".mtrl-datepicker__save", within: ".mtrl-datepicker", kind: "edges" },
     ],
     ltr: {
-      close: { left: 4, right: 548, width: 48, boxWidth: 600 },
-      save: { left: 540, right: 12, width: 48, boxWidth: 600 },
+      close: { left: 8, right: 552, width: 40, boxWidth: 600 },
+      save: { left: 530, right: 12, width: 58, boxWidth: 600 },
     },
     mirrored: true,
   },
@@ -172,8 +173,7 @@ const FIXTURES: Fixture[] = [
     mirrored: true,
   },
   {
-    // The modal rail is fixed, docked at the start edge, corner-large at the
-    // end — one arm flips dock and corners together.
+    // The modal rail docks at the start edge and uses CornerLarge on all sides.
     name: "navigation-rail-modal",
     roots: ".mtrl-navigation-rail",
     html: `<aside class="mtrl-navigation-rail mtrl-navigation-rail--modal" open></aside>`,
@@ -182,7 +182,7 @@ const FIXTURES: Fixture[] = [
       { key: "dock", sel: ".mtrl-navigation-rail", kind: "edges" },
     ],
     ltr: {
-      corners: { tl: 0, tr: 16, br: 16, bl: 0 },
+      corners: { tl: 16, tr: 16, br: 16, bl: 16 },
       dock: { left: 0, right: WIDTH - 96, width: 96, boxWidth: WIDTH },
     },
     mirrored: true,
@@ -734,9 +734,9 @@ export async function checkRtlDirection(browser: Browser): Promise<void> {
 }
 
 if (import.meta.main) {
-  const browser = await chromium.launch();
+  const browser = await launchChromium();
   try {
-    await checkRtlDirection(browser);
+    await checkRtlDirection(browser.browser()!);
   } finally {
     await browser.close();
   }

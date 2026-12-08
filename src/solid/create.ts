@@ -50,7 +50,9 @@ export type EventProps<S> = {
   [K in keyof ElementEvents<S> & string as `on${Pascal<K>}`]?: (event: ElementEvents<S>[K]) => void;
 };
 
-type BaseProps<S> = ElementProps<S> & DefaultProps<S> & FormProps<S> & EventProps<S>;
+type SolidFormProps<S> = FormProps<S> & (S extends { form: unknown } ? { form?: string } : Record<never, never>);
+
+type BaseProps<S> = ElementProps<S> & DefaultProps<S> & SolidFormProps<S> & EventProps<S>;
 
 /**
  * Each named slot as a prop taking JSX (`actions={<Button />}`), rendered
@@ -132,7 +134,8 @@ export const createComponent = <S, E extends HTMLElement>(
   const eventProps = events.map((event) => `on${pascal(event)}`);
   const slots = described.slots.map((slot) => [camel(slot), slot] as const);
   const slotKeys = new Set(slots.map(([key]) => key));
-  const own = [...new Set([...attributes.keys(), ...properties, ...eventProps, ...slotKeys, ...(form ? ["name"] : []), "ref", "children"])];
+  const formKeys = !form ? [] : isServer ? ["name"] : ["name", "form"];
+  const own = [...new Set([...attributes.keys(), ...properties, ...eventProps, ...slotKeys, ...formKeys, "ref", "children"])];
 
   const component = (props: Props): JSX.Element => {
     const [, others] = splitProps(props, own);
@@ -163,7 +166,11 @@ export const createComponent = <S, E extends HTMLElement>(
         },
       });
     }
-    if (form) Object.defineProperty(host, "name", { enumerable: true, get: () => props.name });
+    // The browser reads these attributes to name and associate the control.
+    // Solid's client spread would otherwise assign them to the host as properties.
+    for (const key of formKeys) {
+      Object.defineProperty(host, isServer ? key : `attr:${key}`, { enumerable: true, get: () => props[key] });
+    }
     // The default slot's children, then a `<span slot="…">` per named slot
     // given nodes (text for a same-named attribute stays the attribute).
     // Each wrapper is its own memo, rebuilt only when its slot's prop

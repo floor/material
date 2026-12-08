@@ -1,0 +1,60 @@
+/**
+ * A declared opt-in entry's adapters ship only the files each export names:
+ * `./{react,vue,solid}/<name>` with its module and declaration, and
+ * `./svelte/<name>` with its `.svelte` component. The scaffold was the first;
+ * every opt-in entry the manifest declares takes the same exact shape.
+ */
+const pascal = (name: string): string => name.replace(/(^|-)([a-z])/g, (_, __: string, c: string) => c.toUpperCase());
+
+const adapterTargets = (name: string): Record<string, Record<string, string>> => {
+  const svelte = `./dist/svelte/${pascal(name)}.svelte`;
+  return {
+    [`./react/${name}`]: { types: `./dist/react/${name}.d.ts`, import: `./dist/react/${name}.js` },
+    [`./vue/${name}`]: { types: `./dist/vue/${name}.d.ts`, import: `./dist/vue/${name}.js` },
+    [`./solid/${name}`]: { types: `./dist/solid/${name}.d.ts`, import: `./dist/solid/${name}.js` },
+    [`./svelte/${name}`]: { types: `${svelte}.d.ts`, svelte, import: svelte },
+  };
+};
+
+/** The browser check an entry's adapters need: `<name>-adapters:check`. */
+export const adaptersCheck = (name: string): string => `${name}-adapters:check`;
+const checkCommand = (name: string): string => `bun run scripts/check-${name}-adapters.ts`;
+
+interface AdapterShipment {
+  readonly baseExports: Readonly<Record<string, unknown>>;
+  readonly exports: Readonly<Record<string, unknown>>;
+  readonly scripts: Readonly<Record<string, unknown>>;
+  readonly members: ReadonlySet<string>;
+  readonly optIn: ReadonlySet<string>;
+}
+
+/** Nothing is admitted until the export, members and browser oracles agree. */
+export function optInAdapterAdditions(shipment: AdapterShipment) {
+  const keys = new Set<string>();
+  const members = new Set<string>();
+  const checks = new Set<string>();
+  const problems: string[] = [];
+  const named = /^\.\/(?:react|vue|solid|svelte)\/([\w-]+)$/;
+  for (const key of Object.keys(shipment.exports)) {
+    const name = named.exec(key)?.[1];
+    if (name === undefined || Object.hasOwn(shipment.baseExports, key)) continue;
+    if (!shipment.optIn.has(name)) {
+      problems.push(`adapter ${key} is not a declared opt-in entry's`);
+      continue;
+    }
+    const targets = adapterTargets(name)[key]!;
+    const files = [...new Set(Object.values(targets).map(path => path.slice(2)))];
+    if (JSON.stringify(shipment.exports[key]) !== JSON.stringify(targets)) {
+      problems.push(`${name} adapter ${key} must have its declared opt-in export targets`);
+    } else if (shipment.scripts[adaptersCheck(name)] !== checkCommand(name)) {
+      problems.push(`${name} adapter ${key} needs ${adaptersCheck(name)} running its browser check`);
+    } else if (files.some(path => !shipment.members.has(path))) {
+      problems.push(`${name} adapter ${key} is missing a declared packed member`);
+    } else {
+      keys.add(key);
+      checks.add(adaptersCheck(name));
+      for (const file of files) members.add(file);
+    }
+  }
+  return { keys, members, checks, problems };
+}

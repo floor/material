@@ -1,5 +1,5 @@
 // src/components/list/types.ts
-import type { ForwardedEventPayload } from "../../core/dom";
+import type { ForwardedEventPayload } from "../../core/dom/create";
 
 /**
  * List variant types following Material Design 3 guidelines.
@@ -12,6 +12,24 @@ import type { ForwardedEventPayload } from "../../core/dom";
 export type ListVariant = 'standard' | 'segmented';
 
 /**
+ * How a segmented list's rows take their top and bottom space.
+ * - uniform: 10dp on every row, whatever its lines (default)
+ * - lines: the row's earlier space, 8dp, and 12dp on a three-line row
+ *
+ * @category Components
+ */
+export type ListRowSpacing = 'uniform' | 'lines';
+
+/**
+ * A segmented list row's tone.
+ * - surface: the tone ListTokens give a segmented row (default)
+ * - surface-container: the tone segmented rows painted before 3.17.0
+ *
+ * @category Components
+ */
+export type ListTone = 'surface' | 'surface-container';
+
+/**
  * Configuration for the List component
  * @interface ListConfig
  */
@@ -22,6 +40,24 @@ export interface ListConfig<T = unknown> {
    * @default 'standard'
    */
   variant?: ListVariant;
+
+  /**
+   * A segmented list's row space. `'uniform'` is what
+   * ListTokens.ItemTopSpace and ItemBottomSpace name, 10dp on every row;
+   * `'lines'` keeps the space rows took before 3.17.0, 8dp and 12dp on a
+   * three-line row. A standard list is unaffected.
+   * @default 'uniform'
+   */
+  rowSpacing?: ListRowSpacing;
+
+  /**
+   * A segmented list's row tone. `'surface'` is what
+   * md.comp.list.list-item.segmented.container.color names; `'surface-container'`
+   * keeps the tone segmented rows painted before 3.17.0. A standard list's rows
+   * are surface either way.
+   * @default 'surface'
+   */
+  tone?: ListTone;
 
   /**
    * Static array of items to display
@@ -116,7 +152,7 @@ export interface ListSlot {
 export interface ListItem {
   /** Structural entries are rendered but never selectable. */
   kind?: "item" | "divider" | "subheader";
-  /** Insets a divider to the text column (72px from the leading edge). */
+  /** Insets a divider: 16px from the start, 24px from the end. */
   inset?: boolean;
   /** One headline line plus optional overline/supporting lines. Inferred when omitted. */
   lines?: 1 | 2 | 3;

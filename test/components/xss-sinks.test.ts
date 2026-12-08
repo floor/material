@@ -98,12 +98,23 @@ describe('search suggestions', () => {
   });
 });
 
+/** JSDOM has no layout: the carousel puts its slides in the page for a strip of 360 px. */
+const laidOut = async (config: unknown) => {
+  const { default: createCarousel } = await import('../../src/components/carousel');
+  const proto = dom.window.HTMLElement.prototype;
+  Object.defineProperty(proto, 'clientWidth', { get: () => 360, configurable: true });
+  try {
+    return createCarousel(config as any);
+  } finally {
+    delete (proto as any).clientWidth;
+  }
+};
+
 describe('URLs that would execute are refused', () => {
   test('a carousel slide button', async () => {
-    const { default: createCarousel } = await import('../../src/components/carousel');
-    const carousel = createCarousel({
+    const carousel = await laidOut({
       slides: [{ title: 'x', buttonText: 'Go', buttonUrl: 'javascript:alert(1)' }],
-    } as any);
+    });
     const anchor = carousel.element.querySelector('a');
     expect(anchor).not.toBeNull();
     expect(anchor!.getAttribute('href')).toBe('');
@@ -111,8 +122,7 @@ describe('URLs that would execute are refused', () => {
   });
 
   test('a carousel slide image', async () => {
-    const { default: createCarousel } = await import('../../src/components/carousel');
-    const carousel = createCarousel({ slides: [{ image: 'javascript:alert(1)' }] } as any);
+    const carousel = await laidOut({ slides: [{ image: 'javascript:alert(1)' }] });
     const img = carousel.element.querySelector('img');
     expect(img).not.toBeNull();
     expect(img!.getAttribute('src')).toBe('');
@@ -131,10 +141,9 @@ describe('URLs that would execute are refused', () => {
   });
 
   test('a legitimate URL is left alone', async () => {
-    const { default: createCarousel } = await import('../../src/components/carousel');
-    const carousel = createCarousel({
+    const carousel = await laidOut({
       slides: [{ title: 'x', buttonText: 'Go', buttonUrl: 'https://example.com/x' }],
-    } as any);
+    });
     const anchor = carousel.element.querySelector('a');
     expect(anchor).not.toBeNull();
     expect(anchor!.getAttribute('href')).toBe('https://example.com/x');

@@ -8,8 +8,8 @@
 # nothing is left out, and `install-deps --dry-run` checks that on every cached
 # install.
 #
-# On a miss, install dependencies before the browser binaries. Test jobs get
-# two bounded attempts so a slow mirror cannot consume their whole deadline.
+# On a miss, install dependencies before the browser binaries. Main CI uses
+# one mirror attempt. Other consumers can keep the bounded fallback.
 # The cache warmer has a longer deadline and saves the .deb files immediately,
 # even if a later browser download or test fails.
 #
@@ -25,7 +25,7 @@ inputs:
     description: Maximum time for the first system dependency install attempt (GNU timeout duration).
     default: "4m"
   deps-retry-timeout:
-    description: Maximum time for retrying system dependencies on the Ubuntu HTTPS archive (GNU timeout duration).
+    description: Maximum time for retrying system dependencies on the Ubuntu HTTPS archive. Use 0 for one attempt.
     default: "4m"
 
 runs:
@@ -38,16 +38,26 @@ runs:
         BROWSERS: ${{ inputs.browsers }}
       run: |
         version=$(node -p "require('./node_modules/playwright/package.json').version")
-        set="$version-${BROWSERS// /-}"
-        echo "browsers=playwright-${{ runner.os }}-$set" >> "$GITHUB_OUTPUT"
+        registry=$(node -p "require('node:path').join(require('node:path').dirname(require.resolve('playwright-core/package.json')), 'browsers.json')")
+        revisions=$(sha256sum "$registry" | cut -d' ' -f1)
+        engines=$(tr ' ' '\n' <<< "$BROWSERS" | sort -u | paste -sd-)
+        set="$version-$engines"
+        echo "browsers=playwright-${{ runner.os }}-${{ runner.arch }}-host-${ImageOS:-unknown}-${ImageVersion:-unknown}-$set-$revisions" >> "$GITHUB_OUTPUT"
         # The packages depend on what the image already holds, so on its version too.
         echo "packages=playwright-packages-${ImageOS:-unknown}-${ImageVersion:-unknown}-$set" >> "$GITHUB_OUTPUT"
 
     - name: Browser cache
+      id: browsers
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/.cache/ms-playwright
         key: ${{ steps.keys.outputs.browsers }}
+
+    - name: Report browser cache
+      shell: bash
+      env:
+        CACHE_HIT: ${{ steps.browsers.outputs.cache-hit }}
+      run: echo "Playwright browser cache hit=${CACHE_HIT:-false}"
 
     - name: Restore system package cache
       id: packages

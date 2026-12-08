@@ -7,6 +7,9 @@
  * properties of the same names are the live one. Progress is output, so the
  * element dispatches no events. `aria-label` names what is loading.
  *
+ * The `hide-stop-indicator` attribute hides the linear determinate track's
+ * stop dot while present. The `showStopIndicator` property also controls it.
+ *
  * Parts: `progress`, `canvas`.
  *
  * @module elements
@@ -14,7 +17,7 @@
 
 import createProgress from "../components/progress";
 import type {
-  ProgressComponent, ProgressConfig, ProgressShape, ProgressThickness,
+  ProgressComponent, ProgressConfig, ProgressInternals, ProgressShape, ProgressThickness,
 } from "../components/progress/types";
 import { defineElement, type DefineOptions, type ElementInstance, type ElementSpec } from "./define";
 
@@ -25,6 +28,8 @@ const thickness = (value: unknown): ProgressThickness => {
   return value !== null && value !== undefined && value !== "" && Number.isFinite(pixels) ? pixels : "thin";
 };
 
+const HIDE_STOP_INDICATOR = "hide-stop-indicator";
+
 const progressSpec = {
   name: "progress",
   create: (config) =>
@@ -32,6 +37,7 @@ const progressSpec = {
       ...(config as ProgressConfig),
       ...(config.thickness !== undefined ? { thickness: thickness(config.thickness) } : {}),
     }),
+  config: (host) => ({ showStopIndicator: !host.hasAttribute(HIDE_STOP_INDICATOR) }),
   styles: ["progress"],
   // Linear fills its line; circular sits in the text like an icon.
   hostStyles: ':host{display:block}:host([variant="circular"]:not([hidden])){display:inline-flex;vertical-align:middle}',
@@ -50,9 +56,15 @@ const progressSpec = {
     thickness: { type: "string", config: "thickness", update: (c, v) => void c.setThickness(thickness(v)) },
     size: { type: "number", config: "size" },
     "show-label": { type: "boolean", config: "showLabel", update: (c, v) => void (v ? c.showLabel() : c.hideLabel()) },
+    [HIDE_STOP_INDICATOR]: { type: "boolean", update: (c, v) => void c.setStopIndicator(!v) },
     "aria-label": { type: "string", config: "ariaLabel" },
   },
   properties: {
+    showStopIndicator: {
+      get: (c) => (c as ProgressComponent & ProgressInternals).getStopIndicator(),
+      set: (c, v) => void c.setStopIndicator(Boolean(v)),
+      config: "showStopIndicator",
+    },
     value: { get: (c) => c.getValue(), set: (c, v) => void c.setValue(Number(v ?? 0)), config: "value" },
     indeterminate: { get: (c) => c.isIndeterminate(), set: (c, v) => void c.setIndeterminate(!!v), config: "indeterminate" },
   },

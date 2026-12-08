@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en" data-theme="baseline">
+<head>
+<meta charset="utf-8">
+<title>Button API</title>
+<link rel="stylesheet" href="../../../../dist/styles.css">
+<link rel="stylesheet" href="../../shared/harness.css">
+</head>
+<body>
+<script type="module">
+import { initPage, section, scenario } from "../../shared/harness.js";
+import { createButton } from "../../../../dist/components/button/index.js";
+
+await initPage({ name: "Button API" });
+const main = document.getElementById("tp-main");
+const icon = '<svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/></svg>';
+const replacement = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg>';
+
+scenario(section(main, "Factory API"), {
+  title: "Text, icon, variant, size, shape, state, progress and events",
+  lookFor: "the button finishes enabled with a round icon and no progress indicator",
+  expected: "all API assertions pass",
+  mount: async (body) => {
+    const button = createButton({ text: "Save", ariaLabel: "Save draft", disabled: true, progress: true });
+    body.append(button.element);
+    const status = document.createElement("output");
+    body.append(status);
+    const assert = (condition, label) => {
+      if (!condition) throw new Error(label);
+    };
+
+    try {
+      assert(button.isDisabled() && button.element.getAttribute("aria-label") === "Save draft", "Initial state");
+      assert(button.enable().setAriaLabel("Save changes") === button, "Fluent state and label");
+      assert(!button.isDisabled() && button.element.getAttribute("aria-label") === "Save changes", "Updated state");
+      assert(button.disable().isDisabled(), "Disabled again");
+      button.enable();
+
+      assert(button.setText("Save changes") === button && button.getText() === "Save changes", "Text");
+      assert(button.text.setText("Save now") === button.text && button.getText() === "Save now", "Text manager");
+      button.setIcon(icon);
+      assert(button.hasIcon() && button.icon.getElement()?.querySelector("path"), "Icon added");
+      assert(button.icon.setIcon(replacement) === button.icon && button.getIcon().includes("<circle"), "Icon replaced");
+      button.setIcon("");
+      assert(!button.hasIcon() && button.icon.getElement() === null, "Icon removed");
+      button.icon.setIcon(replacement);
+      assert(button.hasIcon() && button.icon.getElement()?.querySelector("circle"), "Icon re-added");
+
+      button.setVariant("tonal").setSize("m").setShape("square");
+      assert(button.getVariant() === "tonal" && button.getSize() === "m" && button.getShape() === "square", "Modifiers");
+
+      let clicks = 0;
+      const receive = () => { clicks++; };
+      assert(button.on("click", receive) === button, "Subscribe");
+      button.element.click();
+      assert(button.off("click", receive) === button, "Unsubscribe");
+      button.element.click();
+      assert(clicks === 1, "Event delivery");
+
+      const descriptor = Object.getOwnPropertyDescriptor(button, "progress");
+      assert(descriptor?.enumerable && descriptor.configurable && descriptor.writable && descriptor.value === undefined, "Progress data property");
+      const showing = button.showProgress();
+      assert(button.progress === undefined, "No progress while the module loads");
+      await button.hideProgress();
+      assert(await showing === button && button.progress, "Publish progress even when hidden");
+      const indicator = button.progress;
+      assert(await button.showProgress() === button && button.progress === indicator, "Show published progress");
+      assert(await button.hideProgress() === button && button.progress === indicator, "Hide published progress");
+
+      const pendingButton = createButton({ progress: true, showProgress: true });
+      const pending = pendingButton.showProgress();
+      pendingButton.destroy();
+      await pending;
+      assert(pendingButton.progress === undefined, "Destroy during loading does not publish");
+      pendingButton.element.remove();
+
+      const loadedButton = createButton({ progress: true });
+      await loadedButton.showProgress();
+      const last = loadedButton.progress;
+      loadedButton.destroy();
+      assert(last && loadedButton.progress === last, "Held reference after destroy");
+      assert(!loadedButton.element.contains(last.element), "Destroyed progress detached");
+      assert(!button.element.classList.contains("mtrl-button--progress"), "Progress hidden");
+      status.value = "All API assertions passed";
+      document.documentElement.dataset.result = "passed";
+    } catch (error) {
+      status.value = error.message;
+      document.documentElement.dataset.result = "failed";
+      throw error;
+    }
+  },
+});
+</script>
+</body>
+</html>

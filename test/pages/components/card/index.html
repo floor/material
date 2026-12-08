@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en" data-theme="baseline" data-theme-mode="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>card</title>
+<link rel="stylesheet" href="../../../../dist/styles.css">
+<link rel="stylesheet" href="../../shared/harness.css">
+<style>
+  .tp-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; align-items: start; }
+  .tp-pair > div { display: grid; gap: 8px; align-content: start; }
+  .tp-pair .tp-label { font: 500 12px/16px system-ui, sans-serif; opacity: .7; }
+</style>
+</head>
+<body>
+<script type="module">
+  import { upgradeControlScenario } from "../../shared/upgrade-control-scenario.js";
+  import { initPage, section, scenario } from "../../shared/harness.js";
+  import { readOutline } from "../../shared/forced-colors.js";
+  import { createCard, createCardActions } from "../../../../dist/index.js";
+  import { booleanOption } from "../../shared/boolean-option.js";
+  import { defineCard } from "../../../../dist/elements/card.js";
+  import "../../../../dist/elements/css/card.js";
+  import "../../../../dist/elements/css/button.js";
+
+  defineCard();
+  const main = await initPage({ name: "card" });
+  const json = (value) => JSON.stringify(value);
+  const button = (text) => {
+    const el = document.createElement("m-button");
+    el.textContent = text;
+    return el;
+  };
+  const cards = {};
+
+  // Live gap and edge readings from the actions row, in logical insets, for
+  // both the factory card and the element.
+  const read = (card) => {
+    const surface = card.shadowRoot ?? card;
+    const row = surface.querySelector(".mtrl-card__actions");
+    if (!row) return "no actions row";
+    const box = row.getBoundingClientRect();
+    const rtl = getComputedStyle(card).direction === "rtl";
+    const rects = [...card.querySelectorAll("m-button, button")].map((el) => el.getBoundingClientRect());
+    if (!rects.length) return "no actions";
+    const round = (value) => Math.round(value * 100) / 100;
+    const tops = [...new Set(rects.map((rect) => Math.round(rect.top)))].sort((a, b) => a - b);
+    const rows = tops.map((top) => rects
+      .filter((rect) => Math.round(rect.top) === top)
+      .sort((a, b) => (rtl ? b.left - a.left : a.left - b.left)));
+    const rowInsets = rows.map((inRow) => round(rtl ? box.right - inRow[0].right : inRow[0].left - box.left));
+    const rowTrailing = rows.map((inRow) => {
+      const last = inRow[inRow.length - 1];
+      return round(rtl ? last.left - box.left : box.right - last.right);
+    });
+    const gaps = rows.map((inRow) => inRow.slice(1)
+      .map((rect, index) => round(rtl ? inRow[index].left - rect.right : rect.left - inRow[index].right)));
+    const rowGap = tops.length > 1
+      ? round(Math.min(...rows[1].map((rect) => rect.top)) - Math.max(...rows[0].map((rect) => rect.bottom)))
+      : null;
+    return {
+      gap: gaps[0]?.[0] ?? null,
+      leading: rowInsets[0],
+      trailing: rowTrailing[rowTrailing.length - 1],
+      rowTrailing,
+      rows: tops.length,
+      rowInsets,
+      gaps,
+      rowGap,
+    };
+  };
+
+  const factoryCard = ({ count, align, width }) => {
+    const card = createCard({});
+    const actions = createCardActions({ align });
+    for (let index = 0; index < count; index += 1) actions.append(button(`Action ${index + 1}`));
+    card.setActions(actions);
+    if (width) card.element.style.width = width;
+    return card;
+  };
+  const elementCard = ({ count, align, width }) => {
+    const card = document.createElement("m-card");
+    card.setAttribute("actions-align", align);
+    if (width) card.style.width = width;
+    for (let index = 0; index < count; index += 1) {
+      const action = button(`Action ${index + 1}`);
+      action.slot = "actions";
+      card.append(action);
+    }
+    return card;
+  };
+  const mountPair = (body, key, options) => {
+    const pair = document.createElement("div");
+    pair.className = "tp-pair";
+    const column = (label, node) => {
+      const holder = document.createElement("div");
+      const tag = document.createElement("span");
+      tag.className = "tp-label";
+      tag.textContent = label;
+      holder.append(tag, node);
+      pair.append(holder);
+    };
+    const factory = factoryCard(options);
+    const element = elementCard(options);
+    if (options.dir) {
+      factory.element.dir = options.dir;
+      element.dir = options.dir;
+    }
+    column("createCard", factory.element);
+    column("<m-card>", element);
+    body.append(pair);
+    cards[key] = { factory: factory.element, element };
+    return cards[key];
+  };
+  const measurePair = (key) => {
+    const pair = cards[key];
+    return { factory: read(pair.factory), element: read(pair.element) };
+  };
+
+  const contrastCards = new Map();
+  scenario(section(main, "States"), {
+    title: "Elevated and filled edges in forced colours",
+    lookFor: "Enable forced colours and Tab between the cards. Compare with the outlined card.",
+    expected: "Elevated and filled cards keep a 1 px edge around their media and add a separate 3 px keyboard ring on focus. The outlined card keeps its border.",
+    mount: (body) => {
+      for (const variant of ["elevated", "filled", "outlined"]) {
+        const media = document.createElement("div");
+      media.style.cssText = "display:block;width:100%;height:120px;background:var(--mtrl-sys-color-secondary-container)";
+      const card = createCard({ variant, clickable: true, media: { element: media, aspectRatio: "16:9" }, content: { text: `${variant} example` } });
+        contrastCards.set(variant, card.element);
+        body.append(card.element);
+      }
+    },
+    measure: () => [...contrastCards].map(([variant, element]) => {
+      const border = getComputedStyle(element);
+      return `${variant}: ${readOutline(element)}; border ${border.borderTopWidth} ${border.borderTopStyle} ${border.borderTopColor}`;
+    }).join(" · "),
+  });
+
+  const headerCards = new Map();
+  scenario(section(main, "Interaction"), {
+    title: "Last header with a ripple",
+    lookFor: "compare the plain card with the clickable card, then press the clickable one",
+    expected: "both headers keep 16 px bottom padding and the app's 12 px bottom margin",
+    mount: (body) => {
+      const style = document.createElement("style");
+      style.textContent = ":where(.card-last-header) .mtrl-card__header { margin-bottom: 12px }";
+      body.append(style);
+      for (const clickable of [false, true]) {
+        const card = createCard({
+          variant: "filled", clickable, class: "card-last-header",
+          header: { title: clickable ? "Clickable card" : "Plain card", subtitle: "Header only" },
+        });
+        headerCards.set(clickable ? "clickable" : "plain", card.element.querySelector(".mtrl-card__header"));
+        body.append(card.element);
+      }
+    },
+    measure: () => [...headerCards].map(([label, header]) => {
+      const style = getComputedStyle(header);
+      return `${label} · padding ${style.paddingBottom} · margin ${style.marginBottom}`;
+    }).join(" · "),
+  });
+
+  // ------------------------------------------------------- Action counts
+  const counts = section(main, "Actions");
+  scenario(counts, {
+    title: "One, two and three actions",
+    lookFor: "the same spacing in createCard's card and the element's slot: 8px between actions and 16px to each edge.",
+    expected: "gap 8, leading and trailing 16 in both columns, for one, two and three actions.",
+    mount: (body) => {
+      for (const count of [1, 2, 3]) mountPair(body, `count-${count}`, { count, align: "end" });
+    },
+    measure: () => json({
+      one: measurePair("count-1"),
+      two: measurePair("count-2"),
+      three: measurePair("count-3"),
+    }),
+  });
+
+  scenario(counts, {
+    title: "Vertical actions",
+    lookFor: "stacked actions, 16 px from both sides, 8 px between them, in either direction",
+    expected: "Each action is 16 px from both edges, with 8 px between the actions (m3 card specs, Measurements).",
+    mount: (body) => {
+      for (const dir of ["ltr", "rtl"]) {
+        const holder = document.createElement("div");
+        holder.dir = dir;
+        const card = createCard({});
+        const actions = createCardActions({ vertical: true });
+        for (let index = 0; index < 3; index += 1) actions.append(button(`Action ${index + 1}`));
+        card.setActions(actions);
+        holder.append(card.element);
+        body.append(holder);
+        cards[`vertical-${dir}`] = { factory: card.element, element: card.element };
+      }
+    },
+    measure: () => json({ ltr: read(cards["vertical-ltr"].factory), rtl: read(cards["vertical-rtl"].factory) }),
+  });
+
+  // ----------------------------------------------------------- Alignment
+  const alignment = section(main, "Alignment");
+  scenario(alignment, {
+    title: "Start, center, end and space-between",
+    lookFor: "the alignment moving the row, never the gap: 8px stays between the actions and 16px at the aligned edge.",
+    expected: "start leads at 16; end trails at 16; center and space-between keep equal, at least 16px, edges; the gap is 8 except space-between, which spreads it.",
+    mount: (body) => {
+      for (const align of ["start", "center", "end", "space-between"]) mountPair(body, `align-${align}`, { count: 2, align });
+    },
+    measure: () => json({
+      start: measurePair("align-start"),
+      center: measurePair("align-center"),
+      end: measurePair("align-end"),
+      spaceBetween: measurePair("align-space-between"),
+    }),
+  });
+
+  // ------------------------------------------------------------ Wrapping
+  const wrapping = section(main, "Wrapping");
+  scenario(wrapping, {
+    title: "A narrow card wraps three actions",
+    lookFor: "the two wrapped rows keeping 8px between actions and 16px at the ends each column reaches.",
+    expected: "The element's rows stay 0 px apart, 16 px from each edge. The factory's wrapped lines are 8 px apart and meet the same edge.",
+    mount: (body) => {
+      mountPair(body, "narrow", { count: 3, align: "end", width: "240px" });
+    },
+    measure: () => json(measurePair("narrow")),
+  });
+
+  // -------------------------------------------------------------- Direction
+  const direction = section(main, "Direction");
+  scenario(direction, {
+    title: "LTR and RTL",
+    lookFor: "the gap and the edge distances mirrored in RTL: the leading and trailing insets are logical.",
+    expected: "gap 8 and leading/trailing 16 in both directions, in both columns.",
+    mount: (body) => {
+      for (const dir of ["ltr", "rtl"]) {
+        const holder = document.createElement("div");
+        holder.dir = dir;
+        body.append(holder);
+        mountPair(holder, `dir-${dir}`, { count: 2, align: "end" });
+      }
+    },
+    measure: () => json({ ltr: measurePair("dir-ltr"), rtl: measurePair("dir-rtl") }),
+  });
+
+  booleanOption(section(main, "Edge cases"), {
+    tag: "m-card", attribute: "ripple", property: "ripple", defaultValue: true,
+    attributes: { headline: "Example card", clickable: "" }, feature: ".mtrl-ripple",
+  });
+  upgradeControlScenario(main, "card");
+</script>
+</body>
+</html>

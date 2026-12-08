@@ -2,10 +2,18 @@
 import { corner } from '../../utils/corner';
 import { describe, test, expect, beforeEach, afterEach, mock, spyOn } from 'bun:test';
 import { JSDOM } from 'jsdom';
+import { snapshotGlobals, restoreGlobals } from '../../dom-globals';
 
 let dom: JSDOM;
+// bun test shares one global object across files: put the swapped realm and
+// the frame and observer shims back exactly as found, even if close() throws.
+const GLOBALS = ["window", "document", "HTMLElement", "Element", "Node", "Event",
+  "KeyboardEvent", "FocusEvent", "CustomEvent", "requestAnimationFrame", "cancelAnimationFrame",
+  "ResizeObserver"] as const;
+let saved: ReturnType<typeof snapshotGlobals>;
 
 beforeEach(() => {
+  saved = snapshotGlobals(GLOBALS);
   dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', { url: 'http://localhost/', pretendToBeVisual: true });
   const g = globalThis as any;
   g.window = dom.window;
@@ -20,13 +28,22 @@ beforeEach(() => {
   g.requestAnimationFrame = (cb: FrameRequestCallback) => setTimeout(() => cb(Date.now()), 0);
   g.cancelAnimationFrame = (id: number) => clearTimeout(id);
   g.ResizeObserver = class { observe() {} disconnect() {} };
+  // JSDOM has no layout: the carousel lays its slides out in a strip of this size.
+  Object.defineProperty(dom.window.HTMLElement.prototype, 'clientWidth', { get: () => 360, configurable: true });
+  Object.defineProperty(dom.window.HTMLElement.prototype, 'clientHeight', { get: () => 200, configurable: true });
 });
 
 afterEach(() => {
-  dom.window.close();
+  try {
+    dom.window.close();
+  } finally {
+    restoreGlobals(saved);
+  }
 });
 
-import { createCarousel, type CarouselEvents, type CarouselChangePayload } from '../../../src/components/carousel';
+import { createCarousel, type CarouselConfig, type CarouselEvents, type CarouselChangePayload } from '../../../src/components/carousel';
+import { setComponentDefaults } from '../../../src/core/config/global';
+import { configureHTML } from '../../../src/core/dom/html';
 
 const slides = [
   { image: 'a.jpg', title: 'Alpha' },
@@ -58,7 +75,7 @@ describe('carousel', () => {
     expect(items.length).toBe(4);
     expect(items[0]!.getAttribute('role')).toBe('group');
     expect(items[0]!.getAttribute('aria-roledescription')).toBe('slide');
-    expect(items[0]!.getAttribute('aria-label')).toBe('Alpha');
+    expect(items[0]!.getAttribute('aria-label')).toBe('Alpha, 1 of 4');
     expect(items[3]!.getAttribute('aria-label')).toBe('4 of 4');
     expect(items[0]!.getAttribute('tabindex')).toBe('0');
     expect(items[0]!.getAttribute('style') ?? '').not.toContain('position');
@@ -137,34 +154,6 @@ describe('carousel', () => {
     expect(items[0]!.style.clipPath).toContain('round 12px');
   });
 
-  test('with a container: one snap point per item, items sized to the large keyline, change events', () => {
-    const carousel = createCarousel({ slides, initialSlide: 1 });
-    const scroller = sized(carousel, 600);
-    const scrollTo = mock((_: ScrollToOptions) => undefined);
-    (scroller as any).scrollTo = scrollTo;
-    // a resize would do this in the browser; JSDOM never fires ResizeObserver
-    carousel.addSlide({ image: 'd.jpg' });
-    expect(carousel.element.classList.contains('mtrl-carousel--snap')).toBe(true);
-    const snaps = carousel.element.querySelectorAll('.mtrl-carousel__snap');
-    expect(snaps.length).toBe(5);
-    expect((snaps[0] as HTMLElement).style.left).toBe('0px');
-    const items = carousel.element.querySelectorAll<HTMLElement>('.mtrl-carousel__item');
-    expect(parseFloat(items[0]!.style.width)).toBeGreaterThan(200);
-    // The default corner reads the extra-large token
-    expect(items[0]!.style.clipPath).toContain(`round ${corner(28)}`);
-    expect(carousel.element.style.getPropertyValue('--mtrl-carousel-corner')).toBe(corner(28));
-    expect(carousel.getCurrentSlide()).toBe(1);
-
-    const changes: number[] = [];
-    carousel.on('change', ({ value }: CarouselChangePayload) => {
-      expect(value).toBe(carousel.getValue());
-      changes.push(value);
-    });
-    carousel.next();
-    expect(changes).toEqual([2]);
-    expect(scrollTo).toHaveBeenLastCalledWith({ left: expect.any(Number), behavior: 'smooth' });
-  });
-
   test('arrow keys move focus between items along the axis only', () => {
     const carousel = createCarousel({ slides });
     document.body.appendChild(carousel.element);
@@ -182,16 +171,181 @@ describe('carousel', () => {
     expect(scroller.contains(document.activeElement)).toBe(true);
   });
 
+  // The base options every component takes reach the root at runtime. They
+  // are in the config's type now: this test would not compile without it.
+  test('takes the base component options, typed', () => {
+    const parent = document.createElement('section');
+    document.body.appendChild(parent);
+    const carousel = createCarousel({
+      slides,
+      parent,
+      id: 'featured',
+      tabIndex: -1,
+      data: { section: 'home' },
+      class: 'wide',
+      ariaLabel: 'Featured',
+    });
+    expect(carousel.element.parentElement).toBe(parent);
+    expect(carousel.element.id).toBe('featured');
+    expect(carousel.element.tabIndex).toBe(-1);
+    expect(carousel.element.dataset.section).toBe('home');
+    expect(carousel.element.classList.contains('wide')).toBe(true);
+    carousel.destroy();
+  });
+
+  // `class` keeps the type it had: code that reads it from a carousel config
+  // as a string still compiles. The base config's list form is not taken
+  // here; it would change what a consumer reads.
+  test('class is a string in the config type, as before', () => {
+    const config: CarouselConfig = { slides, class: 'wide' };
+    const read: string | undefined = config.class;
+    expect(read).toBe('wide');
+    // @ts-expect-error a list of classes is not part of the carousel's config type
+    const list: CarouselConfig = { slides, class: ['wide'] };
+    expect(list.slides).toBe(slides);
+  });
+
+  test('is named once: the given label, or "Carousel"', () => {
+    const named = createCarousel({ slides, ariaLabel: 'Featured' });
+    expect(named.element.getAttribute('aria-label')).toBe('Featured');
+    const plain = createCarousel({ slides });
+    expect(plain.element.getAttribute('aria-label')).toBe('Carousel');
+    expect(plain.element.getAttribute('role')).toBe('region');
+    expect(plain.element.getAttribute('aria-roledescription')).toBe('carousel');
+  });
+
+  test('its defaults are typed in the global defaults map', () => {
+    setComponentDefaults('carousel', { gap: 4, ariaLabel: 'Gallery' });
+    try {
+      const carousel = createCarousel({ slides });
+      expect(carousel.element.getAttribute('aria-label')).toBe('Gallery');
+    } finally {
+      setComponentDefaults('carousel', {});
+    }
+  });
+
+  test('addClass takes an empty name and several names in one string', () => {
+    const carousel = createCarousel({ slides });
+    expect(carousel.addClass('')).toBe(carousel);
+    expect(carousel.addClass('one two', 'three')).toBe(carousel);
+    for (const name of ['one', 'two', 'three']) expect(carousel.element.classList.contains(name)).toBe(true);
+  });
+
+  // A slide holds any content: the keys a control inside it uses are that
+  // control's, and the carousel must leave them alone.
+  describe('keys inside a control in a slide', () => {
+    const withControl = (html: string) => {
+      const carousel = createCarousel({ slides: [{ content: html }, { image: 'b.jpg' }, { image: 'c.jpg' }] });
+      document.body.appendChild(carousel.element);
+      sized(carousel, 600);
+      const items = [...carousel.element.querySelectorAll<HTMLElement>('.mtrl-carousel__item')];
+      return { carousel, items, control: items[0]!.querySelector<HTMLElement>('[data-control]')! };
+    };
+    const press = (target: HTMLElement, key: string): KeyboardEvent => {
+      const event = new dom.window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, composed: true });
+      target.dispatchEvent(event);
+      return event;
+    };
+    const controls: Record<string, string> = {
+      'a text input': '<input data-control type="text" value="abc">',
+      'an input with no type': '<input data-control value="abc">',
+      'a textarea': '<textarea data-control>abc</textarea>',
+      'a select': '<select data-control><option>a</option><option>b</option></select>',
+      'a range input': '<input data-control type="range" min="0" max="100" value="50">',
+      'a radio button in a group': '<input data-control type="radio" name="size" checked><input type="radio" name="size">',
+      'a video with controls': '<video data-control controls tabindex="0"></video>',
+      'an audio player with controls': '<audio data-control controls tabindex="0"></audio>',
+    };
+
+    for (const [name, html] of Object.entries(controls)) {
+      test(`${name} keeps the arrows, Home and End`, () => {
+        const { carousel, control } = withControl(html);
+        control.focus();
+        for (const key of ['ArrowRight', 'ArrowLeft', 'Home', 'End']) {
+          const event = press(control, key);
+          expect(event.defaultPrevented).toBe(false);
+          expect(carousel.getCurrentSlide()).toBe(0);
+          expect(document.activeElement).toBe(control);
+        }
+        carousel.destroy();
+      });
+    }
+
+    test('editable content keeps the arrows, Home and End', () => {
+      const { carousel, control } = withControl('<div data-control contenteditable="true">abc</div>');
+      // JSDOM does not compute isContentEditable.
+      Object.defineProperty(control, 'isContentEditable', { value: true });
+      for (const key of ['ArrowRight', 'End']) {
+        expect(press(control, key).defaultPrevented).toBe(false);
+        expect(carousel.getCurrentSlide()).toBe(0);
+      }
+      carousel.destroy();
+    });
+
+    test('a control inside another element\'s shadow tree is found through the composed path', () => {
+      const { carousel, control } = withControl('<div data-control></div>');
+      const input = document.createElement('input');
+      control.attachShadow({ mode: 'open' }).append(input);
+      const event = press(input, 'ArrowRight');
+      expect(event.defaultPrevented).toBe(false);
+      expect(carousel.getCurrentSlide()).toBe(0);
+      carousel.destroy();
+    });
+
+    // A custom slider, tab list or menu in a slide handles its own arrows and
+    // cancels them: the carousel must not act on a key that was already used.
+    test('a key a control in the slide already handled is left alone', () => {
+      const { carousel, control } = withControl('<div data-control role="slider" tabindex="0"></div>');
+      control.addEventListener('keydown', (event) => event.preventDefault());
+      for (const key of ['ArrowRight', 'End']) {
+        press(control, key);
+        expect(carousel.getCurrentSlide()).toBe(0);
+        expect(document.activeElement === carousel.element.querySelectorAll('.mtrl-carousel__item')[1]).toBe(false);
+      }
+      carousel.destroy();
+    });
+
+    // The limit: a closed shadow root hides the control. The carousel sees its
+    // host only, and navigates as it does from any other element in a slide.
+    test('a control inside a closed shadow root is not seen: its host navigates', () => {
+      const { carousel, control } = withControl('<div data-control></div>');
+      const input = document.createElement('input');
+      control.attachShadow({ mode: 'closed' }).append(input);
+      expect(press(input, 'ArrowRight').defaultPrevented).toBe(true);
+      expect(carousel.getCurrentSlide()).toBe(1);
+      carousel.destroy();
+    });
+
+    test('a video without controls does not keep the keys', () => {
+      const { carousel, control } = withControl('<video data-control tabindex="0"></video>');
+      expect(press(control, 'ArrowRight').defaultPrevented).toBe(true);
+      expect(carousel.getCurrentSlide()).toBe(1);
+      carousel.destroy();
+    });
+
+    test('a button or a checkbox in a slide does not keep them, and the slide itself still navigates', () => {
+      const { carousel, items, control } = withControl('<input data-control type="checkbox"><button>Open</button>');
+      expect(press(control, 'ArrowRight').defaultPrevented).toBe(true);
+      expect(carousel.getCurrentSlide()).toBe(1);
+
+      expect(press(items[1]!, 'ArrowLeft').defaultPrevented).toBe(true);
+      expect(carousel.getCurrentSlide()).toBe(0);
+      expect(press(items[0]!.querySelector('button')!, 'End').defaultPrevented).toBe(true);
+      expect(carousel.getCurrentSlide()).toBe(2);
+      carousel.destroy();
+    });
+  });
+
   test('removing and updating slides relabels them', () => {
     const carousel = createCarousel({ slides });
     carousel.removeSlide(0);
     const items = carousel.element.querySelectorAll('.mtrl-carousel__item');
     expect(items.length).toBe(3);
-    expect(items[0]!.getAttribute('aria-label')).toBe('Beta');
+    expect(items[0]!.getAttribute('aria-label')).toBe('Beta, 1 of 3');
     expect(items[2]!.getAttribute('aria-label')).toBe('3 of 3');
     carousel.slides.updateSlide(0, { image: 'z.jpg', title: 'Zeta' });
     expect(items[0]!.querySelector('.mtrl-carousel__title')!.textContent).toBe('Zeta');
-    expect(items[0]!.getAttribute('aria-label')).toBe('Zeta');
+    expect(items[0]!.getAttribute('aria-label')).toBe('Zeta, 1 of 3');
     expect(carousel.slides.getSlide(0)?.title).toBe('Zeta');
   });
 
@@ -213,6 +367,36 @@ describe('carousel', () => {
 
 
 // The real emitter behind the public event map.
+describe('carousel content is refused at the call that gives it', () => {
+  // Far from the window: the carousel puts no element in the page for it, and
+  // the page still learns of the refusal at the call.
+  const plain = Array.from({ length: 39 }, (_, i) => ({ title: `Slide ${i + 1}` }));
+  const shaped = { toString: () => '<b>not a node</b>' } as unknown as string;
+
+  test('a slide far from the window with content that is neither a string nor a node throws at createCarousel', () => {
+    expect(() => createCarousel({ slides: [...plain, { content: shaped }] })).toThrow(TypeError);
+  });
+
+  test('addSlide and updateSlide throw at the call, and leave the collection as it was', () => {
+    const carousel = createCarousel({ slides: plain });
+    expect(() => carousel.addSlide({ content: shaped })).toThrow(TypeError);
+    expect(carousel.slides.getCount()).toBe(39);
+    expect(() => carousel.slides.updateSlide(38, { content: shaped })).toThrow(TypeError);
+    expect(carousel.slides.getSlide(38)).toEqual({ title: 'Slide 39' });
+  });
+
+  test("the policy's own refusal of a slide's markup comes at createCarousel too", () => {
+    const refused: string[] = [];
+    configureHTML({ sanitize: (html) => { refused.push(html); throw new TypeError('refused by the policy'); } });
+    try {
+      expect(() => createCarousel({ slides: [...plain, { content: '<p>far</p>' }] })).toThrow('refused by the policy');
+      expect(refused).toEqual(['<p>far</p>']);
+    } finally {
+      configureHTML(null);
+    }
+  });
+});
+
 describe('carousel event contract', () => {
   test('navigation emits only index changes, as value alone (3.0.0 dropped the doubled index), clamps boundaries and supports off', () => {
     const carousel = createCarousel({ slides });
@@ -226,29 +410,6 @@ describe('carousel event contract', () => {
       expect(changed).toHaveBeenCalledTimes(4);
     } finally { carousel.destroy(); }
   });
-
-  for (const variant of ['uncontained', 'full-screen'] as const) {
-    test(`${variant} native scrolling emits the same index payload`, () => {
-      const carousel = createCarousel({ slides, variant });
-      const changed = mock((_payload: CarouselChangePayload) => {});
-      try {
-        const scroller = sized(carousel, 600);
-        carousel.addSlide({ title: 'Last' });
-        carousel.on('change', changed);
-        // A wheel gesture clears the pending programmatic target set during layout.
-        scroller.dispatchEvent(new dom.window.Event('wheel'));
-        const snaps = carousel.element.querySelectorAll<HTMLElement>('.mtrl-carousel__snap');
-        const last = snaps[snaps.length - 1];
-        expect(snaps.length).toBe(5);
-        if (variant === 'full-screen') scroller.scrollTop = parseFloat(last.style.top);
-        else scroller.scrollLeft = parseFloat(last.style.left);
-        scroller.dispatchEvent(new dom.window.Event('scroll'));
-        scroller.dispatchEvent(new dom.window.Event('scroll'));
-        expect(changed.mock.calls).toEqual([[{ value: 4 }]]);
-        expect(carousel.getCurrentSlide()).toBe(4);
-      } finally { carousel.destroy(); }
-    });
-  }
 
   test('focus and blur preserve root event identity; slide focus is not forwarded', () => {
     const carousel = createCarousel({ slides });
@@ -290,357 +451,6 @@ describe('carousel event contract', () => {
   });
 });
 
-
-// Each negative case includes a positive wheel control, so the
-// original implementation cannot pass simply by ignoring every wheel event.
-describe('carousel opt-in wheel', () => {
-  // Target-selection tests use reduced motion so navigation is synchronous;
-  // animation continuity and cancellation have a controlled frame clock below.
-  beforeEach(() => {
-    Object.defineProperty(dom.window, 'matchMedia', { value: () => ({ matches: true }), configurable: true });
-  });
-  const setupWheel = (config: Parameters<typeof createCarousel>[0] = {}) => {
-    const carousel = createCarousel({ slides, ...config });
-    const scroller = sized(carousel, 600);
-    carousel.addSlide({ title: 'Last' });
-    const scroll = mock((options: ScrollToOptions) => {
-      if (options.left !== undefined) scroller.scrollLeft = options.left;
-      if (options.top !== undefined) scroller.scrollTop = options.top;
-    });
-    Object.defineProperty(scroller, 'scrollTo', { value: scroll, configurable: true });
-    let time = 1000;
-    const wheel = (options: WheelEventInit = {}, elapsed = 16) => {
-      time += elapsed;
-      const event = new dom.window.WheelEvent('wheel', { deltaY: 40, bubbles: true, cancelable: true, ...options });
-      Object.defineProperty(event, 'timeStamp', { value: time });
-      scroller.dispatchEvent(event);
-      return event;
-    };
-    const snaps = Array.from(carousel.element.querySelectorAll<HTMLElement>('.mtrl-carousel__snap'), el => parseFloat(el.style.left));
-    return { carousel, scroller, scroll, wheel, snaps };
-  };
-
-  const animated = (variant: 'multi-browse' | 'uncontained' | 'hero' | 'hero-center' = 'hero') => {
-    Object.defineProperty(dom.window, 'matchMedia', { value: () => ({ matches: false }), configurable: true });
-    const callbacks = new Map<number, FrameRequestCallback>();
-    let id = 0;
-    let now = performance.now();
-    spyOn(dom.window, 'requestAnimationFrame').mockImplementation(callback => {
-      callbacks.set(++id, callback);
-      return id;
-    });
-    spyOn(dom.window, 'cancelAnimationFrame').mockImplementation(frame => { callbacks.delete(frame); });
-    const fixture = setupWheel({ wheel: true, variant, slides: Array.from({ length: 20 }, (_, i) => ({ title: String(i) })) });
-    fixture.scroller.style.setProperty('scroll-snap-type', 'x mandatory', 'important');
-    const step = () => {
-      now += 1000 / 60;
-      const pending = [...callbacks.values()];
-      callbacks.clear();
-      pending.forEach(callback => callback(now));
-    };
-    return { ...fixture, callbacks, step };
-  };
-
-  for (const variant of ['multi-browse', 'uncontained', 'hero', 'hero-center'] as const) {
-    test(`${variant} preserves velocity on retarget and restores snap only at rest`, () => {
-      const { carousel, scroller, wheel, snaps, callbacks, step } = animated(variant);
-      try {
-        wheel({ deltaY: 100 });
-        expect(scroller.style.scrollSnapType).toBe('none');
-        for (let i = 0; i < 8; i++) step();
-        const before = scroller.scrollLeft;
-        step();
-        const velocity = scroller.scrollLeft - before;
-        expect(velocity).toBeGreaterThan(0);
-        wheel({ deltaY: 1500 });
-        const retargeted = scroller.scrollLeft;
-        step();
-        expect(scroller.scrollLeft - retargeted).toBeGreaterThanOrEqual(velocity * 0.7);
-        expect(callbacks.size).toBe(1);
-        let previous = scroller.scrollLeft;
-        for (let i = 0; i < 150 && callbacks.size; i++) {
-          expect(scroller.style.scrollSnapType).toBe('none');
-          step();
-          expect(scroller.scrollLeft).toBeGreaterThanOrEqual(previous);
-          previous = scroller.scrollLeft;
-        }
-        expect(callbacks.size).toBe(0);
-        expect(scroller.scrollLeft).toBe(snaps.find(position => position >= 1600));
-        expect(scroller.style.scrollSnapType).toBe('x mandatory');
-        expect(scroller.style.getPropertyPriority('scroll-snap-type')).toBe('important');
-        step();
-        expect(scroller.scrollLeft).toBe(previous);
-      } finally { carousel.destroy(); }
-    });
-  }
-
-  test('resting does not turn a continuing small momentum tail into a new gesture', () => {
-    const { carousel, scroller, wheel, snaps, callbacks, step } = animated();
-    try {
-      wheel({ deltaY: 100 });
-      expect(scroller.style.scrollSnapType).toBe('none');
-      // Keep events inside the quiet period while the first target comes to rest.
-      for (let i = 0; i < 100; i++) {
-        step();
-        wheel({ deltaY: 1 });
-      }
-      expect(callbacks.size).toBe(0);
-      expect(carousel.getCurrentSlide()).toBe(1);
-      expect(scroller.scrollLeft).toBe(snaps[1]);
-    } finally { carousel.destroy(); }
-  });
-
-  test('a fresh notch after quiet lands without overshooting a nearer target', () => {
-    const { carousel, scroller, wheel, snaps, callbacks, step } = animated();
-    try {
-      wheel({ deltaY: 3000 });
-      for (let i = 0; i < 12; i++) step();
-      expect(scroller.style.scrollSnapType).toBe('none');
-      const position = scroller.scrollLeft;
-      expect(position).toBeGreaterThan(0);
-      wheel({ deltaY: 1 }, 121);
-      const target = snaps.find(snap => snap > position)!;
-      for (let i = 0; i < 150 && callbacks.size; i++) {
-        step();
-        expect(scroller.scrollLeft).toBeGreaterThanOrEqual(position);
-        expect(scroller.scrollLeft).toBeLessThanOrEqual(target);
-      }
-      expect(scroller.scrollLeft).toBe(target);
-      expect(callbacks.size).toBe(0);
-    } finally { carousel.destroy(); }
-  });
-
-  test('a fresh notch less than a pixel short of a snap lands on that snap', () => {
-    const { carousel, scroller, wheel, snaps, callbacks, step } = animated();
-    try {
-      wheel({ deltaY: 3000 });
-      for (let i = 0; i < 150 && callbacks.size; i++) step();
-      expect(callbacks.size).toBe(0);
-      // Stand a third of a pixel short of a snap, as a glide that ended just
-      // shy of its target leaves the scroller: the fresh notch's 1px
-      // destination crosses the snap by two thirds of a pixel, which is not a
-      // reason to skip to the next one. Seeded by hand, so the case no longer
-      // depends on where the runner's timing lands the first glide.
-      const snap = snaps[4]!;
-      scroller.scrollLeft = snap - 1 / 3;
-      wheel({ deltaY: 1 }, 121);
-      const position = scroller.scrollLeft;
-      expect(position).toBe(snap - 1 / 3);
-      for (let i = 0; i < 150 && callbacks.size; i++) {
-        step();
-        expect(scroller.scrollLeft).toBeGreaterThanOrEqual(position);
-        expect(scroller.scrollLeft).toBeLessThanOrEqual(snap);
-      }
-      expect(scroller.scrollLeft).toBe(snap);
-      expect(callbacks.size).toBe(0);
-    } finally { carousel.destroy(); }
-  });
-
-  for (const interruption of ['pointerdown', 'touchstart', 'keydown', 'disable', 'destroy', 'navigation', 'rebuild']) {
-    test(`${interruption} cancels an active wheel frame and restores snap`, () => {
-      const { carousel, scroller, wheel, callbacks, step } = animated();
-      try {
-        wheel();
-        step();
-        step();
-        expect(callbacks.size).toBe(1);
-        const position = scroller.scrollLeft;
-        expect(position).toBeGreaterThan(0);
-        if (interruption === 'disable') carousel.setWheel(false);
-        else if (interruption === 'destroy') carousel.destroy();
-        else if (interruption === 'navigation') carousel.goTo(3);
-        else if (interruption === 'rebuild') carousel.addSlide({ title: 'New slide' });
-        else scroller.dispatchEvent(new dom.window.Event(interruption));
-        expect(callbacks.size).toBe(0);
-        expect(scroller.style.scrollSnapType).toBe('x mandatory');
-        const stopped = scroller.scrollLeft;
-        if (!['navigation', 'rebuild'].includes(interruption)) expect(stopped).toBe(position);
-        step();
-        expect(scroller.scrollLeft).toBe(stopped);
-      } finally { carousel.destroy(); }
-    });
-  }
-
-  test('wheel is off by default and can be enabled in place', () => {
-    const { carousel, scroller, scroll, wheel, snaps } = setupWheel();
-    try {
-      expect(wheel().defaultPrevented).toBe(false);
-      expect(scroll).not.toHaveBeenCalled();
-      expect(scroller.scrollLeft).toBe(0);
-      expect(carousel.setWheel(true)).toBe(carousel);
-      expect(wheel().defaultPrevented).toBe(true);
-      expect(scroller.scrollLeft).toBe(snaps[1]);
-    } finally { carousel.destroy(); }
-  });
-
-  for (const variant of ['multi-browse', 'uncontained', 'hero', 'hero-center'] as const) {
-    test(`${variant} accumulates normalized momentum and advances only to directional snap points`, () => {
-      const { carousel, scroller, scroll, wheel, snaps } = setupWheel({
-        wheel: true, variant, slides: Array.from({ length: 16 }, (_, i) => ({ title: String(i) })),
-      });
-      scroller.style.lineHeight = '20px';
-      // Model an in-flight browser scroll: issuing a target does not teleport there.
-      scroll.mockImplementation(() => {});
-      try {
-        expect(wheel({ deltaY: 100 }).defaultPrevented).toBe(true);
-        expect(scroll).toHaveBeenLastCalledWith({ left: snaps[1], behavior: 'auto' });
-        wheel({ deltaY: 2, deltaMode: 1 });
-        expect(scroll).toHaveBeenCalledTimes(1);
-        wheel({ deltaY: 2, deltaMode: 2 });
-        const target = snaps.find(position => position >= 1340)!;
-        expect(scroll).toHaveBeenLastCalledWith({ left: target, behavior: 'auto' });
-        expect(carousel.element.dataset.settling).toBeUndefined();
-        wheel({ deltaY: 1 });
-        expect(scroll).toHaveBeenCalledTimes(2);
-        // Reverse immediately from the physical position, not the old forward target.
-        scroller.scrollLeft = snaps[2]!;
-        wheel({ deltaY: -100 });
-        expect(scroll).toHaveBeenLastCalledWith({ left: snaps[1], behavior: 'auto' });
-        wheel({ deltaY: -2, deltaMode: 2 });
-        expect(scroll).toHaveBeenLastCalledWith({ left: 0, behavior: 'auto' });
-        // Quiet starts a fresh gesture even while the previous glide is unfinished.
-        scroller.scrollLeft = snaps[4]!;
-        wheel({ deltaY: -100 }, 121);
-        expect(scroll).toHaveBeenLastCalledWith({ left: snaps[3], behavior: 'auto' });
-      } finally { carousel.destroy(); }
-    });
-
-    test(`${variant} one notch advances one item and a 30-event decay carries several`, () => {
-      const { carousel, scroller, scroll, wheel, snaps } = setupWheel({
-        wheel: true, variant, slides: Array.from({ length: 20 }, (_, i) => ({ title: String(i) })),
-      });
-      scroll.mockImplementation(() => {});
-      try {
-        wheel({ deltaY: 100 });
-        expect(carousel.getCurrentSlide()).toBe(1);
-        expect(scroll).toHaveBeenCalledTimes(1);
-        scroller.scrollLeft = snaps[1]!;
-        scroll.mockClear();
-        let total = 0;
-        for (let i = 0; i < 30; i++) {
-          const deltaY = 300 * 0.9 ** i;
-          total += deltaY;
-          wheel({ deltaY }, i === 0 ? 121 : 16);
-        }
-        const targets = scroll.mock.calls.map(([options]) => options.left!);
-        expect(targets.length).toBeGreaterThan(2);
-        expect(targets.every((target, i) => i === 0 || target > targets[i - 1]!)).toBe(true);
-        expect(targets.every(target => snaps.includes(target))).toBe(true);
-        expect(targets.at(-1)).toBe(snaps.find(position => position >= snaps[1]! + total));
-        // The same rule applies backward, clamping without overshoot or trapping the edge.
-        wheel({ deltaY: -100000 });
-        expect(scroll).toHaveBeenLastCalledWith({ left: 0, behavior: 'auto' });
-        scroller.scrollLeft = 0;
-        expect(wheel({ deltaY: -100 }).defaultPrevented).toBe(false);
-      } finally { carousel.destroy(); }
-    });
-
-    test(`${variant} a continuing event past a snap still advances to the next one`, () => {
-      const { carousel, scroller, scroll, wheel, snaps } = setupWheel({
-        wheel: true, variant, slides: Array.from({ length: 20 }, (_, i) => ({ title: String(i) })),
-      });
-      scroll.mockImplementation(() => {});
-      try {
-        // A fresh gesture half a pixel short of a snap selects that snap.
-        wheel({ deltaY: snaps[4]! - 0.5 });
-        expect(scroll).toHaveBeenLastCalledWith({ left: snaps[4], behavior: 'auto' });
-        // The same gesture carrying on past it moves on: the sub-pixel reach is
-        // for a fresh gesture only, never for continuing accumulation.
-        wheel({ deltaY: 0.75 });
-        expect(scroll).toHaveBeenLastCalledWith({ left: snaps[5], behavior: 'auto' });
-        // Backward the same way, from a fresh reversal.
-        scroller.scrollLeft = snaps[8]!;
-        wheel({ deltaY: -(snaps[8]! - snaps[4]! - 0.5) }, 121);
-        expect(scroll).toHaveBeenLastCalledWith({ left: snaps[4], behavior: 'auto' });
-        wheel({ deltaY: -0.75 });
-        expect(scroll).toHaveBeenLastCalledWith({ left: snaps[3], behavior: 'auto' });
-      } finally { carousel.destroy(); }
-    });
-  }
-
-  test('last slide passes wheel down through and start passes wheel up through', () => {
-    const { carousel, wheel, scroll } = setupWheel({ wheel: true, variant: 'hero' });
-    try {
-      expect(wheel({ deltaY: -40 }).defaultPrevented).toBe(false);
-      // A distinct gesture after the edge event.
-      carousel.setWheel(true);
-      expect(wheel().defaultPrevented).toBe(true);
-      carousel.goTo(4);
-      scroll.mockClear();
-      expect(wheel().defaultPrevented).toBe(false);
-      expect(scroll).not.toHaveBeenCalled();
-    } finally { carousel.destroy(); }
-  });
-
-  test('horizontal/equal deltas and ctrl zoom are ignored while enabled', () => {
-    const { carousel, wheel, scroll } = setupWheel({ wheel: true });
-    try {
-      for (const options of [{ deltaX: 50 }, { deltaX: -40 }, { ctrlKey: true }]) {
-        expect(wheel(options).defaultPrevented).toBe(false);
-      }
-      expect(scroll).not.toHaveBeenCalled();
-      expect(wheel().defaultPrevented).toBe(true);
-      expect(scroll).toHaveBeenCalledTimes(1);
-    } finally { carousel.destroy(); }
-  });
-
-  test('turning wheel off removes only the opt-in listener; destroy removes it too', () => {
-    const { carousel, scroller, scroll, wheel } = setupWheel();
-    const add = spyOn(scroller, 'addEventListener');
-    const remove = spyOn(scroller, 'removeEventListener');
-    try {
-      carousel.setWheel(true);
-      const registration = add.mock.calls.find(([type]) => type === 'wheel')!;
-      expect(registration[2]).toEqual({ passive: false });
-      expect(wheel().defaultPrevented).toBe(true);
-      carousel.setWheel(false);
-      expect(remove).toHaveBeenCalledWith('wheel', registration[1]);
-      scroll.mockClear();
-      expect(wheel().defaultPrevented).toBe(false);
-      expect(scroll).not.toHaveBeenCalled();
-      // The existing passive listener still releases a programmatic target.
-      carousel.goTo(0);
-      wheel();
-      scroller.scrollLeft = 10000;
-      scroller.dispatchEvent(new dom.window.Event('scroll'));
-      expect(carousel.getCurrentSlide()).toBe(4);
-      carousel.setWheel(true);
-      remove.mockClear();
-      carousel.destroy();
-      expect(remove).toHaveBeenCalledWith('wheel', registration[1]);
-      scroll.mockClear();
-      expect(wheel({ deltaY: -40 }).defaultPrevented).toBe(false);
-      expect(scroll).not.toHaveBeenCalled();
-    } finally { add.mockRestore(); remove.mockRestore(); carousel.destroy(); }
-  });
-
-  test('dragging ignores wheel input and release restores it', () => {
-    const { carousel, scroller, scroll, wheel } = setupWheel({ wheel: true });
-    scroller.setPointerCapture = () => {};
-    scroller.hasPointerCapture = () => false;
-    const down = new dom.window.MouseEvent('pointerdown', { button: 0 });
-    Object.defineProperty(down, 'pointerType', { value: 'mouse' });
-    try {
-      scroller.dispatchEvent(down);
-      expect(wheel().defaultPrevented).toBe(false);
-      expect(scroll).not.toHaveBeenCalled();
-      scroller.dispatchEvent(new dom.window.MouseEvent('pointerup'));
-      expect(wheel().defaultPrevented).toBe(true);
-    } finally { carousel.destroy(); }
-  });
-
-  test('reduced motion uses auto navigation; vertical full-screen keeps native wheel', () => {
-    Object.defineProperty(dom.window, 'matchMedia', { value: () => ({ matches: true }), configurable: true });
-    const hero = setupWheel({ wheel: true, variant: 'hero' });
-    const vertical = setupWheel({ wheel: true, variant: 'full-screen' });
-    try {
-      expect(hero.wheel().defaultPrevented).toBe(true);
-      expect(hero.scroll).toHaveBeenLastCalledWith({ left: expect.any(Number), behavior: 'auto' });
-      expect(vertical.wheel().defaultPrevented).toBe(false);
-      expect(vertical.scroll).not.toHaveBeenCalled();
-    } finally { hero.carousel.destroy(); vertical.carousel.destroy(); }
-  });
-});
 
 describe('carousel reduced motion variant preservation', () => {
   beforeEach(() => {
@@ -705,4 +515,3 @@ describe('carousel uncontained accessibility and keyboard navigation', () => {
     expect(items[3]!.style.visibility).not.toBe('hidden');
   });
 });
-

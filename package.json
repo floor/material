@@ -1,6 +1,6 @@
 {
   "name": "material",
-  "version": "3.16.0",
+  "version": "3.17.4",
   "description": "Material Design 3 components for the web: plain JavaScript, web components, and React, Vue, Svelte and Solid components. TypeScript, zero dependencies.",
   "author": "floor",
   "license": "MIT",
@@ -32,7 +32,11 @@
     "**/*.scss",
     "**/styles/*.js",
     "**/elements/css/*.js",
+    "**/compat/3.16.js",
+    "**/compat/3.16-elements.js",
     "**/theme/spec2025.js",
+    "**/components/scaffold/server.js",
+    "**/components/segmented-button/server.js",
     "**/ssr/index.js",
     "**/ssr/react.js",
     "**/ssr/svelte.js",
@@ -48,9 +52,29 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./styles/md2": {
+      "types": "./dist/styles/md2.d.ts",
+      "import": "./dist/styles/md2.js"
+    },
+    "./styles/md2.css": {
+      "types": "./dist/styles/md2.css.d.ts",
+      "default": "./dist/styles/md2.css"
+    },
     "./styles": {
       "types": "./dist/styles.d.ts",
       "default": "./dist/styles.css"
+    },
+    "./compat/3.16": {
+      "types": "./dist/compat/3.16.d.ts",
+      "import": "./dist/compat/3.16.js"
+    },
+    "./compat/3.16.css": {
+      "types": "./dist/compat/3.16.css.d.ts",
+      "default": "./dist/compat/3.16.css"
+    },
+    "./compat/3.16-elements": {
+      "types": "./dist/compat/3.16-elements.d.ts",
+      "import": "./dist/compat/3.16-elements.js"
     },
     "./components/badge": {
       "types": "./dist/components/badge/index.d.ts",
@@ -111,6 +135,10 @@
     "./components/carousel/constants": {
       "types": "./dist/components/carousel/constants.d.ts",
       "import": "./dist/components/carousel/constants.js"
+    },
+    "./components/carousel/windowed-engine": {
+      "types": "./dist/components/carousel/windowed-engine.d.ts",
+      "import": "./dist/components/carousel/windowed-engine.js"
     },
     "./components/checkbox": {
       "types": "./dist/components/checkbox/index.d.ts",
@@ -204,6 +232,18 @@
       "types": "./dist/components/listbox/index.d.ts",
       "import": "./dist/components/listbox/index.js"
     },
+    "./components/scaffold": {
+      "types": "./dist/components/scaffold/index.d.ts",
+      "import": "./dist/components/scaffold/index.js"
+    },
+    "./components/scaffold/element": {
+      "types": "./dist/components/scaffold/element.d.ts",
+      "import": "./dist/components/scaffold/element.js"
+    },
+    "./components/scaffold/server": {
+      "types": "./dist/components/scaffold/server.d.ts",
+      "import": "./dist/components/scaffold/server.js"
+    },
     "./components/list/constants": {
       "types": "./dist/components/list/constants.d.ts",
       "import": "./dist/components/list/constants.js"
@@ -263,6 +303,22 @@
     "./components/search/constants": {
       "types": "./dist/components/search/constants.d.ts",
       "import": "./dist/components/search/constants.js"
+    },
+    "./components/segmented-button": {
+      "types": "./dist/components/segmented-button/index.d.ts",
+      "import": "./dist/components/segmented-button/index.js"
+    },
+    "./components/segmented-button/constants": {
+      "types": "./dist/components/segmented-button/constants.d.ts",
+      "import": "./dist/components/segmented-button/constants.js"
+    },
+    "./components/segmented-button/element": {
+      "types": "./dist/components/segmented-button/element.d.ts",
+      "import": "./dist/components/segmented-button/element.js"
+    },
+    "./components/segmented-button/server": {
+      "types": "./dist/components/segmented-button/server.d.ts",
+      "import": "./dist/components/segmented-button/server.js"
     },
     "./components/select": {
       "types": "./dist/components/select/index.d.ts",
@@ -409,18 +465,52 @@
       "types": "./dist/react/index.d.ts",
       "import": "./dist/react/index.js"
     },
+    "./react/scaffold": {
+      "types": "./dist/react/scaffold.d.ts",
+      "import": "./dist/react/scaffold.js"
+    },
+    "./react/segmented-button": {
+      "types": "./dist/react/segmented-button.d.ts",
+      "import": "./dist/react/segmented-button.js"
+    },
     "./vue": {
       "types": "./dist/vue/index.d.ts",
       "import": "./dist/vue/index.js"
+    },
+    "./vue/scaffold": {
+      "types": "./dist/vue/scaffold.d.ts",
+      "import": "./dist/vue/scaffold.js"
+    },
+    "./vue/segmented-button": {
+      "types": "./dist/vue/segmented-button.d.ts",
+      "import": "./dist/vue/segmented-button.js"
     },
     "./solid": {
       "types": "./dist/solid/index.d.ts",
       "import": "./dist/solid/index.js"
     },
+    "./solid/scaffold": {
+      "types": "./dist/solid/scaffold.d.ts",
+      "import": "./dist/solid/scaffold.js"
+    },
+    "./solid/segmented-button": {
+      "types": "./dist/solid/segmented-button.d.ts",
+      "import": "./dist/solid/segmented-button.js"
+    },
     "./svelte": {
       "types": "./dist/svelte/index.d.ts",
       "svelte": "./dist/svelte/index.js",
       "import": "./dist/svelte/index.js"
+    },
+    "./svelte/scaffold": {
+      "types": "./dist/svelte/Scaffold.svelte.d.ts",
+      "svelte": "./dist/svelte/Scaffold.svelte",
+      "import": "./dist/svelte/Scaffold.svelte"
+    },
+    "./svelte/segmented-button": {
+      "types": "./dist/svelte/SegmentedButton.svelte.d.ts",
+      "svelte": "./dist/svelte/SegmentedButton.svelte",
+      "import": "./dist/svelte/SegmentedButton.svelte"
     },
     "./core": {
       "types": "./dist/core/index.d.ts",
@@ -513,13 +603,9 @@
       "node": "./dist/ssr/solid.js",
       "default": "./dist/ssr/solid.js"
     },
-    "./styles/md2": {
-      "types": "./dist/styles/md2.d.ts",
-      "import": "./dist/styles/md2.js"
-    },
-    "./styles/md2.css": {
-      "types": "./dist/styles/md2.css.d.ts",
-      "default": "./dist/styles/md2.css"
+    "./components/scaffold/navigation": {
+      "types": "./dist/components/scaffold/navigation.d.ts",
+      "import": "./dist/components/scaffold/navigation.js"
     }
   },
   "files": [
@@ -527,12 +613,14 @@
     "NOTICE",
     "src/styles",
     "!dist/package.json",
+    "!dist/source-hash",
     "!src/styles/base/_foundation.scss",
     "!src/styles/base/_reduced-motion.scss",
     "!src/styles/base/_typescale.scss"
   ],
   "scripts": {
     "build": "bun run scripts/build.ts",
+    "test:pages": "bun run scripts/serve-test-pages.ts",
     "prepublishOnly": "bun run build",
     "lint": "bunx eslint src scripts --ext .ts,.tsx",
     "lint:fix": "bunx eslint src scripts --ext .ts,.tsx --fix",
@@ -548,12 +636,19 @@
     "ts:check": "tsc --noEmit --skipLibCheck",
     "size": "bun run scripts/size.ts",
     "size:check": "bun run scripts/check-package-size.ts",
+    "size:report": "bun run scripts/size-report.ts",
     "notice:check": "bun run scripts/check-third-party-notice.ts",
     "readme:check": "bun run scripts/check-readme.ts",
     "styles-package:check": "bun run scripts/check-styles-package.ts",
+    "pins:update": "bun run scripts/pins-update.ts",
+    "pins:check": "bun run scripts/pins-update.ts --check",
+    "combined-stylesheet-pins:check": "bun run scripts/check-combined-stylesheet-pins.ts",
+    "heap-budgets:check": "bun run scripts/check-heap-budgets.ts",
     "readme-browser:check": "bun run scripts/check-readme-browser.ts",
     "docs-imports:check": "bun run scripts/check-docs-imports.ts",
+    "release:prepare": "bun run scripts/release-prepare.ts",
     "changelog:assemble": "bun run scripts/changelog-fragments.ts assemble",
+    "changelog:json": "bun run scripts/changelog-fragments.ts json",
     "changelog:check": "bun run scripts/changelog-fragments.ts check",
     "ssr-worker:check": "bun run scripts/check-ssr-worker.ts",
     "declaration-docs:check": "bun run scripts/check-declaration-docs.ts",
@@ -571,6 +666,7 @@
     "density:check": "bun run scripts/check-density.ts",
     "theme-root-scope:check": "bun run scripts/check-theme-root-scope.ts",
     "theme-runtime:check": "bun run scripts/check-theme-runtime.ts",
+    "theme-roles:check": "bun run scripts/check-theme-roles.ts",
     "theme-origins:check": "bun run scripts/check-theme-origins.ts",
     "spring-tokens:check": "bun run scripts/check-spring-tokens.ts",
     "root-exports:check": "bun run scripts/root-exports.ts",
@@ -584,38 +680,134 @@
     "ssr-consumer:check": "bun run scripts/check-ssr-consumer.ts",
     "ssr-comments:check": "bun run scripts/check-ssr-comments.ts",
     "tabs:check": "bun run scripts/check-tabs.ts && bun run scripts/check-a11y-name-role-b.ts",
-    "slider:check": "bun run scripts/check-slider.ts",
-    "tooltip:check": "bun run scripts/check-tooltip.ts && bun run scripts/check-tooltip-badge-conformance.ts",
+    "tabs-scrollable:check": "bun run scripts/check-tabs-scrollable.ts",
+    "timepicker-scroll:check": "bun run scripts/check-timepicker-scroll.ts && bun run scripts/check-timepicker-throw.ts && bun run scripts/check-timepicker-capture-loss.ts && bun run scripts/check-timepicker-scroll-bounds.ts",
+    "tabs-fixed-row:check": "bun run scripts/check-tabs-fixed-row.ts",
+    "slider:check": "bun run scripts/check-slider.ts && bun run scripts/check-slider.ts --webkit && bun run scripts/check-slider-ticks.ts && bun run scripts/check-slider-ticks.ts --webkit && bun run scripts/check-slider-click-sync.ts && bun run scripts/check-slider-pressed-gap.ts && bun run scripts/check-slider-value-indicator.ts",
+    "tooltip:check": "bun run scripts/check-tooltip.ts && bun run scripts/check-tooltip-badge-conformance.ts && bun run scripts/check-tooltip-caret.ts && bun run scripts/check-tooltip-caret.ts --webkit && bun run scripts/check-tooltip-conformance.ts",
     "tooltip-menu:check": "bun run scripts/check-tooltip-menu.ts",
-    "drawer:check": "bun run scripts/check-drawer.ts",
+    "tooltip-hide-delay:check": "bun run scripts/check-tooltip-hide-delay.ts",
+    "tooltip-zoom:check": "bun run scripts/check-tooltip-zoom.ts && bun run scripts/check-tooltip-zoom.ts --webkit",
+    "zoom-shadow:check": "bun run scripts/check-zoom-shadow.ts",
+    "drawer:check": "bun run scripts/check-drawer.ts && bun run scripts/check-drawer-dense-section-target.ts",
+    "drawer-header:check": "bun run scripts/check-drawer-header.ts",
+    "drawer-divider:check": "bun run scripts/check-drawer-divider.ts",
+    "drawer-label-weight:check": "bun run scripts/check-drawer-label-weight.ts",
+    "drawer-headline:check": "bun run scripts/check-drawer-headline.ts",
+    "bottom-sheet:check": "bun run scripts/check-bottom-sheet-drag.ts",
+    "sheet-closed-focus:check": "bun run scripts/check-sheet-closed-focus.ts",
+    "side-sheet-pressed-state:check": "bun run scripts/check-side-sheet-pressed-state.ts",
+    "bottom-sheet-top-inset:check": "bun run scripts/check-bottom-sheet-top-inset.ts",
     "rtl:check": "bun run scripts/check-rtl.ts",
-    "switch-transition:check": "bun run scripts/check-switch-transition.ts",
+    "conformance-firefox:check": "bun run scripts/conformance/firefox.ts",
+    "conformance-rtl:check": "bun run scripts/conformance/rtl.ts",
+    "switch-transition:check": "bun run scripts/check-switch-transition.ts && bun run scripts/check-switch-disabled-track.ts",
     "navigation-bar:check": "bun run scripts/check-navigation-bar.ts",
     "navigation-rail:check": "bun run scripts/check-navigation-rail.ts",
-    "carousel:check": "bun run scripts/check-carousel.ts",
-    "split-button:check": "bun run scripts/check-split-button-on-demand.ts",
-    "menu-deferred:check": "bun run scripts/check-menu-deferred.ts && bun run scripts/check-menu-hidden-opener.ts",
+    "navigation-rail-pressed-state:check": "bun run scripts/check-navigation-rail-pressed-state.ts && bun run scripts/check-navigation-rail-pressed-state.ts --webkit",
+    "upgrade-checked-state:check": "bun run scripts/check-upgrade-checked-state.ts && bun run scripts/check-upgrade-checked-adapters.ts",
+    "upgrade-text-state:check": "bun run scripts/check-upgrade-text-state.ts && bun run scripts/check-upgrade-checked-adapters.ts --text-field",
+    "form-reconnect:check": "bun run scripts/check-form-reconnect.ts",
+    "carousel:check": "bun run scripts/check-carousel-owned-styles.ts && bun run scripts/check-carousel-arrow-exit.ts && bun run scripts/check-carousel-click-drag.ts && bun run scripts/check-carousel-zoom-drag.ts && bun run scripts/check-carousel-item-activation.ts",
+    "carousel-behaviour-a:check": "SHARD=1/2 bun run test/pages/components/carousel/engine-option/behaviour.ts",
+    "carousel-behaviour-b:check": "SHARD=2/2 bun run test/pages/components/carousel/engine-option/behaviour.ts",
+    "carousel-behaviour-keys:check": "ENGINES=firefox,webkit ROWS=keys bun run test/pages/components/carousel/engine-option/behaviour.ts",
+    "carousel-engine:check": "ENGINES=chromium,firefox,webkit bun run test/pages/components/carousel/engine-option/focus.ts && ENGINES=chromium,firefox,webkit bun run test/pages/components/carousel/engine-option/element.ts && bun run scripts/check-carousel-snap-attribute.ts && ENGINES=chromium,webkit bun run test/pages/components/carousel/engine-parity/parity.ts",
+    "carousel-iframe-drag:check": "bun run scripts/check-carousel-iframe-drag.ts",
+    "carousel-compare:check": "ENGINES=chromium,firefox,webkit bun run test/pages/components/carousel/engine-option/compare.ts",
+    "carousel-reference:check": "bun run scripts/check-carousel-reference.ts",
+    "carousel-layout-padding:check": "bun run scripts/check-carousel-layout-padding.ts",
+    "split-button:check": "bun run scripts/check-split-button-on-demand.ts && bun run scripts/check-split-button-chevron.ts && bun run scripts/check-split-button-chevron-alignment.ts && bun run scripts/check-split-button-chevron-alignment.ts --webkit && bun run scripts/check-split-button-chevron-alignment.ts --firefox",
+    "upgrade-control-focus:check": "bun run scripts/check-upgrade-control-focus.ts",
+    "text-field-pressed-state:check": "bun run scripts/check-text-field-pressed-state.ts",
+    "text-field-preupgrade:check": "bun run scripts/check-text-field-select-preupgrade.ts && bun run scripts/check-text-field-ssr-notch.ts",
+    "upgrade-focus-rest:check": "bun run scripts/check-upgrade-focus-rest.ts && bun run scripts/check-upgrade-checked-adapters.ts --button-focus-known",
+    "upgrade-focus:check": "bun run scripts/check-upgrade-focus.ts && bun run scripts/check-upgrade-focus.ts --engine=firefox && bun run scripts/check-upgrade-focus.ts --engine=webkit",
+    "button-selected-square:check": "bun run scripts/check-button-selected-square.ts",
+    "button-group-pressed-corner:check": "bun run scripts/check-button-group-pressed-corner.ts",
+    "button-group-coupled:check": "bun run scripts/check-button-group-coupled.ts",
+    "button-group-equal-width:check": "bun run scripts/check-button-group-equal-width.ts",
+    "menu-deferred:check": "bun run scripts/check-menu-deferred.ts && bun run scripts/check-menu-hidden-opener.ts && bun run scripts/check-menu-zoom.ts",
+    "menu-container-space:check": "bun run scripts/check-menu-container-space.ts",
+    "card-state-layers:check": "bun run scripts/check-card-state-layers.ts",
+    "card-last-region:check": "bun run scripts/check-card-last-region.ts",
+    "input-chip-selection:check": "bun run scripts/check-input-chip-selection.ts",
+    "card-names:check": "bun run scripts/check-card-names.ts",
+    "card-actions-gap:check": "bun run scripts/check-elements.ts card-actions-gap && bun run scripts/check-elements.ts card-actions-gap --webkit",
+    "card-vertical-actions:check": "bun run scripts/check-card-vertical-actions.ts",
+    "browser-settle:check": "bun run scripts/check-browser-settle.ts",
     "menu-item-checked:check": "bun run scripts/check-menu-item-checked.ts",
+    "menu-focus-ring:check": "bun run scripts/check-menu-focus-ring.ts",
+    "menu-drifts:check": "bun run scripts/check-menu-drifts.ts",
+    "menu-visible-startup:check": "bun run scripts/check-menu-visible-startup.ts",
+    "menu-opening-focus:check": "bun run scripts/check-elements.ts menu-opening-focus && bun run scripts/check-elements.ts menu-opening-focus --webkit",
+    "menu-submenu-state:check": "bun run scripts/check-menu-submenu-state.ts && bun run scripts/check-menu-appearance.ts",
+    "menu-dense-padding:check": "bun run scripts/check-elements.ts menu-dense-padding && bun run scripts/check-elements.ts menu-dense-padding --webkit",
     "fab-menu-ripple:check": "bun run scripts/check-fab-menu-ripple.ts",
+    "fab-menu-position:check": "bun run scripts/check-fab-menu-position.ts",
+    "fab-menu-items:check": "bun run scripts/check-fab-menu-items.ts",
+    "material-compat:check": "bun run scripts/check-material-compat.ts && bun run scripts/check-material-compat.ts --webkit && bun run scripts/check-material-compat.ts --core && bun run scripts/check-material-compat.ts --core --webkit",
+    "fab-list-escape:check": "bun run scripts/check-fab-list-escape.ts",
+    "app-bar-flexible:check": "bun run scripts/check-app-bar-flexible.ts",
     "app-bar-conformance:check": "bun run scripts/check-app-bar-conformance.ts",
-    "top-app-bar:check": "bun run scripts/check-top-app-bar-plain-button.ts",
+    "app-bar-actions:check": "bun run scripts/check-app-bar-actions.ts",
+    "top-app-bar:check": "bun run scripts/check-top-app-bar-plain-button.ts && bun run scripts/check-app-bar-geometry.ts && bun run scripts/check-app-bar-geometry.ts --webkit && bun run scripts/check-top-app-bar-scroll-target.ts",
+    "app-bar-scroll-layout:check": "bun run scripts/check-app-bar-scroll-layout.ts",
     "closed-surfaces:check": "bun run scripts/check-closed-dialog-snackbar.ts",
-    "divider-sheet-conformance:check": "bun run scripts/check-divider-sheet-conformance.ts",
-    "select:check": "bun run scripts/check-select-on-demand.ts && bun run scripts/check-icon-registry-expand-more.ts",
+    "divider-sheet-conformance:check": "bun run scripts/check-divider-sheet-conformance.ts && bun run scripts/check-side-sheet-headline.ts",
+    "list-conformance:check": "bun run scripts/check-list-conformance.ts",
+    "list-drifts:check": "bun run scripts/check-list-drifts.ts",
+    "list-trailing-gap:check": "bun run scripts/check-list-trailing-gap.ts",
+    "list-row-targets:check": "bun run scripts/check-list-row-targets.ts",
+    "select:check": "bun run scripts/check-select-on-demand.ts && bun run scripts/check-icon-registry-expand-more.ts && bun run scripts/check-select-popup-surface.ts && bun run scripts/check-select-conformance.ts",
+    "menu-pending-keys:check": "bun run scripts/check-pending-menu-keys.ts",
+    "select-opening-keys:check": "bun run scripts/check-select-opening-keys.ts",
+    "select-pressed-state:check": "bun run scripts/check-select-pressed-state.ts && bun run scripts/check-select-pressed-state.ts --webkit",
+    "chip-hit-target:check": "bun run scripts/check-chip-hit-target.ts",
+    "snackbar-conformance:check": "bun run scripts/check-snackbar-close-insets.ts",
+    "forced-colors-buttons:check": "bun run scripts/check-forced-colors-buttons.ts",
+    "forced-colors-edges:check": "bun run scripts/check-forced-colors-edges.ts",
+    "forced-colors-state:check": "bun run scripts/check-forced-colors-state.ts",
+    "checkbox-selected-outline:check": "bun run scripts/check-checkbox-selected-outline.ts && bun run scripts/check-checkbox-selected-outline.ts --webkit",
+    "radio-pressed-state:check": "bun run scripts/check-radio-pressed-state.ts",
     "listbox:check": "bun run scripts/check-listbox.ts && bun run scripts/check-listbox-rtl.ts && bun run scripts/check-listbox-forced-colors.ts",
+    "scaffold:check": "bun run scripts/check-scaffold.ts",
+    "scaffold-adapters:check": "bun run scripts/check-scaffold-adapters.ts",
+    "scaffold-server:check": "bun run scripts/check-scaffold-server.ts",
+    "segmented-button:check": "bun run scripts/check-segmented-button.ts",
+    "segmented-button-aria-label:check": "bun run scripts/check-segmented-button-aria-label.ts",
+    "segmented-button-adapters:check": "bun run scripts/check-segmented-button-adapters.ts",
+    "segmented-button-server:check": "bun run scripts/check-segmented-button-server.ts",
+    "segmented-button-focus:check": "bun run scripts/check-segmented-button-focus.ts",
+    "form-control-state:check": "bun run scripts/check-form-control-state.ts",
+    "boolean-value-default:check": "bun run scripts/check-boolean-value-default.ts",
     "datepicker-deferred:check": "bun run scripts/check-datepicker-deferred.ts && bun run scripts/check-datepicker-load-failure.ts",
-    "progress:check": "bun run scripts/check-progress-dpr.ts",
+    "progress:check": "bun run scripts/check-progress-dpr.ts && bun run scripts/check-progress-buffer.ts && bun run scripts/check-progress-wave-ramp.ts && bun run scripts/check-progress-page-values.ts",
+    "progress-updates:check": "bun run scripts/check-progress-updates.ts",
+    "progress-context-retry:check": "bun run scripts/check-progress-context-retry.ts",
+    "ssr-progress-first-frame:check": "bun run scripts/check-ssr-progress-first-frame.ts",
+    "theme-documents:check": "bun run scripts/check-theme-documents.ts",
     "dialog-afteropen:check": "bun run scripts/check-dialog-afteropen.ts && bun run scripts/check-a11y-name-role-d.ts && bun run scripts/check-icon-registry-close.ts",
     "dialog-reduced-motion:check": "bun run scripts/check-dialog-reduced-motion.ts",
+    "dialog-small-viewport:check": "bun run scripts/check-dialog-small-viewport.ts",
+    "toolbar-collapse-label:check": "bun run scripts/check-toolbar-collapse-label.ts",
+    "toolbar-vibrant-selected-button:check": "bun run scripts/check-toolbar-vibrant-selected-button.ts && bun run scripts/check-toolbar-vibrant-selected-button.ts --webkit",
     "toolbar-card:check": "bun run scripts/check-toolbar-card.ts && bun run scripts/check-toolbar-disabled-tabstop.ts",
+    "bottom-app-bar-slots:check": "bun run scripts/check-bottom-app-bar-slots.ts",
     "bottom-app-bar-toolbar:check": "bun run scripts/check-bottom-app-bar-toolbar.ts",
     "keyboard-focus:check": "bun run scripts/check-keyboard-focus.ts",
-    "core:check": "bun run scripts/check-core.ts && bun run scripts/check-keyboard-focus.ts && bun run scripts/check-timepicker-transitions.ts",
+    "timepicker-dialog-targets:check": "bun run scripts/check-timepicker-dialog-targets.ts",
+    "timepicker-inline-targets:check": "bun run scripts/check-timepicker-inline-targets.ts",
+    "timepicker-keyboard:check": "bun run scripts/check-timepicker-keyboard.ts",
+    "timepicker-element-motion:check": "bun run scripts/check-timepicker-element-motion.ts && bun run scripts/check-timepicker-dial-focus.ts",
+    "timepicker-dial-targets:check": "bun run scripts/check-timepicker-dial-targets.ts",
+    "core:check": "bun run scripts/check-core.ts && bun run scripts/check-direction-late-mount.ts && bun run scripts/check-keyboard-focus.ts && bun run scripts/check-timepicker-transitions.ts && bun run scripts/check-timepicker-seconds-width.ts && bun run scripts/check-icon-button-shape-default.ts",
     "a11y-svg:check": "bun run scripts/check-a11y-svg-f.ts",
     "ssr-security:check": "bun run scripts/check-ssr-security.ts",
     "ssr:check": "bun run scripts/check-ssr.ts",
     "ssr:check:a": "bun run scripts/check-ssr.ts a",
     "ssr:check:b": "bun run scripts/check-ssr.ts b",
+    "ssr-upgrade:check": "bun run scripts/check-ssr-upgrade.ts --engine=chromium && bun run scripts/check-ssr-upgrade.ts --engine=webkit",
     "ssr-parity:check": "bun run scripts/check-ssr-parity.ts",
     "elements:check": "bun run scripts/check-elements.ts",
     "elements:check:a": "bun run scripts/check-elements.ts a",
@@ -623,6 +815,7 @@
     "elements-css:check": "bun run scripts/check-elements-css.ts",
     "dist-modules:check": "bun run scripts/check-dist-modules.ts",
     "syntax:check": "bun run scripts/check-syntax-floor.ts",
+    "button-part-position:check": "bun run scripts/check-button-part-position.ts",
     "shadow-styles:check": "bun run scripts/check-shadow-styles.ts",
     "preupgrade:check": "bun run scripts/check-preupgrade.ts",
     "adapters:generate": "bun run scripts/generate-adapters.ts",
@@ -630,6 +823,13 @@
     "vue:check": "bun run scripts/generate-adapters.ts --check && bun run scripts/check-vue.ts",
     "svelte:check": "bun run scripts/check-svelte.ts",
     "solid:check": "bun run scripts/generate-adapters.ts --check && bun run scripts/check-solid.ts",
+    "solid-forms:check": "bun run scripts/check-solid-forms.ts",
+    "conformance": "bun run scripts/conformance/run.ts",
+    "matrix:determinism": "bun run scripts/conformance/determinism.ts",
+    "matrix:check": "bun run scripts/conformance/check.ts",
+    "matrix:provenance": "bun run scripts/check-matrix-provenance.ts",
+    "matrix:variants:check": "bun run scripts/check-matrix-variants.ts",
+    "references:check": "bun run scripts/check-matrix-references.ts",
     "tooling:check": "tsc --project scripts/tsconfig.json --noEmit && tsc --project test/types/tsconfig.json --noEmit",
     "name:check": "bun scripts/package-name.ts material --check",
     "check:dist-tags": "bun run scripts/check-dist-tags.ts",
@@ -653,8 +853,28 @@
     "typescale-defaults:check": "bun run scripts/check-typescale-defaults.ts",
     "typescale-consumers:check": "bun run scripts/check-typescale-consumers.ts",
     "comparators:check": "bun run scripts/check-comparators.ts",
-    "button-profile:check": "bun run scripts/check-button-profile.ts",
-    "md2:check": "bun run scripts/check-md2.ts"
+    "md2:check": "bun run scripts/check-md2.ts",
+    "button-profile:check": "bun run scripts/check-button-profile.ts && bun run scripts/check-button-density.ts",
+    "search-input-focus:check": "bun run scripts/check-search-input-focus.ts",
+    "search-pressed-state:check": "bun run scripts/check-search-pressed-state.ts && bun run scripts/check-search-pressed-state.ts --webkit",
+    "search-zoom:check": "bun run scripts/check-search-zoom.ts",
+    "shadow-host:check": "bun run scripts/check-shadow-host.ts",
+    "ripple-zoom:check": "bun run scripts/check-ripple-zoom.ts",
+    "datepicker-menu-buttons:check": "bun run scripts/check-datepicker-menu-buttons.ts",
+    "datepicker-pressed-state:check": "bun run scripts/check-datepicker-pressed-state.ts",
+    "search-trailing-space:check": "bun run scripts/check-search-trailing-space.ts",
+    "surface-tint-role:check": "bun run scripts/check-surface-tint-role.ts",
+    "icon-button-tooltip:check": "bun run scripts/check-icon-button-tooltip.ts",
+    "carousel-fluid-sweep:check": "bun run scripts/check-carousel-fluid-sweep.ts --engine=chromium",
+    "carousel-fluid-sweep-firefox:check": "bun run scripts/check-carousel-fluid-sweep.ts --engine=firefox",
+    "carousel-fluid-sweep-webkit:check": "bun run scripts/check-carousel-fluid-sweep.ts --engine=webkit",
+    "select-check-dense:check": "bun run scripts/check-select-check-dense.ts && bun run scripts/check-select-check-dense.ts --firefox && bun run scripts/check-select-check-dense.ts --webkit",
+    "scaffold-split-pane:check": "bun run scripts/check-scaffold-split-pane.ts",
+    "scaffold-drag-handle:check": "bun run scripts/check-scaffold-drag-handle.ts",
+    "scaffold-pane-bars:check": "bun run scripts/check-scaffold-pane-bars.ts",
+    "scaffold-rulers:check": "bun run scripts/check-scaffold-rulers.ts",
+    "scaffold-third-pane:check": "bun run scripts/check-scaffold-third-pane.ts",
+    "scaffold-nav-swap:check": "bun run scripts/check-scaffold-nav-swap.ts"
   },
   "repository": {
     "type": "git",
@@ -752,6 +972,27 @@
         }
       ]
     },
+    "overrides": [
+      {
+        "files": [
+          "src/components/**/*.{ts,tsx}",
+          "src/elements/**/*.{ts,tsx}"
+        ],
+        "rules": {
+          "no-restricted-syntax": [
+            "error",
+            {
+              "selector": ":matches(ImportDeclaration, ExportNamedDeclaration, ExportAllDeclaration, ImportExpression)[source.value=/^(?:(?:\\.\\x2f)?(?:\\.\\.\\x2f)+(?:src\\x2f)?|material\\x2f)core(?:\\x2f(?:compose(?:\\x2ffeatures)?|dom|state|theme|utils|canvas|shapes|icons))?(?:\\x2findex(?:\\.[cm]?[jt]s)?)?\\x2f?$/]",
+              "message": "Import from the defining core module instead of a core barrel."
+            },
+            {
+              "selector": "TSImportType[argument.literal.value=/^(?:(?:\\.\\x2f)?(?:\\.\\.\\x2f)+(?:src\\x2f)?|material\\x2f)core(?:\\x2f(?:compose(?:\\x2ffeatures)?|dom|state|theme|utils|canvas|shapes|icons))?(?:\\x2findex(?:\\.[cm]?[jt]s)?)?\\x2f?$/]",
+              "message": "Import from the defining core module instead of a core barrel."
+            }
+          ]
+        }
+      }
+    ],
     "ignorePatterns": [
       "node_modules/",
       "dist/",

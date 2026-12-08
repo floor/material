@@ -16,16 +16,66 @@ describe("withTextLabel", () => {
     };
   });
 
-  test("should not add label if label text is not provided", () => {
-    const config = {
-      prefix: PREFIX,
-      componentName: "checkbox",
+  test("keeps late label API with non-null detached getElement() for checkbox/switch, and returns early for other components", () => {
+    for (const name of ["checkbox", "switch"] as const) {
+      const root = document.createElement("div");
+      const input = document.createElement("input");
+      root.appendChild(input);
+      const enhanced = withTextLabel({ prefix: PREFIX, componentName: name })({
+        element: root,
+        componentName: name,
+        input,
+        getClass: (n: string) => `${PREFIX}-${n}`,
+      } as any);
+
+      expect(enhanced.label).toBeDefined();
+      expect(root.querySelector("label")).toBeNull();
+
+      // Guarded consumer contract: getElement() is always an HTMLElement, detached until content arrives.
+      const detached = enhanced.label.getElement();
+      expect(detached).toBeInstanceOf(HTMLElement);
+      expect(() => detached.focus()).not.toThrow();
+      expect(detached.parentNode).toBeNull();
+      expect(root.querySelector("label")).toBeNull();
+
+      // Subsequent setText places that exact element into the DOM.
+      enhanced.label.setText("Late Label");
+      const placed = root.querySelector("label");
+      expect(placed).toBe(detached);
+      expect(placed?.textContent).toBe("Late Label");
+      expect((placed as HTMLLabelElement).htmlFor).toBe(input.id);
+    }
+
+    const sliderComponent = {
+      element: document.createElement("div"),
+      componentName: "slider",
+      getClass: (name) => `${PREFIX}-${name}`,
     };
+    const enhancedSlider = withTextLabel({ prefix: PREFIX, componentName: "slider" })(sliderComponent as any);
+    expect(enhancedSlider.label).toBeUndefined();
+    expect(sliderComponent.element.querySelector("label")).toBeNull();
+  });
 
-    const enhanced = withTextLabel(config)(component);
+  test("handles prefixes with CSS syntax characters without throwing in content lookup", () => {
+    const prefix = "tenant:x";
+    const root = document.createElement("div");
+    const content = document.createElement("div");
+    content.className = `${prefix}-switch__content`;
+    const helper = document.createElement("div");
+    helper.className = `${prefix}-switch__helper`;
+    content.appendChild(helper);
+    root.appendChild(content);
 
-    expect(enhanced.label).toBeUndefined();
-    expect(component.element.querySelector("label")).toBeNull();
+    const enhanced = withTextLabel({ prefix, componentName: "switch" })({
+      element: root,
+      componentName: "switch",
+      getClass: (name) => `${prefix}-${name}`,
+    } as any);
+
+    expect(() => enhanced.label.setText("Alerts")).not.toThrow();
+    expect(content.firstElementChild?.tagName).toBe("LABEL");
+    expect(content.firstElementChild?.textContent).toBe("Alerts");
+    expect(content.lastElementChild).toBe(helper);
   });
 
   test("should add label element with text if label is provided", () => {

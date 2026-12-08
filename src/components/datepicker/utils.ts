@@ -73,7 +73,7 @@ export const parseInputDate = (text: string, format: string, locale = DEFAULT_LO
     else if (token.startsWith('M')) month = Number(value);
     else day = Number(value);
   });
-  const result = new Date(0); result.setFullYear(year, month - 1, day); result.setHours(0, 0, 0, 0);
+  const result = civilDate(year, month - 1, day);
   return year >= 1 && result.getFullYear() === year && result.getMonth() === month - 1 && result.getDate() === day ? result : null;
 };
 
@@ -89,9 +89,16 @@ export const formatDate = (date: Date | null, format: string = 'MM/DD/YYYY', loc
   );
 };
 
-export const getDaysInMonth = (year: number, month: number): number => new Date(year, month + 1, 0).getDate();
+export const civilDate = (year: number, month: number, day: number): Date => {
+  const result = new Date(0);
+  result.setFullYear(year, month, day);
+  result.setHours(0, 0, 0, 0);
+  return result;
+};
 
-export const getFirstDayOfMonth = (year: number, month: number): number => new Date(year, month, 1).getDay();
+export const getDaysInMonth = (year: number, month: number): number => civilDate(year, month + 1, 0).getDate();
+
+export const getFirstDayOfMonth = (year: number, month: number): number => civilDate(year, month, 1).getDay();
 
 export const isSameDay = (date1: Date, date2: Date): boolean =>
   date1.getDate() === date2.getDate() &&
@@ -112,9 +119,9 @@ export const generateCalendarDates = (
 ): CalendarDate[] => {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  const firstDay = (new Date(year, month, 1).getDay() - firstDayOfWeek + 7) % 7;
+  const firstDay = (civilDate(year, month, 1).getDay() - firstDayOfWeek + 7) % 7;
   return Array.from({ length: 42 }, (_, i) => {
-    const date = new Date(year, month, 1 - firstDay + i);
+    const date = civilDate(year, month, 1 - firstDay + i);
     const isCurrentMonth = date.getMonth() === month;
     const calendarDate: CalendarDate = {
       date,

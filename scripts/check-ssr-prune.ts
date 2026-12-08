@@ -10,6 +10,7 @@
 // superset, so no match there still proves no match for the original).
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
+import { launchChromium } from "./browser-profile";
 import { chromium, firefox, webkit } from "playwright";
 import { parseHTML } from "linkedom";
 import { renderElement } from "../dist/ssr/index.js";
@@ -20,7 +21,7 @@ assert(engine === "chromium" || engine === "firefox" || engine === "webkit");
 const fixtures = cases.filter(c => c.variant === "default");
 assert.deepEqual(fixtures.map(c => c.element).sort(), Object.values(elements).map(e => e.spec.name).sort());
 // Hosts that opt out of SSR carry no declarative root; the upgrade check owns them.
-const FALLBACK = ["carousel", "fab-menu"];
+const FALLBACK: string[] = [];
 const specs = new Map(Object.values(elements).map(e => [e.spec.name, e.spec]));
 const directory = `analysis/ssr-prune/${engine}`;
 await mkdir(directory, { recursive: true });
@@ -43,7 +44,11 @@ const page = `<!doctype html><html><head><meta charset="utf-8"><style>body{margi
   rendered.map(entry => `<section class="case" data-element="${entry.element}">${entry.html}</section>`).join("\n") +
   `</main></body></html>`;
 const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => new Response(page, { headers: { "Content-Type": "text/html" } }) });
-const browser = await ({ chromium, firefox, webkit })[engine].launch();
+// Chromium keeps its profile inside the worktree (browser-profile.ts); the
+// other engines launch as before.
+const browser = engine === "chromium"
+  ? (await launchChromium()).browser()!
+  : await ({ chromium, firefox, webkit })[engine].launch();
 type Result = { element: string; root: boolean; served: number; full: number; dropped: number; selectors: number; failures: string[] };
 let equal = 0;
 let failures = 0;

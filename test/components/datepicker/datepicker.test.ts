@@ -1,4 +1,6 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { installGlobals } from "../../dom-globals";
+import { createHash } from "node:crypto";
+import { afterEach, beforeEach, describe, expect, setSystemTime, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import createDatePicker from "../../../src/components/datepicker";
 import type { DatePickerComponent, DatePickerConfig } from "../../../src/components/datepicker";
@@ -6,12 +8,19 @@ import { datepickerElement } from "../../../src/elements/datepicker";
 
 let dom: JSDOM;
 let pickers: DatePickerComponent[];
+let restoreDOM: (() => void) | undefined;
 beforeEach(() => {
   dom = new JSDOM("<!doctype html><body><button id='outside'>Outside</button></body>", { pretendToBeVisual: true });
-  Object.assign(globalThis, { window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement, Element: dom.window.Element, Node: dom.window.Node, Event: dom.window.Event, MouseEvent: dom.window.MouseEvent, KeyboardEvent: dom.window.KeyboardEvent });
+  restoreDOM = installGlobals({ window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement, Element: dom.window.Element, Node: dom.window.Node, Event: dom.window.Event, MouseEvent: dom.window.MouseEvent, KeyboardEvent: dom.window.KeyboardEvent }, () => dom.window.close());
   pickers = [];
 });
-afterEach(() => { pickers.forEach(picker => picker.destroy()); dom.window.close(); });
+afterEach(() => {
+  try {
+    pickers.forEach(picker => picker.destroy());
+  } finally {
+    restoreDOM?.();
+  }
+});
 const mount = (config: DatePickerConfig = {}) => {
   const picker = createDatePicker({ value: "2026-09-15", ...config }); pickers.push(picker); document.body.append(picker.element); return picker;
 };
@@ -41,6 +50,16 @@ describe("Material date picker", () => {
     const picker = mount({ variant: "fullscreen", selectionMode: "range", minDate: '2026-08-01', maxDate: '2026-11-30' }); picker.open();
     const subheads = Array.from(picker.element.querySelectorAll('.mtrl-datepicker__subhead')).map(el => el.textContent);
     expect(subheads).toEqual(['August 2026', 'September 2026', 'October 2026', 'November 2026']);
+  });
+
+  test("the live region is reused when the open calendar changes month", () => {
+    const picker = mount({ variant: "docked", value: "2026-09-15" });
+    picker.open();
+    const live = query(picker, '.mtrl-datepicker__sr-only[aria-live="polite"]');
+    expect(live.textContent).toContain("September");
+    picker.calendar.nextMonth();
+    expect(query(picker, '.mtrl-datepicker__sr-only[aria-live="polite"]')).toBe(live);
+    expect(live.textContent).toContain("October");
   });
 
   test("full screen: Save commits the range, Close discards the draft", () => {
@@ -168,8 +187,120 @@ describe("Material date picker", () => {
     const picker = mount(); picker.open(); picker.calendar.showYearView();
     const selected = query(picker, '[data-year="2026"]'); selected.focus(); key(selected, 'ArrowRight');
     expect(document.activeElement?.getAttribute('data-year')).toBe('2027'); (document.activeElement as HTMLButtonElement).click();
-    expect(picker.calendar.getCurrentView()).toBe('month'); click(picker, '[data-month="0"]'); expect(picker.calendar.getCurrentView()).toBe('day');
+    expect(picker.calendar.getCurrentView()).toBe('day');
+    expect(document.activeElement).toBe(query(picker, '[data-action="year"]'));
+    expect(picker.element.querySelector('[data-date="2027-09-15"]')).not.toBeNull();
+    click(picker, '[data-action="month"]'); expect(picker.calendar.getCurrentView()).toBe('month');
+    click(picker, '[data-month="0"]'); expect(picker.calendar.getCurrentView()).toBe('day');
+    expect(document.activeElement).toBe(query(picker, '[data-action="month"]'));
     expect(picker.element.querySelector('[data-date="2027-01-15"]')).not.toBeNull();
+  });
+
+  test("modal and docked menu buttons toggle in one press, Escape returns to day view first, and year selection clamps directly to days", () => {
+    // Modal: single .mtrl-datepicker__year-menu button ("February 2024"), toggles year view, Escape returns to day view
+    const modal = mount({ variant: "modal", value: "2024-02-29", minDate: "2024-02-01", maxDate: "2025-10-31" });
+    modal.open();
+    const modalMenu = () => query<HTMLButtonElement>(modal, ".mtrl-datepicker__year-menu");
+    expect(modal.element.querySelector(".mtrl-datepicker__month-selector, .mtrl-datepicker__year-selector")).toBeNull();
+    expect(modalMenu().textContent).toBe("February 2024");
+    expect(modalMenu().getAttribute("aria-label")).toBe("February 2024, Select year");
+    expect(modalMenu().getAttribute("aria-expanded")).toBe("false");
+    expect(modal.element.querySelectorAll('[data-action="prev"], [data-action="next"]').length).toBe(2);
+    expect(query<HTMLButtonElement>(modal, '[data-action="prev"]').disabled).toBe(true);
+    expect(query<HTMLButtonElement>(modal, '[data-action="next"]').disabled).toBe(false);
+
+    // Shift+M in modal does nothing; Shift+Y with isComposing does nothing
+    key(query(modal, '[data-date][tabindex="0"]'), "M", true);
+    expect(modal.calendar.getCurrentView()).toBe("day");
+    query(modal, '[data-date][tabindex="0"]').dispatchEvent(new KeyboardEvent("keydown", { key: "Y", shiftKey: true, isComposing: true, bubbles: true, cancelable: true }));
+    expect(modal.calendar.getCurrentView()).toBe("day");
+
+    modalMenu().click();
+    expect(modal.calendar.getCurrentView()).toBe("year");
+    expect(modalMenu().getAttribute("aria-expanded")).toBe("true");
+    expect(modal.element.querySelectorAll('[data-action="prev"], [data-action="next"]').length).toBe(0);
+    expect(document.activeElement).toBe(query(modal, '[data-year="2024"]'));
+
+    // One press on the open menu button returns to day view and keeps focus on the menu button
+    modalMenu().click();
+    expect(modal.calendar.getCurrentView()).toBe("day");
+    expect(modalMenu().getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(modalMenu());
+
+    // Escape in year list returns to day view without closing; held repeat stays open; fresh Escape after keyup closes
+    modalMenu().click();
+    expect(modal.calendar.getCurrentView()).toBe("year");
+    key(query(modal, "dialog"), "Escape");
+    expect(modal.isOpen()).toBe(true);
+    expect(modal.calendar.getCurrentView()).toBe("day");
+    expect(document.activeElement).toBe(modalMenu());
+    // Second Escape keydown before keyup (held key) stays open
+    key(query(modal, "dialog"), "Escape");
+    expect(modal.isOpen()).toBe(true);
+    document.dispatchEvent(new KeyboardEvent("keyup", { key: "Escape", bubbles: true }));
+    key(query(modal, "dialog"), "Escape");
+    expect(modal.isOpen()).toBe(false);
+
+    // Year choice goes directly to day view in the same month, clamping 2024-02-29 -> 2025-02-28
+    modal.open();
+    modalMenu().click();
+    click(modal, '[data-year="2025"]');
+    expect(modal.calendar.getCurrentView()).toBe("day");
+    expect(document.activeElement).toBe(modalMenu());
+    expect(modalMenu().textContent).toBe("February 2025");
+    expect(query(modal, '[data-date][tabindex="0"]').getAttribute("data-date")).toBe("2025-02-28");
+
+    // API month view in modal stays reachable and its menu button returns to day view
+    modal.calendar.showMonthView();
+    expect(modal.calendar.getCurrentView()).toBe("month");
+    expect(modalMenu().getAttribute("aria-expanded")).toBe("true");
+    modalMenu().click();
+    expect(modal.calendar.getCurrentView()).toBe("day");
+
+    // Docked: dual steppers, short month in header, full month in list with check on selected only, disabled peer button
+    const docked = mount({ variant: "docked", value: "2025-08-15", minDate: "2025-03-10", maxDate: "2026-10-20" });
+    docked.open();
+    const dMonth = () => query<HTMLButtonElement>(docked, ".mtrl-datepicker__month-selector");
+    const dYear = () => query<HTMLButtonElement>(docked, ".mtrl-datepicker__year-selector");
+    expect(dMonth().textContent).toBe("Aug");
+    expect(dMonth().getAttribute("aria-label")).toBe("Aug, Select month");
+    expect(dYear().textContent).toBe("2025");
+    expect(dYear().getAttribute("aria-label")).toBe("2025, Select year");
+    expect(docked.element.querySelectorAll('[data-action="prev"], [data-action="next"], [data-action="prev-year"], [data-action="next-year"]').length).toBe(4);
+    expect(query<HTMLButtonElement>(docked, '[data-action="prev-year"]').disabled).toBe(true);
+    expect(query<HTMLButtonElement>(docked, '[data-action="next-year"]').disabled).toBe(false);
+
+    // Year stepper buttons in docked day view: stepping to 2026 disables next-year and transfers focus to year menu button
+    click(docked, '[data-action="next-year"]');
+    expect(dYear().textContent).toBe("2026");
+    expect(query<HTMLButtonElement>(docked, '[data-action="next-year"]').disabled).toBe(true);
+    expect(document.activeElement).toBe(dYear());
+    click(docked, '[data-action="prev-year"]');
+    expect(dYear().textContent).toBe("2025");
+
+    // Open docked month list: peer year button disabled without icon, 4 arrows removed, disabled months 0 and 1
+    dMonth().click();
+    expect(docked.calendar.getCurrentView()).toBe("month");
+    expect(dMonth().getAttribute("aria-expanded")).toBe("true");
+    expect(dYear().disabled).toBe(true);
+    expect(dYear().querySelector("svg")).toBeNull();
+    expect(docked.element.querySelectorAll('[data-action="prev"], [data-action="next"], [data-action="prev-year"], [data-action="next-year"]').length).toBe(0);
+    expect(query<HTMLButtonElement>(docked, '[data-month="0"]').disabled).toBe(true);
+    expect(query<HTMLButtonElement>(docked, '[data-month="1"]').disabled).toBe(true);
+    expect(query<HTMLButtonElement>(docked, '[data-month="2"]').disabled).toBe(false);
+    expect(query(docked, '[data-month="7"]').textContent).toBe("August");
+    expect(query(docked, '[data-month="7"] svg')).not.toBeNull();
+    expect(query(docked, '[data-month="6"] svg')).toBeNull();
+
+    // Shift+Y switches to year list, Escape returns to day view and focuses year button
+    key(query(docked, '[data-month="7"]'), "Y", true);
+    expect(docked.calendar.getCurrentView()).toBe("year");
+    expect(dMonth().disabled).toBe(true);
+    expect(dMonth().querySelector("svg")).toBeNull();
+    key(query(docked, "dialog"), "Escape");
+    expect(docked.isOpen()).toBe(true);
+    expect(docked.calendar.getCurrentView()).toBe("day");
+    expect(document.activeElement).toBe(dYear());
   });
   test("open/close are idempotent, Escape and native cancellation restore trigger focus", async () => {
     const picker = mount({ variant: 'modal' }); let opened = 0, closed = 0;
@@ -296,9 +427,9 @@ describe("Material date picker", () => {
     expect(query(fr, ".mtrl-datepicker__help").textContent).toBe("DD/MM/YYYY");
 
     def.open(); en.open(); fr.open();
-    expect(query(def, '[data-action="month"]').textContent).toBe("September");
-    expect(query(en, '[data-action="month"]').textContent).toBe("September");
-    expect(query(fr, '[data-action="month"]').textContent?.toLowerCase()).toBe("septembre");
+    expect(query(def, '[data-action="month"]').textContent).toBe("Sep");
+    expect(query(en, '[data-action="month"]').textContent).toBe("Sep");
+    expect(query(fr, '[data-action="month"]').textContent?.toLowerCase()).toBe("sept.");
     expect(query(fr, '[role="grid"]:not([aria-hidden])').getAttribute("aria-label")?.toLowerCase()).toBe("septembre 2026");
 
     const weekdays = (p: DatePickerComponent) =>
@@ -337,7 +468,7 @@ describe("Material date picker", () => {
     const frCustom = mount({ value: "2026-09-15", locale: "fr-FR", dateFormat: "YYYY-MM-DD" });
     expect(frCustom.getFormattedValue()).toBe("2026-09-15");
     frCustom.open();
-    expect(query(frCustom, '[data-action="month"]').textContent?.toLowerCase()).toBe("septembre");
+    expect(query(frCustom, '[data-action="month"]').textContent?.toLowerCase()).toBe("sept.");
     expect(gridDates(frCustom)[0]).toBe("2026-08-31");
 
     const proto = Intl.Locale.prototype as unknown as Record<string, unknown>;
@@ -367,7 +498,7 @@ describe("Material date picker", () => {
       expect(fallback.getFormattedValue()).toBe("09/15/2026");
       expect(fallback.input.placeholder).toBe("MM/DD/YYYY");
       fallback.open();
-      expect(query(fallback, '[data-action="month"]').textContent).toBe("September");
+      expect(query(fallback, '[data-action="month"]').textContent).toBe("Sep");
       expect(gridDates(fallback)[0]).toBe("2026-08-30");
     }
 
@@ -394,14 +525,128 @@ describe("Material date picker", () => {
     const fa = mount({ value: "2026-09-15", locale: "fa-IR" });
     fa.open();
     const expectedFaSep = new Intl.DateTimeFormat("fa-IR", { month: "long", calendar: "gregory", numberingSystem: "latn" }).format(new Date(2026, 8, 1));
-    expect(query(fa, '[data-action="month"]').textContent).toBe(expectedFaSep);
+    const expectedFaSepShort = new Intl.DateTimeFormat("fa-IR", { month: "short", calendar: "gregory", numberingSystem: "latn" }).format(new Date(2026, 8, 1));
+    expect(query(fa, '[data-action="month"]').textContent).toBe(expectedFaSepShort);
     expect(query(fa, '[role="grid"]:not([aria-hidden])').getAttribute("aria-label")).toBe(`${expectedFaSep} 2026`);
     fa.calendar.showMonthView();
-    const expectedFaMonthsShort = Array.from({ length: 12 }, (_, m) =>
-      new Intl.DateTimeFormat("fa-IR", { month: "short", calendar: "gregory", numberingSystem: "latn" }).format(new Date(2026, m, 1))
+    const expectedFaMonthsLong = Array.from({ length: 12 }, (_, m) =>
+      new Intl.DateTimeFormat("fa-IR", { month: "long", calendar: "gregory", numberingSystem: "latn" }).format(new Date(2026, m, 1))
     );
-    expect(Array.from(fa.element.querySelectorAll("[data-month]")).map((el) => el.textContent)).toEqual(expectedFaMonthsShort);
+    expect(Array.from(fa.element.querySelectorAll("[data-month]")).map((el) => el.textContent)).toEqual(expectedFaMonthsLong);
 
     expect(datepickerElement.spec.attributes.locale).toEqual({ type: "string", config: "locale" });
   });
+});
+
+test("uses Material action controls and keeps month and year choices as picker items", () => {
+  const picker = mount({ variant: "docked" });
+  picker.open();
+  for (const action of ["prev", "next", "prev-year", "next-year"]) {
+    const button = query(picker, `[data-action="${action}"]`);
+    expect(button.classList.contains("mtrl-icon-button")).toBe(true);
+    expect(button.querySelector(".mtrl-icon-button__icon svg")).not.toBeNull();
+    expect(button.querySelector(".mtrl-ripple")).not.toBeNull();
+  }
+  for (const action of ["month", "year"]) {
+    const button = query(picker, `[data-action="${action}"]`);
+    expect(button.classList.contains("mtrl-button--text")).toBe(true);
+    expect(button.querySelector(".mtrl-button__icon--end svg")).not.toBeNull();
+  }
+  click(picker, '[data-action="month"]');
+  const august = query(picker, '[data-month="7"]');
+  expect(august.classList.contains("mtrl-button")).toBe(false);
+  expect(august.querySelector(".mtrl-ripple")).not.toBeNull();
+  expect(query<HTMLButtonElement>(picker, '[data-action="year"]').disabled).toBe(true);
+  click(picker, '[data-action="month"]');
+  expect(picker.calendar.getCurrentView()).toBe("day");
+});
+
+test("builds the calendar on the first open, not at creation; destroy works before and after", () => {
+  const preDestroy = mount({ variant: "docked" });
+  expect(preDestroy.element.querySelector("dialog")!.children.length).toBe(0);
+  expect(preDestroy.element.querySelector("[data-date]")).toBeNull();
+  preDestroy.destroy();
+
+  const docked = mount({ variant: "docked" });
+  expect(docked.element.querySelector("dialog")!.children.length).toBe(0);
+  docked.open();
+  expect(docked.isOpen()).toBe(true);
+  expect(docked.element.querySelector("[data-date]")).not.toBeNull();
+  expect(docked.element.querySelector('[role="grid"]')).not.toBeNull();
+  docked.destroy();
+
+  const modal = mount({ variant: "modal" });
+  expect(modal.element.querySelector("dialog")!.children.length).toBe(0);
+  modal.open();
+  expect(modal.isOpen()).toBe(true);
+  expect(modal.element.querySelector("#" + modal.element.querySelector("dialog")!.getAttribute("aria-labelledby"))).not.toBeNull();
+  modal.destroy();
+});
+
+// Snapshots were recorded by running this test against the factory at
+// 1233c25ca35d2a31fbc3619c9d99c2e66bc223c7, before deferring the calendar.
+const firstOpenActions: Record<string, (picker: DatePickerComponent) => void> = {
+  "no calls": () => {},
+  setValue: picker => { picker.setValue("2026-06-15"); },
+  setMinDate: picker => { picker.setMinDate("2026-09-20"); },
+  setMaxDate: picker => { picker.setMaxDate("2026-09-10"); },
+  goToDate: picker => { picker.calendar.goToDate(new Date(2026, 7, 10)); },
+  nextMonth: picker => { picker.calendar.nextMonth(); },
+  prevYear: picker => { picker.calendar.prevYear(); },
+  showYearView: picker => { picker.calendar.showYearView(); },
+  "disable then enable": picker => { picker.disable(); picker.open(); picker.enable(); },
+  "setReadOnly then clear": picker => { picker.setReadOnly(true); picker.open(); picker.setReadOnly(false); },
+  "navigate then set a bound": picker => {
+    picker.calendar.goToDate(new Date(2026, 7, 10));
+    picker.setMinDate("2026-01-05");
+  },
+  "set value, navigate, then set a bound": picker => {
+    picker.setValue("2026-06-15");
+    picker.calendar.nextMonth();
+    picker.setMaxDate("2026-12-20");
+  },
+  "combined calls": picker => {
+    picker.setMinDate("2026-01-05");
+    picker.setMaxDate("2026-12-20");
+    picker.setValue("2026-06-15");
+    picker.calendar.goToDate(new Date(2026, 7, 10));
+    picker.calendar.nextMonth();
+    picker.calendar.prevYear();
+    picker.calendar.showYearView();
+    picker.disable();
+    picker.enable();
+    picker.setReadOnly(true);
+    picker.setReadOnly(false);
+  },
+};
+
+describe("first-open parity with the eager date picker", () => {
+  for (const variant of ["docked", "modal", "modal-input", "fullscreen"] as const) {
+    for (const [sequence, prepare] of Object.entries(firstOpenActions)) {
+      test(`${variant}, ${sequence}`, () => {
+        setSystemTime(new Date(2026, 8, 1, 12));
+        try {
+          const picker = mount({ variant, locale: "en-US" });
+          prepare(picker);
+          picker.open();
+
+          const dialog = query(picker, "dialog");
+          const focused = document.activeElement;
+          const nameFrom = dialog.getAttribute("aria-labelledby");
+          const normalize = (html: string) => html.replace(/mtrl-datepicker-\d+/g, "mtrl-datepicker-N");
+          const html = normalize(dialog.innerHTML);
+          expect(picker.isOpen()).toBe(true);
+          expect(dialog.contains(focused)).toBe(true);
+          expect({
+            name: nameFrom ? document.getElementById(nameFrom)?.textContent : dialog.getAttribute("aria-label"),
+            focus: normalize((focused!.cloneNode(false) as Element).outerHTML),
+            htmlBytes: Buffer.byteLength(html),
+            htmlSha256: createHash("sha256").update(html).digest("hex"),
+          }).toMatchSnapshot();
+        } finally {
+          setSystemTime();
+        }
+      });
+    }
+  }
 });

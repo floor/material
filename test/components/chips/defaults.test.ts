@@ -1,28 +1,33 @@
 // Decided by Dr Jones on 2026-09-28: chip sets follow Material's selection
 // defaults (MDC Chip.md: multi-select, with single-select and selection-required
 // opt-in), and input chips are always removable (m3.material.io chips).
+import { installGlobals } from "../../dom-globals";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import { createChips, createInputChip, type ChipsConfig, type ChipsComponent, type ChipComponent } from "../../../src/components/chips";
 
 let dom: JSDOM;
 let instances: ChipsComponent[];
+let restoreDOM: (() => void) | undefined;
 beforeEach(() => {
   dom = new JSDOM("<!DOCTYPE html><body></body>", { url: "http://localhost/", pretendToBeVisual: true });
-  Object.assign(globalThis, {
+  restoreDOM = installGlobals({
     window: dom.window, document: dom.window.document,
     HTMLElement: dom.window.HTMLElement, Element: dom.window.Element, Node: dom.window.Node,
     Event: dom.window.Event, MouseEvent: dom.window.MouseEvent, KeyboardEvent: dom.window.KeyboardEvent,
     getComputedStyle: dom.window.getComputedStyle.bind(dom.window),
-  });
+  }, () => dom.window.close());
   instances = [];
 });
 afterEach(() => {
-  for (const chips of instances) {
-    for (const chip of chips.getChips()) chip.destroy();
-    chips.destroy();
+  try {
+    for (const chips of instances) {
+      for (const chip of chips.getChips()) chip.destroy();
+      chips.destroy();
+    }
+  } finally {
+    restoreDOM?.();
   }
-  dom.window.close();
 });
 const mount = (config: ChipsConfig = {}) => {
   const chips = createChips(config);

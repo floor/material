@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en" data-theme="baseline">
+<head>
+<meta charset="utf-8">
+<title>button-group</title>
+<link rel="stylesheet" href="../../../../dist/styles.css">
+<link rel="stylesheet" href="../../shared/harness.css">
+<style>
+  #press-zoom-group { --mtrl-button-group-gap: 8px; }
+  #press-zoom-group::part(button) { width: 220px; font-size: 24px; }
+  #press-zoom-group::part(icon-button) { width: 64px; min-width: 64px; }
+  .press-zoom-scroll { overflow: auto; padding: 12px; }
+  .press-zoom-phone { width: max-content; }
+</style>
+</head>
+<body>
+<script type="module">
+import { initPage, section, scenario } from "../../shared/harness.js";
+import { defineButtonGroup } from "../../../../dist/elements/button-group.js";
+import "../../../../dist/elements/css/button-group.js";
+import "../../../../dist/elements/css/icon-button.js";
+import { createButtonGroup } from "../../../../dist/components/button-group/index.js";
+await initPage({ name: "button-group" });
+defineButtonGroup();
+const main = document.getElementById("tp-main");
+const variants = section(main, "Variants & sizes");
+
+for (const kind of ["standard", "connected"]) {
+  const samples = [];
+  scenario(variants, {
+    title: `Small ${kind} groups at four densities`,
+    lookFor: "both the group and its buttons follow the inherited density",
+    expected: "40, 36, 32 and 28 px tall, with a 48 px hit area on each button",
+    mount: (body) => {
+      for (const density of [0, -1, -2, -3]) {
+        const row = Object.assign(document.createElement("div"), { className: "tp-row" });
+        row.style.setProperty("--mtrl-density", String(density));
+        const label = Object.assign(document.createElement("span"), { textContent: `Density ${density}` });
+        const { element } = createButtonGroup({ kind, size: "s", buttons: [{ text: "Copy" }, { text: "Paste" }] });
+        samples.push({ density, group: element, button: element.querySelector(".mtrl-button") });
+        row.append(label, element);
+        body.append(row);
+      }
+    },
+    measure: () => samples.map(({ density, group, button }) =>
+      `${density} · group ${group.getBoundingClientRect().height} px · button ${button.getBoundingClientRect().height} px · ${getComputedStyle(button, "::after").height} hit area`,
+    ).join(" / "),
+  });
+}
+
+const states = section(main, "States");
+const pressed = [];
+scenario(states, {
+  title: "Connected pressed corners by size",
+  lookFor: "the middle button's resting inner corner and its pressed corner",
+  expected: "resting 4, 8, 8, 16 and 20 px; pressed 4, 4, 4, 12 and 16 px",
+  mount: (body) => {
+    const row = Object.assign(document.createElement("div"), { className: "tp-row" });
+    for (const size of ["xs", "s", "m", "l", "xl"]) {
+      const { element } = createButtonGroup({
+        kind: "connected", size, buttons: [{ text: "A" }, { text: "B" }, { text: "C" }],
+      });
+      pressed.push({ size, button: element.querySelector(".mtrl-button-group__button--middle") });
+      row.append(element);
+    }
+    body.append(row);
+  },
+  measure: () => pressed.map(({ size, button }) => {
+    button.style.transitionDuration = "0s";
+    const resting = getComputedStyle(button).borderTopLeftRadius;
+    button.classList.add("mtrl-button--active");
+    const held = getComputedStyle(button).borderTopLeftRadius;
+    button.classList.remove("mtrl-button--active");
+    return `${size} resting ${resting} pressed ${held}`;
+  }).join(" / "),
+});
+
+const interaction = section(main, "Interaction");
+let rapidPress;
+scenario(interaction, {
+  title: "Release one button and immediately press the next",
+  lookFor: "Alternate between Bold and Italic as quickly as you can.",
+  expected: "The group's edge stays in place, and both labels stay readable through release.",
+  mount: (body) => {
+    const { element } = createButtonGroup({
+      kind: "standard", size: "l", buttons: ["Bold", "Italic", "Underline"].map(text => ({ text })),
+    });
+    const output = document.createElement("output");
+    body.append(element, output);
+    const width = () => element.getBoundingClientRect().width;
+    rapidPress = () => `Group ${width().toFixed(2)} px`;
+    let frame;
+    let release;
+    element.addEventListener("pointerup", event => {
+      release = { time: event.timeStamp, width: width() };
+    }, { capture: true });
+    element.addEventListener("pointerdown", event => {
+      cancelAnimationFrame(frame);
+      const baseline = width();
+      const gap = release ? ` · ${(event.timeStamp - release.time).toFixed(0)} ms since release · press edge ${(baseline - release.width).toFixed(2)} px` : "";
+      let drift = 0;
+      let clipped = 0;
+      const sample = (start) => {
+        drift = Math.max(drift, Math.abs(width() - baseline));
+        const labels = element.querySelectorAll(".mtrl-button__text");
+        for (const label of labels) clipped = Math.max(clipped, label.scrollWidth - label.clientWidth);
+        output.value = `Group width change ${drift.toFixed(2)} px · label clipping ${clipped} px${gap}`;
+        frame = requestAnimationFrame(now => { if (now - start < 1000) sample(start); });
+      };
+      frame = requestAnimationFrame(sample);
+    }, { capture: true });
+  },
+  measure: () => rapidPress(),
+});
+let phone;
+let zoomControl;
+let group;
+scenario(interaction, {
+  title: "Press a button in a zoomed group",
+  lookFor: "hold Get started and watch its width and the label readout",
+  expected: "the part widths stay 64, 220 and 64 px before scaling. Get started stays fully readable.",
+  mount: (body) => {
+    const label = document.createElement("label");
+    label.textContent = "CSS zoom ";
+    zoomControl = document.createElement("select");
+    for (const zoom of [0.65, 0.8, 0.84109, 1, 1.25, 2]) {
+      zoomControl.add(new Option(`${zoom}×`, String(zoom), false, zoom === 0.84109));
+    }
+    label.append(zoomControl);
+
+    const scroll = document.createElement("div");
+    scroll.className = "press-zoom-scroll";
+    phone = document.createElement("div");
+    phone.className = "press-zoom-phone";
+    phone.style.zoom = zoomControl.value;
+    zoomControl.addEventListener("change", () => { phone.style.zoom = zoomControl.value; });
+
+    group = document.createElement("m-button-group");
+    group.id = "press-zoom-group";
+    group.setAttribute("size", "l");
+    group.setAttribute("variant", "tonal");
+    const icon = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="currentColor"/></svg>';
+    for (const name of ["Accessibility", "Get started", "Language"]) {
+      const item = document.createElement("m-button-group-item");
+      if (name === "Get started") {
+        item.textContent = name;
+      } else {
+        item.setAttribute("aria-label", name);
+        item.setAttribute("icon", icon);
+      }
+      group.append(item);
+    }
+    phone.append(group);
+    scroll.append(phone);
+    body.append(label, scroll);
+  },
+  measure: () => {
+    const surface = group.shadowRoot.querySelector(".mtrl-button-group");
+    const button = surface.querySelector(".mtrl-button");
+    const label = button.querySelector(".mtrl-button__text");
+    const width = element => element.getBoundingClientRect().width.toFixed(2);
+    return `${button.matches(":active") ? "Held" : "Resting"} · group ${width(surface)} px · Get started ${width(button)} px (expected ${(220 * Number(zoomControl.value)).toFixed(2)}) · label ${label.scrollWidth}/${label.clientWidth} px`;
+  },
+});
+
+const equal = section(main, "Equal width");
+const packages = ["bun", "npm", "pnpm", "yarn"];
+const makeItems = (host, icon) => {
+  for (const name of packages) {
+    const item = document.createElement("m-button-group-item");
+    item.setAttribute("value", name);
+    if (icon && name === "npm") {
+      item.setAttribute("icon", icon);
+      item.setAttribute("aria-label", "npm");
+    } else {
+      item.textContent = name;
+    }
+    host.append(item);
+  }
+};
+for (const api of ["element", "factory"]) {
+  const groups = [];
+  scenario(equal, {
+    title: `The widest label sets every width · ${api}`,
+    lookFor: "the four package managers without equal width, with it, in a 256 px host, in RTL, with an icon button, vertical, and at 55% zoom",
+    expected: "without equal width the buttons hug their labels; with it every button matches the widest, 60 px at xs, so pnpm is not cut; in the 256 px host the four share the width equally; the icon button keeps its size; the vertical column is its widest width; zoom changes the rendered size, not the share",
+    mount: (body) => {
+      groups.length = 0;
+      const iconMarkup = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="currentColor"/></svg>';
+      const build = ({ name, width, dir, equalWidth, icon, vertical, zoom }) => {
+        const frame = document.createElement("div");
+        frame.dir = dir;
+        frame.style.display = "block";
+        frame.style.marginBlock = "8px";
+        if (zoom) frame.style.zoom = String(zoom);
+        const host = api === "element" ? document.createElement("m-button-group") : null;
+        if (api === "element") {
+          host.setAttribute("kind", "connected");
+          host.setAttribute("selection", "single");
+          host.setAttribute("size", "xs");
+          host.setAttribute("variant", "tonal");
+          if (equalWidth) host.setAttribute("equal-width", "");
+          if (vertical) host.setAttribute("orientation", "vertical");
+          host.setAttribute("aria-label", name);
+          makeItems(host, icon);
+          if (width) host.style.width = width;
+          frame.append(host);
+          groups.push({ name, host, group: () => host.shadowRoot.querySelector(".mtrl-button-group"), button: (g) => g.querySelector(".mtrl-button") });
+        } else {
+          const { element } = createButtonGroup({
+            kind: "connected", selection: "single", size: "xs", variant: "tonal",
+            equalWidth, ...(vertical ? { orientation: "vertical" } : {}),
+            buttons: packages.map(text => icon && text === "npm" ? { icon, ariaLabel: "npm", value: text } : { text, value: text }),
+          });
+          if (width) element.style.width = width;
+          frame.append(element);
+          groups.push({ name, host: element, group: () => element, button: (g) => g.querySelector(".mtrl-button") });
+        }
+        body.append(frame);
+      };
+      build({ name: "hugging", dir: "ltr", equalWidth: false });
+      build({ name: "equal", dir: "ltr", equalWidth: true });
+      build({ name: "equal in 256", dir: "ltr", equalWidth: true, width: "256px" });
+      build({ name: "equal in RTL", dir: "rtl", equalWidth: true });
+      build({ name: "equal with an icon button", dir: "ltr", equalWidth: true, icon: iconMarkup });
+      build({ name: "equal vertical", dir: "ltr", equalWidth: true, vertical: true });
+      build({ name: "equal at 55% zoom", dir: "ltr", equalWidth: true, zoom: 0.55 });
+    },
+    measure: () => groups.length ? groups.map(({ name, group }) => {
+      const surface = group();
+      if (!surface) return `${name}: waiting for the group`;
+      const buttons = [...surface.querySelectorAll(".mtrl-button, .mtrl-icon-button")];
+      const widths = buttons.map(button => button.getBoundingClientRect().width.toFixed(1)).join("/");
+      const clipped = buttons.filter(button => {
+        const label = button.querySelector(".mtrl-button__text") ?? button.querySelector('[part~="text"]');
+        return label && label.scrollWidth > label.clientWidth;
+      }).map(button => button.textContent.trim());
+      return `${name}: ${widths} px${clipped.length ? ` · cut ${clipped.join(",")}` : ""}`;
+    }).join(" · ") : "Mount the groups to measure their widths.",
+  });
+}
+</script>
+</body>
+</html>

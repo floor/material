@@ -4,6 +4,7 @@ import "../../dist/elements/css/index.js";
 import { hostStyleText } from "../../dist/elements/define.js";
 import { styleText } from "../../dist/elements/styles.js";
 import { setHTML } from "../../dist/core/dom/html.js";
+import { shadowHost } from "../../dist/core/dom/shadow-host.js";
 import { pruneStyles } from "../../src/ssr/prune-styles.ts";
 
 export type Snapshot = Record<string, string>;
@@ -69,6 +70,21 @@ export const snapshot = (host: Element, authoredIds: string[]): Snapshot => {
       // does not write it. Same treatment as other server-only markup: leave
       // it out of the comparison.
       if (name === "data-mtrl-ssr") continue;
+      if (name === "data-mtrl-focus-key" && path.includes("/shadow/")) {
+        const root = node.getRootNode();
+        const owner: Element | null = shadowHost(root);
+        if (owner && !customElements.get(owner.localName)) {
+          const tab = owner.localName === "m-tabs" && node.matches('button.mtrl-tab[role="tab"]') &&
+            node.closest(".mtrl-tabs")?.parentNode === root;
+          const row = owner.localName === "m-list" && node.matches(".mtrl-list__item > button.mtrl-list__action") &&
+            node.closest(".mtrl-list")?.parentNode === root;
+          const key = tab ? node.getAttribute("data-value") : row ? node.parentElement?.getAttribute("data-id") : null;
+          const declaration = tab ? "m-tab" : "m-list-item";
+          // The pre-upgrade stamp records the declared key and is consumed by upgrade.
+          if (key === value && Array.from(owner.children).filter(child =>
+            child.localName === declaration && child.getAttribute("value") === key).length === 1) continue;
+        }
+      }
       const attribute = { name, value };
       if (attribute.name === "style") {
         const style = (node as HTMLElement).style;
@@ -88,7 +104,16 @@ export const snapshot = (host: Element, authoredIds: string[]): Snapshot => {
     }
     if (node instanceof HTMLTextAreaElement) result[`${path}/value`] = node.value;
     const children = node instanceof HTMLTemplateElement ? node.content.childNodes : node.childNodes;
-    Array.from(children).forEach((child, index) => walk(child, `${path}/${index}`));
+    // A canvas cannot paint on the server, so progress and loading render a
+    // static first frame there; the browser factory draws instead. The frame
+    // is server-only markup, inert once the element upgrades, so it stays out
+    // of the comparison, like data-mtrl-ssr. The carousel's preview style is
+    // the same kind of server-only markup and stays out too.
+    Array.from(children)
+      .filter((child) => !(child instanceof HTMLStyleElement &&
+        child.hasAttribute("data-mtrl-carousel-preview") && child.parentElement?.getAttribute("part") === "carousel"))
+      .filter((child) => !(child instanceof Element) || !child.hasAttribute("data-mtrl-first-frame"))
+      .forEach((child, index) => walk(child, `${path}/${index}`));
     if (node.shadowRoot) {
       const root = node.shadowRoot;
       // Only the first SSR style (the joined registered sheets) is structural.

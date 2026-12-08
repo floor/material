@@ -6,12 +6,13 @@
 
 import { expect, test } from "bun:test";
 import createSearch from "../../../src/components/search";
+import type { SearchConfig } from "../../../src/components/search/types";
 import { callbacksFixture, wait } from "../callbacks.fixture";
 
 const mount = callbacksFixture();
 
-const setup = async () => {
-  const search = mount(createSearch({ placeholder: "Search mail", suggestions: ["Apple", "Banana", "Cherry"], collapseOnBlur: false }));
+const setup = async (config: SearchConfig = {}) => {
+  const search = mount(createSearch({ placeholder: "Search mail", suggestions: ["Apple", "Banana", "Cherry"], collapseOnBlur: false, ...config }));
   await wait();
   const input = search.element.querySelector<HTMLInputElement>("input")!;
   const press = (key: string) => input.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
@@ -66,15 +67,21 @@ test("new suggestions are drawn with nothing highlighted", async () => {
 });
 
 test("the count is announced while the list shows, and not otherwise", async () => {
-  const { search, status } = await setup();
+  const { search, status } = await setup({ noSuggestionsText: "Aucune suggestion" });
   expect(status()).toBe("");
   search.expand();
   expect(status()).toBe("3 suggestions");
   search.setSuggestions(["Date"]);
   expect(status()).toBe("1 suggestion");
+  search.setValue("z", false);
   search.setSuggestions([]);
+  expect(status()).toBe("Aucune suggestion");
+  search.setSuggestions([]);
+  expect(status()).toBe("Aucune suggestion");
+  search.setValue("", false);
   expect(status()).toBe("");
   search.setSuggestions(["Date", "Fig"]);
+  expect(status()).toBe("2 suggestions");
   search.collapse();
   expect(status()).toBe("");
 });

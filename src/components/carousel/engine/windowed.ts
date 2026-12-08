@@ -1,0 +1,558 @@
+// src/components/carousel/engine/windowed.ts
+//
+// The carousel's engine. Nothing scrolls natively: one position is moved by the
+// hand, the wheel, the keys and the API, and the slides near it are placed from
+// the carousel's own keylines.
+
+import type { CarouselConfig, CarouselEngine } from "../types";
+import { CAROUSEL_DEFAULTS, CAROUSEL_EVENTS, CAROUSEL_VARIANTS } from "../constants";
+import { resolveLayoutDefaults } from "../config";
+import { cornerToken } from "../../../core/theme/shape";
+import { getCleanup } from "../../../core/compose/cleanup";
+import { withLifecycle } from "../../../core/compose/features/lifecycle";
+import { isTextEditable } from "../../../core/dom/roving";
+import { createAnnouncer } from "./announce";
+import { WHEEL_NOTCH, createCore } from "./core";
+import { tabNeighbor } from "./focus";
+import { type Layout, createLayout } from "./geometry";
+import { WHEEL_QUIET, createInput, keepsArrows } from "./input";
+import { ahead as landingAhead } from "./landing";
+import { FLING_SPEED, flingDistance, release } from "./release";
+import { type SlideRecord, createSlides } from "./slides";
+
+/** A fresh turn of the wheel lands on a stop it has passed by less than this (px). */
+const WHEEL_REACH = 1;
+/** One notch alone, from rest on a stop, lands on one it has passed by less than this (px), the smallest of them: it always goes on. */
+const NOTCH_REACH = WHEEL_NOTCH;
+/** How long (s) a wheel's notch takes from where it put the strip to a stop */
+const NOTCH_GLIDE = 0.3;
+/** The spring of the `wheel` option, as in native scrolling (rad/s) */
+const WHEEL_RATE = 12;
+
+export type InitialCarouselRender = { authoredSize?: number } & (
+  | { size: number; elements?: never; style?: never }
+  | { elements: readonly HTMLElement[]; style?: HTMLStyleElement; size?: never }
+);
+
+const SERVER_WINDOW = 18;
+
+/** Moves a carousel's slides itself, with only those near the position in the page. */
+export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender): ReturnType<CarouselEngine> => (host) => {
+  const { size: previewSize } = initial ?? {};
+  const { variant, gap, padding, snap } = resolveLayoutDefaults(config);
+  const vertical = variant === CAROUSEL_VARIANTS.FULL_SCREEN;
+  // Hero and full-screen show one slide at a time: a throw goes one stop.
+  const single = variant !== CAROUSEL_VARIANTS.MULTI_BROWSE && variant !== CAROUSEL_VARIANTS.UNCONTAINED;
+  const cornerRadius = config.cornerRadius ?? CAROUSEL_DEFAULTS.CORNER_RADIUS;
+  const corner = cornerRadius === CAROUSEL_DEFAULTS.CORNER_RADIUS
+    ? cornerToken("extra-large", cornerRadius, config.prefix)
+    : `${cornerRadius}px`;
+  const reduceMotion = typeof window.matchMedia === "function" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+  const reduced = (): boolean => reduceMotion?.matches === true;
+
+  const { element } = host;
+  const prefix = host.getClass("carousel");
+  const slides = createSlides(host, { config, vertical, corner, onChange: () => rebuild() }, initial?.elements);
+  const { scroller, layer } = slides;
+  let previewStyle = initial?.style;
+  if (previewStyle) element.append(previewStyle);
+  element.classList.toggle(`${prefix}--snap`, snap);
+  element.style.setProperty(`--${config.prefix}-carousel-corner`, corner);
+  // Clipped, not hidden: the browser has nothing to scroll when a slide takes focus.
+  scroller.style.overflow = "hidden";
+  scroller.style.overflow = "clip";
+  scroller.style.touchAction = vertical ? "pan-x pinch-zoom" : "pan-y pinch-zoom";
+  Object.assign(layer.style, { position: "relative", width: "100%", height: "100%" });
+
+  const activeElement = (): Element | null =>
+    (scroller.getRootNode?.() as Document | ShadowRoot | undefined)?.activeElement ?? null;
+  const readRtl = (): boolean => !vertical && previewSize === undefined && window.getComputedStyle?.(scroller).direction === "rtl";
+
+  let rtl = readRtl();
+  let size = 0;
+  let layout: Layout | null = null;
+  let index = Math.max(0, config.initialSlide ?? CAROUSEL_DEFAULTS.INITIAL_SLIDE);
+  let selected: SlideRecord | null = null;
+  /** The records as they were laid out */
+  let rows: SlideRecord[] = [];
+  /** A movement reports its target, not the slides it passes. */
+  let pending = false;
+  /** Where the strip is, whatever the layout: a slide, and the share of the way to the next stop */
+  let anchor: { record: SlideRecord; share: number } | null = null;
+  let keyTarget: SlideRecord | null = null;
+  let epoch = 0;
+  /** The movement is the person's, and no focus tells of it */
+  let told = true;
+  /** A press has stopped the strip: where it rests, the focus is in view */
+  let caught = false;
+
+  const sign = (): number => rtl ? -1 : 1;
+  const select = (next: number): void => {
+    const changed = next !== index;
+    index = next;
+    selected = slides.records[index] ?? null;
+    if (changed) host.emit(CAROUSEL_EVENTS.CHANGE, { value: index });
+  };
+  const indexAt = (stop: number): number => layout!.stops.indexAt(stop, index);
+
+  const draw = (): void => {
+    if (!layout) return;
+    // The focused slide stays in the page, with one on each side for Tab to go to.
+    const focused = slides.recordOf(activeElement());
+    const beside = (way: number): SlideRecord | undefined => {
+      const { records } = slides;
+      if (!focused) return undefined;
+      return records[layout!.stops.bounds ? focused.index + way : (focused.index + way + records.length) % records.length];
+    };
+    const changed = slides.draw(layout, core.position(), sign(), [focused, beside(-1), beside(1), keyTarget],
+      previewSize === undefined ? undefined : { limit: SERVER_WINDOW, index });
+    // Not under a keyboard's focus: the slide it goes to must be read at once.
+    if (changed && !focused?.element!.matches(":focus-visible") && (core.moving() || core.tracking())) layer.setAttribute("aria-busy", "true");
+  };
+  /**
+   * A focused slide the strip has left gives the focus to the one it rests on,
+   * and the focus tells of it. Returns whether the focus went there.
+   */
+  const handOver = (): boolean => {
+    const focused = slides.recordOf(activeElement());
+    const target = selected?.element;
+    if (!layout || !focused || !target || focused === selected) return false;
+    draw();
+    // A pixel of it in the strip is enough.
+    const at = focused.told;
+    if (at && !at[3] && Math.min(at[0] + layout.itemSize - at[1], size) - Math.max(at[0] + at[1], 0) >= 1) return false;
+    const previous = keyTarget;
+    keyTarget = selected;
+    ignorePointerFocus = false;
+    try {
+      target.focus({ preventScroll: true });
+    } finally {
+      keyTarget = previous;
+    }
+    draw();
+    return target.contains(activeElement());
+  };
+  /** Nothing moves any more. */
+  const settled = (): void => {
+    pending = false;
+    layer.removeAttribute("aria-busy");
+    // Where a catch comes to rest, and there alone: anyone else's focus stays.
+    if (caught) {
+      caught = false;
+      if (handOver()) told = true;
+    }
+    if (told || previewSize !== undefined) return;
+    told = true;
+    // What comes to rest at once does so before its slide is selected.
+    queueMicrotask(() => {
+      if (selected) announce(slides.nameOf(selected));
+    });
+  };
+  const core = createCore({
+    bounds: () => layout ? layout.stops.bounds : [0, 0],
+    reducedMotion: reduced,
+    connected: () => scroller.isConnected,
+    onFrame: () => {
+      draw();
+      if (layout && !pending) select(indexAt(layout.stops.nearest(core.position())));
+    },
+    onRest: settled,
+  });
+  const announce = createAnnouncer(element);
+
+  // ── Layout ──────────────────────────────────────────────────
+
+  /** Remembers where the strip is as a slide and a share, which another layout keeps. */
+  const hold = (): void => {
+    if (!layout) return;
+    const { stops } = layout;
+    const position = core.position();
+    if (selected && rows[index] && Math.abs(stops.of(index, position) - position) < 1) {
+      anchor = { record: selected, share: 0 };
+      return;
+    }
+    const stop = stops.before(position);
+    const record = rows[stops.indexAt(stop, -1)];
+    if (record) anchor = { record, share: (position - stop) / ((stops.next(stop, 1) ?? Infinity) - stop) };
+  };
+
+  const rebuild = (): void => {
+    hold();
+    const moving = core.moving();
+    const releaseSpeed = core.releaseSpeed();
+    const prevRtl = rtl;
+    rtl = readRtl();
+    if (previewStyle && !vertical) slides.anchor(rtl);
+    size = previewSize ?? (vertical ? scroller.clientHeight : scroller.clientWidth);
+    const { records } = slides;
+    const count = records.length;
+    layout = createLayout({ config, variant, gap, padding, size, count, reduced: reduced(),
+      allowReducedPreviewCap: !initial || initial.authoredSize === size, loop: config.loop });
+    rows = records.slice();
+    // A slide stays selected wherever it moves.
+    const before = index;
+    index = selected && selected.index >= 0 ? selected.index : Math.min(index, Math.max(0, count - 1));
+    selected = records[index] ?? null;
+    slides.invalidate(!previewStyle && rtl !== prevRtl);
+    if (!count) slides.clear();
+    if (layout) {
+      const { stops } = layout;
+      const held = anchor && anchor.record.index >= 0 ? anchor : null;
+      const at = stops.of(held ? held.record.index : index, 0);
+      const position = at + (held ? held.share : 0) * ((stops.next(at, 1) ?? at) - at);
+      const landing = pending ? stops.of(index, position) : null;
+      if (core.tracking() || (moving && position !== landing)) {
+        // What moves it goes on from there, at its speed, to its slide's stop.
+        core.rebase(position);
+        draw();
+        if (moving && releaseSpeed === null) core.moveTo(landing ?? core.destination());
+        else if (moving && landing !== null) throwTo(landing, releaseSpeed!);
+      } else {
+        pending = true;
+        core.jump(position);
+      }
+    }
+    if (layout && previewStyle) {
+      previewStyle.remove();
+      previewStyle = undefined;
+    }
+    if (index !== before) host.emit(CAROUSEL_EVENTS.CHANGE, { value: index });
+  };
+  const resize = (): void => {
+    if ((vertical ? scroller.clientHeight : scroller.clientWidth) !== size || readRtl() !== rtl) rebuild();
+  };
+
+  // ── Movement ────────────────────────────────────────────────
+
+  /** Goes to a stop on a spring, and reports it once. */
+  const travel = (stop: number, rate?: number): void => {
+    pending = true;
+    core.moveTo(stop, rate);
+  };
+  const travelTo = (stop: number, rate?: number): void => {
+    travel(stop, rate);
+    select(indexAt(stop));
+  };
+  /** A page ahead or more, at a speed or by a distance; one in hero and full-screen. */
+  const ahead = (from: number, way: number, distance: number): number =>
+    landingAhead(layout!.stops, from, way, single ? 0 : distance);
+
+  /** Throws the strip to a stop, or to where its speed takes it. */
+  const throwTo = (landing: number | null, velocity: number): void => {
+    const [start, end] = layout!.stops.bounds ?? [-Infinity, Infinity];
+    core.letGo(release({ position: core.position(), velocity, landing, start, end }), landing);
+  };
+
+  /** Lets the strip go at a speed. */
+  const letGo = (speed: number): void => {
+    if (!layout) return;
+    const position = core.position();
+    if (!snap) {
+      pending = false;
+      if (speed) throwTo(null, speed);
+      else settled();
+      return;
+    }
+    const stop = Math.abs(speed) < FLING_SPEED ? layout.stops.nearest(position) : ahead(position, speed, flingDistance(speed));
+    pending = true;
+    if (stop !== position) throwTo(stop, speed);
+    select(indexAt(stop));
+    if (stop === position) settled();
+  };
+
+  /** Goes to a slide, or the next one in a direction, round a strip without ends. */
+  const go = (to: number, way = 0): void => {
+    epoch++;
+    turn.time = -Infinity;
+    // It takes the strip from a hand that is dragging it.
+    input?.end();
+    const count = slides.records.length;
+    if (!count) return;
+    resize();
+    const endless = layout ? !layout.stops.bounds : !!config.loop;
+    const target = endless && way ? (to + way + count) % count : Math.min(Math.max(to + way, 0), count - 1);
+    if (layout) {
+      const { stops } = layout;
+      const near = core.destination();
+      travel(endless && way ? stops.next(stops.of(to, near), way)! : stops.of(target, near));
+    } else anchor = null;
+    select(target);
+  };
+  const goTo = (to: number): void => {
+    // A page's own button is the person's, with the evidence of it; a timer is not.
+    told = window.navigator?.userActivation?.isActive !== true;
+    go(to);
+  };
+  const goBy = (way: number): void => {
+    told = window.navigator?.userActivation?.isActive !== true;
+    go(index, way);
+  };
+
+  // ── Keyboard and focus ──────────────────────────────────────
+
+  // A pointer gesture moves focus to the slide under it, which is not the
+  // keyboard's focus and does not scroll.
+  let ignorePointerFocus = false;
+
+  /** Focuses a slide, in the page or not, and returns whether it went there. */
+  const focusOn = (record: SlideRecord, way = 0, from = record.index): void => {
+    const previousFocus = activeElement();
+    const previousTarget = keyTarget;
+    const before = epoch;
+    let received = false;
+    const mark = (): void => { received = true; };
+    // The slide is put in the page before it is focused.
+    keyTarget = record;
+    draw();
+    const slide = record.element;
+    slide?.addEventListener("focus", mark, { capture: true, once: true });
+    try {
+      slide?.focus({ preventScroll: true });
+    } finally {
+      keyTarget = previousTarget;
+      slide?.removeEventListener("focus", mark, true);
+    }
+    // The app may have sent this focus elsewhere, or gone to another slide.
+    const focused = activeElement();
+    if (record.index >= 0 && epoch === before &&
+        (!slide || slide.contains(focused) || (!received && focused === previousFocus))) {
+      // The focus tells of it.
+      told = true;
+      if (way) go(from, way);
+      else go(record.index);
+    }
+    draw();
+  };
+  const handleKeyDown = (e: KeyboardEvent): void => {
+    ignorePointerFocus = false;
+    // A control inside a slide keeps its own keys, and the ones it has used.
+    const origin = (e.composedPath?.()[0] ?? e.target) as Element | null;
+    if (e.defaultPrevented || isTextEditable(origin) || keepsArrows(origin)) return;
+    const from = slides.recordOf(e.target);
+    if (!from) return;
+    if (from.element && origin === from.element && (e.key === "Enter" || e.key === " ")) {
+      e.preventDefault();
+      from.element.click();
+      return;
+    }
+    // M3: a horizontal carousel yields Up and Down to the page around it,
+    // while a full-screen (vertical) one keeps them for its items.
+    if (!vertical && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+      const target = tabNeighbor(element, e.key === "ArrowUp" ? -1 : 1);
+      if (!target) return;
+      e.preventDefault();
+      target.focus();
+      return;
+    }
+    resize();
+    // Arrows are physical: the next slide is to the left of an RTL one.
+    const forward = vertical ? "ArrowDown" : rtl ? "ArrowLeft" : "ArrowRight";
+    const backward = vertical ? "ArrowUp" : rtl ? "ArrowRight" : "ArrowLeft";
+    const { records } = slides;
+    const count = records.length;
+    const way = e.key === forward ? 1 : e.key === backward ? -1 : 0;
+    const at = way ? from.index + way : e.key === "Home" ? 0 : e.key === "End" ? count - 1 : -1;
+    const record = records[way && layout && !layout.stops.bounds ? (at + count) % count : at];
+    if (!record) return;
+    e.preventDefault();
+    focusOn(record, way, from.index);
+  };
+  const handleFocusIn = (e: FocusEvent): void => {
+    const record = slides.recordOf(e.target);
+    // A press may be a drag: its click selects.
+    if (core.pressed() || (record && record === keyTarget)) return;
+    if (ignorePointerFocus) {
+      ignorePointerFocus = false;
+      return;
+    }
+    if (record && record.index !== index) {
+      told = true;
+      go(record.index);
+    }
+    draw();
+  };
+  const handleFocusOut = (e: FocusEvent): void => {
+    // A slide out of the window was in the page for its focus alone. While the
+    // focus goes to another slide, that one must not leave the page either.
+    if (!slides.recordOf(e.relatedTarget)) draw();
+  };
+  const handleClick = (e: MouseEvent): void => {
+    const record = slides.recordOf(e.target);
+    if (record && record.index !== index) go(record.index);
+  };
+
+  // ── Hand and wheel ──────────────────────────────────────────
+
+  let wheel = !!config.wheel;
+  /** A turn of the vertical wheel: where it started, how far it has come, where it is going */
+  let turn = { time: -Infinity, way: 0, start: 0, delta: 0, target: 0 };
+
+  /** The `wheel` option: the deltas of a gesture add up, and go to the stop they reach. */
+  const turnWheel = (e: WheelEvent): void => {
+    if (!wheel || vertical || !layout || !e.deltaY) return;
+    resize();
+    const { stops } = layout;
+    const position = core.position();
+    const way = Math.sign(e.deltaY);
+    // At either end the page scrolls.
+    if (stops.bounds && (way < 0 ? position <= stops.bounds[0] + 1 : position >= stops.bounds[1] - 1)) return;
+    e.preventDefault();
+    input?.end();
+    const fresh = e.timeStamp - turn.time >= WHEEL_QUIET || way !== turn.way;
+    if (way !== turn.way) core.cancel();
+    if (fresh) turn = { time: 0, way, start: position, delta: 0, target: position };
+    turn.time = e.timeStamp;
+    const unit = e.deltaMode === 1
+      ? parseFloat(window.getComputedStyle(scroller).lineHeight) || 16
+      : e.deltaMode === 2 ? size : 1;
+    turn.delta += e.deltaY * unit;
+    const wanted = turn.start + turn.delta;
+    const destination = stops.bounds ? Math.max(stops.bounds[0], Math.min(stops.bounds[1], wanted)) : wanted;
+    const reach = fresh ? WHEEL_REACH : 0;
+    let stop = stops.before(turn.start);
+    while (way * (stop - destination) < -reach || way * (stop - turn.start) <= 0) {
+      const next = stops.next(stop, way);
+      if (next === undefined) break;
+      stop = next;
+    }
+    if (way * (stop - turn.target) > 0) {
+      turn.target = stop;
+      told = false;
+      travelTo(stop, WHEEL_RATE);
+    }
+  };
+
+  const input = previewSize === undefined ? createInput({
+    viewport: scroller,
+    core,
+    axis: vertical ? "y" : "x",
+    sign,
+    // A control that is moved or typed in keeps its gesture.
+    takes: (target) => !!layout && !isTextEditable(target) && !keepsArrows(target),
+    onPress: (_, primary) => {
+      // The focus another button gives does not move the strip.
+      ignorePointerFocus = !primary;
+      if (!primary) return;
+      turn.time = -Infinity;
+      pending = false;
+      resize();
+    },
+    onCatch: (e) => {
+      caught = true;
+      // A mouse's focus comes while it is pressed, a finger's after its lift:
+      // it is no choice either, and does not tell where the strip rests.
+      if (e.pointerType !== "mouse") {
+        ignorePointerFocus = true;
+        told = false;
+      }
+    },
+    onDrag: (dragging) => {
+      if (dragging) {
+        element.dataset.dragging = "true";
+        told = false;
+      } else {
+        delete element.dataset.dragging;
+        ignorePointerFocus = true;
+      }
+    },
+    onRelease: letGo,
+    onWheel: () => {
+      if (!layout) return false;
+      resize();
+      turn.time = -Infinity;
+      pending = false;
+      told = false;
+      return true;
+    },
+    fine: !snap,
+    onTurn: (travelled) => {
+      // A strip about to rest on a stop is on it, or a click would go to where it already goes.
+      if (snap) travelTo(ahead(core.position() + Math.sign(travelled) * WHEEL_REACH, travelled, Math.abs(travelled)));
+      else core.moveTo(core.destination() + travelled);
+    },
+    onClicks: (way) => {
+      if (!layout) return;
+      const { stops } = layout;
+      const position = core.position();
+      const lone = core.lone();
+      const reach = lone !== null && Math.abs(stops.nearest(lone) - lone) < WHEEL_REACH ? NOTCH_REACH : WHEEL_REACH;
+      let stop = stops.before(position);
+      // The last one passed, this way.
+      if (way < 0 && stop < position) stop = stops.next(stop, 1) ?? stop;
+      for (let next: number | undefined = stop; next !== undefined && way * (position - stop) >= reach; next = stops.next(stop, way)) stop = next;
+      const gap = stop - position;
+      pending = true;
+      // From where the notches put it, losing speed all the way.
+      if (gap) throwTo(stop, Math.sign(gap) * Math.max(FLING_SPEED, (3 * Math.abs(gap)) / NOTCH_GLIDE));
+      select(indexAt(stop));
+      if (!gap) settled();
+    },
+    onCross: turnWheel,
+  }) : undefined;
+
+  // ── Wiring ──────────────────────────────────────────────────
+
+  const component = withLifecycle()(host);
+  const resources = getCleanup(component);
+  const clickOptions = { capture: true };
+  const keyOptions = { capture: true };
+  if (input) {
+    scroller.addEventListener("keydown", handleKeyDown);
+    scroller.addEventListener("focusin", handleFocusIn);
+    scroller.addEventListener("focusout", handleFocusOut);
+    // After the input's: a drag's click does not get here.
+    scroller.addEventListener("click", handleClick, clickOptions);
+    // A Tab into the carousel has its keydown elsewhere.
+    const keyboardWindow = window;
+    const resetPointerFocus = (): void => { ignorePointerFocus = false; };
+    keyboardWindow.addEventListener("keydown", resetPointerFocus, keyOptions);
+    const motionTarget = reduceMotion?.addEventListener ? reduceMotion : null;
+    motionTarget?.addEventListener("change", rebuild);
+
+    resources.add(() => {
+      scroller.removeEventListener("keydown", handleKeyDown);
+      scroller.removeEventListener("focusin", handleFocusIn);
+      scroller.removeEventListener("focusout", handleFocusOut);
+      scroller.removeEventListener("click", handleClick, clickOptions);
+      keyboardWindow.removeEventListener("keydown", resetPointerFocus, keyOptions);
+      motionTarget?.removeEventListener("change", rebuild);
+    });
+
+    const resizeObserver = typeof ResizeObserver === "function" ? new ResizeObserver(resize) : null;
+    resizeObserver?.observe(scroller);
+    const directionObserver = typeof MutationObserver === "function" ? new MutationObserver(resize) : null;
+    directionObserver?.observe(document.documentElement, { attributeFilter: ["dir"], subtree: true });
+    resources.add(() => {
+      resizeObserver?.disconnect();
+      directionObserver?.disconnect();
+      input.destroy();
+      core.cancel();
+    });
+  }
+
+  rebuild();
+  if (previewSize !== undefined && layout) {
+    // The detached server host cannot see the direction of the eventual document.
+    // The preview stylesheet is server-only, installed on the SSR bridge.
+    const alternate = variant === CAROUSEL_VARIANTS.UNCONTAINED ? null
+      : createLayout({ config, variant, gap, padding, size: previewSize,
+        count: slides.records.length, reduced: true, allowReducedPreviewCap: initial?.authoredSize === previewSize, loop: config.loop });
+    const preview = (globalThis as unknown as Record<symbol, { carousel?: { preview?: (
+      alternate: Layout | null, records: SlideRecord[], index: number, vertical: boolean, configuredPrefix: string | undefined,
+      authoredSize: number | undefined,
+    ) => HTMLStyleElement | null } } | undefined>)[Symbol.for("mtrl.ssr")]
+      ?.carousel?.preview?.(alternate, slides.records, index, vertical, config.prefix, initial?.authoredSize);
+    if (preview) element.append(preview);
+  }
+
+  // The public API is the carousel's own; only what it calls is different.
+  return Object.assign(component, {
+    slides: slides.api,
+    getCurrentSlide: () => index,
+    getVariant: () => variant,
+    next: () => goBy(1),
+    prev: () => goBy(-1),
+    goTo,
+    setWheel: (on: boolean) => { wheel = on; },
+  });
+};

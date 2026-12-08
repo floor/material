@@ -1,3 +1,4 @@
+import { installGlobals } from '../../dom-globals';
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { JSDOM } from 'jsdom';
 import createButtonGroup from '../../../src/components/button-group';
@@ -8,16 +9,32 @@ import { PREFIX } from '../../../src/core/config';
 
 let dom: JSDOM;
 let components: Array<{ element: HTMLElement; destroy: () => void }>;
+let restoreDOM: (() => void) | undefined;
 beforeEach(() => {
   dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true });
-  for (const name of ['window', 'document', 'HTMLElement', 'HTMLButtonElement', 'Element', 'Node', 'Event', 'CustomEvent', 'MouseEvent', 'KeyboardEvent']) {
-    Object.defineProperty(globalThis, name, { configurable: true, writable: true, value: name === 'window' ? dom.window : Reflect.get(dom.window, name) });
-  }
-  globalThis.requestAnimationFrame = dom.window.requestAnimationFrame.bind(dom.window);
-  globalThis.cancelAnimationFrame = dom.window.cancelAnimationFrame.bind(dom.window);
+  restoreDOM = installGlobals({
+    window: dom.window,
+    document: dom.window.document,
+    HTMLElement: dom.window.HTMLElement,
+    HTMLButtonElement: dom.window.HTMLButtonElement,
+    Element: dom.window.Element,
+    Node: dom.window.Node,
+    Event: dom.window.Event,
+    CustomEvent: dom.window.CustomEvent,
+    MouseEvent: dom.window.MouseEvent,
+    KeyboardEvent: dom.window.KeyboardEvent,
+    requestAnimationFrame: dom.window.requestAnimationFrame.bind(dom.window),
+    cancelAnimationFrame: dom.window.cancelAnimationFrame.bind(dom.window),
+  }, () => dom.window.close());
   components = [];
 });
-afterEach(() => { components.forEach(c => c.destroy()); dom.window.close(); });
+afterEach(() => {
+  try {
+    components.forEach(c => c.destroy());
+  } finally {
+    restoreDOM?.();
+  }
+});
 const attach = <T extends { element: HTMLElement; destroy: () => void }>(component: T): T => {
   document.body.append(component.element); components.push(component); return component;
 };

@@ -8,6 +8,11 @@
 @use '../../styles/abstract/theme' as t;
 
 $component: '#{base.$prefix}-top-app-bar';
+$icon-button: '#{base.$prefix}-icon-button';
+$small-icon: '.#{$icon-button}:not(.#{$icon-button}--xs, .#{$icon-button}--m, .#{$icon-button}--l, .#{$icon-button}--xl, .#{$icon-button}--narrow, .#{$icon-button}--wide)';
+$slotted-small-icon: '[data-mtrl-icon-button]:is(:not([size]), [size="s"]):is(:not([width]), [width="default"])';
+$bare-button: 'button:not([class*="#{base.$prefix}-"])';
+
 
 .#{$component} {
   // Core Properties
@@ -67,7 +72,7 @@ $component: '#{base.$prefix}-top-app-bar';
     // The end gap belongs to an icon that is there: an empty leading must not
     // shift the title (AppBar.kt:3512-3516, 16dp title inset without one).
     &:not(:empty):not([data-empty]) {
-      margin-right: 24px;
+      margin-inline-end: 24px;
     }
   }
 
@@ -82,7 +87,7 @@ $component: '#{base.$prefix}-top-app-bar';
     display: flex;
     align-items: center;
     gap: 8px;
-    margin-left: auto;
+    margin-inline-start: auto;
     color: t.color('on-surface-variant');
     --#{base.$prefix}-icon-button-standard-color: #{t.color('on-surface-variant')};
     button { color: inherit; }
@@ -92,8 +97,10 @@ $component: '#{base.$prefix}-top-app-bar';
   &--center {
     .#{$component}__headline {
       position: absolute;
-      left: 50%;
-      transform: translateX(-50%);
+      inset-inline: 0;
+      inline-size: max-content;
+      max-inline-size: 100%;
+      margin-inline: auto;
       text-align: center;
       flex: 0;
     }
@@ -122,7 +129,7 @@ $component: '#{base.$prefix}-top-app-bar';
     
     .#{$component}__headline {
       margin-bottom: 24px;
-      margin-left: 16px;
+      margin-inline-start: 16px;
       @include m.typography('headline-small');
     }
   }
@@ -150,7 +157,7 @@ $component: '#{base.$prefix}-top-app-bar';
     
     .#{$component}__headline {
       margin-bottom: 28px;
-      margin-left: 16px;
+      margin-inline-start: 16px;
       @include m.typography('headline-medium');
     }
   }
@@ -192,67 +199,68 @@ $component: '#{base.$prefix}-top-app-bar';
     }
   }
   
-  // RTL Support
-  @include m.rtl {
-    .#{$component}__leading:not(:empty):not([data-empty]) {
-      margin-right: 0;
-      margin-left: 24px;
-    }
-
-    .#{$component}__trailing {
-      margin-left: 0;
-      margin-right: auto;
-    }
-    
-  }
-
-  @include m.rtl-selector('.#{$component}--medium .#{$component}__headline') {
-    margin-left: 0;
-    margin-right: 16px;
-  }
-
-  @include m.rtl-selector('.#{$component}--large .#{$component}__headline') {
-    margin-left: 0;
-    margin-right: 16px;
-  }
-
-  @include m.rtl-selector('.#{$component}--center .#{$component}__headline') {
-    left: auto;
-    right: 50%;
-    transform: translateX(50%);
-  }
-
   // Mobile screen adjustments
   @media (max-width: map.get(v.$breakpoints, 'sm')) {
-    // Reduce side padding slightly on small screens
-    padding: 0 12px;
+    &[data-inset-layout="wide"] {
+      padding: 0 12px;
 
-    .#{$component}__leading:not(:empty):not([data-empty]) {
-      margin-right: 16px;
+      :is(.#{$component}__leading, .#{$component}__trailing) button {
+        padding: 8px;
+      }
     }
 
-    // The narrow bar reduces the leading's end gap, not its start edges: the
-    // direction rule has to be restated here, or this later rule wins over it.
-    @include m.rtl {
-      .#{$component}__leading:not(:empty):not([data-empty]) {
-        margin-right: 0;
-        margin-left: 16px;
-      }
+    .#{$component}__leading:not(:empty):not([data-empty]) {
+      margin-inline-end: 16px;
     }
     
     .#{$component}__trailing {
       gap: 4px;
     }
-    
-    // Make icon buttons slightly smaller
-    .#{$component}__leading,
-    .#{$component}__trailing {
-      button {
-        padding: 8px;
-      }
-    }
+
   }
   
+  // AppBarTokens.LeadingSpace and TrailingSpace. The title uses its own
+  // 16dp inset when the leading slot is empty or the title is on its own row.
+  &:not([data-inset-layout="wide"]) {
+    padding-inline: 4px;
+
+    // AppBarTokens.IconButtonSpace. Each icon button already owns its target.
+    .#{$component}__trailing { gap: var(--#{base.$prefix}-compat-app-bar-trailing-gap, 0px); }
+
+    &[data-inset-layout="standard"] .#{$component}__trailing { gap: 0; }
+
+    .#{$component}__leading:is(:empty, [data-empty]) {
+      inline-size: 12px;
+    }
+
+    &:is(.#{$component}--medium, .#{$component}--large):not(:where(.#{$component}--scrolled.#{$component}--compressible)) {
+      padding-inline: 0;
+
+      .#{$component}__row:first-child { padding-inline: 4px; }
+      .#{$component}__row:last-child { padding-inline: 16px; }
+      .#{$component}__headline { margin-inline: 0; }
+    }
+
+    :is(.#{$component}__leading, .#{$component}__trailing) > #{$small-icon},
+    slot:is([name='leading'], [name='trailing'])::slotted(#{$slotted-small-icon}) {
+      --#{base.$prefix}-app-bar-icon-button-size: 48px;
+    }
+
+    // Chromium rejects :has() inside ::slotted(), which invalidates every
+    // selector in the list. The element marks its native SVG buttons instead.
+    :is(.#{$component}__leading, .#{$component}__trailing) > #{$bare-button}:has(> svg),
+    slot:is([name='leading'], [name='trailing'])::slotted(#{$bare-button}[data-mtrl-app-bar-bare-icon]) {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+      min-width: 48px;
+      min-height: 48px;
+      margin-inline: 0;
+      padding: 0;
+    }
+  }
+
   // Reduced motion support
   @include m.reduced-motion {
     transition-duration: 0.01ms;
@@ -265,5 +273,119 @@ $component: '#{base.$prefix}-top-app-bar';
   // High contrast mode support
   @include m.high-contrast {
     border-bottom: 1px solid currentColor;
+  }
+}
+
+// Expressive app bars. The headline, subtitle and actions use the same nodes
+// in both layouts so scrolling preserves focus and heading semantics.
+.#{$component}:is(.#{$component}--medium-flexible, .#{$component}--large-flexible) {
+  display: grid;
+  grid-template: 'leading . trailing' 64px 'content content content' auto / auto minmax(0, 1fr) auto;
+  align-items: center;
+  height: auto;
+  min-block-size: 112px;
+
+  &.#{$component}--large-flexible { min-block-size: 120px; }
+
+  .#{$component}__leading {
+    grid-area: leading;
+    margin-inline: 0;
+  }
+
+  .#{$component}__trailing {
+    grid-area: trailing;
+    justify-self: end;
+  }
+
+  .#{$component}__content {
+    grid-area: content;
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-inline-size: 0;
+    padding-inline: 12px;
+    padding-block-end: 12px;
+  }
+
+  // Compose's bottom inset is from the last text baseline. At the nominal
+  // heights the padding is capped by the room below the complete text box.
+  &:where(:has(.#{$component}__subtitle:not([hidden]))) {
+    min-block-size: 136px;
+    .#{$component}__content { padding-block-end: 16px; }
+
+    &.#{$component}--large-flexible {
+      min-block-size: 152px;
+      .#{$component}__content { padding-block-end: 20px; }
+    }
+  }
+
+  .#{$component}__headline {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    flex: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    @include m.typography('headline-medium');
+  }
+
+  .#{$component}__subtitle {
+    color: t.color('on-surface-variant');
+    overflow-wrap: anywhere;
+    @include m.typography('label-large');
+  }
+
+  &.#{$component}--large-flexible {
+    .#{$component}__headline { @include m.typography('display-small'); }
+    .#{$component}__subtitle { @include m.typography('title-medium'); }
+  }
+
+  .#{$component}__image {
+    max-inline-size: 100%;
+    align-self: start;
+
+    > img, slot::slotted(img) {
+      display: block;
+      max-inline-size: 100%;
+      block-size: auto;
+    }
+  }
+
+  &[data-title-center] {
+    .#{$component}__content { text-align: center; }
+    .#{$component}__image { align-self: center; }
+  }
+
+  &.#{$component}--scrolled { box-shadow: none; }
+
+  &.#{$component}--scrolled.#{$component}--compressible {
+    grid-template: 'leading content trailing' minmax(64px, auto) / auto minmax(0, 1fr) auto;
+    min-block-size: 64px;
+
+    &[data-title-center] {
+      grid-template-columns: minmax(max-content, 1fr) minmax(0, max-content) minmax(max-content, 1fr);
+    }
+
+    .#{$component}__content {
+      justify-content: center;
+      padding-inline: 4px;
+      padding-block-end: 0;
+    }
+
+    .#{$component}__image { display: none; }
+
+    .#{$component}__headline {
+      display: block;
+      white-space: nowrap;
+      @include m.typography('title-large');
+    }
+
+    .#{$component}__subtitle {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      @include m.typography('label-medium');
+    }
   }
 }

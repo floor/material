@@ -25,7 +25,7 @@ export async function checkFocusVisibility(page: Page, only?: readonly string[])
         for (const kind of cases.filter(kind => !only || only.includes(kind))) {
           const label = `${mode}/${dir}/${flavor}/${kind}`;
           console.log(`Focus visibility: ${label}`);
-          await page.evaluate(({ mode, dir, flavor, kind }) => {
+          await page.evaluate(async ({ mode, dir, flavor, kind }) => {
             const w = window as unknown as FocusWindow;
             w.focusCleanup?.();
             const stage = document.getElementById("host")!;
@@ -81,7 +81,11 @@ export async function checkFocusVisibility(page: Page, only?: readonly string[])
               w.focusCleanup = () => stage.replaceChildren();
             }
             const query = <T extends HTMLElement>(selector: string): T => (root instanceof HTMLElement && root.matches(selector) ? root : root.querySelector<T>(selector)) as T;
-            if (kind === "carousel") query(".mtrl-carousel").style.cssText = "width:500px;height:200px";
+            if (kind === "carousel") {
+              query(".mtrl-carousel").style.cssText = "width:500px;height:200px";
+              // Its slides come into the page once it has a size: the frames after it is given one.
+              await new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+            }
             if (kind === "fab-menu") query(".mtrl-fab-menu").style.cssText = "position:relative;margin-top:240px;margin-inline-start:200px";
             if (kind === "chips") query(".mtrl-chips").style.width = "180px";
             if (kind === "navigation-bar") query(".mtrl-navigation-bar").style.width = "220px";
@@ -141,12 +145,6 @@ export async function checkFocusVisibility(page: Page, only?: readonly string[])
                 };
                 requestAnimationFrame(sample);
               });
-              if (kind === "carousel") {
-                const scroller = el.closest(".mtrl-carousel")!.querySelector<HTMLElement>(".mtrl-carousel__scroller")!;
-                scroller.scrollLeft = 0;
-                scroller.dispatchEvent(new Event("scroll"));
-                await new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r())));
-              }
               const cs = getComputedStyle(el);
               const ringElement = kind === "navigation-bar" ? el.querySelector<HTMLElement>(".mtrl-navigation-bar__indicator")! : el;
               const after = getComputedStyle(el, "::after");

@@ -1,16 +1,21 @@
 // src/components/tooltip/api.ts
+import { compat } from "../../compat/hooks";
 import {
   TooltipComponent,
   TooltipConfig,
   TOOLTIP_POSITIONS,
   TooltipPosition,
+  DEFAULT_ARROW_SIZE,
   DEFAULT_OFFSET,
 } from "./types";
 import { TOOLTIP_DEFAULTS } from "./constants";
 import { hideFromTopLayer, showInTopLayer } from "../../core/dom/layer";
+import { effectiveZoom } from "../../core/dom/zoom";
 
 /** The tooltip's exit transition in the stylesheet, in milliseconds */
 const EXIT_DURATION = 150;
+
+const activeTooltip = new WeakMap<Document, () => void>();
 
 interface ApiOptions {
   lifecycle: {
@@ -30,7 +35,7 @@ interface ComponentWithElements {
  * @internal This is an internal utility for the Tooltip component
  */
 export const withAPI =
-  ({ lifecycle }: ApiOptions) =>
+  ({ lifecycle }: ApiOptions, labelOnly = false) =>
   (component: ComponentWithElements): TooltipComponent => {
     // Set up internal state
     let target: HTMLElement | null = null;
@@ -50,7 +55,19 @@ export const withAPI =
     // A top-layer tooltip renders after its target as a popover="manual"
     // element, placed in viewport coordinates
     const topLayer = config.layer === "top";
-    let layerTimer: number | null = null;
+    const ownerDocument = component.element.ownerDocument;
+    const supersededClass = `${component.getClass("tooltip")}--superseded`;
+    let exitTimer: number | null = null;
+    let labelHovered = false;
+    if (labelOnly) component.element.style.pointerEvents = "none";
+    const releaseActive = () => {
+      if (activeTooltip.get(ownerDocument) === supersede) activeTooltip.delete(ownerDocument);
+    };
+    const supersede = () => {
+      // A replacement enters without overlapping the outgoing surface's fade.
+      component.element.classList.add(supersededClass);
+      api.hide(true);
+    };
 
     // aria-describedby is a list. Add and remove only this tooltip's id, so an
     // existing description survives and a previous target stops pointing here.
@@ -65,10 +82,12 @@ export const withAPI =
       else el.removeAttribute("aria-describedby");
     };
 
-    // Create arrow element
-    const arrowElement = document.createElement("div");
-    arrowElement.className = `${component.getClass("tooltip")}__arrow`;
-    component.element.appendChild(arrowElement);
+    let arrowElement = config.caret === true ? document.createElement("div") : null;
+    if (arrowElement) {
+      arrowElement.className = `${component.getClass("tooltip")}__arrow`;
+      component.element.appendChild(arrowElement);
+    }
+    let offset = arrowElement ? DEFAULT_ARROW_SIZE : DEFAULT_OFFSET;
 
     // Add to body (but hidden initially). A top-layer tooltip waits for its
     // target, and as a closed popover it renders nothing until shown.
@@ -85,12 +104,21 @@ export const withAPI =
       arrowPosition?: string;
     } => {
       if (!target) return { top: 0, left: 0 };
+      const surface = component.element;
+      const zoom = effectiveZoom(target);
+      const surfaceZoom = effectiveZoom(surface);
+      // A surface on the body can be outside the target's zoomed subtree.
+      // Replace just its own zoom factor to match the target's effective zoom.
+      if (surfaceZoom !== zoom) {
+        const ownZoom = Number(getComputedStyle(surface).zoom) || 1;
+        surface.style.zoom = String(ownZoom * zoom / surfaceZoom);
+      }
 
       // A fixed-width auto-sized surface can shrink against the viewport when
       // its previous left position is near the right edge. Measure it at the
       // viewport origin before placing it again. This happens in one task, so
       // there is no visible intermediate position.
-      component.element.style.left = "0px";
+      surface.style.left = "0px";
       // The computed width/height give the fractional layout size. The
       // offsetWidth/offsetHeight this used to read round to integers per the
       // CSSOM, so a text-sized surface measured a fraction of a pixel narrow
@@ -98,18 +126,20 @@ export const withAPI =
       // placements, the one a clamp holds at the viewport edge -- sat off by
       // that fraction. Computed size, unlike getBoundingClientRect, also
       // ignores the entrance scale.
-      const styles = getComputedStyle(component.element);
+      const styles = getComputedStyle(surface);
       const tooltipWidth = parseFloat(styles.width);
       const tooltipHeight = parseFloat(styles.height);
-      // getBoundingClientRect() is relative to the viewport, and the surface is
-      // `position: fixed` in every path (see the stylesheet), so the rectangle
-      // is already in the coordinates the surface is placed in. The scroll
-      // offset this used to add to paths below the top layer placed the
-      // tooltip one scroll distance away from its target on a scrolled page.
-      const targetRect = target.getBoundingClientRect();
-
-      // Default offset
-      const offset = DEFAULT_OFFSET;
+      // Rects are zoomed viewport pixels. The fixed surface's styles,
+      // dimensions and gap are local pixels, so convert the rect once.
+      const rect = target.getBoundingClientRect();
+      const targetRect = zoom === 1 ? rect : {
+        top: rect.top / zoom,
+        right: rect.right / zoom,
+        bottom: rect.bottom / zoom,
+        left: rect.left / zoom,
+        width: rect.width / zoom,
+        height: rect.height / zoom,
+      };
 
       let top = 0;
       let left = 0;
@@ -140,8 +170,8 @@ export const withAPI =
       // side, and a cross-axis clamp re-anchors the arrow to the first anchor
       // that still overlaps the target. The class is then derived from where
       // the surface actually sits, so no adjustment can leave it stale.
-      const windowWidth = window.innerWidth;
-      const windowHeight = window.innerHeight;
+      const windowWidth = window.innerWidth / zoom;
+      const windowHeight = window.innerHeight / zoom;
       let suffix = anchor ? `-${anchor}` : "";
 
       // The placement axis: flip when the surface does not fit.
@@ -158,6 +188,7 @@ export const withAPI =
       const clampedY = top < 0 || top + tooltipHeight > windowHeight;
       left = Math.max(0, Math.min(windowWidth - tooltipWidth, left));
       top = Math.max(0, Math.min(windowHeight - tooltipHeight, top));
+      if (!arrowElement) return { top, left };
 
       // Re-anchor: the arrow's 16px span sits 8px inside either edge of the
       // surface, or centred. When the cross axis clamped, the first anchor
@@ -223,11 +254,29 @@ export const withAPI =
 
     // Event handlers
     const handleTargetMouseEnter = () => {
+      // Re-entering the trigger cancels a pending hide. show() clears that
+      // timer, so the tooltip stays up instead of closing on the old deadline.
       if (touchExpiry === undefined) api.show();
     };
     const handleTargetMouseLeave = () => {
       // A touch release can change the mouse hover target before its click.
-      if (touchExpiry === undefined) api.hide();
+      if (touchExpiry === undefined && !(labelOnly && target?.matches(":focus"))) api.hide();
+    };
+
+    // A visual copy of the trigger's name lets clicks reach controls below
+    // it. Track the painted box to keep it hoverable without hit testing it.
+    const handleLabelPointerMove = (event: PointerEvent) => {
+      if (event.pointerType === "touch" || !target) return;
+      const { left, right, top, bottom } = component.element.getBoundingClientRect();
+      const hovering = (left <= event.clientX && event.clientX <= right && top <= event.clientY && event.clientY <= bottom)
+        || event.composedPath().includes(target);
+      if (hovering && hideTimer !== null) {
+        window.clearTimeout(hideTimer);
+        hideTimer = null;
+      } else if (!hovering && labelHovered && !target.matches(":focus")) {
+        api.hide();
+      }
+      labelHovered = hovering;
     };
 
     // WCAG 1.4.13: the pointer can move from the target onto the tooltip and
@@ -244,7 +293,7 @@ export const withAPI =
 
     // WCAG 1.4.13: Escape dismisses the tooltip without moving focus
     const handleDocumentKeydown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && isVisible) api.hide(true);
+      if (event.key === "Escape" && (isVisible || (labelOnly && showTimer !== null))) api.hide(true);
     };
     // https://m3.material.io/components/tooltips/guidelines (2026-11-09):
     // "Tooltips shouldn't cover the parent element." A press hides any
@@ -298,7 +347,11 @@ export const withAPI =
     const handleTargetFocus = () => {
       if (!pressed && touchExpiry === undefined) api.show();
     };
-    const handleTargetBlur = () => api.hide();
+    // Keyboard dismissal is immediate. The 1.5 s wait is only after the pointer
+    // leaves the target region; Escape already hides at once, and so does blur.
+    const handleTargetBlur = () => {
+      if (!labelOnly || (!labelHovered && !target?.matches(":hover"))) api.hide(true);
+    };
 
     // Create the API object
     const api: TooltipComponent = {
@@ -329,7 +382,7 @@ export const withAPI =
         }
 
         // Add new content before the arrow
-        if (arrowElement.parentNode === component.element) {
+        if (arrowElement?.parentNode === component.element) {
           component.element.insertBefore(contentNode, arrowElement);
         } else {
           component.element.appendChild(contentNode);
@@ -389,7 +442,7 @@ export const withAPI =
         // Remove events from old target
         if (target) {
           removeTargetEvents(target);
-          undescribe(target);
+          if (!labelOnly) undescribe(target);
         }
 
         // Set new target
@@ -397,7 +450,7 @@ export const withAPI =
         this.target = newTarget;
 
         // Set target's aria attributes
-        describe(target);
+        if (!labelOnly) describe(target);
 
         // A top-layer tooltip goes after its target, in the target's tree,
         // unless its owner already placed it
@@ -434,20 +487,34 @@ export const withAPI =
         }
 
         const showTooltip = () => {
-          if (!target || menuOpen()) return this;
-
-          if (topLayer) {
-            if (layerTimer !== null) window.clearTimeout(layerTimer);
-            layerTimer = null;
-            if (!component.element.isConnected) document.body.appendChild(component.element);
-            showInTopLayer(component.element, { kind: "popover-manual" });
-            // Styled hidden first, so the enter transition runs and the
-            // tooltip is measured as the one on the body is
-            void component.element.offsetWidth;
+          showTimer = null;
+          if (!target || menuOpen()) {
+            if (labelOnly && !isVisible) document.removeEventListener("keydown", handleDocumentKeydown);
+            return this;
+          }
+          if (compat) {
+            arrowElement = compat.caret(target, component.element, arrowElement, config);
+            offset = arrowElement ? DEFAULT_ARROW_SIZE : DEFAULT_OFFSET;
           }
 
+          if (exitTimer !== null) window.clearTimeout(exitTimer);
+          exitTimer = null;
+
+          const wasSuperseded = component.element.classList.contains(supersededClass);
+          component.element.classList.remove(supersededClass);
+          if (topLayer) {
+            if (!component.element.isConnected) document.body.appendChild(component.element);
+            showInTopLayer(component.element, { kind: "popover-manual" });
+          }
+          // Start the enter transition from the hidden style.
+          if (topLayer || wasSuperseded) void component.element.offsetWidth;
+
+          const previous = activeTooltip.get(ownerDocument);
+          if (previous && previous !== supersede) previous();
+          activeTooltip.set(ownerDocument, supersede);
+
           // Show the tooltip
-          component.element.setAttribute("aria-hidden", "false");
+          if (!labelOnly) component.element.setAttribute("aria-hidden", "false");
           component.element.classList.add(
             `${component.getClass("tooltip")}--visible`
           );
@@ -463,11 +530,13 @@ export const withAPI =
           window.addEventListener("resize", handleWindowResize);
           window.addEventListener("scroll", handleWindowScroll, true);
           document.addEventListener("keydown", handleDocumentKeydown);
+          if (labelOnly) ownerDocument.addEventListener("pointermove", handleLabelPointerMove, true);
         };
 
         if (immediate) {
           showTooltip();
         } else {
+          if (labelOnly) document.addEventListener("keydown", handleDocumentKeydown);
           showTimer = window.setTimeout(showTooltip, showDelay);
         }
 
@@ -499,13 +568,20 @@ export const withAPI =
           window.removeEventListener("resize", handleWindowResize);
           window.removeEventListener("scroll", handleWindowScroll, true);
           document.removeEventListener("keydown", handleDocumentKeydown);
+          if (labelOnly) {
+            labelHovered = false;
+            ownerDocument.removeEventListener("pointermove", handleLabelPointerMove, true);
+          }
 
-          // Out of the top layer once the exit transition has run
-          if (topLayer) {
-            if (layerTimer !== null) window.clearTimeout(layerTimer);
-            layerTimer = window.setTimeout(() => {
-              layerTimer = null;
-              if (!isVisible) hideFromTopLayer(component.element);
+          // Keep the exiting surface available to a replacement until its
+          // fade finishes. A native popover closes at the same point.
+          if (topLayer || activeTooltip.get(ownerDocument) === supersede) {
+            if (exitTimer !== null) window.clearTimeout(exitTimer);
+            exitTimer = window.setTimeout(() => {
+              exitTimer = null;
+              if (isVisible) return;
+              releaseActive();
+              if (topLayer) hideFromTopLayer(component.element);
             }, EXIT_DURATION);
           }
         };
@@ -531,13 +607,13 @@ export const withAPI =
 
         // Update tooltip position. The coordinates are written unrounded: an
         // auto-sized surface has a fractional width, and rounding its position
-        // shifts the 8px offset by up to half a pixel -- and can push a
+        // shifts the offset by up to half a pixel -- and can push a
         // clamped surface half a pixel past the viewport edge it was clamped to.
         component.element.style.top = `${top}px`;
         component.element.style.left = `${left}px`;
 
         // Update arrow position
-        if (arrowPosition) {
+        if (arrowElement && arrowPosition) {
           // Remove existing arrow position classes
           arrowElement.className = `${component.getClass("tooltip")}__arrow`;
           // Add new position class
@@ -560,14 +636,15 @@ export const withAPI =
           window.clearTimeout(hideTimer);
         }
 
-        if (layerTimer !== null) {
-          window.clearTimeout(layerTimer);
+        if (exitTimer !== null) {
+          window.clearTimeout(exitTimer);
         }
+        releaseActive();
 
         // Remove target events
         if (target) {
           removeTargetEvents(target);
-          undescribe(target);
+          if (!labelOnly) undescribe(target);
         }
 
         // Remove window events
@@ -576,6 +653,7 @@ export const withAPI =
         document.removeEventListener("keydown", handleDocumentKeydown);
         document.removeEventListener("pointerup", release, true);
         document.removeEventListener("pointercancel", release, true);
+        if (labelOnly) ownerDocument.removeEventListener("pointermove", handleLabelPointerMove, true);
         component.element.removeEventListener("mouseenter", handleTooltipMouseEnter);
         component.element.removeEventListener("mouseleave", handleTooltipMouseLeave);
 

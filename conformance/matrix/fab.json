@@ -1,0 +1,4403 @@
+{
+  "component": {
+    "id": "fab",
+    "name": "FAB",
+    "properties": [
+      {
+        "id": "fab/container-height/default",
+        "property": "Container height",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.fab.container.height"
+        ],
+        "variant": "default",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "56dp",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · FAB - Color - Primary · FAB (primary) container height",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "56.0dp",
+          "file": "FabBaselineTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FabBaselineTokens.kt#L24"
+        },
+        "material": {
+          "value": "56px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/container-height/large",
+        "property": "Container height",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.fab.large.container.height"
+        ],
+        "variant": "large",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "96dp",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · FAB - Size - Large · FAB large container height",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "96.0dp",
+          "file": "FabLargeTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FabLargeTokens.kt#L24"
+        },
+        "material": {
+          "value": "96px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/container-height/medium",
+        "property": "Container height",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.fab.medium.container.height"
+        ],
+        "variant": "medium",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "80dp",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · FAB - Size - Medium · FAB medium container height",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "80.0dp",
+          "file": "FabMediumTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FabMediumTokens.kt#L24"
+        },
+        "material": {
+          "value": "80px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/container-width/default",
+        "property": "Container width",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.fab.container.width"
+        ],
+        "variant": "default",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "56dp",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · FAB - Color - Primary · FAB (primary) container width",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "56.0dp",
+          "file": "FabBaselineTokens.kt",
+          "symbol": "ContainerWidth",
+          "line": 30,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FabBaselineTokens.kt#L30"
+        },
+        "material": {
+          "value": "56px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/container-width/large",
+        "property": "Container width",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.fab.large.container.width"
+        ],
+        "variant": "large",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "96dp",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · FAB - Size - Large · FAB large container width",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "96.0dp",
+          "file": "FabLargeTokens.kt",
+          "symbol": "ContainerWidth",
+          "line": 30,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FabLargeTokens.kt#L30"
+        },
+        "material": {
+          "value": "96px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/container-width/medium",
+        "property": "Container width",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.fab.medium.container.width"
+        ],
+        "variant": "medium",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "80dp",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · FAB - Size - Medium · FAB medium container width",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "80.0dp",
+          "file": "FabMediumTokens.kt",
+          "symbol": "ContainerWidth",
+          "line": 29,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FabMediumTokens.kt#L29"
+        },
+        "material": {
+          "value": "80px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/focus-ring/default/focus",
+        "property": "Keyboard focus indicator",
+        "aspect": "focus",
+        "variant": "default",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Visible keyboard focus ring",
+          "url": "https://m3.material.io/foundations/interaction/states/applying-states",
+          "section": "Keyboard focus indicator",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "0.10 opacity focus layer",
+          "file": "Ripple.kt",
+          "symbol": "ThemeConfiguration",
+          "line": 360,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Ripple.kt#L360"
+        },
+        "material": {
+          "value": "3px solid Secondary at 2px",
+          "engines": null,
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "The website's visible ring stays. WCAG 2.4.7 Focus Visible: \"Any keyboard operable user interface has a mode of operation where the keyboard focus indicator is visible.\" WCAG 1.4.11 Non-text Contrast: \"The visual presentation of the following have a contrast ratio of at least 3:1 against adjacent color(s):\" User Interface Components: \"Visual information required to identify user interface components and states, except for inactive components or where the appearance of the component is determined by the user agent and not modified by the author.\" Measured: the 3 px Secondary ring at a 2 px offset (3 px at -3 px on the sheet handle and the list row) is 6.13:1 against Surface in light, 10.91:1 in dark and 6.18:1 in the seed theme; for illustration, Secondary at 10% over Surface composites to 1.15:1, 1.21:1 and 1.15:1; the pinned Ripple.kt uses each component's LocalContentColor, so a component's own layer contrast is not computed here. Resolved by the accessibility clause; no component change.",
+        "issue": null
+      },
+      {
+        "id": "fab/icon-size/default",
+        "property": "Icon size",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.fab.icon.size"
+        ],
+        "variant": "default",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "24dp",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · FAB - Color - Primary · FAB (primary) icon size",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": null,
+          "file": "FabBaselineTokens.kt",
+          "symbol": "IconSize",
+          "line": 33,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FabBaselineTokens.kt#L33"
+        },
+        "material": {
+          "value": "24px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "Compose accepts a caller-sized icon. Its samples provide recommended sizes.",
+        "issue": null
+      },
+      {
+        "id": "fab/icon-size/large",
+        "property": "Icon size",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.fab.large.icon.size"
+        ],
+        "variant": "large",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "36dp",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · FAB - Size - Large · FAB large icon size",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": null,
+          "file": "FabLargeTokens.kt",
+          "symbol": "IconSize",
+          "line": 33,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FabLargeTokens.kt#L33"
+        },
+        "material": {
+          "value": "36px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "Compose accepts a caller-sized icon. Its samples provide recommended sizes.",
+        "issue": null
+      },
+      {
+        "id": "fab/icon-size/medium",
+        "property": "Icon size",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.fab.medium.icon.size"
+        ],
+        "variant": "medium",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "28dp",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · FAB - Size - Medium · FAB medium icon size",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": null,
+          "file": "FabMediumTokens.kt",
+          "symbol": "IconSize",
+          "line": 32,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FabMediumTokens.kt#L32"
+        },
+        "material": {
+          "value": "28px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "Compose accepts a caller-sized icon. Its samples provide recommended sizes.",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/large/container/shape",
+        "property": "Container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.fab.large.container.shape",
+        "case": "size/large/rest",
+        "element": "root",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerExtraLarge",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.large.container.shape",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "CornerExtraLarge",
+          "file": "FabLargeTokens.kt",
+          "symbol": "ContainerShape",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FabLargeTokens.kt#L27",
+          "resolved": {
+            "radius": "28.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerExtraLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "28px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/medium/container/shape",
+        "property": "Container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.fab.medium.container.shape",
+        "case": "size/medium/rest",
+        "element": "root",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerLargeIncreased",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.medium.container.shape",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerLargeIncreased",
+          "engines": null,
+          "resolved": {
+            "radius": "20px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/primary-container/container/color",
+        "property": "Container color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.primary-container.container.color",
+        "case": "primary-container/default/rest",
+        "element": "root",
+        "variant": "primary-container",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "PrimaryContainer",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.primary-container.container.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#EADDFF",
+            "dark": "#4F378B",
+            "seed": "#A8F2CE"
+          }
+        },
+        "compose": {
+          "value": "PrimaryContainer",
+          "file": "FabPrimaryContainerTokens.kt",
+          "symbol": "ContainerColor",
+          "line": 22,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FabPrimaryContainerTokens.kt#L22",
+          "resolved": {
+            "light": "#EADDFF",
+            "dark": "#4F378B",
+            "seed": "#A8F2CE"
+          }
+        },
+        "material": {
+          "value": "PrimaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#EADDFF",
+            "dark": "#4F378B",
+            "seed": "#A8F2CE"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/primary-container/container/elevation",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "m3Token": "md.comp.fab.primary-container.container.elevation",
+        "case": "primary-container/default/rest",
+        "element": "root",
+        "variant": "primary-container",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Level3",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.primary-container.container.elevation",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "Level3",
+          "file": "FabPrimaryContainerTokens.kt",
+          "symbol": "ContainerElevation",
+          "line": 25,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FabPrimaryContainerTokens.kt#L25",
+          "resolved": {
+            "elevation": "6.0dp"
+          }
+        },
+        "material": {
+          "value": "Level3",
+          "engines": null,
+          "resolved": {
+            "elevation": "6dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 3px 0px, rgba(0, 0, 0, 0.15) 0px 4px 8px 3px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/primary-container/container/shadow-color",
+        "property": "Container shadow color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.primary-container.container.shadow-color",
+        "case": "primary-container/default/rest",
+        "element": "root",
+        "variant": "primary-container",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Shadow",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.primary-container.container.shadow-color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "#000000",
+          "engines": null,
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The measured colour does not resolve to a unique theme role across all three themes.",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/primary-container/focused/container/elevation",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "m3Token": "md.comp.fab.primary-container.focused.container.elevation",
+        "case": "primary-container/default/focus",
+        "element": "root",
+        "variant": "primary-container",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Level3",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.primary-container.focused.container.elevation",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "Level3",
+          "file": "FabPrimaryContainerTokens.kt",
+          "symbol": "FocusedContainerElevation",
+          "line": 28,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FabPrimaryContainerTokens.kt#L28",
+          "resolved": {
+            "elevation": "6.0dp"
+          }
+        },
+        "material": {
+          "value": "Level3",
+          "engines": null,
+          "resolved": {
+            "elevation": "6dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 3px 0px, rgba(0, 0, 0, 0.15) 0px 4px 8px 3px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/primary-container/focused/icon/color",
+        "property": "Icon color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.primary-container.focused.icon.color",
+        "case": "primary-container/default/focus",
+        "element": "icon",
+        "variant": "primary-container",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimaryContainer",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.primary-container.focused.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#21005D",
+            "dark": "#EADDFF",
+            "seed": "#005138"
+          }
+        },
+        "compose": {
+          "value": "OnPrimaryContainer",
+          "file": "FabPrimaryContainerTokens.kt",
+          "symbol": "FocusedIconColor",
+          "line": 31,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FabPrimaryContainerTokens.kt#L31",
+          "resolved": {
+            "light": "#21005D",
+            "dark": "#EADDFF",
+            "seed": "#005138"
+          }
+        },
+        "material": {
+          "value": "OnPrimaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#21005D",
+            "dark": "#EADDFF",
+            "seed": "#005138"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/primary-container/focused/state-layer/color",
+        "property": "State layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.primary-container.focused.state-layer.color",
+        "case": "primary-container/default/focus",
+        "element": "state layer",
+        "variant": "primary-container",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimaryContainer",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.primary-container.focused.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#21005D",
+            "dark": "#EADDFF",
+            "seed": "#005138"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnPrimaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#21005D",
+            "dark": "#EADDFF",
+            "seed": "#005138"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/primary-container/focused/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.primary-container.focused.state-layer.opacity",
+        "case": "primary-container/default/focus",
+        "element": "state layer",
+        "variant": "primary-container",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.primary-container.focused.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/primary-container/hovered/container/elevation",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "m3Token": "md.comp.fab.primary-container.hovered.container.elevation",
+        "case": "primary-container/default/hover",
+        "element": "root",
+        "variant": "primary-container",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "Level4",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.primary-container.hovered.container.elevation",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "Level4",
+          "file": "FabPrimaryContainerTokens.kt",
+          "symbol": "HoveredContainerElevation",
+          "line": 34,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FabPrimaryContainerTokens.kt#L34",
+          "resolved": {
+            "elevation": "8.0dp"
+          }
+        },
+        "material": {
+          "value": "Level4",
+          "engines": null,
+          "resolved": {
+            "elevation": "8dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 2px 3px 0px, rgba(0, 0, 0, 0.15) 0px 6px 10px 4px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/primary-container/hovered/icon/color",
+        "property": "Icon color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.primary-container.hovered.icon.color",
+        "case": "primary-container/default/hover",
+        "element": "icon",
+        "variant": "primary-container",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimaryContainer",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.primary-container.hovered.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#21005D",
+            "dark": "#EADDFF",
+            "seed": "#005138"
+          }
+        },
+        "compose": {
+          "value": "OnPrimaryContainer",
+          "file": "FabPrimaryContainerTokens.kt",
+          "symbol": "HoveredIconColor",
+          "line": 37,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FabPrimaryContainerTokens.kt#L37",
+          "resolved": {
+            "light": "#21005D",
+            "dark": "#EADDFF",
+            "seed": "#005138"
+          }
+        },
+        "material": {
+          "value": "OnPrimaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#21005D",
+            "dark": "#EADDFF",
+            "seed": "#005138"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/primary-container/hovered/state-layer/color",
+        "property": "State layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.primary-container.hovered.state-layer.color",
+        "case": "primary-container/default/hover",
+        "element": "state layer",
+        "variant": "primary-container",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimaryContainer",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.primary-container.hovered.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#21005D",
+            "dark": "#EADDFF",
+            "seed": "#005138"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnPrimaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#21005D",
+            "dark": "#EADDFF",
+            "seed": "#005138"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/primary-container/hovered/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.primary-container.hovered.state-layer.opacity",
+        "case": "primary-container/default/hover",
+        "element": "state layer",
+        "variant": "primary-container",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "0.08",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.primary-container.hovered.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.08",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/primary-container/icon/color",
+        "property": "Icon color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.primary-container.icon.color",
+        "case": "primary-container/default/rest",
+        "element": "icon",
+        "variant": "primary-container",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimaryContainer",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.primary-container.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#21005D",
+            "dark": "#EADDFF",
+            "seed": "#005138"
+          }
+        },
+        "compose": {
+          "value": "OnPrimaryContainer",
+          "file": "FabPrimaryContainerTokens.kt",
+          "symbol": "IconColor",
+          "line": 40,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FabPrimaryContainerTokens.kt#L40",
+          "resolved": {
+            "light": "#21005D",
+            "dark": "#EADDFF",
+            "seed": "#005138"
+          }
+        },
+        "material": {
+          "value": "OnPrimaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#21005D",
+            "dark": "#EADDFF",
+            "seed": "#005138"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/primary-container/pressed/container/elevation",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "m3Token": "md.comp.fab.primary-container.pressed.container.elevation",
+        "case": "primary-container/default/pressed",
+        "element": "root",
+        "variant": "primary-container",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "Level3",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.primary-container.pressed.container.elevation",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "Level3",
+          "file": "FabPrimaryContainerTokens.kt",
+          "symbol": "PressedContainerElevation",
+          "line": 43,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FabPrimaryContainerTokens.kt#L43",
+          "resolved": {
+            "elevation": "6.0dp"
+          }
+        },
+        "material": {
+          "value": "Level3",
+          "engines": null,
+          "resolved": {
+            "elevation": "6dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 3px 0px, rgba(0, 0, 0, 0.15) 0px 4px 8px 3px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/primary-container/pressed/icon/color",
+        "property": "Icon color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.primary-container.pressed.icon.color",
+        "case": "primary-container/default/pressed",
+        "element": "icon",
+        "variant": "primary-container",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimaryContainer",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.primary-container.pressed.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#21005D",
+            "dark": "#EADDFF",
+            "seed": "#005138"
+          }
+        },
+        "compose": {
+          "value": "OnPrimaryContainer",
+          "file": "FabPrimaryContainerTokens.kt",
+          "symbol": "PressedIconColor",
+          "line": 46,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FabPrimaryContainerTokens.kt#L46",
+          "resolved": {
+            "light": "#21005D",
+            "dark": "#EADDFF",
+            "seed": "#005138"
+          }
+        },
+        "material": {
+          "value": "OnPrimaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#21005D",
+            "dark": "#EADDFF",
+            "seed": "#005138"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/primary-container/pressed/state-layer/color",
+        "property": "State layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.primary-container.pressed.state-layer.color",
+        "case": "primary-container/default/pressed",
+        "element": "ripple wave",
+        "variant": "primary-container",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimaryContainer",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.primary-container.pressed.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#21005D",
+            "dark": "#EADDFF",
+            "seed": "#005138"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnPrimaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#21005D",
+            "dark": "#EADDFF",
+            "seed": "#005138"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/primary-container/pressed/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.primary-container.pressed.state-layer.opacity",
+        "case": "primary-container/default/pressed",
+        "element": "ripple wave",
+        "variant": "primary-container",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.primary-container.pressed.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/primary/container/color",
+        "property": "Container color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.primary.container.color",
+        "case": "primary/default/rest",
+        "element": "root",
+        "variant": "primary",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.primary.container.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/primary/container/elevation",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "m3Token": "md.comp.fab.primary.container.elevation",
+        "case": "primary/default/rest",
+        "element": "root",
+        "variant": "primary",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Level3",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.primary.container.elevation",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Level3",
+          "engines": null,
+          "resolved": {
+            "elevation": "6dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 3px 0px, rgba(0, 0, 0, 0.15) 0px 4px 8px 3px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/primary/container/shadow-color",
+        "property": "Container shadow color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.primary.container.shadow-color",
+        "case": "primary/default/rest",
+        "element": "root",
+        "variant": "primary",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Shadow",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.primary.container.shadow-color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "#000000",
+          "engines": null,
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The measured colour does not resolve to a unique theme role across all three themes.",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/primary/focused/container/elevation",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "m3Token": "md.comp.fab.primary.focused.container.elevation",
+        "case": "primary/default/focus",
+        "element": "root",
+        "variant": "primary",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Level3",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.primary.focused.container.elevation",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Level3",
+          "engines": null,
+          "resolved": {
+            "elevation": "6dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 3px 0px, rgba(0, 0, 0, 0.15) 0px 4px 8px 3px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/primary/focused/icon/color",
+        "property": "Icon color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.primary.focused.icon.color",
+        "case": "primary/default/focus",
+        "element": "icon",
+        "variant": "primary",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimary",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.primary.focused.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/primary/focused/state-layer/color",
+        "property": "State layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.primary.focused.state-layer.color",
+        "case": "primary/default/focus",
+        "element": "state layer",
+        "variant": "primary",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimary",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.primary.focused.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/primary/focused/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.primary.focused.state-layer.opacity",
+        "case": "primary/default/focus",
+        "element": "state layer",
+        "variant": "primary",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.primary.focused.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/primary/hovered/container/elevation",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "m3Token": "md.comp.fab.primary.hovered.container.elevation",
+        "case": "primary/default/hover",
+        "element": "root",
+        "variant": "primary",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "Level4",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.primary.hovered.container.elevation",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Level4",
+          "engines": null,
+          "resolved": {
+            "elevation": "8dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 2px 3px 0px, rgba(0, 0, 0, 0.15) 0px 6px 10px 4px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/primary/hovered/icon/color",
+        "property": "Icon color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.primary.hovered.icon.color",
+        "case": "primary/default/hover",
+        "element": "icon",
+        "variant": "primary",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimary",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.primary.hovered.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/primary/hovered/state-layer/color",
+        "property": "State layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.primary.hovered.state-layer.color",
+        "case": "primary/default/hover",
+        "element": "state layer",
+        "variant": "primary",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimary",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.primary.hovered.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/primary/hovered/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.primary.hovered.state-layer.opacity",
+        "case": "primary/default/hover",
+        "element": "state layer",
+        "variant": "primary",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "0.08",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.primary.hovered.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.08",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/primary/icon/color",
+        "property": "Icon color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.primary.icon.color",
+        "case": "primary/default/rest",
+        "element": "icon",
+        "variant": "primary",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimary",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.primary.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/primary/pressed/container/elevation",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "m3Token": "md.comp.fab.primary.pressed.container.elevation",
+        "case": "primary/default/pressed",
+        "element": "root",
+        "variant": "primary",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "Level3",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.primary.pressed.container.elevation",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Level3",
+          "engines": null,
+          "resolved": {
+            "elevation": "6dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 3px 0px, rgba(0, 0, 0, 0.15) 0px 4px 8px 3px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/primary/pressed/icon/color",
+        "property": "Icon color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.primary.pressed.icon.color",
+        "case": "primary/default/pressed",
+        "element": "icon",
+        "variant": "primary",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimary",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.primary.pressed.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/primary/pressed/state-layer/color",
+        "property": "State layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.primary.pressed.state-layer.color",
+        "case": "primary/default/pressed",
+        "element": "ripple wave",
+        "variant": "primary",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimary",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.primary.pressed.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/primary/pressed/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.primary.pressed.state-layer.opacity",
+        "case": "primary/default/pressed",
+        "element": "ripple wave",
+        "variant": "primary",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.primary.pressed.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/secondary-container/container/color",
+        "property": "Container color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.secondary-container.container.color",
+        "case": "secondary-container/default/rest",
+        "element": "root",
+        "variant": "secondary-container",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "SecondaryContainer",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.secondary-container.container.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#E8DEF8",
+            "dark": "#4A4458",
+            "seed": "#CFE9D9"
+          }
+        },
+        "compose": {
+          "value": "SecondaryContainer",
+          "file": "FabSecondaryContainerTokens.kt",
+          "symbol": "ContainerColor",
+          "line": 22,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FabSecondaryContainerTokens.kt#L22",
+          "resolved": {
+            "light": "#E8DEF8",
+            "dark": "#4A4458",
+            "seed": "#CFE9D9"
+          }
+        },
+        "material": {
+          "value": "SecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#E8DEF8",
+            "dark": "#4A4458",
+            "seed": "#CFE9D9"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/secondary-container/container/elevation",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "m3Token": "md.comp.fab.secondary-container.container.elevation",
+        "case": "secondary-container/default/rest",
+        "element": "root",
+        "variant": "secondary-container",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Level3",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.secondary-container.container.elevation",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "Level3",
+          "file": "FabSecondaryContainerTokens.kt",
+          "symbol": "ContainerElevation",
+          "line": 25,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FabSecondaryContainerTokens.kt#L25",
+          "resolved": {
+            "elevation": "6.0dp"
+          }
+        },
+        "material": {
+          "value": "Level3",
+          "engines": null,
+          "resolved": {
+            "elevation": "6dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 3px 0px, rgba(0, 0, 0, 0.15) 0px 4px 8px 3px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/secondary-container/container/shadow-color",
+        "property": "Container shadow color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.secondary-container.container.shadow-color",
+        "case": "secondary-container/default/rest",
+        "element": "root",
+        "variant": "secondary-container",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Shadow",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.secondary-container.container.shadow-color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "#000000",
+          "engines": null,
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The measured colour does not resolve to a unique theme role across all three themes.",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/secondary-container/focused/container/elevation",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "m3Token": "md.comp.fab.secondary-container.focused.container.elevation",
+        "case": "secondary-container/default/focus",
+        "element": "root",
+        "variant": "secondary-container",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Level3",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.secondary-container.focused.container.elevation",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "Level3",
+          "file": "FabSecondaryContainerTokens.kt",
+          "symbol": "FocusedContainerElevation",
+          "line": 28,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FabSecondaryContainerTokens.kt#L28",
+          "resolved": {
+            "elevation": "6.0dp"
+          }
+        },
+        "material": {
+          "value": "Level3",
+          "engines": null,
+          "resolved": {
+            "elevation": "6dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 3px 0px, rgba(0, 0, 0, 0.15) 0px 4px 8px 3px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/secondary-container/focused/icon/color",
+        "property": "Icon color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.secondary-container.focused.icon.color",
+        "case": "secondary-container/default/focus",
+        "element": "icon",
+        "variant": "secondary-container",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.secondary-container.focused.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": "OnSecondaryContainer",
+          "file": "FabSecondaryContainerTokens.kt",
+          "symbol": "FocusedIconColor",
+          "line": 31,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FabSecondaryContainerTokens.kt#L31",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/secondary-container/focused/state-layer/color",
+        "property": "State layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.secondary-container.focused.state-layer.color",
+        "case": "secondary-container/default/focus",
+        "element": "state layer",
+        "variant": "secondary-container",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.secondary-container.focused.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/secondary-container/focused/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.secondary-container.focused.state-layer.opacity",
+        "case": "secondary-container/default/focus",
+        "element": "state layer",
+        "variant": "secondary-container",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.secondary-container.focused.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/secondary-container/hovered/container/elevation",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "m3Token": "md.comp.fab.secondary-container.hovered.container.elevation",
+        "case": "secondary-container/default/hover",
+        "element": "root",
+        "variant": "secondary-container",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "Level4",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.secondary-container.hovered.container.elevation",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "Level4",
+          "file": "FabSecondaryContainerTokens.kt",
+          "symbol": "HoveredContainerElevation",
+          "line": 34,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FabSecondaryContainerTokens.kt#L34",
+          "resolved": {
+            "elevation": "8.0dp"
+          }
+        },
+        "material": {
+          "value": "Level4",
+          "engines": null,
+          "resolved": {
+            "elevation": "8dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 2px 3px 0px, rgba(0, 0, 0, 0.15) 0px 6px 10px 4px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/secondary-container/hovered/icon/color",
+        "property": "Icon color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.secondary-container.hovered.icon.color",
+        "case": "secondary-container/default/hover",
+        "element": "icon",
+        "variant": "secondary-container",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.secondary-container.hovered.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": "OnSecondaryContainer",
+          "file": "FabSecondaryContainerTokens.kt",
+          "symbol": "HoveredIconColor",
+          "line": 37,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FabSecondaryContainerTokens.kt#L37",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/secondary-container/hovered/state-layer/color",
+        "property": "State layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.secondary-container.hovered.state-layer.color",
+        "case": "secondary-container/default/hover",
+        "element": "state layer",
+        "variant": "secondary-container",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.secondary-container.hovered.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/secondary-container/hovered/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.secondary-container.hovered.state-layer.opacity",
+        "case": "secondary-container/default/hover",
+        "element": "state layer",
+        "variant": "secondary-container",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "0.08",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.secondary-container.hovered.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.08",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/secondary-container/icon/color",
+        "property": "Icon color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.secondary-container.icon.color",
+        "case": "secondary-container/default/rest",
+        "element": "icon",
+        "variant": "secondary-container",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.secondary-container.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": "OnSecondaryContainer",
+          "file": "FabSecondaryContainerTokens.kt",
+          "symbol": "IconColor",
+          "line": 40,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FabSecondaryContainerTokens.kt#L40",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/secondary-container/pressed/container/elevation",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "m3Token": "md.comp.fab.secondary-container.pressed.container.elevation",
+        "case": "secondary-container/default/pressed",
+        "element": "root",
+        "variant": "secondary-container",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "Level3",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.secondary-container.pressed.container.elevation",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "Level3",
+          "file": "FabSecondaryContainerTokens.kt",
+          "symbol": "PressedContainerElevation",
+          "line": 43,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FabSecondaryContainerTokens.kt#L43",
+          "resolved": {
+            "elevation": "6.0dp"
+          }
+        },
+        "material": {
+          "value": "Level3",
+          "engines": null,
+          "resolved": {
+            "elevation": "6dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 3px 0px, rgba(0, 0, 0, 0.15) 0px 4px 8px 3px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/secondary-container/pressed/icon/color",
+        "property": "Icon color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.secondary-container.pressed.icon.color",
+        "case": "secondary-container/default/pressed",
+        "element": "icon",
+        "variant": "secondary-container",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.secondary-container.pressed.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": "OnSecondaryContainer",
+          "file": "FabSecondaryContainerTokens.kt",
+          "symbol": "PressedIconColor",
+          "line": 46,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FabSecondaryContainerTokens.kt#L46",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/secondary-container/pressed/state-layer/color",
+        "property": "State layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.secondary-container.pressed.state-layer.color",
+        "case": "secondary-container/default/pressed",
+        "element": "ripple wave",
+        "variant": "secondary-container",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.secondary-container.pressed.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/secondary-container/pressed/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.secondary-container.pressed.state-layer.opacity",
+        "case": "secondary-container/default/pressed",
+        "element": "ripple wave",
+        "variant": "secondary-container",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.secondary-container.pressed.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/secondary/container/color",
+        "property": "Container color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.secondary.container.color",
+        "case": "secondary/default/rest",
+        "element": "root",
+        "variant": "secondary",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Secondary",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.secondary.container.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Secondary",
+          "engines": null,
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/secondary/container/elevation",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "m3Token": "md.comp.fab.secondary.container.elevation",
+        "case": "secondary/default/rest",
+        "element": "root",
+        "variant": "secondary",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Level3",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.secondary.container.elevation",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Level3",
+          "engines": null,
+          "resolved": {
+            "elevation": "6dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 3px 0px, rgba(0, 0, 0, 0.15) 0px 4px 8px 3px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/secondary/container/shadow-color",
+        "property": "Container shadow color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.secondary.container.shadow-color",
+        "case": "secondary/default/rest",
+        "element": "root",
+        "variant": "secondary",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Shadow",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.secondary.container.shadow-color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "#000000",
+          "engines": null,
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The measured colour does not resolve to a unique theme role across all three themes.",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/secondary/focused/container/elevation",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "m3Token": "md.comp.fab.secondary.focused.container.elevation",
+        "case": "secondary/default/focus",
+        "element": "root",
+        "variant": "secondary",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Level3",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.secondary.focused.container.elevation",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Level3",
+          "engines": null,
+          "resolved": {
+            "elevation": "6dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 3px 0px, rgba(0, 0, 0, 0.15) 0px 4px 8px 3px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/secondary/focused/icon/color",
+        "property": "Icon color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.secondary.focused.icon.color",
+        "case": "secondary/default/focus",
+        "element": "icon",
+        "variant": "secondary",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondary",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.secondary.focused.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#332D41",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSecondary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#332D41",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/secondary/focused/state-layer/color",
+        "property": "State layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.secondary.focused.state-layer.color",
+        "case": "secondary/default/focus",
+        "element": "state layer",
+        "variant": "secondary",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondary",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.secondary.focused.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#332D41",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSecondary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#332D41",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/secondary/focused/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.secondary.focused.state-layer.opacity",
+        "case": "secondary/default/focus",
+        "element": "state layer",
+        "variant": "secondary",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.secondary.focused.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/secondary/hovered/container/elevation",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "m3Token": "md.comp.fab.secondary.hovered.container.elevation",
+        "case": "secondary/default/hover",
+        "element": "root",
+        "variant": "secondary",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "Level4",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.secondary.hovered.container.elevation",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Level4",
+          "engines": null,
+          "resolved": {
+            "elevation": "8dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 2px 3px 0px, rgba(0, 0, 0, 0.15) 0px 6px 10px 4px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/secondary/hovered/icon/color",
+        "property": "Icon color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.secondary.hovered.icon.color",
+        "case": "secondary/default/hover",
+        "element": "icon",
+        "variant": "secondary",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondary",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.secondary.hovered.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#332D41",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSecondary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#332D41",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/secondary/hovered/state-layer/color",
+        "property": "State layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.secondary.hovered.state-layer.color",
+        "case": "secondary/default/hover",
+        "element": "state layer",
+        "variant": "secondary",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondary",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.secondary.hovered.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#332D41",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSecondary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#332D41",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/secondary/hovered/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.secondary.hovered.state-layer.opacity",
+        "case": "secondary/default/hover",
+        "element": "state layer",
+        "variant": "secondary",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "0.08",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.secondary.hovered.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.08",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/secondary/icon/color",
+        "property": "Icon color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.secondary.icon.color",
+        "case": "secondary/default/rest",
+        "element": "icon",
+        "variant": "secondary",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondary",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.secondary.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#332D41",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSecondary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#332D41",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/secondary/pressed/container/elevation",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "m3Token": "md.comp.fab.secondary.pressed.container.elevation",
+        "case": "secondary/default/pressed",
+        "element": "root",
+        "variant": "secondary",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "Level3",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.secondary.pressed.container.elevation",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Level3",
+          "engines": null,
+          "resolved": {
+            "elevation": "6dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 3px 0px, rgba(0, 0, 0, 0.15) 0px 4px 8px 3px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/secondary/pressed/icon/color",
+        "property": "Icon color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.secondary.pressed.icon.color",
+        "case": "secondary/default/pressed",
+        "element": "icon",
+        "variant": "secondary",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondary",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.secondary.pressed.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#332D41",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSecondary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#332D41",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/secondary/pressed/state-layer/color",
+        "property": "State layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.secondary.pressed.state-layer.color",
+        "case": "secondary/default/pressed",
+        "element": "ripple wave",
+        "variant": "secondary",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondary",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.secondary.pressed.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#332D41",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSecondary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#332D41",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/secondary/pressed/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.secondary.pressed.state-layer.opacity",
+        "case": "secondary/default/pressed",
+        "element": "ripple wave",
+        "variant": "secondary",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.secondary.pressed.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/tertiary-container/container/color",
+        "property": "Container color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.tertiary-container.container.color",
+        "case": "tertiary-container/default/rest",
+        "element": "root",
+        "variant": "tertiary-container",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "TertiaryContainer",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.tertiary-container.container.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFD8E4",
+            "dark": "#633B48",
+            "seed": "#C1E8FB"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "TertiaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#FFD8E4",
+            "dark": "#633B48",
+            "seed": "#C1E8FB"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/tertiary-container/container/elevation",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "m3Token": "md.comp.fab.tertiary-container.container.elevation",
+        "case": "tertiary-container/default/rest",
+        "element": "root",
+        "variant": "tertiary-container",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Level3",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.tertiary-container.container.elevation",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Level3",
+          "engines": null,
+          "resolved": {
+            "elevation": "6dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 3px 0px, rgba(0, 0, 0, 0.15) 0px 4px 8px 3px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/tertiary-container/container/shadow-color",
+        "property": "Container shadow color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.tertiary-container.container.shadow-color",
+        "case": "tertiary-container/default/rest",
+        "element": "root",
+        "variant": "tertiary-container",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Shadow",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.tertiary-container.container.shadow-color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "#000000",
+          "engines": null,
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The measured colour does not resolve to a unique theme role across all three themes.",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/tertiary-container/focused/container/elevation",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "m3Token": "md.comp.fab.tertiary-container.focused.container.elevation",
+        "case": "tertiary-container/default/focus",
+        "element": "root",
+        "variant": "tertiary-container",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Level3",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.tertiary-container.focused.container.elevation",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Level3",
+          "engines": null,
+          "resolved": {
+            "elevation": "6dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 3px 0px, rgba(0, 0, 0, 0.15) 0px 4px 8px 3px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/tertiary-container/focused/icon/color",
+        "property": "Icon color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.tertiary-container.focused.icon.color",
+        "case": "tertiary-container/default/focus",
+        "element": "icon",
+        "variant": "tertiary-container",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.tertiary-container.focused.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnTertiaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/tertiary-container/focused/state-layer/color",
+        "property": "State layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.tertiary-container.focused.state-layer.color",
+        "case": "tertiary-container/default/focus",
+        "element": "state layer",
+        "variant": "tertiary-container",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.tertiary-container.focused.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnTertiaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/tertiary-container/focused/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.tertiary-container.focused.state-layer.opacity",
+        "case": "tertiary-container/default/focus",
+        "element": "state layer",
+        "variant": "tertiary-container",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.tertiary-container.focused.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/tertiary-container/hovered/container/elevation",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "m3Token": "md.comp.fab.tertiary-container.hovered.container.elevation",
+        "case": "tertiary-container/default/hover",
+        "element": "root",
+        "variant": "tertiary-container",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "Level4",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.tertiary-container.hovered.container.elevation",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Level4",
+          "engines": null,
+          "resolved": {
+            "elevation": "8dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 2px 3px 0px, rgba(0, 0, 0, 0.15) 0px 6px 10px 4px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/tertiary-container/hovered/icon/color",
+        "property": "Icon color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.tertiary-container.hovered.icon.color",
+        "case": "tertiary-container/default/hover",
+        "element": "icon",
+        "variant": "tertiary-container",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.tertiary-container.hovered.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnTertiaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/tertiary-container/hovered/state-layer/color",
+        "property": "State layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.tertiary-container.hovered.state-layer.color",
+        "case": "tertiary-container/default/hover",
+        "element": "state layer",
+        "variant": "tertiary-container",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.tertiary-container.hovered.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnTertiaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/tertiary-container/hovered/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.tertiary-container.hovered.state-layer.opacity",
+        "case": "tertiary-container/default/hover",
+        "element": "state layer",
+        "variant": "tertiary-container",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "0.08",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.tertiary-container.hovered.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.08",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/tertiary-container/icon/color",
+        "property": "Icon color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.tertiary-container.icon.color",
+        "case": "tertiary-container/default/rest",
+        "element": "icon",
+        "variant": "tertiary-container",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.tertiary-container.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnTertiaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/tertiary-container/pressed/container/elevation",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "m3Token": "md.comp.fab.tertiary-container.pressed.container.elevation",
+        "case": "tertiary-container/default/pressed",
+        "element": "root",
+        "variant": "tertiary-container",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "Level3",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.tertiary-container.pressed.container.elevation",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Level3",
+          "engines": null,
+          "resolved": {
+            "elevation": "6dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 3px 0px, rgba(0, 0, 0, 0.15) 0px 4px 8px 3px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/tertiary-container/pressed/icon/color",
+        "property": "Icon color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.tertiary-container.pressed.icon.color",
+        "case": "tertiary-container/default/pressed",
+        "element": "icon",
+        "variant": "tertiary-container",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.tertiary-container.pressed.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnTertiaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/tertiary-container/pressed/state-layer/color",
+        "property": "State layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.tertiary-container.pressed.state-layer.color",
+        "case": "tertiary-container/default/pressed",
+        "element": "ripple wave",
+        "variant": "tertiary-container",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.tertiary-container.pressed.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnTertiaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/tertiary-container/pressed/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.tertiary-container.pressed.state-layer.opacity",
+        "case": "tertiary-container/default/pressed",
+        "element": "ripple wave",
+        "variant": "tertiary-container",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.tertiary-container.pressed.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/tertiary/container/color",
+        "property": "Container color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.tertiary.container.color",
+        "case": "tertiary/default/rest",
+        "element": "root",
+        "variant": "tertiary",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Tertiary",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.tertiary.container.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#7D5260",
+            "dark": "#EFB8C8",
+            "seed": "#3D6373"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Tertiary",
+          "engines": null,
+          "resolved": {
+            "light": "#7D5260",
+            "dark": "#EFB8C8",
+            "seed": "#3D6373"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/tertiary/container/elevation",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "m3Token": "md.comp.fab.tertiary.container.elevation",
+        "case": "tertiary/default/rest",
+        "element": "root",
+        "variant": "tertiary",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Level3",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.tertiary.container.elevation",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Level3",
+          "engines": null,
+          "resolved": {
+            "elevation": "6dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 3px 0px, rgba(0, 0, 0, 0.15) 0px 4px 8px 3px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/tertiary/container/shadow-color",
+        "property": "Container shadow color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.tertiary.container.shadow-color",
+        "case": "tertiary/default/rest",
+        "element": "root",
+        "variant": "tertiary",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Shadow",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.tertiary.container.shadow-color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "#000000",
+          "engines": null,
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The measured colour does not resolve to a unique theme role across all three themes.",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/tertiary/focused/container/elevation",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "m3Token": "md.comp.fab.tertiary.focused.container.elevation",
+        "case": "tertiary/default/focus",
+        "element": "root",
+        "variant": "tertiary",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Level3",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.tertiary.focused.container.elevation",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Level3",
+          "engines": null,
+          "resolved": {
+            "elevation": "6dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 3px 0px, rgba(0, 0, 0, 0.15) 0px 4px 8px 3px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/tertiary/focused/icon/color",
+        "property": "Icon color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.tertiary.focused.icon.color",
+        "case": "tertiary/default/focus",
+        "element": "icon",
+        "variant": "tertiary",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "OnTertiary",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.tertiary.focused.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#492532",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnTertiary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#492532",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/tertiary/focused/state-layer/color",
+        "property": "State layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.tertiary.focused.state-layer.color",
+        "case": "tertiary/default/focus",
+        "element": "state layer",
+        "variant": "tertiary",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "OnTertiary",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.tertiary.focused.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#492532",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnTertiary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#492532",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/tertiary/focused/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.tertiary.focused.state-layer.opacity",
+        "case": "tertiary/default/focus",
+        "element": "state layer",
+        "variant": "tertiary",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.tertiary.focused.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/tertiary/hovered/container/elevation",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "m3Token": "md.comp.fab.tertiary.hovered.container.elevation",
+        "case": "tertiary/default/hover",
+        "element": "root",
+        "variant": "tertiary",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "Level4",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.tertiary.hovered.container.elevation",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Level4",
+          "engines": null,
+          "resolved": {
+            "elevation": "8dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 2px 3px 0px, rgba(0, 0, 0, 0.15) 0px 6px 10px 4px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/tertiary/hovered/icon/color",
+        "property": "Icon color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.tertiary.hovered.icon.color",
+        "case": "tertiary/default/hover",
+        "element": "icon",
+        "variant": "tertiary",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnTertiary",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.tertiary.hovered.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#492532",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnTertiary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#492532",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/tertiary/hovered/state-layer/color",
+        "property": "State layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.tertiary.hovered.state-layer.color",
+        "case": "tertiary/default/hover",
+        "element": "state layer",
+        "variant": "tertiary",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnTertiary",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.tertiary.hovered.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#492532",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnTertiary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#492532",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/tertiary/hovered/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.tertiary.hovered.state-layer.opacity",
+        "case": "tertiary/default/hover",
+        "element": "state layer",
+        "variant": "tertiary",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "0.08",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.tertiary.hovered.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.08",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/tertiary/icon/color",
+        "property": "Icon color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.tertiary.icon.color",
+        "case": "tertiary/default/rest",
+        "element": "icon",
+        "variant": "tertiary",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnTertiary",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.tertiary.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#492532",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnTertiary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#492532",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/tertiary/pressed/container/elevation",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "m3Token": "md.comp.fab.tertiary.pressed.container.elevation",
+        "case": "tertiary/default/pressed",
+        "element": "root",
+        "variant": "tertiary",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "Level3",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.tertiary.pressed.container.elevation",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Level3",
+          "engines": null,
+          "resolved": {
+            "elevation": "6dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 3px 0px, rgba(0, 0, 0, 0.15) 0px 4px 8px 3px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/tertiary/pressed/icon/color",
+        "property": "Icon color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.tertiary.pressed.icon.color",
+        "case": "tertiary/default/pressed",
+        "element": "icon",
+        "variant": "tertiary",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnTertiary",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.tertiary.pressed.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#492532",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnTertiary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#492532",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/tertiary/pressed/state-layer/color",
+        "property": "State layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.tertiary.pressed.state-layer.color",
+        "case": "tertiary/default/pressed",
+        "element": "ripple wave",
+        "variant": "tertiary",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnTertiary",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.tertiary.pressed.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#492532",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnTertiary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#492532",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab/m3/fab/tertiary/pressed/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab.tertiary.pressed.state-layer.opacity",
+        "case": "tertiary/default/pressed",
+        "element": "ripple wave",
+        "variant": "tertiary",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.tertiary.pressed.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      }
+    ]
+  },
+  "provenance": {
+    "inputHash": "c0b7be6b33c1df0bb7bba38b93128ec019fddcc13fe90fa6795ac0cbf769bfd3",
+    "measurementHash": "6a761186c68c8fe9e37a56c2a987b665d34d7b94d36c6179308eae0d6e27d7c9"
+  }
+}

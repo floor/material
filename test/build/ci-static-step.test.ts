@@ -6,15 +6,62 @@
 // step then stopped before printing anything: the log said "exit code 1" and
 // nothing else. This runs the step's own text, with `bun run` stubbed.
 import { describe, expect, test } from "bun:test";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, rmdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const SCRIPTS = ["ts:check", "lint", "test:naming", "test:types", "ids:check", "public-names:check"];
-interface Step { run?: string }
+interface Step {
+  id?: string; name?: string; run?: string; uses?: string; if?: string; env?: Record<string, string>;
+  with?: { "fetch-depth"?: number };
+}
 const { YAML } = Bun as unknown as { YAML: { parse(text: string): unknown } };
-const workflow = YAML.parse(await Bun.file(".github/workflows/ci.yml").text()) as { jobs: { static: { steps: Step[] } } };
+const workflow = YAML.parse(await Bun.file(".github/workflows/ci.yml").text()) as {
+  jobs: Record<"changes" | "identity" | "static", { steps: Step[]; outputs?: Record<string, string>; needs?: string[] }>;
+};
 const step = workflow.jobs.static.steps.find(candidate => candidate.run?.includes("for script in"));
+const promotion = workflow.jobs.changes.steps.find(candidate => candidate.id === "promotion")!;
+const identity = workflow.jobs.identity.steps.find(candidate => candidate.run?.includes("bun run catalogue:identity:check"))!;
+
+const runPromotion = async (mergeTree: string, headTree: string, ancestry: "0" | "1") => {
+  const directory = await mkdtemp(join(tmpdir(), "ci-promotion-"));
+  const output = join(directory, "github-output");
+  try {
+    // Actions provides a regular file for step outputs.
+    await Bun.write(output, "");
+    const result = Bun.spawnSync({
+      cmd: ["bash", "--noprofile", "--norc", "-e", "-o", "pipefail", "-c", `
+git() {
+  case "$*" in
+    'fetch --quiet --depth=1 origin refs/heads/next'|'fetch --quiet --unshallow origin head') ;;
+    'rev-parse FETCH_HEAD') echo next ;;
+    'rev-parse next^{tree}') echo staged-tree ;;
+    'rev-parse HEAD^{tree}') echo "$MERGE_TREE" ;;
+    'rev-parse head^{tree}') echo "$HEAD_TREE" ;;
+    'merge-base --is-ancestor next head') return "$ANCESTRY" ;;
+    *) echo "unexpected git command: $*" >&2; exit 99 ;;
+  esac
+}
+${promotion.run}
+`],
+      env: {
+        ...process.env,
+        GITHUB_OUTPUT: output,
+        PR_HEAD_SHA: "head",
+        MERGE_TREE: mergeTree,
+        HEAD_TREE: headTree,
+        ANCESTRY: ancestry,
+      },
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    expect(result.exitCode, result.stderr.toString()).toBe(0);
+    return await Bun.file(output).text();
+  } finally {
+    await rm(output, { force: true });
+    await rmdir(directory);
+  }
+};
 
 /** Runs the step as Actions does; the script named `failing` prints two lines and exits 3. */
 const runStep = async (failing: string): Promise<{ code: number; output: string }> => {
@@ -38,6 +85,75 @@ source "${join(directory, "step.sh")}"
 };
 
 describe("CI's static step", () => {
+  test("requires matrix provenance on pull requests", () => {
+    const checkout = workflow.jobs.static.steps.find(candidate => candidate.uses?.startsWith("actions/checkout@"));
+    expect(checkout?.with?.["fetch-depth"]).toBe(0);
+    expect(workflow.jobs.static.steps.find(candidate => candidate.name === "Matrix provenance")).toEqual({
+      name: "Matrix provenance", run: "bun run matrix:provenance",
+    });
+  });
+
+  test("uses the promotion base for the split publication when selected and otherwise uses the PR base", () => {
+    const cutover = workflow.jobs.static.steps.find(candidate =>
+      candidate.name === "Matrix cutover preserves published bytes and row IDs");
+    expect(cutover?.if).toBe("github.event_name == 'pull_request'");
+    expect(cutover?.env?.MATRIX_CUTOVER_BASE).toBe("${{ needs.changes.outputs.promotion_base || github.event.pull_request.base.sha }}");
+    expect(cutover?.run).toBe('bun run conformance --matrix --verify-cutover "$MATRIX_CUTOVER_BASE"');
+  });
+
+  test("only considers same-repository pull requests into main for a promotion", () => {
+    expect(promotion.if?.trim()).toBe(
+      "github.event_name == 'pull_request' && github.base_ref == 'main' && " +
+      "github.event.pull_request.head.repo.full_name == github.repository",
+    );
+    expect(workflow.jobs.changes.outputs?.promotion_base).toBe("${{ steps.promotion.outputs.sha }}");
+  });
+
+  test("selects next when both trees match and the PR head carries next", async () => {
+    expect(await runPromotion("staged-tree", "staged-tree", "0")).toBe("sha=next\n");
+  });
+
+  test.each([
+    ["ordinary merge", "different-tree", "different-tree", "0"],
+    ["different PR head tree", "staged-tree", "different-tree", "0"],
+    ["equal trees without ancestry", "staged-tree", "staged-tree", "1"],
+  ] as const)("uses the usual base for %s", async (_name, mergeTree, headTree, ancestry) => {
+    expect(await runPromotion(mergeTree, headTree, ancestry)).toBe("");
+  });
+
+  test.each([
+    ["", "usual-base", false],
+    ["next", "next", true],
+  ] as const)("runs the empty-diff catalogue comparison only with a promotion base (%s)", (promotionBase, base, checksPackage) => {
+    expect(workflow.jobs.identity.needs).toContain("changes");
+    expect(identity.env?.PROMOTION_BASE).toBe("${{ needs.changes.outputs.promotion_base }}");
+    const result = Bun.spawnSync({
+      cmd: ["bash", "--noprofile", "--norc", "-e", "-o", "pipefail", "-c", `
+git() {
+  case "$1 $2" in
+    'rev-parse HEAD') echo merge ;;
+    'rev-parse HEAD^1') echo usual-base ;;
+    'diff --name-only') echo "diff-base=$3" >&2 ;;
+    'worktree add') echo "worktree-base=$4" ;;
+    *) exit 99 ;;
+  esac
+}
+cd() { :; }
+npm() { :; }
+bun() { echo "bun $*"; }
+${identity.run}
+`],
+      env: { ...process.env, GITHUB_EVENT_NAME: "pull_request", GITHUB_WORKSPACE: ".", PROMOTION_BASE: promotionBase },
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    expect(result.exitCode).toBe(0);
+    expect(result.stderr.toString()).toBe(`diff-base=${base}\n`);
+    const output = result.stdout.toString();
+    expect(output.includes(`worktree-base=${base}`)).toBe(checksPackage);
+    expect(output.includes("bun run catalogue:identity:check")).toBe(checksPackage);
+  });
+
   test("runs the six static checks", () => {
     expect(step).toBeDefined();
     expect(step!.run).toContain(`for script in ${SCRIPTS.join(" ")}; do`);

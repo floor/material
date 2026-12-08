@@ -1,28 +1,33 @@
 // A chip destroyed directly (chip.destroy(), not the set's removeChip)
 // must leave the set. Until it does, the set still counts it, so a single-select
 // set can report two selected chips, and the arrows stop on the detached chip.
+import { installGlobals } from "../../dom-globals";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import { createChips, type ChipsConfig, type ChipsComponent } from "../../../src/components/chips";
 
 let dom: JSDOM;
 let instances: ChipsComponent[];
+let restoreDOM: (() => void) | undefined;
 beforeEach(() => {
   dom = new JSDOM("<!DOCTYPE html><body></body>", { url: "http://localhost/", pretendToBeVisual: true });
-  Object.assign(globalThis, {
+  restoreDOM = installGlobals({
     window: dom.window, document: dom.window.document,
     HTMLElement: dom.window.HTMLElement, Element: dom.window.Element, Node: dom.window.Node,
     Event: dom.window.Event, MouseEvent: dom.window.MouseEvent, KeyboardEvent: dom.window.KeyboardEvent,
     getComputedStyle: dom.window.getComputedStyle.bind(dom.window),
-  });
+  }, () => dom.window.close());
   instances = [];
 });
 afterEach(() => {
-  for (const chips of instances) {
-    for (const chip of chips.getChips()) chip.destroy();
-    chips.destroy();
+  try {
+    for (const chips of instances) {
+      for (const chip of chips.getChips()) chip.destroy();
+      chips.destroy();
+    }
+  } finally {
+    restoreDOM?.();
   }
-  dom.window.close();
 });
 const mount = (config: ChipsConfig) => {
   const chips = createChips(config);

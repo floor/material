@@ -1,6 +1,6 @@
 // scripts/readme-blocks.ts
 /**
- * The fenced examples of README.md and npm-readme.md, and the mark a fence can
+ * The fenced examples of README.md and the mark a fence can
  * carry on the line above it:
  *
  *   <!-- example: run, shows "Sign up" -->
@@ -15,7 +15,41 @@
  */
 import assert from "node:assert/strict";
 
-export const FILES = ["README.md", "npm-readme.md"] as const;
+export const FILES = ["README.md"] as const;
+
+/** Installation instructions must match the package version's dist-tag. */
+export function installSectionProblems(file: string, text: string, version: string): string[] {
+  const preview = version.split("+")[0].includes("-");
+  const install = preview ? "npm install material@next" : "npm install material";
+  const section = /<!-- install -->([\s\S]*?)<!-- \/install -->/.exec(text)?.[1];
+  if (!section) return [`${file}: no <!-- install --> section`];
+  const lines = section.split("\n").filter(line => line.startsWith("npm install"));
+  const problems: string[] = [];
+  if (lines.length !== 1 || lines[0] !== install) {
+    problems.push(`${file}: the install line is ${JSON.stringify(lines)}. Version ${version} requires "${install}"`);
+  }
+  if (!preview && /`next` tag|material@next/.test(section)) {
+    problems.push(`${file}: the install section still speaks of the next tag. Version ${version} is a stable release`);
+  }
+  return problems;
+}
+
+/** Sentences and their inline code counts for the README readability rules. */
+export function* readmeSentences(prose: string): Iterable<{ text: string; codeSpans: number }> {
+  let start = 0;
+  let codeSpans = 0;
+  // Consume matching backtick runs before looking for whitespace after prose punctuation.
+  for (const match of prose.matchAll(/(?<!`)(`+)(?!`)[\s\S]+?(?<!`)\1(?!`)|(?<=[.:;?!])\s+/g)) {
+    if (match[1]) {
+      codeSpans++;
+      continue;
+    }
+    yield { text: prose.slice(start, match.index), codeSpans };
+    start = match.index + match[0].length;
+    codeSpans = 0;
+  }
+  if (start < prose.length) yield { text: prose.slice(start), codeSpans };
+}
 
 export interface Block {
   file: string;

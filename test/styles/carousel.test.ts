@@ -26,17 +26,24 @@ describe('carousel stylesheet', () => {
   test('styles the current DOM only', () => {
     expect(css).toContain('.mtrl-carousel__scroller');
     expect(css).toContain('.mtrl-carousel__item');
-    expect(css).toContain('.mtrl-carousel__snap');
+    expect(css).not.toContain('.mtrl-carousel__snap');
     expect(css).not.toContain('.mtrl-carousel-slide');
     expect(css).not.toContain('.mtrl-carousel-show-all');
     expect(css).not.toMatch(/#1967d2/i);
   });
 
-  test('the scroller scrolls natively with the scrollbar hidden; snap points align to the start', () => {
-    expect(value('.mtrl-carousel__scroller', 'overflow-x')).toBe('auto');
-    expect(value('.mtrl-carousel__scroller', 'scrollbar-width')).toBe('none');
-    expect(value('.mtrl-carousel__snap', 'scroll-snap-align')).toBe('start');
-    expect(value('.mtrl-carousel--vertical .mtrl-carousel__scroller', 'overflow-y')).toBe('auto');
+  test('the carousel moves its slides itself: no scroll range, scrollbar or snapping is styled, a drag shows its cursor', () => {
+    expect(css).not.toMatch(/scroll-snap|scrollbar|overscroll|data-settling|sticky/);
+    expect(value('.mtrl-carousel__scroller', 'overflow-x')).toBeUndefined();
+    expect(value('.mtrl-carousel--vertical .mtrl-carousel__scroller', 'overflow-y')).toBeUndefined();
+    expect(value('.mtrl-carousel__scroller', 'cursor')).toBe('grab');
+    expect(value('.mtrl-carousel[data-dragging] .mtrl-carousel__scroller', 'cursor')).toBe('grabbing');
+  });
+
+  test('every layout except full-screen pads the block edges by 8dp, inside the height', () => {
+    // Specs read 2026-11-27: https://m3.material.io/components/carousel/specs
+    expect(value('.mtrl-carousel:not(.mtrl-carousel--full-screen)', 'padding-block')).toBe('8px');
+    expect(value('.mtrl-carousel:not(.mtrl-carousel--full-screen)', 'box-sizing')).toBe('border-box');
   });
 
   test('items take the 28dp corner and a secondary focus ring', () => {

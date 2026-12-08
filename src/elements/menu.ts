@@ -26,6 +26,13 @@
  * There is no two-way binding: an app that keeps `open` in its state follows
  * the `close` event. `no-close-on-select` keeps the menu open when an item is
  * chosen, and `color="vibrant"` is the vertical menu's vibrant colours.
+ * `selected-indicator="check"` reserves a leading check on every item and
+ * paints it on the selected one. `density` from 0 to -3 shortens only the
+ * top and bottom padding, by 4px a step. The deprecated `dense` attribute
+ * is unchanged.
+ *
+ * Pointer presses ripple by default. Use `no-ripple` or `ripple="false"`
+ * to keep the static pressed layer.
  *
  * Parts: `menu`, `list`, `item`, `item-content`, `item-text`.
  *
@@ -33,6 +40,8 @@
  */
 
 import createMenu from "../components/menu";
+import type { MenuInternalConfig } from "../components/menu/on-demand";
+import { RENDERED_HOST_ATTRIBUTE } from "./styles";
 import type { MenuComponent, MenuConfig, MenuContent, MenuItem, MenuPosition, MenuSelectEvent } from "../components/menu/types";
 import {
   createDeclarationClass, defineElement, DEFAULT_PREFIX, type Config, type DefineOptions, type ElementAttributes,
@@ -147,13 +156,17 @@ const create = (config: MenuElementConfig): MenuElementComponent => {
   const standIn = document.createElement("span");
   // A property kept over a recreation may be null: the attribute then decides
   const opener = findAnchor(host, anchor) ?? findAnchor(host, host.getAttribute("anchor")) ?? standIn;
+  let mountOpen: (() => void) | undefined;
+  const configOpen: MenuInternalConfig["onInitialMount"] = mount => { mountOpen = mount; };
+  const resumeOpen = host.hasAttribute(RENDERED_HOST_ATTRIBUTE) && host.hasAttribute("open");
   const menu = createMenu({
     ...rest,
     items: rest.items ?? [],
     opener,
     closeOnSelect: !noCloseOnSelect,
     layer: "top",
-  });
+    ...(resumeOpen ? { visible: true, onInitialMount: configOpen } : {}),
+  } satisfies MenuInternalConfig);
   // The surface this factory builds goes into the element's shadow root
   unlinkSurface(menu);
   hosts.set(menu, host);
@@ -169,7 +182,11 @@ const create = (config: MenuElementConfig): MenuElementComponent => {
   return Object.assign(menu, {
     show: (): void => {
       findPending(menu);
-      menu.open();
+      if (mountOpen) {
+        const mount = mountOpen;
+        mountOpen = undefined;
+        mount();
+      } else menu.open();
     },
     // Focus goes back to the anchor when it was in the menu, not otherwise
     hide: (): void => void menu.close(undefined, menu.element.matches(":focus-within")),
@@ -223,8 +240,12 @@ const menuSpec = {
     variant: { type: "string", config: "variant" },
     color: { type: "string", config: "color" },
     "no-close-on-select": { type: "boolean", config: "noCloseOnSelect" },
+    ripple: { type: "boolean-value", config: "ripple", default: true },
+    "no-ripple": { type: "boolean" },
     /** @deprecated See MenuConfig.dense; the dense variant is removed in 4.0. */
     dense: { type: "boolean", config: "dense" },
+    "selected-indicator": { type: "string", config: "selectedIndicator" },
+    density: { type: "string", config: "density" },
     "max-height": { type: "string", config: "maxHeight", update: (c, v) => void (c.element.style.maxHeight = v === null ? "" : String(v)) },
     // Names the surface; set again in setup, the factory takes no label
     "aria-label": {
@@ -258,7 +279,11 @@ const menuSpec = {
     close: { detail: () => ({}), state: true },
     select: { detail: (payload) => ({ value: (payload as MenuSelectEvent).itemId }) },
   },
-  config: (host): Config => ({ host, items: declaredMenuItems(host, `${host.localName}-item`) }),
+  config: (host): Config => ({
+    host,
+    items: declaredMenuItems(host, `${host.localName}-item`),
+    ...(host.hasAttribute("no-ripple") ? { ripple: false } : {}),
+  }),
   setup: (host, c) => {
     const root = host.shadowRoot as ShadowRoot;
     // The factory takes a closed top-layer menu out of the DOM; the element
@@ -270,6 +295,7 @@ const menuSpec = {
     // An anchor rendered just after the menu, in the same pass
     const frame = typeof requestAnimationFrame === "function" ? requestAnimationFrame(() => findPending(c)) : null;
     if (host.hasAttribute("open")) c.show();
+    if (host.hasAttribute(RENDERED_HOST_ATTRIBUTE)) host.querySelector(":scope > style[data-mtrl-ssr-menu]")?.remove();
     if (host.hasAttribute("aria-label")) {
       const label = host.getAttribute("aria-label") ?? "";
       c.element.setAttribute("aria-label", label);

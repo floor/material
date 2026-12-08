@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en" data-theme="baseline">
+<head>
+<meta charset="utf-8">
+<title>Chips</title>
+<link rel="stylesheet" href="../../../../dist/styles.css">
+<link rel="stylesheet" href="../../../../dist/compat/3.16.css">
+<link rel="stylesheet" href="../../shared/harness.css">
+<style>
+  /* Optional slow-motion inspection mode (5x duration) and legacy width-spring comparison */
+  .chip-swap-slow .mtrl-chip--motion .mtrl-chip__leading-icon,
+  .chip-swap-slow .mtrl-chip--motion .mtrl-chip__checkmark,
+  .chip-swap-slow .mtrl-chip--motion.mtrl-chip--swap .mtrl-chip__leading-icon,
+  .chip-swap-slow .mtrl-chip--motion.mtrl-chip--swap .mtrl-chip__checkmark {
+    transition-duration: 1750ms, 875ms !important;
+  }
+  .chip-swap-legacy .mtrl-chip--motion.mtrl-chip--swap .mtrl-chip__leading-icon,
+  .chip-swap-legacy .mtrl-chip--motion.mtrl-chip--swap .mtrl-chip__checkmark {
+    transition:
+      width var(--mtrl-sys-motion-spring-fast-spatial-duration) var(--mtrl-sys-motion-spring-fast-spatial-easing),
+      margin-inline-end var(--mtrl-sys-motion-spring-fast-spatial-duration) var(--mtrl-sys-motion-spring-fast-spatial-easing),
+      opacity var(--mtrl-sys-motion-spring-slow-effects-duration) var(--mtrl-sys-motion-spring-slow-effects-easing),
+      display var(--mtrl-sys-motion-spring-fast-spatial-duration) allow-discrete !important;
+  }
+  .chip-swap-legacy .mtrl-chip--swap .mtrl-chip__leading-icon[hidden],
+  .chip-swap-legacy .mtrl-chip--swap .mtrl-chip__checkmark[hidden] {
+    display: none !important;
+    visibility: visible !important;
+    width: 0 !important;
+    margin-inline-start: 0 !important;
+    margin-inline-end: 0 !important;
+    opacity: 0 !important;
+  }
+  .chip-swap-legacy.chip-swap-slow .mtrl-chip--motion.mtrl-chip--swap .mtrl-chip__leading-icon,
+  .chip-swap-legacy.chip-swap-slow .mtrl-chip--motion.mtrl-chip--swap .mtrl-chip__checkmark {
+    transition-duration: 2125ms, 2125ms, 1750ms, 2125ms !important;
+  }
+  .chip-swap-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+</style>
+</head>
+<body>
+<script type="module">
+import { initPage, section, scenario } from "../../shared/harness.js";
+import { createChips, createFilterChip, createInputChip } from "../../../../dist/components/chips/index.js";
+import "../../../../dist/compat/3.16-elements.js";
+import "../../../../dist/elements/css/chips.js";
+import { defineChips } from "../../../../dist/elements/chips.js";
+
+const main = await initPage({ name: "Chips", toolbar: { density: true } });
+defineChips();
+
+const LOGOS = {
+  vanilla: '<svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="1 1 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" style="color:#f7df1e"><rect x="2.5" y="2.5" width="11" height="11" rx="1.5" fill="#1d1d1b"/><path fill-rule="evenodd" clip-rule="evenodd" d="M4 2a2 2 0 00-2 2v8a2 2 0 002 2h8a2 2 0 002-2V4a2 2 0 00-2-2H4Zm3.27 4.81H6.05v4.07c0 .19-.03.34-.08.47a.57.57 0 01-.24.3.67.67 0 01-.39.1.62.62 0 01-.38-.09.63.63 0 01-.25-.25c-.06-.11-.09-.24-.09-.4H3.39c0 .39.08.71.25.97.17.25.4.44.68.57.29.12.61.19.96.19.4 0 .74-.08 1.04-.22.3-.15.53-.37.7-.65.17-.28.25-.6.25-.98V6.81ZM11.17 7.95c.17.13.27.31.29.53h1.18c-.01-.35-.1-.66-.28-.92a2 2 0 00-.76-.62c-.32-.15-.7-.22-1.13-.22-.43 0-.81.07-1.14.22-.34.15-.6.35-.79.62a1.4 1.4 0 00-.28.93c0 .43.14.77.42 1.03.29.25.67.44 1.17.56l.64.16c.21.05.39.11.54.17.15.06.26.14.34.23.08.09.12.2.12.33 0 .14-.04.27-.13.37-.09.11-.21.19-.35.25-.15.06-.33.09-.54.09-.21 0-.4-.03-.57-.1-.17-.07-.3-.16-.4-.29-.1-.13-.16-.3-.17-.49h-1.2c.01.42.11.78.31 1.06.2.28.47.5.82.64.35.15.76.22 1.23.22.48 0 .88-.07 1.22-.21.34-.15.6-.35.78-.61.18-.26.27-.57.27-.93 0-.24-.05-.46-.13-.65a1.7 1.7 0 00-.36-.47 2.5 2.5 0 00-.55-.34c-.21-.1-.45-.17-.7-.23l-.52-.13a2 2 0 01-.36-.1 1 1 0 01-.3-.15.4.4 0 01-.2-.27c0-.13.04-.24.11-.34.07-.1.18-.17.32-.23.14-.06.31-.09.51-.09.3 0 .53.06.7.19Z" fill="currentColor"/></svg>',
+  html: '<svg aria-hidden="true" focusable="false" width="161" height="132" viewBox="0 0 161 132" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient x1="0%" y1="50%" y2="50%" id="fw-html-a"><stop stop-color="#2A3B8F" offset="0%"/><stop stop-color="#29ABE2" offset="100%"/></linearGradient><linearGradient x1="0%" y1="50%" y2="50%" id="fw-html-b"><stop stop-color="#2A3B8F" offset="0%"/><stop stop-color="#29ABE2" offset="100%"/></linearGradient><linearGradient x1="100%" y1="50%" x2="0%" y2="50%" id="fw-html-c"><stop stop-color="#B4D44E" offset="0%"/><stop stop-color="#E7F716" offset="100%"/></linearGradient><linearGradient x1="100%" y1="50%" x2="0%" y2="50%" id="fw-html-d"><stop stop-color="#B4D44E" offset="0%"/><stop stop-color="#E7F716" offset="100%"/></linearGradient></defs><g fill="none" fill-rule="evenodd"><path fill="#166DA5" d="M160.6 65.9l-17.4 29.3-24.4-29.7 24.4-28.9z"/><path fill="#8FDB69" d="M141.3 100.2l-26.5-31.7-15.9 26.6 24.7 36.1z"/><path fill="#166DA5" d="M141 31.4l-26.2 31.8-15.9-26.6L123.6.9z"/><path fill="url(#fw-html-a)" opacity=".95" d="M61.1 31.4H141L123.4.9H78.7z"/><path fill="url(#fw-html-b)" opacity=".95" d="M114.8 63.3H159l-15.9-26.8H98.8"/><path fill="url(#fw-html-c)" opacity=".95" d="M141.3 100.3H61l17.6 30.5h45z"/><path fill="var(--brand-ink, #010101)" d="M78.6 130.8L41 65.8 79.1.8H37.9L.4 65.8l37.5 65z"/><path fill="url(#fw-html-d)" opacity=".95" d="M114.8 68.4H159l-15.9 26.8H98.8"/></g></svg>',
+  react: '<svg aria-hidden="true" focusable="false" width="569" height="512" viewBox="0 0 569 512" xmlns="http://www.w3.org/2000/svg"><g fill="#087EA4"><circle cx="285.5" cy="255.5" r="54.5"/><path d="M285.5,357 C217,357 154,344 107,322 C56,298 24,264 24,255.5 C24,247 56,213 107,189 C154,167 217,154 285.5,154 C354,154 417,167 464,189 C515,213 547,247 547,255.5 C547,264 515,298 464,322 C417,344 354,357 285.5,357 Z M285.5,178 C148,178 48,221 48,255.5 C48,290 148,333 285.5,333 C423,333 523,290 523,255.5 C523,221 423,178 285.5,178 Z"/><path d="M285.5,357 C217,357 154,344 107,322 C56,298 24,264 24,255.5 C24,247 56,213 107,189 C154,167 217,154 285.5,154 C354,154 417,167 464,189 C515,213 547,247 547,255.5 C547,264 515,298 464,322 C417,344 354,357 285.5,357 Z M285.5,178 C148,178 48,221 48,255.5 C48,290 148,333 285.5,333 C423,333 523,290 523,255.5 C523,221 423,178 285.5,178 Z" transform="rotate(60 285.5 255.5)"/><path d="M285.5,357 C217,357 154,344 107,322 C56,298 24,264 24,255.5 C24,247 56,213 107,189 C154,167 217,154 285.5,154 C354,154 417,167 464,189 C515,213 547,247 547,255.5 C547,264 515,298 464,322 C417,344 354,357 285.5,357 Z M285.5,178 C148,178 48,221 48,255.5 C48,290 148,333 285.5,333 C423,333 523,290 523,255.5 C523,221 423,178 285.5,178 Z" transform="rotate(120 285.5 255.5)"/></g></svg>',
+  vue: '<svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 196.32 170.02"><path fill="#42b883" d="M120.83 0L98.16 39.26 75.49 0H0l98.16 170.02L196.32 0h-75.49z"/><path fill="#35495e" d="M120.83 0L98.16 39.26 75.49 0H39.26l58.9 102.01L157.06 0h-36.23z"/></svg>',
+  svelte: '<svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="107" height="128" viewBox="0 0 107 128"><path d="M94.1566,22.8189c-10.4-14.8851-30.94-19.2971-45.7914-9.8348L22.2825,29.6078A29.9234,29.9234,0,0,0,8.7639,49.6506a31.5136,31.5136,0,0,0,3.1076,20.2318A30.0061,30.0061,0,0,0,7.3953,81.0653a31.8886,31.8886,0,0,0,5.4473,24.1157c10.4022,14.8865,30.9423,19.2966,45.7914,9.8348L84.7167,98.3921A29.9177,29.9177,0,0,0,98.2353,78.3493,31.5263,31.5263,0,0,0,95.13,58.117a30,30,0,0,0,4.4743-11.1824,31.88,31.88,0,0,0-5.4473-24.1157" style="fill:#ff3e00"/><path d="M45.8171,106.5815A20.7182,20.7182,0,0,1,23.58,98.3389a19.1739,19.1739,0,0,1-3.2766-14.5025,18.1886,18.1886,0,0,1,.6233-2.4357l.4912-1.4978,1.3363.9815a33.6443,33.6443,0,0,0,10.203,5.0978l.9694.2941-.0893.9675a5.8474,5.8474,0,0,0,1.052,3.8781,6.2389,6.2389,0,0,0,6.6952,2.485,5.7449,5.7449,0,0,0,1.6021-.7041L69.27,76.281a5.4306,5.4306,0,0,0,2.4506-3.631,5.7948,5.7948,0,0,0-.9875-4.3712,6.2436,6.2436,0,0,0-6.6978-2.4864,5.7427,5.7427,0,0,0-1.6.7036l-9.9532,6.3449a19.0329,19.0329,0,0,1-5.2965,2.3259,20.7181,20.7181,0,0,1-22.2368-8.2427,19.1725,19.1725,0,0,1-3.2766-14.5024,17.9885,17.9885,0,0,1,8.13-12.0513L55.8833,23.7472a19.0038,19.0038,0,0,1,5.3-2.3287A20.7182,20.7182,0,0,1,83.42,29.6611a19.1739,19.1739,0,0,1,3.2766,14.5025,18.4,18.4,0,0,1-.6233,2.4357l-.4912,1.4978-1.3356-.98a33.6175,33.6175,0,0,0-10.2037-5.1l-.9694-.2942.0893-.9675a5.8588,5.8588,0,0,0-1.052-3.878,6.2389,6.2389,0,0,0-6.6952-2.485,5.7449,5.7449,0,0,0-1.6021.7041L37.73,51.719a5.4218,5.4218,0,0,0-2.4487,3.63,5.7862,5.7862,0,0,0,.9856,4.3717,6.2437,6.2437,0,0,0,6.6978,2.4864,5.7652,5.7652,0,0,0,1.602-.7041l9.9519-6.3425a18.978,18.978,0,0,1,5.2959-2.3278,20.7181,20.7181,0,0,1,22.2368,8.2427,19.1725,19.1725,0,0,1,3.2766,14.5024,17.9977,17.9977,0,0,1-8.13,12.0532L51.1167,104.2528a19.0038,19.0038,0,0,1-5.3,2.3287" style="fill:#fff"/></svg>',
+  solid: '<svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="200.97" height="187.15" viewBox="0 0 200.97 187.15" fill="none"><defs><linearGradient id="fw-solid-a" x1="69.8" y1="15.85" x2="191.2" y2="65.7" gradientUnits="userSpaceOnUse"><stop stop-color="#008EDC"/><stop offset="1" stop-color="#0265B2"/></linearGradient><linearGradient id="fw-solid-b" x1="161.67" y1="65.82" x2="-0.98" y2="134" gradientUnits="userSpaceOnUse"><stop stop-color="#0265B2"/><stop offset="1" stop-color="#008EDC"/></linearGradient></defs><path d="M200.972 39.4325C200.972 39.4325 133.981 -9.6248 82.1586 1.69612L78.3667 2.954C70.7829 5.46976 64.463 9.2434 60.6711 14.2749L58.1432 18.0486L39.1836 50.7535L72.0468 57.0429C85.9505 65.848 103.646 69.6217 120.078 65.848L178.22 77.1689L200.972 39.4325Z" fill="url(#fw-solid-a)"/><path d="M60.6725 39.4325L55.6166 40.6904C34.1291 46.9798 27.8093 67.1059 39.185 84.7163C51.8247 101.069 78.3681 109.874 99.8556 103.584L178.222 77.169C178.222 77.169 111.231 28.1116 60.6725 39.4325Z" fill="#0A4593"/><path d="M164.316 96.0372C157.24 87.239 147.685 80.7432 136.876 77.3818C126.068 74.0203 114.497 73.9462 103.646 77.1689L25.2794 102.327L0 146.352L141.565 170.252L166.844 124.968C171.9 116.163 170.636 106.1 164.316 96.0372Z" fill="url(#fw-solid-b)"/><path d="M139.037 141.108C131.96 132.309 122.406 125.814 111.597 122.452C100.788 119.091 89.2174 119.017 78.3662 122.239L0 147.397C0 147.397 66.9904 197.712 118.813 185.133L122.605 183.876C144.093 177.586 151.676 157.46 139.037 141.108Z" fill="#0A4593"/></svg>',
+};
+
+const FRAMEWORKS = [
+  { label: "Factory", value: "vanilla", leadingIcon: LOGOS.vanilla },
+  { label: "Web Components", value: "html", leadingIcon: LOGOS.html },
+  { label: "React", value: "react", leadingIcon: LOGOS.react },
+  { label: "Vue", value: "vue", leadingIcon: LOGOS.vue, selected: true },
+  { label: "Svelte", value: "svelte", leadingIcon: LOGOS.svelte },
+  { label: "Solid", value: "solid", leadingIcon: LOGOS.solid },
+];
+
+const shapes = section(main, "Selection shape");
+for (const api of ["factory", "element"]) {
+  const appearances = ["standard", "3.16"];
+  let zones;
+  scenario(shapes, {
+    title: `Selected chip shape · ${api}`,
+    lookFor: "Toggle the filter and input chips to compare their corners and outlines.",
+    expected: "Selected chips are full pills with a 0 px outline. The 3.16 opt-in restores the 8 px corners and 1 px outline. Deselected chips have 8 px corners and a 1 px outline in both modes.",
+    mount(body) {
+      zones = appearances.map(appearance => {
+        const zone = document.createElement("section");
+        zone.dataset.chipAppearance = appearance;
+        if (appearance === "3.16") zone.dataset.materialCompat = "3.16";
+        const heading = document.createElement("h4");
+        heading.textContent = appearance === "3.16" ? "3.16 opt-in" : "Standard";
+        zone.append(heading);
+        if (api === "factory") {
+          const filter = createFilterChip({ label: "Filter", selected: true });
+          const input = createInputChip({ label: "Input", selected: true });
+          zone.append(filter.element, input.element);
+        } else {
+          const set = document.createElement("m-chips");
+          set.setAttribute("aria-label", `${heading.textContent} chip shapes`);
+          for (const variant of ["filter", "input"]) {
+            const chip = document.createElement("m-chip");
+            chip.setAttribute("variant", variant);
+            chip.setAttribute("value", variant);
+            chip.setAttribute("selected", "");
+            chip.textContent = variant === "filter" ? "Filter" : "Input";
+            set.append(chip);
+          }
+          zone.append(set);
+        }
+        body.append(zone);
+        return zone;
+      });
+    },
+    measure() {
+      return zones.map(zone => {
+        const surface = zone.querySelector("m-chips")?.shadowRoot ?? zone;
+        const values = ["filter", "input"].map(variant => {
+          const chip = surface.querySelector(`.mtrl-chip--${variant}`);
+          if (!chip) return `${variant} waiting for the chip`;
+          const style = getComputedStyle(chip);
+          const radius = Number.parseFloat(style.borderTopLeftRadius);
+          const { height, width } = chip.getBoundingClientRect();
+          const shape = radius >= Math.min(height, width) / 2 ? "Full pill" : `${radius} px`;
+          return `${variant} ${shape}, ${style.outlineWidth} outline`;
+        });
+        return `${zone.querySelector("h4").textContent} · ${values.join(" / ")}`;
+      }).join(" · ");
+    },
+  });
+}
+
+const swapSection = section(main, "Icon and check mark swap");
+
+for (const mode of [
+  { title: "Single-choice framework chips · factory (After: fixed 26 px slot)", surface: "factory", legacy: false },
+  { title: "Single-choice framework chips · element <m-chips> (After: fixed 26 px slot)", surface: "element", legacy: false },
+  { title: "Single-choice framework chips · factory (Before: spatial width spring on both icons)", surface: "factory", legacy: true },
+]) {
+  let telemetry = "Click any framework chip to sample per-frame width, label offset, and neighbour shift";
+  scenario(swapSection, {
+    title: mode.title,
+    lookFor: "Click between Factory, Web Components, React, Vue, Svelte, and Solid. Toggle 5× slow motion to inspect the logo-to-check cross-fade.",
+    expected: mode.legacy
+      ? "Before: both icons animate width on the overshooting spatial spring, expanding the clicked chip by +1.61 px and shifting neighbours by up to +3.22 px."
+      : "After: the 26 px leading slot stays constant (0.00 px chip width delta, 34 px label start, 0.00 px neighbour shift) while the logo and check mark cross-fade in place.",
+    mount(body) {
+      const wrap = document.createElement("div");
+      if (mode.legacy) wrap.classList.add("chip-swap-legacy");
+      const controls = document.createElement("div");
+      controls.className = "chip-swap-controls";
+      const slowBtn = document.createElement("button");
+      slowBtn.type = "button";
+      let slow = false;
+      slowBtn.textContent = "Slow motion (5×): off";
+      const row = document.createElement("div");
+      row.style.cssText = "margin-block:8px";
+
+      let cellsGetter = () => [];
+      if (mode.surface === "element") {
+        const host = document.createElement("m-chips");
+        host.setAttribute("aria-label", "Framework");
+        host.setAttribute("selection", "single");
+        host.setAttribute("selection-required", "");
+        host.setAttribute("scrollable", "");
+        for (const item of FRAMEWORKS) {
+          const chip = document.createElement("m-chip");
+          chip.setAttribute("value", item.value);
+          chip.setAttribute("icon", item.leadingIcon);
+          if (item.selected) chip.setAttribute("selected", "");
+          chip.textContent = item.label;
+          host.append(chip);
+        }
+        row.append(host);
+        cellsGetter = () => Array.from(host.shadowRoot?.querySelectorAll(".mtrl-chip") ?? []);
+      } else {
+        const set = createChips({
+          multiSelect: false,
+          selectionRequired: true,
+          scrollable: true,
+          chips: FRAMEWORKS.map(item => ({ ...item })),
+        });
+        row.append(set.element);
+        cellsGetter = () => set.getChips().map(c => c.element);
+      }
+
+      const applySlow = () => {
+        wrap.classList.toggle("chip-swap-slow", slow);
+        const sr = row.querySelector("m-chips")?.shadowRoot;
+        if (sr) {
+          let styleEl = sr.querySelector("#slow-swap-style");
+          if (!styleEl) {
+            styleEl = document.createElement("style");
+            styleEl.id = "slow-swap-style";
+            sr.append(styleEl);
+          }
+          styleEl.textContent = slow
+            ? `.mtrl-chip--motion .mtrl-chip__leading-icon, .mtrl-chip--motion .mtrl-chip__checkmark { transition-duration: 1750ms, 875ms !important; }`
+            : "";
+        }
+      };
+
+      slowBtn.addEventListener("click", () => {
+        slow = !slow;
+        slowBtn.textContent = `Slow motion (5×): ${slow ? "on" : "off"}`;
+        applySlow();
+      });
+
+      const attachSampler = () => {
+        const cells = cellsGetter();
+        const restWidths = new Map();
+        const restNext = new Map();
+        cells.forEach((cell, i) => {
+          restWidths.set(cell, cell.getBoundingClientRect().width);
+          if (cells[i + 1]) restNext.set(cell, cells[i + 1].getBoundingClientRect().left);
+        });
+        cells.forEach((cell, i) => {
+          cell.addEventListener("click", async () => {
+            const label = cell.querySelector(".mtrl-chip__label");
+            const nextCell = cells[cells.length - 1];
+            const baseW = restWidths.get(cell) ?? cell.getBoundingClientRect().width;
+            const baseLastLeft = nextCell.getBoundingClientRect().left;
+            let maxDW = 0;
+            let maxDL = 0;
+            let maxDNext = 0;
+            const t0 = performance.now();
+            const duration = slow ? 2200 : 500;
+            while (performance.now() - t0 < duration) {
+              await new Promise(requestAnimationFrame);
+              const cRect = cell.getBoundingClientRect();
+              const lRect = label.getBoundingClientRect();
+              const dW = Math.abs(cRect.width - baseW);
+              const dL = Math.abs((lRect.left - cRect.left) - 34);
+              const dN = Math.abs(nextCell.getBoundingClientRect().left - baseLastLeft);
+              if (dW > maxDW) maxDW = dW;
+              if (dL > maxDL) maxDL = dL;
+              if (dN > maxDNext) maxDNext = dN;
+            }
+            telemetry = `Clicked ${FRAMEWORKS[i].label} · max ΔchipWidth ${maxDW.toFixed(2)} px · max ΔlabelStart ${maxDL.toFixed(2)} px (from 34 px) · max ΔSolidLeft ${maxDNext.toFixed(2)} px`;
+          });
+        });
+      };
+
+      controls.append(slowBtn);
+      wrap.append(controls, row);
+      body.append(wrap);
+      requestAnimationFrame(attachSampler);
+    },
+    measure: () => telemetry,
+  });
+}
+
+scenario(swapSection, {
+  title: "Chip without leading icon vs chip with leading icon",
+  lookFor: "Click 'With leading icon' and 'Without leading icon' to compare constant-slot cross-fade against Compose checkmark growth.",
+  expected: "'With leading icon' keeps its width fixed while cross-fading the logo and check mark. 'Without leading icon' grows by +18 px when gaining a check mark and collapses when losing it.",
+  mount(body) {
+    const row = document.createElement("div");
+    row.style.cssText = "display:flex;flex-wrap:wrap;gap:12px;margin-block:12px";
+    const withIcon = createFilterChip({ label: "With leading icon", leadingIcon: LOGOS.vue });
+    const withoutIcon = createFilterChip({ label: "Without leading icon" });
+    const elevatedIcon = createFilterChip({ label: "Elevated with icon", leadingIcon: LOGOS.react, elevated: true });
+    row.append(withIcon.element, withoutIcon.element, elevatedIcon.element);
+    body.append(row);
+  },
+});
+
+const targets = section(main, "Hit targets");
+const names = ["Alex", "Samantha Holt", "Alex", "Samantha Holt", "Alex", "Samantha Holt"];
+const icon = '<svg width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="6"/></svg>';
+
+for (const api of ["Input chips · factory", "Input chips · element", "Selected filter chips · factory"]) {
+  const element = api.endsWith("element");
+  const filter = api.startsWith("Selected");
+  let selected = [];
+  let removed = [];
+  let dispose;
+  scenario(targets, {
+    title: api,
+    lookFor: "Press near the end of each label, then press the remove icon. Try the same in RTL and where the rows wrap.",
+    expected: "Label presses select or deselect. Only the separate remove target removes. A press above one row does not remove a chip from the next.",
+    mount(body) {
+      const row = document.createElement("div");
+      row.style.cssText = "width:390px;max-width:100%;margin-block:12px";
+      const reset = document.createElement("button");
+      reset.type = "button";
+      reset.textContent = "Reset chips";
+      const record = value => { selected = Array.isArray(value) ? value : value ? [value] : []; };
+      const mount = () => {
+        dispose?.();
+        row.replaceChildren();
+        selected = [];
+        removed = [];
+        if (element) {
+          const host = document.createElement("m-chips");
+          host.setAttribute("aria-label", "People");
+          names.forEach((name, i) => {
+            const chip = document.createElement("m-chip");
+            chip.setAttribute("variant", "input");
+            chip.setAttribute("value", String(i + 1));
+            if (i % 2) chip.setAttribute("icon", icon);
+            chip.textContent = name;
+            host.append(chip);
+          });
+          host.addEventListener("change", event => record(event.detail.value));
+          host.addEventListener("remove", event => {
+            removed.push(event.detail.chipValue);
+            record(event.detail.value);
+          });
+          row.append(host);
+        } else {
+          const set = createChips({ chips: names.map((label, i) => ({
+            type: filter ? "filter" : "input",
+            label,
+            value: String(i + 1),
+            leadingIcon: i % 2 ? icon : undefined,
+            selected: filter,
+            onTrailingClick: filter ? chip => set.removeChip(chip) : undefined,
+          })) });
+          record(set.getValue());
+          set.on("change", event => record(event.value));
+          set.on("remove", event => {
+            removed.push(event.chipValue);
+            record(event.value);
+          });
+          row.append(set.element);
+          dispose = () => set.destroy();
+        }
+      };
+      reset.addEventListener("click", mount);
+      body.append(reset, row);
+      mount();
+    },
+    measure: () => `Selected chips ${selected.join(", ") || "none"} · Removed chips ${removed.join(", ") || "none"}`,
+  });
+}
+scenario(targets, {
+  title: "Standalone input chips in a wrapping row",
+  lookFor: "Press just above a chip's label, then try the same spot above its remove icon.",
+  expected: "The primary action reaches outside a lone chip. Remove stays within the visible chip, including where the app wraps the row.",
+  mount(body) {
+    const row = document.createElement("div");
+    row.style.cssText = "display:flex;flex-wrap:wrap;width:160px;gap:8px;margin-block:12px";
+    for (const label of ["Alex", "Samantha Holt"]) row.append(createInputChip({ label }).element);
+    body.append(row);
+  },
+});
+</script>
+</body>
+</html>

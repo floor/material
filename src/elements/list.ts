@@ -10,6 +10,8 @@
  * when they change; the children stay where the framework put them.
  *
  * `variant` is the factory's style: `standard` (the default) or `segmented`.
+ * `tone` is a segmented list's row tone: `surface` (the default) or
+ * `surface-container`, the tone segmented rows painted before 3.17.0.
  *
  * `selection` is the factory's mode: `single` (the default), `multiple`, or
  * `none` (rows are not interactive). `value` on `<m-list>` and the items'
@@ -24,6 +26,7 @@
  * @module elements
  */
 
+import { keepingDeclaredControl } from "./keep-declarations";
 import createList from "../components/list";
 import type { ListComponent, ListConfig, ListItem, ListSlot, SelectEvent } from "../components/list/types";
 import { safeUrl } from "../core/utils/url";
@@ -199,11 +202,14 @@ const dispatchActivation = (host: ElementHost<ListComponent<ListItem>>, componen
 
 const listSpec = {
   name: "list",
+  keep: keepingDeclaredControl("list"),
   create: (config) => create(config as ListElementConfig),
   styles: ["list"],
   hostStyles: ":host{display:block}",
   attributes: {
     variant: { type: "string", config: "variant" },
+    "row-spacing": { type: "string", config: "rowSpacing" },
+    tone: { type: "string", config: "tone" },
     selection: { type: "string", config: "selection" },
     value: { type: "string", config: "selectedValue", update: (c, v) => select(c, toValues(v)) },
     disabled: { type: "boolean", update: (c, _v, host) => void updateList(host, c) },

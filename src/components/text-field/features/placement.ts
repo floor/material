@@ -3,6 +3,7 @@ import {
   BaseComponent,
   ElementComponent,
 } from "../../../core/compose/component";
+import { shadowHost } from "../../../core/dom/shadow-host";
 
 /**
  * The floated label is Body Small (12sp) drawn from Body Large (16sp)
@@ -15,6 +16,18 @@ const FLOATED_LABEL_SCALE = 0.75;
  * `mtrl_textinput_box_label_cutout_padding`, 4dp).
  */
 const NOTCH_PADDING = 4;
+
+// The resolved width keeps subpixels and stays in layout coordinates while
+// the label's transform animates. Include padding and borders for content-box
+// labels, since the notch surrounds the whole label.
+const untransformedWidth = (label: HTMLElement): number => {
+  const style = globalThis.getComputedStyle?.(label);
+  if (!style?.width.endsWith("px")) return label.offsetWidth;
+  const width = parseFloat(style.width);
+  if (style.boxSizing === "border-box") return width;
+  return width + [style.paddingLeft, style.paddingRight, style.borderLeftWidth, style.borderRightWidth]
+    .reduce((total, length) => total + (parseFloat(length) || 0), 0);
+};
 
 /**
  * The fields waiting for a placement pass, each a read that returns its
@@ -92,10 +105,10 @@ export const withPlacement =
       schedule(measure);
     };
 
-    const classObservers = new WeakMap<HTMLElement, MutationObserver>();
+    let classObservers: WeakMap<HTMLElement, MutationObserver> | undefined;
     let labelObserver: ResizeObserver | null = null;
 
-    const outlineClass = `${PREFIX}-${COMPONENT}__outline`;
+    let outlineClass = "";
     let outline: HTMLElement | null = null;
     let notch: HTMLElement | null = null;
 
@@ -106,8 +119,16 @@ export const withPlacement =
      * it, so the field shows whatever is behind it. Inserted after the input
      * so the stylesheet can open the notch from the input's own state.
      */
+    const syncNotchLabel = (labelEl: HTMLElement | null) => {
+      if (!notch) return;
+      const text = labelEl?.textContent ?? "";
+      if (text) notch.dataset.label = text;
+      else delete notch.dataset.label;
+    };
+
     const ensureOutline = () => {
       if (outline) return;
+      outlineClass = `${PREFIX}-${COMPONENT}__outline`;
       outline = document.createElement("div");
       outline.className = outlineClass;
       outline.setAttribute("aria-hidden", "true");
@@ -117,6 +138,7 @@ export const withPlacement =
         outline.appendChild(segment);
         if (part === "notch") notch = segment;
       }
+      syncNotchLabel(component.element.querySelector<HTMLElement>(`.${PREFIX}-${COMPONENT}__label`));
       // Beside the input, in the field
       if (component.input) component.input.after(outline);
       else component.element.appendChild(outline);
@@ -145,10 +167,9 @@ export const withPlacement =
 
       // Reads. The direction as computed, which reaches into a shadow root
       // where the stylesheet's [dir] selectors do not (a server's DOM has no
-      // computed style: left to right there); offsetWidth is the label's
-      // untransformed width, so it holds mid-transition too.
+      // computed style: left to right there).
       const rtl = globalThis.getComputedStyle?.(element).direction === "rtl";
-      const labelWidth = isOutlined && labelEl ? labelEl.offsetWidth : 0;
+      const labelWidth = isOutlined && labelEl ? untransformedWidth(labelEl) : 0;
       const affixes = [prefixEl, suffixEl].map((affix) => affix?.getBoundingClientRect().width);
 
       return () => {
@@ -156,10 +177,32 @@ export const withPlacement =
         // Size the notch to the floated label and open it while the label floats
         if (isOutlined) ensureOutline();
         // Both variants: the stylesheet's mirror follows --rtl where an
-        // ancestor's `dir` cannot reach, inside a shadow root
+        // ancestor's `dir` cannot reach, inside a shadow root or CSS-only RTL.
+        // Only the right-to-left value is stamped: the stylesheet's pre-upgrade
+        // fallback is scoped by `:host(:not(:defined))`, so a settled
+        // left-to-right field carries no direction marker its server render
+        // did not, and the float transition stays transform-only.
         element.classList.toggle(`${PREFIX}-${COMPONENT}--rtl`, rtl);
+        if (rtl) element.setAttribute("data-mtrl-dir", "rtl");
+        else element.removeAttribute("data-mtrl-dir");
+        // The adopted pre-upgrade raster marker has done its work once the live
+        // placement has measured direction: release it on the next frame, so
+        // the upgrade keeps it for the paint it protects and the settled DOM
+        // does not carry it.
+        if (element.hasAttribute("data-mtrl-floated-label-preview")) {
+          const frame = globalThis.requestAnimationFrame;
+          if (frame) frame(() => element.removeAttribute("data-mtrl-floated-label-preview"));
+          else element.removeAttribute("data-mtrl-floated-label-preview");
+        }
         if (outline && notch) {
+          syncNotchLabel(labelEl);
           if (labelWidth > 0) notch.style.width = `${labelWidth * FLOATED_LABEL_SCALE + NOTCH_PADDING * 2}px`;
+          // WebKit rounds a right-edge transform origin before scaling. Use
+          // the same fractional width for the label's pivot and its notch.
+          labelEl?.style.setProperty(
+            `--${PREFIX}-${COMPONENT}-label-origin-x`,
+            labelWidth > 0 ? `${labelWidth}px` : "",
+          );
           outline.classList.toggle(`${outlineClass}--notched`, isOutlined && !!labelEl && (isFocused || !isEmpty));
         }
 
@@ -205,7 +248,7 @@ export const withPlacement =
       window.addEventListener("resize", updateElementPositions);
 
       // Store the observer for cleanup
-      classObservers.set(component.element, classObserver);
+      (classObservers ??= new WeakMap()).set(component.element, classObserver);
 
       // The notch follows the label's width: its text, density and fonts
       // loading, and a field first laid out after being hidden
@@ -230,9 +273,9 @@ export const withPlacement =
       has("with-leading-icon") ||
       component.element.querySelector(`.${PREFIX}-${COMPONENT}__prefix, .${PREFIX}-${COMPONENT}__suffix`) !== null;
     // Unless it is in a shadow root, where an ancestor's `dir` does not reach
-    // the stylesheet: there one measure sets --rtl. Asked in the
-    // batch, as the field has no root yet; a root with a host is a shadow root.
-    const inShadowRoot = (): (() => void) => ((component.element.getRootNode() as ShadowRoot).host ? measure() : () => {});
+    // the stylesheet: there one measure sets --rtl and data-mtrl-dir so the
+    // float transition stays transform-only in CSS-inherited RTL as well.
+    const inShadowRoot = (): (() => void) => (shadowHost(component.element.getRootNode()) ? measure() : () => {});
     if (needsPlacement) schedulePositionUpdate();
     else schedule(inShadowRoot);
 
@@ -251,10 +294,10 @@ export const withPlacement =
         window.removeEventListener("resize", updateElementPositions);
 
         // Disconnect class observer
-        const classObserver = classObservers.get(component.element);
+        const classObserver = classObservers?.get(component.element);
         if (classObserver) {
           classObserver.disconnect();
-          classObservers.delete(component.element);
+          classObservers?.delete(component.element);
         }
 
         labelObserver?.disconnect();

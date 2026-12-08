@@ -1,10 +1,7 @@
 // src/components/switch/features.ts
 import { BaseComponent, ElementComponent } from "../../core/compose/component";
-import {
-  withTrack as withTrackCore,
-  TrackComponent,
-} from "../../core/compose/features";
-import { SwitchConfig } from "./types";
+import { withTrack as withTrackCore, type TrackComponent } from "../../core/compose/features/track";
+import type { SupportingTextView, SwitchConfig } from "./types";
 
 /**
  * Configuration for supporting text feature
@@ -50,14 +47,15 @@ export interface SupportingTextComponent extends BaseComponent {
    */
   setSupportingText: (
     text: string,
-    isError?: boolean
+    isError?: boolean,
+    view?: SupportingTextView
   ) => SupportingTextComponent;
 
   /**
    * Removes supporting text
    * @returns Component instance for chaining
    */
-  removeSupportingText: () => SupportingTextComponent;
+  removeSupportingText: (view?: SupportingTextView) => SupportingTextComponent;
 
   /** Puts the switch in or out of the error state */
   setError: (error: boolean) => SupportingTextComponent;
@@ -229,7 +227,12 @@ export const withSupportingText =
       ...component,
       supportingTextElement: supportingElement,
 
-      setSupportingText(text: string, isError = false) {
+      setSupportingText(
+        this: SupportingTextComponent,
+        text: string,
+        isError = false,
+        view: SupportingTextView = this
+      ) {
         const { contentWrapper } = ensureSwitchStructure(
           component,
           PREFIX,
@@ -242,7 +245,7 @@ export const withSupportingText =
           supportingElement = document.createElement("div");
           supportingElement.className = `${PREFIX}-${COMPONENT}__helper`;
           contentWrapper.appendChild(supportingElement);
-          this.supportingTextElement = supportingElement;
+          view.supportingTextElement = this.supportingTextElement = supportingElement;
           describe(supportingElement);
         }
 
@@ -257,13 +260,13 @@ export const withSupportingText =
         return this;
       },
 
-      removeSupportingText() {
+      removeSupportingText(this: SupportingTextComponent, view: SupportingTextView = this) {
         if (
           this.supportingTextElement &&
           this.supportingTextElement.parentNode
         ) {
           this.supportingTextElement.remove();
-          this.supportingTextElement = null;
+          view.supportingTextElement = this.supportingTextElement = null;
           describe(null);
         }
         return this;

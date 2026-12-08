@@ -1,13 +1,12 @@
 #!/usr/bin/env bun
 /**
- * Each component subpath's exports, pinned, and each
- * `material/components/<name>/constants` subpath's.
+ * The exports of public component and core subpaths, pinned.
  *
  * `material/components/<name>` is public API like the root: every name
- * its index exports is a 3.x promise. This reads every component index with
- * the type checker, values and types, records each export as public or
- * deprecated (an `@deprecated` tag on its re-export, else on the declaration
- * it re-exports), and pins the result in scripts/fixtures/component-exports.json.
+ * its index exports is a 3.x promise. The same applies to `material/core` and
+ * its subpaths. The type checker reads values and types and records each
+ * export as public or deprecated. A re-export tag takes precedence over a
+ * declaration tag. The result is pinned in scripts/fixtures/component-exports.json.
  *
  *   bun run component-exports:check    fails with the names added, removed or changed
  *   bun run component-exports:update   rewrites the fixture
@@ -16,6 +15,7 @@ import ts from "typescript";
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { deprecationOf } from "./export-deprecation";
+import { SUBPATHS } from "./root-exports";
 
 export type ComponentExport = { name: string; kind: "value" | "type" | "class"; status: "public" | "deprecated"; note?: string };
 export type ComponentExports = Record<string, ComponentExport[]>;
@@ -41,17 +41,27 @@ export const constantsNames = (): string[] =>
  * imports on purpose, which the component's index does not re-export, so
  * their bytes stay out of that component's own graph.
  */
-export const extraSubpaths = (): string[] => ["tabs/responsive"];
+export const extraSubpaths = (): string[] => [
+  "carousel/windowed-engine", "scaffold/navigation", "tabs/responsive",
+  // An opt-in entry's element and server modules, wherever a component has them.
+  ...componentNames().flatMap((name) => ["element", "server"]
+    .filter((module) => existsSync(join(ROOT, `src/components/${name}/${module}.ts`))).map((module) => `${name}/${module}`)),
+].sort();
 
 /** The `material/components/<name>/deferred` subpaths, pinned beside the indexes */
 export const deferredNames = (): string[] =>
   componentNames().filter((name) => existsSync(join(ROOT, `src/components/${name}/deferred.ts`))).map((name) => `${name}/deferred`);
 
+const corePaths = new Set(["core", ...SUBPATHS.map((name) => `core/${name}`)]);
+
 export function readComponentExports(): ComponentExports {
   const extra = extraSubpaths();
-  const names = [...componentNames(), ...constantsNames(), ...deferredNames(), ...extra].sort();
-  const files = names.map((name) =>
-    join(ROOT, `src/components/${name.endsWith("/constants") || name.endsWith("/deferred") || extra.includes(name) ? `${name}.ts` : `${name}/index.ts`}`));
+  const names = [...componentNames(), ...constantsNames(), ...deferredNames(), ...extra, ...corePaths].sort();
+  const files = names.map((name) => {
+    if (corePaths.has(name)) return join(ROOT, `src/${name}/index.ts`);
+    const isFile = name.endsWith("/constants") || name.endsWith("/deferred") || extra.includes(name);
+    return join(ROOT, `src/components/${isFile ? `${name}.ts` : `${name}/index.ts`}`);
+  });
   const program = ts.createProgram(files, {
     strict: true, skipLibCheck: true, noEmit: true,
     target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler,
@@ -66,8 +76,9 @@ export function readComponentExports(): ComponentExports {
         const target = symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
         const found = deprecationOf(checker, symbol);
         if (!found) return { name: symbol.name, kind: kindOf(target), status: "public" };
-        // The note is the index's own: a declaration's note is the same wherever that declaration is re-exported
-        return found.where === "export"
+        // Core pins record the removal notice even when it lives on the declaration.
+        // Component pins retain their existing format.
+        return corePaths.has(name) || found.where === "export"
           ? { name: symbol.name, kind: kindOf(target), status: "deprecated", note: found.note }
           : { name: symbol.name, kind: kindOf(target), status: "deprecated" };
       })
@@ -83,8 +94,9 @@ export function diffComponentExports(pinned: ComponentExports, now: ComponentExp
   for (const component of new Set([...Object.keys(pinned), ...Object.keys(now)])) {
     const before = new Map((pinned[component] ?? []).map((e) => [e.name, e]));
     const after = new Map((now[component] ?? []).map((e) => [e.name, e]));
-    if (!pinned[component]) changes.push(`added subpath material/components/${component}`);
-    if (!now[component]) changes.push(`removed subpath material/components/${component}`);
+    const path = corePaths.has(component) ? `material/${component}` : `material/components/${component}`;
+    if (!pinned[component]) changes.push(`added subpath ${path}`);
+    if (!now[component]) changes.push(`removed subpath ${path}`);
     for (const [name, e] of after) if (!before.has(name)) changes.push(`${component}: added   ${describe(e)}`);
     for (const [name, e] of before) if (!after.has(name)) changes.push(`${component}: removed ${describe(e)}`);
     for (const [name, e] of after) {
@@ -116,14 +128,14 @@ if (import.meta.main) {
   if (process.argv.includes("--update")) {
     await Bun.write(FIXTURE, `${JSON.stringify(now, null, 2)}\n`);
     const all = Object.values(now).flat();
-    console.log(`Wrote ${Object.keys(now).length} component subpaths, ${all.length} exports (${all.filter((e) => e.status === "deprecated").length} deprecated).`);
+    console.log(`Wrote ${Object.keys(now).length} component and core subpaths, ${all.length} exports (${all.filter((e) => e.status === "deprecated").length} deprecated).`);
   } else {
     const changes = diffComponentExports(await readPinned(), now);
     if (changes.length) {
-      console.error(`The component exports differ from scripts/fixtures/component-exports.json:\n  ${changes.join("\n  ")}\n` +
+      console.error(`The component and core exports differ from scripts/fixtures/component-exports.json:\n  ${changes.join("\n  ")}\n` +
         "If the change is intended, run `bun run component-exports:update` and review the diff.");
       process.exit(1);
     }
-    console.log(`Component exports match the fixture: ${Object.keys(now).length} subpaths.`);
+    console.log(`Component and core exports match the fixture: ${Object.keys(now).length} subpaths.`);
   }
 }

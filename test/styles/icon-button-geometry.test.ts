@@ -39,10 +39,12 @@ describe('icon button geometry tokens', () => {
           // The default width is the container's, floored at the 32dp target;
           // a narrow or wide width never goes under the target either, and is
           // never widened by it.
+          const defaultSize = `max(32px, ${row.container}px + 4px * var(--mtrl-density, 0))`;
+          const container = row.size === 's' ? `var(--mtrl-app-bar-icon-button-size, ${defaultSize})` : defaultSize;
           expect(value(widthSelector, 'width')).toBe(width === 'default'
-            ? `max(32px, ${row.widths[index]}px + 4px * var(--mtrl-density, 0))`
+            ? container
             : `max(min(${row.widths[index]}px, 32px), ${row.widths[index]}px + 4px * var(--mtrl-density, 0))`);
-          expect(value(sizeSelector, 'height')).toBe(`max(32px, ${row.container}px + 4px * var(--mtrl-density, 0))`);
+          expect(value(sizeSelector, 'height')).toBe(container);
           for (const iconSelector of ['.mtrl-icon', `${root}__icon`]) {
             expect(value(`${sizeSelector} ${iconSelector}`, 'width')).toBe(`${row.icon}px`);
             expect(value(`${sizeSelector} ${iconSelector}`, 'height')).toBe(`${row.icon}px`);
@@ -52,7 +54,9 @@ describe('icon button geometry tokens', () => {
           // Round is half the container height, a real radius so the press morph animates;
           // it steps half as far as the height (2dp), so it stays half of it.
           const shapeSelector = `${root}--${shape}${suffix}`;
-          expect(value(shapeSelector, 'border-radius')).toBe(`var(--mtrl-button-shape, ${shape === 'round' ? `max(16px, ${row.container / 2}px + 2px * var(--mtrl-density, 0))` : corner(row.square)})`);
+          const radius = `max(16px, ${row.container / 2}px + 2px * var(--mtrl-density, 0))`;
+          const roundRadius = row.size === 's' ? `calc(var(--mtrl-app-bar-icon-button-size, max(32px, ${row.container}px + 4px * var(--mtrl-density, 0))) / 2)` : radius;
+          expect(value(shapeSelector, 'border-radius')).toBe(`var(--mtrl-button-shape, ${shape === 'round' ? roundRadius : corner(row.square)})`);
           expect(value(shapeSelector, 'width')).toBeUndefined();
           expect(value(shapeSelector, 'height')).toBeUndefined();
         });

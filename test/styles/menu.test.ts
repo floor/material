@@ -165,14 +165,14 @@ describe('menu stylesheet', () => {
       expect(value('.mtrl-menu--vertical.mtrl-menu--vibrant', '--mtrl-menu-selected-label')).toBe('var(--mtrl-sys-color-on-tertiary)');
     });
 
-    test('an item is 44dp, body-large, and its shape is its state', () => {
+    test('a vertical item is 44dp, body-large, and only selection changes its shape', () => {
       expect(value('.mtrl-menu--vertical .mtrl-menu__item', 'min-height')).toBe('44px');
       expect(value('.mtrl-menu--vertical .mtrl-menu__item', 'font-size')).toBe('16px');
       expect(value('.mtrl-menu--vertical .mtrl-menu__item', 'padding')).toBe('8px 16px');
-      // 4dp at rest, 12dp once it is touched
+      // Interaction feedback leaves the unselected shape at 4dp.
       expect(value('.mtrl-menu--vertical .mtrl-menu__item', 'border-radius')).toBe(corner(4));
-      const active = '.mtrl-menu--vertical .mtrl-menu__item:hover, .mtrl-menu--vertical .mtrl-menu__item:focus-visible, .mtrl-menu--vertical .mtrl-menu__item--active, .mtrl-menu--vertical .mtrl-menu__item:active';
-      expect(value(active, 'border-radius')).toBe(corner(12));
+      const active = '.mtrl-menu--vertical .mtrl-menu__item:is(:hover, :focus-visible, .mtrl-menu__item--active, :active):where(:not(.mtrl-menu__item--selected))';
+      expect(value(active, 'border-radius')).toBe(`var(--mtrl-compat-menu-item-state-radius, ${corner(4)})`);
       expect(value('.mtrl-menu--vertical .mtrl-menu__item--selected', 'border-radius')).toBe(corner(12));
       // and the ends of the column round outwards
       expect(value('.mtrl-menu--vertical .mtrl-menu__item:first-child', 'border-start-start-radius')).toBe(corner(12));
@@ -183,7 +183,9 @@ describe('menu stylesheet', () => {
       expect(value('.mtrl-menu--vertical .mtrl-menu__item--selected', 'background-color')).toBe('var(--mtrl-menu-selected-container)');
       expect(value('.mtrl-menu--vertical .mtrl-menu__item--selected', 'color')).toBe('var(--mtrl-menu-selected-label)');
       expect(value('.mtrl-menu--vertical .mtrl-menu__item-icon svg', 'width')).toBe('20px');
-      expect(value('.mtrl-menu--vertical .mtrl-menu__item-supporting', 'font-size')).toBe('14px');
+      const supporting = rules('.mtrl-menu__item-supporting').join('');
+      expect(supporting).toContain('font-size: var(--mtrl-menu-supporting-text-size, 14px);');
+      expect(supporting).toContain('line-height: var(--mtrl-menu-supporting-text-line-height, 20px);');
       expect(value('.mtrl-menu--vertical .mtrl-menu__item-shortcut', 'font-size')).toBe('11px');
     });
 
@@ -232,9 +234,10 @@ describe('menu stylesheet', () => {
       expect(value('.mtrl-menu', 'overflow')).toBe('hidden');
     });
 
-    test('the container morphs to show which menu is active', () => {
-      expect(value('.mtrl-menu--vertical.mtrl-menu--active', 'border-radius')).toBe('24px');
-      expect(value('.mtrl-menu--vertical.mtrl-menu--inactive', 'border-radius')).toBe(corner(8));
+    test('a parent keeps the large container corner when its submenu opens', () => {
+      expect(value('.mtrl-menu--vertical', 'border-radius')).toBe(corner(16));
+      expect(value('.mtrl-menu--vertical.mtrl-menu--active', 'border-radius')).toBe(corner(16));
+      expect(value('.mtrl-menu--vertical.mtrl-menu--inactive', 'border-radius')).toBe(`var(--mtrl-compat-menu-inactive-radius, ${corner(16)})`);
     });
 
     test('a selected item suppresses the trailing check while a submenu item keeps its chevron and 48px end padding', () => {
@@ -250,7 +253,7 @@ describe('menu stylesheet', () => {
       const verticalItemIdx = css.indexOf('.mtrl-menu--vertical .mtrl-menu__item {');
       const forcedColorsIdx = css.indexOf('@media (forced-colors: active)');
       const reducedMotionIdx = css.indexOf('@media (prefers-reduced-motion: reduce)');
-      const denseItemIdx = css.indexOf('.mtrl-menu--dense .mtrl-menu__item {');
+      const denseItemIdx = css.indexOf('.mtrl-menu--dense .mtrl-menu__item, .mtrl-menu--dense[density] .mtrl-menu__item {');
 
       expect(verticalSelectedIdx).toBeGreaterThan(-1);
       expect(forcedColorsIdx).toBeGreaterThan(verticalSelectedIdx);
@@ -269,7 +272,7 @@ describe('menu stylesheet', () => {
 
       expect(verticalItemIdx).toBeGreaterThan(-1);
       expect(denseItemIdx).toBeGreaterThan(verticalItemIdx);
-      expect(value('.mtrl-menu--dense .mtrl-menu__item', 'min-height')).toBe('32px');
+      expect(value('.mtrl-menu--dense .mtrl-menu__item, .mtrl-menu--dense[density] .mtrl-menu__item', 'min-height')).toBe('32px');
       expect(value('.mtrl-menu--vertical .mtrl-menu__item', 'min-height')).toBe('44px');
       expect(value('.mtrl-menu--vertical .mtrl-menu__item', 'min-height')).not.toContain('--mtrl-density');
     });

@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en" data-theme="baseline">
+<head>
+<meta charset="utf-8">
+<title>Navigation rail</title>
+<link rel="stylesheet" href="../../../../dist/styles.css">
+<link rel="stylesheet" href="../../shared/harness.css">
+</head>
+<body>
+<script type="module">
+import { initPage, section, scenario } from "../../shared/harness.js";
+import { createNavigationRail } from "../../../../dist/components/navigation-rail/index.js";
+import "../../../../dist/elements/css/navigation-rail.js";
+import { defineNavigationRail } from "../../../../dist/elements/navigation-rail.js";
+defineNavigationRail();
+import { lateUpgrade } from "../../shared/late-upgrade.js";
+
+const main = await initPage({ name: "navigation-rail" });
+const icon = '<svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zm2 2v1l7 4 7-4V7l-7 4z"/></svg>';
+let rail;
+let modal;
+let readout;
+let late;
+let lastReading = "Open the rail to measure its destinations.";
+let missingIconRail;
+let missingIconWarnings = [];
+
+scenario(section(main, "Variants & sizes"), {
+  title: "Modal rail corners",
+  lookFor: "Open the modal rail, then close it and repeat with RTL enabled.",
+  expected: "All four corners use CornerLarge (16 px).",
+  measure: () => {
+    if (!modal.element.open) return "Open the modal rail to measure its corners.";
+    const style = getComputedStyle(modal.element);
+    const corners = [style.borderTopLeftRadius, style.borderTopRightRadius, style.borderBottomRightRadius, style.borderBottomLeftRadius];
+    return `Corner radii (from top left): ${corners.join(" · ")}`;
+  },
+  mount: (body) => {
+    const open = document.createElement("button");
+    open.type = "button";
+    open.textContent = "Show modal rail corners";
+    modal = createNavigationRail({
+      ariaLabel: "Modal rail corners",
+      layout: "modal",
+      items: [{ id: "Inbox", label: "Inbox", icon, active: true }],
+    });
+    open.addEventListener("click", () => modal.expand());
+    body.append(open, modal.element);
+  },
+});
+
+let expandedRail;
+scenario(section(main, "Variants & sizes"), {
+  title: "Expanded destination height",
+  lookFor: "compare the expanded destinations with the collapsed rail's",
+  expected: "each expanded destination is 56 px tall (the M3 nav rail item short container height; Compose's expanded item takes its height from NavigationRailHorizontalItemTokens's ActiveIndicatorHeight of 56 dp, NavigationItem.kt:1135-1141) while a collapsed destination is 64 px",
+  measure: () => {
+    if (!expandedRail) return "Mount the rail to measure the destinations.";
+    const item = expandedRail.element.querySelector(".mtrl-navigation-rail__item");
+    const rect = item.getBoundingClientRect();
+    return `expanded destination ${rect.height.toFixed(1)} × ${rect.width.toFixed(1)} px`;
+  },
+  mount: (body) => {
+    expandedRail = createNavigationRail({
+      ariaLabel: "Expanded rail destinations",
+      expanded: true,
+      items: [{ id: "home", label: "Home", icon, active: true }, { id: "saved", label: "Saved", icon }],
+    });
+    body.append(expandedRail.element);
+  },
+});
+
+const interaction = section(main, "Interaction");
+let pressedRail;
+scenario(interaction, {
+  title: "Destination press layer",
+  lookFor: "Press and hold Inbox or Saved. The ripple expands inside the pill, then the steady layer takes over if you keep holding. Repeat in dark mode.",
+  expected: "One OnSecondaryContainer layer at 0.10 opacity during the press, including after the ripple ends.",
+  measure: () => {
+    const item = pressedRail.element.querySelector(".mtrl-navigation-rail__item:active");
+    if (!item) return "Press and hold a destination.";
+    const indicator = item.querySelector(".mtrl-navigation-rail__indicator");
+    const layer = getComputedStyle(indicator, "::after");
+    const wave = indicator.querySelector(".mtrl-navigation-rail__ripple:last-child");
+    const waveStyle = wave ? getComputedStyle(wave) : null;
+    const opacity = 1 - (1 - Number(layer.opacity)) * (1 - Number(waveStyle?.opacity ?? 0));
+    const paint = waveStyle ?? layer;
+    return `${item.textContent}: ${opacity.toFixed(2)} ${paint.backgroundColor} (${wave ? "ripple" : "steady"})`;
+  },
+  mount: (body) => {
+    pressedRail = createNavigationRail({
+      ariaLabel: "Destination press layer",
+      showToggle: false,
+      items: [
+        { id: "inbox", label: "Inbox", icon, active: true },
+        { id: "saved", label: "Saved", icon },
+      ],
+    });
+    body.append(pressedRail.element);
+  },
+});
+let startupRail;
+scenario(interaction, {
+  title: "Modal rail expanded on mount",
+  lookFor: "Mount the expanded rail and press Escape.",
+  expected: "The rail opens and takes focus into its dialog. Escape closes it and clears expanded.",
+  measure: () => {
+    const shadow = startupRail?.shadowRoot;
+    const dialog = shadow?.querySelector("dialog");
+    return JSON.stringify({
+      expanded: startupRail?.expanded ?? false,
+      modal: dialog?.matches(":modal") ?? false,
+      focusedInside: dialog?.contains(shadow.activeElement) ?? false,
+    });
+  },
+  mount: (body) => {
+    const mount = document.createElement("button");
+    mount.type = "button";
+    mount.textContent = "Mount expanded rail";
+    mount.addEventListener("click", () => {
+      startupRail?.remove();
+      mount.focus();
+      startupRail = document.createElement("m-navigation-rail");
+      startupRail.setAttribute("layout", "modal");
+      startupRail.setAttribute("expanded", "");
+      startupRail.setAttribute("aria-label", "Startup navigation");
+      const item = document.createElement("m-navigation-rail-item");
+      item.setAttribute("icon", icon);
+      item.textContent = "Inbox";
+      startupRail.append(item);
+      body.append(startupRail);
+    });
+    body.append(mount);
+  },
+});
+
+scenario(interaction, {
+  title: "Expanded modal rail hit width",
+  lookFor: "open the rail and click inside either edge of the Inbox or Saved row, beyond the pill. Repeat with RTL enabled.",
+  expected: "the row selects all the way to both edges. At the default width the rail and target are 280 px, and the pill is 212 px.",
+  measure: () => {
+    if (rail.element.open) {
+      const item = rail.element.querySelector(".mtrl-navigation-rail__item");
+      const indicator = item.querySelector(".mtrl-navigation-rail__indicator");
+      const width = (element) => Math.round(element.getBoundingClientRect().width);
+      const reading = `Rail ${width(rail.element)} px · Target ${width(item)} px · Pill ${width(indicator)} px · ${rail.getActive()}`;
+      if (reading !== lastReading) {
+        lastReading = reading;
+        readout.textContent = reading;
+      }
+    }
+    return lastReading;
+  },
+  mount: (body) => {
+    const open = document.createElement("button");
+    open.type = "button";
+    open.textContent = "Open navigation rail";
+    readout = document.createElement("output");
+    rail = createNavigationRail({
+      ariaLabel: "Demo navigation",
+      layout: "modal",
+      header: readout,
+      items: [
+        { id: "Inbox", label: "Inbox", icon, active: true },
+        { id: "Saved", label: "Saved", icon },
+      ],
+    });
+    open.addEventListener("click", () => rail.expand());
+    body.append(open, rail.element);
+  },
+});
+
+scenario(interaction, {
+  title: "Focus and scroll stay when the element is defined late",
+  lookFor: "Press Start, then Tab to the last destination before the countdown ends (the short rail scrolls to show it), and wait. Until it ends the rail is server markup; then the element is defined.",
+  expected: "The same destination keeps focus and its focus ring, and the rail stays scrolled where it was.",
+  measure: () => late.reading(),
+  mount: (body) => {
+    late = lateUpgrade(body, {
+      name: "navigation-rail",
+      define: defineNavigationRail,
+      styles: ["navigation-rail"],
+      attributes: 'value="inbox" aria-label="Late rail" style="height: 160px"',
+      scroller: ".mtrl-navigation-rail",
+      children: (prefix) => ["Inbox", "Saved", "Sent", "Drafts", "Archive", "Bin"]
+        .map((label) => `<${prefix}-navigation-rail-item value="${label.toLowerCase()}" icon='${icon}'>${label}</${prefix}-navigation-rail-item>`).join(""),
+    });
+  },
+});
+
+scenario(section(main, "Edge cases"), {
+  title: "Icon-less destination declaration",
+  lookFor: "Inspect the element rail mounted with an icon-less Inbox item and a complete Saved item under process.env.NODE_ENV = \"development\", then press Supply missing Inbox icon.",
+  expected: "The icon-less item is omitted and warns once per host naming \"inbox\"; supplying the icon renders both destinations without a second warning.",
+  measure: () => {
+    const rendered = [...(missingIconRail?.shadowRoot?.querySelectorAll("[data-id]") ?? [])].map((el) => el.dataset.id);
+    return `Rendered [${rendered.join(", ")}] · Warnings (${missingIconWarnings.length}): ${missingIconWarnings[0] ?? "none"}`;
+  },
+  mount: (body) => {
+    const supply = document.createElement("button");
+    supply.type = "button";
+    supply.textContent = "Supply missing Inbox icon";
+    const previousProcess = window.process;
+    const originalWarn = console.warn;
+    window.process = { env: { NODE_ENV: "development" } };
+    console.warn = (...args) => {
+      const text = args.map(String).join(" ");
+      if (text.includes("m-navigation-rail")) missingIconWarnings.push(text);
+    };
+    missingIconRail = document.createElement("m-navigation-rail");
+    missingIconRail.setAttribute("value", "inbox");
+    missingIconRail.setAttribute("no-toggle", "");
+    missingIconRail.setAttribute("aria-label", "Missing icon sample");
+    missingIconRail.innerHTML = `
+      <m-navigation-rail-item value="inbox">Inbox</m-navigation-rail-item>
+      <m-navigation-rail-item value="saved" icon='${icon}'>Saved</m-navigation-rail-item>
+    `;
+    body.append(supply, missingIconRail);
+    requestAnimationFrame(() => {
+      console.warn = originalWarn;
+      if (previousProcess === undefined) delete window.process;
+      else window.process = previousProcess;
+    });
+    supply.addEventListener("click", () => {
+      missingIconRail?.querySelector('m-navigation-rail-item[value="inbox"]')?.setAttribute("icon", icon);
+    });
+  },
+});
+</script>
+</body>
+</html>

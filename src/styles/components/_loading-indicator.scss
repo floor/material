@@ -14,6 +14,9 @@ $component: '#{base.$prefix}-loading-indicator';
 .#{$component} {
   --#{base.$prefix}-loading-indicator-size: 48px;
   box-sizing: border-box;
+  // The server's first frame is absolutely placed in the box, and the canvas
+  // paints over it on upgrade
+  position: relative;
   display: inline-flex;
   flex: none;
   align-items: center;

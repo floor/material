@@ -6,16 +6,29 @@
 @use "../../styles/abstract/theme" as t;
 
 $component: "#{base.$prefix}-drawer";
+$standard-border-width: 1px;
 
 // Must match DRAWER_DEFAULTS.WIDTH in constants.ts
 // Only used as a CSS fallback if --#{base.$prefix}-drawer-width is not set by JS
 $default-width: 360px;
+
+// Section motion: three component tokens an app can set on the drawer (or any
+// ancestor). Their defaults are the menu's reveal, so the two move together
+// unless an app separates them on purpose. Reduced motion still wins.
+//   --mtrl-drawer-section-motion-duration  (default duration-medium1, 250ms)
+//   --mtrl-drawer-section-motion-easing    (default easing-emphasized)
+//   --mtrl-drawer-section-reveal-scale     (default 0: the rows scale from the
+//     header like a menu; 1: a plain height reveal with the fade)
+$section-duration: var(--#{base.$prefix}-drawer-section-motion-duration, #{v.motion("duration-medium1")});
+$section-easing: var(--#{base.$prefix}-drawer-section-motion-easing, #{v.motion("easing-emphasized")});
+$section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
 
 // ==========================================================================
 // ROOT CONTAINER
 // ==========================================================================
 
 .#{$component} {
+    --#{$component}-item-border-offset: 0px;
     display: flex;
     flex-direction: column;
     position: relative;
@@ -116,6 +129,8 @@ $default-width: 360px;
     // ========================================================================
 
     &--standard {
+        // Give destination rows the width taken up by the sheet border.
+        --#{$component}-item-border-offset: #{$standard-border-width};
         position: relative;
         z-index: auto;
         pointer-events: auto;
@@ -144,6 +159,20 @@ $default-width: 360px;
             align-self: flex-end;
         }
 
+        // The sheet's border sits on the edge facing the page, outside the
+        // content box the divider is laid out in; the divider takes the last
+        // 1px of its margin on that side, so both insets read 28dp from the
+        // container's own edges, as the spec draws them.
+        &.#{$component}--start .#{$component}__divider {
+            width: calc(100% - 55px);
+            margin-inline-end: 27px;
+        }
+
+        &.#{$component}--end .#{$component}__divider {
+            width: calc(100% - 55px);
+            margin-inline-start: 27px;
+        }
+
         &.#{$component}--end .#{$component}__sheet {
             align-self: flex-start;
         }
@@ -159,18 +188,19 @@ $default-width: 360px;
             transition: m.spring(width, default-spatial);
         }
 
-        // Border on the end edge (standard variant visual separator)
+        // Border on the edge facing the page (standard variant visual
+        // separator). It is logical, so a direction toggled at runtime on a
+        // live element host moves it with the divider's margin instead of
+        // leaving it on the side the sheet was mounted under.
         &.#{$component}--start {
             .#{$component}__sheet {
-                border-right: 1px solid t.color("outline-variant");
+                border-inline-end: $standard-border-width solid t.color("outline-variant");
                 border-top-right-radius: 0;
                 border-bottom-right-radius: 0;
             }
 
             @include m.rtl {
                 .#{$component}__sheet {
-                    border-right: none;
-                    border-left: 1px solid t.color("outline-variant");
                     border-top-left-radius: 0;
                     border-bottom-left-radius: 0;
                 }
@@ -179,15 +209,17 @@ $default-width: 360px;
 
         &.#{$component}--end {
             .#{$component}__sheet {
-                border-left: 1px solid t.color("outline-variant");
+                border-inline-start: $standard-border-width solid t.color("outline-variant");
                 border-top-left-radius: 0;
                 border-bottom-left-radius: 0;
             }
 
+            .#{$component}__item {
+                inset-inline-start: -$standard-border-width;
+            }
+
             @include m.rtl {
                 .#{$component}__sheet {
-                    border-left: none;
-                    border-right: 1px solid t.color("outline-variant");
                     border-top-right-radius: 0;
                     border-bottom-right-radius: 0;
                 }
@@ -285,6 +317,10 @@ $default-width: 360px;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
+        // The sheet scrolls its contents
+        // (https://m3.material.io/components/navigation-drawer/guidelines,
+        // Behavior, Scrolling, read 2026-11-29).
+        flex-shrink: 0;
     }
 
     // ========================================================================
@@ -307,14 +343,22 @@ $default-width: 360px;
         display: flex;
         align-items: center;
         position: relative;
-        width: calc(100% - 24px);
+        width: calc(100% - 24px + var(--#{$component}-item-border-offset));
         // Density takes 4dp a step off the pill, down to the 36dp floor that
         // is also the dense option's height.
         min-height: f.density(56px, 36px);
         flex-shrink: 0;
         height: f.density(56px, 36px);
         margin: 0 12px;
-        padding: 0 24px 0 16px;
+        // The m3 diagram's item paddings, the owner's decision of
+        // 2026-11-24: 16dp from the start inside the indicator, 24dp before
+        // the trailing content at the end; the indicator itself sits 12dp
+        // from the drawer's edge.
+        // Logical, so RTL mirrors it with no override, and the end-padding
+        // rules below (the selectable header's reserve for its chevron)
+        // hold in both directions.
+        padding-block: 0;
+        padding-inline: 16px 24px;
         gap: 12px;
         border: none;
         border-radius: v.shape('full'); // NavigationDrawerTokens active-indicator-shape
@@ -411,7 +455,7 @@ $default-width: 360px;
         // HOVER / FOCUS / PRESSED STATES
         // ======================================================================
 
-        &:hover:not(:is([disabled], [aria-disabled="true"])) {
+        &:hover:not(:is([disabled], [aria-disabled="true"])):not(:where(&--header:has(> .#{$component}__item-toggle:hover))) {
             color: t.color("on-surface");
 
             .#{$component}__active-indicator::after {
@@ -430,7 +474,7 @@ $default-width: 360px;
             }
         }
 
-        &:active:not(:is([disabled], [aria-disabled="true"])) {
+        &:active:not(:is([disabled], [aria-disabled="true"])):not(:where(&--header:has(> .#{$component}__item-toggle:is(:hover, :active)))) {
             color: t.color("on-surface");
 
             // A rippled item leaves the press to its ripple.
@@ -447,13 +491,11 @@ $default-width: 360px;
         &--active,
         &--active:hover:not(:is([disabled], [aria-disabled="true"])),
         &--active:focus-visible,
-        &--active:active:not(:is([disabled], [aria-disabled="true"])),
-        &--has-active:not(.#{$component}__item--expanded) {
+        &--active:active:not(:is([disabled], [aria-disabled="true"])) {
             color: t.color("on-secondary-container");
         }
 
-        &--active,
-        &--has-active:not(.#{$component}__item--expanded) {
+        &--active {
             .#{$component}__active-indicator::before {
                 opacity: 1;
                 transform: scaleX(1);
@@ -465,7 +507,43 @@ $default-width: 360px;
             }
 
             .#{$component}__item-label {
-                font-weight: 700;
+                font-weight: var(--#{$component}-selected-label-weight, inherit);
+            }
+        }
+
+        // ======================================================================
+        // PARENT OF THE ACTIVE CHILD
+        // ======================================================================
+
+        // A section whose child is the active destination keeps a persistent
+        // state layer at the hover opacity, so the group that owns the
+        // current view stays findable while the section is open or
+        // collapsed. The child carries the active indicator: no pill here and
+        // no weight change. Hover and press still give their own feedback on
+        // top — their rules are more specific, so the pressed and focused
+        // opacities win over this floor.
+        &--has-active:not(&--header, &--selectable) .#{$component}__active-indicator::after {
+            opacity: v.state("hover-state-layer-opacity");
+        }
+
+        // Section rows sit above the plain rows so that a later plain row's
+        // target does not take a tap inside a section's chevron or header.
+        &--header,
+        &--selectable {
+            z-index: 1;
+        }
+
+        &--header::after {
+            content: none;
+        }
+
+        &--header#{&}--has-active:not(#{&}--expanded),
+        &--selectable#{&}--has-active:not(#{&}--expanded) {
+            color: t.color("on-secondary-container");
+
+            .#{$component}__active-indicator::before {
+                opacity: 1;
+                transform: scaleX(1);
             }
         }
 
@@ -490,25 +568,84 @@ $default-width: 360px;
         display: grid;
         grid-template-rows: 0fr;
         visibility: hidden;
+        overflow: hidden;
+        // The panel's height opens and closes on the menu's timing
+        // (m3.material.io/components/menu guidelines read 2026-11-24; the
+        // menu's own reveal is styles/components/_menu.scss: transform
+        // scaleY + opacity, duration-medium1, easing-emphasized) — no
+        // spring, so the content below moves with the same curve the menu
+        // draws.
+        // The panel's visibility is the plumbing around the reveal, not part
+        // of it: expanding flips it visible at once — a row has to be
+        // focusable the instant its section opens — and collapsing delays
+        // the flip by the same duration, so the shrink is seen before the
+        // rows leave the tree.
         transition:
-            m.spring(grid-template-rows, default-spatial),
-            visibility 0s linear v.motion("spring-default-spatial-duration");
+            grid-template-rows $section-duration $section-easing,
+            visibility 0s linear $section-duration;
     }
 
     &__group--expanded > &__group-items {
         grid-template-rows: 1fr;
         visibility: visible;
-        transition: m.spring(grid-template-rows, default-spatial), visibility 0s;
+        transition:
+            grid-template-rows $section-duration $section-easing,
+            visibility 0s;
+    }
+
+    // An expanded header keeps a 1px space over its panel: the header's
+    // cue/pill no longer touches the first child's pill. A margin, so the
+    // reveal motion does not jump, and collapsed sections are unchanged.
+    &__group--expanded > &__item {
+        margin-block-end: 1px;
     }
 
     &__group-items-inner {
+        // min-height: 0 lets the track shrink below the rows' height. The
+        // clip is the panel's overflow: hidden above — during fractional
+        // grid sizing the inner's own box lags the panel (the interpolated
+        // fr track resolves the inner's height as the eased fraction
+        // squared), and an inner clip cut the bottom of the rows while the
+        // panel was already at the menu's fraction. The fade rides the same
+        // tokens as the panel's height.
         min-height: 0;
-        overflow: hidden;
+        // The rows grow from the header the way a menu grows from its
+        // opener: the menu's own reveal (scaleY from the top edge with a
+        // fade, duration-medium1, easing-emphasized), shared through the
+        // mixin so the two cannot drift. The panel's height above rides the
+        // same duration and curve, so the rows below the section move in
+        // step with the scale instead of jumping.
+        @include m.reveal-motion;
+        // The drawer's tokens over the shared reveal's literal timing.
+        transform: scaleY($section-reveal-scale);
+        transition:
+            transform $section-duration $section-easing,
+            opacity $section-duration $section-easing;
+    }
+
+    &__group--expanded &__group-items-inner {
+        transform: scaleY(1);
+        opacity: 1;
     }
 
     &__item--child {
-        padding-inline-start: calc(16px + var(--#{base.$prefix}-drawer-child-indent, 28px));
-        padding-inline-end: 24px;
+        // The child's active indicator starts further in than the parent's,
+        // like the drawer on m3.material.io itself (measured 2026-11-24:
+        // child rows 12px deeper at the start, the pill's end unmoved). The
+        // label keeps the top-level 16dp start padding inside its own pill,
+        // so the shift is a margin, not a padding. The indent token's
+        // default reproduces the measured 12px shift.
+        margin-inline-start: calc(12px + var(--#{base.$prefix}-drawer-child-indent, 12px));
+        width: calc(100% - 24px - var(--#{$component}-child-indent, 12px) + var(--#{$component}-item-border-offset));
+    }
+
+    // A section header without an icon is a title for its group, as in
+    // Google's consoles: its rows line up with the top-level rows instead of
+    // stepping in. A header with an icon keeps the child indent.
+    &__group:not(:has(> &__item--header > &__item-icon, > &__item-row > &__item > &__item-icon)) > &__group-items &__item--child {
+        $indent: var(--#{base.$prefix}-drawer-section-child-indent, 0px);
+        margin-inline-start: calc(12px + #{$indent});
+        width: calc(100% - 24px - #{$indent} + var(--#{$component}-item-border-offset));
     }
 
     &__item-chevron {
@@ -520,8 +657,17 @@ $default-width: 360px;
         width: 24px;
         height: 24px;
         margin-inline-start: auto;
+        // The shipped expand_more glyph's ink is 12 units wide, centred in
+        // the 24-unit box (x 6..18 of the viewBox), so the box end sits
+        // 6px before the ink end. Pull the box 6px toward the reading
+        // direction's end so the ink — not the box — ends 24dp inside the
+        // indicator, on the line where a badge's text ends. The logical
+        // property mirrors itself in RTL.
+        margin-inline-end: -6px;
         transform: rotate(0deg);
-        transition: m.spring(transform, fast-spatial);
+        // The chevron turns on the same duration and curve the section
+        // opens with, so the rotation and the reveal read as one motion.
+        transition: transform $section-duration $section-easing;
 
         svg {
             width: 24px;
@@ -530,12 +676,148 @@ $default-width: 360px;
         }
     }
 
-    &__item--expanded &__item-chevron {
+    &__item--expanded &__item-chevron,
+    &__item--expanded + &__item-toggle &__item-chevron {
         transform: rotate(180deg);
     }
 
-    &__item-badge + &__item-chevron {
+    // A selectable section: its header is a full row destination, and the
+    // chevron button sits over the row's end, beside the header rather than
+    // inside it. The label stops short of the button.
+    &__item-row {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+
+        // Match the row's end inset, including the standard sheet's border allowance.
+        > .#{$component}__item-toggle {
+            position: absolute;
+            top: 50%;
+            inset-inline-end: calc(12px - var(--#{$component}-item-border-offset));
+            margin: 0;
+            transform: translateY(-50%);
+        }
+    }
+
+    // The label stops 8dp short of the button. Its 48dp touch extension
+    // uses the same inset to leave room for the toggle in either direction.
+    &__item--selectable {
+        $toggle-inset: calc(#{f.density(56px, 36px)} + 8px);
+        padding-inline-end: $toggle-inset;
+
+        &::after {
+            $target-outset: min(0px, (#{f.density(56px, 36px)} - 48px) / 2);
+            inset-inline-end: $toggle-inset;
+            top: var(--#{$component}-target-outset-start, #{$target-outset});
+            bottom: var(--#{$component}-target-outset-end, #{$target-outset});
+            height: auto;
+            transform: none;
+        }
+    }
+
+    // A neighbouring painted row owns the space beyond the section edge.
+    // Keep the extension on an open side, such as next to a divider.
+    :is(&__item, &__group) + &__group > &__item-row > &__item--selectable {
+        --#{$component}-target-outset-start: 0px;
+    }
+
+    &__group:has(+ :is(.#{$component}__item, .#{$component}__group)) > &__item-row > &__item--selectable,
+    &__group--expanded > &__item-row > &__item--selectable {
+        --#{$component}-target-outset-end: 0px;
+    }
+
+    &__group--expanded > &__item-row {
+        margin-block-end: 1px;
+    }
+
+    &__item-badge + &__item-chevron,
+    &__item-badge + &__item-toggle {
         margin-inline-start: 0;
+    }
+
+    // The section chevron as an icon button (owner, 2026-11-28, after
+    // Google's own consoles): a round button as tall as the row at every
+    // density — 56dp at rest, 36dp dense — that ends on the indicator's end.
+    // It owns its state layer across its whole touch target.
+    // Below 48dp the touch target widens to 48dp, keeping the row height.
+    &__item-toggle {
+        position: relative;
+        z-index: 2;
+        display: grid;
+        place-items: center;
+        flex: none;
+        width: f.density(56px, 36px);
+        height: f.density(56px, 36px);
+        margin-inline-start: auto;
+        // Past the row's 24dp end padding, onto the indicator's end.
+        margin-inline-end: -24px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: transparent;
+        color: t.color("on-surface-variant");
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+
+        // State layer for hover, focus and press. The ripple clips itself
+        // to the button's round shape, so the button does not clip: the
+        // touch target below has to reach past a 36dp button.
+        &::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            background-color: currentColor;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity v.motion("spring-default-effects-duration")
+                v.motion("spring-default-effects-easing");
+        }
+
+        // The touch target reaches 48dp sideways only. A taller one would
+        // overlap the next section's chevron in a dense drawer, and the
+        // later chevron would take a tap inside this one's own box. The row
+        // height (36dp at the densest) stays the vertical target.
+        &::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 50%;
+            width: max(100%, 48px);
+            height: 100%;
+            transform: translateX(-50%);
+        }
+
+        &:hover::before {
+            opacity: v.state("hover-state-layer-opacity");
+        }
+
+        &:focus-visible {
+            outline: 3px solid t.color("secondary");
+            outline-offset: 2px;
+
+            &::before {
+                opacity: v.state("focus-state-layer-opacity");
+            }
+        }
+
+        &:active:not(:has(> .#{base.$prefix}-ripple))::before {
+            opacity: v.state("pressed-state-layer-opacity");
+        }
+
+        &:disabled {
+            cursor: default;
+        }
+
+        .#{$component}__item-chevron {
+            margin: 0;
+        }
+    }
+
+    &__item--header#{&}__item--has-active:not(#{&}__item--expanded) &__item-toggle,
+    &__item--selectable#{&}__item--has-active:not(#{&}__item--expanded) + &__item-toggle,
+    &__item--selectable#{&}__item--active + &__item-toggle {
+        color: t.color("on-secondary-container");
     }
 
     // ========================================================================
@@ -566,17 +848,13 @@ $default-width: 360px;
 
     &__item-label {
         flex: 1;
-        text-align: left;
+        text-align: start;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
         position: relative;
         z-index: 2;
         color: inherit;
-
-        @include m.rtl {
-            text-align: right;
-        }
     }
 
     // ========================================================================
@@ -601,10 +879,14 @@ $default-width: 360px;
     // DIVIDER
     // ========================================================================
 
+    // 16dp between the divider and the rows around it, and 28dp on each side
+    // (md.comp.navigation-drawer divider padding; m3 navigation drawer specs,
+    // Measurements, read 2026-11-27). Compose's HorizontalDivider is a bare
+    // rule with neither, so the spec governs.
     &__divider {
         width: calc(100% - 56px);
         height: 1px;
-        margin: 8px 28px;
+        margin: 16px 28px;
         border: none;
         background-color: t.color("outline-variant");
     }
@@ -620,6 +902,9 @@ $default-width: 360px;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
+        // Same as the headline, so a later change of the items' overflow
+        // cannot clip the label.
+        flex-shrink: 0;
     }
 
     // ========================================================================
@@ -638,13 +923,8 @@ $default-width: 360px;
     // RTL — item padding direction
     // ========================================================================
 
-    @include m.rtl-selector('.#{$component}__item') {
-        padding: 0 16px 0 24px;
-    }
-
-    @include m.rtl-selector('.#{$component}__item--child') {
-        padding: 0 calc(16px + var(--#{base.$prefix}-drawer-child-indent, 28px)) 0 24px;
-    }
+    // The item paddings and the child indent are logical properties, so
+    // they mirror in RTL with no override here.
 
     // ========================================================================
     // REDUCED MOTION
@@ -670,6 +950,8 @@ $default-width: 360px;
         &__item-chevron,
         &__group-items,
         &__group--expanded > &__group-items,
+        &__group-items-inner,
+        &__group--expanded &__group-items-inner,
         &__item::before,
         &__active-indicator,
         // The pill and state layer rules are two classes deep, so their switch
@@ -690,8 +972,11 @@ $default-width: 360px;
         }
 
         &__item {
+            // Forced colors hide state layers, so the outline is the parent
+            // cue there: it marks the group that owns the active child, open
+            // or collapsed, as the persistent layer does in normal modes.
             &--active,
-            &--has-active:not(.#{$component}__item--expanded) {
+            &--has-active {
                 .#{$component}__active-indicator {
                     outline: 2px solid Highlight;
                     outline-offset: -2px;
@@ -706,6 +991,22 @@ $default-width: 360px;
 
         &__divider {
             background-color: currentColor;
+        }
+
+        &__item--header:not([aria-disabled="true"]):is(:hover, :active):not(:has(> &__item-toggle:is(:hover, :active))) {
+            outline: 1px solid CanvasText;
+            outline-offset: 1px;
+        }
+
+        // The chevron button's state layer is hidden in forced colors: an
+        // outline marks the hovered button, and the focus ring takes the
+        // system colour like the rows'.
+        &__item-toggle:hover {
+            outline: 1px solid CanvasText;
+        }
+
+        &__item-toggle:focus-visible {
+            outline: 3px solid CanvasText;
         }
     }
 }

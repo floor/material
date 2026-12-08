@@ -1,4 +1,6 @@
 // Test helper utilities
+import { installGlobals } from '../dom-globals';
+import type { JSDOM } from 'jsdom';
 import { ElementComponent } from '../../src/core/compose/component';
 import { LifecycleComponent } from '../../src/core/compose/features/lifecycle';
 import { InputComponent } from '../../src/core/compose/features/input';
@@ -114,21 +116,22 @@ export function createInputComponent(): InputComponent {
 /**
  * Extends Window type guard to work with JSDOM
  */
-export function setupJSDOM(dom: any): void {
-  // Set globals to use jsdom
-  (global as any).document = dom.window.document;
-  (global as any).window = dom.window;
-  (global as any).Element = dom.window.Element;
-  (global as any).HTMLElement = dom.window.HTMLElement;
-  (global as any).HTMLButtonElement = dom.window.HTMLButtonElement;
-  (global as any).HTMLInputElement = dom.window.HTMLInputElement;
-  (global as any).Event = dom.window.Event;
-  (global as any).MouseEvent = dom.window.MouseEvent;
-  (global as any).KeyboardEvent = dom.window.KeyboardEvent;
-  (global as any).CustomEvent = dom.window.CustomEvent;
-  (global as any).Touch = dom.window.Touch;
-  (global as any).TouchEvent = dom.window.TouchEvent;
-  (global as any).Node = dom.window.Node;
+export function setupJSDOM(dom: JSDOM): () => void {
+  return installGlobals({
+    document: dom.window.document,
+    window: dom.window,
+    Element: dom.window.Element,
+    HTMLElement: dom.window.HTMLElement,
+    HTMLButtonElement: dom.window.HTMLButtonElement,
+    HTMLInputElement: dom.window.HTMLInputElement,
+    Event: dom.window.Event,
+    MouseEvent: dom.window.MouseEvent,
+    KeyboardEvent: dom.window.KeyboardEvent,
+    CustomEvent: dom.window.CustomEvent,
+    Touch: dom.window.Touch,
+    TouchEvent: dom.window.TouchEvent,
+    Node: dom.window.Node,
+  });
 }
 
 /**

@@ -5,8 +5,19 @@
 @use '../../styles/abstract/functions' as f;
 @use '../../styles/abstract/mixins' as m;
 @use '../../styles/abstract/theme' as t;
+@use '../abstract/direction' as d;
 
 $component: '#{base.$prefix}-time-picker';
+$minimum-target: v.button('touch-target');
+$period-inner-radius: max(0px, calc(#{f.get-shape('small')} - 1px));
+// Compose StandardMotionTokens.kt:24–25 at 08ec699d: damping 0.9, stiffness 700.
+// The unit-mass step response settles within 0.1% by 317 ms. Sample it at
+// 25 even points over 325 ms, retaining the small overshoot before it settles.
+$_standard-default-spatial: 325ms v.spring-linear((
+  0, 0.05182, 0.16776, 0.30649, 0.4442, 0.56849, 0.67409, 0.76001, 0.82755,
+  0.87914, 0.91752, 0.94538, 0.96511, 0.97873, 0.98786, 0.99379, 0.99749,
+  0.99966, 1.00083, 1.00137, 1.00152, 1.00146, 1.00129, 1.00108, 1
+));
 
 .#{$component} {
   // A picker is a task context: the density scale stops at its surface.
@@ -15,6 +26,10 @@ $component: '#{base.$prefix}-time-picker';
   position: relative;
   display: inline-block;
   
+  @include m.high-contrast {
+    &__dialog { @include m.high-contrast-edge; }
+  }
+
   // A native modal <dialog>: the browser centres it in the top layer and
   // draws ::backdrop; the scrim is scrim at 0.32, as for every M3 dialog.
   &__dialog {
@@ -24,6 +39,35 @@ $component: '#{base.$prefix}-time-picker';
     border: 0;
     min-width: 280px;
     max-width: 328px;
+    // M3's dialog width is the one an hh:mm row needs. The seconds field is
+    // our extension, and its row is wider than that — 388 px at 12h and 356
+    // at 24h against a 280 px content box, so the row overflowed and the hour
+    // or the period was clipped (md3.io, 2026-11-26). A dialog holding
+    // seconds takes the row's width, 388 plus the content's 24 dp padding on
+    // each side, capped by the viewport; hours and minutes alone keep the M3
+    // width exactly.
+    &:has(.#{$component}__seconds) {
+      width: 440px;
+      max-width: calc(100vw - 48px);
+    }
+
+    // Fit three fields beside two separators and the period target at
+    // compact widths, including the space outside the period outline.
+    @media (max-width: 487.98px) {
+      &:has(.#{$component}__seconds) {
+        :is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds) {
+          width: min(72px, calc((max(280px, 100vw - 48px) - 38px - #{$minimum-target}) / 3));
+        }
+
+        .#{$component}__separator {
+          width: 12px;
+        }
+
+        .#{$component}__period {
+          width: 44px;
+        }
+      }
+    }
     max-height: 520px;
     background-color: t.color('surface-container-high');
     color: t.color('on-surface');
@@ -58,10 +102,20 @@ $component: '#{base.$prefix}-time-picker';
         flex-direction: row;
         width: 216px;
         height: 38px;
-        margin: 12px 0 0;
+        margin: 18px 0 6px;
+      }
+
+      :is(.#{$component}__period-am, .#{$component}__period-pm)::before {
+        inset-block: 50% auto;
+        transform: translate(-50%, -50%);
+      }
+
+      .#{$component}__period-am {
+        @include d.corners($start-start: $period-inner-radius, $start-end: 0, $end-start: $period-inner-radius, $end-end: 0);
       }
 
       .#{$component}__period-pm {
+        @include d.corners($start-start: 0, $start-end: $period-inner-radius, $end-start: 0, $end-end: $period-inner-radius);
         border-block-start: 0;
         border-inline-start: 1px solid t.color('outline');
       }
@@ -136,9 +190,9 @@ $component: '#{base.$prefix}-time-picker';
     @include m.typography('display-large');
 
     // Input mode: TimeFieldContainerColor surface-container-highest with an
-    // on-surface label; focused, primary-container and on-primary-container
-    // inside a 2dp primary outline. The selected colours never showed before:
-    // this rule overrode them.
+    // on-surface label; focused, primary-container and on-primary-container.
+    // The ring is the shared 3px Secondary stroke, inside the edge. The
+    // selected colours never showed before: this rule overrode them.
     &[type="number"] {
       height: 72px;
       @include m.typography('display-medium');
@@ -147,8 +201,7 @@ $component: '#{base.$prefix}-time-picker';
       cursor: text;
 
       &:focus {
-        outline: 2px solid t.color('primary');
-        outline-offset: -2px;
+        @include m.focus-ring($offset: -3px, $wrap: false);
         background-color: t.color('primary-container');
         color: t.color('on-primary-container');
       }
@@ -212,14 +265,16 @@ $component: '#{base.$prefix}-time-picker';
     flex-shrink: 0;
     width: 52px;
     height: 80px;
+    // The top is flush with the fields. Keep the lower hit clearance.
+    margin: 0 0 9px;
     margin-inline-start: 12px;
     border-radius: f.get-shape('small');
-    overflow: hidden;
     // PeriodSelectorOutlineColor is Outline, not OutlineVariant.
     border: 1px solid t.color('outline');
 
     &-am,
     &-pm {
+      position: relative;
       display: flex;
       flex: 1;
       align-items: center;
@@ -230,10 +285,19 @@ $component: '#{base.$prefix}-time-picker';
       // unselected period took the dialog's on-surface.
       color: t.color('on-surface-variant');
 
-      // Improve focus styles for keyboard navigation
+      &::before {
+        content: '';
+        position: absolute;
+        inset-block-start: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        inline-size: max(100%, #{$minimum-target});
+        block-size: max(100%, #{$minimum-target});
+      }
+
       &:focus-visible {
-        outline: 2px solid t.color('primary');
-        outline-offset: -2px;
+        @include m.focus-ring($wrap: false);
+        z-index: 1;
       }
 
       &:hover {
@@ -252,7 +316,14 @@ $component: '#{base.$prefix}-time-picker';
       }
     }
 
+    // Round the fills inside the group border and let the focus ring extend outside it.
+    &-am {
+      border-radius: $period-inner-radius $period-inner-radius 0 0;
+      &::before { inset-block: auto 0; }
+    }
+
     &-pm {
+      border-radius: 0 0 $period-inner-radius $period-inner-radius;
       border-block-start: 1px solid t.color('outline');
     }
 
@@ -281,11 +352,18 @@ $component: '#{base.$prefix}-time-picker';
     
   }
 
+  &__dialog[data-default-dial-spring] {
+    --#{$component}-dial-transition: #{m.spring(--#{$component}-angle, default-spatial)};
+  }
+  &__dialog[data-fast-dial-spring] {
+    --#{$component}-dial-transition: #{m.spring(--#{$component}-angle, fast-spatial)};
+  }
+
   // The DOM dial, m3.material.io's clock dial: a 256dp surface-container-
   // highest face with Body Large numbers, a 2dp primary track, an 8dp centre dot and
   // a 48dp primary handle; under the handle the numbers read on-primary. One
   // animated angle and radius place the track, the handle and that clipped copy, so
-  // they move together on the default spatial spring. A drag moves them directly.
+  // they move together on a spatial spring. A drag moves them directly.
   &__dial-face {
     position: relative;
     width: 256px;
@@ -297,7 +375,7 @@ $component: '#{base.$prefix}-time-picker';
     cursor: pointer;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
-    transition: m.spring(--#{$component}-angle, default-spatial);
+    transition: var(--#{$component}-dial-transition, --#{$component}-angle #{$_standard-default-spatial});
     transition-property: --#{$component}-angle, --#{$component}-radius;
 
     &--dragging { transition: none; }
@@ -347,6 +425,22 @@ $component: '#{base.$prefix}-time-picker';
 
     // md.comp.focus-ring on the focused number.
     &:focus-visible { outline: 3px solid t.color('secondary'); outline-offset: 2px; }
+
+    // Keyboard-only option for minutes between the five-minute marks: invisible
+    // at rest and under the pointer, visible with the focus ring when focused.
+    &--fine {
+      opacity: 0;
+      pointer-events: none;
+
+      &:focus {
+        opacity: 1;
+        background-color: t.color('surface-container-highest');
+        color: t.color('on-surface');
+        outline: 3px solid t.color('secondary');
+        outline-offset: 2px;
+        z-index: 2;
+      }
+    }
 
     // Outside minTime/maxTime or off the step: M3's disabled content,
     // at 38%.
@@ -401,80 +495,11 @@ $component: '#{base.$prefix}-time-picker';
     padding: 16px 24px 24px;
   }
   
-  &__toggle-type {
-    font: inherit;
-    background: transparent;
-    border: none;
-    padding: 8px;
-    border-radius: 50%;
-    cursor: pointer;
-    color: t.color('on-surface-variant');
-    
-    // Improve touch target sizes on mobile
-    @media (max-width: 599px) {
-      min-height: 48px;
-      min-width: 48px;
-    }
-    
-    // Improve focus styles for keyboard navigation
-    &:focus-visible {
-      outline: 2px solid t.color('primary');
-      outline-offset: 2px;
-    }
-    
-    &:hover {
-      background-color: t.alpha('on-surface', 0.08);
-    }
-    
-    &:active {
-      background-color: t.alpha('on-surface', v.state('pressed-state-layer-opacity'));
-    }
-    
-    svg {
-      width: 24px;
-      height: 24px;
-      display: block;
-    }
-  }
-  
   &__action-buttons {
     display: flex;
     gap: 8px;
   }
-  
-  &__cancel,
-  &__confirm {
-    padding: 10px 12px;
-    border: none;
-    background: transparent;
-    // Text buttons: M3 buttons spec, shape Round (default), Corner sizes says
-    // Full at every size; the actions were on the 8px small step.
-    border-radius: f.get-shape('full');
-    cursor: pointer;
-    @include m.typography('label-large');
-    color: t.color('primary');
-    
-    // Improve touch target sizes on mobile
-    @media (max-width: 599px) {
-      min-height: 48px;
-      padding: 12px 16px;
-    }
-    
-    // Improve focus styles for keyboard navigation
-    &:focus-visible {
-      outline: 2px solid t.color('primary');
-      outline-offset: 2px;
-    }
-    
-    &:hover {
-      background-color: t.alpha('primary', 0.08);
-    }
-    
-    &:active {
-      background-color: t.alpha('primary', v.state('pressed-state-layer-opacity'));
-    }
-  }
-  
+
   // Responsive adjustments
   @media (max-width: 599px) {
     &__dialog {
@@ -507,13 +532,294 @@ $component: '#{base.$prefix}-time-picker';
 // Input mode: fields and AM/PM are 72dp tall.
 .#{$component}__dialog--input {
   .#{$component}__separator { height: 72px; }
-  .#{$component}__period { height: 72px; }
+  .#{$component}__period {
+    height: 72px;
+    margin-block: 0 13px;
+  }
+
+  &.#{$component}__dialog--horizontal .#{$component}__period { margin-block: 12px 0; }
+}
+
+// Both vertical AM/PM variants used 98px with symmetric margins. Reserve
+// that original height on the row after removing the painted column's top
+// margin, including when input labels are present.
+.#{$component}__dialog--vertical:not(.#{$component}--expressive) .#{$component}__input-container:has(> .#{$component}__period) {
+  min-block-size: 98px;
+}
+
+// The vertical AM target is locally aligned to the bottom of its painted
+// cell. Its fixed static position lets only the transparent hit area extend
+// above the row. The dialog keeps its rounded clipping and scroll behavior.
+.#{$component}__dialog--vertical:not(.#{$component}--expressive) .#{$component}__period-am::before {
+  position: fixed;
+  inset: auto;
+  align-self: end;
+  transform: none;
+  inline-size: $minimum-target;
+  block-size: $minimum-target;
 }
 
 // 24-hour dial, vertical: the two boxes widen to 114dp (Compose), there being no
 // AM/PM beside them.
 .#{$component}__dialog--dial.#{$component}__dialog--24h.#{$component}__dialog--vertical .#{$component}__selectors:not(:has(.#{$component}__seconds)) :is(.#{$component}__hours, .#{$component}__minutes) {
   width: 114px;
+}
+
+// M3 Expressive ("vibrant" in Compose): the scroll picker, and the input it
+// toggles to. md.comp.time-pickers.*: fields 100x120dp, corner large, on
+// surface-container-lowest; a 16dp separator; AM/PM as buttons that go from a
+// pill to a rounded square, primary-container when selected.
+// https://m3.material.io/components/time-pickers/specs
+.#{$component}--expressive {
+  --#{$component}-field-height: 120px;
+  // The distance between two values' centres (Compose ItemHeight).
+  --#{$component}-pitch: 52px;
+  --#{$component}-period-size: 56px;
+  --#{$component}-period-corner: #{f.get-shape('large')};
+
+  .#{$component}__input-container { margin: 0; }
+  .#{$component}__time-input-field { min-width: 0; }
+
+  :is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds),
+  :is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds)[type="number"] {
+    --#{$component}-container: #{t.color('surface-container-lowest')};
+    --#{$component}-label: #{t.color('on-surface')};
+    width: 100px;
+    height: var(--#{$component}-field-height);
+    border-radius: f.get-shape('large');
+    background-color: color-mix(in srgb, t.color('on-surface') var(--#{$component}-layer, 0%), var(--#{$component}-container));
+    color: var(--#{$component}-label);
+
+    // M3's figure keeps a focused field's container: the ring is its state.
+    &:focus-visible, &:active { --#{$component}-layer: 0%; }
+    &:hover { --#{$component}-layer: 8%; }
+    &:focus { outline: none; }
+    &:focus-visible { outline: 3px solid t.color('secondary'); outline-offset: 2px; }
+  }
+
+  // Input: Display Large Emphasized; the field being typed in is outlined.
+  [type="number"]:is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds) {
+    @include m.typography('display-large');
+    font-weight: 500;
+
+    &:focus {
+      --#{$component}-label: #{t.color('primary')};
+      box-shadow: inset 0 0 0 2px t.color('primary');
+      caret-color: t.color('primary');
+    }
+  }
+
+  .#{$component}__separator {
+    width: 16px;
+    height: var(--#{$component}-field-height);
+    font-weight: 500;
+  }
+
+  .#{$component}__period {
+    width: var(--#{$component}-period-size);
+    height: auto;
+    gap: 8px;
+    margin-block: 0;
+    margin-inline-start: 8px;
+    border: 0;
+    border-radius: 0;
+  }
+
+  // Shape is the state: a pill, a rounded square when selected or pressed.
+  :is(.#{$component}__period-am, .#{$component}__period-pm) {
+    position: relative;
+    flex: none;
+    height: var(--#{$component}-period-size);
+    border: 0;
+    border-radius: calc(var(--#{$component}-period-size) / 2);
+    background-color: t.color('surface-container-lowest');
+    transition: m.spring(border-radius, fast-spatial), m.spring(background-color, fast-effects), m.spring(color, fast-effects);
+
+    &:hover { background-color: color-mix(in srgb, t.color('on-surface') 8%, t.color('surface-container-lowest')); }
+    &:focus-visible, &:active { background-color: color-mix(in srgb, t.color('on-surface') 10%, t.color('surface-container-lowest')); }
+    &:active { border-radius: var(--#{$component}-period-corner); }
+    &:focus-visible { outline: 3px solid t.color('secondary'); outline-offset: 2px; }
+
+    &::before { content: none; }
+
+    // The 48dp target of the 40dp inline buttons. Above and below, the gap is
+    // shared: neither target covers the other button.
+    &::after { content: ''; position: absolute; inset: -4px; }
+
+    &.#{$component}__period--selected {
+      border-radius: var(--#{$component}-period-corner);
+      background-color: t.color('primary-container');
+      color: t.color('on-primary-container');
+      font-weight: 700;
+
+      &:hover { background-color: color-mix(in srgb, t.color('on-primary-container') 8%, t.color('primary-container')); }
+      &:focus-visible, &:active { background-color: color-mix(in srgb, t.color('on-primary-container') 10%, t.color('primary-container')); }
+    }
+  }
+}
+
+// A scroll field: a few rows, placed by their distance from the centre.
+.#{$component}__scroll-field {
+  position: relative;
+  box-sizing: border-box;
+  overflow: clip;
+  cursor: pointer;
+
+  &[data-dragging] { cursor: grabbing; }
+}
+
+.#{$component}__scroll-list {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  border-radius: inherit;
+  touch-action: pan-x pinch-zoom;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.#{$component}__scroll-item {
+  --#{$component}-near: max(0, 1 - max(var(--#{$component}-offset), -1 * var(--#{$component}-offset)));
+  position: absolute;
+  inset-inline: 0;
+  top: calc(50% - var(--#{$component}-pitch) / 2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--#{$component}-pitch);
+  transform: translateY(calc(var(--#{$component}-offset) * var(--#{$component}-pitch)));
+  pointer-events: none;
+}
+
+// Unselected, Display Medium in outline; at the centre, Display Large
+// Emphasized in on-surface (Compose ScrollFieldDefaults.Item). There each value
+// springs from one to the other; here size and colour are its distance from the
+// centre, so they follow the finger and nothing is left to play at rest. The
+// label is always set at the large size and scaled: a changing font size moves
+// the digits on whole pixels. It is taller than its row and overlaps the
+// neighbours, as there.
+.#{$component}__scroll-label {
+  @include m.typography('display-large');
+  line-height: 1;
+  font-weight: 400;
+  color: color-mix(in srgb, t.color('on-surface') calc(var(--#{$component}-near) * 100%), t.color('outline'));
+  transform: scale(calc((45 + 12 * var(--#{$component}-near)) / 57));
+
+  [data-selected] > & { font-weight: 500; }
+  [data-disabled] > & { color: t.alpha('on-surface', 0.38); }
+}
+
+.#{$component}__scroll-field[aria-disabled="true"] {
+  cursor: default;
+
+  .#{$component}__scroll-list { pointer-events: none; touch-action: auto; }
+  .#{$component}__scroll-label { color: t.alpha('on-surface', 0.38); }
+}
+
+// The modal: 304dp (240dp at 24 h) by 200dp on surface-container, 12dp around,
+// 8dp to the actions.
+.#{$component}__dialog.#{$component}--expressive {
+  width: max-content;
+  min-width: 0;
+  max-width: calc(100vw - 32px);
+  min-height: 0;
+  margin: auto;
+  border-radius: f.get-shape('extra-large');
+  background-color: t.color('surface-container');
+
+  .#{$component}__title { padding: 16px 24px 4px; }
+  .#{$component}__content { flex-direction: column; padding: 12px 12px 0; overflow: visible; }
+  .#{$component}__input-container { flex-direction: row; max-width: 100%; }
+  .#{$component}__period { flex: none; flex-direction: column; }
+  .#{$component}__actions { padding: 8px 12px 12px; }
+
+  // Under 336px the fields give way, not the padding: the focus ring is in it.
+  .#{$component}__selectors { min-width: 0; }
+  :is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds) {
+    min-width: 0;
+    max-width: 100%;
+    flex-shrink: 1;
+  }
+
+  // Three fields at 320px are narrower than two digits of Display Large.
+  @media (max-width: 359.98px) {
+    &:has(.#{$component}__seconds) :is(.#{$component}__scroll-label, [type="number"]) { font-size: 45px; }
+  }
+  .#{$component}__toggle-type { min-width: 48px; min-height: 48px; padding: 12px; }
+  :is(.#{$component}__cancel, .#{$component}__confirm) { min-width: 48px; min-height: 48px; padding: 12px; }
+}
+
+// Inline: no container, taller fields that share the width, and a separate
+// layout column for the three touch targets.
+.#{$component}--inline { display: block; }
+
+.#{$component}__inline {
+  --#{$component}-field-height: 136px;
+  --#{$component}-pitch: 60px;
+  --#{$component}-period-size: #{$minimum-target};
+  --#{$component}-period-corner: calc(#{f.get-shape('medium')} + 4px);
+  color: t.color('on-surface');
+
+  .#{$component}__title { padding: 0 0 8px; }
+  .#{$component}__content { padding: 0; overflow: visible; }
+  .#{$component}__input-container { align-items: stretch; width: 100%; }
+  .#{$component}__selectors { flex: 1; min-width: 0; }
+  // Material's 100dp at least, where there is room for it.
+  .#{$component}__time-input-field { flex: 1 1 100px; width: 100px; }
+
+  :is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds),
+  :is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds)[type="number"] {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .#{$component}__side {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 8px;
+    width: $minimum-target;
+    flex-shrink: 0;
+    margin-inline-start: 8px;
+  }
+
+  .#{$component}__period {
+    gap: 0;
+    margin: 0 0 auto;
+  }
+
+  .#{$component}__period :is(.#{$component}__period-am, .#{$component}__period-pm) {
+    @include m.typography('label-large');
+    box-sizing: border-box;
+    // The 40dp visual sits inside its reserved 48dp target.
+    padding: 4px;
+    background-clip: content-box;
+
+    &::after { content: none; }
+  }
+
+  .#{$component}__toggle-type {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: $minimum-target;
+    height: $minimum-target;
+    padding: 4px;
+
+    &::before { inset: 4px; }
+    &:disabled { color: t.alpha('on-surface', 0.38); background: none; cursor: default; }
+  }
+
+  .#{$component}__period[aria-disabled="true"] > * { opacity: 0.38; pointer-events: none; }
+  [type="number"]:disabled { opacity: 0.38; }
+}
+
+@include m.high-contrast {
+  .#{$component}--expressive :is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds, .#{$component}__period-am, .#{$component}__period-pm) {
+    border: 1px solid CanvasText;
+  }
+  .#{$component}--expressive .#{$component}__period--selected { border-width: 3px; }
+  .#{$component}--expressive [type="number"]:focus { border: 2px solid Highlight; }
 }
 
 @keyframes #{$component}-appear {
@@ -534,5 +840,6 @@ $component: '#{base.$prefix}-time-picker';
 @media (prefers-reduced-motion: reduce) {
   .#{$component}__dialog[open] { animation: none; }
   .#{$component}__dial-face { transition: none; }
+  .#{$component}--expressive .#{$component}__period > * { transition: none; }
   .#{$component}__dial-face--swap .#{$component}__dial-numbers { animation: none; }
 }

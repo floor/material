@@ -6,7 +6,9 @@ import { mkdir, mkdtemp, writeFile, symlink, rm } from "node:fs/promises";
 import { resolve, join } from "node:path";
 import { gzipSync, brotliCompressSync, constants } from "node:zlib";
 import { build } from "vite";
-import { chromium, type Page } from "playwright";
+import { type Page } from "playwright";
+import { launchChromium } from "./browser-profile";
+import { settle } from "./browser-settle";
 import { createPackageFixture } from "./package-fixture";
 import { filledSmallRoundCss } from "./button-style-profile";
 import type createButton from "../src/components/button";
@@ -87,7 +89,7 @@ try {
     mixedTotal: sizes["mixed-full"].total - sizes["mixed-narrow"].total };
   console.log(JSON.stringify({ direct: report.direct, sizes, saving: report.saving }, null, 2));
 
-  const browser = await chromium.launch();
+  const browser = await launchChromium();
   const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch(request) {
     const [name, ...rest] = new URL(request.url).pathname.slice(1).split("/");
     const result = output.get(name), file = rest.join("/") || "index.html";
@@ -98,7 +100,7 @@ try {
     const pages: Page[] = [];
     const pageErrors: Record<string, string[]> = {};
     for (const name of ["button-full", "button-narrow", "mixed-full", "mixed-narrow"]) {
-      const page = await browser.newPage({ viewport: { width: 1000, height: 700 } });
+      const page = await browser.browser()!.newPage({ viewport: { width: 1000, height: 700 } });
       page.setDefaultTimeout(10_000);
       pageErrors[name] = [];
       page.on("pageerror", error => pageErrors[name].push(error.message));
@@ -107,18 +109,19 @@ try {
       if (name.startsWith("mixed")) { await page.waitForSelector("#general"); await page.waitForSelector('[role="tablist"]'); }
       pages.push(page);
     }
-    const sample = async (page: Page) => page.evaluate(async () => {
-      await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-      await Promise.all(document.getAnimations().filter(a => a.effect?.getComputedTiming().iterations !== Infinity).map(a => a.finished.catch(() => {})));
-      const properties = ["display", "position", "width", "height", "min-width", "gap", "padding-inline-start", "padding-inline-end", "border-radius", "background-color", "color", "font-family", "font-size", "font-weight", "line-height", "letter-spacing", "box-shadow", "outline", "outline-offset", "border-width", "border-style", "opacity", "transition-property", "transition-duration", "transition-timing-function"];
-      const values = (el: Element, pseudo?: string) => { const s = getComputedStyle(el, pseudo); return Object.fromEntries(properties.map(p => [p, s.getPropertyValue(p)])); };
-      return Object.fromEntries(["#button", "#toggle", "#general"].filter(selector => document.querySelector(selector)).map(selector => {
-        const el = document.querySelector<HTMLButtonElement>(selector)!;
-        return [selector, { main: values(el), before: values(el, "::before"), after: values(el, "::after"),
-          children: [...el.querySelectorAll(".mtrl-button__icon,.mtrl-button__text,.mtrl-button__progress,.mtrl-progress__canvas")].map(child => ({ class: child.className, style: values(child) })),
-          disabled: el.disabled, selected: el.getAttribute("aria-pressed"), text: el.textContent }];
-      }));
-    });
+    const sample = async (page: Page) => {
+      await settle(page);
+      return page.evaluate(() => {
+        const properties = ["display", "position", "width", "height", "min-width", "gap", "padding-inline-start", "padding-inline-end", "border-radius", "background-color", "color", "font-family", "font-size", "font-weight", "line-height", "letter-spacing", "box-shadow", "outline", "outline-offset", "border-width", "border-style", "opacity", "transition-property", "transition-duration", "transition-timing-function"];
+        const values = (el: Element, pseudo?: string) => { const s = getComputedStyle(el, pseudo); return Object.fromEntries(properties.map(p => [p, s.getPropertyValue(p)])); };
+        return Object.fromEntries(["#button", "#toggle", "#general"].filter(selector => document.querySelector(selector)).map(selector => {
+          const el = document.querySelector<HTMLButtonElement>(selector)!;
+          return [selector, { main: values(el), before: values(el, "::before"), after: values(el, "::after"),
+            children: [...el.querySelectorAll(".mtrl-button__icon,.mtrl-button__text,.mtrl-button__progress,.mtrl-progress__canvas")].map(child => ({ class: child.className, style: values(child) })),
+            disabled: el.disabled, selected: el.getAttribute("aria-pressed"), text: el.textContent }];
+        }));
+      });
+    };
     const outcomes: string[] = [];
     const snapshots: Record<string, Awaited<ReturnType<typeof sample>>> = {};
     const compare = async (name: string) => {

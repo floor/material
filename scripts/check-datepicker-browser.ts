@@ -168,7 +168,7 @@ export async function checkDatePicker(page: Page, artifacts: string): Promise<vo
   await page.locator('[data-date="2026-09-17"]').hover();
   assert.equal((await layer('2026-09-17')).background, await mix('on-surface-variant', 8), 'hover: on-surface-variant 0.08');
   await page.mouse.down();
-  assert.equal((await layer('2026-09-17')).background, await mix('on-surface-variant', 10), 'pressed: 0.10');
+  assert.equal((await layer('2026-09-17')).background, await mix('on-surface', 10), 'pressed: on-surface 0.10');
   await page.mouse.up(); await page.mouse.move(0, 0);
   await page.locator('[data-date="2026-09-17"]').hover();
   assert.equal((await layer('2026-09-17')).background, await mix('on-primary', 8), 'the selected day: an on-primary layer');

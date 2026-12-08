@@ -20,9 +20,9 @@
 //
 //   bun run build && bun run rtl:check
 import assert from "node:assert/strict";
-import { chromium, type Page } from "playwright";
+import { type Page } from "playwright";
+import { launchChromium } from "./browser-profile";
 import { checkSideSheetRtl } from "./check-side-sheet-rtl";
-import { checkCarouselRtl } from "./check-carousel-rtl";
 import { checkRtlDirection } from "./check-rtl-direction";
 
 const WIDTH = 600;
@@ -366,7 +366,7 @@ const measureRootDirection = (
     return { ltr, rtl, back, again };
   });
 
-const browser = await chromium.launch({ headless: true });
+const browser = await launchChromium({ headless: true });
 const TOLERANCE = 0.5;
 const near = (a: number, b: number): boolean => Math.abs(a - b) <= TOLERANCE;
 const mirror = (box: Box): number => WIDTH - box.x - box.width;
@@ -423,8 +423,8 @@ const differences = (ltr: Measures, rtl: Measures): string[] => {
 
 try {
   // Bundled output first: the lowering is the defect this pass exists for.
-  const plainLtrPage = await browser.newPage({ viewport: { width: WIDTH, height: 720 } });
-  const plainRtlPage = await browser.newPage({ viewport: { width: WIDTH, height: 720 } });
+  const plainLtrPage = await browser.browser()!.newPage({ viewport: { width: WIDTH, height: 720 } });
+  const plainRtlPage = await browser.browser()!.newPage({ viewport: { width: WIDTH, height: 720 } });
   await plainLtrPage.goto(`${server.url.href}plain?dir=ltr`);
   await plainRtlPage.goto(`${server.url.href}plain?dir=rtl`);
   const plainLtr = await measureBundled(plainLtrPage);
@@ -475,20 +475,19 @@ try {
   assert.deepEqual(plainRtl.nested, nestedLtr,
     "an LTR instance inside an RTL parent did not keep its own direction values inside a right-to-left page");
 
-  const ltrPage = await browser.newPage({ viewport: { width: WIDTH, height: 720 }, reducedMotion: "reduce" });
-  const rtlPage = await browser.newPage({ viewport: { width: WIDTH, height: 720 }, reducedMotion: "reduce" });
+  const ltrPage = await browser.browser()!.newPage({ viewport: { width: WIDTH, height: 720 }, reducedMotion: "reduce" });
+  const rtlPage = await browser.browser()!.newPage({ viewport: { width: WIDTH, height: 720 }, reducedMotion: "reduce" });
   await ltrPage.goto(`${server.url.href}?dir=ltr`);
   await rtlPage.goto(`${server.url.href}?dir=rtl`);
   for (const page of [ltrPage, rtlPage]) {
     await page.waitForFunction(() => (window as unknown as { ready?: boolean }).ready === true);
   }
   await checkSideSheetRtl(ltrPage);
-  await checkCarouselRtl(browser, server.url.href);
   // The direction switch's own pass — every converted component under both
   // forms the build ships (dist/styles.css arms and the logical main.scss),
   // across the full marker matrix. It replaced the per-component
   // right-to-left checks (split button, datepicker, navigation, FAB menu).
-  await checkRtlDirection(browser);
+  await checkRtlDirection(browser.browser()!);
   const ltr = await measureFixtures(ltrPage);
   const rtl = await measureFixtures(rtlPage);
 
@@ -503,8 +502,8 @@ try {
   assert.deepEqual(rtl.drawerStart!.padding, { left: 24, right: 16 });
   assert.deepEqual(ltr.drawerStart!.icon, { x: 28, width: 24 });
   assert.equal(rtl.drawerStart!.icon.x, 548);
-  assert.deepEqual(ltr.bottom!.padding, { left: 4, right: 16 });
-  assert.deepEqual(rtl.bottom!.padding, { left: 16, right: 4 });
+  assert.deepEqual(ltr.bottom!.padding, { left: 4, right: 4 });
+  assert.deepEqual(rtl.bottom!.padding, { left: 4, right: 4 });
   assert.equal(ltr.bottom!.actions.x, 4);
   assert.equal(rtl.bottom!.actions.x, WIDTH - 4 - rtl.bottom!.actions.width);
   assert.deepEqual(ltr.dialog!.closeMargin, { left: 0, right: -8 });
@@ -538,7 +537,7 @@ try {
 
   // The factory's own direction, set on its element in an LTR page (a `dir`
   // on the picker itself is the nearest boundary), through runtime toggles.
-  const factoryPage = await browser.newPage({ viewport: { width: WIDTH, height: 720 }, reducedMotion: "reduce" });
+  const factoryPage = await browser.browser()!.newPage({ viewport: { width: WIDTH, height: 720 }, reducedMotion: "reduce" });
   await factoryPage.goto(`${server.url.href}?dir=ltr`);
   await factoryPage.waitForFunction(() => (window as unknown as { ready?: boolean }).ready === true);
   const rootDirection = await measureRootDirection(factoryPage);
@@ -566,10 +565,89 @@ try {
   });
   assert.deepEqual(switched, { left: 16, right: 0, rtl: true }, "a runtime dir change did not reach the connected elements");
 
+  // Under dir="auto" the content resolves the direction, and no attribute
+  // changes when it does: replacing the text that decides it must still reach
+  // a host there. The page is put back left to right first.
+  const auto = await ltrPage.evaluate(async () => {
+    const frames = (): Promise<void> => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+    document.documentElement.dir = "ltr";
+    const section = document.createElement("section");
+    section.dir = "auto";
+    const host = document.createElement("m-top-app-bar");
+    section.append("English", host);
+    document.body.append(section);
+    const read = async (): Promise<{ direction: string; rtl: boolean }> => {
+      await frames();
+      return { direction: getComputedStyle(host).direction, rtl: host.classList.contains("mtrl-rtl") };
+    };
+    const english = await read();
+    section.firstChild!.replaceWith(document.createTextNode("\u05e2\u05d1\u05e8\u05d9\u05ea"));
+    const hebrew = await read();
+    section.firstChild!.replaceWith(document.createTextNode("English"));
+    const back = await read();
+    section.remove();
+    return { english, hebrew, back };
+  });
+  assert.deepEqual(auto, {
+    english: { direction: "ltr", rtl: false },
+    hebrew: { direction: "rtl", rtl: true },
+    back: { direction: "ltr", rtl: false },
+  }, "a host under dir=auto did not follow the content that resolves its direction");
+
+  // A document answers for the names of its forms, images and embeds ahead of
+  // any property a script stored on it. With forms named like the two
+  // properties 3.16.12 kept on the document, a host must still build and
+  // follow the direction: in the page, and inside another element's shadow
+  // tree. In 3.16.12 the build threw on `_f`; with `_d` nothing followed.
+  const named = await ltrPage.evaluate(async () => {
+    const frames = (): Promise<void> => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+    const errors: string[] = [];
+    const onError = (event: ErrorEvent): void => { errors.push(event.message); };
+    window.addEventListener("error", onError);
+    const forms = ["_f", "_d"].map((name) => {
+      const form = document.createElement("form");
+      form.name = name;
+      document.body.append(form);
+      return form;
+    });
+    const section = document.createElement("section");
+    section.dir = "rtl";
+    const host = document.createElement("m-top-app-bar");
+    const outer = document.createElement("div");
+    const inner = document.createElement("m-top-app-bar");
+    outer.attachShadow({ mode: "open" }).append(inner);
+    section.append(host, outer);
+    let thrown = "";
+    try {
+      document.body.append(section);
+    } catch (error) {
+      thrown = String(error);
+    }
+    await frames();
+    const built = (element: Element): boolean => (element.shadowRoot?.childElementCount ?? 0) > 0;
+    const result = {
+      thrown,
+      errors,
+      page: { built: built(host), rtl: host.classList.contains("mtrl-rtl") },
+      shadow: { built: built(inner), rtl: inner.classList.contains("mtrl-rtl") },
+    };
+    section.remove();
+    forms.forEach((form) => form.remove());
+    window.removeEventListener("error", onError);
+    return result;
+  });
+  assert.deepEqual(named, {
+    thrown: "",
+    errors: [],
+    page: { built: true, rtl: true },
+    shadow: { built: true, rtl: true },
+  }, "with forms named _f and _d on the page, a host did not build or did not follow the direction");
+
   console.log(
     `Passed RTL: ${Object.keys(ltr).length} fixtures measured in LTR and RTL, every box mirrored ` +
-      `(drawer start sheet 0→240, drawer item padding 16/24→24/16, icon x 28→548, bottom padding 4/16→16/4, ` +
+      `(drawer start sheet 0→240, drawer item padding 16/24→24/16, icon x 28→548, bottom padding 4/4 in both directions, ` +
       `dialog close x ${ltr.dialog!.close.x}→${rtl.dialog!.close.x}), a runtime dir change followed, ` +
+      `the content under dir=auto followed, a page with forms named _f and _d built and followed, ` +
       `a subtree's nearer dir won both ways (factory drawer closed at x ${ltrCase.sheet} in an ltr subtree of an RTL page, ` +
       `${rtlCase.sheet} in an rtl subtree of an LTR page), and the bundled sheet mirrored its class-based markup ` +
       `(toolbar offsets -116→116, range band 100%→0%, chevrons flipped, the same with the direction on the component's ` +

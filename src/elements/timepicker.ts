@@ -29,12 +29,17 @@
  * no setter: changing one recreates the picker, keeping the value. `disabled` is the factory's: it does not open. The
  * element reports `required` itself, as `valueMissing`.
  *
+ * `type="scroll"` is M3 Expressive's scroll picker. `inline` shows a scroll or
+ * input picker in the page instead of a dialog: there is no OK, so each choice
+ * dispatches `input` and then `change`.
+ *
  * Parts: `time-picker`, `dialog`, `title`, `selectors`, `hours`, `minutes`, `period`, `dial`,
  * `dial-handle`, `actions`, `cancel`, `confirm`, among others.
  *
  * @module elements
  */
 
+import { compat } from "../compat/hooks";
 import createTimePicker from "../components/timepicker";
 import {
   TIME_FORMAT, TIME_PICKER_ORIENTATION, TIME_PICKER_TYPE,
@@ -42,6 +47,7 @@ import {
 } from "../components/timepicker/types";
 import { createEmitter, type EventCallback } from "../core/state/emitter";
 import { defineElement, type DefineOptions, type ElementHost, type ElementInstance, type ElementSpec } from "./define";
+import { PREFIX } from "../core/config";
 
 /** The time picker as the element sees it: its value can be empty. */
 export interface TimepickerElementComponent {
@@ -158,15 +164,37 @@ const setDisabled = (c: TimepickerElementComponent, disabled: boolean): void =>
 const setOpen = (c: TimepickerElementComponent, open: boolean, host: HTMLElement): void => {
   if (open) c.show();
   else c.close();
-  host.toggleAttribute("open", c.isOpen());
+  // Inline, it is always shown and `open` is the author's.
+  if (!host.hasAttribute("inline")) host.toggleAttribute("open", c.isOpen());
+};
+
+const registeredDialMotion = new WeakSet<Document>();
+
+const registerDialMotion = (host: HTMLElement): void => {
+  const document = host.ownerDocument;
+  const view = document.defaultView as (Window & typeof globalThis) | null;
+  if (!view?.CSS?.registerProperty || registeredDialMotion.has(document)) return;
+
+  // The element tag prefix is separate from the component CSS namespace.
+  for (const [part, syntax, initialValue] of [
+    ["angle", "<angle>", "0deg"],
+    ["radius", "<length>", "101px"],
+  ]) {
+    try {
+      view.CSS.registerProperty({ name: `--${PREFIX}-time-picker-${part}`, syntax, initialValue, inherits: true });
+    } catch (error) {
+      if (!(error instanceof view.DOMException) || error.name !== "InvalidModificationError") throw error;
+    }
+  }
+  registeredDialMotion.add(document);
 };
 
 const timepickerSpec = {
   name: "timepicker",
   create: (config) => create(config as TimepickerElementConfig),
-  styles: ["timepicker"],
-  // Nothing shows until the dialog opens, which is in the top layer.
-  hostStyles: ":host{display:contents}",
+  styles: ["progress", "button", "icon-button", "timepicker"],
+  // The dialog opens in the top layer, so its wrapper needs no box in normal flow.
+  hostStyles: `:host{display:contents}:host(:not([inline]))>.${PREFIX}-time-picker{display:contents}`,
   attributes: {
     // The default value; not called once the element is dirty.
     value: { type: "string", config: "value", update: (c, v) => setValue(c, v) },
@@ -178,7 +206,7 @@ const timepickerSpec = {
     type: {
       type: "string",
       config: "type",
-      update: (c, v) => void c.picker.setType(v === "input" ? TIME_PICKER_TYPE.INPUT : TIME_PICKER_TYPE.DIAL),
+      update: (c, v) => void c.picker.setType(v === "input" ? TIME_PICKER_TYPE.INPUT : v === "scroll" ? TIME_PICKER_TYPE.SCROLL : TIME_PICKER_TYPE.DIAL),
     },
     orientation: {
       type: "string",
@@ -186,11 +214,23 @@ const timepickerSpec = {
       update: (c, v) =>
         void c.picker.setOrientation(v === "horizontal" ? TIME_PICKER_ORIENTATION.HORIZONTAL : TIME_PICKER_ORIENTATION.VERTICAL),
     },
+    "dial-spring": {
+      type: "string",
+      config: "dialSpring",
+      update: (c, v) => {
+        const dialog = c.picker.dialogElement;
+        dialog.toggleAttribute("data-default-dial-spring", v === "default-spatial");
+        dialog.toggleAttribute("data-fast-dial-spring", v === "fast-spatial");
+        compat?.dialOption(dialog, v === null ? null : String(v));
+      },
+    },
     // The factory's limits, steps and seconds are read once: a change recreates it.
     min: { type: "string", config: "minTime" },
     max: { type: "string", config: "maxTime" },
     step: { type: "number", config: "step" },
     "show-seconds": { type: "boolean", config: "showSeconds" },
+    // In the page instead of a dialog. Read once as well.
+    inline: { type: "boolean", config: "inline" },
     label: { type: "string", config: "title", update: (c, v) => void c.picker.setTitle(v === null ? "" : String(v)) },
     "aria-label": { type: "string", config: "ariaLabel", update: (c, v) => void c.picker.setAriaLabel(v === null ? "" : String(v)) },
     required: {
@@ -226,6 +266,7 @@ const timepickerSpec = {
     disable: (c, disabled) => setDisabled(c, disabled),
   },
   setup: (host, c) => {
+    registerDialMotion(host);
     hosts.set(c, host);
     validate(c);
     // `open` reflects the dialog's state, as on <dialog>.

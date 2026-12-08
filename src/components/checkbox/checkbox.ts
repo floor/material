@@ -10,18 +10,14 @@
  * @category Components
  */
 
-import { pipe } from '../../core/compose';
+import { pipe } from '../../core/compose/pipe';
 import { createBase, withElement } from '../../core/compose/component';
-import {
-  withEvents,
-  withTextLabel,
-  withDisabled,
-  withLifecycle,
-  withInput,
-  withCheckable,
-  InputComponent
-} from '../../core/compose/features';
-import { TextLabelConfig } from '../../core/compose/features/textlabel';
+import { withEvents } from '../../core/compose/features/events';
+import { withTextLabel, type TextLabelConfig } from '../../core/compose/features/textlabel';
+import { withDisabled } from '../../core/compose/features/disabled';
+import { withLifecycle } from '../../core/compose/features/lifecycle';
+import { withInput, type InputComponent } from '../../core/compose/features/input';
+import { withCheckable } from '../../core/compose/features/checkable';
 import { withAPI } from './api';
 import { CheckboxConfig, CheckboxComponent, BaseComponent } from './types';
 import { 

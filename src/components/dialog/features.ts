@@ -17,7 +17,7 @@ import { addClass, removeClass } from "../../core/dom/classes";
 import { setHTML } from "../../core/dom/html";
 import { getIcon } from "../../core/icons/registry";
 import { deepActiveElement, tabStops, wrapTab } from "../../core/dom/focus";
-import { hideFromTopLayer, onModalEscape, onTopLayerClose, showInTopLayer, type ModalEscape } from "../../core/dom/layer";
+import { hideFromTopLayer, holdInert, onModalEscape, onTopLayerClose, showInTopLayer, type ModalEscape } from "../../core/dom/layer";
 const DIALOG_EVENTS = {
   OPEN: "open",
   CLOSE: "close",
@@ -419,6 +419,18 @@ const addButton = (
   });
 };
 
+const adoptingOpenDialogs = new WeakSet<HTMLElement>();
+
+/** Adopt the open state already painted by a declarative dialog. @internal */
+export const adoptOpenDialog = (component: DialogComponent): void => {
+  adoptingOpenDialogs.add(component.element);
+  try {
+    component.open();
+  } finally {
+    adoptingOpenDialogs.delete(component.element);
+  }
+};
+
 /**
  * Add visibility control to dialog
  * @returns Component enhancer with visibility features
@@ -464,7 +476,7 @@ export const withVisibility =
   let previouslyFocusedElement: HTMLElement | null = null;
   let mouseDownOnOverlay = false;
   /** Elements taken out of the page while the dialog is open */
-  const inerted: HTMLElement[] = [];
+  const inertReleases: (() => void)[] = [];
   /** The body's own overflow, put back when the dialog closes */
   let scrollLock: string | null = null;
   // The frame a pending initial focus waits on, and the request that asked for
@@ -540,10 +552,7 @@ export const withVisibility =
     const parent = top ? null : component.overlay.parentElement;
     if (parent) {
       for (const sibling of parent.children) {
-        if (sibling !== component.overlay && !sibling.hasAttribute("inert")) {
-          sibling.setAttribute("inert", "");
-          inerted.push(sibling as HTMLElement);
-        }
+        if (sibling !== component.overlay) inertReleases.push(holdInert(sibling));
       }
     }
     const body = component.element.ownerDocument.body;
@@ -554,7 +563,7 @@ export const withVisibility =
   };
 
   const releaseBackground = (): void => {
-    inerted.splice(0).forEach((el) => el.removeAttribute("inert"));
+    inertReleases.splice(0).forEach((release) => release());
     const body = component.element.ownerDocument.body;
     if (body && scrollLock !== null) {
       body.style.overflow = scrollLock;
@@ -762,8 +771,9 @@ export const withVisibility =
       // Store the currently focused element
       previouslyFocusedElement = deepActiveElement() as HTMLElement;
 
-      // Trigger before open event; if prevented, don't open
-      if (ask(DIALOG_EVENTS.BEFORE_OPEN)) return;
+      // An already painted server dialog is adopting state, not opening again.
+      const adopting = top && adoptingOpenDialogs.delete(component.element);
+      if (!adopting && ask(DIALOG_EVENTS.BEFORE_OPEN)) return;
 
       // Open from here on. A close still on its way out is abandoned: the
       // dialog stays in the document, and that close has no `afterclose`.
@@ -774,14 +784,17 @@ export const withVisibility =
       afterOpenWaiting = false;
       focusPending = false;
 
-      // In the top layer everything happens now: the dialog is styled in its
-      // hidden state before it is made visible, which is what it animates from
       if (top) {
+        if (adopting) addClass(component.element, dialogVisibleClass);
         showModal();
-        void component.element.offsetWidth;
-        addClass(component.element, dialogVisibleClass);
+        if (!adopting) {
+          // A new opening animates from the hidden state.
+          void component.element.offsetWidth;
+          addClass(component.element, dialogVisibleClass);
+        }
         trapFocus();
         setupEvents();
+        if (adopting) return;
         emit(DIALOG_EVENTS.OPEN);
         // An `open` listener may have closed it again
         if (!opened) return;

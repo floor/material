@@ -2,27 +2,38 @@
 // Closing <m-fab-menu> while a list item has focus must leave that inert list.
 // The list is in the open shadow root. document.activeElement stops at the
 // host, so the close used to leave focus on the item.
-import { afterEach, describe, expect, test } from "bun:test";
+import { installGlobals } from "../dom-globals";
+import { afterEach, describe, expect, test, beforeEach, afterAll } from "bun:test";
 import { JSDOM } from "jsdom";
 
 const dom = new JSDOM("<!DOCTYPE html><html><body></body></html>", { url: "http://localhost/", pretendToBeVisual: true });
-Object.assign(globalThis, {
+const globals = {
   window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement,
   Element: dom.window.Element, Node: dom.window.Node, Event: dom.window.Event,
   MouseEvent: dom.window.MouseEvent, KeyboardEvent: dom.window.KeyboardEvent,
   FocusEvent: dom.window.FocusEvent, CustomEvent: dom.window.CustomEvent,
   MutationObserver: dom.window.MutationObserver, customElements: dom.window.customElements,
   getComputedStyle: dom.window.getComputedStyle.bind(dom.window),
-});
+};
 
 import { defineFabMenu, type FabMenuElement } from "../../src/elements/fab-menu";
 import { registerStyles } from "../../src/elements/styles";
 
-registerStyles({ ripple: "", fab: "", menu: "", "fab-menu": "" });
-defineFabMenu();
-
-afterEach(() => {
-  document.body.replaceChildren();
+let restoreDOM: (() => void) | undefined;
+afterAll(() => dom.window.close());
+beforeEach(() => {
+  restoreDOM = installGlobals(globals);
+  registerStyles({ ripple: "", button: "", fab: "", menu: "", "fab-menu": "" });
+  defineFabMenu();
+});
+afterEach(async () => {
+  try {
+    document.body.replaceChildren();
+    // Disconnected elements finish teardown in a microtask.
+    await Promise.resolve();
+  } finally {
+    restoreDOM?.();
+  }
 });
 
 describe("<m-fab-menu>", () => {

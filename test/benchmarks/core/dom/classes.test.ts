@@ -1,12 +1,8 @@
-import { expect, describe, it } from "bun:test";
+import { installGlobals } from "../../../dom-globals";
+import { expect, describe, it, beforeAll, afterAll } from "bun:test";
 import { benchmark } from "../../bench";
 import { JSDOM } from "jsdom";
 
-// Set up DOM environment
-const dom = new JSDOM("<!DOCTYPE html><html><body></body></html>");
-global.document = dom.window.document;
-global.HTMLElement = dom.window.HTMLElement;
-global.Element = dom.window.Element;
 
 // Import DOM classes utilities
 import {
@@ -18,6 +14,17 @@ import {
 } from "../../../../src/core/dom/classes";
 
 benchmark("DOM Classes Performance Benchmarks", () => {
+  let restoreDOM: (() => void) | undefined;
+  beforeAll(() => {
+    const dom = new JSDOM("<!DOCTYPE html><html><body></body></html>");
+    restoreDOM = installGlobals({
+      document: dom.window.document,
+      HTMLElement: dom.window.HTMLElement,
+      Element: dom.window.Element,
+    }, () => dom.window.close());
+  });
+  afterAll(() => restoreDOM?.());
+
   describe("normalizeClasses Performance", () => {
     it("should handle simple string classes efficiently", () => {
       const iterations = 100000;

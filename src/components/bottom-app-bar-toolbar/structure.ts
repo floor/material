@@ -2,7 +2,8 @@
 // and all default entries; its policy belongs only to the compatibility facade.
 import { pipe } from "../../core/compose/pipe";
 import { createBase, withElement, type BaseConfig, type WithElementOptions } from "../../core/compose/component";
-import { withEvents, withLifecycle } from "../../core/compose/features";
+import { withEvents } from "../../core/compose/features/events";
+import { withLifecycle } from "../../core/compose/features/lifecycle";
 
 /** Construct the real root and live actions bar before attaching listeners. */
 export function createToolbarStructure(

@@ -18,7 +18,7 @@ import { activeElementOf } from "../../core/dom/focus";
 import { createElement } from "../../core/dom/create";
 import { renderCalendar } from "./render";
 import type { DatePickerLoadErrorPayload, DatePickerState } from "./types";
-import { addDays, addMonths, dtf, formatDate, getFirstDayOfWeek, parseDate, parseInputDate } from "./utils";
+import { addDays, addMonths, civilDate, dtf, formatDate, getDaysInMonth, getFirstDayOfWeek, parseDate, parseInputDate } from "./utils";
 
 const scrollLocks = new WeakMap<Document, { count: number; overflow: string }>();
 function lockScroll(doc: Document): () => void {
@@ -82,25 +82,29 @@ export function createCalendarSurface(state: DatePickerState, dialog: HTMLDialog
 
   const focusCurrent = () => {
     const selector = state.inputMode ? '[data-entry="start"]' : '[data-date][tabindex="0"], [data-month][tabindex="0"], [data-year][tabindex="0"]';
-    (dialog.querySelector<HTMLElement>(selector) ?? dialog.querySelector<HTMLElement>('button:not(:disabled)'))?.focus();
+    (dialog.querySelector<HTMLElement>(selector) ?? dialog.querySelector<HTMLElement>('button:not(:disabled)'))?.focus({ preventScroll: true });
   };
   const track = () => dialog.querySelector<HTMLElement>(`.${cls("track")}`);
   const rtl = (element: HTMLElement) => view.getComputedStyle(element).direction === "rtl";
   // The current month is the middle page; re-centred without motion after each render.
-  // The year list opens with the selected year in its middle.
+  // The year or month list opens with the selected item in its middle.
   const centre = () => {
+    dialog.style.maxWidth = "";
+    const b = dialog.getBoundingClientRect(), z = dialog.offsetWidth ? b.width / dialog.offsetWidth : 1;
+    const avail = modal ? view.innerWidth - 24 : rtl(dialog) ? b.right - 8 : view.innerWidth - b.left - 8;
+    if (state.variant !== "fullscreen" && b.width > avail && avail > 0) dialog.style.maxWidth = `${avail / z}px`;
     const element = track();
     if (element?.clientWidth) element.scrollLeft = (rtl(element) ? -1 : 1) * element.clientWidth;
-    const years = dialog.querySelector<HTMLElement>(`.${cls("years")}`);
-    const year = years?.querySelector<HTMLElement>('[aria-pressed="true"]');
-    if (years && year) years.scrollTop = year.offsetTop - (years.clientHeight - year.offsetHeight) / 2;
+    const pickerList = dialog.querySelector<HTMLElement>(`.${cls("years")}, .${cls("months")}`);
+    const chosen = pickerList?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (pickerList && chosen) pickerList.scrollTop = chosen.offsetTop - (pickerList.clientHeight - chosen.offsetHeight) / 2;
   };
   // Full screen: the rendered months are a window around the focused month, clamped
   // to minDate and maxDate, and extended by a year as the list nears either end. The
   // list keeps its scroll position across renders; months added above shift it by
   // their height.
   const monthIndex = (date: Date) => date.getFullYear() * 12 + date.getMonth();
-  const fromIndex = (index: number) => new Date(Math.floor(index / 12), index % 12, 1);
+  const fromIndex = (index: number) => civilDate(Math.floor(index / 12), index % 12, 1);
   const list = () => dialog.querySelector<HTMLElement>(`.${cls("list")}`);
   const limits = () => [state.minDate ? monthIndex(state.minDate) : -Infinity, state.maxDate ? monthIndex(state.maxDate) : Infinity];
   let shiftBy: number | null = null;
@@ -146,8 +150,8 @@ export function createCalendarSurface(state: DatePickerState, dialog: HTMLDialog
     if (current && kept) current.scrollTop = kept.top + (shiftBy === null ? 0 : current.scrollHeight - kept.height);
     shiftBy = null;
     centre();
-    announcement.textContent = dtf(state.locale, { month: "long", year: "numeric" }).format(new Date(state.currentYear, state.currentMonth, 1));
-    if (action) dialog.querySelector<HTMLElement>(`[data-action="${action}"]`)?.focus();
+    announcement.textContent = dtf(state.locale, { month: "long", year: "numeric" }).format(civilDate(state.currentYear, state.currentMonth, 1));
+    if (action) (dialog.querySelector<HTMLElement>(`[data-action="${action}"]:not(:disabled)`) ?? dialog.querySelector<HTMLElement>(`[data-action="${modal || action.endsWith("year") ? "year" : "month"}"]`))?.focus({ preventScroll: true });
     else if (focus) focusCurrent();
   };
   const select = (date: Date, accept = closeOnSelect) => {
@@ -162,13 +166,13 @@ export function createCalendarSurface(state: DatePickerState, dialog: HTMLDialog
     if ((!modal || accept) && whole) commitDraft();
     if (accept && whole) close(); else render(true);
   };
-  const navigate = (amount: number) => {
-    // The year view has no arrows: its list scrolls.
-    const count = state.currentView === "day" ? amount : amount * 12;
-    const anchor = new Date(state.currentYear, state.currentMonth, 1);
-    anchor.setDate(Math.min(state.focusedDate.getDate(), new Date(state.currentYear, state.currentMonth + 1, 0).getDate()));
-    setDisplayDate(addMonths(anchor, count));
+  const clampDisplayDate = (year: number, month: number) => {
+    let next = civilDate(year, month, Math.min(state.focusedDate.getDate(), getDaysInMonth(year, month)));
+    if (state.minDate && next < state.minDate) next = new Date(state.minDate);
+    if (state.maxDate && next > state.maxDate) next = new Date(state.maxDate);
+    setDisplayDate(next);
   };
+  const navigate = (amount: number) => clampDisplayDate(state.currentYear, state.currentMonth + (state.currentView === "day" ? amount : amount * 12));
   const validateEntries = (): boolean => {
     const fields = Array.from(dialog.querySelectorAll<HTMLInputElement>('[data-entry]'));
     if (!fields.length) return !!state.selectedDate && state.isAllowed(state.selectedDate) && (state.selectionMode !== "range" || !!state.rangeEndDate && state.isAllowed(state.rangeEndDate));
@@ -193,13 +197,19 @@ export function createCalendarSurface(state: DatePickerState, dialog: HTMLDialog
     if (!target || !dialog.contains(target) || target.hasAttribute('disabled') || !isOpen()) return;
     const action = target.dataset.action;
     if (target.dataset.date) { select(parseDate(target.dataset.date)!); return; }
-    if (target.dataset.month) { setDisplayDate(new Date(state.currentYear, Number(target.dataset.month), 1)); state.currentView = "day"; render(true); return; }
-    if (target.dataset.year) { state.currentYear = Number(target.dataset.year); state.currentView = "month"; render(true); return; }
+    if (target.dataset.month) { clampDisplayDate(state.currentYear, Number(target.dataset.month)); state.currentView = "day"; render(false, modal ? "year" : "month"); return; }
+    if (target.dataset.year) { clampDisplayDate(Number(target.dataset.year), state.currentMonth); state.currentView = "day"; render(false, "year"); return; }
     if (action === "cancel") close();
     else if (action === "confirm") { if (validateEntries()) { commitDraft(); close(); } }
     else if (action === "toggle-mode") { if (state.inputMode && !validateEntries()) return; state.inputMode = !state.inputMode; render(true); }
-    else if (action === "month" || action === "year") { state.currentView = action; render(true); }
-    else if (action === "prev" || action === "next") {
+    else if (action === "month" || action === "year") {
+      const closing = state.currentView !== "day";
+      state.currentView = closing ? "day" : action;
+      render(!closing, closing ? action : undefined);
+    } else if (action === "prev-year" || action === "next-year") {
+      clampDisplayDate(state.currentYear + (action === "prev-year" ? -1 : 1), state.currentMonth);
+      render(false, action);
+    } else if (action === "prev" || action === "next") {
       // In the day view the arrows slide the track as a swipe would; the month
       // changes when it settles. Reduced motion, or no layout, changes it at once.
       const element = state.currentView === "day" ? track() : null;
@@ -213,6 +223,17 @@ export function createCalendarSurface(state: DatePickerState, dialog: HTMLDialog
       event.preventDefault(); if (validateEntries()) { commitDraft(); close(); } return;
     }
     if (!isOpen()) return;
+    if (!state.inputMode && state.variant !== "fullscreen" && !event.isComposing && event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey && (event.composedPath?.()[0] as Element | undefined)?.localName !== "input") {
+      const k = event.key.toLowerCase();
+      if (k === "y" || (!modal && k === "m")) {
+        event.preventDefault();
+        const nextView = k === "m" ? "month" : "year";
+        const closing = state.currentView === nextView;
+        state.currentView = closing ? "day" : nextView;
+        render(!closing, closing ? (modal ? "year" : nextView) : undefined);
+        return;
+      }
+    }
     const target = event.target instanceof HTMLElement ? event.target : null;
     if (target?.dataset.date) {
       const date = parseDate(target.dataset.date)!;
@@ -240,12 +261,20 @@ export function createCalendarSurface(state: DatePickerState, dialog: HTMLDialog
       for (let n = 0; !state.isAllowed(next) && n <= state.specialDates.length; n++) next = addDays(next, direction);
       if (state.isAllowed(next)) { setDisplayDate(next); render(true); }
     } else if (target?.hasAttribute('data-month') || target?.hasAttribute('data-year')) {
-      const buttons = Array.from(dialog.querySelectorAll<HTMLElement>('[data-month], [data-year]'));
+      const buttons = Array.from(dialog.querySelectorAll<HTMLElement>('button:not(:disabled)[data-month], button:not(:disabled)[data-year]'));
       let index = buttons.indexOf(target!);
+      if (index < 0) return;
       const ahead = rtl(dialog) ? -1 : 1;
-      const delta = ({ ArrowLeft: -ahead, ArrowRight: ahead, ArrowUp: -3, ArrowDown: 3 } as Record<string, number>)[event.key];
+      const step = modal ? 3 : 1;
+      const delta = ({ ArrowLeft: -ahead, ArrowRight: ahead, ArrowUp: -step, ArrowDown: step } as Record<string, number>)[event.key];
       if (event.key === "Home") index = 0; else if (event.key === "End") index = buttons.length - 1; else if (delta) index = Math.min(buttons.length - 1, Math.max(0, index + delta)); else return;
-      event.preventDefault(); buttons.forEach(button => button.tabIndex = -1); buttons[index].tabIndex = 0; buttons[index].focus();
+      event.preventDefault(); buttons.forEach(button => button.tabIndex = -1);
+      const chosen = buttons[index]!; chosen.tabIndex = 0; chosen.focus({ preventScroll: true });
+      const box = chosen.parentElement;
+      if (box?.clientHeight) {
+        if (chosen.offsetTop < box.scrollTop) box.scrollTop = chosen.offsetTop;
+        else if (chosen.offsetTop + chosen.offsetHeight > box.scrollTop + box.clientHeight) box.scrollTop = chosen.offsetTop + chosen.offsetHeight - box.clientHeight;
+      }
     }
   };
   const onFocus = (event: FocusEvent) => {

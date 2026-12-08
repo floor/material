@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "material": "3.17.4",
+  "commit": "24ca7d6d20d9f19af80254962018f2a56f1f1649",
+  "measured": "2026-12-03",
+  "references": {
+    "spec": {
+      "name": "Material 3 specification",
+      "url": "https://m3.material.io",
+      "read": "2026-11-26"
+    },
+    "compose": {
+      "name": "Jetpack Compose Material 3",
+      "version": "1.5.0",
+      "commit": "919e948eaa351c590e7e6fc89d4014fad7a6e78c",
+      "date": "2026-11-18",
+      "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+    }
+  },
+  "method": {
+    "browsers": [
+      "chromium",
+      "webkit"
+    ],
+    "engines": {
+      "chromium": "153.0.8010.12",
+      "webkit": "26.6"
+    },
+    "note": "Both engines measure every value. Separate engine values appear where they differ."
+  },
+  "components": [
+    "app-bar",
+    "badge",
+    "bottom-app-bar",
+    "bottom-sheet",
+    "button",
+    "button-group",
+    "card",
+    "carousel",
+    "checkbox",
+    "chips",
+    "datepicker",
+    "dialog",
+    "divider",
+    "extended-fab",
+    "fab",
+    "fab-menu",
+    "icon-button",
+    "list",
+    "loading-indicator",
+    "menu",
+    "navigation-bar",
+    "navigation-drawer",
+    "navigation-rail",
+    "progress",
+    "radios",
+    "search",
+    "segmented-button",
+    "select",
+    "side-sheet",
+    "slider",
+    "snackbar",
+    "split-button",
+    "switch",
+    "tabs",
+    "text-field",
+    "timepicker",
+    "toolbar",
+    "tooltip"
+  ]
+}

@@ -94,6 +94,9 @@ export default function createNavigationRail(config: NavigationRailConfig = {}):
         else if (!connectionObserver) {
             connectionObserver = new MutationObserver(showModal);
             connectionObserver.observe(root.ownerDocument, { childList: true, subtree: true });
+            // The element mounts its dialog in a shadow root in this task.
+            // The document observer cannot see that append.
+            queueMicrotask(showModal);
         }
     };
     const synchronize = (): void => {

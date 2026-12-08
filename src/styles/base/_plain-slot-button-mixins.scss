@@ -1,0 +1,46 @@
+// Bare app-bar buttons use a centered 48px target and keep their own border box.
+// A 16px inline margin leaves room for the target around a 16px icon.
+// Exclude library controls, which provide their own state layers and targets.
+@use '../abstract/base' as base;
+@use '../abstract/theme' as t;
+@use '../abstract/variables' as v;
+
+@mixin plain-slot-rest {
+  position: relative;
+  overflow: visible;
+  margin-inline: 16px;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background-color: t.color('on-surface');
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 48px;
+    height: 48px;
+    transform: translate(-50%, -50%);
+  }
+}
+
+@mixin plain-slot-button {
+  @include plain-slot-rest;
+
+  &:active::before {
+    opacity: v.state('pressed-state-layer-opacity');
+  }
+}
+
+@mixin plain-button-exclusion {
+  &:not([class*='#{base.$prefix}-']) {
+    @content;
+  }
+}

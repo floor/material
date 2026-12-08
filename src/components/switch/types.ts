@@ -189,6 +189,9 @@ export interface ApiOptions {
   };
 }
 
+/** @internal The returned API slot maintained by the supporting text feature. */
+export type SupportingTextView = Pick<SwitchComponent, "supportingTextElement">;
+
 /**
  * Base component interface
  */
@@ -218,8 +221,8 @@ export interface BaseComponent {
     isChecked: () => boolean;
   };
   supportingTextElement?: HTMLElement | null;
-  setSupportingText?: (text: string, isError?: boolean) => void;
-  removeSupportingText?: () => void;
+  setSupportingText?: (text: string, isError?: boolean, view?: SupportingTextView) => void;
+  removeSupportingText?: (view?: SupportingTextView) => void;
   setError?: (error: boolean) => void;
   isError?: () => boolean;
 }

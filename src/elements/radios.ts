@@ -15,12 +15,14 @@
  * @module elements
  */
 
+import { shadowHost } from "../core/dom/shadow-host";
 import createRadios from "../components/radios";
 import type { RadioOptionConfig, RadiosComponent, RadiosConfig } from "../components/radios/types";
 import {
   createDeclarationClass, defineElement, DEFAULT_PREFIX, type Config, type DefineOptions, type ElementAttributes,
   type ElementHost, type ElementInstance, type ElementSpec,
 } from "./define";
+import { keepingChecked, radioEdit } from "./keep-checked";
 
 const declaredRadios = (host: HTMLElement): RadioOptionConfig[] => {
   const radioTag = host.localName.replace(/radios$/, "radio");
@@ -137,6 +139,11 @@ const radiosSpec = {
       detail: (payload) => ({ value: (payload as { value: string | null }).value }),
     },
   },
+  keep: keepingChecked(root => {
+    const host = shadowHost(root) as HTMLElement | null;
+    if (!host) return null;
+    return radioEdit(root, declaredRadios(host).filter(option => !option.disabled).map(option => option.value));
+  }, "radio"),
   form: {
     value: (c) => c.getValue(),
     control: validityControl,

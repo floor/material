@@ -1,17 +1,16 @@
 // src/components/icon-button/icon-button.ts
 
-import { pipe } from '../../core/compose';
+import { pipe } from '../../core/compose/pipe';
 import { createBase, withElement } from '../../core/compose/component';
-import {
-  withEvents,
-  withIcon,
-  withVariant,
-  withSize,
-  withRipple,
-  withDisabled,
-  withLifecycle
-} from '../../core/compose/features';
+import { withEvents } from '../../core/compose/features/events';
+import { withIcon } from '../../core/compose/features/icon';
+import { withVariant } from '../../core/compose/features/variant';
+import { withSize } from '../../core/compose/features/size';
+import { withRipple } from '../../core/compose/features/ripple';
+import { withDisabled } from '../../core/compose/features/disabled';
+import { withLifecycle } from '../../core/compose/features/lifecycle';
 import { withToggle } from './features/toggle';
+import { bindTooltip } from './features/tooltip';
 import { withAPI } from './api';
 import { IconButtonConfig, IconButtonComponent } from './types';
 import { createBaseConfig, getElementConfig, getApiConfig } from './config';
@@ -122,7 +121,7 @@ const createIconButton = (config: IconButtonConfig): IconButtonComponent => {
         }
         return component;
       },
-      (comp) => withAPI(getApiConfig(comp))(comp)
+      (comp) => withAPI(getApiConfig(comp), baseConfig.tooltip === true ? bindTooltip(comp) : undefined)(comp)
     )(baseConfig);
 
     return iconButton;

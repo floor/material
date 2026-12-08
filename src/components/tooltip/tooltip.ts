@@ -1,8 +1,8 @@
 // src/components/tooltip/tooltip.ts
 import { PREFIX } from '../../core/config';
-import { pipe } from '../../core/compose';
+import { pipe } from '../../core/compose/pipe';
 import { createBase, withElement } from '../../core/compose/component';
-import { withLifecycle } from '../../core/compose/features';
+import { withLifecycle } from '../../core/compose/features/lifecycle';
 import { withAPI } from './api';
 import { TooltipConfig, TooltipComponent } from './types';
 import { createBaseConfig, getElementConfig, getApiConfig } from './config';
@@ -20,7 +20,7 @@ const createTooltipId = (): string => {
  * @param {TooltipConfig} config - Tooltip configuration object
  * @returns {TooltipComponent} Tooltip component instance
  */
-const createTooltip = (config: TooltipConfig = {}): TooltipComponent => {
+const createTooltipComponent = (config: TooltipConfig, labelOnly = false): TooltipComponent => {
   const baseConfig = createBaseConfig(config);
 
   try {
@@ -29,7 +29,7 @@ const createTooltip = (config: TooltipConfig = {}): TooltipComponent => {
       createBase,
       withElement(getElementConfig(baseConfig)),
       withLifecycle(),
-      comp => withAPI(getApiConfig(comp))(comp)
+      comp => withAPI(getApiConfig(comp), labelOnly)(comp)
     )(baseConfig);
     
     // Generate a unique ID
@@ -56,5 +56,11 @@ const createTooltip = (config: TooltipConfig = {}): TooltipComponent => {
     throw new Error(`Failed to create tooltip: ${(error as Error).message}`);
   }
 };
+
+const createTooltip = (config: TooltipConfig = {}): TooltipComponent => createTooltipComponent(config);
+
+/** The trigger already uses this text as its accessible name. */
+export const createLabelTooltip = (target: HTMLElement, text: string): TooltipComponent =>
+  createTooltipComponent({ target, text, variant: "plain", layer: "top" }, true);
 
 export default createTooltip;

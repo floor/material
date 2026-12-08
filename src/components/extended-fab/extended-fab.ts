@@ -1,15 +1,13 @@
 // src/components/extended-fab/extended-fab.ts
-import { pipe } from '../../core/compose';
+import { pipe } from '../../core/compose/pipe';
 import { createBase, withElement } from '../../core/compose/component';
-import {
-  withEvents,
-  withIcon,
-  withVariant,
-  withRipple,
-  withDisabled,
-  withLifecycle,
-  withText
-} from '../../core/compose/features';
+import { withEvents } from '../../core/compose/features/events';
+import { withIcon } from '../../core/compose/features/icon';
+import { withVariant } from '../../core/compose/features/variant';
+import { withRipple } from '../../core/compose/features/ripple';
+import { withDisabled } from '../../core/compose/features/disabled';
+import { withLifecycle } from '../../core/compose/features/lifecycle';
+import { withText } from '../../core/compose/features/text';
 import { withAPI } from './api';
 import { ExtendedFabConfig, ExtendedFabComponent } from './types';
 import { createBaseConfig, getElementConfig, getApiConfig } from './config';

@@ -1,4 +1,5 @@
 // src/styles/components/_menu.scss
+@use "sass:map";
 @use "../../styles/abstract/base" as base;
 @use "../../styles/abstract/variables" as v;
 @use "../../styles/abstract/mixins" as m;
@@ -9,6 +10,22 @@
 $prefix: base.$prefix;
 
 $component: "#{$prefix}-menu";
+
+// The same check the baseline menu paints at the inline end. The leading
+// slot uses it at the item's start.
+$menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpolyline points='20 6 9 17 4 12' stroke='white' stroke-width='2' fill='none'/%3E%3C/svg%3E");
+
+@mixin supporting-text-size($role, $compat: false) {
+    $type: v.typography($role);
+    $size: m.typography-value($role, "font-size", map.get($type, "font-size"));
+    $line: m.typography-value($role, "line-height", map.get($type, "line-height"));
+    @if $compat {
+        $size: var(--#{$prefix}-compat-menu-dense-supporting-text-size, #{$size});
+        $line: var(--#{$prefix}-compat-menu-dense-supporting-text-line-height, #{$line});
+    }
+    font-size: var(--#{$prefix}-menu-supporting-text-size, #{$size});
+    line-height: var(--#{$prefix}-menu-supporting-text-line-height, #{$line});
+}
 
 // Right to left. An ancestor's dir, which needs no script, and
 // --rtl, which position.ts sets from the computed direction, for a menu in
@@ -44,23 +61,16 @@ $component: "#{$prefix}-menu";
     // Initial state - hidden with proper transform origin
     display: flex;
     flex-direction: column;
-    opacity: 0;
-    transform-origin: top center;
     // The menu grows in height from its anchor when it opens, and closing is
     // the same motion in reverse: the closed state is the height it opens
-    // from, on the same duration and curve
-    transform: scaleY(0);
+    // from, on the same duration and curve. The reveal's transform, origin,
+    // opacity and timing are the shared mixin (abstract/_mixins.scss) the
+    // drawer's sections use too, so the two cannot drift.
+    @include m.reveal-motion($withVisibility: true);
     pointer-events: none;
-    // Closed, the menu is out of the tab order and the accessibility tree: an
-    // <m-menu> keeps its closed menu in its shadow root, where its first item
-    // was a tab stop. A transition keeps it visible while it moves either way.
+    // Visibility keeps the closed menu out of the tab order and accessibility
+    // tree. Delay hiding on close so the exit animation can finish.
     visibility: hidden;
-
-    // Material Design 3 standard animation curve for menus
-    transition:
-        transform v.motion("duration-medium1") v.motion("easing-emphasized"),
-        opacity v.motion("duration-medium1") v.motion("easing-emphasized"),
-        visibility v.motion("duration-medium1");
 
     // A top-layer menu is a popover (`layer: "top"`). The browser's popover
     // defaults centre it in the viewport inside a border; the menu places
@@ -71,10 +81,11 @@ $component: "#{$prefix}-menu";
         border: 0;
     }
 
-    // Visible state
     &--visible {
-        opacity: 1;
+        // Make items focusable as soon as opening starts, even before a paint.
+        transition-property: transform, opacity;
         transform: scaleY(1);
+        opacity: 1;
         pointer-events: auto;
         visibility: visible;
     }
@@ -127,10 +138,12 @@ $component: "#{$prefix}-menu";
 
         position: relative;
         min-height: 48px;
-        // 12dp each side (m3.material.io menu specs, "Measurements"), with
-        // room at the end for a trailing mark
+        // 12dp each side (m3.material.io menus specs, "Baseline menu padding
+        // and size measurements": left/right padding 12dp, with-icon too).
+        // The trailing marks sit in that end padding; the label reserves their
+        // room plus the 12dp between elements, so the item's own padding stays
+        // 12dp on every item.
         padding: 12px;
-        padding-inline-end: 40px;
         cursor: pointer;
         user-select: none;
         color: t.color("on-surface");
@@ -183,8 +196,6 @@ $component: "#{$prefix}-menu";
 
         // Submenu indicator
         &--submenu {
-            padding-right: 48px;
-
             &::after {
                 content: "";
                 position: absolute;
@@ -244,6 +255,7 @@ $component: "#{$prefix}-menu";
             background-color: t.color("secondary-container");
             color: t.color("on-secondary-container");
 
+
             &:hover {
                 @include m.state-layer(t.color("on-secondary-container"), "hover");
             }
@@ -278,10 +290,8 @@ $component: "#{$prefix}-menu";
                 transform: translateY(-50%);
                 width: 18px;
                 height: 18px;
-                mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpolyline points='20 6 9 17 4 12' stroke='white' stroke-width='2' fill='none'/%3E%3C/svg%3E")
-                    center / contain no-repeat;
-                -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpolyline points='20 6 9 17 4 12' stroke='white' stroke-width='2' fill='none'/%3E%3C/svg%3E")
-                    center / contain no-repeat;
+                mask: $menu-check-mask center / contain no-repeat;
+                -webkit-mask: $menu-check-mask center / contain no-repeat;
                 background-color: currentColor;
             }
 
@@ -346,6 +356,7 @@ $component: "#{$prefix}-menu";
 
         &-supporting {
             @include m.typography("body-medium");
+            @include supporting-text-size("body-medium");
             color: t.color("on-surface-variant");
             white-space: nowrap;
             overflow: hidden;
@@ -356,6 +367,25 @@ $component: "#{$prefix}-menu";
             margin-left: 12px;
             color: t.color("on-surface-variant");
             flex-shrink: 0;
+        }
+    }
+
+    // The baseline menu's trailing marks (the selected check, the submenu
+    // arrow) sit in the item's 12dp end padding. The content row reserves
+    // their room once -- the mark and the 12dp between elements -- so the
+    // label and any shortcut beside it stay clear, however many nested text
+    // elements carry them. The vertical menu places its own marks and keeps
+    // its own padding.
+    &:not(&--vertical) {
+        .#{$component}__item--selected:not(.#{$component}__item--submenu) .#{$component}__item-content {
+            // The 18dp check and the 12dp between elements the baseline
+            // measurements give ("Padding between elements within a list
+            // item 12dp").
+            padding-inline-end: 30px;
+        }
+
+        .#{$component}__item--submenu .#{$component}__item-content {
+            padding-inline-end: 36px;
         }
     }
 
@@ -380,10 +410,8 @@ $component: "#{$prefix}-menu";
     // -------------------------------------------------------------------------
     // The M3 expressive vertical menu (Compose SegmentedMenuTokens and
     // StandardMenuTokens / VibrantMenuTokens). A 16dp container holding 44dp
-    // items 2dp apart; an item is a 4dp rectangle at rest and rounds to 12dp
-    // as it is hovered, focused, pressed or selected, which is the expressive
-    // state this variant is for. The first and last items round to 12dp on
-    // their outer corners so the column reads as one block.
+    // items 2dp apart. The selected item has 12dp corners. Other items keep
+    // 4dp corners, with 12dp at the column's outer ends.
     // -------------------------------------------------------------------------
     &--vertical {
         // Standard: surface-based, the lower-emphasis mapping
@@ -422,6 +450,19 @@ $component: "#{$prefix}-menu";
             // No container token for the vibrant selected disabled state: the
             // container is the enabled selection's, at full opacity
             --#{$prefix}-menu-selected-disabled-container: var(--#{$prefix}-menu-selected-container);
+
+            // The vibrant leading icon is Tertiary as the item is hovered,
+            // focused or pressed (owner decision 2026-11-27; the vibrant
+            // mapping is tertiary-based, m3.material.io/components/menus/specs).
+            // A selected item keeps the selection's own colours.
+            .#{$component}__item:not(.#{$component}__item--selected):not(.#{$component}__item--disabled) {
+                &:hover .#{$component}__item-icon,
+                &:focus-visible .#{$component}__item-icon,
+                &.#{$component}__item--active .#{$component}__item-icon,
+                &:active .#{$component}__item-icon {
+                    color: t.color("tertiary");
+                }
+            }
         }
 
         .#{$component}__list {
@@ -447,23 +488,8 @@ $component: "#{$prefix}-menu";
                 padding-inline-end: 48px;
             }
 
-            // The shape is the state: 4dp at rest, 12dp once it is touched
-            &:hover,
-            &:focus-visible,
-            &--active,
-            &:active {
-                border-radius: v.shape("medium");
-            }
-
-            // The ends of the column round outwards, so the items read as one
-            // (a block edge, not an inline one: the pair mirrors to itself,
-            // so the arms form needs no direction arm).
-            &:first-child {
-                @include d.corners($start-start: v.shape("medium"), $start-end: v.shape("medium"), $arm: false);
-            }
-
-            &:last-child {
-                @include d.corners($end-start: v.shape("medium"), $end-end: v.shape("medium"), $arm: false);
+            &:is(:hover, :focus-visible, .#{$component}__item--active, :active):where(:not(.#{$component}__item--selected)) {
+                border-radius: var(--#{$prefix}-compat-menu-item-state-radius, #{v.shape("extra-small")});
             }
 
             &--selected {
@@ -500,6 +526,17 @@ $component: "#{$prefix}-menu";
                         }
                     }
                 }
+            }
+
+            // The ends of the column round outwards, so the items read as one
+            // (a block edge, not an inline one: the pair mirrors to itself,
+            // so the arms form needs no direction arm).
+            &:first-child {
+                @include d.corners($start-start: v.shape("medium"), $start-end: v.shape("medium"), $arm: false);
+            }
+
+            &:last-child {
+                @include d.corners($end-start: v.shape("medium"), $end-end: v.shape("medium"), $arm: false);
             }
 
             // M3 puts a selected item's check before its label, never at the
@@ -555,11 +592,7 @@ $component: "#{$prefix}-menu";
             }
 
             &-supporting {
-                @include m.typography("body-medium"); // ItemSupportingTextFont
                 color: var(--#{$prefix}-menu-supporting);
-                white-space: nowrap;
-                overflow: hidden;
-                text-overflow: ellipsis;
             }
 
             &--selected {
@@ -612,11 +645,12 @@ $component: "#{$prefix}-menu";
             background-color: var(--#{$prefix}-menu-container);
             padding: 4px; // GroupPadding
             @include m.elevation(2);
+            transition: border-radius v.motion("spring-fast-spatial-duration")
+                v.motion("spring-fast-spatial-easing");
 
             // A corner facing a gap is the group's own shape, 8dp
-            // (SegmentedMenuTokens.GroupShape). Only the outside of the menu
-            // keeps the 16dp container shape, so the run of groups reads as
-            // one menu that has been cut, rather than as loose cards.
+            // (SegmentedMenuTokens.GroupShape). The outside of the menu
+            // follows the container shape, even while a submenu is open.
             border-radius: v.shape("small");
 
             // Block edges again: the pairs mirror to themselves
@@ -626,6 +660,17 @@ $component: "#{$prefix}-menu";
 
             &:last-child {
                 @include d.corners($end-start: v.shape("large"), $end-end: v.shape("large"), $arm: false);
+            }
+
+            // Only the ends of the whole menu retain the larger item corners.
+            // A selected item's shape takes precedence at either end of a gap.
+            $gap-edge: var(--#{$prefix}-compat-menu-group-edge-radius, #{v.shape("extra-small")});
+            &:not(:first-child) > ul > .#{$component}__item:first-child:where(:not(.#{$component}__item--selected)) {
+                @include d.corners($start-start: $gap-edge, $start-end: $gap-edge, $arm: false);
+            }
+
+            &:not(:last-child) > ul > .#{$component}__item:last-child:where(:not(.#{$component}__item--selected)) {
+                @include d.corners($end-start: $gap-edge, $end-end: $gap-edge, $arm: false);
             }
 
             // its own margin would add to the list gap
@@ -640,43 +685,135 @@ $component: "#{$prefix}-menu";
                 gap: 2px;
             }
         }
+        &.#{$component}--inactive .#{$component}__group {
+            $outer: var(--#{$prefix}-compat-menu-inactive-radius, #{v.shape("large")});
+            &:first-child {
+                @include d.corners($start-start: $outer, $start-end: $outer, $arm: false);
+            }
+
+            &:last-child {
+                @include d.corners($end-start: $outer, $end-end: $outer, $arm: false);
+            }
+        }
+    }
+
+    // Density 0 is the published row. Each step below it takes 4px off the
+    // row, 2px from the top padding and 2px from the bottom
+    // (m3.material.io/foundations/layout/grids-spacing/density). The minimum
+    // height follows so the shorter padding is the height. A select's own
+    // minimum is more specific and starts from 3rem. The deprecated dense
+    // row is later and keeps its own padding.
+    &:not(&--vertical) {
+        &[density="-1"] { --#{$prefix}-menu-density-step: 1; }
+        &[density="-2"] { --#{$prefix}-menu-density-step: 2; }
+        &[density="-3"] { --#{$prefix}-menu-density-step: 3; }
+
+        &[density="-1"],
+        &[density="-2"],
+        &[density="-3"] {
+            .#{$component}__item {
+                padding-block: calc(12px - 2px * var(--#{$prefix}-menu-density-step));
+                min-height: calc(48px - 4px * var(--#{$prefix}-menu-density-step));
+            }
+        }
+    }
+
+    &--vertical {
+        &[density="-1"] { --#{$prefix}-menu-density-step: 1; }
+        &[density="-2"] { --#{$prefix}-menu-density-step: 2; }
+        &[density="-3"] { --#{$prefix}-menu-density-step: 3; }
+
+        &[density="-1"],
+        &[density="-2"],
+        &[density="-3"] {
+            .#{$component}__item {
+                padding-block: calc(8px - 2px * var(--#{$prefix}-menu-density-step));
+                min-height: calc(44px - 4px * var(--#{$prefix}-menu-density-step));
+            }
+        }
+    }
+
+    // The leading check. The slot is on every item; the glyph is on the
+    // selected item only. A baseline menu hides the trailing mark so the
+    // row does not carry two checks.
+    &--indicator-check {
+        .#{$component}__item-check {
+            flex: 0 0 24px;
+            width: 24px;
+            height: 24px;
+            margin-inline-end: 12px;
+        }
+
+        .#{$component}__item--selected .#{$component}__item-check {
+            background-color: currentColor;
+            mask: $menu-check-mask center / contain no-repeat;
+            -webkit-mask: $menu-check-mask center / contain no-repeat;
+        }
+    }
+
+    &--vertical#{&}--indicator-check {
+        .#{$component}__item-check {
+            flex-basis: 20px;
+            width: 20px;
+            height: 20px;
+        }
+    }
+
+    &:not(&--vertical)#{&}--indicator-check {
+        .#{$component}__item--selected::after {
+            content: none;
+        }
+
+        .#{$component}__item--selected:not(.#{$component}__item--submenu) .#{$component}__item-content {
+            padding-inline-end: 0;
+        }
     }
 
     // -------------------------------------------------------------------------
-    // Shape morph on the container: while a submenu is open, the menu that
-    // opened it steps back to an 8dp corner and the active one takes 24dp
-    // (SegmentedMenuTokens.ActiveContainerShape and InactiveContainerShape).
-    // This is the expressive active state the spec describes.
+    // Both the active submenu and its parent default to the large container corner.
     // -------------------------------------------------------------------------
     &--vertical {
         transition:
             transform v.motion("duration-medium1") v.motion("easing-emphasized"),
             opacity v.motion("duration-medium1") v.motion("easing-emphasized"),
-            visibility v.motion("duration-medium1"),
             border-radius v.motion("spring-fast-spatial-duration")
-                v.motion("spring-fast-spatial-easing");
+                v.motion("spring-fast-spatial-easing"),
+            visibility v.motion("duration-medium1");
+
+        &:where(.#{$component}--visible) {
+            transition-property: transform, opacity, border-radius;
+        }
 
         &.#{$component}--active {
-            border-radius: 24px;
+            border-radius: v.shape("large");
         }
 
         &.#{$component}--inactive {
-            border-radius: v.shape("small");
+            border-radius: var(--#{$prefix}-compat-menu-inactive-radius, #{v.shape("large")});
         }
     }
 
-    // Dense variant — compact items for toolbars and dense UIs
-    &--dense {
-        padding: 4px 0;
+    // Dense variant — compact items for toolbars and dense UIs.
+    // The attribute form wins over a density step on the same menu.
+    &--dense,
+    &--dense[density] {
+        // Density decreases the top and bottom padding only
+        // (m3.material.io/components/menus/guidelines, "Density"); the
+        // vertical container keeps its 4dp inline padding.
+        padding-block: 4px;
 
         .#{$component}__item {
             @include m.typography("body-medium");
             min-height: 32px;
             padding: 4px 12px;
-            padding-right: 32px;
+            padding-inline-end: 32px;
 
             &--submenu {
-                padding-right: 36px;
+                padding-inline-end: 36px;
+            }
+
+            &-supporting {
+                @include supporting-text-size("body-small", $compat: true);
             }
 
             &-icon svg {
@@ -690,9 +827,42 @@ $component: "#{$prefix}-menu";
         }
     }
 
+    // A choice keeps the press indication while its surface fades. The
+    // ripple owns that indication while it exists. Keyboard choices and
+    // static presses use the same opacity on the item's layer.
+    .#{$component}__item--chosen.#{$component}__item {
+        &::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            background-color: currentColor;
+            opacity: v.state("pressed-state-layer-opacity");
+            pointer-events: none;
+        }
+
+        &:has(> .#{$prefix}-ripple > .#{$prefix}-ripple-wave)::before {
+            opacity: 0;
+        }
+
+        > .#{$prefix}-ripple > .#{$prefix}-ripple-wave {
+            opacity: v.state("pressed-state-layer-opacity");
+            transition: none;
+        }
+    }
+
     // Reduced motion preference support
     @include m.reduced-motion {
         transition: opacity v.motion("duration-short2") linear, visibility v.motion("duration-short2");
+
+        &--visible {
+            transition-property: opacity;
+            // The global reduced-motion rule can also enable opacity, color,
+            // background-color, border-color, box-shadow and visibility in
+            // that order. Keep the fades and make only visibility immediate.
+            $fade: v.motion("duration-short2");
+            transition-duration: $fade, $fade, $fade, $fade, $fade, 0s;
+        }
 
         &,
         &--visible {
@@ -747,12 +917,10 @@ $component: "#{$prefix}-menu";
 
     @include mirrored {
         .#{$component}__item--submenu {
-            padding-right: 16px;
-            padding-left: 48px;
-
+            // The item's own ends stay 12dp; the label reserves the arrow.
             &::after {
                 right: auto;
-                left: 16px;
+                left: 12px;
                 transform: translateY(-50%) rotate(180deg);
             }
         }

@@ -55,8 +55,17 @@ export const PROGRESS_COLORS = {
   INDICATOR: "sys-color-primary",
   TRACK: "sys-color-secondary-container",
   STOP: "sys-color-primary",
-  /** Not an M3 role: the buffer is this library's own extension */
-  BUFFER: "sys-color-primary-container",
+  /**
+   * The buffer is this library's own extension, not an M3 role. It reads as
+   * the on-surface role at a tint over the track (the tint lives in
+   * features/colors.ts, not in the public constants): primary-container sat at
+   * the track's own lightness (1.00:1 both schemes), so the buffer could not be
+   * seen; on-surface at 17% is 1.38-1.53:1 from the track and 3.04-10.24:1
+   * from the active indicator across the baseline, sunset, monochrome and a
+   * generated theme, light and dark, the sunset light pair the closest at
+   * 3.04:1 (the owner's 3:1 floor, 2026-11-25).
+   */
+  BUFFER: "sys-color-on-surface",
 } as const;
 
 export const PROGRESS_MEASUREMENTS = {
@@ -98,8 +107,8 @@ export const PROGRESS_THICKNESS = {
 
 /**
  * Wave geometry (LinearProgressIndicatorTokens, CircularProgressIndicatorTokens).
- * Wavelengths and amplitudes are in dp at the default 4dp thickness and scale
- * with the indicator's size.
+ * Wavelengths and amplitudes are in dp. The linear ones hold at every
+ * thickness; the circular ones are for the 40dp size and scale with it.
  */
 export const PROGRESS_WAVE = {
   LINEAR: {
@@ -109,23 +118,27 @@ export const PROGRESS_WAVE = {
     INDETERMINATE_WAVELENGTH: 20,
     /** ActiveWaveAmplitude */
     AMPLITUDE: 3,
+    /** Wave shape power (lower = rounder peaks, higher = sharper) */
+    POWER: 0.8,
   },
   CIRCULAR: {
     /** ActiveWaveWavelength */
     WAVELENGTH: 15,
     /** ActiveWaveAmplitude */
     AMPLITUDE: 1.6,
+    /** Wave shape power (lower = rounder peaks, higher = sharper) */
+    POWER: 0.8,
   },
   /** The wave travels one wavelength per second (WavyProgressIndicatorDefaults) */
   SPEED: 1,
   /**
-   * The wave flattens at both ends of the range
-   * (WavyProgressIndicatorDefaults.indicatorAmplitude)
+   * Where the wave's height ramps with the value: flat at 0, full at the
+   * start fraction, full until the end fraction, flat at 1. The owner's
+   * look choice over Compose's indicatorAmplitude, 2026-12-03; overridable
+   * through the ramp-start and ramp-end wave tokens.
    */
-  AMPLITUDE_START: 0.1,
-  AMPLITUDE_END: 0.95,
-  /** How long the amplitude takes to appear or go (MotionTokens.DurationLong2) */
-  AMPLITUDE_DURATION: 500,
+  RAMP_START: 0.1,
+  RAMP_END: 0.9,
 } as const;
 
 /**

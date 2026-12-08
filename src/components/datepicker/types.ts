@@ -1,5 +1,5 @@
 // src/components/datepicker/types.ts
-import type { ForwardedEventPayload } from "../../core/dom";
+import type { ForwardedEventPayload } from "../../core/dom/create";
 import type { NormalizedEvent } from "../../core/utils/mobile";
 
 /** Value returned by the API, including complete ranges and empty selections. */

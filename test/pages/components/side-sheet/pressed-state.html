@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en" data-theme="baseline" data-theme-mode="light">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Side sheet close button</title>
+<link rel="stylesheet" href="../../../../dist/styles.css">
+<style>
+  body {
+    margin: 0;
+    padding: clamp(16px, 4vw, 32px);
+    background: var(--mtrl-sys-color-surface);
+    color: var(--mtrl-sys-color-on-surface);
+    font-family: var(--mtrl-ref-typeface-plain, sans-serif);
+  }
+  main { max-width: 720px; margin-inline: auto; }
+  h1 { font-size: 26px; }
+  .settings { display: flex; flex-wrap: wrap; gap: 16px; }
+  #open { margin-block-start: 24px; }
+</style>
+<main>
+  <h1>Side sheet close button</h1>
+  <p>Open the sheet and hold its close button to see the On surface variant layer at 10% opacity. The button also responds when you press just outside its painted circle, inside the 48 px target.</p>
+  <div class="settings">
+    <label>Entry point <select id="form"><option value="factory">Factory</option><option value="element">Custom element</option></select></label>
+    <label>Variant <select id="variant"><option value="standard">Standard</option><option value="modal">Modal</option></select></label>
+    <label>Theme <select id="theme"><option value="light">Light</option><option value="dark">Dark</option></select></label>
+    <label>Direction <select id="direction"><option value="ltr">Left to right</option><option value="rtl">Right to left</option></select></label>
+  </div>
+  <button id="open" type="button">Open sample side sheet</button>
+  <div id="sample"></div>
+</main>
+<script type="module">
+  import { createSideSheet } from "../../../../dist/components/side-sheet/index.js";
+  import "../../../../dist/elements/css/side-sheet.js";
+  import { defineSideSheet } from "../../../../dist/elements/side-sheet.js";
+
+  defineSideSheet();
+  const sample = document.getElementById("sample");
+  const variant = document.getElementById("variant");
+  const form = document.getElementById("form");
+  const theme = document.getElementById("theme");
+  const direction = document.getElementById("direction");
+  let factory;
+
+  theme.addEventListener("change", () => { document.documentElement.dataset.themeMode = theme.value; });
+  direction.addEventListener("change", () => { document.documentElement.dir = direction.value; });
+  document.getElementById("open").addEventListener("click", () => {
+    factory?.destroy();
+    factory = undefined;
+    sample.replaceChildren();
+    const content = document.createElement("p");
+    content.textContent = "Close the sheet when you’re done.";
+    if (form.value === "factory") {
+      factory = createSideSheet({ title: "Sample sheet", variant: variant.value, content, closeButton: true, container: sample });
+      factory.open();
+    } else {
+      const element = document.createElement("m-side-sheet");
+      element.setAttribute("headline", "Sample sheet");
+      element.setAttribute("variant", variant.value);
+      element.append(content);
+      sample.append(element);
+      element.show();
+    }
+  });
+</script>

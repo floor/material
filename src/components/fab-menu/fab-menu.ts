@@ -3,15 +3,20 @@ import { processClassNames } from "../../core/config/component";
 
 import { pipe } from "../../core/compose/pipe";
 import { createBase, withElement } from "../../core/compose/component";
-import { withEvents, withLifecycle } from "../../core/compose/features";
+import { withEvents } from "../../core/compose/features/events";
+import { withLifecycle } from "../../core/compose/features/lifecycle";
 import { getCleanup } from "../../core/compose/cleanup";
 import { PREFIX } from "../../core/config";
 import { activeElementOf } from "../../core/dom/focus";
 import { setHTML } from "../../core/dom/html";
 import { getIcon } from "../../core/icons/registry";
 import { warnDev } from "../../core/utils/warn";
+import { composeButton } from "../button/compose";
 import createFab from "../fab";
 import type { FabVariant } from "../fab/types";
+import type { MenuInternalConfig } from "../menu/on-demand";
+import { createPendingMenuKeys } from "../../core/dom/pending-keys";
+import { fitVertically } from "../../core/dom/placement";
 import { createConfig, CLOSE_ICON } from "./config";
 import { staggerDelays } from "./stagger";
 import {
@@ -68,7 +73,14 @@ const matches = (query: string): boolean =>
  * menu.on('select', ({ id }) => run(id));
  * ```
  */
-const createFabMenu = (config: FabMenuConfig): FabMenuComponent => {
+const createFabMenu = (config: FabMenuConfig): FabMenuComponent => composeFabMenu(config);
+
+/** Internal composition shared by the factory, the element and server rendering. */
+export const composeFabMenu = (
+  config: FabMenuConfig,
+  startup?: { open: boolean; createMenu?: typeof import("../menu").default },
+): FabMenuComponent => {
+  const server = startup?.createMenu;
   const settings = createConfig(config);
   const { color, size, placement, items } = settings;
   const block = `${PREFIX}-fab-menu`;
@@ -126,9 +138,19 @@ const createFabMenu = (config: FabMenuConfig): FabMenuComponent => {
   list.setAttribute("aria-labelledby", button.id);
   list.setAttribute("inert", "");
   const entries = items.map((item) => {
-    const element = document.createElement("button");
-    element.type = "button";
-    element.className = `${block}__item`;
+    // The list item is a button, so it takes the button's ripple and state
+    // layers. The pill, the content and the item class stay the item's.
+    // composeButton is that button without the progress chunk: an item never
+    // shows one. The third argument builds this one item from the button's
+    // own defaults. The public registry is not read or written, so
+    // createButton and setComponentDefaults keep working during the build.
+    const itemButton = composeButton({
+      variant: "text",
+      size: "m",
+      class: `${block}__item`,
+    }, undefined, true);
+    resources.add(() => itemButton.destroy());
+    const element = itemButton.element;
     element.setAttribute("role", "menuitem");
     element.tabIndex = -1;
     // The item is the pill, whose width reveals it; its content keeps its
@@ -155,7 +177,7 @@ const createFabMenu = (config: FabMenuConfig): FabMenuComponent => {
   // Presentation: fixed, or by the window's width; never changed while open
   const resolve = (): "list" | "menu" =>
     settings.presentation === "auto"
-      ? matches(`(min-width: ${FAB_MENU_MENU_FROM}px)`) ? "menu" : "list"
+      ? (server ? window.innerWidth >= FAB_MENU_MENU_FROM : matches(`(min-width: ${FAB_MENU_MENU_FROM}px)`)) ? "menu" : "list"
       : settings.presentation;
   let presentation = resolve();
   const present = () => {
@@ -164,15 +186,25 @@ const createFabMenu = (config: FabMenuConfig): FabMenuComponent => {
   };
   present();
 
+  let menu: FabMenuMenu | null = null;
   let opened = false;
   let destroyed = false;
+  let startupOpen = startup?.open === true;
   // What the last open() of the menu presentation was called with
   let asked: [Event | undefined, "mouse" | "keyboard"] = [undefined, "keyboard"];
 
+  const pendingKeys = createPendingMenuKeys(button, event => close(event));
   const setOpened = (next: boolean) => {
     if (next === opened) return;
     opened = next;
+    if (!next) {
+      startupOpen = false;
+      pendingKeys.take();
+    }
     button.setAttribute("aria-expanded", String(next));
+    if (!settings.menu) {
+      button.setAttribute("aria-controls", (next && presentation === "menu" && menu?.element.id) || list.id);
+    }
     component.emit(next ? FAB_MENU_EVENTS.OPEN : FAB_MENU_EVENTS.CLOSE);
     if (!next) {
       const now = resolve();
@@ -185,7 +217,6 @@ const createFabMenu = (config: FabMenuConfig): FabMenuComponent => {
 
   // ---- The menu presentation: the baseline menu, loaded when needed
 
-  let menu: FabMenuMenu | null = null;
   let loading: Promise<FabMenuMenu | null> | null = null;
   const wire = (created: FabMenuMenu): FabMenuMenu => {
     created.on("select", (event) => {
@@ -196,6 +227,18 @@ const createFabMenu = (config: FabMenuConfig): FabMenuComponent => {
     resources.add(() => created.destroy());
     return created;
   };
+  const composeMenu = (createMenu: typeof import("../menu").default, visible: boolean): FabMenuMenu => wire(
+    createMenu({
+      opener: button,
+      items: items.map(({ id, text, icon }) => ({ id, text, icon })),
+      position: "top-end",
+      offset: FAB_MENU_MENU_GAP,
+      manualOpen: true,
+      layer: "top",
+      takePendingKeys: pendingKeys.take,
+      ...(visible && { visible: true }),
+    } as MenuInternalConfig) as unknown as FabMenuMenu
+  );
   const loadMenu = (): Promise<FabMenuMenu | null> => {
     if (menu) return Promise.resolve(menu);
     if (settings.menu) {
@@ -205,18 +248,13 @@ const createFabMenu = (config: FabMenuConfig): FabMenuComponent => {
     loading ??= import("../menu").then(
       ({ default: createMenu }) => {
         if (destroyed) return null;
-        menu ??= wire(
-          createMenu({
-            opener: button,
-            items: items.map(({ id, text, icon }) => ({ id, text, icon })),
-            position: "top-end",
-            offset: FAB_MENU_MENU_GAP,
-            manualOpen: true,
-            // In the top layer, next to the FAB: above everything, and in the
-            // same tree, so <m-fab-menu>'s shadow root styles it
-            layer: "top",
-          }) as unknown as FabMenuMenu
-        );
+        if (!menu) {
+          // The import may have started on preload. Read the current request
+          // so closing or reopening before it arrives uses the latest intent.
+          menu = composeMenu(createMenu, opened && startupOpen);
+          button.setAttribute("aria-expanded", String(opened));
+          if (!opened) button.setAttribute("aria-controls", list.id);
+        }
         return menu;
       },
       (error: unknown) => {
@@ -232,15 +270,24 @@ const createFabMenu = (config: FabMenuConfig): FabMenuComponent => {
   const preload = () => {
     if (!destroyed && resolve() === "menu") void loadMenu();
   };
-  preload();
-  button.addEventListener("pointerenter", preload, { once: true });
-  button.addEventListener("focus", preload, { once: true });
+  if (!server) {
+    preload();
+    button.addEventListener("pointerenter", preload, { once: true });
+    button.addEventListener("focus", preload, { once: true });
+  }
 
   // ---- The list presentation
 
   const reduced = () => matches("(prefers-reduced-motion: reduce)");
-  const stagger = (opening: boolean): number => {
-    const delays = reduced() ? entries.map(() => 0) : staggerDelays(entries.length, opening);
+  // The side this opening chose. The close keeps it, so the items leave where
+  // they appeared; the next open decides again.
+  let opensDownward = false;
+  const stagger = (opening: boolean, downward = false): number => {
+    // Distance is from the FAB. Above it the last item is the nearest; below
+    // it the first is. Reversing puts the nearest first on open and the
+    // farthest first on close, in either direction.
+    const byDistance = reduced() ? entries.map(() => 0) : staggerDelays(entries.length, opening);
+    const delays = downward ? [...byDistance].reverse() : byDistance;
     entries.forEach(({ element }, index) => element.style.setProperty(`--${PREFIX}-fab-menu-delay`, `${delays[index]}ms`));
     return Math.max(0, ...delays);
   };
@@ -253,25 +300,99 @@ const createFabMenu = (config: FabMenuConfig): FabMenuComponent => {
   // (the closed items are laid out at no width, their content overflowing).
   const measure = () =>
     entries.forEach(({ element }) => {
-      const content = element.firstElementChild as HTMLElement;
+      // The ripple is the button's first child. The width is the content's.
+      const content = element.querySelector(`.${block}__item-content`) as HTMLElement;
       element.style.setProperty(`--${PREFIX}-fab-menu-item-width`, `${content.offsetWidth}px`);
     });
 
-  const openList = () => {
-    measure();
-    stagger(true);
-    // The items scroll behind the close button when the window is short.
-    const top = root.getBoundingClientRect().top;
-    list.style.maxHeight = top > 0 ? `${Math.max(0, top - FAB_MENU_LIST_GAP - WINDOW_MARGIN)}px` : "";
+  /**
+   * Where the list opens, decided once per opening: above the FAB while it
+   * fits there, otherwise on the side with more room (the shared vertical
+   * rule), scrolling only when neither side holds it; and horizontally, per
+   * placeHorizontally. The placement classes say which. They stay through the
+   * close, so the list does not jump while the items are still leaving, and
+   * the next open rewrites them.
+   */
+  const placeList = (): boolean => {
+    const fab = root.getBoundingClientRect();
+    // Without layout (a tree that has not been rendered) the list keeps the
+    // upward opening it has always had.
+    if (fab.height === 0) return false;
+    const above = fab.top - FAB_MENU_LIST_GAP - WINDOW_MARGIN;
+    const below = window.innerHeight - fab.bottom - FAB_MENU_LIST_GAP - WINDOW_MARGIN;
+    // The list's own height, measured while closed: the items are laid out
+    // at their full 56dp, only their width is held at 0.
+    const fit = fitVertically({ preferred: "top", height: list.scrollHeight, above, below });
+    const downward = fit.side === "bottom";
+    root.classList.toggle(`${block}--list-down`, downward);
+    placeHorizontally(fab);
+    // Upward, the room above is the ceiling it has always had; downward, only
+    // when that side cannot hold it.
+    list.style.maxHeight = downward
+      ? fit.maxHeight === null ? "" : `${fit.maxHeight}px`
+      : above > 0 ? `${above}px` : "";
+    return downward;
+  };
+
+  /**
+   * The list's horizontal placement, decided once per opening: end-aligned
+   * while the whole list stays inside the window; otherwise start-aligned
+   * while that fits; when neither alignment fits, the end alignment shifts
+   * just enough to stay inside — to the window's start edge when the list
+   * would cross it, to its end edge when it crosses that. The shift rides a
+   * custom property the stylesheet applies to the list and holds through the
+   * close, like the placement classes. The test is the window's edge itself,
+   * so a list that fits is not moved for a margin's few pixels. A list wider
+   * than the window takes the start-edge pin and its end edge overflows.
+   */
+  const placeHorizontally = (fab: DOMRect): void => {
+    const width = widest();
+    const rtl = getComputedStyle(root).direction === "rtl";
+    // The end-aligned list's left edge; the start-aligned one is its mirror.
+    const endLeft = rtl ? fab.left : fab.right - width;
+    const startLeft = rtl ? fab.right - width : fab.left;
+    const inside = (left: number): boolean => left >= 0 && left + width <= window.innerWidth;
+    let start = false;
+    let shift = 0;
+    if (width > 0 && !inside(endLeft)) {
+      if (inside(startLeft)) {
+        start = true;
+      } else {
+        // Neither alignment holds the list: keep the end alignment and move
+        // it the minimum that brings both edges inside.
+        shift = endLeft < 0 ? -endLeft : window.innerWidth - (endLeft + width);
+      }
+    }
+    root.classList.toggle(`${block}--list-start`, start);
+    root.style.setProperty(`--${PREFIX}-fab-menu-shift`, `${shift}px`);
+  };
+
+  /** The widest item, as it will be revealed (its content's width). */
+  const widest = (): number =>
+    entries.reduce((widest, { element }) => {
+      const content = element.querySelector(`.${block}__item-content`) as HTMLElement | null;
+      return Math.max(widest, content?.offsetWidth ?? 0);
+    }, 0);
+
+  const openList = (initial = false) => {
+    // Resolve the initial open styles on the first layout read, so the list
+    // and FAB start in their settled state without a closed frame or stagger.
+    if (initial) root.classList.add(`${block}--open`);
+    if (!server) {
+      measure();
+      opensDownward = placeList();
+      if (!initial) stagger(true, opensDownward);
+    }
     list.removeAttribute("inert");
-    root.classList.add(`${block}--open`);
+    if (!initial) root.classList.add(`${block}--open`);
     document.addEventListener("pointerdown", onOutside, true);
     setOpened(true);
   };
 
   function closeList(restoreFocus: boolean) {
     if (!opened) return;
-    const last = stagger(false);
+    // The farthest item leaves first, on the side this opening chose.
+    const last = stagger(false, opensDownward);
     list.style.setProperty(`--${PREFIX}-fab-menu-exit`, `${last + FAB_MENU_ITEM_EXIT}ms`);
     // document.activeElement stops at the shadow host, so an item focused
     // inside the element would look unfocused and stay in the inert list.
@@ -294,7 +415,7 @@ const createFabMenu = (config: FabMenuConfig): FabMenuComponent => {
   const open = (event?: Event) => {
     if (opened || destroyed) return;
     if (presentation === "list") {
-      openList();
+      openList(startupOpen);
       return;
     }
     // A key's click (detail 0) opens the baseline menu on its first item. Kept
@@ -304,6 +425,7 @@ const createFabMenu = (config: FabMenuConfig): FabMenuComponent => {
     // Open from here on: the state and `open` are there when open() returns.
     // The menu is a lazy module, so its surface is shown when it has arrived.
     const loaded = loadMenu();
+    if (!settings.menu && !startupOpen) pendingKeys.start();
     setOpened(true);
     void loaded.then((surface) => {
       // The module did not load: there is nothing to show
@@ -314,17 +436,26 @@ const createFabMenu = (config: FabMenuConfig): FabMenuComponent => {
     });
   };
 
-  const close = () => {
+  const close = (event?: Event) => {
     if (!opened) return;
     if (presentation === "list") closeList(false);
     // The menu's `close` brings the state back with it
-    else if (menu?.isOpen()) menu.close();
+    else if (menu?.isOpen()) menu.close(event, event === undefined);
     // Closed before the surface arrived: it never will
     else setOpened(false);
   };
 
   const toggle = (event?: Event) => opened ? close() : open(event);
-  button.addEventListener("click", toggle);
+  button.addEventListener("click", (event) => {
+    if (opened) {
+      close();
+      return;
+    }
+    // WebKit may leave focus outside the FAB on a pointer click. The list's
+    // Escape handling is local, so put focus on its trigger before opening.
+    if (presentation === "list" && event.detail > 0) button.focus({ preventScroll: true });
+    open(event);
+  });
 
   // The FAB, now the close button, keeps focus; the keys go into the list.
   button.addEventListener("keydown", (event) => {
@@ -377,6 +508,7 @@ const createFabMenu = (config: FabMenuConfig): FabMenuComponent => {
 
   resources.add(() => {
     destroyed = true;
+    pendingKeys.take();
   });
 
   const fabMenu: FabMenuComponent = {
@@ -427,6 +559,15 @@ const createFabMenu = (config: FabMenuConfig): FabMenuComponent => {
     },
   };
 
+  if (server && startupOpen) {
+    if (presentation === "list") openList();
+    else {
+      menu = composeMenu(server, true);
+      menu.element.classList.replace("menu--visible", `${PREFIX}-menu--visible`);
+      root.append(menu.element);
+      setOpened(true);
+    }
+  }
   return fabMenu;
 };
 

@@ -2,8 +2,9 @@
 
 import type { SearchComponent } from "../types";
 import { SearchConfig, SearchStructure, SearchSuggestion, SearchViewMode } from "../types";
-import { SEARCH_CLASSES, SEARCH_EVENTS } from "../constants";
+import { SEARCH_CLASSES, SEARCH_EVENTS, SEARCH_VIEW_MODES } from "../constants";
 import { activeElementOf } from "../../../core/dom/focus";
+import { getCleanup, type CleanupScope } from "../../../core/compose/cleanup";
 
 /**
  * Normalizes suggestions to SearchSuggestion[] format
@@ -32,6 +33,8 @@ const normalizeSuggestions = (
  */
 /** What this feature reads off the component it is handed. */
 interface InputHost {
+  element: HTMLElement;
+  resources?: CleanupScope;
   getClass: (name: string) => string;
   // SearchStructure, not a loose record of elements. The record said
   // `HTMLElement | undefined` where the real thing has `HTMLElement | null`,
@@ -44,9 +47,10 @@ interface InputHost {
   // withInput in the pipe.
   states: {
     expand: () => void;
-    collapse: () => void;
+    collapse: (restoreFocus?: boolean) => void;
     getState: () => string;
     isExpanded: () => boolean;
+    getDockedExpansion: () => number;
     // `SearchViewMode`, not `string`. The producer in features/states.ts
     // takes and returns the union, and a host declaring the wider `string`
     // promises to call `setViewMode` with values -- any string -- that the
@@ -74,6 +78,7 @@ export const withInput =
   // text field's withDensity (#109).
   <C extends InputHost>(component: C) => {
   // Initialize state
+  const resources = getCleanup(component);
   let currentValue = config.value || "";
   let currentPlaceholder = config.placeholder || "Search";
   let suggestions: SearchSuggestion[] = normalizeSuggestions(config.suggestions);
@@ -157,6 +162,10 @@ export const withInput =
     if (component.states?.updatePopulatedState) {
       component.states.updatePopulatedState(!!value);
     }
+
+    // An app may clear the query before it supplies another suggestion list.
+    const status = component.structure?.status;
+    if (!value && suggestions.length === 0 && status?.textContent) status.textContent = "";
 
     // Emit input event if value changed and triggering is enabled
     if (triggerEvent && value !== previousValue) {
@@ -285,6 +294,23 @@ export const withInput =
 
     if (!input) return;
 
+    // Text inputs match :focus-visible after a click. The bar also needs to
+    // know how focus arrived, including Tab from outside the search. Typing
+    // in a focused input only changes the modality of the next focus.
+    const document = input.ownerDocument;
+    const pointerClass = getClass("search--pointer-focus");
+    let pointer = false;
+    const onPointer = (): void => { pointer = true; };
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key === "Tab" || (!event.metaKey && !event.altKey && !event.ctrlKey)) pointer = false;
+    };
+    document.addEventListener("pointerdown", onPointer, true);
+    document.addEventListener("keydown", onKey, true);
+    resources.add(() => {
+      document.removeEventListener("pointerdown", onPointer, true);
+      document.removeEventListener("keydown", onKey, true);
+    });
+
     // Opens the view where focus alone cannot: the input already has focus
     // after a suggestion was chosen.
     // Only with focus: a script setting the value and dispatching `input` is
@@ -303,6 +329,7 @@ export const withInput =
 
     // Focus event
     input.addEventListener("focus", (e: FocusEvent) => {
+      component.element.classList.toggle(pointerClass, pointer);
       if (component.states?.updateFocusedState) {
         component.states.updateFocusedState(true);
       }
@@ -316,18 +343,15 @@ export const withInput =
 
     // Blur event
     input.addEventListener("blur", (e: FocusEvent) => {
+      component.element.classList.remove(pointerClass);
       if (component.states?.updateFocusedState) {
         component.states.updateFocusedState(false);
       }
       emitEvent(SEARCH_EVENTS.BLUR, e);
 
-      // Auto-collapse on blur if configured (with delay for click handling)
-      if (config.collapseOnBlur !== false && component.states?.collapse) {
+      if (config.collapseOnBlur !== false && component.states.getViewMode() === SEARCH_VIEW_MODES.FULLSCREEN) {
         const delay = config.collapseDelay ?? 150;
         setTimeout(() => {
-          // Only once focus has left the search: moving to its own back or
-          // clear button, or a suggestion, closed the view under the person
-          // using it, so the keyboard could never reach them.
           const root = component.structure?.surface ?? input;
           if (!root.contains(activeElementOf(input))) {
             component.states.collapse();
@@ -335,6 +359,27 @@ export const withInput =
         }, delay);
       }
     });
+
+    const surface = component.structure?.surface;
+    if (surface && config.collapseOnBlur !== false) {
+      let collapseTimer: ReturnType<typeof setTimeout> | undefined;
+      const onFocusOut = (event: FocusEvent): void => {
+        if (component.states.getViewMode() !== SEARCH_VIEW_MODES.DOCKED ||
+            !component.states.isExpanded() || surface.contains(event.relatedTarget as Node | null)) return;
+        clearTimeout(collapseTimer);
+        const expansion = component.states.getDockedExpansion();
+        collapseTimer = setTimeout(() => {
+          if (component.states.getViewMode() === SEARCH_VIEW_MODES.DOCKED &&
+              component.states.getDockedExpansion() === expansion &&
+              !surface.contains(activeElementOf(input))) component.states.collapse(false);
+        }, config.collapseDelay ?? 150);
+      };
+      surface.addEventListener("focusout", onFocusOut);
+      resources.add(() => {
+        clearTimeout(collapseTimer);
+        surface.removeEventListener("focusout", onFocusOut);
+      });
+    }
 
     // Keydown event - Enter to submit, Escape to clear/collapse
     input.addEventListener("keydown", (e: KeyboardEvent) => {
@@ -382,28 +427,36 @@ export const withInput =
       });
     }
 
-    // Leading icon click - expand or collapse
+    // Leading icon: the bar's way into the field, and the view's way back.
+    // With expandOnFocus off, activating it in the bar takes focus into the
+    // input and leaves the view closed: otherwise a list-filter search could
+    // be opened into an empty suggestions view and its scrim by a click or a
+    // key on the icon, though focus itself was asked not to open it.
+    const activateLeadingIcon = (): void => {
+      if (component.states?.isExpanded?.()) {
+        component.states.collapse();
+        return;
+      }
+
+      if (config.expandOnFocus === false) {
+        input.focus();
+        return;
+      }
+
+      component.states?.expand();
+    };
+
     if (leadingIcon) {
       leadingIcon.addEventListener("click", (e: MouseEvent) => {
         e.preventDefault();
-
-        if (component.states?.isExpanded?.()) {
-          component.states.collapse();
-        } else {
-          component.states?.expand();
-        }
+        activateLeadingIcon();
       });
 
       // Keyboard support for leading icon
       leadingIcon.addEventListener("keydown", (e: KeyboardEvent) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
-
-          if (component.states?.isExpanded?.()) {
-            component.states.collapse();
-          } else {
-            component.states?.expand();
-          }
+          activateLeadingIcon();
         }
       });
     }
@@ -411,7 +464,7 @@ export const withInput =
 
   // Initialize event listeners after structure is ready
   setTimeout(() => {
-    setupEventListeners();
+    if (!resources.destroyed) setupEventListeners();
   }, 0);
 
   // Return enhanced component with input features

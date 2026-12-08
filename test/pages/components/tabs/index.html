@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en" data-theme="baseline">
+<head>
+<meta charset="utf-8">
+<title>Tabs</title>
+<link rel="stylesheet" href="../../../../dist/styles.css">
+<link rel="stylesheet" href="../../shared/harness.css">
+</head>
+<body>
+<script type="module">
+import { upgradeControlScenario } from "../../shared/upgrade-control-scenario.js";
+import { initPage, section, scenario } from "../../shared/harness.js";
+import { createTabs } from "../../../../dist/components/tabs/index.js";
+import { defineTabs } from "../../../../dist/elements/tabs.js";
+import "../../../../dist/elements/css/tabs.js";
+
+defineTabs();
+const main = await initPage({ name: "tabs" });
+const icon = '<svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/></svg>';
+const variants = section(main, "Variants & sizes");
+
+for (const [title, variant, legacy] of [
+  ["Primary tabs", "primary", false],
+  ["Secondary tabs", "secondary", false],
+  ["Previous appearance", "primary", true],
+]) {
+  let tabs;
+  scenario(variants, {
+    title,
+    lookFor: "Compare the group against the tinted preview background.",
+    expected: legacy ? "The group is transparent and the labels use a 16.8 px line height." : "The group paints Surface and the labels use a 20 px line height.",
+    measure: () => {
+      const group = getComputedStyle(tabs.element);
+      const label = getComputedStyle(tabs.element.querySelector(".mtrl-button__text"));
+      return `Container ${group.backgroundColor} · Label line height ${label.lineHeight}`;
+    },
+    mount: (body) => {
+      body.style.backgroundColor = "var(--mtrl-sys-color-surface-container-high)";
+      tabs = createTabs({
+        variant,
+        tabs: [
+          { text: "Flights", value: "flights", state: "active", icon },
+          { text: "Trips", value: "trips", icon },
+        ],
+      });
+      if (legacy) {
+        tabs.element.style.setProperty("--mtrl-tabs-container-color", "transparent");
+        tabs.element.style.setProperty("--mtrl-tabs-label-line-height", "1.2");
+      }
+      body.append(tabs.element);
+    },
+  });
+}
+
+const fixed = section(main, "Fixed row");
+scenario(fixed, {
+  title: "A fixed row divides the width evenly",
+  lookFor: "The three tabs share the row; there is no scroll container.",
+  expected: "One row of equal thirds at 600 px, and no scrollbar.",
+  mount: (body) => {
+    const tabs = document.createElement("m-tabs");
+    tabs.id = "fixed-tabs";
+    tabs.setAttribute("value", "flights");
+    tabs.setAttribute("scrollable", "false");
+    for (const [value, text] of [["flights", "Flights"], ["trips", "Trips"], ["hotels", "Hotels"]]) {
+      const tab = document.createElement("m-tab");
+      tab.setAttribute("value", value);
+      tab.textContent = text;
+      tabs.append(tab);
+    }
+    body.style.width = "600px";
+    body.append(tabs);
+  },
+  measure: () => {
+    const host = document.getElementById("fixed-tabs");
+    const row = host.shadowRoot.querySelector(".mtrl-tabs");
+    const tabs = [...host.shadowRoot.querySelectorAll('[role="tab"]')];
+    const widths = tabs.map((tab) => Math.round(tab.getBoundingClientRect().width)).join("/");
+    return `Direction ${getComputedStyle(row).flexDirection} · widths ${widths} · scroll ${!!host.shadowRoot.querySelector(".mtrl-tabs__scroll")}`;
+  },
+});
+
+const labels = ["Flights", "Trips", "Hotels", "Cars", "Buses"];
+for (const [title, width, count] of [["Five tabs at 320 px", 320, 5], ["Three tabs at 600 px", 600, 3]]) {
+  let tabs;
+  scenario(fixed, {
+    title,
+    lookFor: `The row is ${width} px wide and each tab is a section of it; no tab is cut off.`,
+    expected: count === 5
+      ? "Five 64 px tabs, all reachable, labels cut with an ellipsis, as today."
+      : "Three 200 px tabs, unchanged from before the 90 px minimum left the fixed row.",
+    mount: (body) => {
+      body.style.width = `${width}px`;
+      tabs = createTabs({
+        scrollable: false,
+        tabs: labels.slice(0, count).map((text, index) => ({ text, value: `v${index}`, state: index === 0 ? "active" : undefined })),
+      });
+      body.append(tabs.element);
+    },
+    measure: () => {
+      const root = tabs.element;
+      const controls = [...root.querySelectorAll('[role="tab"]')];
+      const widths = controls.map((tab) => Math.round(tab.getBoundingClientRect().width)).join("/");
+      const overflow = document.documentElement.scrollWidth - document.documentElement.clientWidth;
+      return `Widths ${widths} · row ${Math.round(root.getBoundingClientRect().width)} · page overflow ${overflow}`;
+    },
+  });
+}
+upgradeControlScenario(main, "tabs");
+</script>
+</body>
+</html>

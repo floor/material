@@ -1,16 +1,33 @@
+import { installGlobals } from '../../dom-globals';
 import { beforeEach, afterEach, expect, test } from 'bun:test';
 import { JSDOM } from 'jsdom';
 import createDrawer from '../../../src/components/drawer';
 let dom: JSDOM;
 let drawers: ReturnType<typeof createDrawer>[];
+let restoreDOM: (() => void) | undefined;
 beforeEach(() => {
   dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true });
-  for (const name of ['window', 'document', 'HTMLElement', 'Element', 'Node', 'Event', 'MouseEvent', 'KeyboardEvent']) Object.defineProperty(globalThis, name, { configurable: true, writable: true, value: name === 'window' ? dom.window : Reflect.get(dom.window, name) });
-  globalThis.requestAnimationFrame = fn => { fn(0); return 0; };
-  globalThis.cancelAnimationFrame = () => {};
+  restoreDOM = installGlobals({
+    window: dom.window,
+    document: dom.window.document,
+    HTMLElement: dom.window.HTMLElement,
+    Element: dom.window.Element,
+    Node: dom.window.Node,
+    Event: dom.window.Event,
+    MouseEvent: dom.window.MouseEvent,
+    KeyboardEvent: dom.window.KeyboardEvent,
+    requestAnimationFrame: (fn: FrameRequestCallback) => { fn(0); return 0; },
+    cancelAnimationFrame: () => {},
+  }, () => dom.window.close());
   drawers = [];
 });
-afterEach(() => { drawers.forEach(d => d.destroy()); dom.window.close(); });
+afterEach(() => {
+  try {
+    drawers.forEach(d => d.destroy());
+  } finally {
+    restoreDOM?.();
+  }
+});
 const items = [{ id: 'home', label: 'Home', active: true }, { id: 'mail', label: 'Mail' }, { id: 'off', label: 'Off', disabled: true }];
 const make = (config: Parameters<typeof createDrawer>[0] = {}) => {
   const drawer = createDrawer({ open: true, items, ...config });

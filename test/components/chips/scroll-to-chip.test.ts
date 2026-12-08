@@ -1,6 +1,7 @@
 // ScrollToChip leaves the scroll behaviour to the stylesheet. It
 // passed `behavior: "smooth"`, which overrides CSS: under reduced motion the
 // reset's `scroll-behavior: auto` was ignored and the set still glided.
+import { installGlobals } from "../../dom-globals";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import { compileString } from "sass";
@@ -9,14 +10,15 @@ import { createChips, type ChipsComponent } from "../../../src/components/chips"
 let dom: JSDOM;
 let set: ChipsComponent;
 let calls: ScrollToOptions[];
+let restoreDOM: (() => void) | undefined;
 beforeEach(() => {
   dom = new JSDOM("<!DOCTYPE html><body></body>", { url: "http://localhost/", pretendToBeVisual: true });
-  Object.assign(globalThis, {
+  restoreDOM = installGlobals({
     window: dom.window, document: dom.window.document,
     HTMLElement: dom.window.HTMLElement, Element: dom.window.Element, Node: dom.window.Node,
     Event: dom.window.Event, MouseEvent: dom.window.MouseEvent, KeyboardEvent: dom.window.KeyboardEvent,
     getComputedStyle: dom.window.getComputedStyle.bind(dom.window),
-  });
+  }, () => dom.window.close());
   calls = [];
   // JSDOM has no layout and no scrollTo: record what the set asks for
   dom.window.HTMLElement.prototype.scrollTo = function (options?: ScrollToOptions | number) {
@@ -24,9 +26,12 @@ beforeEach(() => {
   } as typeof HTMLElement.prototype.scrollTo;
 });
 afterEach(() => {
-  for (const chip of set.getChips()) chip.destroy();
-  set.destroy();
-  dom.window.close();
+  try {
+    for (const chip of set.getChips()) chip.destroy();
+    set.destroy();
+  } finally {
+    restoreDOM?.();
+  }
 });
 const make = (vertical: boolean): ChipsComponent => {
   set = createChips({ scrollable: true, vertical, chips: [{ value: "a", ripple: false }, { value: "b", ripple: false }] });

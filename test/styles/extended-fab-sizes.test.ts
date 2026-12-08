@@ -15,14 +15,20 @@ const root = '.mtrl-extended-fab';
 beforeAll(() => { css = compileString("@use 'components/extended-fab';", { loadPaths: ['src/styles'] }).css.replace(/\/\*[\s\S]*?\*\//g, ''); });
 for (const [size, height, icon, padding, gap, radius, fontSize, lineHeight, weight] of [
   ['small',56,24,16,8,16,16,24,500],
-  ['medium',80,28,26,16,20,22,28,400],
-  ['large',96,32,28,20,28,24,32,400],
+  ['medium',80,28,26,12,20,22,28,400],
+  ['large',96,36,28,16,28,24,32,400],
 ] as const) {
   test(`${size}: expressive dimensions and label type`, () => {
     const selector = `${root}--${size}`;
-    for (const [name, expected] of [['height', height], ['icon-size', icon], ['padding', padding], ['gap', gap]]) {
+    for (const [name, expected] of [['height', height], ['padding', padding]]) {
       expect(value(selector, `--mtrl-extended-fab-${name}`)).toBe(`${expected}px`);
     }
+    expect(value(selector, '--mtrl-extended-fab-icon-size')).toBe(
+      size === 'large' ? `var(--mtrl-compat-large-fab-icon-size, ${icon}px)` : `${icon}px`,
+    );
+    expect(value(selector, '--mtrl-extended-fab-gap')).toBe(
+      size === 'small' ? `${gap}px` : `var(--mtrl-compat-extended-fab-${size}-gap, ${gap}px)`,
+    );
     expect(value(selector, '--mtrl-extended-fab-radius')).toBe(corner(radius));
     expect(value(`${selector} ${root}__text`, 'font-size')).toBe(`${fontSize}px`);
     expect(value(`${selector} ${root}__text`, 'line-height')).toBe(`${lineHeight}px`);

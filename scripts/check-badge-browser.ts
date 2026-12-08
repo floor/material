@@ -291,8 +291,11 @@ export async function checkBadge(page: Page, check: (name: string) => void): Pro
   });
 
   type AxNode = { role?: { value: string }; name?: { value: string }; description?: { value: string } };
-  const client = await page.context().newCDPSession(page);
-  const descriptions = async (): Promise<Record<string, string | null>> => {
+  const client = page.context().browser()?.browserType().name() === "chromium"
+    ? await page.context().newCDPSession(page)
+    : null;
+  const descriptions = async (): Promise<Record<string, string | null> | null> => {
+    if (!client) return null;
     const { nodes } = (await client.send("Accessibility.getFullAXTree")) as { nodes: AxNode[] };
     const read: Record<string, string | null> = {};
     for (const name of ["Badge notifications", "Badge starred", "Badge localized", "Badge overflow", "Badge drafts", "Badge existing", "Badge plain"]) {
@@ -324,7 +327,7 @@ export async function checkBadge(page: Page, check: (name: string) => void): Pro
     return { describedBy: spec.button.getAttribute("aria-describedby"), inDocument: spec.button.isConnected };
   });
   const destroyed = await descriptions();
-  await client.detach();
+  await client?.detach();
 
   const { specs, maxes, sequence, standaloneFlow, rtl, attached } = initial;
   const json = (value: unknown): string => JSON.stringify(value);
@@ -381,21 +384,30 @@ export async function checkBadge(page: Page, check: (name: string) => void): Pro
   step("badge: withBadge has the item read the badge after its name, and follows what the badge shows", () => {
     expect(attached.badgePresent && attached.text === "8" && attached.role === "status", `withBadge({badge: 8}): a large badge reads "8", got ${json({ present: attached.badgePresent, text: attached.text, role: attached.role })}`);
     expect(!!attached.badgeId && attached.describedBy === attached.badgeId, `the item describes the badge: aria-describedby=${json(attached.describedBy)}, badge id ${json(attached.badgeId)}`);
-    expect(before["Badge notifications"] === "8", `the item's description reads the count after its name: ${json(before["Badge notifications"])}`);
     expect(attached.dot.badgePresent && attached.dot.role === "status" && attached.dot.ariaLabel === "New notification" && attached.dot.ariaHidden === null, `a dot is a status that announces New notification and is not hidden: ${json(attached.dot)}`);
     expect(!!attached.dot.badgeId && attached.dot.describedBy === attached.dot.badgeId, `the item describes the dot: aria-describedby=${json(attached.dot.describedBy)}, badge id ${json(attached.dot.badgeId)}`);
-    expect(before["Badge starred"] === "New notification", `a dot is read after its item's name: ${json(before["Badge starred"])}`);
-    expect(attached.localised.text === "" && attached.localised.ariaLabel === "Nouvelle notification" && attached.localised.describedBy !== null && before["Badge localized"] === "Nouvelle notification", `a dot's string label is its announcement in another language: ${json({ ...attached.localised, description: before["Badge localized"] })}`);
-    expect(attached.overflow.text === "999+" && attached.overflow.describedBy !== null && before["Badge overflow"] === "999+", `a count past the max is read as shown: ${json({ text: attached.overflow.text, description: before["Badge overflow"] })}`);
-    expect(attached.zero.visible === false && attached.zero.describedBy === null && before["Badge drafts"] === null, `a zero badge is not described: ${json({ visible: attached.zero.visible, describedBy: attached.zero.describedBy, description: before["Badge drafts"] })}`);
+    expect(attached.localised.text === "" && attached.localised.ariaLabel === "Nouvelle notification" && attached.localised.describedBy !== null, `a dot's string label is its announcement in another language: ${json(attached.localised)}`);
+    expect(attached.overflow.text === "999+" && attached.overflow.describedBy !== null, `a count past the max is shown as the overflow label: ${json(attached.overflow)}`);
+    expect(attached.zero.visible === false && attached.zero.describedBy === null, `a zero badge is not described: ${json(attached.zero)}`);
     expect(attached.existing.describedBy === `badge-existing-help ${attached.existing.badgeId}`, `an existing description survives: ${json(attached.existing)}`);
-    expect(before["Badge existing"] === "Saved yesterday 2", `the existing description and the count are both read: ${json(before["Badge existing"])}`);
     expect(attached.plain.badgePresent === false && attached.plain.describedBy === null, `no badge for an undefined label: ${json(attached.plain)}`);
-    expect(afterZero === null && zeroed["Badge notifications"] === null, `setLabel(0): the description goes with the badge, attribute ${json(afterZero)}, description ${json(zeroed["Badge notifications"])}`);
-    expect(afterSix.describedBy === attached.badgeId && restored["Badge notifications"] === "6", `setLabel(6): the description comes back, attribute ${json(afterSix.describedBy)}, description ${json(restored["Badge notifications"])}`);
-    expect(afterDestroy.describedBy === null && afterDestroy.inDocument === true && destroyed["Badge notifications"] === null, `destroy: the item stays and the description goes, attribute ${json(afterDestroy.describedBy)}, description ${json(destroyed["Badge notifications"])}`);
+    expect(afterZero === null, `setLabel(0) clears aria-describedby: ${json(afterZero)}`);
+    expect(afterSix.describedBy === attached.badgeId, `setLabel(6) restores aria-describedby: ${json(afterSix)}`);
+    expect(afterDestroy.describedBy === null && afterDestroy.inDocument, `destroy clears aria-describedby and keeps the item: ${json(afterDestroy)}`);
+    if (before && zeroed && restored && destroyed) {
+      expect(before["Badge notifications"] === "8", `the item's accessibility description reads the count: ${json(before)}`);
+      expect(before["Badge starred"] === "New notification", `the dot follows the item's name: ${json(before)}`);
+      expect(before["Badge localized"] === "Nouvelle notification", `the localized dot follows the item's name: ${json(before)}`);
+      expect(before["Badge overflow"] === "999+", `the overflow label follows the item's name: ${json(before)}`);
+      expect(before["Badge drafts"] === null, `the zero count has no accessibility description: ${json(before)}`);
+      expect(before["Badge existing"] === "Saved yesterday 2", `the existing description and badge are both read: ${json(before)}`);
+      expect(zeroed["Badge notifications"] === null, `zero clears the accessibility description: ${json(zeroed)}`);
+      expect(restored["Badge notifications"] === "6", `restoring a count restores the accessibility description: ${json(restored)}`);
+      expect(destroyed["Badge notifications"] === null, `destroy clears the accessibility description: ${json(destroyed)}`);
+    }
   });
 
-  await checkBadgeAnnouncement(page, check);
+  if (client) await checkBadgeAnnouncement(page, check);
+  else console.log("  skip native badge descriptions and announcements in WebKit (CDP requires Chromium)");
   assert.deepEqual(failures, [], `badge, measured against the M3 pages:\n  ${failures.join("\n  ")}`);
 }

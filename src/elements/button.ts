@@ -14,10 +14,15 @@
  * after the label, as the factory's `iconPosition: "end"` does.
  *
  * Parts: `button`, `icon`, `label` (also `text`), `ripple`.
+ * The `button` part supports `position: static`, including `!important`. Its
+ * state layer, ripple and extended touch target stay aligned with the button.
+ * The part also honors author-set `absolute`, `fixed` and `sticky` positioning.
  *
  * @module elements
  */
 
+import { PREFIX } from "../core/config";
+import { keepingSingleControl } from "./keep";
 import createButton from "../components/button";
 import type { ButtonChangePayload, ButtonComponent, ButtonConfig } from "../components/button/types";
 import { defineElement, type DefineOptions, type ElementInstance, type ElementSpec } from "./define";
@@ -25,6 +30,7 @@ import { buttonAria, buttonForm, setupFormButton, typeAttribute } from "./form-b
 
 const buttonSpec = {
   name: "button",
+  keep: keepingSingleControl(`button.${PREFIX}-button`),
   create: (config) => createButton({ ...(config as ButtonConfig), type: "button" }),
   styles: ["progress", "button"],
   // The host must be the button's own flex box, mirroring the pre-upgrade
@@ -34,7 +40,8 @@ const buttonSpec = {
   // display declaration it replaces is not shipped beside it (define.ts drops
   // it beside a bare :host display rule) — dead at equal specificity, it would
   // ride in every server-rendered root's inline sheet.
-  hostStyles: ":host{display:inline-flex;vertical-align:middle}",
+  // A zero translation anchors the overlays even when ::part(button) is static.
+  hostStyles: ":host{display:inline-flex;vertical-align:middle}button{translate:0}",
   attributes: {
     variant: { type: "string", config: "variant", update: (c, v) => void c.setVariant(String(v ?? "filled")) },
     size: { type: "string", config: "size", update: (c, v) => void c.setSize(String(v ?? "s")) },
@@ -63,6 +70,7 @@ const buttonSpec = {
   slot: {
     attribute: "label" as const,
     config: "text",
+    place: (c, slot) => void c.setText(slot as unknown as string),
   },
   events: {
     // A toggle button's `change`, with the button's value, from the

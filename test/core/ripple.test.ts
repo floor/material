@@ -1,19 +1,19 @@
 // test/core/ripple.test.ts
-import { describe, test, expect, mock, beforeAll, afterAll } from 'bun:test';
+import { describe, test, expect, mock, beforeEach, afterEach } from 'bun:test';
 import { JSDOM } from 'jsdom';
 import { withRipple } from '../../src/core/compose/features/ripple';
 import { PREFIX } from '../../src/core/config';
 import { ElementComponent } from '../../src/core/compose/component';
 import { LifecycleComponent } from '../../src/core/compose/features/lifecycle';
+import { snapshotGlobals, restoreGlobals } from '../dom-globals';
 
 // Setup jsdom environment
 let dom: JSDOM;
 let window: any;  // Use any type to avoid TypeScript errors
 let document: Document;
-let originalGlobalDocument: any;
-let originalGlobalWindow: any;
+let globals: ReturnType<typeof snapshotGlobals>;
 
-beforeAll(() => {
+beforeEach(() => {
   // Create a new JSDOM instance
   dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', {
     url: 'http://localhost/',
@@ -25,9 +25,8 @@ beforeAll(() => {
   document = window.document;
   
   // Store original globals
-  originalGlobalDocument = global.document;
-  originalGlobalWindow = global.window;
-  
+  globals = snapshotGlobals(["document", "window", "Element", "HTMLElement", "Event"]);
+
   // Set globals to use jsdom
   (global as any).document = document;
   (global as any).window = window;
@@ -36,13 +35,12 @@ beforeAll(() => {
   (global as any).Event = window.Event;
 });
 
-afterAll(() => {
-  // Restore original globals
-  global.document = originalGlobalDocument;
-  global.window = originalGlobalWindow;
-  
-  // Clean up jsdom
-  window.close();
+afterEach(() => {
+  try {
+    window.close();
+  } finally {
+    restoreGlobals(globals);
+  }
 });
 
 // Create a helper function that creates a base component
@@ -203,6 +201,47 @@ describe('rippleConfig', () => {
     expect(wave.isConnected).toBe(true);
     await new Promise(resolve => setTimeout(resolve, 60));
     expect(wave.isConnected).toBe(false);
+    enhanced.element.remove();
+  });
+
+  test('places the wave in local coordinates when the element is scaled and guards offsetWidth 0', () => {
+    const enhanced = withRipple({ ripple: true })(createBaseComponent());
+    const { element } = enhanced;
+    document.body.append(element);
+
+    for (const [zoom, transformScale, offsetWidth, expected] of [
+      [1, 1, 100, { width: '200px', height: '200px', left: '-25px', top: '-80px' }],
+      [0.55, 1, 100, { width: '200px', height: '200px', left: '-25px', top: '-80px' }],
+      [2, 1, 100, { width: '200px', height: '200px', left: '-25px', top: '-80px' }],
+      [0.64, 1, 100, { width: '200px', height: '200px', left: '-25px', top: '-80px' }],
+      [1, 1.5, 100, { width: '200px', height: '200px', left: '-25px', top: '-80px' }],
+      [1.25, 1.5, 100, { width: '200px', height: '200px', left: '-25px', top: '-80px' }],
+      [0.8, 0.5, 100, { width: '200px', height: '200px', left: '-25px', top: '-80px' }],
+      [1, 1, 0, { width: '200px', height: '200px', left: '-25px', top: '-80px' }],
+    ] as const) {
+      const scale = zoom * transformScale;
+      Object.defineProperty(element, 'currentCSSZoom', { configurable: true, value: zoom });
+      Object.defineProperty(element, 'offsetWidth', { configurable: true, value: offsetWidth });
+      element.getBoundingClientRect = () =>
+        ({ left: 40, top: 20, width: 100 * scale, height: 40 * scale } as DOMRect);
+      element.dispatchEvent(
+        new dom.window.MouseEvent('pointerdown', {
+          bubbles: true,
+          clientX: 40 + 75 * scale,
+          clientY: 20 + 20 * scale,
+        }),
+      );
+      const waves = element.querySelectorAll<HTMLElement>(`.${PREFIX}-ripple-wave`);
+      const wave = waves[waves.length - 1]!;
+      expect({
+        width: wave.style.width,
+        height: wave.style.height,
+        left: wave.style.left,
+        top: wave.style.top,
+      }).toEqual(expected);
+      document.dispatchEvent(new dom.window.MouseEvent('pointerup'));
+    }
+
     enhanced.element.remove();
   });
 });

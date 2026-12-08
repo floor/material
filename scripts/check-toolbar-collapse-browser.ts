@@ -11,8 +11,7 @@
  *
  * The element path is walked too: `<m-toolbar scroll-behavior="collapse">`
  * mirrors the state onto its host, dispatches `collapse` and `expand`, and a
- * slotted `<m-button>`'s own shadow root hides its label through the host
- * (::part and ::slotted cannot reach it).
+ * slotted `<m-button>` hides its label using the inherited collapse state.
  */
 import assert from "node:assert/strict";
 import type { Page } from "playwright";

@@ -8,21 +8,28 @@
 //
 // Real DOM, real components, no mock: the existing badge test mocks the component and so
 // never exercised the host path at all.
-import { describe, test, expect } from 'bun:test';
+import { installGlobals } from '../dom-globals';
+import { describe, test, expect, beforeEach, afterEach, afterAll } from 'bun:test';
 import { JSDOM } from 'jsdom';
-
-const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
-global.document = dom.window.document as any;
-global.window = dom.window as any;
-global.Element = dom.window.Element as any;
-global.HTMLElement = dom.window.HTMLElement as any;
-global.Event = dom.window.Event as any;
-global.CustomEvent = dom.window.CustomEvent as any;
-
 import createBadge from '../../src/components/badge';
 import { pipe } from '../../src/core/compose/pipe';
 import { createBase, withElement } from '../../src/core/compose/component';
-import { withBadge } from '../../src/core/compose/features/badge';
+import { withBadge } from '../../src/components/badge/with-badge';
+
+const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
+let restoreDOM: (() => void) | undefined;
+beforeEach(() => {
+  restoreDOM = installGlobals({
+    document: dom.window.document,
+    window: dom.window,
+    Element: dom.window.Element,
+    HTMLElement: dom.window.HTMLElement,
+    Event: dom.window.Event,
+    CustomEvent: dom.window.CustomEvent,
+  });
+});
+afterEach(() => restoreDOM?.());
+afterAll(() => dom.window.close());
 
 const host = (badge: string | number) =>
   pipe(

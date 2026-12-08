@@ -59,6 +59,15 @@ describe("the import forms", () => {
 // ---------------------------------------------------------------------------
 // The manifest fields: step 1, including the TypeDoc title.
 
+describe("ESLint's package subpath selectors", () => {
+  test("the self-import prefix follows the package name in both directions", () => {
+    const selector = (name: string) => String.raw`"selector": "ImportDeclaration[source.value=/^(?:\\.\\.\\x2f|${name}\\x2f)core$/]"`;
+    expect(rename(selector(mtrl.name), mtrl, material, "package.json")).toBe(selector(material.name));
+    expect(rename(selector(material.name), material, mtrl, "package.json")).toBe(selector(mtrl.name));
+    expect(scanText(selector(material.name), "unclassified.ts", material, mtrl, pair).problems).toHaveLength(1);
+  });
+});
+
 describe("the manifest fields", () => {
   const title = (text: string, from: NameSpec, to: NameSpec): string | undefined =>
     manifestEdits(text, from, to, undefined).edits.find((edit) => edit.id === "typedocOptions.name")?.to;

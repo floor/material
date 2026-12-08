@@ -1,3 +1,4 @@
+import { recordCatalogueInputs, type CatalogueInputGraph } from "./catalogue-input-graph";
 // Writes dist/svelte: one Svelte 5 component per element and per declaration
 // child, from the registry in src/elements/index.ts, plus the entry point and
 // the types. Svelte components must be .svelte files the app compiles, so the
@@ -8,10 +9,10 @@
 // `switch` has `switchElement`, `defineSwitch` and `SwitchSpec`; declaration
 // `tab` has `tabDeclaration` and `TabAttributes`.
 
-import { mkdir, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { elements } from "../src/elements";
-import { camel, declarationDeprecations, declarationModules, elementDeprecations, elementModules, pascal } from "./element-modules";
+import { camel, declarationDeprecations, declarationModules, elementDeprecations, elementModules, optInElements, pascal } from "./element-modules";
 
 /** The package name the generated components import: mtrl, material, … */
 const pkg = (await Bun.file(join(import.meta.dir, "..", "package.json")).json()) as { name: string };
@@ -35,7 +36,7 @@ const component = (name: string, live: string[], from: string, styles: string[])
   return `${HEADER}
 <script lang="ts">
   import type { Snippet } from "svelte";
-${styles.map((style) => `  import "${pkg.name}/elements/css/${style}";\n`).join("")}  import { ${camel(name)}Element, define${P} } from "../elements/${from}.js";
+${styles.map((style) => `  import "${pkg.name}/elements/css/${style}";\n`).join("")}  import { ${camel(name)}Element, define${P} } from "../${from.includes("/") ? from : `elements/${from}`}.js";
   import { adapter, shadowMarkup } from "./runtime.js";
 
   const runtime = adapter(${camel(name)}Element.spec, define${P});
@@ -78,10 +79,51 @@ export const componentSource = component;
 /** The source `emitSvelte` writes for one declaration child. */
 export const declarationSource = declarationComponent;
 
-export async function emitSvelte(outdir: string): Promise<void> {
+export async function emitSvelte(outdir: string, graph?: CatalogueInputGraph): Promise<void> {
   const dir = `${outdir}/svelte`;
   await mkdir(dir, { recursive: true });
   const exports: string[] = [];
+  for (const name of ["Scaffold.svelte", "Scaffold.svelte.d.ts"]) {
+    await copyFile(join(import.meta.dir, "../src/svelte", name), join(dir, name));
+    if (graph) recordCatalogueInputs(graph.members, `dist/svelte/${name}`, [`src/svelte/${name}`]);
+  }
+  // A declared opt-in entry's element, at its own subpath
+  // (`material/svelte/<name>`): its component only, in no index. Its
+  // declaration children are written as the bare tags.
+  for (const { name, generated, styles, live } of optInElements) {
+    if (!generated) continue;
+    const P = pascal(name);
+    const from = `components/${name}/element`;
+    const note = elementDeprecations[camel(name)]?.(pascal);
+    await writeFile(`${dir}/${P}.svelte`, component(name, live, from, styles));
+    await writeFile(`${dir}/${P}.svelte.d.ts`, `import type { Component } from "svelte";
+import type { ${P}Spec, ${P}Element } from "../${from}.js";
+import type { Bindable, SvelteProps } from "./runtime.js";
+${note ? `/** @deprecated ${note} */\n` : ""}declare const ${P}: Component<SvelteProps<${P}Spec>, { readonly element: ${P}Element | null }, Bindable<${P}Spec>>;
+export default ${P};
+`);
+    if (graph) {
+      for (const extension of [".svelte", ".svelte.d.ts"]) {
+        recordCatalogueInputs(graph.members, `dist/svelte/${P}${extension}`, [`src/${from}.ts`]);
+      }
+    }
+  }
+
+  if (graph) {
+    const entries = [...elementModules, ...declarationModules];
+    for (const { name, module } of entries) {
+      for (const extension of [".svelte", ".svelte.d.ts"]) {
+        recordCatalogueInputs(graph.members, `dist/svelte/${pascal(name)}${extension}`, [`src/elements/${module}.ts`]);
+      }
+    }
+    const registryInputs = [
+      ...graph.members.get("dist/elements/index.js") ?? [],
+      ...entries.map(({ module }) => `src/elements/${module}.ts`),
+    ];
+    for (const output of ["index.js", "index.d.ts"]) {
+      recordCatalogueInputs(graph.members, `dist/svelte/${output}`, registryInputs);
+    }
+  }
 
   for (const { name, module, styles } of elementModules) {
     const P = pascal(name);

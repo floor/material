@@ -1,7 +1,10 @@
 // src/components/split-button/split-button.ts
-import { pipe } from "../../core/compose";
+import { pipe } from "../../core/compose/pipe";
 import { createBase, withElement } from "../../core/compose/component";
-import { withEvents, withVariant, withSize, withLifecycle } from "../../core/compose/features";
+import { withEvents } from "../../core/compose/features/events";
+import { withVariant } from "../../core/compose/features/variant";
+import { withSize } from "../../core/compose/features/size";
+import { withLifecycle } from "../../core/compose/features/lifecycle";
 import { withButtons } from "./features/buttons";
 import { withMenu } from "./features/menu";
 import { withAPI } from "./api";

@@ -1,0 +1,1222 @@
+{
+  "component": {
+    "id": "tooltip",
+    "name": "Tooltip",
+    "properties": [
+      {
+        "id": "tooltip/actions/rich/rest",
+        "property": "Structured rich actions",
+        "aspect": "other",
+        "variant": "rich",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Present",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "Present",
+          "file": "Tooltip.kt",
+          "symbol": "RichTooltip",
+          "line": 426,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L426"
+        },
+        "material": {
+          "value": "Absent",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "drift"
+        },
+        "note": "The website rich tooltip anatomy includes an action slot.",
+        "issue": null
+      },
+      {
+        "id": "tooltip/body-tracking/rich",
+        "property": "Body letter spacing",
+        "aspect": "typography",
+        "variant": "rich",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "BodyMedium",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Tokens & specs · Tooltip - Rich · Rich tooltip supporting text tracking",
+          "read": "2026-11-26",
+          "resolved": {
+            "size": "14pt",
+            "weight": "400",
+            "lineHeight": "20pt",
+            "tracking": "0.25pt"
+          }
+        },
+        "compose": {
+          "value": "BodyMedium",
+          "file": "TypeScaleTokens.kt",
+          "symbol": "BodyMediumTracking",
+          "line": 48,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TypeScaleTokens.kt#L48",
+          "resolved": {
+            "size": "14sp",
+            "weight": "400",
+            "lineHeight": "20.0sp",
+            "tracking": "0.2sp"
+          }
+        },
+        "material": {
+          "value": "BodyMedium",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "400",
+            "lineHeight": "20px",
+            "tracking": "0.25px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tooltip/caret-shape/rich/custom",
+        "property": "Custom caret shape",
+        "aspect": "shape",
+        "variant": "rich",
+        "state": "custom",
+        "density": 0,
+        "spec": {
+          "value": null,
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Rich tooltip",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "Present",
+          "file": "Tooltip.kt",
+          "symbol": "caretShape",
+          "line": 430,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L430"
+        },
+        "material": {
+          "value": "Absent",
+          "engines": null
+        },
+        "status": {
+          "spec": "no-value",
+          "compose": "drift"
+        },
+        "note": "Compose permits a caller-supplied Shape and the fixture requests an alternate shape; the site draws no caret.",
+        "issue": null
+      },
+      {
+        "id": "tooltip/caret/plain/rest",
+        "property": "Default caret",
+        "aspect": "other",
+        "variant": "plain",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Absent",
+          "url": "https://m3.material.io/components/tooltips/guidelines",
+          "section": "Anatomy · Plain tooltip",
+          "read": "2026-11-28"
+        },
+        "compose": {
+          "value": "Absent",
+          "file": "Tooltip.kt",
+          "symbol": "caretShape",
+          "line": 345,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L345"
+        },
+        "material": {
+          "value": "Absent",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The website anatomy shows no caret. Compose defaults caretShape to null.",
+        "issue": null
+      },
+      {
+        "id": "tooltip/caret/rich/rest",
+        "property": "Default caret",
+        "aspect": "other",
+        "variant": "rich",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Absent",
+          "url": "https://m3.material.io/components/tooltips/guidelines",
+          "section": "Anatomy · Rich tooltip",
+          "read": "2026-11-28"
+        },
+        "compose": {
+          "value": "Absent",
+          "file": "Tooltip.kt",
+          "symbol": "caretShape",
+          "line": 430,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L430"
+        },
+        "material": {
+          "value": "Absent",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The website anatomy shows no caret. Compose defaults caretShape to null.",
+        "issue": null
+      },
+      {
+        "id": "tooltip/colour/plain",
+        "property": "Surface tone",
+        "aspect": "colour",
+        "variant": "plain",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "InverseSurface",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Tokens & specs · Tooltip - Plain · Plain tooltip container color",
+          "read": "2026-11-26",
+          "resolved": {
+            "light": "#322F35",
+            "dark": "#E6E0E9",
+            "seed": "#2C322E"
+          }
+        },
+        "compose": {
+          "value": "InverseSurface",
+          "file": "PlainTooltipTokens.kt",
+          "symbol": "ContainerColor",
+          "line": 20,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/PlainTooltipTokens.kt#L20",
+          "resolved": {
+            "light": "#322F35",
+            "dark": "#E6E0E9",
+            "seed": "#2C322E"
+          }
+        },
+        "material": {
+          "value": "InverseSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#322F35",
+            "dark": "#E6E0E9",
+            "seed": "#2C322E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tooltip/colour/rich",
+        "property": "Surface tone",
+        "aspect": "colour",
+        "variant": "rich",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "SurfaceContainer",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Tokens & specs · Tooltip - Rich · Rich tooltip container color",
+          "read": "2026-11-26",
+          "resolved": {
+            "light": "#F3EDF7",
+            "dark": "#211F26",
+            "seed": "#EAEFEA"
+          }
+        },
+        "compose": {
+          "value": "SurfaceContainer",
+          "file": "RichTooltipTokens.kt",
+          "symbol": "ContainerColor",
+          "line": 37,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/RichTooltipTokens.kt#L37",
+          "resolved": {
+            "light": "#F3EDF7",
+            "dark": "#211F26",
+            "seed": "#EAEFEA"
+          }
+        },
+        "material": {
+          "value": "SurfaceContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#F3EDF7",
+            "dark": "#211F26",
+            "seed": "#EAEFEA"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tooltip/container-height/plain",
+        "property": "Container height",
+        "aspect": "size",
+        "variant": "plain",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "24dp",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Plain tooltip measurements",
+          "read": "2026-12-01"
+        },
+        "compose": {
+          "value": "24dp",
+          "file": "Tooltip.kt",
+          "symbol": "TooltipMinHeight",
+          "line": 1450,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L1450-L1451"
+        },
+        "material": {
+          "value": "24px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The page gives the height of a plain tooltip. Compose sets a 24 dp minimum, and the fixture measures the rendered single-line container.",
+        "issue": null
+      },
+      {
+        "id": "tooltip/corner/plain",
+        "property": "Corner radius",
+        "aspect": "shape",
+        "variant": "plain",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerMedium",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Tokens & specs · Tooltip - Plain · Plain tooltip container shape",
+          "read": "2026-11-26",
+          "resolved": {
+            "radius": "12dp"
+          }
+        },
+        "compose": {
+          "value": "CornerExtraSmall",
+          "file": "PlainTooltipTokens.kt",
+          "symbol": "ContainerShape",
+          "line": 23,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/PlainTooltipTokens.kt#L23",
+          "resolved": {
+            "radius": "4.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerExtraSmall",
+          "engines": null,
+          "resolved": {
+            "radius": "4px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tooltip/corner/rich",
+        "property": "Corner radius",
+        "aspect": "shape",
+        "variant": "rich",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerMedium",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Tokens & specs · Tooltip - Rich · Rich tooltip container shape",
+          "read": "2026-11-26",
+          "resolved": {
+            "radius": "12dp"
+          }
+        },
+        "compose": {
+          "value": "CornerMedium",
+          "file": "RichTooltipTokens.kt",
+          "symbol": "ContainerShape",
+          "line": 43,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/RichTooltipTokens.kt#L43",
+          "resolved": {
+            "radius": "12.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerMedium",
+          "engines": null,
+          "resolved": {
+            "radius": "12px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tooltip/gap-trigger/plain/above",
+        "property": "Trigger gap above anchor",
+        "aspect": "spacing",
+        "variant": "plain",
+        "state": "above",
+        "density": 0,
+        "spec": {
+          "value": "4dp",
+          "url": "https://m3.material.io/components/tooltips/guidelines",
+          "section": "Placement · Plain tooltips · Visual boundary",
+          "read": "2026-11-28"
+        },
+        "compose": {
+          "value": "4dp",
+          "file": "Tooltip.kt",
+          "symbol": "SpacingBetweenTooltipAndAnchor",
+          "line": 1448,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L1448"
+        },
+        "material": {
+          "value": "4px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The measured gap is from the caret-free surface to a button with a visible boundary.",
+        "issue": null
+      },
+      {
+        "id": "tooltip/hide-delay/plain/after-pointer-exit",
+        "property": "Pointer exit hide delay",
+        "aspect": "motion",
+        "variant": "plain",
+        "state": "after-pointer-exit",
+        "density": 0,
+        "spec": {
+          "value": "1500ms",
+          "url": "https://m3.material.io/components/tooltips/guidelines",
+          "section": "Transient tooltips",
+          "read": "2026-11-27"
+        },
+        "compose": {
+          "value": "0ms",
+          "file": "BasicTooltip.kt",
+          "symbol": "PointerEventType.Exit",
+          "line": 274,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/internal/BasicTooltip.kt#L274"
+        },
+        "material": {
+          "value": "1500ms",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "This measures the time from pointer exit to dismissal start, to the nearest 25 ms. Compose transient pointer exit schedules immediate dismissal.",
+        "issue": null
+      },
+      {
+        "id": "tooltip/m3/plain-tooltip/supporting-text/line-height",
+        "property": "Supporting text line height",
+        "aspect": "typography",
+        "m3Token": "md.comp.plain-tooltip.supporting-text.line-height",
+        "case": "plain/short/light",
+        "element": "surface",
+        "variant": "plain",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "16.0sp",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Tokens & specs · md.comp.plain-tooltip.supporting-text.line-height",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null,
+          "resolved": {
+            "size": "12px",
+            "weight": "400",
+            "lineHeight": "16px",
+            "tracking": "0.4px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tooltip/m3/plain-tooltip/supporting-text/size",
+        "property": "Supporting text size",
+        "aspect": "typography",
+        "m3Token": "md.comp.plain-tooltip.supporting-text.size",
+        "case": "plain/short/light",
+        "element": "surface",
+        "variant": "plain",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "12sp",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Tokens & specs · md.comp.plain-tooltip.supporting-text.size",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "12px",
+          "engines": null,
+          "resolved": {
+            "size": "12px",
+            "weight": "400",
+            "lineHeight": "16px",
+            "tracking": "0.4px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tooltip/m3/plain-tooltip/supporting-text/tracking",
+        "property": "Supporting text tracking",
+        "aspect": "typography",
+        "m3Token": "md.comp.plain-tooltip.supporting-text.tracking",
+        "case": "plain/short/light",
+        "element": "surface",
+        "variant": "plain",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "0.4sp",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Tokens & specs · md.comp.plain-tooltip.supporting-text.tracking",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.4px",
+          "engines": null,
+          "resolved": {
+            "size": "12px",
+            "weight": "400",
+            "lineHeight": "16px",
+            "tracking": "0.4px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tooltip/m3/plain-tooltip/supporting-text/type",
+        "property": "Supporting text type",
+        "aspect": "typography",
+        "m3Token": "md.comp.plain-tooltip.supporting-text.type",
+        "case": "plain/short/light",
+        "element": "surface",
+        "variant": "plain",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "TitleMedium",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Tokens & specs · md.comp.plain-tooltip.supporting-text.type",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "BodySmall",
+          "engines": null,
+          "resolved": {
+            "size": "12px",
+            "weight": "400",
+            "lineHeight": "16px",
+            "tracking": "0.4px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "tooltip/m3/plain-tooltip/supporting-text/weight",
+        "property": "Supporting text weight",
+        "aspect": "typography",
+        "m3Token": "md.comp.plain-tooltip.supporting-text.weight",
+        "case": "plain/short/light",
+        "element": "surface",
+        "variant": "plain",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "400",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Tokens & specs · md.comp.plain-tooltip.supporting-text.weight",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "400",
+          "engines": null,
+          "resolved": {
+            "size": "12px",
+            "weight": "400",
+            "lineHeight": "16px",
+            "tracking": "0.4px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tooltip/m3/rich-tooltip/container/color",
+        "property": "Container color",
+        "aspect": "colour",
+        "m3Token": "md.comp.rich-tooltip.container.color",
+        "case": "rich/short/light",
+        "element": "surface",
+        "variant": "rich",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "SurfaceContainer",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Tokens & specs · md.comp.rich-tooltip.container.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#F3EDF7",
+            "dark": "#211F26",
+            "seed": "#EAEFEA"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "SurfaceContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#F3EDF7",
+            "dark": "#211F26",
+            "seed": "#EAEFEA"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tooltip/m3/rich-tooltip/container/elevation",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "m3Token": "md.comp.rich-tooltip.container.elevation",
+        "case": "rich/short/light",
+        "element": "surface",
+        "variant": "rich",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Level2",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Tokens & specs · md.comp.rich-tooltip.container.elevation",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Level2",
+          "engines": null,
+          "resolved": {
+            "elevation": "3dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 2px 6px 2px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tooltip/m3/rich-tooltip/container/shadow-color",
+        "property": "Container shadow color",
+        "aspect": "colour",
+        "m3Token": "md.comp.rich-tooltip.container.shadow-color",
+        "case": "rich/short/light",
+        "element": "surface",
+        "variant": "rich",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Shadow",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Tokens & specs · md.comp.rich-tooltip.container.shadow-color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "#000000",
+          "engines": null,
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The measured colour does not resolve to a unique theme role across all three themes.",
+        "issue": null
+      },
+      {
+        "id": "tooltip/m3/rich-tooltip/container/shape",
+        "property": "Container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.rich-tooltip.container.shape",
+        "case": "rich/short/light",
+        "element": "surface",
+        "variant": "rich",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerMedium",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Tokens & specs · md.comp.rich-tooltip.container.shape",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerMedium",
+          "engines": null,
+          "resolved": {
+            "radius": "12px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tooltip/m3/rich-tooltip/supporting-text/line-height",
+        "property": "Supporting text line height",
+        "aspect": "typography",
+        "m3Token": "md.comp.rich-tooltip.supporting-text.line-height",
+        "case": "rich/short/light",
+        "element": "surface",
+        "variant": "rich",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "20.0sp",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Tokens & specs · md.comp.rich-tooltip.supporting-text.line-height",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "20px",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "400",
+            "lineHeight": "20px",
+            "tracking": "0.25px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tooltip/m3/rich-tooltip/supporting-text/size",
+        "property": "Supporting text size",
+        "aspect": "typography",
+        "m3Token": "md.comp.rich-tooltip.supporting-text.size",
+        "case": "rich/short/light",
+        "element": "surface",
+        "variant": "rich",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "14sp",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Tokens & specs · md.comp.rich-tooltip.supporting-text.size",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "14px",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "400",
+            "lineHeight": "20px",
+            "tracking": "0.25px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tooltip/m3/rich-tooltip/supporting-text/tracking",
+        "property": "Supporting text tracking",
+        "aspect": "typography",
+        "m3Token": "md.comp.rich-tooltip.supporting-text.tracking",
+        "case": "rich/short/light",
+        "element": "surface",
+        "variant": "rich",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "0.25px",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Tokens & specs · md.comp.rich-tooltip.supporting-text.tracking",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.25px",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "400",
+            "lineHeight": "20px",
+            "tracking": "0.25px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tooltip/m3/rich-tooltip/supporting-text/weight",
+        "property": "Supporting text weight",
+        "aspect": "typography",
+        "m3Token": "md.comp.rich-tooltip.supporting-text.weight",
+        "case": "rich/short/light",
+        "element": "surface",
+        "variant": "rich",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "400",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Tokens & specs · md.comp.rich-tooltip.supporting-text.weight",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "400",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "400",
+            "lineHeight": "20px",
+            "tracking": "0.25px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tooltip/max-width/plain",
+        "property": "Maximum width",
+        "aspect": "size",
+        "variant": "plain",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "444dp",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Tokens & specs · Tooltip - Plain · Plain tooltip max width",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "200dp",
+          "file": "Tooltip.kt",
+          "symbol": "plainTooltipMaxWidth",
+          "line": 535,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L535"
+        },
+        "material": {
+          "value": "200px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "match"
+        },
+        "note": "Compose uses the 200 dp default. The newer maximum width token is unused.",
+        "issue": null
+      },
+      {
+        "id": "tooltip/padding-horizontal/plain",
+        "property": "Horizontal padding",
+        "aspect": "spacing",
+        "variant": "plain",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "8dp",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Plain tooltip measurements",
+          "read": "2026-12-01"
+        },
+        "compose": {
+          "value": "8dp",
+          "file": "Tooltip.kt",
+          "symbol": "PlainTooltipHorizontalPadding",
+          "line": 1456,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L1456-L1457"
+        },
+        "material": {
+          "value": "8px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The plain tooltip measurements give 8 dp padding. Compose applies 8 dp to both horizontal edges.",
+        "issue": null
+      },
+      {
+        "id": "tooltip/padding-horizontal/rich",
+        "property": "Horizontal padding",
+        "aspect": "spacing",
+        "variant": "rich",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Rich tooltip measurements",
+          "read": "2026-12-01"
+        },
+        "compose": {
+          "value": "16dp",
+          "file": "Tooltip.kt",
+          "symbol": "RichTooltipHorizontalPadding",
+          "line": 1460,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L1460-L1461"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The rich tooltip measurements give 16 dp left and right padding. Compose applies this padding to the content column.",
+        "issue": null
+      },
+      {
+        "id": "tooltip/padding-vertical/plain",
+        "property": "Vertical padding",
+        "aspect": "spacing",
+        "variant": "plain",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "8dp",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Plain tooltip measurements",
+          "read": "2026-12-01"
+        },
+        "compose": {
+          "value": "4dp",
+          "file": "Tooltip.kt",
+          "symbol": "PlainTooltipVerticalPadding",
+          "line": 1454,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L1454-L1455"
+        },
+        "material": {
+          "value": "4px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "match"
+        },
+        "note": "The plain tooltip measurements give 8 dp padding. Compose applies 4 dp to each vertical edge.",
+        "issue": null
+      },
+      {
+        "id": "tooltip/persistent/rich/click-triggered",
+        "property": "Persistent click-triggered tooltip",
+        "aspect": "other",
+        "variant": "rich",
+        "state": "click-triggered",
+        "density": 0,
+        "spec": {
+          "value": "Present",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "Present",
+          "file": "Tooltip.kt",
+          "symbol": "rememberTooltipState",
+          "line": 861,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L861"
+        },
+        "material": {
+          "value": "Absent",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "drift"
+        },
+        "note": "Compose supports a tooltip state that persists until dismissal.",
+        "issue": null
+      },
+      {
+        "id": "tooltip/simultaneous-visible/plain/focus-and-hover",
+        "property": "Tooltip count during focus and hover",
+        "aspect": "other",
+        "variant": "plain",
+        "state": "focus-and-hover",
+        "density": 0,
+        "spec": {
+          "value": "1",
+          "url": "https://m3.material.io/components/tooltips/guidelines",
+          "section": "Behavior · Only display one tooltip at a time",
+          "read": "2026-11-28"
+        },
+        "compose": {
+          "value": "1",
+          "file": "internal/BasicTooltip.kt",
+          "symbol": "BasicTooltipStateImpl",
+          "line": 369,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/internal/BasicTooltip.kt#L369"
+        },
+        "material": {
+          "value": "1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The fixture focuses a plain tooltip and hovers a second trigger.",
+        "issue": null
+      },
+      {
+        "id": "tooltip/subhead/rich/rest",
+        "property": "Structured rich subhead",
+        "aspect": "other",
+        "variant": "rich",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Present",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "Present",
+          "file": "Tooltip.kt",
+          "symbol": "RichTooltip",
+          "line": 426,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L426"
+        },
+        "material": {
+          "value": "Absent",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "drift"
+        },
+        "note": "The website rich tooltip anatomy includes a subhead slot.",
+        "issue": null
+      },
+      {
+        "id": "tooltip/transition-duration/plain",
+        "property": "Transition duration",
+        "aspect": "motion",
+        "variant": "plain",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": null,
+          "url": "https://m3.material.io/styles/motion/easing-and-duration/applying-easing-and-duration",
+          "section": "Suggested easing and duration pairs",
+          "read": "2026-11-30"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.15s, 0.15s",
+          "engines": null
+        },
+        "status": {
+          "spec": "no-value",
+          "compose": "no-value"
+        },
+        "note": "The references give no CSS transition duration for a plain tooltip; the measured 150 ms is the library's own.",
+        "issue": null
+      }
+    ]
+  },
+  "provenance": {
+    "inputHash": "1756ffa31118ba2b7518e577f43f18c98b8fea9ef6d79f461713f76207c2918f",
+    "measurementHash": "9daf01326ed58da232a31a0055bf67407939d36c121d438a37be1433b692a3b6"
+  }
+}

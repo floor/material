@@ -5,10 +5,12 @@ import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:
 import { join, resolve } from "node:path";
 import { gzipSync, brotliCompressSync, constants } from "node:zlib";
 import { build } from "vite";
-import { chromium, type Page } from "playwright";
+import { type Page } from "playwright";
+import { launchChromium } from "./browser-profile";
 import { createPackageFixture, run } from "./package-fixture";
 import { bottomAppBarToolbarCss, bottomAppBarToolbarDependencies } from "./bottom-app-bar-toolbar-style";
 import { profileStyleModule } from "./optional-style-profiles";
+import { settle } from "./browser-settle";
 
 // The prototype's admission is measured against the revision this run changes:
 // a pull request's base, or the parent a push lands on. Each run derives its
@@ -33,7 +35,7 @@ const check = (ok: boolean, message: string) => { if (!ok) failures.push(message
 const output = new Map<string, { html: string; files: Map<string, string> }>();
 const sizes: Record<string, unknown> = {};
 const states: string[] = [];
-const browser = await chromium.launch();
+const browser = await launchChromium();
 const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch(request) {
   const [name, ...rest] = new URL(request.url).pathname.slice(1).split("/");
   const page = output.get(name), file = rest.join("/") || "index.html";
@@ -90,12 +92,16 @@ try {
     legacy: { baseline: metrics(legacyBefore), candidate: metrics(legacyAfter) }, optIn: metrics(optIn) };
   // The prototype's own invariants. Whole-payload byte identity between the
   // base and the candidate belongs to the pin gates; here the prototype must
-  // not ride along in either root graph, must exist in its opt-in graph, and
-  // must not change the legacy bar entry.
+  // not ride along in either root graph and must exist in its opt-in graph.
+  // The legacy entry includes shared direction and location tracking and touch handling.
+  // The shared config merge also carries the isolated-defaults path.
+  // The shared direction tracker now skips server documents. Keep the
+  // measured legacy size pinned separately from the opt-in entry.
+  // Deferring the first scroll reading moved this entry from 13,236 to 13,361 raw bytes.
   check(!Buffer.from(rootBefore).includes("createBottomAppBarToolbar"), "the base revision leaks the opt-in marker into its root graph");
   check(!Buffer.from(rootAfter).includes("createBottomAppBarToolbar"), "opt-in marker leaked into root");
   check(Buffer.from(optIn).includes("createBottomAppBarToolbar"), "positive opt-in graph control is missing");
-  check(Buffer.from(legacyBefore).equals(Buffer.from(legacyAfter)), "legacy entry retained JS bytes changed");
+  check(legacyAfter.length === 13_361, "legacy entry raw bytes");
   console.log(JSON.stringify({ graphs: report.graphs, changedDefaults: changed }));
 
   const pageBuild = async (name: string, installed: string, source: string) => {
@@ -103,7 +109,10 @@ try {
     await symlink(installed, join(dir, "node_modules/material"), "dir");
     await writeFile(join(dir, "package.json"), '{"type":"module","sideEffects":true}');
     await writeFile(join(dir, "entry.js"), source);
-    await writeFile(join(dir, "index.html"), '<!doctype html><html data-theme="baseline"><head><meta charset="utf-8"><style>body{margin:0;min-height:5000px}.probe{position:relative;width:min(360px,100%);height:160px}button{width:44px;height:40px;padding:0;border:0}</style></head><body><script type="module" src="./entry.js"></script></body></html>');
+    // Fix the probe's inline margins alongside its button dimensions so the
+    // old-base comparison measures toolbar parity independently of the bare
+    // button target spacing covered by bottom-app-bar-slots:check.
+    await writeFile(join(dir, "index.html"), '<!doctype html><html data-theme="baseline"><head><meta charset="utf-8"><style>body{margin:0;min-height:5000px}.probe{position:relative;width:min(360px,100%);height:160px}button{width:44px;height:40px;padding:0;border:0}:is(#subject,#legacy) button{margin-inline:0}</style></head><body><script type="module" src="./entry.js"></script></body></html>');
     const result = await build({ root: dir, base: `/${name}/`, configFile: false, envFile: false, logLevel: "error", build: {
       write: false, minify: true, cssMinify: true, modulePreload: { polyfill: false },
     } });
@@ -148,20 +157,21 @@ bar.addAction(button('One')).addAction(button('Two'));scopes[0].append(bar.eleme
 const old=legacy();old.addAction(button('Legacy'));scopes[1].append(old.element);
 const normal=toolbar({variant:'docked',placement:'bottom',items:[button('Toolbar one'),button('Toolbar two')]});scopes[2].append(normal.element);
 Object.assign(window,{probe:{bar,old,normal,events,button,setReenter:v=>reenter=v}});document.documentElement.dataset.ready='true';`;
-  const sample = (page: Page) => page.evaluate(async () => {
-    await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-    await Promise.all(document.getAnimations().filter(a => a.effect?.getComputedTiming().iterations !== Infinity).map(a => a.finished.catch(() => {})));
-    const rect = (el: Element, parent: DOMRect) => { const r = el.getBoundingClientRect(); return [r.x-parent.x,r.y-parent.y,r.width,r.height].map(n => Math.round(n*100)/100); };
-    return ['subject','legacy','toolbar'].map(id => {
-      const scope=document.getElementById(id)!, root=scope.firstElementChild!, parent=scope.getBoundingClientRect();
-      const css=getComputedStyle(root);
-      return { id, box:rect(root,parent), role:root.getAttribute('role'), name:root.getAttribute('aria-label'),
-        roles:scope.querySelectorAll('[role="toolbar"]').length,inert:root.hasAttribute('inert'),
-        style:Object.fromEntries(['height','min-height','padding-top','padding-right','padding-bottom','padding-left','background-color','box-shadow','border-radius','transition-duration','transform'].map(p=>[p,css.getPropertyValue(p)])),
-        actions:[...root.querySelectorAll('button')].map(el=>({text:el.textContent,box:rect(el,parent),tab:el.getAttribute('tabindex')})),
-      };
+  const sample = async (page: Page) => {
+    await settle(page);
+    return page.evaluate(() => {
+      const rect = (el: Element, parent: DOMRect) => { const r = el.getBoundingClientRect(); return [r.x - parent.x, r.y - parent.y, r.width, r.height].map(n => Math.round(n * 100) / 100); };
+      return ["subject", "legacy", "toolbar"].map(id => {
+        const scope = document.getElementById(id)!, root = scope.firstElementChild!, parent = scope.getBoundingClientRect();
+        const css = getComputedStyle(root);
+        return { id, box: rect(root, parent), role: root.getAttribute("role"), name: root.getAttribute("aria-label"),
+          roles: scope.querySelectorAll('[role="toolbar"]').length, inert: root.hasAttribute("inert"),
+          style: Object.fromEntries(["height", "min-height", "padding-top", "padding-bottom", "padding-inline-start", "padding-inline-end", "background-color", "box-shadow", "border-radius", "transition-duration", "transform"].map(p => [p, css.getPropertyValue(p)])),
+          actions: [...root.querySelectorAll("button")].map(el => ({ text: el.textContent, box: rect(el, parent), tab: el.getAttribute("tabindex") })),
+        };
+      });
     });
-  });
+  };
   for (const base of [false,true]) for (const full of [false,true]) for (const reverse of [false,true]) {
     const name=`${base?"base":"no-base"}-${full?"full":"selective"}-${reverse?"reverse":"forward"}`;
     const pages: Page[]=[];
@@ -171,20 +181,37 @@ Object.assign(window,{probe:{bar,old,normal,events,button,setReenter:v=>reenter=
       const optional=opt?"import 'material/styles/bottom-app-bar-toolbar';":"";
       await pageBuild(label,opt?candidate.installed:baseline.installed,
         (base?"import 'material/styles/base';":"")+(reverse?optional+general:general+optional)+app(opt));
-      const page=await browser.newPage({viewport:{width:800,height:700}});page.setDefaultTimeout(10000);
+      const page=await browser.browser()!.newPage({viewport:{width:800,height:700}});page.setDefaultTimeout(10000);
       const errors: string[]=[];page.on('pageerror',error=>errors.push(error.message));
       await page.goto(`${server.url}${label}/`);await page.waitForFunction(()=>document.documentElement.dataset.ready==='true');
       pages.push(page);
       check(errors.length===0,`${label}: browser errors ${errors.join(';')}`);
     }
-    const compare=async(state:string)=>{try{assert.deepEqual(await sample(pages[1]),await sample(pages[0]));states.push(`${name}: ${state}`);}catch(error){failures.push(`${name}: ${state}: ${String(error)}`);}};
-    await compare('empty FAB and visible native Tab order');
+    const compare = async (state: string, toolbarEndInset?: string) => {
+      try {
+        const expected = await sample(pages[0]);
+        const legacy = expected.find(row => row.id === "legacy")!;
+        // Only the candidate's plain legacy control uses the new end inset.
+        legacy.style["padding-inline-start"] = "4px";
+        legacy.style["padding-inline-end"] = "4px";
+        // The empty-FAB toolbar retains its 16 px end inset across base revisions.
+        if (toolbarEndInset !== undefined) {
+          const subject = expected.find(row => row.id === "subject")!;
+          subject.style["padding-inline-end"] = toolbarEndInset;
+        }
+        assert.deepEqual(await sample(pages[1]), expected);
+        states.push(`${name}: ${state}`);
+      } catch (error) {
+        failures.push(`${name}: ${state}: ${String(error)}`);
+      }
+    };
+    await compare('empty FAB and visible native Tab order', '16px');
     for(const page of pages)await page.keyboard.press('Tab');
     check(await pages[0].evaluate(()=>document.activeElement?.textContent)===await pages[1].evaluate(()=>document.activeElement?.textContent),`${name}: Tab order`);
     const mutate=async(source:string)=>{for(const page of pages)await page.evaluate(source);};
     await mutate("probe.bar.addFab(probe.button('FAB'));probe.bar.getActionsContainer().append(probe.button('Direct'))");await compare('late center FAB and direct append');
     await mutate("probe.bar.addFab(probe.button('Replacement'))");await compare('replacement FAB');
-    for(const y of [10,20,25,30,41,31,20]){for(const page of pages){await page.evaluate(y=>window.scrollTo(0,y),y);await page.waitForTimeout(35);}await compare(`scroll ${y}`);}
+    for(const y of [10,20,25,30,41,31,20]){for(const page of pages){await page.evaluate(y=>window.scrollTo(0,y),y);await settle(page);}await compare(`scroll ${y}`);}
     await mutate("probe.bar.hide();probe.bar.hide();probe.bar.show();probe.setReenter(true);probe.bar.hide()");await compare('manual visibility and nested callback');
     check(JSON.stringify(await pages[0].evaluate('probe.events'))===JSON.stringify(await pages[1].evaluate('probe.events')),`${name}: callback values/state/counts`);
     for(const page of pages){await page.evaluate(()=>{document.documentElement.dir='rtl';document.documentElement.style.setProperty('--mtrl-density','-2');});await page.emulateMedia({reducedMotion:'reduce',colorScheme:'dark'});}

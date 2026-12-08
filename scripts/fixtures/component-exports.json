@@ -622,6 +622,11 @@
       "status": "public"
     },
     {
+      "name": "CarouselEngineFactory",
+      "kind": "type",
+      "status": "deprecated"
+    },
+    {
       "name": "CarouselEvents",
       "kind": "type",
       "status": "public"
@@ -667,6 +672,23 @@
       "name": "CAROUSEL_VARIANTS",
       "kind": "value",
       "status": "public"
+    }
+  ],
+  "carousel/windowed-engine": [
+    {
+      "name": "CarouselEngineFactory",
+      "kind": "type",
+      "status": "deprecated"
+    },
+    {
+      "name": "registerCarouselEngine",
+      "kind": "value",
+      "status": "deprecated"
+    },
+    {
+      "name": "windowedEngine",
+      "kind": "value",
+      "status": "deprecated"
     }
   ],
   "checkbox": [
@@ -858,6 +880,1950 @@
     },
     {
       "name": "CHIPS_EVENTS",
+      "kind": "value",
+      "status": "public"
+    }
+  ],
+  "core": [
+    {
+      "name": "activeElementOf",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "addClass",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "ANIMATION_DURATIONS",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "AnimationFrameManager",
+      "kind": "class",
+      "status": "deprecated",
+      "note": "use `requestAnimationFrame()` and `cancelAnimationFrame()`. Removal in 4.0."
+    },
+    {
+      "name": "BaseComponent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "BaseConfig",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "batchAttributes",
+      "kind": "value",
+      "status": "deprecated",
+      "note": "use `setAttributes()` to set and `Element.removeAttribute()` to remove attributes. Removal in 4.0."
+    },
+    {
+      "name": "byString",
+      "kind": "value",
+      "status": "deprecated",
+      "note": "use property access or explicit traversal of the path. Removal in 4.0."
+    },
+    {
+      "name": "CanvasContext",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "CheckableComponent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "CheckableManager",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "classNames",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "CleanupManager",
+      "kind": "class",
+      "status": "deprecated",
+      "note": "use explicit disposal callbacks. Removal in 4.0."
+    },
+    {
+      "name": "clearCanvas",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "clearGlobalDefaults",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "clipRoundedRect",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "Component",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ComponentConfig",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ComponentConfigMap",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ComponentWithEmit",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ComponentWithLifecycle",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "compose",
+      "kind": "value",
+      "status": "deprecated",
+      "note": "use `pipe()` with the functions in reverse order. Removal in 4.0."
+    },
+    {
+      "name": "Computation",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "configureHTML",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "createBase",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "createCanvasContext",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "createCanvasThemeObserver",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "createComponent",
+      "kind": "value",
+      "status": "deprecated",
+      "note": "use `createBase()` to start a component composition. Removal in 4.0."
+    },
+    {
+      "name": "createComponentConfig",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "createElement",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "createElementConfig",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "CreateElementOptions",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "createEmitter",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "createEventManager",
+      "kind": "value",
+      "status": "deprecated",
+      "note": "use `addEventListener()` and `removeEventListener()` on the event target. Removal in 4.0."
+    },
+    {
+      "name": "createRoundedRectPath",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "createRoving",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "createStateEventManager",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "createStore",
+      "kind": "value",
+      "status": "deprecated",
+      "note": "use application-owned state. Removal in 4.0."
+    },
+    {
+      "name": "createStyledCanvas",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "createSVGElement",
+      "kind": "value",
+      "status": "deprecated",
+      "note": "use `document.createElementNS()` to create SVG elements. Removal in 4.0."
+    },
+    {
+      "name": "debounce",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "DebounceComponent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "DebounceConfig",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "deepActiveElement",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "deriveFiltered",
+      "kind": "value",
+      "status": "deprecated",
+      "note": "use explicit filtering when reading application state. Removal in 4.0."
+    },
+    {
+      "name": "DisabledComponent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "DisabledManager",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "easeOutCubic",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "EASING_FUNCTIONS",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "ElementComponent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "Emitter",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "EnhancedEventComponent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "EventCallback",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "EventComponent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "EventManager",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "EventManagerState",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "fillRoundedRect",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "fillRoundedRectLR",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "ForwardedEventPayload",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "getAttribute",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "getComponentClass",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "getComponentDefaults",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "getElementClass",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "getHTMLPolicy",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "getIcon",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "getInheritedBackground",
+      "kind": "value",
+      "status": "deprecated",
+      "note": "use `getComputedStyle()` to read background colors up the ancestor chain. Removal in 4.0."
+    },
+    {
+      "name": "getModifierClass",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "hasAttribute",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "hasClass",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "hasEmit",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "hasLifecycle",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "hasTouchSupport",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "hideFromTopLayer",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "HTMLInput",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "HTMLPolicy",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "IconComponent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "IconName",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "IconOverrides",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "inertOutside",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "initializeCanvasWithRetry",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "InputComponent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "isObject",
+      "kind": "value",
+      "status": "deprecated",
+      "note": "use a null and type check with `Object.getPrototypeOf()` to test for a plain object. Removal in 4.0."
+    },
+    {
+      "name": "isTextEditable",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "joinClasses",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "LabelComponent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "LabelManager",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "Lifecycle",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "LifecycleComponent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "loggingMiddleware",
+      "kind": "value",
+      "status": "deprecated",
+      "note": "use logging around application state updates. Removal in 4.0."
+    },
+    {
+      "name": "normalizeClasses",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "NormalizedEvent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "normalizeEvent",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "observeCanvasResize",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "once",
+      "kind": "value",
+      "status": "deprecated",
+      "note": "use a function that records its first call and result. Removal in 4.0."
+    },
+    {
+      "name": "onTopLayerClose",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "pipe",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "PREFIX",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "removeAttributes",
+      "kind": "value",
+      "status": "deprecated",
+      "note": "use `Element.removeAttribute()` for each attribute. Removal in 4.0."
+    },
+    {
+      "name": "removeClass",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "RippleComponent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "Roving",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "RovingOptions",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "SchemeRoles",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "schemeToTokens",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "SchemeToTokensOptions",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "Selector",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "setAttributes",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "setComponentDefaults",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "setGlobalDefaults",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "setHTML",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "setIcons",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "showInTopLayer",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "StateComponentConfig",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "Store",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "StoreOptions",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "supportsTopLayer",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "TextComponent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "TextInputComponent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "THEME_ROLES",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "ThemeConfig",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ThemedComponentConfig",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ThemeRole",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ThemeTokens",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "throttle",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "ThrottleComponent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ThrottleConfig",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "toggleClass",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "TopLayerKind",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "TopLayerOptions",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "TouchState",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "TrackComponent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "transform",
+      "kind": "value",
+      "status": "deprecated",
+      "note": "use explicit functions to apply updates with shared context. Removal in 4.0."
+    },
+    {
+      "name": "TrustedHTMLLike",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "updateCanvasDimensions",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "Updater",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "VariantComponentConfig",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "when",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "withCheckable",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "withDebounce",
+      "kind": "value",
+      "status": "deprecated",
+      "note": "use `setTimeout()` and `clearTimeout()` to delay event handling. Removal in 4.0."
+    },
+    {
+      "name": "withDisabled",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "withElement",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "WithElementOptions",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "withEnhancedEvents",
+      "kind": "value",
+      "status": "deprecated",
+      "note": "use `withEvents()` from `material/core/compose` for component events and DOM listeners for native events. Removal in 4.0."
+    },
+    {
+      "name": "withEvents",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "withIcon",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "withInput",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "withLifecycle",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "withPosition",
+      "kind": "value",
+      "status": "deprecated",
+      "note": "use CSS or `element.style` to position the component. Removal in 4.0."
+    },
+    {
+      "name": "withRipple",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "withSize",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "withStyle",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "withText",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "withTextInput",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "withTextLabel",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "withThrottle",
+      "kind": "value",
+      "status": "deprecated",
+      "note": "use a timer to limit how often an event handler runs. Removal in 4.0."
+    },
+    {
+      "name": "withTrack",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "withVariant",
+      "kind": "value",
+      "status": "public"
+    }
+  ],
+  "core/canvas": [
+    {
+      "name": "ANIMATION_DURATIONS",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "AnimationFrameManager",
+      "kind": "class",
+      "status": "deprecated",
+      "note": "use `requestAnimationFrame()` and `cancelAnimationFrame()`. Removal in 4.0."
+    },
+    {
+      "name": "CanvasContext",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "CleanupManager",
+      "kind": "class",
+      "status": "deprecated",
+      "note": "use explicit disposal callbacks. Removal in 4.0."
+    },
+    {
+      "name": "clearCanvas",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "clipRoundedRect",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "createCanvasContext",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "createCanvasThemeObserver",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "createRoundedRectPath",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "createStyledCanvas",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "easeOutCubic",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "EASING_FUNCTIONS",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "fillRoundedRect",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "fillRoundedRectLR",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "initializeCanvasWithRetry",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "observeCanvasResize",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "updateCanvasDimensions",
+      "kind": "value",
+      "status": "public"
+    }
+  ],
+  "core/compose": [
+    {
+      "name": "BaseComponent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "BaseConfig",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "CheckableComponent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "CheckableManager",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "Component",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ComponentWithEmit",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ComponentWithLifecycle",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "compose",
+      "kind": "value",
+      "status": "deprecated",
+      "note": "use `pipe()` with the functions in reverse order. Removal in 4.0."
+    },
+    {
+      "name": "createBase",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "createComponent",
+      "kind": "value",
+      "status": "deprecated",
+      "note": "use `createBase()` to start a component composition. Removal in 4.0."
+    },
+    {
+      "name": "DebounceComponent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "DebounceConfig",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "DisabledComponent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "DisabledManager",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ElementComponent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "EnhancedEventComponent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "EventComponent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "hasEmit",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "hasLifecycle",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "IconComponent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "InputComponent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "LabelComponent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "LabelManager",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "Lifecycle",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "LifecycleComponent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "pipe",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "RippleComponent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "TextComponent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "TextInputComponent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ThrottleComponent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ThrottleConfig",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "TouchState",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "TrackComponent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "transform",
+      "kind": "value",
+      "status": "deprecated",
+      "note": "use explicit functions to apply updates with shared context. Removal in 4.0."
+    },
+    {
+      "name": "withCheckable",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "withDebounce",
+      "kind": "value",
+      "status": "deprecated",
+      "note": "use `setTimeout()` and `clearTimeout()` to delay event handling. Removal in 4.0."
+    },
+    {
+      "name": "withDisabled",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "withElement",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "WithElementOptions",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "withEnhancedEvents",
+      "kind": "value",
+      "status": "deprecated",
+      "note": "use `withEvents()` from `material/core/compose` for component events and DOM listeners for native events. Removal in 4.0."
+    },
+    {
+      "name": "withEvents",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "withIcon",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "withInput",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "withLifecycle",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "withPosition",
+      "kind": "value",
+      "status": "deprecated",
+      "note": "use CSS or `element.style` to position the component. Removal in 4.0."
+    },
+    {
+      "name": "withRipple",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "withSize",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "withStyle",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "withText",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "withTextInput",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "withTextLabel",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "withThrottle",
+      "kind": "value",
+      "status": "deprecated",
+      "note": "use a timer to limit how often an event handler runs. Removal in 4.0."
+    },
+    {
+      "name": "withTrack",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "withVariant",
+      "kind": "value",
+      "status": "public"
+    }
+  ],
+  "core/dom": [
+    {
+      "name": "activeElementOf",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "addClass",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "batchAttributes",
+      "kind": "value",
+      "status": "deprecated",
+      "note": "use `setAttributes()` to set and `Element.removeAttribute()` to remove attributes. Removal in 4.0."
+    },
+    {
+      "name": "configureHTML",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "createElement",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "CreateElementOptions",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "createEventManager",
+      "kind": "value",
+      "status": "deprecated",
+      "note": "use `addEventListener()` and `removeEventListener()` on the event target. Removal in 4.0."
+    },
+    {
+      "name": "createRoving",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "createSVGElement",
+      "kind": "value",
+      "status": "deprecated",
+      "note": "use `document.createElementNS()` to create SVG elements. Removal in 4.0."
+    },
+    {
+      "name": "deepActiveElement",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "EventManager",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ForwardedEventPayload",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "getAttribute",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "getHTMLPolicy",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "hasAttribute",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "hasClass",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "hideFromTopLayer",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "HTMLInput",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "HTMLPolicy",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "inertOutside",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "isTextEditable",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "normalizeClasses",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "onTopLayerClose",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "removeAttributes",
+      "kind": "value",
+      "status": "deprecated",
+      "note": "use `Element.removeAttribute()` for each attribute. Removal in 4.0."
+    },
+    {
+      "name": "removeClass",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "Roving",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "RovingOptions",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "setAttributes",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "setHTML",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "showInTopLayer",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "supportsTopLayer",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "toggleClass",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "TopLayerKind",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "TopLayerOptions",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "TrustedHTMLLike",
+      "kind": "type",
+      "status": "public"
+    }
+  ],
+  "core/icons": [
+    {
+      "name": "getIcon",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "IconName",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "IconOverrides",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "setIcons",
+      "kind": "value",
+      "status": "public"
+    }
+  ],
+  "core/shapes": [
+    {
+      "name": "circle",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "circularArc",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "CornerRounding",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "Cubic",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "cubicBounds",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "materialShape",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "MaterialShapeName",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "materialShapePath",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "normalizePolygon",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "Point",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "pointOnCurve",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "PointTransformer",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "polygonBounds",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "polygonMaxRadius",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "polygonPath",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "radialProfile",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "RadialProfile",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "rectangle",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "regularPolygon",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "rotatePolygon",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "roundedPolygon",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "RoundedPolygon",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "scalePolygon",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "shapeArch",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "shapeArrow",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "shapeBoom",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "shapeBun",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "shapeBurst",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "shapeCircle",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "shapeClamShell",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "shapeClover4Leaf",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "shapeClover8Leaf",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "shapeCookie12Sided",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "shapeCookie4Sided",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "shapeCookie6Sided",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "shapeCookie7Sided",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "shapeCookie9Sided",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "shapeDiamond",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "shapeFan",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "shapeFlower",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "shapeGem",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "shapeGhostish",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "shapeHeart",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "shapeOval",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "shapePentagon",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "shapePill",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "shapePixelCircle",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "shapePixelTriangle",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "shapePuffy",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "shapePuffyDiamond",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "shapeSemiCircle",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "shapeSlanted",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "shapeSoftBoom",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "shapeSoftBurst",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "shapeSquare",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "shapeSunny",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "shapeTriangle",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "shapeVerySunny",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "splitCubic",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "star",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "straightLine",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "transformPolygon",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "UNROUNDED",
+      "kind": "value",
+      "status": "public"
+    }
+  ],
+  "core/state": [
+    {
+      "name": "Computation",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "createEmitter",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "createEventManager",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "createStore",
+      "kind": "value",
+      "status": "deprecated",
+      "note": "use application-owned state. Removal in 4.0."
+    },
+    {
+      "name": "DerivedState",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "deriveFiltered",
+      "kind": "value",
+      "status": "deprecated",
+      "note": "use explicit filtering when reading application state. Removal in 4.0."
+    },
+    {
+      "name": "Emitter",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "EventCallback",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "EventManagerState",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "loggingMiddleware",
+      "kind": "value",
+      "status": "deprecated",
+      "note": "use logging around application state updates. Removal in 4.0."
+    },
+    {
+      "name": "Selector",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "Store",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "StoreOptions",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "Updater",
+      "kind": "type",
+      "status": "public"
+    }
+  ],
+  "core/theme": [
+    {
+      "name": "AuthoredThemeOrigin",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "BASELINE_SEED",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "BaselineThemeOrigin",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "BuiltInThemeName",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "cornerToken",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "GeneratedThemeOrigin",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "SchemeRoles",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "schemeToTokens",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "SchemeToTokensOptions",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ShapeStep",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "THEME_ORIGINS",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "THEME_ROLES",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "ThemeOrigin",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ThemeOriginVariant",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ThemeRole",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ThemeTokens",
+      "kind": "type",
+      "status": "public"
+    }
+  ],
+  "core/utils": [
+    {
+      "name": "byString",
+      "kind": "value",
+      "status": "deprecated",
+      "note": "use property access or explicit traversal of the path. Removal in 4.0."
+    },
+    {
+      "name": "classNames",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "colorToRGBA",
+      "kind": "value",
+      "status": "deprecated",
+      "note": "Removal in 4.0."
+    },
+    {
+      "name": "debounce",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "getInheritedBackground",
+      "kind": "value",
+      "status": "deprecated",
+      "note": "use `getComputedStyle()` to read background colors up the ancestor chain. Removal in 4.0."
+    },
+    {
+      "name": "getThemeColor",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "hasTouchSupport",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "isObject",
+      "kind": "value",
+      "status": "deprecated",
+      "note": "use a null and type check with `Object.getPrototypeOf()` to test for a plain object. Removal in 4.0."
+    },
+    {
+      "name": "isSafeUrl",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "normalizeEvent",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "once",
+      "kind": "value",
+      "status": "deprecated",
+      "note": "use a function that records its first call and result. Removal in 4.0."
+    },
+    {
+      "name": "PASSIVE_EVENTS",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "safeUrl",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "throttle",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "TOUCH_CONFIG",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "URL_ATTRIBUTES",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "when",
       "kind": "value",
       "status": "public"
     }
@@ -2616,6 +4582,229 @@
       "status": "public"
     }
   ],
+  "scaffold": [
+    {
+      "name": "createScaffold",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "default",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldComponent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldConfig",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldEvents",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldLayout",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldMargins",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldPane",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldPaneBarEdge",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldPaneBarSlot",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldPaneRequest",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldPaneResizeDetail",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldRegion",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldResizeMode",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldResizeToggle",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldRulers",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldSize",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldSnapAnchor",
+      "kind": "type",
+      "status": "public"
+    }
+  ],
+  "scaffold/element": [
+    {
+      "name": "defineScaffold",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "SCAFFOLD_HOST_STYLES",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldElement",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "scaffoldPageRules",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldPaneChangeEvent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldPaneRequestEvent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldPaneResizeEvent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldSizeChangeEvent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "scaffoldSpec",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "scaffoldTree",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldTreeOptions",
+      "kind": "type",
+      "status": "public"
+    }
+  ],
+  "scaffold/navigation": [
+    {
+      "name": "AdaptiveNavigationComponent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "AdaptiveNavigationConfig",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "AdaptiveNavigationEvents",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "createAdaptiveNavigation",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "default",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "resolveNavigationMode",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldNavigationExpandAt",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldNavigationMode",
+      "kind": "type",
+      "status": "public"
+    }
+  ],
+  "scaffold/server": [
+    {
+      "name": "renderScaffold",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "scaffoldPageStyle",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldRenderAttributes",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldRenderOptions",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "scaffoldRoot",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "scaffoldTemplate",
+      "kind": "value",
+      "status": "public"
+    }
+  ],
   "search": [
     {
       "name": "createSearch",
@@ -2730,6 +4919,138 @@
       "status": "public"
     }
   ],
+  "segmented-button": [
+    {
+      "name": "createSegment",
+      "kind": "value",
+      "status": "deprecated"
+    },
+    {
+      "name": "createSegmentedButton",
+      "kind": "value",
+      "status": "deprecated"
+    },
+    {
+      "name": "default",
+      "kind": "value",
+      "status": "deprecated"
+    },
+    {
+      "name": "Density",
+      "kind": "value",
+      "status": "deprecated"
+    },
+    {
+      "name": "Segment",
+      "kind": "type",
+      "status": "deprecated"
+    },
+    {
+      "name": "SegmentConfig",
+      "kind": "type",
+      "status": "deprecated"
+    },
+    {
+      "name": "SegmentedButtonComponent",
+      "kind": "type",
+      "status": "deprecated"
+    },
+    {
+      "name": "SegmentedButtonConfig",
+      "kind": "type",
+      "status": "deprecated"
+    },
+    {
+      "name": "SegmentedButtonEvent",
+      "kind": "type",
+      "status": "deprecated"
+    },
+    {
+      "name": "SegmentedButtonEventType",
+      "kind": "type",
+      "status": "deprecated"
+    },
+    {
+      "name": "SelectionMode",
+      "kind": "value",
+      "status": "deprecated"
+    }
+  ],
+  "segmented-button/constants": [
+    {
+      "name": "DEFAULT_CHECKMARK_ICON",
+      "kind": "value",
+      "status": "deprecated"
+    },
+    {
+      "name": "SEGMENTED_BUTTON_CLASSES",
+      "kind": "value",
+      "status": "deprecated"
+    },
+    {
+      "name": "SEGMENTED_BUTTON_DEFAULTS",
+      "kind": "value",
+      "status": "deprecated"
+    },
+    {
+      "name": "SEGMENTED_BUTTON_DENSITY",
+      "kind": "value",
+      "status": "deprecated"
+    },
+    {
+      "name": "SEGMENTED_BUTTON_EVENTS",
+      "kind": "value",
+      "status": "deprecated"
+    },
+    {
+      "name": "SEGMENTED_BUTTON_ICONS",
+      "kind": "value",
+      "status": "deprecated"
+    },
+    {
+      "name": "SEGMENTED_BUTTON_MODES",
+      "kind": "value",
+      "status": "deprecated"
+    }
+  ],
+  "segmented-button/element": [
+    {
+      "name": "defineSegmentedButton",
+      "kind": "value",
+      "status": "deprecated"
+    },
+    {
+      "name": "SegmentAttributes",
+      "kind": "type",
+      "status": "deprecated"
+    },
+    {
+      "name": "segmentDeclaration",
+      "kind": "value",
+      "status": "deprecated"
+    },
+    {
+      "name": "segmentedButtonElement",
+      "kind": "value",
+      "status": "deprecated"
+    },
+    {
+      "name": "SegmentedButtonElement",
+      "kind": "type",
+      "status": "deprecated"
+    },
+    {
+      "name": "SegmentedButtonSpec",
+      "kind": "type",
+      "status": "deprecated"
+    },
+    {
+      "name": "SegmentedButtonValue",
+      "kind": "type",
+      "status": "deprecated"
+    }
+  ],
+  "segmented-button/server": [],
   "select": [
     {
       "name": "createSelect",

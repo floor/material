@@ -4,6 +4,7 @@ import { join } from "node:path";
 import type { Page } from "playwright";
 import { TIME_FORMAT, TIME_PICKER_ORIENTATION } from "../src/components/timepicker/types";
 import type createTimePicker from "../src/components/timepicker";
+import { settle } from "./browser-settle";
 
 type TimePickerWindow = Window & {
   createTimePicker: typeof createTimePicker;
@@ -41,7 +42,7 @@ export async function checkTimePicker(page: Page, artifacts: string): Promise<vo
     state.openingInput.dispatchEvent(new Event("input", { bubbles: true }));
   });
   // Cross the old redraw deadline and verify the actual input survives.
-  await page.waitForTimeout(100);
+  await settle(page);
   assert.deepEqual(await page.evaluate(() => {
     const state = window as unknown as TimePickerWindow;
     return {
@@ -75,7 +76,8 @@ export async function checkTimePicker(page: Page, artifacts: string): Promise<vo
   // The DOM dial. Its hand, handle and on-primary labels sit where the
   // value is, the 24h rings are right at noon and midnight, the keyboard selects,
   // a drag picks and moves on to minutes, and the spring takes the short way.
-  const hand = () => dialog.locator(".mtrl-time-picker__dial-face").evaluate(face => {
+  const dialFace = dialog.locator(".mtrl-time-picker__dial-face");
+  const hand = () => dialFace.evaluate(face => {
     const f = face.getBoundingClientRect(), h = face.querySelector(".mtrl-time-picker__dial-handle")!.getBoundingClientRect();
     const dx = h.left + h.width / 2 - (f.left + f.width / 2), dy = h.top + h.height / 2 - (f.top + f.height / 2);
     return { angle: Math.round((Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360), radius: Math.round(Math.hypot(dx, dy)), label: face.getAttribute("aria-label"), selected: face.querySelector('[aria-selected="true"]')?.getAttribute("aria-label") ?? null };
@@ -83,7 +85,7 @@ export async function checkTimePicker(page: Page, artifacts: string): Promise<vo
   await page.emulateMedia({ reducedMotion: "reduce" });
   await dialog.locator(".mtrl-time-picker__toggle-type").click();
   await dialog.locator(".mtrl-time-picker__hours").click();
-  assert.deepEqual(await hand(), { angle: 270, radius: 101, label: "Hour", selected: "9 o'clock" }, "9:35 puts the hand at nine, on the outer ring");
+  assert.deepEqual(await hand(), { angle: 270, radius: 101, label: "Hour", selected: "Hour 9 of 12" }, "9:35 puts the hand at nine, on the outer ring");
   // In dial mode the boxes are radios, filled primary-container when
   // checked; the arrows move the check, the focus and the dial.
   const selector = (unit: string) => dialog.locator(`.mtrl-time-picker__${unit}`).evaluate(element => {
@@ -121,21 +123,33 @@ export async function checkTimePicker(page: Page, artifacts: string): Promise<vo
   assert.equal(await draft(), "03:35", "a drag to three o'clock picks 3");
   assert.equal(await dialog.locator('.mtrl-time-picker__dial-number[tabindex="0"]').count(), 1, "a drag from a focused number leaves one dial tab stop");
   await page.waitForFunction(() => document.querySelector(".mtrl-time-picker__dial-face")?.getAttribute("aria-label") === "Minute");
-  assert.equal((await hand()).selected, "35 minutes", "then the dial moves on to minutes");
+  assert.equal((await hand()).selected, "Minute 35 of 60", "then the dial moves on to minutes");
   assert.equal((await selector("minutes")).checked, "true", "and checks the minute box");
   await page.evaluate(() => (window as unknown as TimePickerWindow).timePicker.setFormat("24h" as never).setValue("12:00"));
   await dialog.locator(".mtrl-time-picker__hours").click();
-  assert.deepEqual(await hand(), { angle: 0, radius: 69, label: "Hour", selected: "12 hours" }, "noon is on the inner ring, at the top");
+  assert.deepEqual(await hand(), { angle: 0, radius: 69, label: "Hour", selected: "Hour 12" }, "noon is on the inner ring, at the top");
   await page.evaluate(() => (window as unknown as TimePickerWindow).timePicker.setValue("00:00"));
-  assert.deepEqual(await hand(), { angle: 0, radius: 101, label: "Hour", selected: "0 hours" }, "midnight is on the outer ring, at the top");
+  assert.deepEqual(await hand(), { angle: 0, radius: 101, label: "Hour", selected: "Hour 0" }, "midnight is on the outer ring, at the top");
   await page.evaluate(() => (window as unknown as TimePickerWindow).timePicker.setFormat("12h" as never).setValue("11:00"));
+  const startAngle = (await hand()).angle;
+  assert.equal(startAngle, 330, "the hand starts at eleven");
+  const targetAngle = 30;
   await page.emulateMedia({ reducedMotion: "no-preference" });
+  const easing = await dialFace.evaluate(face => getComputedStyle(face).transitionTimingFunction);
+  const stops = /^linear\(([^)]+)\)/.exec(easing)?.[1];
+  assert.ok(stops, `the hand uses a sampled spatial spring (${easing})`);
+  // A piecewise-linear curve peaks at one of its stops. Round the peak
+  // angle the same way as the handle's measured angle.
+  const peak = Math.max(...stops.split(",").map(Number.parseFloat));
+  const forwardArc = 360 - startAngle + targetAngle;
+  const limit = Math.round(startAngle + forwardArc * peak) - 360;
   await page.evaluate(() => (window as unknown as TimePickerWindow).timePicker.setValue("13:00"));
   const path: number[] = [];
-  for (let i = 0; i < 6; i++) { path.push((await hand()).angle); await page.waitForTimeout(40); }
-  assert.ok(path.every(angle => angle >= 330 || angle <= 31), `11 to 1 springs forward through 12, not back round the dial (${path.join(", ")})`);
+  for (let i = 0; i < 6; i++) { path.push((await hand()).angle); await page.waitForTimeout(40); } // stays: sampling the hand over frames: the motion is under test
+  assert.ok(path.every(angle => angle >= startAngle || angle <= limit), `11 to 1 stays on the forward arc through 12 (${path.join(", ")}), up to ${limit}° after 12 at the spring peak ${peak}`);
   assert.ok(new Set(path).size > 1, "the hand moves rather than jumping");
   await page.emulateMedia({ reducedMotion: "reduce" });
+  assert.equal((await hand()).angle, targetAngle, "the hand finishes at one");
   await page.evaluate(() => (window as unknown as TimePickerWindow).timePicker.setFormat("12h" as never).setValue("09:35"));
   // The dial section's own changes are asserted above; the log below is the input
   // path's, from 09:35.
@@ -215,13 +229,14 @@ async function checkTimePickerTokens(page: Page): Promise<void> {
     (dialog.ownerDocument.activeElement as HTMLElement | null)?.blur();
     if (focus) dialog.querySelector<HTMLElement>(focus)!.focus();
     const pixel = (css: string) => { const probe = document.createElement("i"); probe.style.color = css; document.body.append(probe); const context = document.createElement("canvas").getContext("2d")!; context.fillStyle = getComputedStyle(probe).color; probe.remove(); context.fillRect(0, 0, 1, 1); return context.getImageData(0, 0, 1, 1).data.join(); };
-    const roles = ["primary-container", "on-primary-container", "surface-container-highest", "on-surface", "on-surface-variant", "tertiary-container", "on-tertiary-container", "outline", "primary"];
+    const roles = ["primary-container", "on-primary-container", "surface-container-highest", "on-surface", "on-surface-variant", "tertiary-container", "on-tertiary-container", "outline", "primary", "secondary"];
     const role = (css: string) => { if (css === "rgba(0, 0, 0, 0)") return "transparent"; const value = pixel(css); return roles.find(name => pixel(`var(--mtrl-sys-color-${name})`) === value) ?? css; };
     const part = (name: string) => dialog.querySelector<HTMLElement>(`.mtrl-time-picker__${name}`);
-    const box = (name: string) => { const element = part(name); if (!element) return null; const r = element.getBoundingClientRect(), c = getComputedStyle(element); return { left: Math.round(r.left), right: Math.round(r.right), width: Math.round(r.width), height: Math.round(r.height), font: `${c.fontSize}/${c.lineHeight}`, fill: role(c.backgroundColor), label: role(c.color), outline: c.outlineStyle === "none" ? "none" : `${c.outlineWidth} ${role(c.outlineColor)}`, border: `${c.borderTopWidth} ${role(c.borderTopColor)}` }; };
+    const box = (name: string) => { const element = part(name); if (!element) return null; const r = element.getBoundingClientRect(), c = getComputedStyle(element); return { left: Math.round(r.left), right: Math.round(r.right), width: Math.round(r.width), height: Math.round(r.height), font: `${c.fontSize}/${c.lineHeight}`, fill: role(c.backgroundColor), label: role(c.color), outline: c.outlineStyle === "none" ? "none" : `${c.outlineWidth} ${role(c.outlineColor)}`, outlineOffset: c.outlineOffset, border: `${c.borderTopWidth} ${role(c.borderTopColor)}` }; };
     const result = {
       hours: box("hours"), minutes: box("minutes"), separator: box("separator"), selectors: box("selectors"),
       period: box("period"), am: box("period-am"), pm: box("period-pm"),
+      periodOverflow: part("period") ? getComputedStyle(part("period")!).overflow : null,
       labels: [...dialog.querySelectorAll<HTMLLabelElement>(".mtrl-time-picker__input-label")].map(label => `${label.textContent} ${getComputedStyle(label).fontSize} ${role(getComputedStyle(label).color)} for=${label.htmlFor === label.parentElement?.querySelector("input")?.id}`),
       overlay: getComputedStyle(dialog, "::before").content,
     };
@@ -247,16 +262,22 @@ async function checkTimePickerTokens(page: Page): Promise<void> {
   assert.deepEqual([military.hours?.width, military.minutes?.width, military.period], [114, 114, null], "24h dial: 114dp boxes, no AM/PM");
 
   // Input: 96x72 Display Medium fields, labelled Hour and Minute below in Body
-  // Small; the focused one primary-container inside a 2dp primary outline.
+  // Small; the focused one primary-container inside the 3px Secondary ring.
   const input = await measure({ type: "input", format: "12h" }, "ltr", ".mtrl-time-picker__minutes");
   assert.deepEqual([input.hours?.width, input.hours?.height, input.hours?.font, input.hours?.fill, input.hours?.outline], [96, 72, "45px/52px", "surface-container-highest", "none"], "input: an unfocused field");
-  assert.deepEqual([input.minutes?.fill, input.minutes?.label, input.minutes?.outline], ["primary-container", "on-primary-container", "2px primary"], "input: the focused field");
+  assert.deepEqual([input.minutes?.fill, input.minutes?.label, input.minutes?.outline], ["primary-container", "on-primary-container", "3px secondary"], "input: the focused field");
   assert.deepEqual(input.labels, ["Hour 12px on-surface-variant for=true", "Minute 12px on-surface-variant for=true"], "input: Hour and Minute labels, tied to their fields");
   assert.deepEqual([input.period?.width, input.period?.height], [52, 72], "input: AM/PM 52x72dp");
 
   // Horizontal: AM/PM lies flat, 216x38dp.
   const horizontal = await measure({ type: "dial", format: "12h", orientation: "horizontal" });
   assert.deepEqual([horizontal.period?.width, horizontal.period?.height], [216, 38], "horizontal: AM/PM 216x38dp");
+
+  await page.keyboard.press("Tab");
+  const focusedAM = await measure({ type: "input", format: "12h" }, "ltr", ".mtrl-time-picker__period-am");
+  const focusedPM = await measure({ type: "dial", format: "12h", orientation: "horizontal" }, "rtl", ".mtrl-time-picker__period-pm");
+  assert.deepEqual([focusedAM.am?.outline, focusedAM.am?.outlineOffset, focusedAM.periodOverflow], ["3px secondary", "2px", "visible"], "input mode: the AM ring extends past the group");
+  assert.deepEqual([focusedPM.pm?.outline, focusedPM.pm?.outlineOffset, focusedPM.periodOverflow], ["3px secondary", "2px", "visible"], "RTL horizontal dial: the PM ring extends past the group");
 
   // Right to left: the time still reads hours then minutes, left to right; AM/PM
   // moves to the other side, still 12dp away.
@@ -291,9 +312,9 @@ async function checkTimePickerShadow(page: Page): Promise<void> {
   assert.equal(await page.evaluate(() => document.getElementById("time-host")!.shadowRoot!.contains((window as unknown as TimePickerWindow).timePicker.dialogElement)), true, "the dialog is inside the shadow root");
   // A mouse click on a number focuses it; the pick moves the dial to minutes,
   // and focus follows onto the new face.
-  await page.getByRole("option", { name: "3 o'clock" }).click();
+  await page.getByRole("option", { name: "Hour 3 of 12" }).click();
   await page.waitForFunction(() => document.getElementById("time-host")!.shadowRoot!.querySelector(".mtrl-time-picker__dial-face")?.getAttribute("aria-label") === "Minute");
-  assert.equal(await focused(), "30 minutes", "in a shadow root, focus moves onto the minutes face");
+  assert.equal(await focused(), "Minute 30 of 60", "in a shadow root, focus moves onto the minutes face");
   await page.keyboard.press("Escape");
   assert.equal(await focused(), "time-opener", "closing returns focus to the opener inside the shadow root");
   await page.evaluate(() => { (window as unknown as TimePickerWindow).timePicker.destroy(); document.getElementById("time-host")?.remove(); });

@@ -64,6 +64,7 @@ export const setAttributes = <E extends HTMLElement | SVGElement>(
  * @param {HTMLElement} element - Element to remove attributes from
  * @param {string[]} attributes - Attributes to remove
  * @returns {HTMLElement} The element for chaining
+ * @deprecated use `Element.removeAttribute()` for each attribute. Removal in 4.0.
  */
 export const removeAttributes = (
   element: HTMLElement,
@@ -83,6 +84,7 @@ export const removeAttributes = (
  * @param {HTMLElement} element - Element to modify
  * @param {Array<{action: "set" | "remove", key: string, value?: unknown}>} operations - Array of attribute operations
  * @returns {HTMLElement} The element for chaining
+ * @deprecated use `setAttributes()` to set and `Element.removeAttribute()` to remove attributes. Removal in 4.0.
  */
 export const batchAttributes = (
   element: HTMLElement,

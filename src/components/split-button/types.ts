@@ -62,6 +62,9 @@ export interface SplitButtonConfig {
    */
   trailingLabel?: string;
 
+  /** Alignment of the closed chevron. Defaults to "optical". */
+  chevronAlignment?: "optical" | "center";
+
   /** Accessible name of the leading button, when its label is not enough */
   ariaLabel?: string;
 

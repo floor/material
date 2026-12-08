@@ -384,3 +384,119 @@ describe('switch error state', () => {
     expect(helper().classList.contains('mtrl-switch__helper--error')).toBe(false);
   });
 });
+
+// Browser companion: test/pages/components/switch/index.html, Supporting-text API.
+describe('supporting text data property', () => {
+  const keys = [
+    'config', 'componentName', 'getClass', 'getModifierClass', 'getElementClass',
+    'touchState', 'updateTouchState', 'resources', 'on', 'off', 'emit', 'element',
+    'addClass', 'destroy', 'input', 'getValue', 'setValue', 'getValueAttribute',
+    'setValueAttribute', 'label', 'track', 'thumb', 'supportingTextElement',
+    'setSupportingText', 'removeSupportingText', 'setError', 'isError', 'checkable',
+    'disabled', 'lifecycle', 'check', 'uncheck', 'toggle', 'isChecked',
+    'setLabel', 'getLabel', 'enable', 'isDisabled', 'disable',
+  ];
+
+  test('keeps the existing own-key order and exposes the current value as data', () => {
+    const control = mount({ label: 'Wi-Fi', supportingText: 'Initial helper' });
+    const descriptor = Object.getOwnPropertyDescriptor(control, 'supportingTextElement');
+    expect(Reflect.ownKeys(control)).toEqual(keys);
+    expect(Object.keys(control)).toEqual(keys);
+    expect(Object.keys({ ...control })).toEqual(keys);
+    expect(Object.keys(Object.assign({}, control))).toEqual(keys);
+    expect(descriptor && 'value' in descriptor).toBe(true);
+    expect(descriptor?.writable).toBe(true);
+    expect(descriptor?.enumerable).toBe(true);
+    expect(descriptor?.configurable).toBe(true);
+    expect(descriptor?.value).toBe(control.supportingTextElement);
+    const helper = control.supportingTextElement;
+    const spread = { ...control };
+    const assigned = Object.assign({}, control);
+    expect(control.removeSupportingText()).toBe(control);
+    expect(control.supportingTextElement).toBeNull();
+    expect(spread.supportingTextElement).toBe(helper);
+    expect(assigned.supportingTextElement).toBe(helper);
+    control.destroy();
+  });
+
+  test('reads initial, edited, removed and recreated helpers, including after both destroy entry points', () => {
+    for (const supportingText of [undefined, 'Configured']) {
+      const control = mount({ label: 'Wi-Fi', supportingText });
+      const helper = () => control.element.querySelector('.mtrl-switch__helper');
+      const initial = control.supportingTextElement;
+      expect(initial).toBe(helper() as HTMLElement | null);
+      expect(initial?.textContent ?? undefined).toBe(supportingText);
+
+      expect(control.setSupportingText('First', true)).toBe(control);
+      const first = control.supportingTextElement!;
+      expect(first).toBe(helper() as HTMLElement);
+      expect(first.textContent).toBe('First');
+      if (initial) expect(first).toBe(initial);
+
+      const receiver = { ...control };
+      expect(control.setSupportingText.call(receiver, 'Edited')).toBe(receiver);
+      expect(control.supportingTextElement).toBe(first);
+      expect(first.textContent).toBe('Edited');
+      expect(control.setError(true)).toBe(control);
+      expect(control.supportingTextElement).toBe(first);
+
+      expect(control.removeSupportingText.call(receiver)).toBe(receiver);
+      expect(receiver.supportingTextElement).toBe(first);
+      expect(control.supportingTextElement).toBeNull();
+      expect(helper()).toBeNull();
+      expect(control.removeSupportingText()).toBe(control);
+      expect(control.supportingTextElement).toBeNull();
+
+      expect(control.setSupportingText('Recreated')).toBe(control);
+      const recreated = control.supportingTextElement!;
+      expect(recreated).toBe(helper() as HTMLElement);
+      expect(recreated).not.toBe(first);
+      expect(recreated.textContent).toBe('Recreated');
+
+      if (supportingText) {
+        const lifecycle = 'lifecycle' in control ? control.lifecycle : null;
+        if (!lifecycle || typeof lifecycle !== 'object' ||
+            !('destroy' in lifecycle) || typeof lifecycle.destroy !== 'function') {
+          throw new Error('The returned switch has no lifecycle destroy method');
+        }
+        lifecycle.destroy();
+      } else {
+        control.destroy();
+      }
+      expect(control.element.isConnected).toBe(false);
+      expect(control.supportingTextElement).toBe(recreated);
+    }
+
+    const removed = mount({ label: 'Wi-Fi', supportingText: 'Configured' });
+    removed.removeSupportingText();
+    removed.destroy();
+    expect(removed.supportingTextElement).toBeNull();
+  });
+
+  test('publishes the helper before updating its input description', () => {
+    const control = mount({ label: 'Wi-Fi' });
+    const setAttribute = control.input.setAttribute.bind(control.input);
+    const removeAttribute = control.input.removeAttribute.bind(control.input);
+    let setObserved = false;
+    let removeObserved = false;
+    control.input.setAttribute = (name, value) => {
+      if (name === 'aria-describedby') {
+        setObserved = true;
+        expect(control.supportingTextElement?.id).toBe(value);
+      }
+      setAttribute(name, value);
+    };
+    control.input.removeAttribute = (name) => {
+      if (name === 'aria-describedby') {
+        removeObserved = true;
+        expect(control.supportingTextElement).toBeNull();
+      }
+      removeAttribute(name);
+    };
+    control.setSupportingText('Helper');
+    control.removeSupportingText();
+    expect(setObserved).toBe(true);
+    expect(removeObserved).toBe(true);
+    control.destroy();
+  });
+});

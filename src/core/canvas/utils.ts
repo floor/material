@@ -123,6 +123,7 @@ export const createCanvasThemeObserver = (
 
 /**
  * Standard animation frame manager for components
+ * @deprecated use `requestAnimationFrame()` and `cancelAnimationFrame()`. Removal in 4.0.
  */
 export class AnimationFrameManager {
   private animationId: number | null = null;
@@ -162,6 +163,7 @@ export class AnimationFrameManager {
 
 /**
  * Manages multiple cleanup functions for components
+ * @deprecated use explicit disposal callbacks. Removal in 4.0.
  */
 export class CleanupManager {
   private cleanupFunctions: Array<() => void> = [];

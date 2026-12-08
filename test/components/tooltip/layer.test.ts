@@ -6,7 +6,8 @@
 // window's prototype, a flag per element. The browser half, stacking, styles
 // and the element, is in scripts/check-elements.ts.
 
-import { describe, test, expect, beforeAll, afterAll, beforeEach, afterEach } from "bun:test";
+import { installGlobals } from "../../dom-globals";
+import { describe, test, expect, afterAll, beforeEach, afterEach } from "bun:test";
 import { JSDOM } from "jsdom";
 import createTooltip from "../../../src/components/tooltip";
 import type { TooltipComponent } from "../../../src/components/tooltip";
@@ -15,7 +16,7 @@ const dom = new JSDOM("<!DOCTYPE html><html><body></body></html>", {
   url: "http://localhost/",
   pretendToBeVisual: true,
 });
-const g = globalThis as unknown as Record<string, unknown>;
+const nativeComputedStyle = dom.window.getComputedStyle.bind(dom.window);
 const globals: Record<string, unknown> = {
   window: dom.window,
   document: dom.window.document,
@@ -24,8 +25,8 @@ const globals: Record<string, unknown> = {
   Node: dom.window.Node,
   Event: dom.window.Event,
   KeyboardEvent: dom.window.KeyboardEvent,
+  getComputedStyle: nativeComputedStyle,
 };
-const previous: Record<string, unknown> = {};
 
 type Proto = Record<string, unknown>;
 const proto = dom.window.HTMLElement.prototype as unknown as Proto;
@@ -56,30 +57,23 @@ const removePopover = (): void => {
 const after = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 let tooltips: TooltipComponent[];
 
-beforeAll(() => {
-  for (const [name, value] of Object.entries(globals)) {
-    previous[name] = g[name];
-    g[name] = value;
-  }
-});
-afterAll(() => {
-  for (const name of Object.keys(globals)) g[name] = previous[name];
-});
+let restoreDOM: (() => void) | undefined;
+afterAll(() => dom.window.close());
 beforeEach(() => {
+  restoreDOM = installGlobals(globals);
   tooltips = [];
   popoverCalls.length = 0;
   installPopover();
 });
 afterEach(() => {
-  tooltips.forEach((tooltip) => tooltip.destroy());
-  removePopover();
-  document.body.replaceChildren();
-  Reflect.deleteProperty(dom.window, "scrollY");
-  Reflect.deleteProperty(dom.window, "scrollX");
-  if (sized.length) {
-    sized.length = 0;
-    if (nativeComputedStyle) g.getComputedStyle = nativeComputedStyle;
-    else Reflect.deleteProperty(g, "getComputedStyle");
+  try {
+    tooltips.forEach((tooltip) => tooltip.destroy());
+    removePopover();
+    document.body.replaceChildren();
+    Reflect.deleteProperty(dom.window, "scrollY");
+    Reflect.deleteProperty(dom.window, "scrollX");
+  } finally {
+    restoreDOM?.();
   }
 });
 
@@ -104,16 +98,11 @@ const make = (config: Record<string, unknown>): TooltipComponent => {
 // The api sizes the surface from its computed style. JSDOM computes nothing,
 // so each test hands its element a size and every other element stays on the
 // native path (restored in afterEach).
-const nativeComputedStyle = g.getComputedStyle as
-  | ((element: Element, pseudoElt?: string | null) => CSSStyleDeclaration)
-  | undefined;
-const sized: HTMLElement[] = [];
 const sizeSurface = (element: HTMLElement, width: string, height: string): void => {
-  sized.push(element);
-  g.getComputedStyle = (el: Element): CSSStyleDeclaration =>
+  globalThis.getComputedStyle = (el, pseudoElement) =>
     el === element
       ? ({ width, height } as CSSStyleDeclaration)
-      : nativeComputedStyle!(el);
+      : nativeComputedStyle(el, pseudoElement);
 };
 
 describe("tooltip layer: top", () => {
@@ -127,15 +116,15 @@ describe("tooltip layer: top", () => {
       ({ width: 180, height: 36 }) as DOMRect;
     tooltip.show(true);
     // The target's viewport rectangle is top 100, bottom 140, left 400,
-    // right 500; the surface's computed size is 200x40 and the offset 8,
+    // right 500; the surface's computed size is 200x40 and the offset 4,
     // and the scaled visual rect must not feed placement. The page is
     // scrolled by 500 (setup), which placement ignores: the surface is
     // `position: fixed`, so its top/left are viewport coordinates.
     const placements = [
-      ["top", 52, 350], ["top-start", 52, 400], ["top-end", 52, 300],
-      ["right", 100, 508], ["right-start", 100, 508], ["right-end", 100, 508],
-      ["bottom", 148, 350], ["bottom-start", 148, 400], ["bottom-end", 148, 300],
-      ["left", 100, 192], ["left-start", 100, 192], ["left-end", 100, 192],
+      ["top", 56, 350], ["top-start", 56, 400], ["top-end", 56, 300],
+      ["right", 100, 504], ["right-start", 100, 504], ["right-end", 100, 504],
+      ["bottom", 144, 350], ["bottom-start", 144, 400], ["bottom-end", 144, 300],
+      ["left", 100, 196], ["left-start", 100, 196], ["left-end", 100, 196],
     ] as const;
     for (const [position, top, left] of placements) {
       tooltip.setPosition(position);
@@ -153,7 +142,7 @@ describe("tooltip layer: top", () => {
     expect(tooltip.element.hasAttribute("popover")).toBe(false);
     // The surface is `position: fixed`, so the page's scroll is not added to
     // the target's viewport rectangle
-    expect(tooltip.element.style.top).toBe(`${140 + 8}px`);
+    expect(tooltip.element.style.top).toBe(`${140 + 4}px`);
     expect(tooltip.element.style.left).toBe(`${200 + 100 / 2}px`);
     expect(popoverCalls).toEqual([]);
   });
@@ -172,7 +161,7 @@ describe("tooltip layer: top", () => {
     scrollTo(500, 700);
     tooltip.updatePosition();
     expect({ top: tooltip.element.style.top, left: tooltip.element.style.left }).toEqual(atTop);
-    expect(atTop).toEqual({ top: `${140 + 8}px`, left: `${200 + 100 / 2}px` });
+    expect(atTop).toEqual({ top: `${140 + 4}px`, left: `${200 + 100 / 2}px` });
   });
 
   test("renders after its target as a manual popover, at viewport coordinates", () => {
@@ -185,7 +174,7 @@ describe("tooltip layer: top", () => {
     expect(tooltip.element.matches(":popover-open")).toBe(false);
     tooltip.show(true);
     expect(tooltip.element.matches(":popover-open")).toBe(true);
-    expect(tooltip.element.style.top).toBe(`${140 + 8}px`);
+    expect(tooltip.element.style.top).toBe(`${140 + 4}px`);
     expect(popoverCalls).toEqual(["show"]);
   });
 
@@ -253,6 +242,6 @@ describe("tooltip layer: top", () => {
     expect(tooltip.element.parentNode).toBe(document.body);
     expect(tooltip.element.hasAttribute("popover")).toBe(false);
     tooltip.show(true);
-    expect(tooltip.element.style.top).toBe(`${140 + 8}px`);
+    expect(tooltip.element.style.top).toBe(`${140 + 4}px`);
   });
 });

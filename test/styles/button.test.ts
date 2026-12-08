@@ -31,6 +31,8 @@ const value = (selector: string, property: string): string | undefined =>
     .filter((v): v is string => v !== undefined)
     .pop();
 
+const toolbarPadding = (fallback: string): string => `var(--mtrl-button-toolbar-padding, ${fallback})`;
+
 beforeAll(() => {
   css = compileString(`@use 'components/button';`, {
     loadPaths: ['src/styles'],
@@ -40,21 +42,21 @@ beforeAll(() => {
 
 describe('button stylesheet: sizes (ButtonXSmall…XLargeTokens.kt)', () => {
   // The token heights are the size's base; the scale's property lowers each
-  // 4dp a step and stops at the 32dp visible target.
-  const density = (base: string) => `max(32px, ${base} + 4px * var(--mtrl-density, 0))`;
+  // 4dp a step, with a 28dp floor for small buttons and 32dp for other sizes.
+  const density = (base: string, floor = 32) => `max(${floor}px, ${base} + 4px * var(--mtrl-density, 0))`;
   const sizes: Record<string, { height: string; padding: string; gap: string; icon: string; font: string }> = {
-    xs: { height: '32px', padding: '0 12px', gap: '4px', icon: '20px', font: '14px' },
-    s: { height: '40px', padding: '0 16px', gap: '8px', icon: '20px', font: '14px' },
-    m: { height: '56px', padding: '0 24px', gap: '8px', icon: '24px', font: '16px' },
-    l: { height: '96px', padding: '0 48px', gap: '12px', icon: '32px', font: '24px' },
-    xl: { height: '136px', padding: '0 64px', gap: '16px', icon: '40px', font: '32px' },
+    xs: { height: '32px', padding: '12px', gap: '4px', icon: '20px', font: '14px' },
+    s: { height: '40px', padding: '16px', gap: '8px', icon: '20px', font: '14px' },
+    m: { height: '56px', padding: '24px', gap: '8px', icon: '24px', font: '16px' },
+    l: { height: '96px', padding: '48px', gap: '12px', icon: '32px', font: '24px' },
+    xl: { height: '136px', padding: '64px', gap: '16px', icon: '40px', font: '32px' },
   };
 
   for (const [size, expected] of Object.entries(sizes)) {
     test(`${size}: container, spacing, icon and label`, () => {
       const block = rule(`.mtrl-button--${size}`);
-      expect(declaration(block, 'height')).toBe(density(expected.height));
-      expect(declaration(block, 'padding')).toBe(expected.padding);
+      expect(declaration(block, 'height')).toBe(density(expected.height, size === 's' ? 28 : 32));
+      expect(declaration(block, 'padding')).toBe(`0 ${toolbarPadding(expected.padding)}`);
       expect(declaration(block, 'gap')).toBe(expected.gap);
       expect(declaration(block, 'font-size')).toBe(expected.font);
       expect(value(`.mtrl-button--${size} .mtrl-button__icon, .mtrl-button--${size} .mtrl-button__progress, .mtrl-button--${size} .mtrl-button__progress.mtrl-progress`, 'width')).toBe(expected.icon);
@@ -63,10 +65,10 @@ describe('button stylesheet: sizes (ButtonXSmall…XLargeTokens.kt)', () => {
 
   test('the default button is the s size', () => {
     const block = rule('.mtrl-button');
-    expect(declaration(block, 'height')).toBe(density('40px'));
-    expect(declaration(block, 'padding')).toBe('0 16px');
-    expect(declaration(block, 'min-width')).toBe('58px');
-    expect(declaration(block, 'border-radius')).toBe('var(--mtrl-button-shape, max(16px, 20px + 2px * var(--mtrl-density, 0)))');
+    expect(declaration(block, 'height')).toBe(density('40px', 28));
+    expect(declaration(block, 'padding')).toBe(`0 ${toolbarPadding('16px')}`);
+    expect(declaration(block, 'min-width')).toBe('var(--mtrl-button-toolbar-min-width, 58px)');
+    expect(declaration(block, 'border-radius')).toBe('var(--mtrl-button-shape, max(14px, 20px + 2px * var(--mtrl-density, 0)))');
   });
 
   test('every size extends the hit area to a 48dp target', () => {
@@ -103,9 +105,9 @@ describe('button stylesheet: shapes', () => {
     // Half the height is the same pill and a real animation; density moves the
     // radius half as far as the height (2dp a step), so it stays half of it.
     const round = (size: string) => value(`.mtrl-button--${size}`, 'border-radius');
-    const half = (base: string) => `max(16px, ${base} + 2px * var(--mtrl-density, 0))`;
+    const half = (base: string, floor = 16) => `max(${floor}px, ${base} + 2px * var(--mtrl-density, 0))`;
     expect(round('xs')).toBe(shape(half('16px')));
-    expect(round('s')).toBe(shape(half('20px')));
+    expect(round('s')).toBe(shape(half('20px', 14)));
     expect(round('m')).toBe(shape(half('28px')));
     expect(round('l')).toBe(shape(half('48px')));
     expect(round('xl')).toBe(shape(half('68px')));
@@ -114,7 +116,7 @@ describe('button stylesheet: shapes', () => {
     const heights: Record<string, number> = { xs: 32, s: 40, m: 56, l: 96, xl: 136 };
     for (const [size, height] of Object.entries(heights)) {
       const declared = value(`.mtrl-button--${size}`, 'border-radius');
-      expect(declared).toBe(shape(half(`${height / 2}px`)));
+      expect(declared).toBe(shape(half(`${height / 2}px`, size === 's' ? 14 : 16)));
     }
   });
 
@@ -123,11 +125,11 @@ describe('button stylesheet: shapes', () => {
     expect(css).not.toContain('9999px');
   });
 
-  test('a selected square toggle rounds to half its height', () => {
+  test('selected square toggles round to half their heights', () => {
     for (const [size, radius] of Object.entries({ xs: '16px', s: '20px', m: '28px', l: '48px', xl: '68px' })) {
       expect(
         value(`.mtrl-button--toggle.mtrl-button--selected.mtrl-button--square.mtrl-button--${size}`, 'border-radius')
-      ).toBe(selectedShape(`max(16px, ${radius} + 2px * var(--mtrl-density, 0))`));
+      ).toBe(selectedShape(`max(${size === 's' ? 14 : 16}px, ${radius} + 2px * var(--mtrl-density, 0))`));
     }
   });
 
@@ -188,13 +190,13 @@ describe('button stylesheet: colour styles', () => {
   });
 
   test('text button padding', () => {
-    expect(value('.mtrl-button--text', 'padding')).toBe('0 12px');
-    expect(value('.mtrl-button--text.mtrl-button--icon', 'padding-inline')).toBe('12px 16px');
-    expect(value('.mtrl-button--text.mtrl-button--m', 'padding')).toBe('0 24px');
+    expect(value('.mtrl-button--text', 'padding')).toBe(`0 ${toolbarPadding('12px')}`);
+    expect(value('.mtrl-button--text.mtrl-button--icon', 'padding-inline')).toBe(`${toolbarPadding('12px')} ${toolbarPadding('16px')}`);
+    expect(value('.mtrl-button--text.mtrl-button--m', 'padding')).toBe(`0 ${toolbarPadding('24px')}`);
   });
 
   test('small button keeps 12dp on the icon side', () => {
-    expect(value('.mtrl-button--s.mtrl-button--icon', 'padding-inline-start')).toBe('12px');
+    expect(value('.mtrl-button--s.mtrl-button--icon', 'padding-inline-start')).toBe(toolbarPadding('12px'));
   });
 });
 
@@ -242,8 +244,8 @@ describe('button stylesheet: toggle buttons (ToggleButtonDefaults)', () => {
     expect(selected('filled', 'background-color')).toBe('var(--mtrl-sys-color-primary)');
     expect(selected('filled', 'color')).toBe('var(--mtrl-sys-color-on-primary)');
     expect(selected('elevated', 'background-color')).toBe('var(--mtrl-sys-color-primary)');
-    expect(selected('tonal', 'background-color')).toBe('var(--mtrl-sys-color-secondary)');
-    expect(selected('tonal', 'color')).toBe('var(--mtrl-sys-color-on-secondary)');
+    expect(selected('tonal', 'background-color')).toBe('var(--mtrl-toolbar-item-selected-tonal-container, var(--mtrl-sys-color-secondary))');
+    expect(selected('tonal', 'color')).toBe('var(--mtrl-toolbar-item-selected-tonal-color, var(--mtrl-sys-color-on-secondary))');
     expect(selected('outlined', 'background-color')).toBe('var(--mtrl-sys-color-inverse-surface)');
     expect(selected('outlined', 'color')).toBe('var(--mtrl-sys-color-inverse-on-surface)');
     expect(selected('outlined', 'border-color')).toBe('transparent');
@@ -254,8 +256,8 @@ describe('button stylesheet: toggle buttons (ToggleButtonDefaults)', () => {
     expect(value('.mtrl-button--toggle.mtrl-button--selected.mtrl-button--s', 'border-radius')).toBe('var(--mtrl-button-shape-selected, var(--mtrl-sys-shape-corner-medium, 12px))');
     expect(value('.mtrl-button--toggle.mtrl-button--selected.mtrl-button--m', 'border-radius')).toBe('var(--mtrl-button-shape-selected, var(--mtrl-sys-shape-corner-large, 16px))');
     expect(value('.mtrl-button--toggle.mtrl-button--selected.mtrl-button--xl', 'border-radius')).toBe('var(--mtrl-button-shape-selected, var(--mtrl-sys-shape-corner-extra-large, 28px))');
-    // A square toggle rounds off; the radius is per size, asserted above
-    expect(value('.mtrl-button--toggle.mtrl-button--selected.mtrl-button--square.mtrl-button--s', 'border-radius')).toBe('var(--mtrl-button-shape-selected, max(16px, 20px + 2px * var(--mtrl-density, 0)))');
+    expect(value('.mtrl-button--toggle.mtrl-button--selected.mtrl-button--square.mtrl-button--s', 'border-radius'))
+      .toBe('var(--mtrl-button-shape-selected, max(14px, 20px + 2px * var(--mtrl-density, 0)))');
     expect(css.indexOf('.mtrl-button--toggle.mtrl-button--selected.mtrl-button--square')).toBeGreaterThan(
       css.indexOf('.mtrl-button--toggle.mtrl-button--selected.mtrl-button--xl'),
     );

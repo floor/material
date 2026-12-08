@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scaffold — Split-pane layout</title>
+  <link rel="stylesheet" href="/dist/styles.css">
+  <link rel="stylesheet" href="/dist/styles/scaffold.css">
+  <style>
+    html, body { margin: 0; padding: 0; height: 100%; font-family: system-ui, sans-serif; background: var(--mtrl-sys-color-surface, #fff); color: var(--mtrl-sys-color-on-surface, #1d1b20); }
+    .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 12px 16px; border-bottom: 1px solid #ddd; font-size: 14px; }
+    .stage { position: relative; margin: 16px auto; height: 480px; border: 1px dashed #999; }
+    .center-guide { position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: rgba(210, 40, 40, 0.6); pointer-events: none; z-index: 10; }
+    .pane-box { height: 100%; padding: 16px; border-radius: 12px; background: var(--mtrl-sys-color-surface-container, #f3edf7); }
+    .rail-box { height: 100%; padding: 16px 8px; background: var(--mtrl-sys-color-surface-container-low, #f7f2fa); border-inline-end: 1px solid #ddd; }
+    #readout { font-family: ui-monospace, monospace; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="controls">
+    <label>Width:
+      <select id="w">
+        <option value="599">599px (compact)</option>
+        <option value="600">600px (medium)</option>
+        <option value="839">839px (medium)</option>
+        <option value="840">840px (expanded)</option>
+        <option value="1200" selected>1200px (large)</option>
+        <option value="1600">1600px (extra-large)</option>
+      </select>
+    </label>
+    <label>Rail:
+      <select id="rail">
+        <option value="0">None</option>
+        <option value="80" selected>Collapsed (80px)</option>
+        <option value="280">Expanded (280px)</option>
+      </select>
+    </label>
+    <label>Direction:
+      <select id="dir">
+        <option value="ltr">LTR</option>
+        <option value="rtl">RTL</option>
+      </select>
+    </label>
+    <span id="readout"></span>
+  </div>
+  <div class="stage" id="stage" style="width: 1200px;">
+    <div class="center-guide" title="50% frame center"></div>
+    <m-scaffold id="sc" layout="split-pane">
+      <div slot="leading" id="rail-el" class="rail-box" style="width: 80px;">Rail</div>
+      <div slot="primary" class="pane-box"><strong>Primary pane</strong><p>Shrinks when a leading rail is present so the 24px spacer stays centered on the frame.</p></div>
+      <div slot="secondary" class="pane-box"><strong>Secondary pane</strong><p>Remains at 50% of the frame width (minus trailing margin and half spacer).</p></div>
+    </m-scaffold>
+  </div>
+  <script type="module">
+    import { defineScaffold } from "/dist/components/scaffold/element.js";
+    import "/dist/elements/css/scaffold.js";
+    defineScaffold();
+
+    const stage = document.getElementById("stage");
+    const sc = document.getElementById("sc");
+    const railEl = document.getElementById("rail-el");
+    const wSel = document.getElementById("w");
+    const rSel = document.getElementById("rail");
+    const dSel = document.getElementById("dir");
+    const readout = document.getElementById("readout");
+
+    const update = () => {
+      stage.style.width = wSel.value + "px";
+      document.documentElement.dir = dSel.value;
+      const rw = Number(rSel.value);
+      if (rw === 0) railEl.remove();
+      else {
+        railEl.style.width = rw + "px";
+        if (!railEl.isConnected) sc.prepend(railEl);
+      }
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const fr = stage.getBoundingClientRect();
+        const p1 = sc.shadowRoot.querySelector(".mtrl-scaffold__pane--primary").getBoundingClientRect();
+        const p2 = sc.shadowRoot.querySelector(".mtrl-scaffold__pane--secondary").getBoundingClientRect();
+        const spacerCenter = p2.width > 0 ? ((dSel.value === "ltr" ? p1.right + p2.left : p2.right + p1.left) / 2 - fr.left).toFixed(1) : "n/a";
+        readout.textContent = `visible=${sc.visible.join(",")} p1=${p1.width.toFixed(1)}px p2=${p2.width.toFixed(1)}px spacerCenter=${spacerCenter}px (frame/2=${(fr.width / 2).toFixed(1)}px)`;
+      }));
+    };
+    wSel.addEventListener("change", update);
+    rSel.addEventListener("change", update);
+    dSel.addEventListener("change", update);
+    update();
+  </script>
+</body>
+</html>

@@ -1,31 +1,5 @@
-// src/components/button/api.ts
-import type { ButtonEvents } from "./types";
-import { ButtonComponent } from "./types";
-import { addClass } from "../../core";
-import { ProgressComponent } from "../progress/types";
+import type { ButtonComponent, ButtonEvents } from "./types";
 
-import { setHTML } from "../../core/dom/html";
-/**
- * API configuration options for button component
- * @category Components
- * @internal
- */
-interface ApiOptions {
-  disabled: {
-    enable: () => void;
-    disable: () => void;
-    isDisabled: () => boolean;
-  };
-  lifecycle: {
-    destroy: () => void;
-  };
-}
-
-/**
- * Component with required elements and methods for API enhancement
- * @category Components
- * @internal
- */
 interface ComponentWithElements {
   element: HTMLElement;
   text: {
@@ -35,31 +9,21 @@ interface ComponentWithElements {
   };
   icon: {
     setIcon: (html: string) => void;
+    removeIcon: () => void;
     getIcon: () => string;
     getElement: () => HTMLElement | null;
   };
+  disabled: ButtonComponent["disabled"];
+  lifecycle: ButtonComponent["lifecycle"];
   getClass: (name: string) => string;
-  componentName?: string;
-  // Narrowed with the public signature in types.ts: a host promising to call
-  // a handler with anything cannot accept one that takes a typed payload.
-  on?: <K extends keyof ButtonEvents>(
-    event: K,
-    handler: ButtonEvents[K]
-  ) => unknown;
-  off?: <K extends keyof ButtonEvents>(
-    event: K,
-    handler: ButtonEvents[K]
-  ) => unknown;
-  addClass?: (...classes: string[]) => unknown;
-
-  // Toggle manager (if withToggle was applied)
+  on: <K extends keyof ButtonEvents>(event: K, handler: ButtonEvents[K]) => unknown;
+  off: <K extends keyof ButtonEvents>(event: K, handler: ButtonEvents[K]) => unknown;
+  addClass: (...classes: string[]) => unknown;
   toggle?: {
     setSelected: (selected: boolean) => void;
     isSelected: () => boolean;
   };
-
-  // Progress methods (if withProgress was applied)
-  progress?: ProgressComponent;
+  progressView?: Pick<ButtonComponent, "progress">;
   showProgress?: () => Promise<ComponentWithElements>;
   showProgressSync?: () => ComponentWithElements;
   hideProgress?: () => Promise<ComponentWithElements>;
@@ -68,403 +32,227 @@ interface ComponentWithElements {
   setProgressSync?: (value: number) => ComponentWithElements;
   setIndeterminate?: (indeterminate: boolean) => Promise<ComponentWithElements>;
   setIndeterminateSync?: (indeterminate: boolean) => ComponentWithElements;
-  setLoading?: (
-    loading: boolean,
-    text?: string,
-  ) => Promise<ComponentWithElements>;
+  setLoading?: (loading: boolean, text?: string) => Promise<ComponentWithElements>;
   setLoadingSync?: (loading: boolean, text?: string) => ComponentWithElements;
 }
 
-const getButtonClass = (component: ComponentWithElements): string => {
-  const name = component.componentName || "button";
-  return component.getClass(name);
-};
+const VARIANTS = ["filled", "tonal", "outlined", "elevated", "text"];
+const SIZES = ["xs", "s", "m", "l", "xl"];
+const SHAPES = ["round", "square"];
 
-/**
- * Enhances a button component with API methods.
- * This follows the higher-order function pattern to add public API methods
- * to the component, making them available to the end user.
- *
- * @param {ApiOptions} options - API configuration options
- * @returns {Function} Higher-order function that adds API methods to component
- * @category Components
- * @internal This is an internal utility for the Button component
- */
-export const withAPI =
-  ({ disabled, lifecycle }: ApiOptions) =>
-  (component: ComponentWithElements): ButtonComponent => {
-    // Create wrapper objects that match the expected API interfaces
-    const textAPI = {
-      setText: (content: string) => {
-        component.text.setText(content);
-        return textAPI;
-      },
-      getText: () => component.text.getText(),
-      getElement: () => component.text.getElement(),
-    };
+/** Exposes the button API in its established key order. */
+export const withAPI = (component: ComponentWithElements): ButtonComponent => {
+  const element = component.element as HTMLButtonElement;
+  const { classList } = element;
+  const buttonClass = component.getClass("button");
+  const disabled = {
+    enable: () => component.disabled.enable(),
+    disable: () => component.disabled.disable(),
+    isDisabled: () => component.disabled.isDisabled(),
+  };
+  const lifecycle = { destroy: () => component.lifecycle.destroy() };
 
-    const iconAPI = {
-      setIcon: (html: string) => {
-        component.icon.setIcon(html);
-        return iconAPI;
-      },
-      getIcon: () => component.icon.getIcon(),
-      getElement: () => component.icon.getElement(),
-    };
+  const syncIconModifier = (): void => {
+    const hasTextIcon = buttonComponent.hasIcon() && component.text.getElement();
+    classList[hasTextIcon ? "add" : "remove"](`${buttonClass}--icon`);
+  };
 
-    const buttonComponent: ButtonComponent = {
-      element: component.element as HTMLButtonElement,
-      text: textAPI,
-      icon: iconAPI,
-      disabled,
-      lifecycle,
-      getClass: component.getClass,
-      get progress() { return component.progress; },
+  const updateText = (content: string): void => {
+    component.text.setText(content);
+    syncIconModifier();
+  };
 
-      on: <K extends keyof ButtonEvents>(event: K, handler: ButtonEvents[K]) => {
-        if (component.on) {
-          component.on(event, handler);
-        }
-        return buttonComponent;
-      },
-
-      off: <K extends keyof ButtonEvents>(event: K, handler: ButtonEvents[K]) => {
-        if (component.off) {
-          component.off(event, handler);
-        }
-        return buttonComponent;
-      },
-
-      addClass: (...classes: string[]) => {
-        if (component.addClass) {
-          component.addClass(...classes);
-        } else {
-          addClass(component.element, ...classes);
-        }
-        return buttonComponent;
-      },
-
-      /**
-       * Gets the button's value attribute
-       * @returns Current value of the button
-       */
-      getValue: () => (component.element as HTMLButtonElement).value,
-
-      /**
-       * Sets the button's value attribute
-       * @param value - New value to set
-       * @returns Button component for method chaining
-       */
-      setValue(value: string) {
-        (component.element as HTMLButtonElement).value = value;
-        return buttonComponent;
-      },
-
-      /**
-       * Enables the button, making it interactive
-       * @returns Button component for method chaining
-       */
-      enable() {
-        disabled.enable();
-        return buttonComponent;
-      },
-
-      /**
-       * Disables the button, making it non-interactive
-       * @returns Button component for method chaining
-       */
-      isDisabled() {
-        return disabled.isDisabled();
-      },
-
-      disable() {
-        disabled.disable();
-        return buttonComponent;
-      },
-
-      /**
-       * Sets the button's text content
-       * @param content - Text content to display
-       * @returns Button component for method chaining
-       */
-      setText(content: string) {
-        component.text.setText(content);
-        return buttonComponent;
-      },
-
-      /**
-       * Gets the button's current text content
-       * @returns Current text content
-       */
-      getText() {
-        return component.text.getText();
-      },
-
-      /**
-       * Checks if the button has an icon
-       * @returns True if the button has an icon, false otherwise
-       */
-      hasIcon() {
-        const iconElement = component.icon.getElement();
-        return !!(iconElement?.innerHTML.trim() && iconElement.parentNode);
-      },
-
-      /**
-       * Sets the button's icon HTML content
-       * If empty string is provided, completely removes the icon
-       * @param icon - HTML string for the icon, or empty string to remove
-       * @returns Button component for method chaining
-       */
-      setIcon(icon: string) {
-        const buttonClass = getButtonClass(component);
-        if (!icon) {
-          // Remove the icon if it exists
-          const iconElement = component.icon.getElement();
-          if (iconElement && iconElement.parentNode) {
-            iconElement.parentNode.removeChild(iconElement);
-
-            // Override getElement to return null for removed icon
-            component.icon.getElement = () => null;
-            component.icon.getIcon = () => "";
-          }
-
-          component.element.classList.remove(`${buttonClass}--icon`);
-        } else if (!buttonComponent.hasIcon()) {
-          // Create new icon element when re-adding
-          const newIconElement = document.createElement("span");
-          newIconElement.className = `${component.getClass("button__icon")}`;
-          setHTML(newIconElement, icon);
-
-          // Insert at the beginning of button
-          component.element.insertBefore(newIconElement, component.element.firstChild);
-
-          // Update component's reference to the new element
-          component.icon.getElement = () => newIconElement;
-          component.icon.getIcon = () => icon;
-          component.element.classList.add(`${buttonClass}--icon`);
-        } else {
-          // Update existing icon without creating a new one
-          const iconElement = component.icon.getElement();
-          if (iconElement) {
-            setHTML(iconElement, icon);
-          }
-        }
-
-        return buttonComponent;
-      },
-
-      /**
-       * Gets the button's current icon HTML content
-       * @returns Current icon HTML or empty string if removed
-       */
-      getIcon() {
-        return buttonComponent.hasIcon() ? component.icon.getIcon() : "";
-      },
-
-      /**
-       * Sets the button's variant (visual style)
-       * @param variant - New variant to apply ('filled', 'outlined', 'text', etc.)
-       * @returns Button component for method chaining
-       */
-      setVariant(variant: string) {
-        const buttonClass = getButtonClass(component);
-
-        for (const variant of ["filled", "tonal", "outlined", "elevated", "text"]) {
-          component.element.classList.remove(`${buttonClass}--${variant}`);
-        }
-
-        component.element.classList.add(`${buttonClass}--${variant}`);
-        return buttonComponent;
-      },
-
-      /**
-       * Gets the button's current variant
-       * @returns Current variant name ('filled', 'outlined', etc.)
-       */
-      getVariant() {
-        const buttonClass = getButtonClass(component);
-        return ["filled", "tonal", "outlined", "elevated", "text"].find(
-          value => component.element.classList.contains(`${buttonClass}--${value}`),
-        ) || "filled";
-      },
-
-      /**
-       * Gets the button's current size
-       * @returns Current size name ('xs', 's', 'm', 'l', 'xl')
-       */
-      getSize() {
-        const buttonClass = getButtonClass(component);
-        return ["xs", "s", "m", "l", "xl"].find(
-          value => component.element.classList.contains(`${buttonClass}--${value}`),
-        ) || "s";
-      },
-
-      /**
-       * Sets the button's size
-       * @param size - New size to apply ('xs', 's', 'm', 'l', 'xl')
-       * @returns Button component for method chaining
-       */
-      setSize(size: string) {
-        const buttonClass = getButtonClass(component);
-
-        for (const size of ["xs", "s", "m", "l", "xl"]) {
-          component.element.classList.remove(`${buttonClass}--${size}`);
-        }
-
-        component.element.classList.add(`${buttonClass}--${size}`);
-        return buttonComponent;
-      },
-
-      /**
-       * Gets the button's current shape
-       * @returns Current shape name ('round', 'square')
-       */
-      getShape() {
-        const buttonClass = getButtonClass(component);
-        return ["round", "square"].find(
-          value => component.element.classList.contains(`${buttonClass}--${value}`),
-        ) || "round";
-      },
-
-      /**
-       * Sets the button's shape
-       * @param shape - New shape to apply ('round', 'square')
-       * @returns Button component for method chaining
-       */
-      setShape(shape: string) {
-        const buttonClass = getButtonClass(component);
-
-        for (const shape of ["round", "square"]) {
-          component.element.classList.remove(`${buttonClass}--${shape}`);
-        }
-
-        component.element.classList.add(`${buttonClass}--${shape}`);
-        return buttonComponent;
-      },
-
-      /**
-       * Sets the active state of the button
-       * Used to visually indicate the button's active state, such as when it has a menu open
-       *
-       * @param active - Whether the button should appear active
-       * @returns Button component for method chaining
-       */
-      setActive(active: boolean) {
-        if (active) {
-          component.element.classList.add(
-            `${component.getClass("button")}--active`,
-          );
-        } else {
-          component.element.classList.remove(
-            `${component.getClass("button")}--active`,
-          );
-        }
-        return buttonComponent;
-      },
-
-      /**
-       * Sets the selected state of a toggle button
-       * @param selected - Whether the button is selected
-       * @returns Button component for method chaining
-       */
-      setSelected(selected: boolean) {
-        component.toggle?.setSelected(selected);
-        return buttonComponent;
-      },
-
-      /**
-       * Whether a toggle button is selected
-       * @returns Selected state, false for non-toggle buttons
-       */
-      isSelected: () => component.toggle?.isSelected() ?? false,
-
-      /**
-       * Sets the button's aria-label attribute for accessibility
-       * @param label - Accessible label text
-       * @returns Button component for method chaining
-       */
-      setAriaLabel(label: string) {
-        component.element.setAttribute("aria-label", label);
-        return buttonComponent;
-      },
-
-      /**
-       * Destroys the button component and cleans up resources
-       */
-      destroy() {
-        lifecycle.destroy();
-      },
-    };
-
-    if (component.showProgress) {
-      buttonComponent.showProgress = async () => {
-        await component.showProgress!();
-        return buttonComponent;
-      };
-    }
-
-    if (component.showProgressSync) {
-      buttonComponent.showProgressSync = () => {
-        component.showProgressSync!();
-        return buttonComponent;
-      };
-    }
-
-    if (component.hideProgress) {
-      buttonComponent.hideProgress = async () => {
-        await component.hideProgress!();
-        return buttonComponent;
-      };
-    }
-
-    if (component.hideProgressSync) {
-      buttonComponent.hideProgressSync = () => {
-        component.hideProgressSync!();
-        return buttonComponent;
-      };
-    }
-
-    if (component.setProgress) {
-      buttonComponent.setProgress = async (value: number) => {
-        await component.setProgress!(value);
-        return buttonComponent;
-      };
-    }
-
-    if (component.setProgressSync) {
-      buttonComponent.setProgressSync = (value: number) => {
-        component.setProgressSync!(value);
-        return buttonComponent;
-      };
-    }
-
-    if (component.setIndeterminate) {
-      buttonComponent.setIndeterminate = async (indeterminate: boolean) => {
-        await component.setIndeterminate!(indeterminate);
-        return buttonComponent;
-      };
-    }
-
-    if (component.setIndeterminateSync) {
-      buttonComponent.setIndeterminateSync = (indeterminate: boolean) => {
-        component.setIndeterminateSync!(indeterminate);
-        return buttonComponent;
-      };
-    }
-
-    if (component.setLoading) {
-      buttonComponent.setLoading = async (loading: boolean, text?: string) => {
-        await component.setLoading!(loading, text);
-        return buttonComponent;
-      };
-    }
-
-    if (component.setLoadingSync) {
-      buttonComponent.setLoadingSync = (loading: boolean, text?: string) => {
-        component.setLoadingSync!(loading, text);
-        return buttonComponent;
-      };
-    }
-
+  const setModifier = (values: string[], value: string): ButtonComponent => {
+    for (const previous of values) classList.remove(`${buttonClass}--${previous}`);
+    classList.add(`${buttonClass}--${value}`);
     return buttonComponent;
   };
+
+  const getModifier = (values: string[], fallback: string): string =>
+    values.find(value => classList.contains(`${buttonClass}--${value}`)) || fallback;
+
+  const getText = () => component.text.getText();
+
+  // These two public objects have their own fluent return identities.
+  const text = {
+    setText: (content: string) => {
+      updateText(content);
+      return text;
+    },
+    getText,
+    getElement: () => component.text.getElement(),
+  };
+  const icon = {
+    setIcon: (html: string) => {
+      buttonComponent.setIcon(html);
+      return icon;
+    },
+    getIcon: () => component.icon.getIcon(),
+    getElement: () => component.icon.getElement(),
+  };
+
+  const buttonComponent: ButtonComponent = {
+    element,
+    text,
+    icon,
+    disabled,
+    lifecycle,
+    getClass: component.getClass,
+    progress: undefined,
+    on: <K extends keyof ButtonEvents>(event: K, handler: ButtonEvents[K]) => {
+      component.on(event, handler);
+      return buttonComponent;
+    },
+    off: <K extends keyof ButtonEvents>(event: K, handler: ButtonEvents[K]) => {
+      component.off(event, handler);
+      return buttonComponent;
+    },
+    addClass: (...classes: string[]) => {
+      component.addClass(...classes);
+      return buttonComponent;
+    },
+    getValue: () => element.value,
+    setValue(value: string) {
+      element.value = value;
+      return buttonComponent;
+    },
+    enable() {
+      disabled.enable();
+      return buttonComponent;
+    },
+    isDisabled() {
+      return disabled.isDisabled();
+    },
+    disable() {
+      disabled.disable();
+      return buttonComponent;
+    },
+    setText(content: string) {
+      updateText(content);
+      return buttonComponent;
+    },
+    getText() {
+      return getText();
+    },
+    hasIcon() {
+      const iconElement = component.icon.getElement();
+      return !!(iconElement?.innerHTML.trim() && iconElement.parentNode);
+    },
+    setIcon(html: string) {
+      if (html) component.icon.setIcon(html);
+      else component.icon.removeIcon();
+      syncIconModifier();
+      return buttonComponent;
+    },
+    getIcon() {
+      return buttonComponent.hasIcon() ? component.icon.getIcon() : "";
+    },
+    setVariant(variant: string) {
+      return setModifier(VARIANTS, variant);
+    },
+    getVariant() {
+      return getModifier(VARIANTS, "filled");
+    },
+    getSize() {
+      return getModifier(SIZES, "s");
+    },
+    setSize(size: string) {
+      return setModifier(SIZES, size);
+    },
+    getShape() {
+      return getModifier(SHAPES, "round");
+    },
+    setShape(shape: string) {
+      return setModifier(SHAPES, shape);
+    },
+    setActive(active: boolean) {
+      classList[active ? "add" : "remove"](`${buttonClass}--active`);
+      return buttonComponent;
+    },
+    setSelected(selected: boolean) {
+      component.toggle?.setSelected(selected);
+      return buttonComponent;
+    },
+    isSelected: () => component.toggle?.isSelected() ?? false,
+    setAriaLabel(label: string) {
+      element.setAttribute("aria-label", label);
+      return buttonComponent;
+    },
+    destroy() {
+      lifecycle.destroy();
+    },
+  };
+
+  if (component.showProgress) {
+    component.progressView = buttonComponent;
+    buttonComponent.showProgress = async () => {
+      await component.showProgress!();
+      return buttonComponent;
+    };
+  }
+
+  if (component.showProgressSync) {
+    buttonComponent.showProgressSync = () => {
+      component.showProgressSync!();
+      return buttonComponent;
+    };
+  }
+
+  if (component.hideProgress) {
+    buttonComponent.hideProgress = async () => {
+      await component.hideProgress!();
+      return buttonComponent;
+    };
+  }
+
+  if (component.hideProgressSync) {
+    buttonComponent.hideProgressSync = () => {
+      component.hideProgressSync!();
+      return buttonComponent;
+    };
+  }
+
+  if (component.setProgress) {
+    buttonComponent.setProgress = async (value: number) => {
+      await component.setProgress!(value);
+      return buttonComponent;
+    };
+  }
+
+  if (component.setProgressSync) {
+    buttonComponent.setProgressSync = (value: number) => {
+      component.setProgressSync!(value);
+      return buttonComponent;
+    };
+  }
+
+  if (component.setIndeterminate) {
+    buttonComponent.setIndeterminate = async (indeterminate: boolean) => {
+      await component.setIndeterminate!(indeterminate);
+      return buttonComponent;
+    };
+  }
+
+  if (component.setIndeterminateSync) {
+    buttonComponent.setIndeterminateSync = (indeterminate: boolean) => {
+      component.setIndeterminateSync!(indeterminate);
+      return buttonComponent;
+    };
+  }
+
+  if (component.setLoading) {
+    buttonComponent.setLoading = async (loading: boolean, text?: string) => {
+      await component.setLoading!(loading, text);
+      return buttonComponent;
+    };
+  }
+
+  if (component.setLoadingSync) {
+    buttonComponent.setLoadingSync = (loading: boolean, text?: string) => {
+      component.setLoadingSync!(loading, text);
+      return buttonComponent;
+    };
+  }
+
+  return buttonComponent;
+};

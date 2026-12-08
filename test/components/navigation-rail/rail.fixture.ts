@@ -120,7 +120,21 @@ test('press ripples are removed on animation completion and destroy', () => {
     expect(wave).not.toBeNull();
     wave.dispatchEvent(new Event('animationend', { bubbles: true }));
     expect(rail.element.querySelector('.mtrl-navigation-rail__ripple')).toBeNull();
-    item.dispatchEvent(new MouseEvent('pointerdown', { button: 0, bubbles: true }));
+    const indicator = item.querySelector<HTMLElement>('.mtrl-navigation-rail__indicator')!;
+    Object.defineProperty(indicator, 'offsetWidth', { configurable: true, value: 56 });
+    for (const [zoom, transform] of [[2, 1], [1.25, 1.5], [0.8, 0.5]] as const) {
+        const scale = zoom * transform;
+        Object.defineProperty(indicator, 'currentCSSZoom', { configurable: true, value: zoom });
+        indicator.getBoundingClientRect = () => ({ left: 10, top: 20, width: 56 * scale, height: 32 * scale } as DOMRect);
+        item.dispatchEvent(new MouseEvent('pointerdown', { button: 0, bubbles: true, clientX: 10 + 42 * scale, clientY: 20 + 16 * scale }));
+        const waves = rail.element.querySelectorAll<HTMLElement>('.mtrl-navigation-rail__ripple');
+        const pointerWave = waves[waves.length - 1]!;
+        expect([pointerWave.style.width, pointerWave.style.height, pointerWave.style.left, pointerWave.style.top]).toEqual(['112px', '112px', '-14px', '-40px']);
+        item.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        const allWaves = rail.element.querySelectorAll<HTMLElement>('.mtrl-navigation-rail__ripple');
+        const keyWave = allWaves[allWaves.length - 1]!;
+        expect([keyWave.style.width, keyWave.style.height, keyWave.style.left, keyWave.style.top]).toEqual(['112px', '112px', '-28px', '-40px']);
+    }
     rail.destroy();
     expect(rail.element.querySelector('.mtrl-navigation-rail__ripple')).toBeNull();
 });

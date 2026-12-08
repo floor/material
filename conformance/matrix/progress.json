@@ -1,0 +1,910 @@
+{
+  "component": {
+    "id": "progress",
+    "name": "Progress",
+    "properties": [
+      {
+        "id": "progress/active-colour",
+        "property": "Active indicator colour",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.progress-indicator.active-indicator.color"
+        ],
+        "variant": "flat linear",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/progress-indicators/specs",
+          "section": "Tokens & specs · md.comp.progress-indicator.active-indicator.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": "Primary",
+          "file": "ProgressIndicatorTokens.kt",
+          "symbol": "ActiveIndicatorColor",
+          "line": 22,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ProgressIndicatorTokens.kt#L22",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "progress/active-shape",
+        "property": "Active indicator shape",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.progress-indicator.active-indicator.shape"
+        ],
+        "variant": "flat linear",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/progress-indicators/specs",
+          "section": "Tokens & specs · md.comp.progress-indicator.active-indicator.shape",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "ProgressIndicatorTokens.kt",
+          "symbol": "ActiveShape",
+          "line": 25,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ProgressIndicatorTokens.kt#L25",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "progress/active-thickness/circular",
+        "property": "Active indicator thickness",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.progress-indicator.circular.active-indicator.thickness"
+        ],
+        "variant": "flat circular",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "4dp",
+          "url": "https://m3.material.io/components/progress-indicators/specs",
+          "section": "Tokens & specs · md.comp.progress-indicator.circular.active-indicator.thickness",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "4.0dp",
+          "file": "CircularProgressIndicatorTokens.kt",
+          "symbol": "ActiveThickness",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CircularProgressIndicatorTokens.kt#L24"
+        },
+        "material": {
+          "value": "4px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "progress/active-thickness/linear",
+        "property": "Active indicator thickness",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.progress-indicator.linear.active-indicator.thickness"
+        ],
+        "variant": "flat linear",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "4dp",
+          "url": "https://m3.material.io/components/progress-indicators/specs",
+          "section": "Tokens & specs · md.comp.progress-indicator.linear.active-indicator.thickness",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "4.0dp",
+          "file": "LinearProgressIndicatorTokens.kt",
+          "symbol": "ActiveThickness",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/LinearProgressIndicatorTokens.kt#L24"
+        },
+        "material": {
+          "value": "4px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "progress/height/circular",
+        "property": "Indicator height",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.progress-indicator.circular.size"
+        ],
+        "variant": "flat circular",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "40dp",
+          "url": "https://m3.material.io/components/progress-indicators/specs",
+          "section": "Tokens & specs · md.comp.progress-indicator.circular.size",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "40.0dp",
+          "file": "CircularProgressIndicatorTokens.kt",
+          "symbol": "Size",
+          "line": 33,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CircularProgressIndicatorTokens.kt#L33"
+        },
+        "material": {
+          "value": "40px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "progress/height/linear",
+        "property": "Container height",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.progress-indicator.linear.height"
+        ],
+        "variant": "flat linear",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "4dp",
+          "url": "https://m3.material.io/components/progress-indicators/specs",
+          "section": "Tokens & specs · md.comp.progress-indicator.linear.height",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "4.0dp",
+          "file": "LinearProgressIndicatorTokens.kt",
+          "symbol": "Height",
+          "line": 33,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/LinearProgressIndicatorTokens.kt#L33"
+        },
+        "material": {
+          "value": "4px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "progress/stop-colour",
+        "property": "Stop indicator colour",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.progress-indicator.stop-indicator.color"
+        ],
+        "variant": "flat linear",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/progress-indicators/specs",
+          "section": "Tokens & specs · md.comp.progress-indicator.stop-indicator.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": "Primary",
+          "file": "ProgressIndicatorTokens.kt",
+          "symbol": "StopColor",
+          "line": 28,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ProgressIndicatorTokens.kt#L28",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "progress/stop-shape",
+        "property": "Stop indicator shape",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.progress-indicator.stop-indicator.shape"
+        ],
+        "variant": "flat linear",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/progress-indicators/specs",
+          "section": "Tokens & specs · md.comp.progress-indicator.stop-indicator.shape",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "ProgressIndicatorTokens.kt",
+          "symbol": "StopShape",
+          "line": 31,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ProgressIndicatorTokens.kt#L31",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "progress/stop-size/linear",
+        "property": "Stop indicator diameter",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.progress-indicator.linear.stop-indicator.size"
+        ],
+        "variant": "flat linear",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "4dp",
+          "url": "https://m3.material.io/components/progress-indicators/specs",
+          "section": "Tokens & specs · md.comp.progress-indicator.linear.stop-indicator.size",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "4.0dp",
+          "file": "LinearProgressIndicatorTokens.kt",
+          "symbol": "StopSize",
+          "line": 39,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/LinearProgressIndicatorTokens.kt#L39"
+        },
+        "material": {
+          "value": "4px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "progress/stop-trailing-space/linear",
+        "property": "Stop indicator trailing space",
+        "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.progress-indicator.linear.stop-indicator.trailing-space"
+        ],
+        "variant": "flat linear",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "0dp",
+          "url": "https://m3.material.io/components/progress-indicators/specs",
+          "section": "Tokens & specs · md.comp.progress-indicator.linear.stop-indicator.trailing-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "0.0dp",
+          "file": "LinearProgressIndicatorTokens.kt",
+          "symbol": "StopTrailingSpace",
+          "line": 42,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/LinearProgressIndicatorTokens.kt#L42"
+        },
+        "material": {
+          "value": "0px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "progress/stop-trailing-space/linear-wavy",
+        "property": "Stop indicator trailing space",
+        "aspect": "spacing",
+        "variant": "wavy linear",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "0dp",
+          "url": "https://m3.material.io/components/progress-indicators/specs",
+          "section": "Tokens & specs · md.comp.progress-indicator.linear.stop-indicator.trailing-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "0.0dp",
+          "file": "LinearProgressIndicatorTokens.kt",
+          "symbol": "StopTrailingSpace",
+          "line": 42,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/LinearProgressIndicatorTokens.kt#L42"
+        },
+        "material": {
+          "value": "3px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "progress/track-colour",
+        "property": "Track colour",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.progress-indicator.track.color"
+        ],
+        "variant": "flat linear",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "SecondaryContainer",
+          "url": "https://m3.material.io/components/progress-indicators/specs",
+          "section": "Tokens & specs · md.comp.progress-indicator.track.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#E8DEF8",
+            "dark": "#4A4458",
+            "seed": "#CFE9D9"
+          }
+        },
+        "compose": {
+          "value": "SecondaryContainer",
+          "file": "ProgressIndicatorTokens.kt",
+          "symbol": "TrackColor",
+          "line": 34,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ProgressIndicatorTokens.kt#L34",
+          "resolved": {
+            "light": "#E8DEF8",
+            "dark": "#4A4458",
+            "seed": "#CFE9D9"
+          }
+        },
+        "material": {
+          "value": "SecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#E8DEF8",
+            "dark": "#4A4458",
+            "seed": "#CFE9D9"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "progress/track-gap/circular",
+        "property": "Active indicator to track gap",
+        "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.progress-indicator.circular.track-active-indicator-space"
+        ],
+        "variant": "flat circular",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "4dp",
+          "url": "https://m3.material.io/components/progress-indicators/specs",
+          "section": "Tokens & specs · md.comp.progress-indicator.circular.track-active-indicator-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "4.0dp",
+          "file": "CircularProgressIndicatorTokens.kt",
+          "symbol": "TrackActiveSpace",
+          "line": 36,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CircularProgressIndicatorTokens.kt#L36"
+        },
+        "material": {
+          "value": "3.2px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "progress/track-gap/linear",
+        "property": "Active indicator to track gap",
+        "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.progress-indicator.linear.track-active-indicator-space"
+        ],
+        "variant": "flat linear",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "4dp",
+          "url": "https://m3.material.io/components/progress-indicators/specs",
+          "section": "Tokens & specs · md.comp.progress-indicator.linear.track-active-indicator-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "4.0dp",
+          "file": "LinearProgressIndicatorTokens.kt",
+          "symbol": "TrackActiveSpace",
+          "line": 45,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/LinearProgressIndicatorTokens.kt#L45"
+        },
+        "material": {
+          "value": "4px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "progress/track-shape",
+        "property": "Track shape",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.progress-indicator.track.shape"
+        ],
+        "variant": "flat linear",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/progress-indicators/specs",
+          "section": "Tokens & specs · md.comp.progress-indicator.track.shape",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "ProgressIndicatorTokens.kt",
+          "symbol": "TrackShape",
+          "line": 37,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ProgressIndicatorTokens.kt#L37",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "progress/track-thickness/circular",
+        "property": "Track thickness",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.progress-indicator.circular.track.thickness"
+        ],
+        "variant": "flat circular",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "4dp",
+          "url": "https://m3.material.io/components/progress-indicators/specs",
+          "section": "Tokens & specs · md.comp.progress-indicator.circular.track.thickness",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "4.0dp",
+          "file": "CircularProgressIndicatorTokens.kt",
+          "symbol": "TrackThickness",
+          "line": 39,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CircularProgressIndicatorTokens.kt#L39"
+        },
+        "material": {
+          "value": "4px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "progress/track-thickness/linear",
+        "property": "Track thickness",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.progress-indicator.linear.track.thickness"
+        ],
+        "variant": "flat linear",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "4dp",
+          "url": "https://m3.material.io/components/progress-indicators/specs",
+          "section": "Tokens & specs · md.comp.progress-indicator.linear.track.thickness",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "4.0dp",
+          "file": "LinearProgressIndicatorTokens.kt",
+          "symbol": "TrackThickness",
+          "line": 48,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/LinearProgressIndicatorTokens.kt#L48"
+        },
+        "material": {
+          "value": "4px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "progress/wave-amplitude/circular",
+        "property": "Wave amplitude",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.progress-indicator.circular.active-indicator.wave.amplitude"
+        ],
+        "variant": "wavy circular",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "1.6dp",
+          "url": "https://m3.material.io/components/progress-indicators/specs",
+          "section": "Tokens & specs · md.comp.progress-indicator.circular.active-indicator.wave.amplitude",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "1.6dp",
+          "file": "CircularProgressIndicatorTokens.kt",
+          "symbol": "ActiveWaveAmplitude",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CircularProgressIndicatorTokens.kt#L27"
+        },
+        "material": {
+          "value": "1.9px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "progress/wave-amplitude/linear",
+        "property": "Wave amplitude",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.progress-indicator.linear.active-indicator.wave.amplitude"
+        ],
+        "variant": "wavy linear",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "3dp",
+          "url": "https://m3.material.io/components/progress-indicators/specs",
+          "section": "Tokens & specs · md.comp.progress-indicator.linear.active-indicator.wave.amplitude",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "3.0dp",
+          "file": "LinearProgressIndicatorTokens.kt",
+          "symbol": "ActiveWaveAmplitude",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/LinearProgressIndicatorTokens.kt#L27"
+        },
+        "material": {
+          "value": "3px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "progress/wave-height/linear",
+        "property": "Wavy indicator height",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.progress-indicator.linear.with-wave.height"
+        ],
+        "variant": "wavy linear",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "10dp",
+          "url": "https://m3.material.io/components/progress-indicators/specs",
+          "section": "Tokens & specs · md.comp.progress-indicator.linear.with-wave.height",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "10.0dp",
+          "file": "LinearProgressIndicatorTokens.kt",
+          "symbol": "WaveHeight",
+          "line": 51,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/LinearProgressIndicatorTokens.kt#L51"
+        },
+        "material": {
+          "value": "10px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "progress/wave-size/circular",
+        "property": "Wavy indicator diameter",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.progress-indicator.circular.with-wave.size"
+        ],
+        "variant": "wavy circular",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "48dp",
+          "url": "https://m3.material.io/components/progress-indicators/specs",
+          "section": "Tokens & specs · md.comp.progress-indicator.circular.with-wave.size",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "48.0dp",
+          "file": "CircularProgressIndicatorTokens.kt",
+          "symbol": "WaveSize",
+          "line": 42,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CircularProgressIndicatorTokens.kt#L42"
+        },
+        "material": {
+          "value": "48px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "progress/wave-wavelength/circular",
+        "property": "Wave wavelength",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.progress-indicator.circular.active-indicator.wave.wavelength"
+        ],
+        "variant": "wavy circular",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "15dp",
+          "url": "https://m3.material.io/components/progress-indicators/specs",
+          "section": "Tokens & specs · md.comp.progress-indicator.circular.active-indicator.wave.wavelength",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "15.0dp",
+          "file": "CircularProgressIndicatorTokens.kt",
+          "symbol": "ActiveWaveWavelength",
+          "line": 30,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CircularProgressIndicatorTokens.kt#L30"
+        },
+        "material": {
+          "value": "18px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "progress/wave-wavelength/linear",
+        "property": "Wave wavelength",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.progress-indicator.linear.active-indicator.wave.wavelength"
+        ],
+        "variant": "wavy linear",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "40dp",
+          "url": "https://m3.material.io/components/progress-indicators/specs",
+          "section": "Tokens & specs · md.comp.progress-indicator.linear.active-indicator.wave.wavelength",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "40.0dp",
+          "file": "LinearProgressIndicatorTokens.kt",
+          "symbol": "ActiveWaveWavelength",
+          "line": 30,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/LinearProgressIndicatorTokens.kt#L30"
+        },
+        "material": {
+          "value": "40px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "progress/wave-wavelength/linear/indeterminate",
+        "property": "Wave wavelength",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.progress-indicator.linear.indeterminate.active-indicator.wave.wavelength"
+        ],
+        "variant": "wavy linear",
+        "state": "indeterminate",
+        "density": 0,
+        "spec": {
+          "value": "20dp",
+          "url": "https://m3.material.io/components/progress-indicators/specs",
+          "section": "Tokens & specs · md.comp.progress-indicator.linear.indeterminate.active-indicator.wave.wavelength",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "20.0dp",
+          "file": "LinearProgressIndicatorTokens.kt",
+          "symbol": "IndeterminateActiveWaveWavelength",
+          "line": 36,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/LinearProgressIndicatorTokens.kt#L36"
+        },
+        "material": {
+          "value": "20px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "progress/width/circular",
+        "property": "Indicator width",
+        "aspect": "size",
+        "variant": "flat circular",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "40dp",
+          "url": "https://m3.material.io/components/progress-indicators/specs",
+          "section": "Tokens & specs · md.comp.progress-indicator.circular.size",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "40.0dp",
+          "file": "CircularProgressIndicatorTokens.kt",
+          "symbol": "Size",
+          "line": 33,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CircularProgressIndicatorTokens.kt#L33"
+        },
+        "material": {
+          "value": "40px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      }
+    ]
+  },
+  "provenance": {
+    "inputHash": "4ec23d58c70f475b4b6b887fdc98ef570b0dd5c1cedb68b3d9c74dfb3ba72c13",
+    "measurementHash": "dbef4fb8c11a601103b2632ef470b579b3fe666c7457ba2af206dae6ed29b5e8"
+  }
+}

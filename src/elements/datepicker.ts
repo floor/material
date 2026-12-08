@@ -110,7 +110,7 @@ const setOpen = (c: DatepickerElementComponent, open: boolean, host: HTMLElement
 const datepickerSpec = {
   name: "datepicker",
   create: (config) => create(config as DatePickerConfig),
-  styles: ["datepicker"],
+  styles: ["progress", "button", "icon-button", "datepicker"],
   hostStyles: ":host{display:inline-flex}",
   attributes: {
     variant: { type: "string", config: "variant" },

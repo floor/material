@@ -1,0 +1,51 @@
+<script lang="ts">
+  import type { Action } from "svelte/action";
+  import "material/elements/css/scaffold";
+  import { defineScaffold, scaffoldPageRules, scaffoldSpec, type ScaffoldElement } from "../components/scaffold/element.js";
+  import type { scaffoldRoot } from "../components/scaffold/server.js";
+  import { getPrefix, isBrowser } from "../elements/adapter.js";
+  import { adapter, type Binding, type SvelteProps } from "./runtime.js";
+
+  const runtime = adapter(scaffoldSpec, defineScaffold);
+  const action: Action<HTMLElement, Binding> = (node, initial) => {
+    const mounted = runtime.action(node, initial);
+    return {
+      update(next) {
+        const { defaultPane: _, ...props } = next.props;
+        mounted?.update?.({ ...next, props });
+      },
+      destroy() { mounted?.destroy?.(); },
+    };
+  };
+  const template = (host: Record<string, unknown>): string => {
+    if (isBrowser) return "";
+    const globals = globalThis as unknown as Record<symbol, unknown>;
+    const writer = globals[Symbol.for("mtrl.scaffold.ssr")] as { root: typeof scaffoldRoot } | undefined;
+    if (!writer) {
+      if ((globals[Symbol.for("mtrl.ssr")] as { svelte?: unknown } | undefined)?.svelte) {
+        throw new Error("Import material/components/scaffold/server to render Scaffold.");
+      }
+      return "";
+    }
+    const attributes: Record<string, string | undefined> = {};
+    for (const name of Object.keys(scaffoldSpec.attributes)) {
+      const value = host[name];
+      if (typeof value === "string") attributes[name] = value;
+    }
+    return `<template shadowrootmode="open">${writer.root(attributes)}</template>`;
+  };
+
+  let { pane = $bindable(), children, ...props }: SvelteProps<typeof scaffoldSpec> = $props();
+  let node = $state<ScaffoldElement | null>(null);
+  export { node as element };
+  const attributes = $derived(runtime.attributes(props, { pane }));
+  const shadow = $derived(template(attributes));
+  const rules = $derived(scaffoldPageRules(getPrefix(), props.paneBars));
+</script>
+
+<svelte:element
+  this={runtime.tag}
+  bind:this={node}
+  {...attributes}
+  use:action={{ props, live: { pane }, set: { pane: next => { pane = next as typeof pane; } } }}
+>{#if shadow}{@html shadow}{/if}<svelte:element this={"style"}>{rules}</svelte:element>{@render children?.()}{#each runtime.snippets(props) as [slot, snippet] (slot)}<span style="display: contents" {...{ slot }}>{@render snippet()}</span>{/each}</svelte:element>

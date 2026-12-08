@@ -39,6 +39,8 @@ const factories: Record<string, string> = {
   'text-field': 'createTextField',
   'select': 'createSelect',
   'listbox': 'createListbox',
+  'scaffold': 'createScaffold',
+  'segmented-button': 'createSegmentedButton',
   'icon-button': 'createIconButton',
   'button-group': 'createButtonGroup',
   'badge': 'createBadge'

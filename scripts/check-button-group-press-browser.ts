@@ -120,12 +120,12 @@ export async function checkButtonGroupPress(page: Page, check: (name: string) =>
         await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
         await page.mouse.down();
         // The :active spatial spring is 450ms: 80ms is mid-ease, 560ms settled.
-        await page.waitForTimeout(80);
+        await page.waitForTimeout(80); // stays: a sample mid-press, by design
         const mid = await sample(id, pressedIndex);
-        await page.waitForTimeout(480);
+        await page.waitForTimeout(480); // stays: a sample mid-press, by design
         const settled = await sample(id, pressedIndex);
         await page.mouse.up();
-        await page.waitForTimeout(520);
+        await page.waitForTimeout(520); // stays: a sample mid-press, by design
         const released = await sample(id, pressedIndex);
 
         const where = `${size} ${dir}, ${pressed} button pressed`;
@@ -169,4 +169,129 @@ export async function checkButtonGroupPress(page: Page, check: (name: string) =>
       }
     }
   }
+  await checkButtonGroupPressZoom(page, check);
+}
+
+export async function checkButtonGroupPressZoom(page: Page, check: (name: string) => void): Promise<void> {
+  const zooms = [1, 0.84109, 0.65, 0.8, 1.25, 2];
+  const failures: string[] = [];
+
+  for (const form of ["element", "factory"] as const) {
+    for (const direction of ["ltr", "rtl"] as const) {
+      for (const sizing of ["fixed", "natural"] as const) {
+        for (const pressed of [1, 2]) {
+          const where = `${form} ${direction} ${sizing} ${pressed === 1 ? "middle" : "end"}`;
+          const samples = [];
+          for (const zoom of zooms) {
+            const point = await page.evaluate(({ form, direction, sizing, pressed, zoom }) => {
+              const { mtrl } = window as unknown as {
+                mtrl: { createButtonGroup: (config: object) => { element: HTMLElement } };
+              };
+              const host = document.getElementById("host")!;
+              const scene = document.createElement("div");
+              scene.id = "bg-press-zoom";
+              scene.dir = direction;
+              scene.style.cssText = `width: 420px; zoom: ${zoom}`;
+              const style = document.createElement("style");
+              style.textContent = `
+                #bg-press-zoom m-button-group { --mtrl-button-group-gap: 8px; }
+                #bg-press-zoom m-button-group::part(button),
+                #bg-press-zoom .mtrl-button-group > .mtrl-button { font-size: 24px; }
+                ${sizing === "fixed" ? `
+                  #bg-press-zoom m-button-group::part(button),
+                  #bg-press-zoom .mtrl-button-group > .mtrl-button { width: 220px; }
+                  #bg-press-zoom m-button-group::part(icon-button),
+                  #bg-press-zoom .mtrl-button-group > .mtrl-icon-button { width: 64px; min-width: 64px; }
+                ` : ""}
+              `;
+              const icon = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="currentColor"/></svg>';
+              const items = [{ ariaLabel: "Accessibility", icon }, { text: "Get started" }, { ariaLabel: "Language", icon }];
+              let group: HTMLElement;
+              if (form === "element") {
+                const element = document.createElement("m-button-group");
+                element.setAttribute("size", "l");
+                element.setAttribute("variant", "tonal");
+                for (const { ariaLabel, icon, text } of items) {
+                  const item = document.createElement("m-button-group-item");
+                  if (ariaLabel && icon) {
+                    item.setAttribute("aria-label", ariaLabel);
+                    item.setAttribute("icon", icon);
+                  }
+                  item.textContent = text ?? "";
+                  element.append(item);
+                }
+                scene.append(style, element);
+                host.replaceChildren(scene);
+                group = element.shadowRoot!.querySelector<HTMLElement>(".mtrl-button-group")!;
+              } else {
+                group = mtrl.createButtonGroup({ kind: "standard", size: "l", variant: "tonal", buttons: items }).element;
+                scene.append(style, group);
+                host.replaceChildren(scene);
+              }
+              group.id = "bg-press-zoom-group";
+              const buttons = [...group.querySelectorAll("button")];
+              // Compare settled targets independently of refresh rate. The
+              // cases above exercise the press and release transitions.
+              for (const button of buttons) button.style.transitionProperty = "none";
+              buttons[pressed].focus({ preventScroll: true });
+              const box = buttons[pressed].getBoundingClientRect();
+              return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+            }, { form, direction, sizing, pressed, zoom });
+
+            const measure = () => page.evaluate(({ form, pressed }) => {
+              const scene = document.getElementById("bg-press-zoom")!;
+              const root = form === "element" ? scene.querySelector("m-button-group")!.shadowRoot! : scene;
+              const group = root.querySelector("#bg-press-zoom-group")!;
+              const buttons = [...group.querySelectorAll("button")];
+              const label = group.querySelector(".mtrl-button__text")!;
+              return {
+                widths: [group.getBoundingClientRect().width, ...buttons.map(button => button.getBoundingClientRect().width)],
+                labelOverflow: label.scrollWidth - label.clientWidth,
+                active: buttons[pressed].matches(":active"),
+              };
+            }, { form, pressed });
+
+            const rest = await measure();
+            await page.mouse.move(point.x, point.y);
+            await page.mouse.down();
+            let held;
+            try {
+              held = await measure();
+            } finally {
+              await page.mouse.up();
+            }
+            samples.push({ zoom, rest, held });
+          }
+
+          const before = failures.length;
+          const reference = samples[0];
+          const noShrink = (width: number, rest: number) => width >= rest - 0.5;
+          for (const { zoom, rest, held } of samples) {
+            const at = `${where} at ${zoom}×`;
+            if (!held.active) failures.push(`${at}: pointer missed the button`);
+            for (const phase of ["rest", "held"] as const) {
+              const actual = phase === "rest" ? rest : held;
+              for (const [index, width] of actual.widths.entries()) {
+                const expected = reference[phase].widths[index] * zoom;
+                if (Math.abs(width - expected) > 0.5) {
+                  failures.push(`${at}: ${phase} ${["group", "first", "middle", "last"][index]} width ${width.toFixed(2)} px, expected ${expected.toFixed(2)} px`);
+                }
+              }
+            }
+            if (!noShrink(held.widths[0], rest.widths[0]) || !noShrink(held.widths[pressed + 1], rest.widths[pressed + 1])) {
+              failures.push(`${at}: a press shrank the group or the pressed button`);
+            }
+            // WebKit can round text and its box one pixel apart at rest.
+            if (held.labelOverflow > Math.min(1, Math.max(0, rest.labelOverflow))) {
+              failures.push(`${at}: the label overflows by ${held.labelOverflow} px (resting ${rest.labelOverflow} px)`);
+            }
+          }
+          if (failures.length === before) check(`button group press zoom: ${where} matches the unzoomed geometry at all six scales`);
+        }
+      }
+    }
+  }
+
+  await page.locator("#bg-press-zoom").evaluate(scene => scene.remove());
+  assert.equal(failures.length, 0, `Button group CSS zoom: ${failures.length} measurements failed\n${failures.join("\n")}`);
 }

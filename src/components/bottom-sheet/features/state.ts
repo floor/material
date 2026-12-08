@@ -13,6 +13,7 @@ import {
   inertOutside,
   onModalEscape,
   onTopLayerClose,
+  sheetInert,
   showInTopLayer,
   type ModalEscape,
 } from "../../../core/dom/layer";
@@ -43,6 +44,7 @@ export const withState =
     const isModal = config.variant === BOTTOM_SHEET_VARIANTS.MODAL;
     // A modal sheet whose root is a <dialog> shown with showModal()
     const top = config.layer === "top";
+    const setInert = sheetInert(element);
 
     let state: BottomSheetState =
       config.initialState ?? BOTTOM_SHEET_STATES.HIDDEN;
@@ -80,8 +82,9 @@ export const withState =
         element.classList.toggle(`${root}--${name}`, name === next);
       }
       const open = next !== BOTTOM_SHEET_STATES.HIDDEN;
+      // Keep the closing animation visible while taking its controls out of the Tab order.
+      setInert(!open);
       element.setAttribute("aria-hidden", open ? "false" : "true");
-      // a closed sheet must not be reachable by keyboard behind the page
       element.style.pointerEvents = open ? "" : "none";
     };
 
@@ -152,6 +155,7 @@ export const withState =
       }
 
       if (wasHidden && top) {
+        setInert(false);
         if (!showInTopLayer(element, { kind: "modal" })) element.setAttribute("open", "");
         // styled closed first, so the sheet slides and the backdrop fades in
         void element.offsetWidth;
@@ -168,6 +172,8 @@ export const withState =
 
     function close(): void {
       if (state === BOTTOM_SHEET_STATES.HIDDEN) return;
+      const returnFocus = previouslyFocused;
+      previouslyFocused = null;
       setState(BOTTOM_SHEET_STATES.HIDDEN);
       trap(false);
       // out of the top layer first: the page is inert until then. The
@@ -176,10 +182,7 @@ export const withState =
 
       // focus goes back where it came from, so a keyboard user is not dropped
       // at the top of the page
-      if (isModal && previouslyFocused?.isConnected) {
-        previouslyFocused.focus();
-        previouslyFocused = null;
-      }
+      if (isModal && returnFocus?.isConnected) returnFocus.focus();
 
       component.emit(BOTTOM_SHEET_EVENTS.CLOSE);
     }

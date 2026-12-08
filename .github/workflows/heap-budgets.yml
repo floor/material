@@ -1,0 +1,41 @@
+# Standalone heap budget check against the built package (`dist/`).
+# GitHub Actions `schedule` triggers only on the default branch (`main`), so
+# the nightly observation week starts once this workflow reaches `main`
+# (and `workflow_dispatch` can run it on `next` or any branch before then).
+name: Heap budgets
+
+on:
+  schedule:
+    - cron: "37 3 * * *"
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Optional Git ref to check. Defaults to the workflow ref."
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.5"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+      - run: bun install --frozen-lockfile
+      - run: bunx playwright install chromium
+      - run: bun run build
+      - name: Verify per-instance and per-event heap budgets
+        run: bun run heap-budgets:check

@@ -2,10 +2,15 @@
 
 import { pipe } from "../../core/compose/pipe";
 import { createBase, withElement } from "../../core/compose/component";
-import { withEvents, withLifecycle, withVariant } from "../../core/compose/features";
+import { withEvents } from "../../core/compose/features/events";
+import { withLifecycle } from "../../core/compose/features/lifecycle";
+import { withVariant } from "../../core/compose/features/variant";
 import { withRenderer, withSelection } from "./features";
 import { withAPI } from "./api";
+import { PREFIX } from "../../core/config";
+import { compat } from "../../compat/hooks";
 import { createBaseConfig, getElementConfig, getApiConfig } from "./config";
+import { LIST_TONES } from "./tone";
 import type { ListComponent, ListConfig, ListItem } from "./types";
 
 /**
@@ -15,9 +20,10 @@ import type { ListComponent, ListConfig, ListItem } from "./types";
  * with Material item anatomy and built-in selection capabilities.
  *
  * `variant` is the list's style. `'standard'` (the default) is the baseline
- * list: no container, square rows in every state. `'segmented'` is the
- * expressive list: each row paints its own container colour and shape, with
- * a gap between rows; the list itself has no background and no radius.
+ * list: no container, square rows, and a selected row with 16px corners.
+ * `'segmented'` is the expressive list: each row paints its own container
+ * colour and shape, with a gap between rows; the list itself has no
+ * background and no radius.
  *
  * A segmented list reads five custom properties, named as the button's
  * `--mtrl-button-shape` and `--mtrl-button-shape-pressed`:
@@ -26,8 +32,9 @@ import type { ListComponent, ListConfig, ListItem } from "./types";
  * `--mtrl-list-item-shape-hover` (12px), `--mtrl-list-item-shape-active`
  * (16px focused, pressed or selected) and `--mtrl-list-segmented-gap` (2px
  * between rows). The row colour is `--mtrl-list-item-container-color` in
- * both variants (surface by default in standard, surface-container in
- * segmented); set it to `transparent` for rows without their own colour.
+ * both variants (surface by default; a segmented row is surface too, and
+ * `tone: 'surface-container'` keeps the tone segmented rows painted before
+ * 3.17.0); set it to `transparent` for rows without their own colour.
  * The list reads these and does not declare them, so set them on the list,
  * on any ancestor, or on the `<m-list>` element.
  *
@@ -52,6 +59,19 @@ const createList = (
       withLifecycle(),
       (comp) => withAPI(getApiConfig(comp, baseConfig))(comp) // Apply public API
     )(baseConfig);
+
+    // A segmented row's space is 10dp whatever its lines; `rowSpacing: 'lines'`
+    // keeps the row's earlier space, through one class on the list.
+    if (baseConfig.rowSpacing === 'lines') {
+      component.element.classList.add(`${PREFIX}-list--row-spacing-lines`);
+    }
+    // A segmented list's rows are surface; `tone: 'surface-container'` keeps
+    // the tone they painted before 3.17.0, through one class on the list.
+    if (baseConfig.tone === LIST_TONES.SURFACE_CONTAINER) {
+      component.element.classList.add(`${PREFIX}-list--tone-surface-container`);
+    }
+
+    compat?.list(component.element, baseConfig.tone, baseConfig.rowSpacing);
 
     return component;
   } catch (error) {

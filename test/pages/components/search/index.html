@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en" data-theme="baseline">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Search</title>
+<link rel="stylesheet" href="../../../../dist/styles.css">
+<link rel="stylesheet" href="../../../../dist/compat/3.16.css">
+<link rel="stylesheet" href="../../shared/harness.css">
+</head>
+<body>
+<script type="module">
+import { initPage, section, scenario } from "../../shared/harness.js";
+import { readOutline } from "../../shared/forced-colors.js";
+import { mountSearchZoom } from "./zoom.js";
+import { createSearch } from "../../../../dist/components/search/index.js";
+import "../../../../dist/elements/css/ripple.js";
+import "../../../../dist/elements/css/search.js";
+import { defineSearch } from "../../../../dist/elements/search.js";
+
+defineSearch();
+const main = await initPage({ name: "search" });
+const scrolling = section(main, "Scrolling long results");
+scrolling.id = "long-results";
+const dockedExit = section(main, "Leaving a docked search");
+dockedExit.id = "docked-focus-exit";
+const focus = section(main, "Input focus");
+const icon = '<svg viewBox="0 0 24 24"><path d="M10 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16m6 14 6 6" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+const suggestions = ["Invoice from Lumen", "Ada Vale", "Trip to Lisbon"];
+const avatar = '<img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">';
+const focusExits = [
+  ["Clear", "Tab from the search field to Clear. Pause there, then press Tab to reach After search."],
+  ["Trailing action", "Tab from the search field through Clear to Trailing action. Pause there, then press Tab to reach After search."],
+  ["Back", "Press Shift+Tab from the search field to Back. Pause there, then use Shift+Tab to reach Before search."],
+];
+for (const form of ["Factory", "Custom element"]) {
+  for (const [control, steps] of focusExits) {
+    let search, before, after;
+    scenario(dockedExit, {
+      title: `${form} · ${control}`,
+      lookFor: "Focus the prefilled search field to open the docked view. " + steps,
+      expected: "The view stays open while focus is inside it. Once focus reaches the outside button, the view closes and the button keeps focus.",
+      mount: (body) => {
+        before = document.createElement("button");
+        before.type = "button";
+        before.textContent = "Before search";
+        after = document.createElement("button");
+        after.type = "button";
+        after.textContent = "After search";
+        const box = document.createElement("div");
+        box.style.cssText = "flex:0 1 420px;min-width:min(360px, 100%)";
+        const trailing = control === "Trailing action";
+        if (form === "Factory") {
+          search = createSearch({
+            viewMode: "docked", leadingIcon: icon, placeholder: "Search trips", value: "Rail",
+            suggestions, fullWidth: true,
+            trailingItems: trailing
+              ? [{ id: "trailing", type: "avatar", ariaLabel: "Trailing action", content: avatar, onClick() {} }]
+              : [],
+          }).element;
+        } else {
+          search = document.createElement("m-search");
+          search.setAttribute("view-mode", "docked");
+          search.setAttribute("leading-icon", icon);
+          search.setAttribute("placeholder", "Search trips");
+          search.setAttribute("value", "Rail");
+          search.setAttribute("full-width", "");
+          if (trailing) {
+            search.setAttribute("avatar", avatar);
+            search.setAttribute("avatar-label", "Trailing action");
+          }
+          for (const text of suggestions) {
+            const item = document.createElement("m-search-suggestion");
+            item.textContent = text;
+            search.append(item);
+          }
+        }
+        box.append(search);
+        const row = document.createElement("div");
+        row.style.cssText = "display:flex;align-items:center;gap:12px;flex-wrap:wrap";
+        row.append(before, box, after);
+        body.append(row);
+      },
+      measure: () => {
+        const root = search.shadowRoot ?? search;
+        const input = root.querySelector(".mtrl-search__input");
+        const active = search.shadowRoot?.activeElement ?? document.activeElement;
+        const position = active === before || active === after ? active.textContent
+          : active === input ? "Search field"
+          : root.contains(active) ? active?.getAttribute("aria-label") ?? "Inside search" : "Elsewhere";
+        return `View ${input?.getAttribute("aria-expanded") === "true" ? "open" : "closed"} · Focus ${position}`;
+      },
+    });
+  }
+}
+
+const pageOutline = document.createElement("style");
+pageOutline.textContent = ":focus-visible { outline: 5px solid #b00068; outline-offset: 4px; }";
+const toggle = document.createElement("input");
+toggle.type = "checkbox";
+toggle.addEventListener("change", () => {
+  if (toggle.checked) document.head.append(pageOutline);
+  else pageOutline.remove();
+});
+const label = document.createElement("label");
+label.append(toggle, " Apply a page-wide focus outline");
+main.insertBefore(label, focus);
+
+const examples = ({ element, collapsed = false, viewMode = "docked", placeholder = "Search mail", items = suggestions }) => {
+  const wrapper = document.createElement("div");
+  wrapper.style.maxWidth = "420px";
+  if (element) {
+    const search = document.createElement("m-search");
+    search.setAttribute("placeholder", placeholder);
+    search.setAttribute("view-mode", viewMode);
+    search.setAttribute("variant", "contained");
+    search.setAttribute("leading-icon", icon);
+    search.setAttribute("full-width", "");
+    search.toggleAttribute("no-expand-on-focus", collapsed);
+    for (const text of items) {
+      const item = document.createElement("m-search-suggestion");
+      item.textContent = text;
+      search.append(item);
+    }
+    wrapper.append(search);
+  } else {
+    wrapper.append(createSearch({
+      placeholder, viewMode, variant: "contained",
+      leadingIcon: icon, suggestions: items, expandOnFocus: !collapsed, fullWidth: true,
+    }).element);
+  }
+  return wrapper;
+};
+
+const longResults = Array.from({ length: 30 }, (_, index) => `Result ${index + 1}`);
+for (const { title, viewport, viewMode, element } of [
+  { title: "Wide docked", viewport: "Use a window at least 600 px wide.", viewMode: "docked", element: false },
+  { title: "Compact docked", viewport: "Use a phone or narrow the window below 600 px.", viewMode: "docked", element: true },
+  { title: "Full screen", viewport: "Use any window width.", viewMode: "fullscreen", element: false },
+]) {
+  scenario(scrolling, {
+    title,
+    lookFor: `${viewport} Open the search field and use a wheel, trackpad or swipe to scroll to Result 30. Reopen it and try ArrowDown.`,
+    expected: "The list scrolls under the stationary search bar. The page stays in place and the last result is reachable.",
+    mount: (body) => body.append(examples({ element, viewMode, placeholder: `Search ${title.toLowerCase()}`, items: longResults })),
+  });
+}
+
+for (const element of [false, true]) {
+  for (const collapsed of [false, true]) {
+    let example;
+    scenario(focus, {
+      title: (element ? "Custom element" : "Factory") + (collapsed ? " · collapsed" : " · docked"),
+      lookFor: "Click the field, then try reaching it with Tab. Repeat with the page-wide outline on.",
+      expected: collapsed ? "The bar has a focus ring after Tab." : "The caret shows focus in the docked view. Forced colours add a thin underline.",
+      mount: (body) => { example = examples({ element, collapsed }); body.append(example); },
+      measure: () => {
+        const root = example.querySelector("m-search")?.shadowRoot ?? example;
+        const input = root.querySelector(".mtrl-search__input");
+        const bar = root.querySelector(".mtrl-search__container");
+        const outline = (node) => {
+          const style = getComputedStyle(node);
+          return style.outlineStyle === "none" ? "none" : style.outlineWidth;
+        };
+        return "Input " + outline(input) + " · bar " + outline(bar);
+      },
+    });
+  }
+}
+
+mountSearchZoom(section(main, "Edge cases"));
+
+const states = section(main, "States");
+let pressedSearch;
+scenario(states, {
+  title: "Pressed search suggestion",
+  lookFor: "Open the search and hold the pointer down on a suggestion.",
+  expected: "The suggestion uses OnSurface at 0.10 opacity while held.",
+  mount(body) {
+    pressedSearch = createSearch({
+      placeholder: "Search files",
+      viewMode: "docked",
+      collapseOnBlur: false,
+      suggestions: ["Projects", "Recent files"],
+    });
+    body.append(pressedSearch.element);
+  },
+  measure() {
+    const option = pressedSearch.element.querySelector('[role="option"]:active');
+    return option ? getComputedStyle(option).backgroundColor : "Hold the pointer down on a suggestion";
+  },
+});
+
+const edgeExamples = new Map();
+scenario(states, {
+  title: "Docked results edge in forced colours",
+  lookFor: "Enable forced colours and open each search from its input in a wide window.",
+  expected: "The collapsed bar and the contained pill have edges. Divided search has one outer edge and a visible divider. The results of fullscreen or compact searches have no outer edge.",
+  mount: (body) => {
+    for (const [label, variant, viewMode, boundary] of [
+      ["Contained (docked)", "contained", "docked", "content"],
+      ["Divided (docked)", "divided", "docked", "surface"],
+      ["Contained (fullscreen)", "contained", "fullscreen", "content"],
+      ["Divided (fullscreen)", "divided", "fullscreen", "surface"],
+    ]) {
+      const search = createSearch({ variant, viewMode, placeholder: label, suggestions: ["Projects", "Recent files"] });
+      search.element.style.width = "100%";
+      search.element.style.maxWidth = "400px";
+      edgeExamples.set(label, [search.element, boundary]);
+      body.append(search.element);
+    }
+  },
+  measure: () => [...edgeExamples].map(([label, [root, boundary]]) => {
+    const bar = root.querySelector(".mtrl-search__container");
+    if (!root.matches(".mtrl-search--view")) return `${label} bar: ${readOutline(bar)}`;
+    const surface = root.querySelector(`.mtrl-search__${boundary}`);
+    const divider = root.querySelector(".mtrl-search__divider");
+    const detail = boundary === "content"
+      ? `pill: ${readOutline(bar)}`
+      : `divider: ${getComputedStyle(divider).backgroundColor}`;
+    return `${label} results: ${readOutline(surface)}, ${detail}`;
+  }).join(" · "),
+});
+const bounds = section(main, "Docked surface bounds");
+bounds.id = "docked-bounds";
+let boundsSearches = [];
+scenario(bounds, {
+  title: "Docked surface height, header included",
+  lookFor: "two contained docked searches, one result and twenty, in a window 600 px tall",
+  expected: "the whole surface is 240 px with one result and at most two-thirds of the window (400 px at 600) with twenty — the M3 focused-search bounds and Compose DockedExpandedTableMinHeight / DockedExpandedTableMaxHeightScreenRatio count the 56 px header",
+  measure: () => boundsSearches.length ? boundsSearches.map(({ search, label }) => {
+    const surface = search.element.querySelector(".mtrl-search__surface");
+    return `${label}: surface ${surface.getBoundingClientRect().height.toFixed(2)} px`;
+  }).join(" · ") : "Mount the searches to measure the surface.",
+  mount: (body) => {
+    boundsSearches = [];
+    for (const [label, count] of [["one result", 1], ["twenty results", 20]]) {
+      const search = createSearch({
+        variant: "contained", viewMode: "docked", expandOnFocus: false, collapseOnBlur: false,
+        fullWidth: true, placeholder: "Search records", leadingIcon: icon,
+        suggestions: Array.from({ length: count }, (_, n) => ({ text: `Result ${n + 1}` })),
+      });
+      const wrapper = document.createElement("div");
+      wrapper.style.maxWidth = "420px";
+      wrapper.append(search.element);
+      body.append(wrapper);
+      search.expand();
+      boundsSearches.push({ search, label });
+    }
+  },
+});
+let shortWindowSearch;
+scenario(bounds, {
+  title: "Docked surface in a short window",
+  lookFor: "a contained docked search with twenty results in a window 300 px tall (open this page at 900×300)",
+  expected: "the two-thirds cap wins over the 240 px floor: the surface is 200 px, the cap, so it fits the window instead of overflowing — as Compose coerces min to at most max (SearchBar.kt:3474); in a 600 px window it stays 400 px",
+  measure: () => {
+    if (!shortWindowSearch) return "Mount the search to measure the surface.";
+    const surface = shortWindowSearch.element.querySelector(".mtrl-search__surface");
+    return `${window.innerWidth}×${window.innerHeight}: surface ${surface.getBoundingClientRect().height.toFixed(2)} px`;
+  },
+  mount: (body) => {
+    shortWindowSearch = createSearch({
+      variant: "contained", viewMode: "docked", expandOnFocus: false, collapseOnBlur: false,
+      fullWidth: true, placeholder: "Search records", leadingIcon: icon,
+      suggestions: Array.from({ length: 20 }, (_, n) => ({ text: `Result ${n + 1}` })),
+    });
+    const wrapper = document.createElement("div");
+    wrapper.style.maxWidth = "420px";
+    wrapper.append(shortWindowSearch.element);
+    body.append(wrapper);
+    shortWindowSearch.expand();
+  },
+});
+
+let compactSearches = [];
+scenario(bounds, {
+  title: "Compact full screen with the compat sheet loaded",
+  lookFor: "two contained docked searches with twenty results at phone width (open this page at 390×600): one plain, one inside a data-material-compat=\"3.16\" wrapper",
+  expected: "with the compat sheet loaded the content keeps no bounds either way, like the default compact: min-height 0 px and max-height none for both, so the search fills the window",
+  measure: () => compactSearches.length ? compactSearches.map(({ search, label }) => {
+    const content = search.element.querySelector(".mtrl-search__content");
+    const style = getComputedStyle(content);
+    return `${label}: min-height ${style.minHeight} · max-height ${style.maxHeight}`;
+  }).join(" · ") : "Mount the searches to measure the content bounds.",
+  mount: (body) => {
+    compactSearches = [];
+    for (const [label, compat] of [["compat flag off", false], ["compat flag on", true]]) {
+      const frame = document.createElement("div");
+      if (compat) frame.setAttribute("data-material-compat", "3.16");
+      const search = createSearch({
+        variant: "contained", viewMode: "docked", expandOnFocus: false, collapseOnBlur: false,
+        fullWidth: true, placeholder: "Search records", leadingIcon: icon,
+        suggestions: Array.from({ length: 20 }, (_, n) => ({ text: `Result ${n + 1}` })),
+      });
+      const wrapper = document.createElement("div");
+      wrapper.style.maxWidth = "420px";
+      wrapper.append(search.element);
+      frame.append(wrapper);
+      body.append(frame);
+      search.expand();
+      compactSearches.push({ search, label });
+    }
+  },
+});
+
+let compatSearches = [];
+scenario(bounds, {
+  title: "3.16 compat restores the results-only bounds",
+  lookFor: "the same two contained docked searches inside a data-material-compat=\"3.16\" wrapper",
+  expected: "the 3.16 layer bounded the results alone: the surface is 298 px with one result and 402.02 px with twenty at 600",
+  measure: () => compatSearches.length ? compatSearches.map(({ search, label }) => {
+    const surface = search.element.querySelector(".mtrl-search__surface");
+    return `${label}: surface ${surface.getBoundingClientRect().height.toFixed(2)} px`;
+  }).join(" · ") : "Mount the searches to measure the surface.",
+  mount: (body) => {
+    compatSearches = [];
+    const frame = document.createElement("div");
+    frame.setAttribute("data-material-compat", "3.16");
+    body.append(frame);
+    for (const [label, count] of [["one result", 1], ["twenty results", 20]]) {
+      const search = createSearch({
+        variant: "contained", viewMode: "docked", expandOnFocus: false, collapseOnBlur: false,
+        fullWidth: true, placeholder: "Search records", leadingIcon: icon,
+        suggestions: Array.from({ length: count }, (_, n) => ({ text: `Result ${n + 1}` })),
+      });
+      const wrapper = document.createElement("div");
+      wrapper.style.maxWidth = "420px";
+      wrapper.append(search.element);
+      frame.append(wrapper);
+      search.expand();
+      compatSearches.push({ search, label });
+    }
+  },
+});
+
+const requestedSection = [scrolling, dockedExit, bounds].find(({ id }) => location.hash === `#${id}`);
+if (requestedSection) requestAnimationFrame(() => requestedSection.scrollIntoView());
+</script>
+</body>
+</html>

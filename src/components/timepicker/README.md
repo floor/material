@@ -1,11 +1,12 @@
 # TimePicker Component
 
-The `TimePicker` component provides a user-friendly interface for selecting a time. It supports both dial-based
-and keyboard input selection methods, 12-hour and 24-hour formats, and customizable settings.
+The `TimePicker` component provides a user-friendly interface for selecting a time. It supports dial, scroll
+and keyboard input selection, 12-hour and 24-hour formats, and customizable settings.
 
 ## Features
 
-- **Two Selection Methods**: Choose between a dial interface or keyboard input
+- **Three Selection Methods**: Choose between a dial, scroll fields or keyboard input
+- **Inline**: The scroll and input types can be part of the page, without a dialog
 - **Time Format Support**: 12-hour (AM/PM) or 24-hour format
 - **Flexible Configuration**: Customize title, action buttons, and constraints
 - **Responsive Layout**: Adapts between vertical and horizontal layouts based on device orientation
@@ -49,15 +50,16 @@ The `createTimePicker` function accepts a configuration object with the followin
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
 | `value` | `string` | Current time | Initial time value in 24-hour format (HH:MM or HH:MM:SS) |
-| `type` | `TIME_PICKER_TYPE` | `DIAL` | Type of time picker to display (DIAL or INPUT) |
+| `type` | `TIME_PICKER_TYPE` | `DIAL` | Type of time picker to display (DIAL, SCROLL or INPUT) |
+| `inline` | `boolean` | `false` | Shows the picker in the page, always open, without a dialog or actions. Each choice is committed. Material has no inline dial, so `DIAL` becomes `SCROLL` |
 | `format` | `TIME_FORMAT` | `AMPM` | Time format to use (AMPM for 12-hour or MILITARY for 24-hour) |
 | `orientation` | `TIME_PICKER_ORIENTATION` | `VERTICAL` | Layout orientation (VERTICAL or HORIZONTAL) |
 | `title` | `string` | `undefined` | Title text for the time picker |
 | `showSeconds` | `boolean` | `false` | Whether to show seconds selector |
 | `class` | `string` | `undefined` | Additional CSS classes to add to the time picker |
-| `minTime` | `string` | `undefined` | Earliest selectable time, 24-hour (HH:MM or HH:MM:SS). Dial numbers and AM/PM that cannot reach it are disabled; a picked or typed time before it moves up to it |
+| `minTime` | `string` | `undefined` | Earliest selectable time, 24-hour (HH:MM or HH:MM:SS). Dial numbers, scroll values and AM/PM that cannot reach it are disabled; a picked or typed time before it moves up to it |
 | `maxTime` | `string` | `undefined` | Latest selectable time, as `minTime` at the other end |
-| `minuteStep` | `number` | `1` | Minutes off the step are disabled on the dial; a pointer picks the nearest step, and a typed minute rounds to it when committed |
+| `minuteStep` | `number` | `1` | Minutes off the step are disabled on the dial and left out of the scroll fields; a pointer picks the nearest step, and a typed minute rounds to it when committed |
 | `secondStep` | `number` | `1` | As `minuteStep`, for seconds |
 | `cancelText` | `string` | `'Cancel'` | Custom text for cancel button |
 | `confirmText` | `string` | `'OK'` | Custom text for confirm button |
@@ -65,11 +67,28 @@ The `createTimePicker` function accepts a configuration object with the followin
 | `container` | `string \| HTMLElement` | `document.body` | CSS selector or element to append the time picker to |
 | `clockIcon` | `string` | Default SVG | Custom icon for the clock button |
 | `keyboardIcon` | `string` | Default SVG | Custom icon for the keyboard button |
+| `scrollIcon` | `string` | Default SVG | Custom icon for the button that goes back to the scroll fields |
 | `onChange` | `({ value }) => void` | `undefined` | Callback when the committed time changes |
 | `onOpen` | `function` | `undefined` | Callback when time picker is opened |
 | `onClose` | `function` | `undefined` | Callback when time picker is closed |
 | `onConfirm` | `({ value }) => void` | `undefined` | `confirm` listener; `value` is the 24-hour string |
 | `onCancel` | `function` | `undefined` | Callback when time picker is canceled |
+
+## Scroll fields
+
+`type: "scroll"` shows the hour and the minutes as [M3's scroll time picker](https://m3.material.io/components/time-pickers/specs), in a dialog or, with `inline: true`, in the page:
+
+```javascript
+import { createTimePicker } from 'material';
+
+const timePicker = createTimePicker({ type: 'scroll', inline: true, value: '07:30' });
+timePicker.on('change', ({ value }) => console.log(value));
+document.body.append(timePicker.element);
+```
+
+The values have no ends. A swipe, a drag, a wheel or a trackpad moves them, a throw lands on a value, and a click on the value above or below goes to it. One click of a mouse wheel is one value.
+
+Each field is a `spinbutton`. Down and Up move to the next and previous value, PageDown and PageUp by ten, Home and End to the ends. Typed digits go to the value they spell, and focus moves on once it is whole. Left and Right move between the fields. The keyboard icon switches to the input type and back.
 
 ## API Methods
 
@@ -189,7 +208,7 @@ The limits are set when the picker is created; `setValue` is not held to them.
 
 The TimePicker component is designed with accessibility in mind:
 
-- Keyboard navigation for all controls
+- Keyboard navigation for all controls; the scroll fields are spinbuttons
 - ARIA attributes for screen reader support
 - Large touch targets for better mobile accessibility
 - High contrast colors and clear visual indicators
@@ -199,9 +218,13 @@ The TimePicker component is designed with accessibility in mind:
 
 The dial hand springs to a selection. Dial picks, the initial dial setup and `setValue()` animate the hand along the shortest arc, retargeting from the angle currently rendered as `--mtrl-time-picker-angle`, so a pick made mid-flight starts from where the hand is, not from its last destination. Editing the time in the input fields is different: those updates jump the hand at once, with no spring.
 
+The dial hand uses the Material Standard default spatial spring (325 ms). On a half-turn, the hand overshoots by less than half a degree.
+
+Set `dialSpring: "fast-spatial"` in the factory or `dial-spring="fast-spatial"` on the element for the bouncier Expressive fast spatial spring (425 ms). The existing `default-spatial` option selects the previous 450 ms spring.
+
 Switching between the hour, minute and second faces scales and fades both digit rings. The outgoing ring grows to `1.2` and fades out while the incoming ring settles from `0.8` to `1`; returning to hours reverses the direction — the outgoing ring shrinks to `0.8` and the incoming one settles from `1.2`. The hooks are `.mtrl-time-picker__dial-face--swap` with `--mtrl-time-picker-digits-in` and `--mtrl-time-picker-digits-out`; the outgoing ring is cloned as an inert `.mtrl-time-picker__dial-numbers--leaving` layer that removes itself when its animation ends.
 
-Under `prefers-reduced-motion: reduce` the dialog appear animation, the hand spring and the digit swap are disabled, and no leaving layer is created.
+Under `prefers-reduced-motion: reduce` the dialog appear animation, the hand spring and the digit swap are disabled, no leaving layer is created, and a scroll field lands on its value at once.
 
 ## Customization
 

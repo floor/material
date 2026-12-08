@@ -1,6 +1,6 @@
 // src/components/slider/types.ts
 
-import type { ForwardedEventPayload } from "../../core/dom";
+import type { ForwardedEventPayload } from "../../core/dom/create";
 import type { NormalizedEvent, TouchEvents } from "../../core/utils/mobile";
 
 import {
@@ -81,7 +81,10 @@ export interface SliderConfig extends BaseComponentConfig {
   /** Whether to show tick marks */
   ticks?: boolean;
 
-  /** Custom labels for ticks, if provided */
+  /**
+   * Custom labels for ticks, if provided.
+   * @deprecated Never had an effect. Use `valueFormatter`, which sets the value indicator and `aria-valuetext`.
+   */
   tickLabels?: string[] | Record<number, string>;
 
   /** Format function for displayed values */

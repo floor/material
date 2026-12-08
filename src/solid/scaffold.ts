@@ -1,0 +1,55 @@
+import { createComponent as component, createSignal, mergeProps, onMount, splitProps } from "solid-js";
+import { Dynamic, isServer, ssr } from "solid-js/web";
+import "material/elements/css/scaffold";
+import { defineScaffold, scaffoldPageRules, scaffoldSpec, type ScaffoldElement } from "../components/scaffold/element";
+import type { scaffoldRoot } from "../components/scaffold/server";
+import { describe, getPrefix, toAttribute } from "../elements/adapter";
+import { createComponent, type MComponent } from "./create";
+
+type Spec = typeof scaffoldSpec;
+type Writer = {
+  root: typeof scaffoldRoot;
+  install(framework: "solid", tag: string): void;
+};
+
+const Base = createComponent<Spec, ScaffoldElement>(scaffoldSpec, defineScaffold, "Scaffold");
+const described = isServer ? describe(scaffoldSpec) : undefined;
+
+export const Scaffold: MComponent<Spec, ScaffoldElement> = input => {
+  const prefix = getPrefix();
+  const [mounted, setMounted] = createSignal(false);
+  const globals = globalThis as unknown as Record<symbol, unknown>;
+  const writer = isServer ? globals[Symbol.for("mtrl.scaffold.ssr")] as Writer | undefined : undefined;
+  if (isServer && !writer && (globals[Symbol.for("mtrl.ssr")] as { solid?: unknown } | undefined)?.solid) {
+    throw new Error("Import material/components/scaffold/server to render Scaffold.");
+  }
+  const keys = writer && described ? [...described.attributes.keys(), ...described.properties] : [];
+  const [owned, , rest] = splitProps(input as Record<string, unknown>, ["defaultPane", "children"], keys);
+  const snapshot: Record<string, unknown> = {};
+  let root: ReturnType<typeof ssr> | undefined;
+  if (writer && described) {
+    writer.install("solid", `${prefix}-scaffold`);
+    const values = input as Record<string, unknown>;
+    const attributes: Record<string, string | undefined> = {};
+    for (const [key, attribute] of described.attributes) {
+      const value = values[key];
+      snapshot[key] = value;
+      if (attribute.shadowed) snapshot[attribute.name] = values[attribute.name];
+      attributes[attribute.name] = toAttribute(attribute.type,
+        attribute.shadowed && value === undefined ? snapshot[attribute.name] : value);
+    }
+    root = ssr(`<template shadowrootmode="open">${writer.root(attributes)}</template>`);
+  }
+  const rules = scaffoldPageRules(prefix, input.paneBars);
+  const pageStyle = component(Dynamic, { component: "style", children: rules });
+  const node = component(Base, mergeProps(rest, snapshot, {
+    get defaultPane() {
+      return mounted() ? undefined : (writer ? snapshot.defaultPane : owned.defaultPane) as string | undefined;
+    },
+    get children() {
+      return [root, pageStyle, owned.children];
+    },
+  }) as Parameters<typeof Base>[0]);
+  onMount(() => setMounted(true));
+  return node;
+};

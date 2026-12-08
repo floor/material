@@ -1,12 +1,10 @@
 // src/components/slider/slider.ts
 import { pipe } from "../../core/compose/pipe";
 import { createBase, withElement } from "../../core/compose/component";
-import {
-  withEvents,
-  withLifecycle,
-  withIcon,
-  withTextLabel,
-} from "../../core/compose/features";
+import { withEvents } from "../../core/compose/features/events";
+import { withLifecycle } from "../../core/compose/features/lifecycle";
+import { withIcon } from "../../core/compose/features/icon";
+import { withTextLabel } from "../../core/compose/features/textlabel";
 import {
   withStates,
   withController,

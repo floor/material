@@ -67,12 +67,12 @@ test("dialog and input-chip server glyphs follow the registry and clear to their
   }
 });
 
-test("FAB-menu server opt-out is preserved with a close override", () => {
-  const render = () => renderElement("m-fab-menu", { "aria-label": "Actions" }, '<m-fab-menu-item>One</m-fab-menu-item>');
-  const builtin = render();
-  setIcons({ close: "<i>not rendered on the server</i>" });
-  expect(render()).toBe(builtin);
-  expect(builtin).not.toContain("shadowrootmode");
+test("the FAB menu's close glyph follows the icon registry", () => {
+  const render = () => renderElement("m-fab-menu", { open: true, presentation: "list", "aria-label": "Actions" },
+    "<m-fab-menu-item>First</m-fab-menu-item><m-fab-menu-item>Second</m-fab-menu-item>");
+  expect(render()).toContain('d="M19 6.41 17.59 5 12 10.59');
+  setIcons({ close: '<i data-registry="fab-close">Dismiss</i>' });
+  expect(render()).toContain('data-registry="fab-close"');
 });
 
 test("the select field's expand-more glyph follows the registry and clears to its own built-in", () => {

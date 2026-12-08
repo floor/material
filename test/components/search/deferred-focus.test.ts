@@ -1,5 +1,6 @@
 // test/components/search/deferred-focus.test.ts
 
+import { installGlobals } from "../../dom-globals";
 import { expect, test } from "bun:test";
 import createSearch from "../../../src/components/search";
 import { callbacksFixture, wait } from "../callbacks.fixture";
@@ -11,14 +12,14 @@ test("dismissing a view before its opening frame leaves it closed", async () => 
   await wait(); // Install the input's focus handler.
 
   const frames = new Map<number, FrameRequestCallback>();
-  const previousRequest = globalThis.requestAnimationFrame;
-  const previousCancel = globalThis.cancelAnimationFrame;
   let nextFrame = 0;
-  globalThis.requestAnimationFrame = (callback) => {
-    frames.set(++nextFrame, callback);
-    return nextFrame;
-  };
-  globalThis.cancelAnimationFrame = (frame) => { frames.delete(frame); };
+  const restoreDOM = installGlobals({
+    requestAnimationFrame: (callback: FrameRequestCallback) => {
+      frames.set(++nextFrame, callback);
+      return nextFrame;
+    },
+    cancelAnimationFrame: (frame: number) => { frames.delete(frame); },
+  });
   try {
     search.expand();
     expect(frames.size).toBe(1);
@@ -28,29 +29,27 @@ test("dismissing a view before its opening frame leaves it closed", async () => 
     for (const callback of frames.values()) callback(0);
     expect(search.isExpanded()).toBe(false);
   } finally {
-    globalThis.requestAnimationFrame = previousRequest;
-    globalThis.cancelAnimationFrame = previousCancel;
+    restoreDOM();
   }
 });
 
 test("destroy cancels a search view's pending focus frame", () => {
   const search = mount(createSearch());
   const frames = new Map<number, FrameRequestCallback>();
-  const previousRequest = globalThis.requestAnimationFrame;
-  const previousCancel = globalThis.cancelAnimationFrame;
   let nextFrame = 0;
-  globalThis.requestAnimationFrame = (callback) => {
-    frames.set(++nextFrame, callback);
-    return nextFrame;
-  };
-  globalThis.cancelAnimationFrame = (frame) => { frames.delete(frame); };
+  const restoreDOM = installGlobals({
+    requestAnimationFrame: (callback: FrameRequestCallback) => {
+      frames.set(++nextFrame, callback);
+      return nextFrame;
+    },
+    cancelAnimationFrame: (frame: number) => { frames.delete(frame); },
+  });
   try {
     search.expand();
     expect(frames.size).toBe(1);
     search.destroy();
     expect(frames.size).toBe(0);
   } finally {
-    globalThis.requestAnimationFrame = previousRequest;
-    globalThis.cancelAnimationFrame = previousCancel;
+    restoreDOM();
   }
 });

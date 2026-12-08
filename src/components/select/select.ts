@@ -1,8 +1,9 @@
 // src/components/select/select.ts
 
-import { pipe } from '../../core/compose';
+import { pipe } from '../../core/compose/pipe';
 import { createBase } from '../../core/compose/component';
-import { withEvents, withLifecycle } from '../../core/compose/features';
+import { withEvents } from '../../core/compose/features/events';
+import { withLifecycle } from '../../core/compose/features/lifecycle';
 import { withTextField, withMenu } from './features';
 import { withAPI } from './api';
 import { SelectConfig, SelectComponent } from './types';

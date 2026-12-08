@@ -1,6 +1,7 @@
 // src/components/menu/features/layer.ts
 
 import { MenuConfig } from "../types";
+import { shadowHost } from "../../../core/dom/shadow-host";
 
 /**
  * Whether an event happened inside a node. A top-layer menu may render in a
@@ -31,8 +32,8 @@ export const focusWithin = (
   if (!target) return false;
   if (node.contains(target)) return true;
   if (config.layer !== "top") return false;
-  for (let root = node.getRootNode(); "host" in root; root = (root as ShadowRoot).host.getRootNode()) {
-    if ((root as ShadowRoot).host === target) return true;
+  for (let host = shadowHost(node.getRootNode()); host; host = shadowHost(host.getRootNode())) {
+    if (host === target) return true;
   }
   return false;
 };

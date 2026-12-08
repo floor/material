@@ -29,22 +29,18 @@
 $component: "#{base.$prefix}-split-button";
 $button: "#{base.$prefix}-button";
 
-// height, leading start/end space, trailing space, icon, inner corner,
-// inner corner when hovered or pressed, and how far the chevron sits from
-// the centre while the menu is closed.
+// Height, spacing, chevron geometry and inner corners by size.
+// The closed chevron uses the M3 split button spec’s menu icon offset.
 //
-// The resting inner corner keeps the token value at the two small sizes,
-// where the spec's own renders show it at about an eighth of the height, and
-// holds that proportion at the three larger ones instead of the token's
-// 4, 8 and 12dp. Those read as square corners beside a full pill: a 4dp
-// corner is a fourteenth of a 56dp button. Set
-// `--<prefix>-split-button-inner-shape` to go back to the token value.
+// Rest comes from Compose SplitButton*Tokens.InnerCornerCornerSize:
+// CornerValueExtraSmall for XS, S and M, CornerValueSmall for L,
+// and CornerValueMedium for XL. Interaction corners use their own tokens.
 $sizes: (
-  "xs": (height: 32px, lead-start: 12px, lead-end: 10px, trail: 13px, icon: 22px, inner: v.shape("extra-small"), inner-active: v.shape("small"), offset: 1px),
-  "s":  (height: 40px, lead-start: 16px, lead-end: 12px, trail: 13px, icon: 22px, inner: v.shape("extra-small"), inner-active: v.shape("medium"), offset: 1px),
-  "m":  (height: 56px, lead-start: 24px, lead-end: 24px, trail: 15px, icon: 26px, inner: v.shape("small"), inner-active: v.shape("medium"), offset: 2px),
-  "l":  (height: 96px, lead-start: 48px, lead-end: 48px, trail: 29px, icon: 38px, inner: v.shape("medium"), inner-active: v.shape("large-increased"), offset: 3px),
-  "xl": (height: 136px, lead-start: 64px, lead-end: 64px, trail: 43px, icon: 50px, inner: v.shape("large"), inner-active: v.shape("large-increased"), offset: 6px)
+  "xs": (height: 32px, lead-start: 12px, lead-end: 10px, trail: 13px, icon: 22px, chevron-offset: -1px, inner: v.shape("extra-small"), inner-active: v.shape("small")),
+  "s":  (height: 40px, lead-start: 16px, lead-end: 12px, trail: 13px, icon: 22px, chevron-offset: -1px, inner: v.shape("extra-small"), inner-active: v.shape("medium")),
+  "m":  (height: 56px, lead-start: 24px, lead-end: 24px, trail: 15px, icon: 26px, chevron-offset: -2px, inner: v.shape("extra-small"), inner-active: v.shape("medium")),
+  "l":  (height: 96px, lead-start: 48px, lead-end: 48px, trail: 29px, icon: 38px, chevron-offset: -3px, inner: v.shape("small"), inner-active: v.shape("large-increased")),
+  "xl": (height: 136px, lead-start: 64px, lead-end: 64px, trail: 43px, icon: 50px, chevron-offset: -6px, inner: v.shape("medium"), inner-active: v.shape("large-increased"))
 );
 
 // The space between the two halves, at every size (BetweenSpace)
@@ -67,7 +63,8 @@ $gap: 2px;
   //
   // The size classes set the three radii; a root without one keeps the
   // default size's values, which is the size the factory defaults to.
-  --#{$component}-pill: #{math.div(map.get($sizes, "s", "height"), 2)};
+  --#{$component}-pill: #{f.density(math.div(map.get($sizes, "s", "height"), 2), 16px, 2px)};
+  --#{$component}-chevron-offset: #{map.get($sizes, "s", "chevron-offset")};
   --#{$component}-corner: var(--#{$component}-inner-shape, #{map.get($sizes, "s", "inner")});
   --#{$component}-corner-active: var(--#{$component}-inner-shape-active, #{map.get($sizes, "s", "inner-active")});
 
@@ -81,27 +78,30 @@ $gap: 2px;
   // Sizes
   // ---------------------------------------------------------------------------
   @each $size, $spec in $sizes {
+    $height: map.get($spec, "height");
+
     &--#{$size} {
-      --#{$component}-pill: #{math.div(map.get($spec, "height"), 2)};
+      --#{$component}-pill: #{f.density(math.div($height, 2), 16px, 2px)};
+      --#{$component}-chevron-offset: #{map.get($spec, "chevron-offset")};
       --#{$component}-corner: var(--#{$component}-inner-shape, #{map.get($spec, "inner")});
       --#{$component}-corner-active: var(--#{$component}-inner-shape-active, #{map.get($spec, "inner-active")});
 
       .#{$button} {
-        height: map.get($spec, "height");
-        min-height: map.get($spec, "height");
+        height: f.density($height, 32px);
+        min-height: f.density($height, 32px);
       }
 
       // The leading button: an outer pill edge, an inner corner facing its
       // neighbour
       .#{$component}__leading {
-        padding-inline: map.get($spec, "lead-start") map.get($spec, "lead-end");
+        padding-inline:
+          var(--#{$button}-toolbar-padding, #{map.get($spec, "lead-start")})
+          var(--#{$button}-toolbar-padding, #{map.get($spec, "lead-end")});
         // Compose SplitButtonDefaults.LeadingButtonMinWidth
         min-width: 48px;
       }
 
-      // The trailing button is symmetrical, so its icon is nudged towards the
-      // flat edge to sit optically centred; while the menu is open the corner
-      // is round and the icon centres properly
+      // The trailing button carries the chevron in a symmetric icon box.
       .#{$component}__trailing {
         padding-inline: map.get($spec, "trail");
         // Its width is its padding and its icon, not the button's own minimum
@@ -117,13 +117,6 @@ $gap: 2px;
         .#{$component}__chevron {
           width: map.get($spec, "icon");
           height: map.get($spec, "icon");
-          translate: calc(-1 * #{map.get($spec, "offset")}) 0;
-        }
-
-        @include m.rtl {
-          .#{$component}__chevron {
-            translate: map.get($spec, "offset") 0;
-          }
         }
       }
     }
@@ -167,6 +160,14 @@ $gap: 2px;
   // pill is the same on either side, so this needs no arm.
   &--expanded .#{$component}__trailing {
     --#{$component}-corner: var(--#{$component}-pill);
+
+    // Compose SplitButton.TrailingButtonStateLayerAlpha uses the pressed
+    // opacity beneath the hover, focus and ripple layers.
+    &:where(:not(:disabled)) {
+      --#{$component}-selected-opacity: #{f.get-state-opacity("pressed")};
+      $fill: color-mix(in srgb, currentColor calc(var(--#{$component}-selected-opacity) * 100%), transparent);
+      background-image: linear-gradient($fill, $fill);
+    }
   }
 
   // The placement class and the direction marker are the same element here:
@@ -208,15 +209,17 @@ $gap: 2px;
   }
 
   // ---------------------------------------------------------------------------
-  // Open: the inner corner rounds off and the chevron turns over
+  // The trailing half is symmetrical when open, so the chevron is centred.
   // ---------------------------------------------------------------------------
+  &[data-chevron-alignment="center"],
   &--expanded {
-    .#{$component}__trailing {
-      .#{$component}__chevron {
-        translate: 0 0;
-        rotate: 180deg;
-      }
+    .#{$component}__chevron {
+      inset-inline-start: 0;
     }
+  }
+
+  &--expanded .#{$component}__trailing .#{$component}__chevron {
+    rotate: 180deg;
   }
 
   // ---------------------------------------------------------------------------
@@ -226,9 +229,9 @@ $gap: 2px;
   &__chevron {
     display: block;
     flex: none;
-    transition:
-      rotate v.motion("duration-medium1") v.motion("easing-standard"),
-      translate v.motion("duration-medium1") v.motion("easing-standard");
+    position: relative;
+    inset-inline-start: var(--#{$component}-chevron-offset);
+    transition: rotate v.motion("duration-medium1") v.motion("easing-standard");
   }
 
   // ---------------------------------------------------------------------------
@@ -244,8 +247,8 @@ $gap: 2px;
         content: "";
         position: absolute;
         inset-inline: 0;
+        // The shared button's transform already centres this hit area.
         top: 50%;
-        translate: 0 -50%;
         height: v.button("touch-target");
         min-height: 100%;
       }

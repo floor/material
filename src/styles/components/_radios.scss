@@ -167,10 +167,9 @@ $component: '#{base.$prefix}-radios';
     }
   }
 
-  // The state layer (md-comp-radio-button): unselected on-surface on hover and
-  // focus, selected primary; a press takes the colour of the state it leads to. The
-  // unselected ring turns on-surface. Hover was primary even when unselected, a
-  // plain :focus showed on mouse clicks, and there was no press.
+  // Hover and focus use on-surface when unselected and primary when selected.
+  // Compose's radio ripple takes the content colour from its Surface, so
+  // both selection states press with on-surface on the default Surface.
   &__ripple {
     position: absolute;
     inset: 0;
@@ -190,7 +189,7 @@ $component: '#{base.$prefix}-radios';
 
     #{$input} ~ #{$label}:hover #{$ripple} { background-color: t.alpha('on-surface', v.state('hover-state-layer-opacity')); }
     #{$input}:focus-visible ~ #{$label} #{$ripple} { background-color: t.alpha('on-surface', v.state('focus-state-layer-opacity')); }
-    #{$input} ~ #{$label}:active #{$ripple} { background-color: t.alpha('primary', v.state('pressed-state-layer-opacity')); }
+    #{$input} ~ #{$label}:active #{$ripple} { background-color: t.alpha('on-surface', v.state('pressed-state-layer-opacity')); }
 
     #{$input}:checked ~ #{$label}:hover #{$ripple} { background-color: t.alpha('primary', v.state('hover-state-layer-opacity')); }
     #{$input}:checked:focus-visible ~ #{$label} #{$ripple} { background-color: t.alpha('primary', v.state('focus-state-layer-opacity')); }
@@ -200,6 +199,19 @@ $component: '#{base.$prefix}-radios';
     #{$input}:focus-visible ~ #{$label} #{$ripple} {
       outline: 3px solid t.color('secondary');
       outline-offset: 2px;
+    }
+  }
+
+  @include m.high-contrast {
+    &__circle::after { background-color: CanvasText; }
+
+    &__input:disabled ~ .#{$component}__label {
+      .#{$component}__text { color: GrayText; }
+
+      .#{$component}__circle {
+        border-color: GrayText;
+        &::after { background-color: GrayText; }
+      }
     }
   }
 

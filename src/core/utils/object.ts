@@ -4,6 +4,7 @@
  * Checks if a value is a plain object
  * @param value - The value to check
  * @returns true if the value is a plain object
+ * @deprecated use a null and type check with `Object.getPrototypeOf()` to test for a plain object. Removal in 4.0.
  */
 export const isObject = (value: unknown): value is Record<string, unknown> => {
   return Boolean(
@@ -18,6 +19,7 @@ export const isObject = (value: unknown): value is Record<string, unknown> => {
  * @param obj - The object to traverse
  * @param path - The property path (e.g. 'user.address.street')
  * @returns The value at the specified path or undefined if not found
+ * @deprecated use property access or explicit traversal of the path. Removal in 4.0.
  */
 export const byString = <T extends object, R = unknown>(obj: T, path: string): R | undefined => {
   // Convert indexes to properties

@@ -11,7 +11,7 @@ import { configureHTML } from "../../src/core/dom/html";
 const { renderElement } = await import("../../src/ssr");
 
 const containerSpec = cardElement.spec as ElementSpec<ElementComponent>;
-const optedOut = new Set(["carousel", "fab-menu"]);
+const optedOut = new Set<string>();
 const parsed = (html: string) => parseHTML(`<html><body>${html}</body></html>`).document.body.firstElementChild!;
 test("initial loading renders busy and disabled without starting late progress work", async () => {
   const errors: unknown[] = [];
@@ -67,8 +67,8 @@ test("a rendered host carries the pre-upgrade attribute; an opted-out host does 
   expect(button).toContain(` ${RENDERED_HOST_ATTRIBUTE}=""`);
   expect(button).toContain(`<style>${hostStyleText(buttonElement.spec)}\n`);
   expect(button).not.toContain("all:unset");
-  const carousel = renderElement("m-carousel", { "aria-label": "Photos" }, "");
-  expect(carousel).not.toContain(RENDERED_HOST_ATTRIBUTE);
+  const menu = renderElement("m-menu", {}, "<m-menu-item>A<m-menu-item>B</m-menu-item></m-menu-item>");
+  expect(menu).not.toContain(RENDERED_HOST_ATTRIBUTE);
   const links = renderElement("m-button", {}, "", { styles: "link", cssBase: "/css" });
   expect(links).toContain(` ${RENDERED_HOST_ATTRIBUTE}=""`);
   expect(links).not.toContain("<style>");
@@ -248,6 +248,24 @@ test("a closed dialog and snackbar render inert in the server tree", () => {
   expect(snackbarSurface.hasAttribute("inert")).toBe(true);
 });
 
+test("an open dialog keeps its settled surface and slots in the declarative shadow root", () => {
+  const host = parsed(renderElement("m-dialog", { open: true },
+    '<h2 slot="headline">Discard draft?</h2><p>Your changes will be lost.</p><button slot="actions">Discard</button>'));
+  const root = host.querySelector("template")!.content;
+  const dialog = root.querySelector("dialog[open]")!;
+  expect(dialog).not.toBeNull();
+  expect(dialog.classList.contains("mtrl-dialog--visible")).toBe(true);
+  expect(dialog.hasAttribute("inert")).toBe(false);
+  expect(dialog.hasAttribute("aria-hidden")).toBe(false);
+  const title = dialog.querySelector('[part="header-title"]')!;
+  expect(title).not.toBeNull();
+  expect(title.getAttribute("style") ?? "").not.toMatch(/display:\s*none/);
+  const footer = dialog.querySelector('[part="footer"]')!;
+  expect(footer).not.toBeNull();
+  expect(footer.getAttribute("style") ?? "").not.toMatch(/display:\s*none/);
+  expect([...dialog.querySelectorAll("slot")].map(slot => slot.getAttribute("name"))).toEqual(["headline", null, "actions"]);
+});
+
 test("a toolbar renders its shadow root and writes no roving tabindex", () => {
   const icon = "<svg viewBox='0 0 24 24'><path d='M4 4h16v16H4z'/></svg>";
   const html = renderElement(
@@ -282,12 +300,47 @@ test("drawer links and initial disclosure state render in the declarative shadow
   const panel = root.querySelector("#mtrl-drawer-sec-navigation-panel")!;
   expect(button.getAttribute("aria-expanded")).toBe("true");
   expect(button.getAttribute("aria-controls")).toBe(panel.id);
-  expect(button.querySelector(".mtrl-drawer__item-label")?.textContent).toBe("Navigation");
-  expect(panel.getAttribute("aria-labelledby")).toBe(button.id);
+  // The chevron button is named by its section; the header row is the label.
+  const header = root.querySelector<HTMLElement>("#mtrl-drawer-sec-navigation-header")!;
+  expect(button.getAttribute("aria-label")).toBe("Navigation");
+  expect(button.parentElement).toBe(header);
+  expect(header.querySelector(".mtrl-drawer__item-label")?.textContent).toBe("Navigation");
+  expect(panel.getAttribute("aria-labelledby")).toBe(header.querySelector(".mtrl-drawer__item-label")!.id);
   expect(panel.hasAttribute("inert")).toBe(false);
   expect(panel.querySelector("a")?.getAttribute("href")).toBe("/drawer");
   expect(panel.querySelector("a")?.getAttribute("aria-current")).toBe("page");
   expect(root.querySelector("#mtrl-drawer-sec-other-panel")?.hasAttribute("inert")).toBe(true);
   expect(host.querySelector('m-drawer-item[value="navigation"]')?.hasAttribute("expanded")).toBe(false);
   expect(html).toBe(renderElement("m-drawer", { open: true, value: "drawer" }, children));
+});
+
+test("the FAB menu renders its FAB and the settled open presentation", () => {
+  for (const [presentation, drawnMenu] of [["auto", "menu"], ["menu", "menu"], ["list", "list"]]) {
+    for (const open of [false, true]) {
+      const host = parsed(renderElement("ui-fab-menu", {
+        open, presentation, "aria-label": "Compose",
+        icon: '<svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/></svg>',
+      }, '<ui-fab-menu-item value="reply">Reply</ui-fab-menu-item><ui-fab-menu-item label="Forward"></ui-fab-menu-item>', { prefix: "ui" }));
+      const template = host.querySelector("template")!;
+      expect(template.getAttribute("shadowrootmode")).toBe("open");
+      const shadow = template.content;
+      const button = shadow.querySelector("button.mtrl-fab-menu__fab")!;
+      expect(button.getAttribute("aria-label")).toBe("Compose");
+      expect(button.getAttribute("aria-expanded")).toBe(String(open));
+      expect(button.querySelector(".mtrl-fab__icon svg")).not.toBeNull();
+      const list = shadow.querySelector(".mtrl-fab-menu__list")!;
+      expect(list.hasAttribute("inert")).toBe(!open || drawnMenu === "menu");
+      expect(list.textContent).toBe("ReplyForward");
+      const surface = shadow.querySelector(".mtrl-menu--visible");
+      if (open && drawnMenu === "menu") {
+        expect(surface?.textContent).toBe("ReplyForward");
+        expect(surface?.id).toBe(button.getAttribute("aria-controls") ?? "");
+      } else {
+        expect(surface).toBeNull();
+        expect(shadow.querySelector(".mtrl-fab-menu--open") !== null).toBe(open);
+      }
+    }
+  }
+  expect(() => renderElement("m-fab-menu", { onclick: "bad" })).toThrow(TypeError);
+  expect(() => renderElement("m-fab-menu", { size: Infinity })).toThrow(TypeError);
 });

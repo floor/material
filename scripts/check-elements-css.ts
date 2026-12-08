@@ -10,18 +10,21 @@ import { pathToFileURL } from "node:url";
 import { createServer } from "vite";
 import { elements } from "../src/elements";
 import { hostStyleText } from "../src/elements/define";
-import { cascadeLayerOrder, styleIdentifier } from "./build-styles";
+import { cascadeLayerOrder, optInElementStyleModule, shadowOptIns, styleIdentifier } from "./build-styles";
 import { assertRollbackBeats, repeatedAttributeBytes, specificityText, type Specificity } from "./preupgrade-specificity";
 import { preupgradeRollback } from "../src/elements/styles";
 import { componentStyles, resolveStyleDependencies, typographyDependencies } from "./style-manifest";
 
 const dir = "dist/elements/css";
 const names = ["ripple", ...resolveStyleDependencies(Object.values(elements).flatMap(element => [...element.spec.styles]))];
+// The manifest's opt-in entries that ask for a shadow stylesheet module: written
+// by the build for an element outside the registry.
+const optIns = shadowOptIns(componentStyles);
 const files = await readdir(dir);
 assert.deepEqual(
   files.filter(file => file.endsWith(".js") && file !== "index.js").sort(),
-  names.map(name => `${name}.js`).sort(),
-  "Every element style and dependency must have a JS module",
+  [...names, ...optIns].map(name => `${name}.js`).sort(),
+  "Every element style and dependency must have a JS module, and the only others are the manifest's shadow opt-ins",
 );
 
 const stylesJs = await readFile("dist/elements/styles.js", "utf8");
@@ -48,6 +51,28 @@ for (const name of names) {
     import.meta.resolve(`material/elements/css/${name}`),
     pathToFileURL(resolve(dir, `${name}.js`)).href,
     `${name} must keep resolving to the JS registration module`,
+  );
+}
+
+// An opt-in module is the opposite of the others: it holds its own CSS text,
+// so nothing an app does not import carries it.
+const indexJs = await readFile(join(dir, "index.js"), "utf8");
+for (const name of optIns) {
+  const js = await readFile(join(dir, `${name}.js`), "utf8");
+  const css = await readFile(join(dir, `${name}.css`), "utf8");
+  assert(css.length > 0, `${name}.css is empty`);
+  assert.equal(js, optInElementStyleModule(name, css), `${name}.js must register the text of ${name}.css, and do nothing else`);
+  assert(!stylesJs.includes(`export const ${styleIdentifier(name)} `), `styles.js exports the CSS of the opt-in ${name}`);
+  assert(!indexJs.includes(`"./${name}.js"`), `elements/css/index.js imports the opt-in ${name}`);
+  assert.equal(
+    import.meta.resolve(`material/elements/css/${name}.css`),
+    pathToFileURL(resolve(dir, `${name}.css`)).href,
+    `${name}.css export must resolve to the CSS file`,
+  );
+  assert.equal(
+    import.meta.resolve(`material/elements/css/${name}`),
+    pathToFileURL(resolve(dir, `${name}.js`)).href,
+    `${name} must resolve to the JS registration module`,
   );
 }
 
@@ -118,8 +143,15 @@ for (const name of specs) {
 const whole = await readFile("dist/elements/preupgrade.css", "utf8");
 const wholeInner = inner(whole);
 assert(wholeInner.endsWith(rollback), "preupgrade.css does not end with the rollback rule");
-assert.equal(pieces.join("") + rollback, wholeInner, "Per-element rules differ from preupgrade.css");
-assertRollbackBeats(pieces.join(""));
+// The two standalone app bar files keep their own selectors. The combined
+// sheet shares their rules only if the two bodies are otherwise identical.
+const paired = ":is(m-app-bar,m-top-app-bar):not(:defined)";
+const appBar = pieces[specs.indexOf("app-bar")]!.replaceAll("m-app-bar:not(:defined)", paired);
+const topAppBar = pieces[specs.indexOf("top-app-bar")]!.replaceAll("m-top-app-bar:not(:defined)", paired);
+assert.equal(appBar, topAppBar, "The paired app bar rules must match each standalone stylesheet");
+const combined = specs.map((name, index) => name === "app-bar" ? appBar : name === "top-app-bar" ? "" : pieces[index]).join("");
+assert.equal(combined + rollback, wholeInner, "Per-element rules differ from preupgrade.css");
+assertRollbackBeats(combined);
 assert(rollback.length < repeatedAttributeBytes(highest.specificity[1]), "the repeated-attribute form is smaller");
 console.log(`pre-upgrade rollback: ${rollback.length} B; highest selector (${specificityText(highest.specificity)}) ${highest.selector}; repeated-attribute form ${repeatedAttributeBytes(highest.specificity[1])} B`);
 const order = cascadeLayerOrder();

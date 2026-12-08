@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import { JSDOM } from "jsdom";
 import { compileString } from "sass";
+import { splitSelectors } from "../../scripts/preupgrade-specificity";
 
 const compileComponent = (component: string): string =>
   compileString(`@use "components/${component}";`, {
@@ -24,9 +26,7 @@ const forcedColorsBlocks = (css: string): string =>
 
 const declValue = (rulesText: string, selector: string, property: string) =>
   Array.from(rulesText.matchAll(/([^{}]+)\{([^{}]*)\}/g))
-    .filter(([, selectors]) =>
-      selectors.split(",").some((s) => s.trim() === selector)
-    )
+    .filter(([, selectors]) => splitSelectors(selectors).includes(selector))
     .flatMap(([, , declarations]) =>
       Array.from(declarations.matchAll(/([\w-]+):\s*([^;]+);/g))
     )
@@ -84,11 +84,11 @@ describe("G3 — Slider handle keyboard focus", () => {
     .join("\n");
   const hc = forcedColorsBlocks(css);
 
-  test("draws a 2px secondary focus ring on .mtrl-slider__handle:focus-visible::before while keeping the outer touch box unoutlined", () => {
+  test("draws a 3px secondary focus ring on .mtrl-slider__handle:focus-visible::before while keeping the outer touch box unoutlined", () => {
     expect(declValue(top, ".mtrl-slider__handle:focus", "outline")).toBe("none");
     expect(
       declValue(top, ".mtrl-slider__handle:focus-visible::before", "outline")
-    ).toBe("2px solid var(--mtrl-sys-color-secondary)");
+    ).toBe("3px solid var(--mtrl-sys-color-secondary)");
     expect(
       declValue(
         top,
@@ -127,22 +127,50 @@ describe("G4 — Search bar container keyboard focus", () => {
   const hc = forcedColorsBlocks(css);
   const barFocusSelector =
     ".mtrl-search--bar.mtrl-search--focused:not(.mtrl-search--disabled) .mtrl-search__container";
+  const keyboardFocusSelector =
+    ".mtrl-search--bar.mtrl-search--focused:not(.mtrl-search--disabled, .mtrl-search--pointer-focus) .mtrl-search__container";
 
-  test("draws a 3px secondary focus ring and 10% state-layer blend on the collapsed bar container when the input is focused", () => {
-    expect(declValue(top, barFocusSelector, "outline")).toBe(
+  test("draws a 3px secondary focus ring with 2px offset for keyboard focus on the collapsed bar", () => {
+    expect(declValue(top, keyboardFocusSelector, "outline")).toBe(
       "3px solid var(--mtrl-sys-color-secondary)"
     );
-    expect(declValue(top, barFocusSelector, "outline-offset")).toBe("2px");
+    expect(declValue(top, keyboardFocusSelector, "outline-offset")).toBe("2px");
     expect(declValue(top, barFocusSelector, "background-color")).toBe(
       "color-mix(in srgb, var(--mtrl-sys-color-on-surface) 10%, var(--mtrl-sys-color-surface-container-high))"
     );
   });
 
-  test("draws a 3px Highlight outline on the collapsed bar container in forced-colors", () => {
-    expect(declValue(hc, barFocusSelector, "outline")).toBe(
-      "3px solid Highlight"
+  test("uses Highlight for the same keyboard ring in forced-colors", () => {
+    expect(declValue(hc, keyboardFocusSelector, "outline-color")).toBe("Highlight");
+    for (const property of ["outline", "outline-width", "outline-style", "outline-offset"]) {
+      expect(declValue(hc, keyboardFocusSelector, property)).toBeUndefined();
+    }
+  });
+
+  test("pointer focus keeps the state layer and the resting edge in forced-colors", () => {
+    const { window } = new JSDOM(
+      '<div class="mtrl-search--bar mtrl-search--focused mtrl-search--pointer-focus">' +
+      '<div class="mtrl-search__container"></div></div>'
     );
-    expect(declValue(hc, barFocusSelector, "outline-offset")).toBe("2px");
+    try {
+      const container = window.document.querySelector(".mtrl-search__container")!;
+      expect(container.matches(barFocusSelector)).toBe(true);
+      const matchingOutlines = (rules: string) => Array.from(rules.matchAll(/([^{}]+)\{([^{}]*)\}/g))
+        .filter(([, selectors, declarations]) =>
+          /\boutline(?:-[\w-]+)?\s*:/.test(declarations) &&
+          container.matches(selectors.trim())
+        )
+        .map(([, selectors]) => selectors.trim());
+      expect(matchingOutlines(top)).toEqual([]);
+      const edges = matchingOutlines(hc);
+      const barEdge = ".mtrl-search--bar .mtrl-search__container";
+      expect(edges).toHaveLength(1);
+      expect(splitSelectors(edges[0]!)).toContain(barEdge);
+      expect(declValue(hc, barEdge, "outline")).toBe("1px solid CanvasText");
+      expect(declValue(hc, barEdge, "outline-offset")).toBe("-1px");
+    } finally {
+      window.close();
+    }
   });
 });
 

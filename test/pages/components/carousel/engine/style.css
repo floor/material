@@ -1,0 +1,29 @@
+:root{color-scheme:light;--text:#221b2a;--subtle:#61566b;--line:#ded5e6;--accent:#503384;--paper:#fbf8ff;font:16px/1.45 system-ui,sans-serif;background:var(--paper);color:var(--text)}
+*{box-sizing:border-box}
+body{margin:0}
+main{width:min(1120px,100%);margin:auto;padding:clamp(14px,3vw,34px)}
+header{margin-bottom:20px}
+h1{font-size:clamp(27px,4vw,48px);font-weight:680;letter-spacing:-.045em;line-height:1.04;margin:0 0 7px}
+p{margin:0;color:var(--subtle)}
+form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 14px}
+label{display:grid;gap:4px;font-size:.81rem;font-weight:650;color:var(--subtle)}
+[hidden]{display:none!important}
+select,button{font:inherit;min-height:44px;border:1px solid var(--line);border-radius:11px;background:white;color:var(--text);padding:7px 12px}
+select{width:100%;font-size:1rem;font-weight:520;padding-inline:9px}
+select:disabled{opacity:.64;color:var(--subtle)}
+button{cursor:pointer;background:var(--accent);border-color:var(--accent);color:white;white-space:nowrap}
+button:disabled{cursor:default;background:#eee7f5;border-color:#eee7f5;color:#695c73}
+:focus-visible{outline:2px solid #7352b0;outline-offset:3px}
+.comparison{display:flex;align-items:center;gap:8px 13px;flex-wrap:wrap;margin:15px 0 8px}
+output{font-weight:650}
+small{color:var(--subtle);font-family:ui-monospace,monospace}
+.note{font-size:.82rem;margin:6px 0 13px}
+.recommendation{font-size:.82rem;font-weight:650;color:var(--accent);margin:-8px 0 11px}
+.sample{background:#eee7f5;border:1px solid var(--line);border-radius:15px;overflow:hidden}
+iframe{display:block;width:100%;height:clamp(260px,56vh,480px);border:0}
+iframe[data-engine]{height:clamp(300px,70vh,530px)}
+.readout{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.readout>div{border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:white}
+dt{color:var(--subtle);font-size:.76rem}
+dd{margin:1px 0 0;font-size:clamp(.92rem,2vw,1.3rem);font-weight:650;font-variant-numeric:tabular-nums}
+@media(max-width:600px){form{grid-template-columns:repeat(2,minmax(0,1fr))}header{margin-bottom:13px}.comparison{gap:7px 10px}.readout>div{padding:7px 8px}main{padding-top:12px}iframe{height:clamp(245px,42vh,355px)}iframe[data-engine]{height:clamp(270px,49vh,410px)}}

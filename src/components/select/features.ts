@@ -1,4 +1,5 @@
 // src/components/select/features.ts
+import { compat } from "../../compat/hooks";
 import { processClassNames, type BaseComponentConfig } from "../../core/config/component";
 import createTextField from "../text-field";
 import { createOnDemandMenu, type OnDemandMenu } from "../menu/on-demand";
@@ -8,6 +9,17 @@ import { SelectOption, SelectConfig, SelectComponent, BaseComponent } from "./ty
 import { warnUnknownValue } from "../../core/utils/warn";
 import { activeElementOf } from "../../core/dom/focus";
 import { getIcon } from "../../core/icons/registry";
+
+/**
+ * A density step the menu can apply. Anything else is ignored.
+ * This stays in the select: importing it from the menu would pull the menu
+ * into the select's initial script.
+ */
+const menuDensityStep = (value: unknown): 0 | -1 | -2 | -3 | undefined => {
+  if (value === undefined || value === null || value === "") return undefined;
+  const step = Number(value);
+  return step === 0 || step === -1 || step === -2 || step === -3 ? step : undefined;
+};
 
 /**
  * Creates a text field for the select component
@@ -182,12 +194,18 @@ const setupCombobox = (
   input.setAttribute("aria-expanded", "false");
 
   let active: HTMLElement | null = null;
+  // `open` fires before the menu is positioned, and `positioned` fires while
+  // the menu is still `scaleY(0)`. `scrollIntoView` reads that collapsed box
+  // and parks the option above the popup. The opening scroll uses the
+  // option's layout position, which the scale does not move.
+  let positioned = false;
   let keyboard = false;
   let pending: "selected" | "first" | "last" = "selected";
   let buffer = "";
-  let bufferTimer: ReturnType<typeof setTimeout> | null = null;
-  // What was typed before the listbox's chunk arrived, applied to it then
-  let queued = "";
+  let lastTyped = 0;
+  let connected = false;
+  let queued: KeyboardEvent[] = [];
+  let suppressEnterRepeat = false;
 
   const options = (): HTMLElement[] =>
     Array.from(menu.element.querySelectorAll<HTMLElement>('[role="option"]'));
@@ -204,7 +222,23 @@ const setupCombobox = (
       ? state.options.find((option) => String(option.id) === element.getAttribute("data-id"))
       : undefined;
 
-  const setActive = (element: HTMLElement | null): void => {
+  // The option's top inside the scrolling list. `offsetTop` is layout, so the
+  // menu's opening scale does not change it. When the list is not the
+  // option's offset parent, both are measured from the same ancestor and the
+  // difference is the option's place in the list.
+  const revealInList = (option: HTMLElement): void => {
+    const list = option.closest<HTMLElement>('[role="listbox"]');
+    if (!list) return;
+    const top = option.offsetParent === list || option.offsetParent !== list.offsetParent
+      ? option.offsetTop
+      : option.offsetTop - list.offsetTop;
+    const bottom = top + option.offsetHeight;
+    const visible = list.clientHeight;
+    if (top < list.scrollTop) list.scrollTop = top;
+    else if (bottom > list.scrollTop + visible) list.scrollTop = bottom - visible;
+  };
+
+  const setActive = (element: HTMLElement | null, scroll = false): void => {
     active = element;
     options().forEach((option) => {
       option.classList.toggle(activeClass, option === element);
@@ -212,7 +246,10 @@ const setupCombobox = (
     });
     if (element) {
       input.setAttribute("aria-activedescendant", element.id);
-      element.scrollIntoView?.({ block: "nearest" });
+      if (scroll) {
+        if (positioned) element.scrollIntoView?.({ block: "nearest" });
+        else revealInList(element);
+      }
     } else {
       input.removeAttribute("aria-activedescendant");
     }
@@ -221,12 +258,20 @@ const setupCombobox = (
   // Where the active option starts when the listbox opens
   const placeActive = (): void => {
     const list = enabled();
-    if (!list.length) return setActive(null);
-    if (pending === "first") return setActive(list[0]);
-    if (pending === "last") return setActive(list[list.length - 1]);
-    const selectedId = state.selectedOption ? String(state.selectedOption.id) : null;
-    const selected = list.find((option) => option.getAttribute("data-id") === selectedId);
-    setActive(selectedId ? selected ?? null : list[0]);
+    if (!list.length) {
+      setActive(null);
+      return;
+    }
+    if (pending === "first") setActive(list[0]);
+    else if (pending === "last") setActive(list[list.length - 1]);
+    else {
+      const selectedId = state.selectedOption ? String(state.selectedOption.id) : null;
+      const selected = list.find((option) => option.getAttribute("data-id") === selectedId);
+      setActive(selectedId ? selected ?? null : list[0]);
+    }
+    // The listbox can arrive after the menu was positioned. Place it then
+    // too; the `positioned` listener covers the ordinary open.
+    if (positioned && active) revealInList(active);
   };
 
   const open = (start: "selected" | "first" | "last", event?: Event): void => {
@@ -235,13 +280,15 @@ const setupCombobox = (
   };
 
   const close = (event?: Event): void => {
+    // A key that closes this opening ends its replay immediately.
+    queued = [];
     // Focus is already on the input, and after Tab it has moved on
     menu.close(event, false);
   };
 
   // Select the active option and close
   const commit = (event?: Event): void => {
-    const option = optionFor(active);
+    const option = active && enabled().includes(active) ? optionFor(active) : undefined;
     if (option) choose(option, event);
     close(event);
   };
@@ -249,16 +296,12 @@ const setupCombobox = (
   const move = (index: number): void => {
     const list = enabled();
     if (!list.length) return;
-    setActive(list[Math.max(0, Math.min(index, list.length - 1))]);
+    setActive(list[Math.max(0, Math.min(index, list.length - 1))], true);
   };
 
   // Typing moves to the next option starting with what was typed
-  const typeahead = (key: string): boolean => {
-    if (bufferTimer) clearTimeout(bufferTimer);
-    bufferTimer = setTimeout(() => {
-      buffer = "";
-      bufferTimer = null;
-    }, TYPEAHEAD_DELAY);
+  const typeahead = (key: string, time: number): boolean => {
+    lastTyped = time;
     buffer += key.toLowerCase();
     const list = enabled();
     const start = active ? list.indexOf(active) + (buffer.length === 1 ? 1 : 0) : 0;
@@ -266,32 +309,42 @@ const setupCombobox = (
     const match = ordered.find((option) =>
       (option.textContent || "").trim().toLowerCase().startsWith(buffer),
     );
-    if (match) setActive(match);
+    if (match) setActive(match, true);
     return !!match;
   };
 
-  // Wires the input to the listbox that is now there and places the active
-  // option, including a character typed while the chunk was still loading
+  // Establish the starting option before handling keys received during load.
   const connect = (): void => {
+    if (connected || !menu.isOpen()) return;
     const list = menu.element.querySelector('[role="listbox"]');
-    if (list?.id) input.setAttribute("aria-controls", list.id);
+    if (!list) return;
+    connected = true;
+    if (list.id) input.setAttribute("aria-controls", list.id);
     placeActive();
-    const typed = queued;
-    queued = "";
-    for (const key of typed) typeahead(key);
+    const opening = queued;
+    for (const event of opening) {
+      if (queued !== opening) return;
+      handleKeydown(event, true);
+    }
+    if (queued === opening) queued = [];
   };
 
   // The menu renders its listbox when it is created; until its chunk arrives
   // the stand-in has none, and whenReady places instead
   const place = (): void => {
-    if (!menu.isOpen()) return;
-    if (menu.element.querySelector('[role="listbox"]')) connect();
-    else setTimeout(() => { if (menu.isOpen() && menu.element.querySelector('[role="listbox"]')) connect(); }, 0);
+    connect();
+    if (menu.isOpen() && !connected) setTimeout(connect, 0);
   };
 
   menu.on("open", () => {
+    positioned = false;
     input.setAttribute("aria-expanded", "true");
     place();
+  });
+
+  menu.on("positioned", () => {
+    positioned = true;
+    if (active) revealInList(active);
   });
 
   // The real menu replaces the stand-in when its chunk arrives: the listbox,
@@ -299,19 +352,29 @@ const setupCombobox = (
   menu.whenReady(place);
 
   menu.on("close", () => {
+    positioned = false;
+    connected = false;
+    queued = [];
     input.setAttribute("aria-expanded", "false");
     input.removeAttribute("aria-controls");
     setActive(null);
     pending = "selected";
-    queued = "";
   });
 
-  input.addEventListener("keydown", (e: KeyboardEvent) => {
+  function handleKeydown(e: KeyboardEvent, replayed = false): void {
     if (input.disabled) return;
     // A key is the keyboard: whatever it does below, an option it marks is
     // keyboard-reached, and the pointer paths below clear this again.
     keyboard = true;
     const isOpen = menu.isOpen();
+    const printable = e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey;
+    if (isOpen && !connected && (printable || /^(Arrow(Down|Up)|Page(Down|Up)|Home|End|Enter| )$/.test(e.key))) {
+      e.preventDefault();
+      queued.push(e);
+      return;
+    }
+    // The interval follows the original key presses, including during replay.
+    if (buffer && e.timeStamp - lastTyped >= TYPEAHEAD_DELAY) buffer = "";
     const list = enabled();
     const index = active ? list.indexOf(active) : -1;
 
@@ -359,8 +422,12 @@ const setupCombobox = (
         return;
       case "Enter":
         e.preventDefault();
-        if (isOpen) commit(e);
-        else open("selected", e);
+        if (!e.repeat) suppressEnterRepeat = false;
+        if (isOpen) {
+          // A held Enter can outlive the open whose queued key chose an option.
+          if (replayed) suppressEnterRepeat = true;
+          commit(e);
+        } else if (!suppressEnterRepeat) open("selected", e);
         return;
       case "Escape":
         if (!isOpen) return;
@@ -368,36 +435,38 @@ const setupCombobox = (
         close(e);
         return;
       case "Tab":
-        // The active option is chosen and focus moves on as usual
-        if (isOpen) commit(e);
+        if (connected) commit(e);
+        else if (isOpen) close(e);
         return;
       default:
         break;
     }
 
     // Space selects, unless it continues a search already being typed
-    if (e.key === " " && !buffer && !queued) {
+    if (e.key === " " && !buffer) {
       e.preventDefault();
       if (isOpen) commit(e);
       else open("selected", e);
       return;
     }
 
-    if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    if (printable) {
       e.preventDefault();
       if (!isOpen) open("selected", e);
-      if (!options().length) {
-        // The listbox's chunk has not arrived; the character is applied to it
-        // when it does, through connect()
-        queued += e.key;
-      } else if (!isOpen) {
-        // The options are placed once the listbox has opened
-        setTimeout(() => typeahead(e.key), 0);
-      } else {
-        typeahead(e.key);
+      if (!menu.isOpen()) return;
+      if (!connected) queued.push(e);
+      else if (isOpen) typeahead(e.key, e.timeStamp);
+      else {
+        // A loaded listbox first opens on the selected option. Its opening
+        // letter moves the active option in the next task, if still open.
+        const opening = queued;
+        setTimeout(() => {
+          if (queued === opening) typeahead(e.key, e.timeStamp);
+        }, 0);
       }
     }
-  });
+  }
+  input.addEventListener("keydown", handleKeydown);
 
   // A press anywhere on the field, its label or icon included, puts focus on
   // the combobox, as a native select does
@@ -422,7 +491,7 @@ const setupCombobox = (
   // top-layer listbox is beside the field rather than inside it.
   input.addEventListener("blur", (e: FocusEvent) => {
     const next = e.relatedTarget as Node | null;
-    if (menu.isOpen() && !field.contains(next) && !menu.element.contains(next)) close(e);
+    if (menu.isOpen() && (!connected || (!field.contains(next) && !menu.element.contains(next)))) close(e);
   });
 };
 
@@ -467,6 +536,29 @@ export const withMenu =
     // listbox, so such a select stays a menu button.
     const listbox = !state.options.some((option) => option && option.hasSubmenu);
 
+    const prefix = config.prefix || "mtrl";
+    const menuClass = `${prefix}-select__menu`;
+    const configuredMenuStyle = config.menu?.variant !== undefined || config.menu?.color !== undefined;
+    const baselineSurface = config.popupSurface === "baseline" ||
+      (config.popupSurface !== "expressive" && !configuredMenuStyle);
+    // The select shows a leading check unless the caller turns it off. A menu
+    // on its own stays unmarked. menu-density is the menu's scale, not the
+    // field's density. The menu option may carry the step as a string, so it
+    // is read here and not spread through. The caller's class stays, and the
+    // select cap is added beside it: the measurement clone copies that class.
+    const {
+      class: callerClass,
+      density: menuOptionDensity,
+      selectedIndicator: menuOptionIndicator,
+      ...menuRest
+    } = (config.menu ?? {}) as NonNullable<SelectConfig["menu"]> & { class?: string };
+    const menuRootClass = [
+      baselineSurface ? `${menuClass} ${menuClass}--baseline-surface` : menuClass,
+      callerClass,
+      `${prefix}-menu--select`,
+    ].filter((name): name is string => !!name).join(" ");
+    const menuDensity = menuDensityStep(menuOptionDensity ?? config.menuDensity);
+    const selectedIndicator = menuOptionIndicator ?? config.selectedIndicator ?? "check";
     const menu = createOnDemandMenu(
       {
         opener: component.textField,
@@ -475,9 +567,7 @@ export const withMenu =
         positionTarget: component.textField.field,
         position: (config.placement || "bottom-start") as MenuPosition,
         width: "100%",
-        // Prefixed: `class` is not, so the menu carried a bare
-        // `select__menu` and `.mtrl-select__menu` matched nothing.
-        class: `${config.prefix || "mtrl"}-select__menu`,
+        class: menuRootClass,
         closeOnSelect: true,
         closeOnClickOutside: true,
         closeOnEscape: true,
@@ -486,7 +576,10 @@ export const withMenu =
         container: component.element,
         ...(config.layer ? { layer: config.layer } : {}),
         ...(listbox ? { manualOpen: true, listbox: true, closeOnEscape: false } : {}),
-        ...(config.menu ?? {}),
+        ...menuRest,
+        selectedIndicator,
+        ...(menuDensity === undefined ? {} : { density: menuDensity }),
+        prepareSurface: compat?.select(component.element, config),
       },
       initialItems,
     );

@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="en" data-theme="baseline" data-theme-mode="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>menu</title>
+<link rel="stylesheet" href="../../../../dist/styles.css">
+<link rel="stylesheet" href="../../../../dist/compat/3.16.css">
+<link rel="stylesheet" href="../../shared/harness.css">
+<style>
+  .tp-opener { inline-size: max-content; }
+</style>
+</head>
+<body>
+<script type="module">
+  import { initPage, section, scenario } from "../../shared/harness.js";
+  import { createMenu } from "../../../../dist/index.js";
+  import { defineMenu } from "../../../../dist/elements/menu.js";
+  import "../../../../dist/elements/css/menu.js";
+  import { mountMenuZoomFallback } from "./zoom-fallback.js";
+
+  const main = await initPage({ name: "menu" });
+  const icon = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="currentColor"/></svg>';
+  const json = (value) => JSON.stringify(value);
+  const opener = (body) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "tp-opener";
+    button.textContent = "Open menu";
+    body.append(button);
+    return button;
+  };
+  const menuOf = (body, config) => {
+    const button = opener(body);
+    const menu = createMenu({ opener: button, ...config });
+    const row = document.createElement("div");
+    const open = document.createElement("button");
+    open.type = "button";
+    open.textContent = "Show";
+    open.addEventListener("click", () => menu.open());
+    row.append(open);
+    body.append(row);
+    return menu;
+  };
+
+  const appendMenuItems = (container, entries) => {
+    for (const entry of entries) {
+      const item = document.createElement("m-menu-item");
+      if (entry.type) item.setAttribute(entry.type, "");
+      else {
+        item.setAttribute("value", entry.id);
+        item.setAttribute("label", entry.text);
+        if (entry.submenu) appendMenuItems(item, entry.submenu);
+      }
+      container.append(item);
+    }
+  };
+
+  const submenuShape = section(main, "Grouped menu and submenu corners");
+  submenuShape.id = "submenu-shape";
+  defineMenu();
+  for (const form of ["Factory", "Custom element"]) {
+    let factoryRoot;
+    let host;
+    scenario(submenuShape, {
+      title: form + " · Export submenu",
+      lookFor: "Open the menu, press Right Arrow, then hover Export. Compare the submenu and group corners. If the parent surface shows a keyboard outline before hover, it moves to Export and stays there when the pointer leaves.",
+      expected: "The submenu and its parent keep 16 px outer corners. The grouped parent keeps 8 px corners where its groups face each other.",
+      mount: (body) => {
+        const button = opener(body);
+        const items = [
+          { id: "open", text: "Open" },
+          { id: "rename", text: "Rename" },
+          { type: "divider" },
+          { id: "export", text: "Export", hasSubmenu: true, submenu: [
+            { id: "pdf", text: "PDF" },
+            { id: "png", text: "PNG" },
+          ] },
+          { type: "gap" },
+          { id: "close", text: "Close" },
+        ];
+        if (form === "Factory") {
+          factoryRoot = createMenu({ opener: button, variant: "vertical", items, width: "180px" }).element;
+        } else {
+          host = document.createElement("m-menu");
+          button.id = "submenu-shape-opener";
+          host.setAttribute("anchor", button.id);
+          appendMenuItems(host, items);
+          body.append(host);
+        }
+      },
+      measure: () => {
+        const parent = factoryRoot ?? host?.component?.element;
+        if (!parent) return "Menu is loading";
+        const radius = (node) => getComputedStyle(node).borderRadius;
+        const submenus = ".mtrl-menu--submenu.mtrl-menu--visible";
+        const sameTree = parent.getRootNode();
+        const child = [...sameTree.querySelectorAll(submenus), ...document.querySelectorAll(submenus)]
+          .find(menu => menu.getAttribute("data-owner") === parent.id);
+        const groups = [...parent.querySelectorAll(".mtrl-menu__group")].map(radius);
+        return "Parent " + radius(parent) + " · Groups " + groups.join(" / ") +
+          " · Submenu " + (child ? radius(child) : "closed");
+      },
+    });
+  }
+
+  const appearance = section(main, "Item corners and press feedback");
+  appearance.id = "menu-appearance";
+  for (const { id, title, element, ripple, selected } of [
+    { id: "shape", title: "First, middle and last items" },
+    { id: "selected-last", title: "Selected last item", ripple: true, selected: true },
+    { id: "factory-static", title: "Factory · static press", ripple: false },
+    { id: "element-ripple", title: "Custom element · default ripple", element: true },
+    { id: "element-explicit", title: "Custom element · ripple attribute", element: true, ripple: true },
+    { id: "element-no-ripple", title: "Custom element · no-ripple", element: true, ripple: false },
+    { id: "element-false", title: "Custom element · ripple=false", element: true, ripple: "false" },
+  ]) {
+    let getSurface;
+    const items = [
+      { id: "first", text: "First" },
+      { id: "middle", text: "Middle" },
+      { id: "last", text: "Last" },
+    ];
+    scenario(appearance, {
+      title,
+      lookFor: "Open the menu. Move across the three items or hold a press to inspect their corners and feedback.",
+      expected: selected ? "The selected last item keeps 12 px corners."
+        : ripple === false || ripple === "false" ? "Only the outer corners are 12 px. A pointer press keeps the static layer."
+        : "Only the outer corners are 12 px. A pointer press ripples inside the item.",
+      mount: (body) => {
+        body.dataset.appearance = id;
+        const button = opener(body);
+        button.id = `menu-appearance-${id}`;
+        if (element) {
+          const host = document.createElement("m-menu");
+          host.setAttribute("anchor", button.id);
+          host.setAttribute("no-close-on-select", "");
+          if (ripple === false) host.setAttribute("no-ripple", "");
+          if (ripple === true || ripple === "false") host.setAttribute("ripple", ripple === true ? "" : "false");
+          appendMenuItems(host, items);
+          body.append(host);
+          getSurface = () => host.component?.element;
+        } else {
+          const menu = createMenu({ opener: button, items, ...(ripple === false ? { ripple } : {}), layer: "top", closeOnSelect: false });
+          if (selected) menu.setSelected("last");
+          getSurface = () => menu.element;
+        }
+      },
+      measure: () => {
+        const surface = getSurface();
+        if (!surface?.classList.contains("mtrl-menu--visible")) return "Menu closed";
+        return json([...surface.querySelectorAll(".mtrl-menu__item")].map(item => ({
+          item: item.dataset.id,
+          corners: getComputedStyle(item).borderRadius,
+          wave: Boolean(item.querySelector(".mtrl-ripple-wave")),
+        })));
+      },
+    });
+  }
+
+  const groupEdges = section(main, "Item corners beside group gaps");
+  groupEdges.id = "group-edge-corners";
+  for (const selected of [false, true]) {
+    const id = selected ? "group-edges-selected" : "group-edges";
+    let menu;
+    scenario(groupEdges, {
+      title: selected ? "Selected Export" : "Open, Rename · Export · Close",
+      lookFor: "Open the menu and hover, focus or press Export and Close.",
+      expected: selected ? "Selected Export keeps 12 px corners."
+        : "Export’s bottom and Close’s top stay at 4 px. The 3.16 appearance restores 12 px at group edges.",
+      mount: (body) => {
+        body.dataset.appearance = id;
+        const button = opener(body);
+        button.id = `menu-appearance-${id}`;
+        menu = createMenu({ opener: button, layer: "top", closeOnSelect: false, items: [
+          { id: "open", text: "Open" },
+          { id: "rename", text: "Rename" },
+          { type: "gap" },
+          { id: "export", text: "Export" },
+          { type: "gap" },
+          { id: "close", text: "Close" },
+        ] });
+        if (selected) menu.setSelected("export");
+      },
+      measure: () => {
+        if (!menu.element.classList.contains("mtrl-menu--visible")) return "Menu closed";
+        const radius = id => getComputedStyle(menu.element.querySelector(`[data-id="${id}"]`)).borderRadius;
+        return json({ export: radius("export"), close: radius("close") });
+      },
+    });
+  }
+
+  const closingFeedback = section(main, "Feedback as a menu closes");
+  closingFeedback.id = "closing-feedback";
+  for (const { id, title, element, ripple, nested } of [
+    { id: "exit-ripple", title: "Choose an item · ripple", ripple: true },
+    { id: "exit-static", title: "Choose an item · static layer", ripple: false },
+    { id: "exit-submenu", title: "Choose in a submenu · ripple and trigger", element: true, ripple: true, nested: true },
+  ]) {
+    scenario(closingFeedback, {
+      title,
+      lookFor: nested ? "Open the menu, enter Contrast, and choose Standard."
+        : "Open the menu and choose Standard.",
+      expected: nested ? "The Contrast trigger and Standard keep their feedback until their menus fade out."
+        : "Standard keeps its press feedback until the menu fades out.",
+      mount: (body) => {
+        body.dataset.appearance = id;
+        const button = opener(body);
+        button.id = `menu-appearance-${id}`;
+        const choice = { id: "standard", text: "Standard" };
+        const items = nested ? [{ id: "contrast", text: "Contrast", hasSubmenu: true, submenu: [choice] }] : [choice];
+        if (element) {
+          const host = document.createElement("m-menu");
+          host.setAttribute("anchor", button.id);
+          appendMenuItems(host, items);
+          host.addEventListener("select", () => {
+            host.querySelector("m-menu-item").setAttribute("supporting-text", "Standard");
+          });
+          body.append(host);
+        } else {
+          createMenu({ opener: button, items, ripple, layer: "top" });
+        }
+      },
+    });
+  }
+
+  const submenuFocus = section(main, "Focus when hover replaces a nested submenu");
+  submenuFocus.id = "nested-submenu-focus";
+  for (const form of ["Factory", "Custom element"]) {
+    let factoryRoot;
+    let host;
+    scenario(submenuFocus, {
+      title: form + " · PDF and PNG",
+      lookFor: "Tab to Open menu. Press Down Arrow, then Right Arrow to enter Export and focus PDF. Hover PNG. Move the pointer away and wait for the PNG submenu to close. Press Right Arrow on PDF to focus Screen, then hover PNG again.",
+      expected: "Focus stays on PDF through the first hover. On the second hover, visible focus moves directly from Screen to PNG.",
+      mount: (body) => {
+        const button = opener(body);
+        const items = [{ id: "export", text: "Export", hasSubmenu: true, submenu: [
+          { id: "pdf", text: "PDF", hasSubmenu: true, submenu: [{ id: "screen", text: "Screen" }] },
+          { id: "png", text: "PNG", hasSubmenu: true, submenu: [{ id: "vector", text: "Vector" }] },
+        ] }];
+        if (form === "Factory") {
+          factoryRoot = createMenu({ opener: button, variant: "vertical", items, width: "180px" }).element;
+        } else {
+          button.id = "nested-submenu-focus-opener";
+          host = document.createElement("m-menu");
+          host.setAttribute("anchor", button.id);
+          host.setAttribute("variant", "vertical");
+          appendMenuItems(host, items);
+          body.append(host);
+        }
+      },
+      measure: () => {
+        const menu = factoryRoot ?? host?.component?.element;
+        const focus = host?.shadowRoot?.activeElement ?? document.activeElement;
+        const submenu = focus?.closest(".mtrl-menu--submenu");
+        if (!menu || !focus || !(menu.contains(focus) || submenu?.getAttribute("data-owner") === menu.id)) {
+          return "Focus is outside this menu";
+        }
+        const label = focus.getAttribute("aria-label") || focus.textContent.trim();
+        return "Focus on " + label;
+      },
+    });
+  }
+
+  // ------------------------------------------------------- Variants and sizes
+  const variants = section(main, "Variants and sizes");
+  scenario(variants, {
+    title: "Baseline and vertical menus",
+    lookFor: "the baseline menu's 48dp items with 12dp end padding, and the expressive vertical menu's 44dp items 2dp apart in a 16dp container.",
+    expected: "the readout names each menu's item height and the baseline item's end padding.",
+    mount: (body) => {
+      window.__baseline = menuOf(body, {
+        variant: "baseline",
+        items: [{ id: "b1", text: "Cut", icon }, { id: "b2", text: "Copy", icon }],
+      });
+      window.__vertical = menuOf(body, {
+        variant: "vertical",
+        items: [{ id: "v1", text: "Alpha", icon }, { id: "v2", text: "Beta", icon }],
+      });
+    },
+    measure: () => {
+      // Each menu shows its own reading: opening one closes the other, so a
+      // closed menu says so instead of hiding the open one's numbers.
+      const read = (menu, closed) => {
+        if (!menu.element.classList.contains("mtrl-menu--visible")) return closed;
+        const item = menu.element.querySelector(".mtrl-menu__item");
+        return item
+          ? {
+              height: Math.round(item.getBoundingClientRect().height),
+              padding: getComputedStyle(item).paddingInlineEnd,
+              reserved: getComputedStyle(item.querySelector(".mtrl-menu__item-content")).paddingInlineEnd,
+            }
+          : closed;
+      };
+      return json({
+        baseline: read(window.__baseline, "menu closed - press Show"),
+        vertical: read(window.__vertical, "menu closed - press its Show"),
+      });
+    },
+  });
+
+  scenario(variants, {
+    title: "The dense vertical menu",
+    lookFor: "32px items with a plain Beta label and a submenu arrow clear of the label.",
+    expected: "4px container inline padding, 4px item inset, 16px from the menu's inline start to Beta, and 36px end padding on the submenu trigger.",
+    mount: (body) => {
+      window.__dense = menuOf(body, {
+        dense: true,
+        items: [
+          { id: "d1", text: "Alpha", icon },
+          { id: "d2", text: "Beta" },
+          { id: "d3", text: "More", hasSubmenu: true, submenu: [{ id: "d31", text: "Deep" }] },
+        ],
+      });
+      window.__dense.setSelected("d2");
+    },
+    measure: () => {
+      const menu = window.__dense;
+      if (!menu.element.classList.contains("mtrl-menu--visible")) return "menu closed - press Show";
+      const surface = menu.element;
+      const item = surface.querySelector('.mtrl-menu__item[data-id="d2"]');
+      const trigger = surface.querySelector('.mtrl-menu__item[data-id="d3"]');
+      const host = surface.getBoundingClientRect();
+      const surfaceStyle = getComputedStyle(surface);
+      const inset = (node) => {
+        const box = node.getBoundingClientRect();
+        const distance = surfaceStyle.direction === "rtl" ? host.right - box.right : box.left - host.left;
+        return Math.round(distance * 100) / 100;
+      };
+      return json({
+        containerPadding: [surfaceStyle.paddingInlineStart, surfaceStyle.paddingInlineEnd],
+        itemInset: inset(item),
+        betaLabelInset: inset(item.querySelector(".mtrl-menu__item-text")),
+        itemHeight: Math.round(item.getBoundingClientRect().height),
+        triggerEndPadding: getComputedStyle(trigger).paddingInlineEnd,
+      });
+    },
+  });
+
+  const supportingText = section(main, "Supporting text in dense menus");
+  supportingText.id = "supporting-text";
+  for (const { title, expected, dense, compat, custom } of [
+    { title: "Regular", expected: "14 px / 20 px", dense: false },
+    { title: "Dense · compatibility sheet loaded, flag off", expected: "12 px / 16 px", dense: true },
+    { title: "Dense · 3.16 appearance", expected: "14 px / 20 px", dense: true, compat: true },
+    { title: "Dense · custom type", expected: "13 px / 18 px", dense: true, custom: true },
+  ]) {
+    let menu;
+    scenario(supportingText, {
+      title,
+      lookFor: "Open the menu and compare the supporting line with its label.",
+      expected: `Supporting text measures ${expected} (font size / line height).`,
+      mount: (body) => {
+        if (compat) body.dataset.materialCompat = "3.16";
+        if (custom) {
+          body.style.setProperty("--mtrl-menu-supporting-text-size", "13px");
+          body.style.setProperty("--mtrl-menu-supporting-text-line-height", "18px");
+        }
+        menu = menuOf(body, {
+          container: body,
+          variant: "vertical",
+          dense,
+          items: [{ id: "save", text: "Save a copy", supportingText: "Keep the original file" }],
+        });
+      },
+      measure: () => {
+        if (!menu.element.classList.contains("mtrl-menu--visible")) return "menu closed - press Show";
+        const label = getComputedStyle(menu.element.querySelector(".mtrl-menu__item-text"));
+        const supporting = getComputedStyle(menu.element.querySelector(".mtrl-menu__item-supporting"));
+        return json({
+          label: [label.fontSize, label.lineHeight],
+          supporting: [supporting.fontSize, supporting.lineHeight],
+        });
+      },
+    });
+  }
+
+  // ----------------------------------------------------------------- States
+  const states = section(main, "States");  scenario(states, {
+    title: "A selected baseline item and a submenu item",
+    lookFor: "the selected item's check and the submenu arrow at the item's end.",
+    expected: "the item keeps 12dp end padding; the content reserves 30dp for the 18dp check and 36dp for the 24dp arrow, each with the 12dp between elements.",
+    mount: (body) => {
+      const menu = menuOf(body, {
+        variant: "baseline",
+        items: [
+          { id: "p", text: "Plain", icon },
+          { id: "s", text: "Chosen", icon },
+          { id: "m", text: "More", icon, hasSubmenu: true, submenu: [{ id: "m1", text: "Deep" }] },
+        ],
+      });
+      menu.setSelected("s");
+      window.__statesMenu = menu;
+    },
+    measure: () => {
+      if (!window.__statesMenu.element.classList.contains("mtrl-menu--visible")) return "menu closed - press Show";
+      const items = [...window.__statesMenu.element.querySelectorAll(".mtrl-menu__item")];
+      const read = (item) => ({
+        padding: getComputedStyle(item).paddingInlineEnd,
+        reserved: getComputedStyle(item.querySelector(".mtrl-menu__item-content")).paddingInlineEnd,
+      });
+      return json({ plain: read(items[0]), selected: read(items[1]), submenu: read(items[2]) });
+    },
+  });
+
+  // ------------------------------------------------------------- Interaction
+  const interaction = section(main, "Interaction");
+  let initiallyVisibleMenu;
+  let startupButton;
+  let startupAnchor;
+  scenario(interaction, {
+    title: "Initially visible factory menu",
+    lookFor: "Create the menu. It appears by the Actions button while focus stays on Create menu.",
+    expected: "The menu is on screen and Actions reports expanded. Clicking elsewhere closes it.",
+    mount: (body) => {
+      startupButton = document.createElement("button");
+      startupButton.type = "button";
+      startupButton.textContent = "Create menu";
+      body.append(startupButton);
+      startupAnchor = opener(body);
+      startupAnchor.textContent = "Actions";
+      startupButton.addEventListener("click", () => {
+        initiallyVisibleMenu?.destroy();
+        startupButton.focus();
+        initiallyVisibleMenu = createMenu({
+          opener: startupAnchor,
+          visible: true,
+          items: [{ id: "copy", text: "Copy" }],
+        });
+      });
+    },
+    measure: () => {
+      const surface = initiallyVisibleMenu?.element;
+      return json({
+        visible: !!surface?.isConnected && surface.getBoundingClientRect().height > 0 &&
+          getComputedStyle(surface).visibility !== "hidden" && Number(getComputedStyle(surface).opacity) > 0,
+        expanded: startupAnchor?.getAttribute("aria-expanded"),
+        createButtonFocused: document.activeElement === startupButton,
+      });
+    },
+  });
+
+  scenario(interaction, {
+    title: "The vibrant leading icon follows the item's state",
+    lookFor: "open the vibrant menu, then hover an item, arrow onto it with the keyboard, and press it.",
+    expected: "the leading icon is the vibrant mapping's on-tertiary-container at rest, and Tertiary on hover, focus and press.",
+    mount: (body) => {
+      window.__vibrant = menuOf(body, {
+        variant: "vertical",
+        color: "vibrant",
+        items: [{ id: "h1", text: "Alpha", icon }, { id: "h2", text: "Beta", icon }, { id: "h3", text: "Disabled", icon, disabled: true }],
+      });
+    },
+    measure: () => {
+      const menu = window.__vibrant.element;
+      const tertiary = (() => {
+        const probe = document.getElementById("tp-tertiary-probe");
+        if (probe) return getComputedStyle(probe).color;
+        const span = document.createElement("span");
+        span.id = "tp-tertiary-probe";
+        span.style.cssText = "position:absolute;left:-9999px;color:var(--mtrl-sys-color-tertiary)";
+        document.body.append(span);
+        return getComputedStyle(span).color;
+      })();
+      if (!menu.classList.contains("mtrl-menu--visible")) return `menu closed - press Show (tertiary is ${tertiary})`;
+      const item = menu.querySelector(".mtrl-menu__item:hover") ?? menu.querySelector(".mtrl-menu__item:focus-visible") ?? menu.querySelector(".mtrl-menu__item");
+      const iconNode = item.querySelector(".mtrl-menu__item-icon");
+      return json({
+        state: menu.querySelector(".mtrl-menu__item:hover") ? "hover" : menu.querySelector(".mtrl-menu__item:focus-visible") ? "focus" : "rest",
+        disabled: item.classList.contains("mtrl-menu__item--disabled"),
+        icon: iconNode ? getComputedStyle(iconNode).color : null,
+        tertiary,
+      });
+    },
+  });
+
+  let keyboardFocus = {};
+  scenario(interaction, {
+    title: "Initial keyboard focus after an opening stall",
+    lookFor: "focus Actions, press Enter, then Escape. Try it with the simulated stall enabled and disabled.",
+    expected: "Copy receives focus on Enter, and Escape returns focus to Actions. The menu keeps its opening and closing animation.",
+    mount: (body) => {
+      body.innerHTML = `
+        <label><input type="checkbox" checked> Stall opening for 350 ms</label>
+        <button type="button" id="tp-menu-actions">Actions</button>
+        <m-menu anchor="tp-menu-actions" aria-label="Actions">
+          <m-menu-item value="copy">Copy</m-menu-item>
+          <m-menu-item value="paste">Paste</m-menu-item>
+        </m-menu>`;
+      const open = body.querySelector("button");
+      const slow = body.querySelector("input");
+      const root = body.querySelector("m-menu").shadowRoot;
+      let started = null;
+      open.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          started = performance.now();
+          keyboardFocus = { focus: "Actions" };
+        }
+      }, true);
+      const updateFocus = () => {
+        keyboardFocus.focus = root.activeElement?.textContent?.trim() || (document.activeElement === open ? "Actions" : "Outside");
+        if (started !== null && keyboardFocus.focus === "Copy") {
+          keyboardFocus.firstFocusMs = Math.round(performance.now() - started);
+          started = null;
+        }
+      };
+      open.addEventListener("focus", updateFocus);
+      root.addEventListener("focusin", updateFocus);
+      new MutationObserver(() => {
+        const surface = root.querySelector(".mtrl-menu--visible");
+        if (started === null || !surface || "openingVisibility" in keyboardFocus) return;
+        if (slow.checked) {
+          const resume = performance.now() + 350;
+          while (performance.now() < resume) { /* Simulate a stalled rendering task. */ }
+        }
+        keyboardFocus.openingVisibility = getComputedStyle(surface.querySelector('[data-id="copy"]')).visibility;
+      }).observe(root, { subtree: true, attributes: true, attributeFilter: ["class"] });
+    },
+    measure: () => json(keyboardFocus),
+  });
+
+  // ------------------------------------------------------------- Edge cases
+  const edges = section(main, "Edge cases");
+  scenario(edges, {
+    title: "A shortcut beside the check or the arrow",
+    lookFor: "a selected item and a submenu item, each with a shortcut at the end.",
+    expected: "the shortcut ends 12dp before the check or the arrow (24dp in RTL); the label takes the rest of the row.",
+    mount: (body) => {
+      window.__shortcut = menuOf(body, {
+        variant: "baseline",
+        items: [
+          { id: "s1", text: "Save changes and exit", icon, shortcut: "Ctrl+S", supportingText: "Selected shortcut" },
+          { id: "s2", text: "Save changes and exit", icon, shortcut: "Ctrl+M", hasSubmenu: true, submenu: [{ id: "s3", text: "Deep" }] },
+        ],
+      });
+      window.__shortcut.setSelected("s1");
+    },
+    measure: () => {
+      const menu = window.__shortcut.element;
+      if (!menu.classList.contains("mtrl-menu--visible")) return "menu closed - press Show";
+      const rtl = getComputedStyle(menu).direction === "rtl";
+      const read = (item) => {
+        const itemBox = item.getBoundingClientRect();
+        const shortcut = item.querySelector(".mtrl-menu__item-shortcut").getBoundingClientRect();
+        const mark = item.classList.contains("mtrl-menu__item--submenu") ? 36 : 30;
+        const clearance = rtl ? Math.round(shortcut.left - (itemBox.left + mark)) : Math.round(itemBox.right - mark - shortcut.right);
+        const label = item.querySelector(".mtrl-menu__item-label") ?? item.querySelector(".mtrl-menu__item-text");
+        return { clearance, labelWidth: Math.round(label.getBoundingClientRect().width) };
+      };
+      const items = [...menu.querySelectorAll(".mtrl-menu__item")];
+      return json({ direction: rtl ? "rtl" : "ltr", selected: read(items[0]), submenu: read(items[1]) });
+    },
+  });
+  scenario(edges, {
+    title: "The baseline menu in right-to-left",
+    lookFor: "turn RTL on in the toolbar first, then press Show: the same menu with the page in RTL.",
+    expected: "the item's end padding is still 12dp, the label still reserves the mark's room, and the arrow mirrors to the other side.",
+    mount: (body) => {
+      // The menu lives in the top layer, which an ancestor's dir does not
+      // reach: the page's direction is the harness toolbar's RTL switch.
+      window.__rtl = menuOf(body, {
+        variant: "baseline",
+        items: [{ id: "r1", text: "Cut", icon }, { id: "r2", text: "More", icon, hasSubmenu: true, submenu: [{ id: "r3", text: "Deep" }] }],
+      });
+    },
+    measure: () => {
+      if (!window.__rtl.element.classList.contains("mtrl-menu--visible")) return "menu closed - press Show";
+      const items = [...window.__rtl.element.querySelectorAll(".mtrl-menu__item")];
+      const item = items[0];
+      const text = item.querySelector(".mtrl-menu__item-text");
+      const rtl = getComputedStyle(item).direction === "rtl";
+      const boxToEnd = rtl
+        ? text.getBoundingClientRect().left - item.getBoundingClientRect().left
+        : item.getBoundingClientRect().right - text.getBoundingClientRect().right;
+      return json({
+        direction: rtl ? "rtl" : "ltr",
+        padding: getComputedStyle(item).paddingInlineEnd,
+        boxToEnd: Math.round(boxToEnd),
+        submenuReserve: items[1] ? getComputedStyle(items[1].querySelector(".mtrl-menu__item-content")).paddingInlineEnd : null,
+      });
+    },
+  });
+
+  // --------------------------------------------------------- Zoom fallback
+  mountMenuZoomFallback(section(main, "Zoom fallback"));
+  if (location.hash === "#submenu-shape") requestAnimationFrame(() => submenuShape.scrollIntoView());
+</script>
+</body>
+</html>

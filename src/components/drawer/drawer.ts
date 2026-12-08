@@ -1,11 +1,9 @@
 // src/components/drawer/drawer.ts
-import { pipe } from "../../core/compose";
+import { pipe } from "../../core/compose/pipe";
 import { createBase, withElement } from "../../core/compose/component";
-import {
-  withEvents,
-  withVariant,
-  withLifecycle,
-} from "../../core/compose/features";
+import { withEvents } from "../../core/compose/features/events";
+import { withVariant } from "../../core/compose/features/variant";
+import { withLifecycle } from "../../core/compose/features/lifecycle";
 import { withItems, withState, withHeadline } from "./features";
 import { withAPI } from "./api";
 import { DrawerConfig, DrawerComponent } from "./types";

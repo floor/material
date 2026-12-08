@@ -40,6 +40,32 @@ export const syncNestedActions = (element: HTMLElement, config: CardConfig): voi
   }
 };
 
+/** Link a nonblank headline and keep the inferred article role in step with the name. */
+export const syncCardHeadline = (
+  { element, config }: Pick<CardComponent, 'element' | 'config'>,
+  title: Element | null,
+  hasHeadline = Boolean(title?.textContent?.trim()),
+): void => {
+  const label = element.getAttribute('aria-label')?.trim();
+  const labelledBy = element.getAttribute('aria-labelledby');
+  if (title?.id) {
+    if (hasHeadline && !label && !labelledBy?.trim()) {
+      element.setAttribute('aria-labelledby', title.id);
+    } else if ((!hasHeadline || label) && labelledBy === title.id) {
+      element.removeAttribute('aria-labelledby');
+    }
+  }
+
+  if (config.clickable || config.aria?.role) return;
+  const role = element.getAttribute('role');
+  if (role !== null && role !== 'article') return;
+  if (label || element.getAttribute('aria-labelledby')?.trim()) {
+    element.setAttribute('role', 'article');
+  } else {
+    element.removeAttribute('role');
+  }
+};
+
 export const withAPI = ({ lifecycle, config }: ApiOptions) => (component: ComponentWithElements): CardComponent => ({
   ...component,
   element: component.element,
@@ -98,12 +124,12 @@ export const withAPI = ({ lifecycle, config }: ApiOptions) => (component: Compon
     const card = component.getClass('card');
     if (headerElement && headerElement.classList.contains(`${card}__header`)) {
       const title = (header: Element | null) =>
-        header?.querySelector(`.${card}__header-title`)?.id || null;
+        header?.querySelector(`.${card}__header-title`) ?? null;
 
       // Remove existing header if present, and the name it gave the card
       const existingHeader = component.element.querySelector(`.${card}__header`);
       if (existingHeader) {
-        const previous = title(existingHeader);
+        const previous = title(existingHeader)?.id;
         if (previous && component.element.getAttribute('aria-labelledby') === previous) {
           component.element.removeAttribute('aria-labelledby');
         }
@@ -119,15 +145,7 @@ export const withAPI = ({ lifecycle, config }: ApiOptions) => (component: Compon
       component.element.insertBefore(headerElement, before);
       syncNestedActions(component.element, config);
 
-      // Name the card with its title unless it already has a name
-      const titleId = title(headerElement);
-      if (
-        titleId &&
-        !component.element.hasAttribute('aria-labelledby') &&
-        !component.element.hasAttribute('aria-label')
-      ) {
-        component.element.setAttribute('aria-labelledby', titleId);
-      }
+      syncCardHeadline({ element: component.element, config }, title(headerElement));
     }
     return this;
   },

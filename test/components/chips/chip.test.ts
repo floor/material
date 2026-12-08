@@ -1,3 +1,4 @@
+import { installGlobals } from "../../dom-globals";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import { createAssistChip, createFilterChip, createInputChip, createSuggestionChip, createChips, type ChipComponent, type ChipConfig } from "../../../src/components/chips";
@@ -8,12 +9,19 @@ import * as publicAPI from "../../../src";
 let dom: JSDOM;
 let chips: ChipComponent[];
 let groups: ReturnType<typeof createChips>[];
+let restoreDOM: (() => void) | undefined;
 beforeEach(() => {
   dom = new JSDOM("<!doctype html><body></body>", { url: "http://localhost/", pretendToBeVisual: true });
-  Object.assign(globalThis, { window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement, Element: dom.window.Element, Node: dom.window.Node, Event: dom.window.Event, MouseEvent: dom.window.MouseEvent, KeyboardEvent: dom.window.KeyboardEvent, getComputedStyle: dom.window.getComputedStyle.bind(dom.window) });
+  restoreDOM = installGlobals({ window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement, Element: dom.window.Element, Node: dom.window.Node, Event: dom.window.Event, MouseEvent: dom.window.MouseEvent, KeyboardEvent: dom.window.KeyboardEvent, getComputedStyle: dom.window.getComputedStyle.bind(dom.window) }, () => dom.window.close());
   chips = []; groups = [];
 });
-afterEach(() => { for (const group of groups) group.destroy(); for (const chip of chips) chip.destroy(); dom.window.close(); });
+afterEach(() => {
+  try {
+    for (const group of groups) group.destroy(); for (const chip of chips) chip.destroy();
+  } finally {
+    restoreDOM?.();
+  }
+});
 const mount = (chip: ChipComponent) => { chips.push(chip); document.body.append(chip.element); return chip; };
 const group = (items: ChipConfig[], multiSelect = true) => {
   const result = createChips({ chips: items, multiSelect });
@@ -118,10 +126,21 @@ describe("Material chip factories", () => {
     const leading = chip.element.querySelector<HTMLElement>(".mtrl-chip__leading-icon")!;
     const check = chip.element.querySelector<HTMLElement>(".mtrl-chip__checkmark")!;
     expect(leading.hidden).toBe(false); expect(check.hidden).toBe(true);
+    expect(chip.element.classList.contains("mtrl-chip--swap")).toBe(true);
     chip.setSelected(true);
     expect(leading.hidden).toBe(true); expect(check.hidden).toBe(false);
+    expect(chip.element.classList.contains("mtrl-chip--swap")).toBe(true);
     chip.setSelected(false);
     expect(leading.hidden).toBe(false); expect(check.hidden).toBe(true);
+    expect(chip.element.classList.contains("mtrl-chip--swap")).toBe(true);
+  });
+  for (const factory of [createFilterChip, createInputChip]) test(`${factory.name}: selection without a leading icon grows the checkmark without --swap`, () => {
+    const chip = mount(factory({ label: "Plain", ripple: false }));
+    chip.setSelected(true);
+    expect(chip.element.classList.contains("mtrl-chip--motion")).toBe(true);
+    expect(chip.element.classList.contains("mtrl-chip--swap")).toBe(false);
+    chip.setSelected(false);
+    expect(chip.element.classList.contains("mtrl-chip--swap")).toBe(false);
   });
   test("input avatar takes precedence over the leading icon and survives selection", () => {
     const chip = mount(createInputChip({ label: "Ada", avatar: '<img src="ada.png" alt="">', leadingIcon: ICON, selected: true, ripple: false }));

@@ -26,6 +26,7 @@ import assert from "node:assert/strict";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { chromium, firefox, webkit, type Browser, type BrowserType, type CDPSession, type Page } from "playwright";
+import { launchChromium } from "./browser-profile";
 import { createPackageFixture, run } from "./package-fixture";
 
 const fixture = await createPackageFixture();
@@ -484,12 +485,17 @@ async function bundle(entry: string): Promise<Built> {
 }
 
 async function openPage(engine: BrowserType): Promise<{ page: Page; browser: Browser }> {
-  const launched = await engine.launch({ headless: true });
-  const page = await launched.newPage({ viewport: { width: 900, height: 600 } });
+  // Chromium keeps its profile inside the worktree (browser-profile.ts); the
+  // other engines are a smoke pass and launch as before.
+  const context = engine === chromium
+    ? await launchChromium({ headless: true, viewport: { width: 900, height: 600 } })
+    : undefined;
+  const browser: Browser = context?.browser() ?? await engine.launch({ headless: true });
+  const page = context ? await context.newPage() : await browser.newPage({ viewport: { width: 900, height: 600 } });
   await page.setContent("<!doctype html><html><body></body></html>");
   await page.addStyleTag({ content: CONTROL_CSS });
-  browsers[engine.name()] = launched.version();
-  return { page, browser: launched };
+  browsers[engine.name()] = browser.version();
+  return { page, browser };
 }
 
 async function mount(page: Page, kind: "menu" | "listbox", overrides: Record<string, unknown> = {}): Promise<void> {
@@ -567,7 +573,7 @@ async function sharedBehaviour(page: Page, kind: "menu" | "listbox"): Promise<vo
   assert.equal((await state(page)).active, "Cherry", `${label}: typeahead c`);
   await page.keyboard.press("z");
   assert.equal((await state(page)).active, "Cherry", `${label}: a no-match buffer keeps the active option`);
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(600); // stays: the typeahead reset window is under test
   await page.keyboard.press("e");
   assert.equal((await state(page)).active, "Elderberry", `${label}: a fresh buffer after 500 ms`);
   ok(`${label}: typeahead cycling, no match and the reset window`);

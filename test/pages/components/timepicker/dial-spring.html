@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en" data-theme="baseline">
+<head>
+<meta charset="utf-8">
+<title>Time picker dial springs</title>
+<link rel="stylesheet" href="../../../../dist/styles.css">
+<link rel="stylesheet" href="../../shared/harness.css">
+</head>
+<body>
+<script type="module">
+import { initPage, section, scenario } from "../../shared/harness.js";
+import { createTimePicker } from "../../../../dist/components/timepicker/index.js";
+
+const main = await initPage({ name: "timepicker" });
+const motion = section(main, "Dial motion");
+for (const [title, dialSpring, expected] of [
+  ["Standard spatial spring", undefined, "The dial uses the 325 ms spring."],
+  ["Expressive fast spatial spring", "fast-spatial", "The dial uses the 425 ms spring."],
+  ["Previous spatial spring", "default-spatial", "The dial uses the 450 ms spring."],
+]) {
+  let picker;
+  scenario(motion, {
+    title,
+    lookFor: "Open the picker and select a different hour on the dial.",
+    expected,
+    measure: () => {
+      const face = picker.dialogElement.querySelector(".mtrl-time-picker__dial-face");
+      return face && picker.dialogElement.open
+        ? `Dial transition ${getComputedStyle(face).transitionDuration}`
+        : "Open the picker to measure the dial transition.";
+    },
+    mount: (body) => {
+      const open = document.createElement("button");
+      open.type = "button";
+      open.textContent = `Open ${title.toLowerCase()}`;
+      picker = createTimePicker({ title, type: "dial", value: "09:30", dialSpring });
+      open.addEventListener("click", () => picker.open());
+      body.append(open, picker.element);
+    },
+  });
+}
+</script>
+</body>
+</html>

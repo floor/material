@@ -82,6 +82,8 @@ export const pascal = (name: string): string => camel(name).replace(/^./, (c) =>
 export const toAttribute = (type: AttributeType, value: unknown): string | undefined => {
   if (value === undefined || value === null) return undefined;
   if (type === "boolean") return value === false || value === "false" ? undefined : "";
+  if (type === "boolean-value") return value === false || value === "false" ? "false" : "";
+  if (type === "tokens" && Array.isArray(value)) return value.join(" ");
   return String(value);
 };
 

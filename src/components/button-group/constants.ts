@@ -83,22 +83,25 @@ export const BUTTON_GROUP_SIZES = {
 /**
  * Material 3 button group tokens per size (dp): container height, button
  * icon size, standard between-space, connected inner corner and its shape
- * scale step (m3.material.io button group specs; ButtonGroupSmallTokens.kt and
- * ConnectedButtonGroupSmallTokens.kt for the s size)
+ * scale step, and the pressed inner corner.
+ * https://m3.material.io/components/button-groups/specs read 2026-12-06.
+ * The XS resting inner corner uses the published Small corner token.
+ * Compose publishes the pressed corner for the small size only
+ * (ConnectedButtonGroupSmallTokens.PressedInnerCornerCornerSize).
  */
 export const BUTTON_GROUP_SIZE_TOKENS = {
-  xs: { height: 32, icon: 20, standardGap: 18, connectedCorner: 4, connectedStep: "extra-small" },
-  s: { height: 40, icon: 20, standardGap: 12, connectedCorner: 8, connectedStep: "small" },
-  m: { height: 56, icon: 24, standardGap: 8, connectedCorner: 8, connectedStep: "small" },
-  l: { height: 96, icon: 32, standardGap: 8, connectedCorner: 16, connectedStep: "large" },
-  xl: { height: 136, icon: 40, standardGap: 8, connectedCorner: 20, connectedStep: "large-increased" }
+  xs: { height: 32, icon: 20, standardGap: 18, connectedCorner: 8, connectedStep: "small", pressedCorner: 4, pressedStep: "extra-small" },
+  s: { height: 40, icon: 20, standardGap: 12, connectedCorner: 8, connectedStep: "small", pressedCorner: 4, pressedStep: "extra-small" },
+  m: { height: 56, icon: 24, standardGap: 8, connectedCorner: 8, connectedStep: "small", pressedCorner: 4, pressedStep: "extra-small" },
+  l: { height: 96, icon: 32, standardGap: 8, connectedCorner: 16, connectedStep: "large", pressedCorner: 12, pressedStep: "medium" },
+  xl: { height: 136, icon: 40, standardGap: 8, connectedCorner: 20, connectedStep: "large-increased", pressedCorner: 16, pressedStep: "large" }
 } as const;
 
 /** Connected groups use 2dp between buttons at every size */
 export const BUTTON_GROUP_CONNECTED_GAP = 2;
 
-/** Connected pressed inner corner: extra-small (ConnectedButtonGroupSmallTokens.PressedInnerCornerCornerSize) */
-export const BUTTON_GROUP_CONNECTED_PRESSED_CORNER = 4;
+/** Connected pressed inner corner at extra-small, small and medium. Large is 12dp and extra-large is 16dp (see BUTTON_GROUP_SIZE_TOKENS). */
+export const BUTTON_GROUP_CONNECTED_PRESSED_CORNER = BUTTON_GROUP_SIZE_TOKENS.s.pressedCorner;
 
 /** Connected xs and s groups keep a 48dp minimum width per button */
 export const BUTTON_GROUP_CONNECTED_MIN_WIDTH = 48;

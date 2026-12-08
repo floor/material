@@ -13,8 +13,8 @@
 // distance fraction, with the viewport replaced by the case's stage: 360 px
 // wide (a phone), as tall as its content. Against a whole screen a single
 // component is diluted; against its stage, a shift that moves what follows it
-// counts. The host counts as shifted when what it shows (its box, with what
-// its shadow root renders) moves or changes size, a sibling when it moves.
+// counts. A previously visible host or sibling contributes when its start
+// position moves. A source's dimensions only affect the impact area.
 // Every case must stay under 0.01, and a case fails outright when a sibling
 // moves more than MOVE_LIMIT, whatever the score reads (see the constant).
 // A button's own box must also move or resize by less than that limit, unless a
@@ -34,8 +34,10 @@
 //   bun run build && bun run scripts/check-preupgrade.ts [element…]
 
 import assert from "node:assert/strict";
-import { chromium, type Frame, type Page } from "playwright";
+import { type Frame, type Page } from "playwright";
+import { launchChromium } from "./browser-profile";
 import { THRESHOLD, MOVE_LIMIT, SIBLINGS, markOf, validateKnownMoves, type KnownMove } from "./preupgrade-moves";
+import { score, snapshot, type Box, type Point, type Snapshot } from "./preupgrade-score";
 import { cases, type PreupgradeCase } from "./fixtures/preupgrade-cases";
 import { elements } from "../src/elements";
 import { renderElement } from "../dist/ssr/index.js";
@@ -55,9 +57,8 @@ const phaseB = [
   }),
   renderElement("m-navigation-rail", { id: "rail" }, '<div slot="header">Menu</div>'),
   renderElement("m-card", { id: "card" }, '<span slot="headline">Title</span>'),
-  // The FAB menu opts out of the shadow and the mark. Inside a rendered
-  // toolbar it is still an undefined custom element, and its own rule reserves
-  // the 56px box. A bare twin beside it is that rule with no rendered parent.
+  // The toolbar renders its slotted FAB menu; an authored-only twin below
+  // still gets its 56px reservation from the pre-upgrade sheet.
   renderElement("m-toolbar", { id: "toolbar" }, '<m-fab-menu slot="fab"></m-fab-menu>'),
   // A directly slotted selected icon button keeps its round radius at first
   // paint, before upgrade, whatever the tag prefix: the pin comes from the
@@ -164,33 +165,6 @@ const server = Bun.serve({
   },
 });
 
-interface Box {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
-interface Snapshot {
-  frame: Box;
-  /** The host (or, for the React page, each rendered child), then the siblings that follow. */
-  hosts: Box[];
-  siblings: Box[];
-  /**
-   * Where each host's label text is, relative to that host's border box. Set
-   * for a button with an icon: the light-DOM text before upgrade, the label
-   * element after. A trailing icon can move the label while the host's box
-   * stays put, which the score cannot see.
-   */
-  labels: (Point | null)[];
-}
-
-/** A box relative to the host's border box. `y` is the top, `h` its height. */
-interface Point {
-  x: number;
-  y: number;
-  h: number;
-}
-
 type MeasurementPage = Page | Frame;
 
 const settle = (p: MeasurementPage): Promise<unknown> =>
@@ -210,90 +184,6 @@ const settle = (p: MeasurementPage): Promise<unknown> =>
     }
   });
 
-const snapshot = (p: MeasurementPage, hosts: string, siblings: string): Promise<Snapshot> =>
-  p.evaluate(
-    ([hostSelector, siblingSelector]) => {
-      const box = (element: Element): Box => {
-        const r = element.getBoundingClientRect();
-        return { x: r.x, y: r.y, w: r.width, h: r.height };
-      };
-      // What the host shows in the page: its box, and the boxes of what its
-      // shadow root renders, which may sit outside it (the top app bar's
-      // absolute bar). Not what is hidden, fixed to the viewport or in the top
-      // layer, which appears over the page rather than moving it; and clipped
-      // to the viewport, where a closed drawer's sheet waits off-screen.
-      const inPage = (element: Element): boolean =>
-        element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
-        getComputedStyle(element).position !== "fixed" &&
-        !element.matches(":modal, :popover-open");
-      const visual = (host: Element): Box => {
-        const boxes = [host, ...Array.from(host.shadowRoot?.children ?? [])].filter(inPage).map(box)
-          .filter((b) => b.w > 0 && b.h > 0)
-          .map((b) => {
-            const x = Math.max(b.x, 0);
-            const y = Math.max(b.y, 0);
-            return { x, y, w: Math.min(b.x + b.w, innerWidth) - x, h: Math.min(b.y + b.h, innerHeight) - y };
-          })
-          .filter((b) => b.w > 0 && b.h > 0);
-        if (!boxes.length) return { ...box(host), w: 0, h: 0 };
-        const x = Math.min(...boxes.map((b) => b.x));
-        const y = Math.min(...boxes.map((b) => b.y));
-        const right = Math.max(...boxes.map((b) => b.x + b.w));
-        const bottom = Math.max(...boxes.map((b) => b.y + b.h));
-        return { x, y, w: right - x, h: bottom - y };
-      };
-      // Before upgrade the label is the host's text. After upgrade it is the
-      // label element (the part that holds the slot). The host's own box can
-      // stay still while this point moves.
-      const labelAt = (host: Element): Point | null => {
-        if (host.localName !== "m-button" || !host.hasAttribute("icon")) return null;
-        const origin = host.getBoundingClientRect();
-        const place = (rect: DOMRect): Point => ({ x: rect.x - origin.x, y: rect.y - origin.y, h: rect.height });
-        const painted = host.shadowRoot?.querySelector("[part~='label'], .mtrl-button__text");
-        if (painted) return place(painted.getBoundingClientRect());
-        const text = Array.from(host.childNodes).find(
-          (node) => node.nodeType === 3 && (node.textContent ?? "").trim() !== "",
-        );
-        if (!text) return null;
-        const range = document.createRange();
-        range.selectNodeContents(text);
-        return place(range.getBoundingClientRect());
-      };
-      const hostElements = Array.from(document.querySelectorAll(hostSelector));
-      return {
-        frame: box(document.getElementById("stage") as Element),
-        hosts: hostElements.map(visual),
-        siblings: Array.from(document.querySelectorAll(siblingSelector), box),
-        labels: hostElements.map(labelAt),
-      };
-    },
-    [hosts, siblings] as const
-  );
-
-/** Area of the union of rectangles inside the frame, on a 1 px grid. */
-const unionArea = (rects: Box[], frame: Box): number => {
-  if (!rects.length) return 0;
-  const w = Math.ceil(frame.w);
-  const h = Math.ceil(frame.h);
-  const grid = new Uint8Array(w * h);
-  let area = 0;
-  for (const r of rects) {
-    const x0 = Math.max(0, Math.floor(r.x - frame.x));
-    const y0 = Math.max(0, Math.floor(r.y - frame.y));
-    const x1 = Math.min(w, Math.ceil(r.x - frame.x + r.w));
-    const y1 = Math.min(h, Math.ceil(r.y - frame.y + r.h));
-    for (let y = y0; y < y1; y++) {
-      for (let x = x0; x < x1; x++) {
-        if (!grid[y * w + x]) {
-          grid[y * w + x] = 1;
-          area++;
-        }
-      }
-    }
-  }
-  return area;
-};
-
 /** The rectangle that contains both boxes. */
 const span = (a: Box, b: Box): Box => {
   const x = Math.min(a.x, b.x);
@@ -310,24 +200,6 @@ const span = (a: Box, b: Box): Box => {
 const shiftOf = (a: Box, b: Box): number =>
   Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y), Math.abs(a.w - b.w), Math.abs(a.h - b.h));
 
-/** Impact fraction times distance fraction, over a frame that holds both states. */
-const score = (before: Snapshot, after: Snapshot, bounds?: Box): number => {
-  const frame = bounds ?? { x: before.frame.x, y: before.frame.y, w: before.frame.w, h: Math.max(before.frame.h, after.frame.h, 1) };
-  const impact: Box[] = [];
-  let distance = 0;
-  const shifted = (a: Box, b: Box, resized: boolean): void => {
-    const moved = Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
-    const grown = resized ? Math.max(Math.abs(a.w - b.w), Math.abs(a.h - b.h)) : 0;
-    const d = Math.max(moved, grown);
-    if (d < 0.5) return;
-    distance = Math.max(distance, d);
-    impact.push(a, b);
-  };
-  assert.equal(before.hosts.length, after.hosts.length, "The hosts changed between the snapshots");
-  before.hosts.forEach((box, i) => shifted(box, after.hosts[i], true));
-  before.siblings.forEach((box, i) => shifted(box, after.siblings[i], false));
-  return (unionArea(impact, frame) / (frame.w * frame.h)) * (distance / Math.max(frame.w, frame.h));
-};
 
 interface Result {
   name: string;
@@ -371,7 +243,7 @@ const labelPlace = (result: Result): string => {
 };
 
 const measure = async (path: string, preupgrade: boolean, hosts: string, script: string, item?: PreupgradeCase): Promise<[Snapshot, Snapshot]> => {
-  const p = await browser.newPage({ viewport: { width: (item?.width ?? STAGE_WIDTH) + 40, height: 800 } });
+  const p = await browser.browser()!.newPage({ viewport: { width: (item?.width ?? STAGE_WIDTH) + 40, height: 800 } });
   const errors: string[] = [];
   p.on("pageerror", (error) => errors.push(error.message));
   try {
@@ -615,7 +487,7 @@ const report = (results: Result[], checkMoves: boolean, control = false): string
   return failed;
 };
 
-const browser = await chromium.launch({ headless: true });
+const browser = await launchChromium({ headless: true });
 try {
   // Every element has a default case.
   const kebab = (name: string): string => name.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`);
@@ -671,7 +543,7 @@ try {
   let buttonMove = 0;
   let switchMove = 0;
   if (!only.length) {
-    const p = await browser.newPage({ viewport: { width: 400, height: 800 } });
+    const p = await browser.browser()!.newPage({ viewport: { width: 400, height: 800 } });
     try {
       await p.goto(`http://127.0.0.1:${server.port}/one`);
       await settle(p);
@@ -715,7 +587,7 @@ try {
   // Phase B: the stylesheet is loaded and the script is still held back.
   // A rendered host must not take the pre-upgrade paint; a bare host must.
   if (!only.length) {
-    const p = await browser.newPage({ viewport: { width: 400, height: 800 } });
+    const p = await browser.browser()!.newPage({ viewport: { width: 400, height: 800 } });
     try {
       await p.goto(`http://127.0.0.1:${server.port}/phase-b`);
       await settle(p);
@@ -749,7 +621,7 @@ try {
         };
         const style = getComputedStyle(field);
         return {
-          root: !!field.shadowRoot && !!button.shadowRoot && !!select.shadowRoot && !!variant.shadowRoot && !!rail.shadowRoot && !!card.shadowRoot && !!toolbar.shadowRoot && !bare.shadowRoot && !variantBare.shadowRoot && !fieldBare.shadowRoot && !railBare.shadowRoot && !cardBare.shadowRoot && !fab.shadowRoot && !fabBare.shadowRoot,
+          root: !!field.shadowRoot && !!button.shadowRoot && !!select.shadowRoot && !!variant.shadowRoot && !!rail.shadowRoot && !!card.shadowRoot && !!toolbar.shadowRoot && !bare.shadowRoot && !variantBare.shadowRoot && !fieldBare.shadowRoot && !railBare.shadowRoot && !cardBare.shadowRoot && !!fab.shadowRoot && !fabBare.shadowRoot,
           padding: getComputedStyle(field, "::before").padding,
           fieldBarePadding: getComputedStyle(fieldBare, "::before").padding,
           background: style.backgroundColor,
@@ -798,9 +670,7 @@ try {
       assert.equal(before.headlineBare.order, "-2");
       assert.notEqual(before.headline.order, before.headlineBare.order);
       assert(before.headline.h > 0 && before.headlineBare.h > 0, "a card headline has no box");
-      // The toolbar's FAB menu is an undefined custom element. Its pre-upgrade
-      // rule reserves 56px; the bare twin is the same rule. The rollback must
-      // not take that box away.
+      // The nested server-rendered FAB and the bare twin occupy the same box.
       assert.equal(Math.round(before.fabBare.w), 56);
       assert.equal(Math.round(before.fabBare.h), 56);
       assert.equal(Math.round(before.fab.w), Math.round(before.fabBare.w));
@@ -849,7 +719,7 @@ try {
   // upgraded host is not rendered), and stays form-associated: the same page
   // proves the value reaches a real form and reads back.
   if (!only.length || only.includes("text-field")) {
-    const p = await browser.newPage({ viewport: { width: 900, height: 800 } });
+    const p = await browser.browser()!.newPage({ viewport: { width: 900, height: 800 } });
     try {
       await p.goto(`http://127.0.0.1:${server.port}/secret`);
       await settle(p);

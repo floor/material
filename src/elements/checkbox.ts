@@ -4,7 +4,8 @@
  *
  * The `checked` attribute is the default state and the `checked` property the
  * live one, as on a native checkbox: the attribute moves the state until the
- * user or script changes it. `indeterminate` is a property only, as natively. Children are the label.
+ * user or script changes it. The `indeterminate` attribute supplies the mixed
+ * state in markup, and the property exposes the live state. Children are the label.
  *
  * Parts: `checkbox`, `input`, `icon`, `label`.
  *
@@ -14,6 +15,7 @@
 import createCheckbox from "../components/checkbox";
 import type { CheckboxComponent, CheckboxConfig, CheckboxChangePayload } from "../components/checkbox/types";
 import { defineElement, type DefineOptions, type ElementInstance, type ElementSpec } from "./define";
+import { checkboxEdit, keepingChecked } from "./keep-checked";
 
 const checkboxSpec = {
   name: "checkbox",
@@ -22,6 +24,7 @@ const checkboxSpec = {
   hostStyles: ":host{display:inline-flex}",
   attributes: {
     checked: { type: "boolean", config: "checked", update: (c, v) => void c.setValue(!!v) },
+    indeterminate: { type: "boolean", config: "indeterminate", update: (c, v) => void c.setIndeterminate(!!v) },
     disabled: { type: "boolean", config: "disabled", update: (c, v) => void (v ? c.disable() : c.enable()) },
     required: { type: "boolean", config: "required" },
     value: { type: "string", config: "value", update: (c, v) => void c.setValueAttribute(String(v ?? "")) },
@@ -50,7 +53,9 @@ const checkboxSpec = {
   slot: {
     attribute: "label" as const,
     config: "label",
+    place: (c, slot) => void c.setLabel(slot as unknown as string),
   },
+  keep: keepingChecked(checkboxEdit),
   form: {
     value: (c) => (c.isChecked() ? c.getValueAttribute() || "on" : null),
     control: (c) => c.input,

@@ -2,7 +2,7 @@
 /**
  * A bare button in a top app bar's leading or trailing slot gets a pressed
  * state layer and a 48px hit target, at desktop and small-screen widths, for
- * the factory and for <m-top-app-bar>.
+ * the factory and for <m-top-app-bar>, using their wide insets.
  *
  * The resting border box stays under 48px, the resting background matches a
  * button outside the bar, and the small-screen 8px padding stays on the
@@ -20,10 +20,10 @@
  */
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
-import { chromium } from "playwright";
+import { launchChromium } from "./browser-profile";
 import * as sass from "sass";
 import { baseElementsStyles } from "./style-manifest";
-import { assertRollbackBeats } from "./preupgrade-specificity";
+import { assertRollbackBeats, ruleSelectors, subjectShape } from "./preupgrade-specificity";
 
 const repoRoot = resolve(process.argv[2] ?? resolve(import.meta.dir, ".."));
 const compile = (source: string): string => sass.compileString(`@use "${source}";`, {
@@ -77,9 +77,9 @@ type Row = {
   decoyAfter: string;
 };
 
-const browser = await chromium.launch({ headless: true });
+const browser = await launchChromium({ headless: true });
 try {
-  const context = await browser.newContext({ viewport: { width: 800, height: 600 }, reducedMotion: "reduce" });
+  const context = await browser.browser()!.newContext({ viewport: { width: 800, height: 600 }, reducedMotion: "reduce" });
   const page = await context.newPage();
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -121,18 +121,19 @@ try {
       decoy.dataset.probe = "decoy";
 
       if (kind === "factory") {
-        const api = (window as unknown as { api: { createTopAppBar: (config: { title: string }) => {
+        const api = (window as unknown as { api: { createTopAppBar: (config: { title: string; insetLayout: "wide" }) => {
           element: HTMLElement;
           addLeadingElement: (element: HTMLElement) => void;
           addTrailingElement: (element: HTMLElement) => void;
         } } }).api;
-        const bar = api.createTopAppBar({ title: "Title" });
+        const bar = api.createTopAppBar({ title: "Title", insetLayout: "wide" });
         document.body.append(bar.element);
         bar.addLeadingElement(leading);
         bar.addTrailingElement(decoy);
         bar.addTrailingElement(trailing);
       } else {
         const host = document.createElement("m-top-app-bar");
+        host.setAttribute("inset-layout", "wide");
         host.setAttribute("headline", "Title");
         leading.slot = "leading";
         trailing.slot = "trailing";
@@ -324,12 +325,12 @@ try {
     };
     document.body.replaceChildren();
     document.documentElement.dir = "ltr";
-    const api = (window as unknown as { api: { createTopAppBar: (config: { title: string }) => {
+    const api = (window as unknown as { api: { createTopAppBar: (config: { title: string; insetLayout: "wide" }) => {
       element: HTMLElement;
       addLeadingElement: (element: HTMLElement) => void;
       addTrailingElement: (element: HTMLElement) => void;
     } } }).api;
-    const bar = api.createTopAppBar({ title: "Title" });
+    const bar = api.createTopAppBar({ title: "Title", insetLayout: "wide" });
     const factoryFirst = button("factory-first");
     const factorySecond = button("factory-second");
     bar.addLeadingElement(factoryFirst);
@@ -340,6 +341,7 @@ try {
     bar.addTrailingElement(factoryTrailSecond);
     document.body.append(bar.element);
     const host = document.createElement("m-top-app-bar");
+    host.setAttribute("inset-layout", "wide");
     const elementFirst = button("element-first");
     const elementSecond = button("element-second");
     elementFirst.slot = "leading";
@@ -467,8 +469,11 @@ try {
   ).css;
   const shadowCss = compile("components/top-app-bar");
   const preupgradeCss = sass.compileString(`@use "elements/top-app-bar";`, sassOptions).css;
-  if (preupgradeCss.includes("::before") || preupgradeCss.includes("::after")) {
-    failures.push("pre-upgrade sheet styles a pseudo-element");
+  for (const selector of ruleSelectors(preupgradeCss)) {
+    const subject = subjectShape(selector);
+    if (subject.includes("::") && !subject.startsWith("host::")) {
+      failures.push(`pre-upgrade sheet styles a child pseudo-element: ${selector}`);
+    }
   }
   try {
     assertRollbackBeats(preupgradeCss);

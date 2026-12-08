@@ -2,7 +2,8 @@
 
 import { pipe } from "../../core/compose/pipe";
 import { createBase, withElement } from "../../core/compose/component";
-import { withEvents, withLifecycle } from "../../core/compose/features";
+import { withEvents } from "../../core/compose/features/events";
+import { withLifecycle } from "../../core/compose/features/lifecycle";
 import {
   withStructure,
   withStates,
@@ -59,7 +60,7 @@ const createSearch = (config: SearchConfig = {}): SearchComponent => {
       withStructure(baseConfig),
       withStates(baseConfig, (): SearchComponent => search),
       withInput(baseConfig, (): SearchComponent => search),
-      withSuggestions(),
+      withSuggestions(baseConfig),
       withLifecycle(),
     )(baseConfig);
 

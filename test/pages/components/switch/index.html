@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en" data-theme="baseline">
+<head>
+<meta charset="utf-8">
+<title>Switch</title>
+<link rel="stylesheet" href="../../../../dist/styles.css">
+<link rel="stylesheet" href="../../shared/harness.css">
+</head>
+<body>
+<script type="module">
+import { mountControlStates } from "../../shared/forced-control-states.js";
+import { upgradeFormScenario } from "../../shared/upgrade-form-scenario.js";
+import { initPage, section, scenario } from "../../shared/harness.js";
+import { createSwitch } from "../../../../dist/components/switch/index.js";
+
+await initPage({ name: "switch" });
+const states = section(document.getElementById("tp-main"), "States");
+let unselected;
+scenario(states, {
+  title: "Disabled unselected track",
+  lookFor: "compare the disabled switches in light and dark",
+  expected: "the unselected fill uses SurfaceContainerHighest at 0.12, with OnSurface outline at 0.12 and handle at 0.38",
+  mount: (body) => {
+    unselected = createSwitch({ checked: false, disabled: true, label: "Disabled off" });
+    const selected = createSwitch({ checked: true, disabled: true, label: "Disabled on" });
+    body.append(unselected.element, selected.element);
+  },
+  measure: () => {
+    const track = getComputedStyle(unselected.element.querySelector(".mtrl-switch__track"));
+    const handle = getComputedStyle(unselected.element.querySelector(".mtrl-switch__thumb"));
+    return `fill ${track.backgroundColor} · outline ${track.borderTopColor} · handle ${handle.backgroundColor}`;
+  },
+});
+upgradeFormScenario(document.getElementById("tp-main") ?? document.querySelector("main"), "switch");
+const forced = section(document.getElementById("tp-main"), "Forced colours");
+scenario(forced, {
+  title: "Switch handles in forced colours",
+  lookFor: "Turn on a contrast theme, Tab to a switch and hold a pointer press.",
+  expected: "The handle stays distinct from the track on both sides. A separate ring shows keyboard focus.",
+  mount: async (body) => {
+    await mountControlStates(body, "switch", "factory");
+    await mountControlStates(body, "switch", "element");
+  },
+});
+scenario(section(document.getElementById("tp-main"), "Supporting-text API"), {
+  title: "Current helper on a factory switch and a custom element",
+  lookFor: "both switches show their recreated helper after the checks",
+  expected: "each public read follows creation, edits, removal and recreation",
+  mount: async (body) => {
+    const assert = (condition, label) => {
+      if (!condition) throw new Error(label);
+    };
+    const factory = createSwitch({ label: "Factory", supportingText: "Initial helper" });
+    body.append(factory.element);
+    const initial = factory.supportingTextElement;
+    assert(initial?.textContent === "Initial helper", "Factory initial helper");
+    factory.setSupportingText("Edited helper");
+    assert(factory.supportingTextElement === initial && initial.textContent === "Edited helper", "Factory edit");
+    factory.removeSupportingText();
+    assert(factory.supportingTextElement === null, "Factory removal");
+    factory.setSupportingText("Recreated helper");
+    assert(factory.supportingTextElement?.textContent === "Recreated helper", "Factory recreation");
+
+    const host = document.createElement("m-switch");
+    host.setAttribute("label", "Custom element");
+    host.setAttribute("supporting-text", "Initial helper");
+    body.append(host);
+    const component = host.component;
+    const helper = component?.supportingTextElement;
+    assert(helper?.textContent === "Initial helper", "Element initial helper");
+    host.setAttribute("supporting-text", "Edited helper");
+    assert(component.supportingTextElement === helper && helper.textContent === "Edited helper", "Element edit");
+    host.removeAttribute("supporting-text");
+    assert(component.supportingTextElement === null, "Element removal");
+    host.setAttribute("supporting-text", "Recreated helper");
+    assert(component.supportingTextElement?.textContent === "Recreated helper", "Element recreation");
+    const recreated = component.supportingTextElement;
+    host.remove();
+    await Promise.resolve();
+    assert(host.component === null && component.supportingTextElement === recreated, "Element last read after disconnect");
+    body.append(host);
+
+    const held = createSwitch({ label: "Held object", supportingText: "Last helper" });
+    body.append(held.element);
+    const last = held.supportingTextElement;
+    held.destroy();
+    assert(last && held.supportingTextElement === last && !held.element.isConnected, "Last read after destroy");
+    document.documentElement.dataset.switchSupportingText = "passed";
+  },
+});
+</script>
+</body>
+</html>

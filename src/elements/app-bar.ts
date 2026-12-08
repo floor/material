@@ -6,7 +6,9 @@
  * Children are the headline, and `headline` its text when there are none;
  * `slot="leading"` takes the navigation icon button and `slot="trailing"` the
  * action icon buttons. `type` is `small`, `center`, `medium` or `large`, as
- * the factory names them.
+ * the factory names them. Flexible bars also accept `subtitle`, `headline-align`
+ * and a noninteractive image in `slot="image"`.
+ * Use `inset-layout="wide"` for wider edge and title insets.
  *
  * The bar shows its scrolled state once the window scrolls past
  * `scroll-threshold`; `no-scroll` turns that off and `no-compress` keeps a
@@ -14,7 +16,7 @@
  * scrolling element to follow instead of the window; any other scroller can
  * drive the bar through `setScrollState(scrolled)`.
  *
- * Parts: `top-app-bar`, `leading`, `headline`, `trailing`.
+ * Parts: `top-app-bar`, `leading`, `headline`, `subtitle`, `trailing`.
  *
  * @module elements
  */
@@ -22,7 +24,9 @@
 import createTopAppBar from "../components/top-app-bar";
 import type { TopAppBarComponent } from "../components/top-app-bar/top-app-bar";
 import type { TopAppBarConfig, TopAppBarType } from "../components/top-app-bar/types";
+import { isFlexibleAppBar } from "../components/top-app-bar/config";
 import { TOP_APP_BAR_DEFAULTS } from "../components/top-app-bar/constants";
+import { PREFIX } from "../core/config";
 import { defineElement, type Config, type DefineOptions, type ElementInstance, type ElementSpec } from "./define";
 
 const namedSlot = (name: string): HTMLSlotElement => {
@@ -37,7 +41,20 @@ const namedSlot = (name: string): HTMLSlotElement => {
  * trailing containers the factory appends elements to.
  */
 const create = (config: TopAppBarConfig): TopAppBarComponent => {
-  const bar = createTopAppBar(config);
+  const image = namedSlot("image");
+  const bar = createTopAppBar({ ...config, image });
+  // Keep the declared slot assigned even in layouts that do not show imagery.
+  const syncImageSlot = (): void => {
+    image.hidden = !bar.element.contains(image);
+    if (image.hidden) bar.element.append(image);
+  };
+  syncImageSlot();
+  const setType = bar.setType;
+  bar.setType = function (type) {
+    setType.call(this, type);
+    syncImageSlot();
+    return this;
+  };
   const headline = bar.getHeadlineElement();
   const text = document.createElement("span");
   text.textContent = headline.textContent;
@@ -49,6 +66,39 @@ const create = (config: TopAppBarConfig): TopAppBarComponent => {
 
 const headlineText = (component: TopAppBarComponent): HTMLElement | null =>
   component.getHeadlineElement().querySelector("span");
+
+// Chromium rejects :has() inside ::slotted(). Mark only assigned native
+// buttons with a direct SVG, including icons inserted after assignment.
+const bareIconAttribute = "data-mtrl-app-bar-bare-icon";
+const bareIconOwners = new WeakMap<HTMLButtonElement, HTMLElement>();
+
+const markBareIcons = (host: HTMLElement): (() => void) => {
+  let marked = new Set<HTMLButtonElement>();
+  const clear = (button: HTMLButtonElement): void => {
+    if (bareIconOwners.get(button) !== host) return;
+    button.removeAttribute(bareIconAttribute);
+    bareIconOwners.delete(button);
+  };
+  const sync = (): void => {
+    const icons = new Set(host.querySelectorAll<HTMLButtonElement>(
+      `:scope > button:is([slot="leading"], [slot="trailing"]):not([class*="${PREFIX}-"]):has(> svg)`,
+    ));
+    for (const button of marked) if (!icons.has(button)) clear(button);
+    for (const button of icons) {
+      if (bareIconOwners.get(button) === host) continue;
+      bareIconOwners.set(button, host);
+      button.setAttribute(bareIconAttribute, "");
+    }
+    marked = icons;
+  };
+  sync();
+  const observer = new MutationObserver(sync);
+  observer.observe(host, { childList: true, subtree: true, attributes: true, attributeFilter: ["slot", "class"] });
+  return () => {
+    observer.disconnect();
+    marked.forEach(clear);
+  };
+};
 
 /**
  * Marks the leading container while nothing is assigned to its slot. The
@@ -106,7 +156,13 @@ const threshold = (host: HTMLElement): number => {
 const followScrollTarget = (host: HTMLElement, component: TopAppBarComponent): (() => void) => {
   const id = host.getAttribute("scroll-target");
   if (!id || host.hasAttribute("no-scroll")) return () => undefined;
-  const update = (target: Element): void => void component.setScrollState(target.scrollTop > threshold(host));
+  const update = (target: Element): void => {
+    const position = target.scrollTop;
+    const staysSmall = position > 0 && isFlexibleAppBar(host.getAttribute("type")) &&
+      !host.hasAttribute("no-compress") &&
+      component.element.classList.contains(`${component.getClass("top-app-bar")}--scrolled`);
+    component.setScrollState(position > threshold(host) || staysSmall);
+  };
   const onScroll = (event: Event): void => {
     const target = event.composedPath()[0];
     if (target instanceof Element && target.id === id) update(target);
@@ -120,10 +176,12 @@ const followScrollTarget = (host: HTMLElement, component: TopAppBarComponent): (
 /** The app bar's one spec, under the tag name Material gives it. */
 export const createBarSpec = (name: string) => ({
   name,
-  slots: ["leading", "trailing"] as const,
+  slots: ["leading", "trailing", "image"] as const,
   create: (config) => create(config as TopAppBarConfig),
   styles: ["top-app-bar"],
-  hostStyles: ":host{display:block}",
+  // The surface determines whether the bar is in flow. A block host would
+  // occupy a grid cell even when the surface is positioned absolutely.
+  hostStyles: ":host{display:contents}",
   attributes: {
     type: { type: "string", config: "type", update: (c, v) => void c.setType((v ?? "small") as TopAppBarType) },
     headline: {
@@ -132,6 +190,20 @@ export const createBarSpec = (name: string) => ({
       update: (c, v) => {
         const text = headlineText(c);
         if (text) text.textContent = v === null ? "" : String(v);
+      },
+    },
+    subtitle: { type: "string", config: "subtitle", update: (c, v) => void c.setSubtitle(v === null ? "" : String(v)) },
+    "headline-align": {
+      type: "string",
+      config: "titleAlign",
+      update: (c, v) => void c.setTitleAlign(v === "center" ? "center" : "start"),
+    },
+    "inset-layout": {
+      type: "string",
+      config: "insetLayout",
+      update: (c, v) => {
+        if (v === "standard" || v === "wide") c.element.setAttribute("data-inset-layout", v);
+        else c.element.removeAttribute("data-inset-layout");
       },
     },
     "no-scroll": { type: "boolean" },
@@ -149,7 +221,7 @@ export const createBarSpec = (name: string) => ({
   setup: (host, component) => {
     const label = host.getAttribute("aria-label");
     if (label !== null) component.element.setAttribute("aria-label", label);
-    const cleanups = [headlineFallback(component), leadingEmptiness(component), followScrollTarget(host, component)];
+    const cleanups = [headlineFallback(component), leadingEmptiness(component), markBareIcons(host), followScrollTarget(host, component)];
     return () => cleanups.forEach((cleanup) => cleanup());
   },
 }) satisfies ElementSpec<TopAppBarComponent>;

@@ -13,6 +13,11 @@
  * user or script changes it, and a form reset returns to it. Choosing an
  * option dispatches `change` with its value. The listbox opens in the top
  * layer (the factory's `layer: "top"`), inside the element's shadow root.
+ * Set `popup-surface="expressive"` to keep the expressive popup surface.
+ * The menu shows a leading check on the selected option.
+ * `selected-indicator="none"` turns it off. `menu-density` from 0 to -3
+ * shortens only the menu's top and bottom padding; the field's `density`
+ * is separate.
  *
  * `label` has no setter on the select: changing it recreates it, keeping the
  * value. The field is read-only, which takes it out of constraint validation:
@@ -23,6 +28,8 @@
  * @module elements
  */
 
+import { PREFIX } from "../core/config";
+import { keepingSingleControl } from "./keep";
 import createSelect from "../components/select";
 import type { MenuPosition } from "../components/menu/types";
 import { innerMenu } from "../components/menu/inner";
@@ -111,6 +118,7 @@ const updateOptions = (host: HTMLElement, c: SelectComponent): boolean => {
 
 const selectSpec = {
   name: "select",
+  keep: keepingSingleControl(`input.${PREFIX}-text-field__input[role="combobox"]`, `.${PREFIX}-select`),
   create: (config) => create(config as SelectConfig),
   styles: ["text-field", "menu", "select"],
   // The field fills a host given a width, as a native select does; the
@@ -123,7 +131,10 @@ const selectSpec = {
       update: (c, v) => void c.textField.setVariant((v === "outlined" ? "outlined" : "filled") as TextFieldVariant),
     },
     density: { type: "string", config: "density", update: (c, v) => void c.setDensity(String(v ?? "default")) },
+    "selected-indicator": { type: "string", config: "selectedIndicator" },
+    "menu-density": { type: "string", config: "menuDensity" },
     label: { type: "string", config: "label" },
+    "popup-surface": { type: "string", config: "popupSurface" },
     // The default value; not called once the element is dirty.
     value: { type: "string", config: "value", update: (c, v) => setValue(c, v) },
     placement: {

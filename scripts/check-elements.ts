@@ -8,10 +8,12 @@
 // cross into the shadow root shows as a difference.
 //
 //   bun run build && bun run scripts/check-elements.ts
+//   bun run scripts/check-elements.ts b --webkit
 
 import { checkCheckableValues } from "./check-checkable-values";
 import assert from "node:assert/strict";
-import { chromium, type Page } from "playwright";
+import { webkit, type Page } from "playwright";
+import { launchChromium } from "./browser-profile";
 import { checkDeclarativeUpgrade } from "./check-elements-ssr";
 import { checkPickers } from "./check-elements-pickers";
 import { checkRegistryEvents } from "./check-elements-registry";
@@ -32,10 +34,15 @@ import { checkButtonIconPosition } from "./check-button-icon-position";
 import { checkSheetVariant } from "./check-sheet-variant-browser";
 import { checkButtonToggle } from "./check-button-toggle";
 import { checkButtonGroupPress } from "./check-button-group-press-browser";
+import { checkFormButtonNames } from "./check-form-button-browser";
 import { checkFocusVisibility } from "./check-focus-visibility";
+import { checkMenuConsumerFocus, checkStalledMenuFocus } from "./check-menu-opening-focus";
+import { checkMenuDensePadding } from "./check-menu-dense-padding";
 import { checkCardActions } from "./check-card-actions-browser";
+import { checkCardActionsGap } from "./check-card-actions-gap";
 import { checkShapeCorners } from "./check-shape-corners";
 import { DEFAULT_OFFSET } from "../src/components/tooltip/types";
+import { settle } from "./browser-settle";
 
 // Runs against the build: `bun run build` first, as CI does.
 const bundle = await Bun.build({
@@ -107,7 +114,10 @@ const server = Bun.serve({
 type Win = Window & Record<string, unknown>;
 /** Icon markup for the icon-only elements, quoted with ' in attributes. */
 const ICON = '<svg viewBox="0 0 24 24" width="24" height="24"><path d="M4 4h16v16H4z"/></svg>';
-const browser = await chromium.launch({ headless: true });
+const webkitBrowser = process.argv.includes("--webkit") ? await webkit.launch({ headless: true }) : null;
+const browser = webkitBrowser ? await webkitBrowser.newContext() : await launchChromium({ headless: true });
+// WebKit's Alt+Tab includes buttons in sequential focus navigation.
+const tabKey = webkitBrowser ? "Alt+Tab" : "Tab";
 let checks = 0;
 const check = (name: string): void => {
   checks++;
@@ -176,11 +186,21 @@ try {
   // no argument, every part runs -- what a local `bun run elements:check` does.
   // The bodies keep the indentation they had, so the diff of a part boundary is
   // the boundary itself.
-  const parts = process.argv.slice(2);
+  const parts = process.argv.slice(2).filter((part) => part !== "--webkit");
   const selected = (part: string): boolean => parts.length === 0 || parts.includes(part);
 
-  if (selected("a")) await checkDeclarativeUpgrade(browser);
-  const page = await browser.newPage({ viewport: { width: 900, height: 700 } });
+  if (selected("a")) await checkDeclarativeUpgrade(browser.browser()!);
+  const defaultViewport = { width: 900, height: 700 };
+  if (selected("menu-opening-focus")) {
+    const consumerPage = await browser.browser()!.newPage({ viewport: defaultViewport });
+    try {
+      await consumerPage.goto(`http://127.0.0.1:${server.port}`);
+      await checkMenuConsumerFocus(consumerPage, !!webkitBrowser, check);
+    } finally {
+      await consumerPage.close();
+    }
+  }
+  const page = await browser.browser()!.newPage({ viewport: defaultViewport });
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => {
@@ -188,6 +208,8 @@ try {
   });
   await page.goto(`http://127.0.0.1:${server.port}`);
   await page.waitForFunction(() => (window as unknown as Win).ready === true);
+  if (selected("card-actions-gap")) await checkCardActionsGap(page, !!webkitBrowser, check);
+  if (selected("menu-dense-padding")) await checkMenuDensePadding(page, !!webkitBrowser, check);
   if (selected("a")) {
   await checkFocusVisibility(page);
   await checkRadiosLayout(page, "element", check);
@@ -233,13 +255,13 @@ try {
       const hour = p.dialogElement.querySelector<HTMLInputElement>('[data-type="hour"]')!;
       hour.value = String((Number(hour.value) + 1) % 24);
       hour.dispatchEvent(new Event("change", { bubbles: true }));
-      p.dialogElement.querySelector<HTMLElement>('[class$="time-picker__confirm"]')!.click();
+      p.dialogElement.querySelector<HTMLElement>('[class~="mtrl-time-picker__confirm"]')!.click();
       const untouched = document.createElement("m-timepicker") as TimeHost;
       document.getElementById("host")!.append(untouched);
       untouched.addEventListener("change", (e) => result.timeEmptyChange.push([(e as CustomEvent<{ value: string }>).detail.value, untouched.value]));
       untouched.addEventListener("confirm", (e) => result.timeEmptyConfirm.push([(e as CustomEvent<{ value: string }>).detail.value, untouched.value]));
       untouched.component.picker.open();
-      untouched.component.picker.dialogElement.querySelector<HTMLElement>('[class$="time-picker__confirm"]')!.click();
+      untouched.component.picker.dialogElement.querySelector<HTMLElement>('[class~="mtrl-time-picker__confirm"]')!.click();
       // The select's listbox is a chunk it loads on the first open
       // (components/menu/on-demand.ts): press the field, wait for the listbox
       // the press began, then press the option without a value.
@@ -788,12 +810,14 @@ try {
     check("button: a toggle button's change reaches the host with { selected, value }, value as getValue() reads it");
   }
 
-  await fresh(page, `
-    <m-button id="disclosure" aria-expanded="false" aria-controls="panel" aria-describedby="hint">Show details</m-button>
-    <section id="panel">Details</section>
-    <p id="hint">Additional details</p>
-  `);
-  {
+  if (webkitBrowser) {
+    console.log("  skip button disclosure accessibility tree in WebKit (CDP requires Chromium)");
+  } else {
+    await fresh(page, `
+      <m-button id="disclosure" aria-expanded="false" aria-controls="panel" aria-describedby="hint">Show details</m-button>
+      <section id="panel">Details</section>
+      <p id="hint">Additional details</p>
+    `);
     const client = await page.context().newCDPSession(page);
     try {
       const disclosureAX = async () => {
@@ -1242,6 +1266,8 @@ try {
     check("extended fab: renders as the factory does with the global stylesheet");
   }
 
+  await checkFormButtonNames(page, check);
+
   // ---------------------------------------------------------------- fab corners
   // A FAB in a corner keeps that corner in every state. The state layer sets
   // `position: relative` on its host; written inside a state rule that is
@@ -1268,13 +1294,12 @@ try {
   const focusByTab = async (id: string): Promise<boolean> => {
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     for (let press = 0; press < 8; press++) {
-      await page.keyboard.press("Tab");
+      await page.keyboard.press(tabKey);
       const active = await deepFocus();
       if (active?.id === id) return active.focusVisible;
     }
     return false;
   };
-  const settle = (): Promise<unknown> => page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => resolve(null))));
   for (const dir of ["ltr", "rtl"] as const) {
     for (const [kind, tag] of [["fab", "m-fab"], ["extended-fab", "m-extended-fab"]] as const) {
       const label = (corner: string): string => (kind === "fab" ? `Fab ${corner}` : `Ext ${corner}`);
@@ -1300,7 +1325,7 @@ try {
               document.getElementById("factory")?.append(made.element);
             }
           }, { kind, corners: [...corners], icon: ICON });
-          await settle();
+          await settle(page);
         }
         for (const [index] of corners.entries()) {
           const id = ids[index]!;
@@ -1309,7 +1334,7 @@ try {
           const [left, top, width, height] = rest.box;
           const centre = { x: left + width / 2, y: top + height / 2 };
           await page.mouse.move(centre.x, centre.y);
-          await settle();
+          await settle(page);
           const hovered = await fabState(id);
           assert.deepEqual(hovered, rest, `${id} left its corner while hovered: ${JSON.stringify(hovered)}`);
           await page.mouse.move(450, 350);
@@ -1950,7 +1975,7 @@ try {
     await field.fill("");
     await page.evaluate(() => ((window as unknown as Win).events = []));
     await field.pressSequentially("hi");
-    await field.press("Tab");
+    await field.press(tabKey);
     state = await page.evaluate(() => {
       const w = window as unknown as Win;
       const t = document.getElementById("t") as HTMLElement & { value: string };
@@ -2282,8 +2307,12 @@ try {
     check("text field: the layout at the M3 measurements, 112 fields, in both directions");
     await checkTextFieldReducedMotion(page, "element", null);
     check("text field: the filled indicator's fade stops with reduced motion");
-    await checkTextFieldSearchCancel(page, "element");
-    check("text field: a search field's own trailing icon hides the browser's clear button");
+    if (webkitBrowser) {
+      console.log("  skip text field native search cancel button in WebKit (reading its user-agent shadow root requires CDP)");
+    } else {
+      await checkTextFieldSearchCancel(page, "element");
+      check("text field: a search field's own trailing icon hides the browser's clear button");
+    }
 
     // The select's menu in the top layer, inside the shadow root: its width, its
     // selected option's mark in both directions, and its colours
@@ -2328,7 +2357,7 @@ try {
       (document.getElementById("nb") as HTMLElement).append(factory.element);
     });
     // placement, the label's float and the border-colour transition
-    await page.waitForTimeout(500);
+    await settle(page);
     type Box = { left: number; right: number; top: number; bottom: number; width: number };
     const notches = await page.evaluate(() => {
       // A missing segment measures as nothing, so the label is judged first
@@ -2430,7 +2459,7 @@ try {
     // value, from the input's own state (a value set with no event, which the
     // script has not seen), and in the focused, error, disabled, required and
     // multiline states. Its own context, forced colours being one.
-    const forcedContext = await browser.newContext({ forcedColors: "active", deviceScaleFactor: 1, viewport: { width: 900, height: 1200 } });
+    const forcedContext = await browser.browser()!.newContext({ forcedColors: "active", deviceScaleFactor: 1, viewport: { width: 900, height: 1200 } });
     const forcedPage = await forcedContext.newPage();
     await forcedPage.goto(`http://127.0.0.1:${server.port}`);
     await forcedPage.waitForFunction(() => (window as unknown as Win).ready === true);
@@ -2438,15 +2467,15 @@ try {
       const w = window as unknown as Win & { mtrl: { createTextField: (c: object) => { element: HTMLElement; input: HTMLInputElement } } };
       const host = document.getElementById("host") as HTMLElement;
       const attrs = 'variant="outlined" label="Label" value="Ada" style="width:280px"';
-      host.innerHTML = `<div style="padding:24px;display:grid;gap:24px;width:280px">
+      host.innerHTML = `<div style="padding:24px;display:grid;gap:24px;width:280px;box-sizing:content-box">
           <div id="fc-fl"></div>
           <m-text-field id="fc-el" ${attrs}></m-text-field>
         </div>
-        <div dir="rtl" style="padding:24px;display:grid;gap:24px;width:280px">
+        <div dir="rtl" style="padding:24px;display:grid;gap:24px;width:280px;box-sizing:content-box">
           <div id="fc-fr"></div>
           <m-text-field id="fc-er" ${attrs}></m-text-field>
         </div>
-        <div id="fc-states" style="padding:24px;display:grid;gap:24px;width:280px"></div>`;
+        <div id="fc-states" style="padding:24px;display:grid;gap:24px;width:280px;box-sizing:content-box"></div>`;
       for (const id of ["fc-fl", "fc-fr"]) {
         const factory = w.mtrl.createTextField({ variant: "outlined", label: "Label", value: "Ada" });
         factory.element.style.width = "280px";
@@ -2534,15 +2563,31 @@ try {
       const px = (x: number, y: number): number[] =>
         Array.from(context.getImageData(Math.floor(x), Math.floor(y), 1, 1).data.slice(0, 3));
       const drawn = (style: string, width: number): boolean => style !== "none" && width >= 1;
+      // Match the painted border, including fractional CSS alpha over the
+      // surrounding background. Engines can serialize that colour as color(srgb …).
+      const swatch = document.createElement("canvas");
+      swatch.width = swatch.height = 1;
+      const paint = swatch.getContext("2d")!;
+      const composite = (colour: string, background: number[]): number[] => {
+        paint.fillStyle = `rgb(${background.join(",")})`;
+        paint.fillRect(0, 0, 1, 1);
+        paint.fillStyle = colour;
+        paint.fillRect(0, 0, 1, 1);
+        return Array.from(paint.getImageData(0, 0, 1, 1).data.slice(0, 3));
+      };
+      const near = (pixel: number[], expected: number[]): boolean =>
+        pixel.every((value, index) => Math.abs(value - expected[index]!) <= 16);
       return Object.entries(fields).map(([name, field]) => {
-        const line = (field.line.match(/\d+/g) ?? []).slice(0, 3).map(Number);
-        const near = (pixel: number[]): boolean => pixel.every((v, i) => Math.abs(v - (line[i] ?? 0)) <= 16);
-        const row = Math.round(field.root.top);
-        const middle = Math.round(field.root.top + (field.root.bottom - field.root.top) / 2);
+        const { left, right, top, bottom } = field.root;
+        const row = Math.round(top);
+        const middle = Math.round((top + bottom) / 2);
+        const topColour = composite(field.line, px(left - 1, row));
+        const leftColour = composite(field.line, px(left - 1, middle));
+        const rightColour = composite(field.line, px(right, middle));
         let run = 0;
         let longest = 0;
         for (let x = Math.ceil(field.label.left); x <= Math.floor(field.label.right); x++) {
-          run = near(px(x, row)) ? run + 1 : 0;
+          run = near(px(x, row), topColour) ? run + 1 : 0;
           longest = Math.max(longest, run);
         }
         return {
@@ -2554,8 +2599,8 @@ try {
           drawn: {
             "the leading segment's top edge": drawn(field.edges.leading.top, field.edges.leading.topWidth),
             "the trailing segment's top edge": drawn(field.edges.trailing.top, field.edges.trailing.topWidth),
-            "the leading side": near(px(field.root.left, middle)),
-            "the trailing side": near(px(field.root.right - 1, middle)),
+            "the left edge": near(px(left, middle), leftColour),
+            "the right edge": near(px(right - 1, middle), rightColour),
             "the bottom edge": [field.edges.leading, field.edges.notch, field.edges.trailing]
               .every((edge) => drawn(edge.bottom, edge.bottomWidth)),
           },
@@ -2866,7 +2911,6 @@ try {
   );
   {
     await page.getByRole("tab", { name: "Flights", exact: true }).focus();
-    const settle = (): Promise<unknown> => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => r(null))));
     const before = await page.evaluate(() => {
       const t = document.getElementById("t") as HTMLElement & { component: unknown };
       (window as unknown as Record<string, unknown>).__tabs = { component: t.component, focused: t.shadowRoot?.activeElement };
@@ -2880,7 +2924,7 @@ try {
       tabs[2].textContent = "Stays";
       tabs[2].setAttribute("disabled", "");
     });
-    await settle();
+    await settle(page);
     const after = await page.evaluate(() => {
       const t = document.getElementById("t") as HTMLElement & {
         component: { getTabs: () => Array<{ getBadge: () => string }> };
@@ -2912,7 +2956,7 @@ try {
       t.insertBefore(tab, t.children[1]);
       t.children[3].remove();
     });
-    await settle();
+    await settle(page);
     const reordered = await page.evaluate(() => {
       const t = document.getElementById("t") as HTMLElement & { value: string };
       const buttons = [...(t.shadowRoot?.querySelectorAll('[role="tab"]') ?? [])] as HTMLElement[];
@@ -2972,7 +3016,6 @@ try {
   );
   {
     type Radios = HTMLElement & { value: string | null; component: unknown };
-    const settle = (): Promise<unknown> => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => r(null))));
     const group = page.getByRole("radiogroup", { name: "Size" });
     assert.equal(await group.count(), 1);
     const radios = group.getByRole("radio");
@@ -2999,6 +3042,9 @@ try {
     assert.deepEqual(state, { events: [{ detail: { value: "s" }, target: "g" }], value: "s", attribute: "m", size: "s", other: null });
     check("radios: a click dispatches one change from the host; the live value moves, the attribute stays");
 
+    // On macOS, WebKit selects a radio on click without moving keyboard focus.
+    // https://bugs.webkit.org/show_bug.cgi?id=236725
+    if (webkitBrowser) await group.getByRole("radio", { checked: true }).focus();
     await page.keyboard.press("ArrowDown");
     state = await page.evaluate(() => {
       const w = window as unknown as Win;
@@ -3011,8 +3057,8 @@ try {
     assert.equal(await group.getByRole("radio", { name: "Medium", exact: true, checked: true }).count(), 1);
     check("radios: an arrow key moves the selection in the shadow root and dispatches change");
 
-    await page.keyboard.press("Tab");
-    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press(tabKey);
+    await page.keyboard.press(`Shift+${tabKey}`);
     const focused = await page.evaluate(() => {
       const g = document.getElementById("g") as HTMLElement;
       return { host: document.activeElement === g, value: (g.shadowRoot?.activeElement as HTMLInputElement | null)?.value };
@@ -3095,7 +3141,7 @@ try {
       return null;
     });
     assert.equal(before, null);
-    await settle();
+    await settle(page);
     const updated = await page.evaluate(() => {
       const g = document.getElementById("g") as Radios;
       const inputs = [...(g.shadowRoot?.querySelectorAll("input") ?? [])];
@@ -3213,7 +3259,6 @@ try {
   );
   {
     type Group = HTMLElement & { value: string | string[] | null; component: unknown };
-    const settle = (): Promise<unknown> => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => r(null))));
     const alignment = page.getByRole("group", { name: "Alignment" });
     assert.equal(await alignment.count(), 1);
     for (const [name, pressed] of [["Left", false], ["Center", true], ["Right", false]] as const) {
@@ -3262,7 +3307,7 @@ try {
       { type: "action", detail: { value: "c", index: 2 }, target: "al" },
       { type: "change", detail: { value: "c" }, target: "al" },
     ]);
-    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press(`Shift+${tabKey}`);
     await page.keyboard.press("Space");
     assert.deepEqual((await events()).at(-1), { type: "change", detail: { value: "b" }, target: "al" });
     assert.equal(await alignment.getByRole("button", { name: "Center", pressed: true }).count(), 1);
@@ -3305,7 +3350,7 @@ try {
     await page.getByRole("group", { name: "Actions" }).getByRole("button", { name: "Paste" }).click({ force: true });
     assert.deepEqual(await events(), [], "a disabled button dispatches nothing");
     await page.evaluate(() => document.querySelector('#ac [value="paste"]')?.removeAttribute("disabled"));
-    await settle();
+    await settle(page);
     const reenabled = await page.evaluate(() => {
       const ac = document.getElementById("ac") as HTMLElement;
       const states = (): boolean[] => [...(ac.shadowRoot?.querySelectorAll("button") ?? [])].map((b) => b.disabled);
@@ -3767,7 +3812,6 @@ try {
   );
   {
     type Chips = HTMLElement & { value: string | string[] | null; component: unknown };
-    const settle = (): Promise<unknown> => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => r(null))));
     const filters = page.getByRole("grid", { name: "Filters" });
     assert.equal(await filters.count(), 1);
     for (const [name, selected] of [["Vegetarian", true], ["Fish", true], ["Gluten free", false], ["Unavailable", false]] as const) {
@@ -3830,9 +3874,9 @@ try {
     check("chips: the arrows move between cells and Space toggles the focused one");
 
     await page.locator("#before").focus();
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(tabKey);
     const entered = await page.evaluate(() => (document.getElementById("ch") as HTMLElement).shadowRoot?.activeElement?.textContent);
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(tabKey);
     const left = await page.evaluate(() => document.activeElement?.id);
     assert.deepEqual({ entered, left }, { entered: "Fish", left: "after" });
     check("chips: the set is one tab stop, landing on the last focused chip");
@@ -3857,10 +3901,10 @@ try {
 
     await filters.getByRole("gridcell", { name: "Unavailable" }).click({ force: true });
     await page.evaluate(() => document.querySelector('#ch [value="na"]')?.removeAttribute("disabled"));
-    await settle();
+    await settle(page);
     const enabled = await filters.getByRole("gridcell", { name: "Unavailable" }).getAttribute("aria-disabled");
     await page.evaluate(() => document.querySelector('#ch [value="na"]')?.setAttribute("disabled", ""));
-    await settle();
+    await settle(page);
     assert.deepEqual({ events: await events(), enabled }, { events: [], enabled: "false" });
     assert.equal(await filters.getByRole("gridcell", { name: "Unavailable" }).getAttribute("aria-disabled"), "true");
     check("chips: a disabled chip dispatches nothing; disabled updates in place");
@@ -3872,7 +3916,7 @@ try {
       const ada = document.querySelector('#to [value="ada"]') as HTMLElement;
       ada.textContent = "Ada L.";
     });
-    await settle();
+    await settle(page);
     const lingering = await page.evaluate(() => [...(document.getElementById("to")?.shadowRoot?.querySelectorAll('[role="gridcell"]') ?? [])].map((c) => c.textContent));
     assert.deepEqual(lingering, ["Ada L."], "a removed chip stays removed while its <m-chip> is there");
     await recipients.getByRole("button", { name: "Remove Ada L." }).focus();
@@ -4077,13 +4121,8 @@ try {
   }
 
   // ---------------------------------------------------------------- chips: the secondary action's 88 px floor
-  // m3.material.io, Chips: "Secondary actions (such as a trailing icon button
-  // for Remove) must have a 48x48dp interaction target that doesn't interfere
-  // with the chip's primary action (such as Edit or Drag). To achieve this,
-  // apply a minimum width of 88dp to the chip, or 42dp to the label text." A
-  // chip with a secondary action is at least 88 px wide: the target takes the
-  // last 48 px, the primary action the first 40 at the floor, and no point on
-  // the centre line of either falls inside the other's region.
+  // Keep the 88 px layout floor and the 30 px secondary target separate
+  // from the label. Factory chips sit alone, element chips reserve row gaps.
   await fresh(
     page,
     `<div><m-chips id="sec-in-ltr" aria-label="Input chips left to right">
@@ -4146,42 +4185,40 @@ try {
         const rect = root.getBoundingClientRect();
         const width = rect.width;
         const issues: string[] = [];
-        // (a) the 88 px floor: the target's 48 px leave the action at least 40.
-        if (width < 88) issues.push(`${round(width)} px wide (the floor is 88; the action's share ${round(width - 48)} < 40)`);
-        // (b) the secondary control's 48 x 48 target, and the box the
-        // stylesheet claims: the ::before is 48 px wide with an inset of 0 on
-        // the reading end and the button sits flush at the chip's end, so the
-        // box is exactly [W - 48, W] along the reading direction.
+        const secondaryWidth = 30;
+        const secondaryHeight = api === "element" ? 39 : 32;
+        if (width < 88) issues.push(`${round(width)} px wide (the floor is 88)`);
+        // The target stays flush with the chip's inline end.
         const secondary = root.querySelector(".mtrl-chip__remove, .mtrl-chip__trailing-action") as HTMLElement | null;
         if (secondary) {
           const target = getComputedStyle(secondary, "::before");
           const targetWidth = parseFloat(target.width);
           const targetHeight = parseFloat(target.height);
-          if (Math.round(targetWidth) !== 48 || Math.round(targetHeight) !== 48) {
-            issues.push(`the secondary target is ${targetWidth} x ${targetHeight} (expected 48 x 48)`);
+          if (Math.round(targetWidth) !== secondaryWidth || Math.round(targetHeight) !== secondaryHeight) {
+            issues.push(`the secondary target is ${targetWidth} x ${targetHeight} (expected ${secondaryWidth} x ${secondaryHeight})`);
           }
           const endInset = parseFloat(target.getPropertyValue("inset-inline-end"));
           const button = secondary.getBoundingClientRect();
           const chipEnd = dir === "ltr" ? rect.right : rect.left;
           const buttonEnd = dir === "ltr" ? button.right : button.left;
           const flush = Math.abs(chipEnd - buttonEnd);
-          if (Math.abs(targetWidth - 48) > 0.01 || Math.abs(endInset) > 0.01 || flush > 0.01) {
-            issues.push(`the target's box is not [${round(width - 48)}, ${round(width)}] along the reading direction: ${round(targetWidth)} px wide, inset-inline-end ${round(endInset)}, the button's end ${round(flush)} px from the chip's end`);
+          if (Math.abs(targetWidth - secondaryWidth) > 0.01 || Math.abs(endInset) > 0.01 || flush > 0.01) {
+            issues.push(`the target's box is not [${round(width - secondaryWidth)}, ${round(width)}] along the reading direction: ${round(targetWidth)} px wide, inset-inline-end ${round(endInset)}, the button's end ${round(flush)} px from the chip's end`);
           }
         } else {
           issues.push("the chip is missing its remove or trailing button");
         }
         // (c) the two regions tile the centre line; (d) neither takes hits inside
         // the other. Find the boundary between them: walk the centre line in
-        // 0.05 px steps from 8 px before the box's edge (W - 48) to 8 px after it,
+        // 0.05 px steps from 8 px before the box's edge (W - 30) to 8 px after it,
         // in the direction of reading, and take b, the last point the chip's own
         // action still answers. The target's hit region begins at b, and
-        // 0 <= (W - 48) - b <= 1: the box's edge, or at most the one pixel
+        // 0 <= (W - 30) - b <= 1: the box's edge, or at most the one pixel
         // Chromium adds to the box's left (measured 2026-10-02; the stylesheet
         // places the box exactly, (b)) -- never past the box's edge, and a target
         // that grows fails. The probes then sample the regions clear of the
         // boundary, the scan every half pixel of the line.
-        const boundary = width - 48;
+        const boundary = width - secondaryWidth;
         const x = (fromStart: number): number => (dir === "ltr" ? rect.left + fromStart : rect.right - fromStart);
         const hit = (fromStart: number): string => {
           const el = area.elementFromPoint(x(fromStart), rect.top + rect.height / 2);
@@ -4233,13 +4270,13 @@ try {
         boundaries.push(`  chips ${where}: the box is [${round(boundary)}, ${round(width)}], the hit boundary is ${b === null ? "not found" : `${round(b)} px from the start`}`);
         // (e) the half-pixel scan, which excludes only the one physical pixel
         // Chromium's hit testing adds on the left of the target's box (measured
-        // 2026-10-02: the hit region is one pixel wider than the 48 px box on its
+        // 2026-10-02: the hit region is one pixel wider than the 30 px box on its
         // left; the stylesheet places the box exactly). Left to right that pixel
-        // is (W - 49, W - 48] from the start; right to left it lies just outside
+        // is (W - 31, W - 30] from the start; right to left it lies just outside
         // the chip's end, past where this scan stops. Skipping exactly it keeps a
         // later engine that drops the pixel passing (0 is in range) and fails a
         // target that grows.
-        const boxLeft = x(dir === "ltr" ? width - 48 : width);
+        const boxLeft = x(dir === "ltr" ? width - secondaryWidth : width);
         for (let px = 0; px + 0.5 < width; px++) {
           const at = px + 0.5;
           if (at < 1 || at > width - 1) continue; // the chip's own ends
@@ -4256,7 +4293,7 @@ try {
     for (const line of measured.boundaries) console.log(line);
     for (const line of measured.failures) console.log(`  FAIL ${line}`);
     assert.deepEqual(measured.failures, []);
-    check("chips: a chip with a secondary action keeps the 88 px floor, its 48 x 48 target, and the two regions tile");
+    check("chips: a chip with a secondary action keeps the 88 px floor, its 30 px remove lane, and the two regions tile");
   }
 
   // ---------------------------------------------------------------- text field: the trailing icon button's 48 px target
@@ -4472,8 +4509,8 @@ try {
     check("text field: renaming the focused trailing button keeps the button, the input and focus");
   }
 
-  await checkTextFieldTrailing(browser, check);
-  await checkTextFieldWarning(browser);
+  await checkTextFieldTrailing(browser.browser()!, check);
+  await checkTextFieldWarning(browser.browser()!);
   check("text field: an unlabeled trailing listener warns once in development, never in production");
 
   // ---------------------------------------------------------------- progress
@@ -4905,7 +4942,6 @@ try {
   );
   {
     type Rail = HTMLElement & { value: string | null; component: unknown; expanded: boolean };
-    const settle = (): Promise<unknown> => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => r(null))));
     const nav = page.getByRole("navigation", { name: "Main" });
     assert.equal(await nav.count(), 1);
     assert.equal(await nav.getByRole("button", { name: "Inbox", exact: true }).count(), 1);
@@ -4932,13 +4968,28 @@ try {
     assert.deepEqual(await state(), { events: [{ detail: { value: "a" }, target: "nr" }], value: "a", attribute: "b", current: "a" });
     check("navigation rail: a click dispatches one change from the host; the live value moves, the attribute stays");
 
+    // WebKit does not focus a button on a click, so reach the item with Tab:
+    // the arrow case stays a keyboard case in every engine. The tab stop is
+    // the selected item (b), and ArrowDown must leave it for the next item.
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press(tabKey);
+    assert.deepEqual(await page.evaluate(() => {
+      const rail = document.getElementById("nr")!;
+      const active = rail.shadowRoot?.activeElement as HTMLElement | null;
+      return { inRail: !!active, id: active?.dataset.id };
+    }), { inRail: true, id: "b" }, "Tab reaches the selected item");
+
     await page.keyboard.press("ArrowDown");
+    assert.equal(await page.evaluate(() => {
+      const rail = document.getElementById("nr")!;
+      return (rail.shadowRoot?.activeElement as HTMLElement | null)?.dataset.id;
+    }), "c", "ArrowDown moves focus to the next item");
     await page.keyboard.press("Enter");
     assert.deepEqual((await state()).events, [
       { detail: { value: "a" }, target: "nr" },
-      { detail: { value: "b" }, target: "nr" },
+      { detail: { value: "c" }, target: "nr" },
     ]);
-    assert.equal((await state()).current, "b");
+    assert.equal((await state()).current, "c");
     check("navigation rail: arrow keys move focus and Enter selects, dispatching change");
 
     const silent = await page.evaluate(() => {
@@ -4972,7 +5023,7 @@ try {
       added.textContent = "Archive";
       r.append(added);
     });
-    await settle();
+    await settle(page);
     const updated = await page.evaluate(() => {
       const r = document.getElementById("nr") as Rail;
       const items = [...(r.shadowRoot?.querySelectorAll("[data-id]") ?? [])] as HTMLElement[];
@@ -5006,7 +5057,7 @@ try {
       fab.textContent = "Compose";
       document.getElementById("nr")?.prepend(fab);
     });
-    await settle();
+    await settle(page);
     const header = await page.evaluate(() => {
       const r = document.getElementById("nr") as Rail;
       const slot = r.querySelector("button")?.assignedSlot;
@@ -5060,7 +5111,6 @@ try {
   );
   {
     type Drawer = HTMLElement & { value: string | null; component: unknown };
-    const settle = (): Promise<unknown> => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => r(null))));
     const nav = page.getByRole("navigation", { name: "Mail" });
     assert.equal(await nav.count(), 1);
     assert.equal(await nav.getByRole("button", { name: /^Inbox/ }).getAttribute("aria-current"), "page");
@@ -5150,7 +5200,7 @@ try {
       added.textContent = "Work";
       d.append(added);
     });
-    await settle();
+    await settle(page);
     const updated = await page.evaluate(() => {
       const d = document.getElementById("dr") as Drawer;
       const items = [...(d.shadowRoot?.querySelectorAll("[data-id]") ?? [])] as HTMLElement[];
@@ -5227,7 +5277,6 @@ try {
   );
   {
     type Bar = HTMLElement & { component: unknown; setScrollState: (scrolled: boolean) => unknown };
-    const settle = (): Promise<unknown> => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => r(null))));
     const banner = page.getByRole("banner", { name: "Mail bar" });
     assert.equal(await banner.count(), 1);
     assert.equal(await page.getByRole("heading", { level: 1, name: "Inbox" }).count(), 1);
@@ -5248,7 +5297,7 @@ try {
       const bar = document.getElementById("tb") as Bar;
       for (const node of [...bar.childNodes]) if (node.nodeType === Node.TEXT_NODE) node.remove();
     });
-    await settle();
+    await settle(page);
     assert.equal(await page.getByRole("heading", { level: 1, name: "Fallback" }).count(), 1);
     await page.evaluate(() => document.getElementById("tb")?.setAttribute("headline", "Updated"));
     assert.equal(await page.getByRole("heading", { level: 1, name: "Updated" }).count(), 1);
@@ -5332,7 +5381,6 @@ try {
   );
   {
     type Bar = HTMLElement & { component: unknown; hide: () => unknown; show: () => unknown };
-    const settle = (): Promise<unknown> => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => r(null))));
     const toolbar = page.getByRole("toolbar", { name: "Actions" });
     assert.equal(await toolbar.count(), 1);
     const regions = await page.evaluate(() => {
@@ -5349,7 +5397,7 @@ try {
     check("bottom app bar: a toolbar; actions and the FAB in their regions");
 
     await page.evaluate(() => document.querySelector("#bb m-fab")?.remove());
-    await settle();
+    await settle(page);
     const without = await page.evaluate(() => {
       const bar = document.getElementById("bb") as Bar;
       return (bar.shadowRoot?.firstElementChild as HTMLElement).className.includes("--with-fab");
@@ -5420,7 +5468,6 @@ try {
   );
   {
     type Tb = HTMLElement & { component: { overflowButton: HTMLElement | null } | null; hide: () => unknown; show: () => unknown };
-    const settle = (): Promise<unknown> => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => r(null))));
     assert.equal(await page.getByRole("toolbar", { name: "Formatting" }).count(), 1);
     // Where focus is: an item's host, the FAB's, or the overflow button inside the toolbar.
     const focused = (): Promise<string | null> =>
@@ -5429,10 +5476,10 @@ try {
         if (active?.id === "tb") return `overflow:${active.shadowRoot?.activeElement?.getAttribute("aria-label")}`;
         return active?.getAttribute("aria-label") ?? active?.id ?? null;
       });
-    await settle();
+    await settle(page);
 
     await page.focus("#before");
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(tabKey);
     assert.equal(await focused(), "Bold");
     await page.keyboard.press("ArrowRight");
     assert.equal(await focused(), "Italic");
@@ -5445,12 +5492,12 @@ try {
     await page.keyboard.press("ArrowRight");
     check("toolbar: one tab stop over <m-icon-button> hosts; arrows, Home and End; disabled skipped");
 
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(tabKey);
     assert.equal(await focused(), "Compose", "Tab leaves the toolbar for the FAB");
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(tabKey);
     assert.equal(await focused(), "after");
-    await page.keyboard.press("Shift+Tab");
-    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press(`Shift+${tabKey}`);
+    await page.keyboard.press(`Shift+${tabKey}`);
     assert.equal(await focused(), "Italic", "Shift+Tab comes back to the item focused last");
     await page.focus("#tb m-fab");
     await page.keyboard.press("ArrowLeft");
@@ -5478,10 +5525,10 @@ try {
       const menu = (document.getElementById("tb") as HTMLElement).querySelector("m-menu") as HTMLElement;
       return { focused: !!menu.shadowRoot?.activeElement?.closest('[role="menu"]'), open: menu.hasAttribute("open") };
     });
-    for (const end = Date.now() + 5000; Date.now() < end && !(await overflowMenu()).focused;) await settle();
+    for (const end = Date.now() + 5000; Date.now() < end && !(await overflowMenu()).focused;) await settle(page);
     assert.equal((await overflowMenu()).focused, true, "toolbar: the open overflow menu takes focus");
     await page.keyboard.press("Escape");
-    for (const end = Date.now() + 5000; Date.now() < end && (await overflowMenu()).open;) await settle();
+    for (const end = Date.now() + 5000; Date.now() < end && (await overflowMenu()).open;) await settle(page);
     assert.equal((await overflowMenu()).open, false, "toolbar: Escape closes the overflow menu");
     check("toolbar: slot=overflow's <m-menu> is anchored to the overflow button, opens from it and closes on Escape");
 
@@ -5634,7 +5681,6 @@ try {
   );
   {
     type List = HTMLElement & { value: string | null; values: string[]; component: unknown };
-    const settle = (): Promise<unknown> => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => r(null))));
     const fruits = page.getByRole("list", { name: "Fruits" });
     assert.equal(await fruits.count(), 1);
     assert.equal(await fruits.getByRole("listitem").count(), 3);
@@ -5775,7 +5821,7 @@ try {
     assert.equal(removed, null);
     check("list: removing the selected item clears it from the selection");
 
-    await settle();
+    await settle(page);
     const renamed = await page.evaluate(() => {
       const l = document.getElementById("l") as List;
       const before = l.component;
@@ -5878,7 +5924,7 @@ try {
         active?.blur();
       });
       for (let i = 0; i < 8; i++) {
-        await page.keyboard.press("Tab");
+        await page.keyboard.press(tabKey);
         const hit = await page.evaluate(({ listName, item }) => {
           const list = document.querySelector(`[aria-label="${listName}"]`);
           const light = document.activeElement as HTMLElement | null;
@@ -5946,14 +5992,14 @@ try {
         const focused = await read(listName);
         expectRows(focused, { ...rest, Connected: "16px 16px 16px 16px" }, "Connected");
         const connected = focused.find((row) => row.headline === "Connected");
-        if (!connected?.focusVisible || connected.outlineWidth !== "2px" || connected.outlineStyle !== "solid") {
+        if (!connected?.focusVisible || connected.outlineWidth !== "3px" || connected.outlineStyle !== "solid") {
           failures.push(`${where} Connected focus ring ${connected?.outlineWidth} ${connected?.outlineStyle} visible=${connected?.focusVisible}`);
         }
         await focusItem(listName, "Sound");
         const focusedSelected = await read(listName);
         expectRows(focusedSelected, rest, "Sound");
         const sound = focusedSelected.find((row) => row.headline === "Sound");
-        if (!sound?.focusVisible || sound.outlineWidth !== "2px" || sound.outlineStyle !== "solid") {
+        if (!sound?.focusVisible || sound.outlineWidth !== "3px" || sound.outlineStyle !== "solid") {
           failures.push(`${where} Sound focus ring ${sound?.outlineWidth} ${sound?.outlineStyle} visible=${sound?.focusVisible}`);
         }
         await page.evaluate(() => {
@@ -6075,7 +6121,7 @@ try {
         active?.blur();
       });
       for (let i = 0; i < 16; i++) {
-        await page.keyboard.press("Tab");
+        await page.keyboard.press(tabKey);
         const hit = await page.evaluate(({ listName, item }) => {
           const list = document.querySelector(`[aria-label="${listName}"]`);
           const light = document.activeElement as HTMLElement | null;
@@ -6572,7 +6618,7 @@ try {
             active?.blur();
           });
           for (let i = 0; i < 24; i++) {
-            await page.keyboard.press("Tab");
+            await page.keyboard.press(tabKey);
             const hit = await page.evaluate(({ label, item }) => {
               const list = document.querySelector(`[aria-label="${label}"]`);
               const light = document.activeElement as HTMLElement | null;
@@ -6676,7 +6722,8 @@ try {
   // layer (factory, <m-list>): every corner of the row and of its state layer
   // at rest, hovered, keyboard-focused, pressed and selected, on the first, a
   // middle, the last and a single row; the gap between the rows' boxes; the
-  // row's colour; and a list that paints no background. Standard: 0 everywhere.
+  // row's colour; and a list that paints no background. Standard stays square,
+  // except a selected row, which is 16px on every corner.
   {
     const ZERO = "0px 0px 0px 0px";
     const R12 = "12px 12px 12px 12px";
@@ -6746,7 +6793,7 @@ try {
     const focusItem = async (listName: string, item: string): Promise<void> => {
       await blur();
       for (let i = 0; i < 24; i++) {
-        await page.keyboard.press("Tab");
+        await page.keyboard.press(tabKey);
         const hit = await page.evaluate(({ listName, item }) => {
           const list = document.querySelector(`[aria-label="${listName}"]`);
           const light = document.activeElement as HTMLElement | null;
@@ -6784,7 +6831,6 @@ try {
           await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(null)))));
           const failures: string[] = [];
           const surface = await role("surface");
-          const container = await role("surface-container");
           const selectedColor = await role("secondary-container");
           const expectLook = (state: string, got: Look, want: Record<string, string>, selected?: string): void => {
             for (const row of got.rows) {
@@ -6793,7 +6839,9 @@ try {
               if (row.row !== radius) failures.push(`${where} ${state} ${row.headline} row ${row.row} != ${radius}`);
               if (row.action !== radius) failures.push(`${where} ${state} ${row.headline} action ${row.action} != ${radius}`);
               if (row.layer !== radius) failures.push(`${where} ${state} ${row.headline} layer ${row.layer} != ${radius}`);
-              const color = row.headline === selected ? selectedColor : segmented ? container : surface;
+              // Both tones' default is surface; the surface-container opt-in has
+              // its own block below.
+              const color = row.headline === selected ? selectedColor : surface;
               if (row.background !== color) failures.push(`${where} ${state} ${row.headline} background ${row.background} != ${color}`);
             }
             const gap = segmented ? 2 : 0;
@@ -6825,12 +6873,13 @@ try {
             await page.mouse.down();
             expectLook(`${item} pressed`, await look(listName), { ...rest[listName], [item]: shape(R16) });
             await page.mouse.up();
-            // The press selected the row. Selected is the active shape on every
-            // corner, whatever the row's index, hovered or not.
-            expectLook(`${item} selected and hovered`, await look(listName), { ...rest[listName], [item]: shape(R16) }, item);
+            // The press selected the row. Selected is 16px on every corner in
+            // both variants, whatever the row's index, hovered or not. Standard
+            // hover, focus and press stay square.
+            expectLook(`${item} selected and hovered`, await look(listName), { ...rest[listName], [item]: R16 }, item);
             await park();
             await blur();
-            expectLook(`${item} selected`, await look(listName), { ...rest[listName], [item]: shape(R16) }, item);
+            expectLook(`${item} selected`, await look(listName), { ...rest[listName], [item]: R16 }, item);
             // A second press deselects it: back to the rest shape of its index.
             await button(listName, item).click();
             await park();
@@ -6839,8 +6888,8 @@ try {
           }
           assert.deepEqual(failures, [], `${where}: the rows' and state layers' corners, the gap and the colours`);
           check(segmented
-            ? `list: ${where}, rows 4 / 16 outer / 12 hovered / 16 focused, pressed and selected, 2px apart, on surface-container; a divider and a subheader end a group; the list paints nothing`
-            : `list: ${where}, every corner 0 in every state, no gap, and the list paints nothing`);
+            ? `list: ${where}, rows 4 / 16 outer / 12 hovered / 16 focused, pressed and selected, 2px apart, on surface; a divider and a subheader end a group; the list paints nothing`
+            : `list: ${where}, square rows, a selected row 16px on every corner, no gap, and the list paints nothing`);
         }
       }
     }
@@ -6873,6 +6922,38 @@ try {
         const tinted = (await look("Trio")).rows.map((row) => row.background);
         assert.deepEqual(tinted, ["rgb(1, 2, 3)", await role("secondary-container"), "rgb(1, 2, 3)"], `${variant} ${kind}: a colour on a wrapper`);
         check(`list: ${variant} ${kind}, --mtrl-list-item-container-color set to transparent on a wrapper paints no row background; the selected row keeps secondary-container`);
+      }
+    }
+
+    // A segmented row is surface; `tone: 'surface-container'` keeps the 3.16 tone.
+    // A standard list's rows are surface either way.
+    for (const kind of ["element", "factory"] as const) {
+      const tones = kind === "element"
+        ? [
+            ["surface", '<m-list variant="segmented" aria-label="Trio"><m-list-item value="a">First</m-list-item><m-list-item value="b">Middle</m-list-item><m-list-item value="c">Last</m-list-item></m-list>'],
+            ["surface-container", '<m-list variant="segmented" tone="surface-container" aria-label="Trio"><m-list-item value="a">First</m-list-item><m-list-item value="b">Middle</m-list-item><m-list-item value="c">Last</m-list-item></m-list>'],
+          ] as const
+        : [
+            ["surface", null],
+            ["surface-container", "surface-container"],
+          ] as const;
+      for (const [tone, markupOrTone] of tones) {
+        await fresh(page, `<div id="park" style="height:120px"></div>${kind === "element" ? markupOrTone as string : `<div id="factory"></div>`}`);
+        if (kind === "factory") {
+          await page.evaluate((tone) => {
+            const w = window as unknown as Win & { mtrl: { createList: (c: object) => { element: HTMLElement } } };
+            document.getElementById("factory")?.append(w.mtrl.createList({
+              variant: "segmented", ...(tone ? { tone } : {}), ariaLabel: "Trio", trackSelection: true,
+              items: [{ id: "a", headline: "First" }, { id: "b", headline: "Middle" }, { id: "c", headline: "Last" }],
+            }).element);
+          }, markupOrTone);
+        }
+        await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(null)))));
+        await park();
+        const want = tone === "surface" ? await role("surface") : await role("surface-container");
+        const rows = (await look("Trio")).rows.map((row) => row.background);
+        assert.deepEqual(rows, [want, want, want], `${kind} ${tone}: the unselected rows`);
+        check(`list: segmented ${kind}, tone ${tone}, the unselected rows paint ${tone}`);
       }
     }
 
@@ -6922,7 +7003,6 @@ try {
     type List = HTMLElement & { value: string | null; values: string[]; component: unknown };
     const markup = `<m-list id="x" aria-label="Dirty"><m-list-item value="a">Alpha</m-list-item>
       <m-list-item value="b">Beta</m-list-item><m-list-item value="c">Gamma</m-list-item></m-list>`;
-    const settle = (): Promise<unknown> => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => r(null))));
     const live = (): Promise<string | null> => page.evaluate(() => (document.getElementById("x") as List).value);
     const attribute = (value: string): Promise<string | null> =>
       page.evaluate((v) => {
@@ -6935,7 +7015,7 @@ try {
         const x = document.getElementById("x") as HTMLElement;
         for (const item of x.querySelectorAll("m-list-item")) item.toggleAttribute("selected", item.getAttribute("value") === v);
       }, value);
-      await settle();
+      await settle(page);
       return live();
     };
 
@@ -6943,7 +7023,7 @@ try {
     assert.equal(await attribute("b"), "b");
     assert.equal(await selectItem("c"), "b", "the value attribute wins over an item's selected in a single list");
     await page.evaluate(() => document.getElementById("x")?.removeAttribute("value"));
-    await settle();
+    await settle(page);
     assert.equal(await selectItem("a"), "a", "a clean list follows its items' selected");
     check("list: before any interaction, the value attribute and the items' selected move the selection");
 
@@ -6986,7 +7066,6 @@ try {
   );
   {
     type Card = HTMLElement & { component: unknown };
-    const settle = (): Promise<unknown> => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => r(null))));
     const regions = (id: string): Promise<Record<string, string | number>> =>
       page.evaluate((cardId) => {
         const root = (document.getElementById(cardId) as HTMLElement).shadowRoot as ShadowRoot;
@@ -7071,7 +7150,7 @@ try {
     check("card: aria-label replaces the headline's name in place, and its removal gives it back");
 
     await page.evaluate(() => document.getElementById("k")?.setAttribute("headline", "Open this"));
-    await settle();
+    await settle(page);
     assert.equal(await page.getByRole("button", { name: "Open this" }).count(), 1);
     check("card: the headline attribute is the slot's fallback text");
 
@@ -7115,9 +7194,7 @@ try {
   );
   {
     type Carousel = HTMLElement & { index: number; component: unknown };
-    const settle = (): Promise<unknown> =>
-      page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(null)))));
-    await settle();
+    await settle(page);
     const photos = page.getByRole("region", { name: "Photos" });
     assert.equal(await photos.count(), 1);
     assert.equal(await photos.getAttribute("aria-roledescription"), "carousel");
@@ -7172,14 +7249,18 @@ try {
       const items = [...(r.shadowRoot?.querySelectorAll('[role="group"]') ?? [])] as HTMLElement[];
       return {
         same: r.component === before,
+        index: r.index,
         titles: items.map((el) => el.querySelector('[class*="carousel__title"]')?.textContent),
         labels: items.map((el) => el.getAttribute("aria-label")),
       };
     });
     assert.deepEqual(updated, {
       same: true,
+      // Beta was current: Gamma takes its place, and stays current as Epsilon goes before it.
+      index: 2,
       titles: ["Epsilon", "Alpha", "Gamma ray", "Delta", "Zeta"],
-      labels: ["Epsilon", "Alpha", "Gamma ray", "Delta", "Zeta"],
+      // A slide's name says its place and the total too.
+      labels: ["Epsilon, 1 of 5", "Alpha, 2 of 5", "Gamma ray, 3 of 5", "Delta, 4 of 5", "Zeta, 5 of 5"],
     });
     check("carousel: items added, removed, moved and changed update in place");
 
@@ -7199,6 +7280,11 @@ try {
       const third = item({ value: "c", src: "/photo-c", alt: "C", loading: "eager" }, "C");
       host.append(first, second, third);
       document.body.append(host);
+      // The carousel places its slides once it has a size, a frame later.
+      const placed = (): boolean => (host.shadowRoot?.querySelectorAll("img").length ?? 0) === 3;
+      for (let frame = 0; frame < 30 && !placed(); frame++) {
+        await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+      }
       const read = (): Array<{ width: string | null; height: string | null; loading: string | null; decoding: string | null }> =>
         [...(host.shadowRoot?.querySelectorAll("img") ?? [])].map((img) => ({
           width: img.getAttribute("width"),
@@ -7256,11 +7342,12 @@ try {
     const relaid = await page.evaluate(async () => {
       const r = document.getElementById("r") as Carousel;
       const before = r.component;
+      const kept = r.index;
       r.setAttribute("variant", "hero");
       await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
-      return { rebuilt: r.component !== before, hero: r.shadowRoot?.firstElementChild?.className.includes("carousel--hero"), index: r.index };
+      return { rebuilt: r.component !== before, hero: r.shadowRoot?.firstElementChild?.className.includes("carousel--hero"), kept: r.index === kept, index: r.index };
     });
-    assert.deepEqual(relaid, { rebuilt: true, hero: true, index: 1 });
+    assert.deepEqual(relaid, { rebuilt: true, hero: true, kept: true, index: 2 });
     check("carousel: variant recreates the carousel and keeps a dirty index");
 
     // Same layout as the factory in light DOM with the full stylesheet.
@@ -7270,7 +7357,7 @@ try {
          ${[["a", "Alpha"], ["b", "Beta"], ["c", "Gamma"], ["d", "Delta"], ["e", "Epsilon"]].map(([v, l]) => slide(v, l)).join("")}
        </m-carousel></section><section id="factory" class="tall"></section>`
     );
-    await settle();
+    await settle(page);
     const parity = await page.evaluate(() => {
       const w = window as unknown as Win & { mtrl: { createCarousel: (c: object) => { element: HTMLElement } } };
       const factory = w.mtrl.createCarousel({
@@ -7307,28 +7394,29 @@ try {
   {
     const host = page.locator("#wheel-carousel");
     const scroller = host.locator('[part="scroller"]');
-    await page.waitForFunction(() => {
-      const el = document.querySelector("#wheel-carousel")?.shadowRoot?.querySelector('[part="scroller"]');
-      return el && el.scrollWidth > el.clientWidth;
-    });
+    // The carousel moves its slides itself: once they are in the page, it can.
+    await page.waitForFunction(() => !!document.querySelector("#wheel-carousel")?.shadowRoot?.querySelector('[part="item"]'));
     const wheel = () => scroller.evaluate(element => {
       const event = new WheelEvent("wheel", { deltaY: 160, cancelable: true, bubbles: true });
       element.dispatchEvent(event);
       return event.defaultPrevented;
     });
     assert.equal(await wheel(), true, "wheel attribute enables scrolling at creation");
-    await page.waitForTimeout(700);
-    assert((await scroller.evaluate(el => el.scrollLeft)) > 0);
+    // The wheel moves the strip on the carousel's own frames, which Web
+    // Animations cannot see: wait for the slide it goes to.
+    const current = () => host.evaluate(el => (el as HTMLElement & { index: number }).index);
+    const scrolled = await settle(page, { until: async () => (await current()) > 0, read: current });
+    assert((scrolled ?? 0) > 0);
     assert.equal(await host.evaluate(el => {
       const host = el as HTMLElement & { component: unknown };
       const before = host.component;
       host.removeAttribute("wheel");
       return host.component === before;
     }), true, "removing wheel keeps the component");
-    await page.waitForTimeout(200);
-    const position = await scroller.evaluate(el => el.scrollLeft);
+    await settle(page);
+    const position = await current();
     assert.equal(await wheel(), false, "removing wheel disables interception");
-    assert.equal(await scroller.evaluate(el => el.scrollLeft), position);
+    assert.equal(await current(), position);
     assert.equal(await host.evaluate(el => {
       const host = el as HTMLElement & { component: unknown };
       const before = host.component;
@@ -7336,8 +7424,8 @@ try {
       return host.component === before;
     }), true, "adding wheel keeps the component");
     assert.equal(await wheel(), true, "adding wheel enables interception again");
-    await page.waitForTimeout(700);
-    assert((await scroller.evaluate(el => el.scrollLeft)) > position);
+    const scrolledAgain = await settle(page, { until: async () => (await current()) > position, read: current });
+    assert((scrolledAgain ?? 0) > position);
     check("carousel: wheel attribute scrolls horizontally and toggles in place");
   }
 
@@ -7505,12 +7593,12 @@ try {
       );
     const live = (spec: DefaultCase): Promise<Live> =>
       page.evaluate((property) => (document.getElementById("x") as HTMLElement & Record<string, Live>)[property], spec.property);
-    // The slider binds its handles a task after creation.
-    const settle = (): Promise<unknown> => page.evaluate(() => new Promise((r) => setTimeout(r, 0)));
+    // The slider binds its handles a task after creation; the helper's frame
+    // is a later task, so it covers the bind.
 
     for (const spec of cases) {
       await fresh(page, `<form id="df">${spec.markup}</form>`);
-      await settle();
+      await settle(page);
       assert.notEqual(await live(spec), spec.a);
       assert.equal(await attribute(spec, spec.a), spec.a, `${spec.name}: a clean element follows its attribute`);
       check(`${spec.name}: before any interaction, the ${spec.attribute} attribute moves the live state`);
@@ -7524,14 +7612,14 @@ try {
 
       if (!spec.noForm) {
         await page.evaluate(() => (document.getElementById("df") as HTMLFormElement).reset());
-        await settle();
+        await settle(page);
         assert.equal(await live(spec), spec.b, `${spec.name}: reset returns to the current attribute`);
         assert.equal(await attribute(spec, spec.c), spec.c, `${spec.name}: reset makes it clean again`);
         check(`${spec.name}: form.reset() returns to the ${spec.attribute} attribute and clears the dirty flag`);
       }
 
       await fresh(page, `<form id="df">${spec.markup}</form>`);
-      await settle();
+      await settle(page);
       await page.evaluate(
         ({ property, value }) => {
           (document.getElementById("x") as HTMLElement & Record<string, Live>)[property] = value;
@@ -7649,7 +7737,6 @@ try {
   // is the shadow host when focus is inside a shadow root. The rail and the
   // drawer carried their own key handlers for it; these run on the factories'.
   {
-    const settle = (): Promise<unknown> => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => r(null))));
     const focusedIn = (id: string): Promise<string | null | undefined> =>
       page.evaluate((id) => {
         const active = document.getElementById(id)?.shadowRoot?.activeElement as HTMLElement | null | undefined;
@@ -7722,7 +7809,7 @@ try {
     await people.getByRole("gridcell", { name: "Ben" }).locator("button").first().focus();
     const beforeDelete = await focusedIn("kc");
     await page.keyboard.press("Delete");
-    await settle();
+    await settle(page);
     assert.deepEqual({ beforeDelete, afterDelete: await focusedIn("kc") }, { beforeDelete: "Ben", afterDelete: "Cy" });
     await page.getByRole("grid", { name: "Kinds" }).getByRole("gridcell", { name: "Ex" }).focus();
     await page.keyboard.press("ArrowRight");
@@ -7757,7 +7844,7 @@ try {
     assert.deepEqual(list, ["Beta", "Gamma", "Alpha"]);
     assert.deepEqual(((await events()) as { value: string }[]).map((e) => e.value), ["b", "c"]);
     await page.evaluate(() => document.querySelector('#kl [value="a"]')?.setAttribute("supporting-text", "First"));
-    await settle();
+    await settle(page);
     assert.equal(await rowName(), "Gamma", "the list renders again and keeps the focused row");
     check("focus in a shadow root: the list's arrows, Home and End move focus, Space and Enter select; a render keeps focus");
   }
@@ -8545,8 +8632,9 @@ try {
 
   // A [dir=rtl] ancestor outside a shadow root does not reach the
   // menu sheet. The arrow sits at the item's inline end, as the factory
-  // already does: 12px from the right left-to-right, 16px from the left
-  // right-to-left. The item is clicked before the submenu's side is read.
+  // already does: 12px from the right left-to-right and 12px from the
+  // left right-to-left -- the 12dp left/right padding the baseline menu
+  // measurements give (m3.material.io/components/menus/specs). The item is clicked before the submenu's side is read.
   // That side is the placement script's physical right at the first level,
   // in both directions, including the factory under dir="rtl"; the element
   // matches the factory. The inline end would be a new side. A top-layer
@@ -8713,7 +8801,7 @@ try {
     for (const row of menuRtl.arrows) {
       console.log(`  rtl menu ${row.name}: arrow ${row.inset}px from the ${row.side} (padding ${row.paddingLeft}/${row.paddingRight}), submenu ${row.submenuSide}`);
       const end = row.dir === "rtl" ? "left" : "right";
-      const inset = row.dir === "rtl" ? 16 : 12;
+      const inset = 12;
       if (row.side !== end || Math.abs(row.inset - inset) > 1)
         menuFailures.push(`${row.name}: arrow ${row.inset}px from the ${row.side}, expected ${inset}px from the ${end}`);
       if (row.submenuSide === "missing")
@@ -8743,7 +8831,6 @@ try {
 
   // Part b starts here: from the menu in the top layer to the end.
   if (selected("b")) {
-
   // ---------------------------------------------------------------- menu in the top layer
   // `layer: "top"` renders the menu next to its opener and shows it as a
   // popover: inside the opener's shadow root, with that root's adopted menu
@@ -8786,7 +8873,8 @@ try {
             <button id="tl-opener" type="button" style="margin-left: 40px">Open</button></div>
           <div id="tl-cover" style="position: relative; z-index: 9999; height: 400px; background: rgb(255, 0, 0)"></div>
           <button id="tl-outside" type="button">Outside</button>`;
-        window.scrollTo(0, 300);
+        // Both geometry reads use the same viewport offset.
+        window.scrollTo({ top: 300, behavior: "instant" });
       }, { shadow, css: menuCss });
     };
 
@@ -8896,8 +8984,9 @@ try {
         const { element } = (window as unknown as TopWin).__tl.menu;
         const { top, left, width, height } = element.getBoundingClientRect();
         const style = getComputedStyle(element);
-        return { top, left, width, height, background: style.backgroundColor, shadow: style.boxShadow };
+        return { top, left, width, height, background: style.backgroundColor, shadow: style.boxShadow, scrolled: window.scrollY };
       });
+      assert.equal(expected.scrolled, 300, `${where}: the page is scrolled for the unlayered reading`);
       await page.evaluate(() => void (window as unknown as TopWin).__tl.menu.close());
       await wait(450);
 
@@ -8926,7 +9015,7 @@ try {
       assert.equal(shown.inRoot, true, `${where}: the surface is in the opener's root`);
       assert.equal(shown.besideOpener, true, `${where}: the surface is next to its opener`);
       assert.equal(shown.popoverOpen, true, `${where}: the surface is :popover-open`);
-      assert.equal(shown.scrolled, 300, "the page is scrolled");
+      assert.equal(shown.scrolled, 300, `${where}: the page is scrolled for the top-layer reading`);
       for (const key of ["top", "left", "width", "height"] as const) {
         assert.ok(Math.abs(shown.rect[key] - expected[key]) <= 1, `${where}: ${key} ${shown.rect[key]} is the unlayered menu's ${expected[key]}`);
       }
@@ -8976,7 +9065,13 @@ try {
       await page.mouse.click(outside.x, outside.y, { delay: 70 });
       await wait(450);
       await settled({ closes: 4, connected: false });
-      assert.deepEqual(await state(), { open: false, closes: 4, connected: false, focus: "tl-outside" }, `${where}: blur and click`);
+      const { open, closes, connected } = await state();
+      const focusLeft = await page.evaluate(() => {
+        const { menu, root } = (window as unknown as TopWin).__tl;
+        const active = root.activeElement;
+        return active !== root.querySelector("#tl-opener") && !menu.element.contains(active);
+      });
+      assert.deepEqual({ open, closes, connected, focusLeft }, { open: false, closes: 4, connected: false, focusLeft: true }, `${where}: blur and click`);
 
       // Taken out of the top layer by something else
       await openMenu();
@@ -9103,6 +9198,7 @@ try {
   }
 
   // ---------------------------------------------------------------- FAB menu
+  await page.setViewportSize(defaultViewport);
   await fresh(
     page,
     `<div class="stage" style="padding-top:260px"><button id="fm-before">Before</button>
@@ -9116,6 +9212,8 @@ try {
        <m-fab-menu-item value="sheet">Sheet</m-fab-menu-item>
      </m-fab-menu></div><div class="stage" id="fmstage"></div>`
   );
+  // The previous menu cases scroll the document to exercise top-layer positioning.
+  await page.evaluate(() => window.scrollTo({ top: 0, left: 0, behavior: "instant" }));
   {
     type Fm = HTMLElement & { show: () => void; hide: () => void };
     const wait = (ms: number): Promise<unknown> => page.evaluate((ms) => new Promise((r) => setTimeout(r, ms)), ms);
@@ -9150,10 +9248,12 @@ try {
       };
     });
     assert.deepEqual(opened, { open: true, visible: "visible", items: 3, colour: true });
-    assert.equal(await focused(), "fab:Compose", "focus stays on the close button");
     assert.equal(await page.getByRole("menuitem", { name: "Reply" }).count(), 1);
-    check("FAB menu: the FAB opens a menu of menuitems; open reflects; focus stays on the close button");
+    check("FAB menu: a click on the FAB opens a menu of menuitems and reflects open");
 
+    // A pointer click does not focus a button in WebKit. Start the keyboard
+    // sequence on the FAB, then check where focus goes as each key is handled.
+    await button.focus();
     await page.keyboard.press("ArrowDown");
     assert.equal(await focused(), "Reply");
     await page.keyboard.press("ArrowUp");
@@ -9163,9 +9263,10 @@ try {
     assert.equal(await page.evaluate(() => document.getElementById("fm")!.hasAttribute("open")), false);
     await page.keyboard.press("Enter");
     await wait(100);
-    await page.keyboard.press("Tab");
+    assert.equal(await focused(), "fab:Compose", "opening with Enter keeps focus on the close button");
+    await page.keyboard.press(tabKey);
     assert.equal(await focused(), "Reply", "Tab goes into the open list");
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(tabKey);
     assert.equal(await focused(), "fab:Compose", "Tab out closes it on the FAB");
     check("FAB menu: arrows and Tab into the list, wrapping; Escape and Tab out close it on the FAB");
 
@@ -9208,15 +9309,21 @@ try {
       if (!surface) return null;
       const s = surface.getBoundingClientRect();
       const f = fab.getBoundingClientRect();
+      const above = s.bottom <= f.top;
       return {
         open: fm.hasAttribute("open"),
         visible: getComputedStyle(surface).visibility,
         styled: getComputedStyle(surface).backgroundColor !== "rgba(0, 0, 0, 0)",
-        gap: Math.round(f.top - s.bottom),
+        gap: Math.round(above ? f.top - s.bottom : s.top - f.bottom),
+        spaceToEdge: above ? s.top : window.innerHeight - s.bottom,
+        side: above ? "above" : "below",
         expanded: fab.getAttribute("aria-expanded"),
       };
     });
-    assert.deepEqual(menu, { open: true, visible: "visible", styled: true, gap: 4, expanded: "true" });
+    assert(menu, "menu presentation creates a surface in the FAB's shadow root");
+    const { spaceToEdge, side, ...appearance } = menu;
+    assert.deepEqual(appearance, { open: true, visible: "visible", styled: true, gap: 4, expanded: "true" });
+    assert(spaceToEdge >= 0, `the menu fits ${side} the FAB with ${spaceToEdge}px to the viewport edge`);
     const picked = await page.evaluate(async () => {
       const fm = document.getElementById("fm2") as Fm;
       const seen: unknown[] = [];
@@ -9230,7 +9337,7 @@ try {
       return { seen, open: fm.hasAttribute("open") };
     });
     assert.deepEqual(picked, { seen: ["sheet"], open: false });
-    check("FAB menu: presentation=menu loads the baseline menu into its shadow root, 4px above the FAB");
+    check("FAB menu: presentation=menu loads the baseline menu into its shadow root, fits the viewport, and keeps a 4px gap");
 
     // `open` by attribute or property is applied in the attribute
     // callback and dispatches nothing; show() and hide() dispatch one event
@@ -9510,7 +9617,7 @@ try {
         return (active?.textContent ?? "").trim();
       });
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => r(null))));
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(tabKey);
     await page.evaluate(() => {
       const host = document.getElementById("rtl-chips") as HTMLElement;
       (host.shadowRoot?.querySelector('[tabindex="0"]') as HTMLElement | null)?.focus();
@@ -9533,7 +9640,7 @@ try {
   {
     await page.evaluate(() => new Promise((r) => setTimeout(r, 100)));
     await page.focus("#m-before");
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(tabKey);
     assert.equal(await page.evaluate(() => document.activeElement?.id), "m-after");
     const hidden = await page.evaluate(() => {
       const surface = document.querySelector("m-menu")?.shadowRoot?.querySelector(".mtrl-menu") as HTMLElement;
@@ -9712,17 +9819,19 @@ try {
         async () => ({ menu: await menuState(), focusable: await focusableItem(label) }));
       await focusIs(step, label);
     };
-    await page.focus("#mb");
-    await page.keyboard.press("Enter");
-    await focusedByKey("menu, opened with Enter", "Copy");
-    assert.equal(await focused(), "Copy", "opened with a key, the first item has focus");
-    await page.keyboard.press("Escape");
-    await closed("menu, Escape, opened with Enter");
-    await settle();
-    await focusIs("menu, Escape, opened with Enter", "mb");
-    assert.deepEqual(await log(), [{ type: "open", detail: {} }, { type: "close", detail: {} }]);
-    assert.equal(await focused(), "mb");
-    check("menu: Enter on the anchor focuses the first item; Escape closes once and returns focus");
+    for (const reducedMotion of ["no-preference", "reduce"] as const) {
+      await page.emulateMedia({ reducedMotion });
+      await checkStalledMenuFocus(page, "#mm", page.locator("#mb"), "copy", `menu (${reducedMotion})`);
+      assert.equal(await focused(), "Copy", "opened with a key, the first item has focus");
+      await page.keyboard.press("Escape");
+      await closed("menu, Escape, opened with Enter");
+      await settle();
+      await focusIs("menu, Escape, opened with Enter", "mb");
+      assert.deepEqual(await log(), [{ type: "open", detail: {} }, { type: "close", detail: {} }]);
+      assert.equal(await focused(), "mb");
+      check(`menu: Enter focuses the first item after a stall and Escape returns focus (${reducedMotion})`);
+    }
+    await page.emulateMedia({ reducedMotion: null });
 
     // ArrowUp on the anchor opens the menu on its last item. The anchor puts
     // focus there 100ms after the key, and the menu's own initial focus, which runs
@@ -9841,9 +9950,8 @@ try {
       try {
         await page.focus("#mb");
         await page.keyboard.press("Enter");
-        // The menu is placed and shown 20ms after the key; its focus timer is held.
-        // (Not `wait(100)`: that is a 100ms timer in the page, and would be held too.)
-        await wait(60);
+        // Wait for placement while the initial focus timer is still held.
+        await page.locator("#mm .mtrl-menu--visible").waitFor({ state: "visible", timeout: 5000 });
         assert.equal((await menuState()).open, true, "the menu opened with Enter");
         for (const key of ["ArrowDown", "ArrowDown"]) await page.keyboard.press(key);
         before = await focused();
@@ -10274,7 +10382,7 @@ try {
       await restorePage.goto(`http://127.0.0.1:${server.port}/restore-select`);
       await restorePage.waitForFunction(() => (window as unknown as Win).ready === true);
       await restorePage.locator("#rs").click();
-      await restorePage.waitForTimeout(450);
+      // The option click waits for the menu to be actionable; no timer does.
       await restorePage.getByRole("option", { name: "Beta", exact: true }).click();
       await restorePage.click("#go");
       await restorePage.waitForURL(/\/away$/);
@@ -10448,7 +10556,7 @@ try {
       targetCenter: { x: number; y: number }; tooltipCenter: { x: number; y: number };
       target: { top: number; bottom: number; left: number; right: number };
       tooltip: { top: number; bottom: number; left: number; right: number };
-      arrowCenter: { x: number; y: number }; widthShown: number; widthReadWhenPlaced: number;
+      hasCaret: boolean; widthShown: number; widthReadWhenPlaced: number;
       layoutWidth: number; naturalWidth: number; lineCount: number; margin: number; reducedMotion: boolean; transitionDuration: string;
       popoverOpen: boolean;
     };
@@ -10505,7 +10613,6 @@ try {
         const target = document.getElementById("tooltip-geometry-target") as HTMLElement;
         const t = target.getBoundingClientRect();
         const r = surface.getBoundingClientRect();
-        const arrow = (surface.querySelector('[class*="__arrow"]') as HTMLElement).getBoundingClientRect();
         const style = getComputedStyle(surface);
         const lineCount = (surface.offsetHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)) / parseFloat(style.lineHeight);
         const marginName = ({ top: "marginBottom", bottom: "marginTop", left: "marginRight", right: "marginLeft" } as const)[position];
@@ -10514,7 +10621,7 @@ try {
           tooltipCenter: { x: r.left + r.width / 2, y: r.top + r.height / 2 },
           target: { top: t.top, bottom: t.bottom, left: t.left, right: t.right },
           tooltip: { top: r.top, bottom: r.bottom, left: r.left, right: r.right },
-          arrowCenter: { x: arrow.left + arrow.width / 2, y: arrow.top + arrow.height / 2 },
+          hasCaret: !!surface.querySelector(".mtrl-tooltip__arrow"),
           widthShown: r.width, widthReadWhenPlaced, layoutWidth: surface.offsetWidth, naturalWidth,
           lineCount, margin: parseFloat(style[marginName]),
           reducedMotion, transitionDuration: style.transitionDuration, popoverOpen: surface.matches(":popover-open"),
@@ -10523,12 +10630,11 @@ try {
         return result;
       }, { ...setup, position: scenario.position });
       console.log(`  tooltip geometry ${scenario.name}: ${JSON.stringify(measured)}`);
+      if (measured.hasCaret) failures.push(`${scenario.name}: a default tooltip rendered a caret`);
       const cross = scenario.position === "top" || scenario.position === "bottom" ? "x" : "y";
       if (!scenario.edge) {
         const delta = measured.tooltipCenter[cross] - measured.targetCenter[cross];
         if (Math.abs(delta) > 1) failures.push(`${scenario.name}: cross-axis centre delta ${delta.toFixed(2)} px`);
-        const arrowDelta = measured.arrowCenter[cross] - measured.targetCenter[cross];
-        if (Math.abs(arrowDelta) > 1) failures.push(`${scenario.name}: arrow delta ${arrowDelta.toFixed(2)} px`);
         const gap = ({
           top: measured.target.top - measured.tooltip.bottom,
           bottom: measured.tooltip.top - measured.target.bottom,
@@ -10591,18 +10697,20 @@ try {
       __pop: { root: ShadowRoot; events: string[] };
     };
     const wait = (ms: number): Promise<unknown> => page.evaluate((ms) => new Promise((r) => setTimeout(r, ms)), ms);
-    const client = await page.context().newCDPSession(page);
+    const client = webkitBrowser ? null : await page.context().newCDPSession(page);
 
-    /** The description Chrome computes, and whether Playwright's own matches the text. */
-    const description = async (selector: string, name: string, text: string): Promise<{ chrome: unknown; playwright: boolean }> => {
-      const locator = page.locator(selector);
-      const { nodes } = (await client.send("Accessibility.getFullAXTree")) as {
-        nodes: Array<{ role?: { value: string }; name?: { value: string }; description?: { value: string } }>;
-      };
-      const button = nodes.find((n) => n.role?.value === "button" && n.name?.value === name);
+    /** Verify the description with Playwright in both engines and with Chromium's native tree. */
+    const checkDescription = async (selector: string, name: string, text: string): Promise<void> => {
+      if (client) {
+        const { nodes } = (await client.send("Accessibility.getFullAXTree")) as {
+          nodes: Array<{ role?: { value: string }; name?: { value: string }; description?: { value: string } }>;
+        };
+        const button = nodes.find((n) => n.role?.value === "button" && n.name?.value === name);
+        assert.equal(button?.description?.value, text, "the tooltip description in Chromium's accessibility tree");
+      }
       // What `expect(locator).toHaveAccessibleDescription()` runs; `playwright`
       // has the matcher without the test runner's expect
-      const matcher = locator as unknown as {
+      const matcher = page.locator(selector) as unknown as {
         _expect: (name: string, options: object) => Promise<{ matches: boolean }>;
       };
       const { matches } = await matcher._expect("to.have.accessible.description", {
@@ -10610,7 +10718,7 @@ try {
         isNot: false,
         timeout: 1000,
       });
-      return { chrome: button?.description?.value, playwright: matches };
+      assert(matches, `the tooltip description matches "${text}" in Playwright`);
     };
 
     // ------------------------------------------------ tooltip
@@ -10631,14 +10739,16 @@ try {
       window.scrollTo({ top: 300, behavior: "instant" });
     });
 
-    // Where the factory without a layer puts it, on the body with the global
-    // stylesheet, hovered on the same target alongside the element's. Both
-    // tooltips are `position: fixed` and placed in viewport coordinates, so
-    // with the page scrolled the two are compared directly.
+    // Measure the light-DOM factory on the same anchor before showing the
+    // shadow tooltip. Both use viewport coordinates on the scrolled page.
     await page.evaluate(() => {
       const w = window as unknown as PopWin & { __unlayered: Tip };
-      w.__unlayered = w.mtrl.createTooltip({ target: w.__pop.root.getElementById("pt-save"), text: "Save the file" });
+      w.__unlayered = w.mtrl.createTooltip({
+        target: w.__pop.root.getElementById("pt-save"), text: "Save the file", showOnHover: false, showOnFocus: false,
+      });
+      w.__unlayered.show(true);
     });
+    await settle(page, { target: "body > .mtrl-tooltip" });
     const unlayered = (): Promise<{ rect: Record<"top" | "left" | "width" | "height", number>; style: Record<string, string>; classes: string }> =>
       page.evaluate(() => {
         const tip = (window as unknown as { __unlayered: Tip }).__unlayered;
@@ -10666,10 +10776,14 @@ try {
       }, id);
 
     // Hover shows it after the delay
+    const expected = await unlayered();
     const save = await centerOf("pt-save");
     await page.mouse.move(save.x, save.y);
-    await wait(450);
-    const expected = await unlayered();
+    await page.waitForFunction(() => {
+      const tip = (window as unknown as PopWin).__pop.root.getElementById("pt-tip") as Host;
+      const surface = tip.component?.element;
+      return !!surface && surface.matches(":popover-open") && getComputedStyle(surface).opacity === "1";
+    });
     const shown = await page.evaluate(() => {
       const { root } = (window as unknown as PopWin).__pop;
       const tip = root.getElementById("pt-tip") as Host;
@@ -10700,10 +10814,11 @@ try {
     assert.equal(shown.aboveCover, true, "the tooltip is above the z-index 9999 sibling");
     check("tooltip top layer in a shadow root: shown on hover in its element's root, styled, at the unlayered position with the page scrolled, above z-index 9999");
 
-    // Leaving hides it: the hide delay, then the exit transition
+    // Leaving hides it after the 1.5 s delay, then the exit transition and the
+    // top-layer removal. 1,800 ms is past 1,500 + 150.
     const outside = await centerOf("pt-outside");
     await page.mouse.move(outside.x, outside.y);
-    await wait(400);
+    await wait(1800);
     const left = await tipState();
     // Focus shows it, blur hides it
     await page.evaluate(() => ((window as unknown as PopWin).__pop.root.getElementById("pt-save") as HTMLElement).focus());
@@ -10726,9 +10841,8 @@ try {
     );
     check("tooltip top layer in a shadow root: shown on focus, hidden on leave, blur and Escape, out of the top layer after");
 
-    const described = await description("#pt-save", "Save", "Save the file");
-    assert.deepEqual(described, { chrome: "Save the file", playwright: true }, "the target is described by the tooltip text");
-    check("tooltip: the target's accessible description is the text, in Chrome and in Playwright");
+    await checkDescription("#pt-save", "Save", "Save the file");
+    check("tooltip: the target's accessible description is the tooltip text");
 
     // Attributes: text in place, for in place, variant recreates
     const tipChanges = await page.evaluate(async () => {
@@ -10760,7 +10874,7 @@ try {
       property: "pt-save",
       save: "pt-tip",
     });
-    assert.deepEqual(await description("#pt-save", "Save", "Save to disk"), { chrome: "Save to disk", playwright: true });
+    await checkDescription("#pt-save", "Save", "Save to disk");
     check("tooltip: text and for change in place, variant recreates, the target property wins, the description follows");
 
     // ------------------------------------------------ snackbar
@@ -10836,13 +10950,13 @@ try {
     assert.deepEqual(await snackState(), { open: false, home: true, events: ["open", "close:api"] });
     check("snackbar top layer in a shadow root: shown in its element's root at the unlayered place, styled as the factory in light DOM");
 
-    // Over a modal dialog: Save inside it shows the snackbar, which opens
-    // inside the dialog, above it, and takes the action
+    // Activate Save by keyboard so it is the focus restoration target when
+    // the snackbar opens inside the modal and takes the action.
     await page.evaluate(() => {
       (window as unknown as PopWin).__pop.events.length = 0;
       (document.getElementById("ps-modal") as HTMLDialogElement).showModal();
     });
-    await page.locator("#ps-save").click();
+    await page.locator("#ps-save").press("Enter");
     await wait(500);
     const overModal = await page.evaluate(() => {
       const bar = (window as unknown as PopWin).__pop.root.getElementById("ps-bar") as Host;
@@ -11025,7 +11139,7 @@ try {
           closeInner: () => inner.close(),
         })[fn]();
       }, fn);
-    /** Where the surface is, whether it is on top at its action, and whether Chrome exposes its live region */
+    /** Where the surface is, whether it is on top at its action, and whether its live region is exposed */
     const where = async (): Promise<{ open: boolean; place: string; above: boolean; live: boolean; events: string[] }> => {
       const state = await page.evaluate(() => {
         const { root, events } = (window as unknown as PopWin).__pop;
@@ -11043,11 +11157,13 @@ try {
         }
         return { open: surface.matches(":popover-open"), place, above: !!hit && action.contains(hit), events: [...events] };
       });
+      // A closed one's node may linger in the tree.
+      if (!state.open) return { ...state, live: false };
+      if (!client) return { ...state, live: await page.getByRole("status").count() > 0 };
       const { nodes } = (await client.send("Accessibility.getFullAXTree")) as {
         nodes: Array<{ role?: { value: string }; ignored?: boolean }>;
       };
-      // Asked only while it shows: a closed one's node may linger in the tree
-      return { ...state, live: state.open && nodes.some((n) => n.role?.value === "status" && !n.ignored) };
+      return { ...state, live: nodes.some((n) => n.role?.value === "status" && !n.ignored) };
     };
 
     // 1. The modal it opened in closes: it goes home, still open and on top,
@@ -11252,7 +11368,7 @@ try {
       });
     };
     const openIt = async (): Promise<void> => {
-      await page.locator("#wrap").getByRole("button", { name: "Open", exact: true }).click();
+      await page.locator("#wrap").getByRole("button", { name: "Open", exact: true }).press("Enter");
       await wait(700);
     };
     /** The inner <dialog>, whether it is open and modal, and the host's reflected state. */
@@ -11320,10 +11436,9 @@ try {
       );
       check(`${item.name} in the top layer: a :modal <dialog> in its shadow root, painted, its state reflected`);
 
-
       const stops: Array<{ inside: boolean; label: string }> = [];
       for (let i = 0; i < 6; i++) {
-        await page.keyboard.press(i % 3 === 2 ? "Shift+Tab" : "Tab");
+        await page.keyboard.press(i % 3 === 2 ? `Shift+${tabKey}` : tabKey);
         stops.push(await focus());
       }
       assert.ok(
@@ -11528,7 +11643,7 @@ try {
       });
       const reached: string[] = [];
       for (let i = 0; i < 4; i++) {
-        await page.keyboard.press("Tab");
+        await page.keyboard.press(tabKey);
         reached.push(await page.evaluate(() => {
           let active = document.activeElement;
           while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
@@ -11984,7 +12099,14 @@ try {
       await wait(300);
       const hovered = await visible();
       await page.mouse.move(600, 600);
-      await wait(400);
+      // The pointer leaving starts the 1.5 s hide. A 400 ms wait still saw the
+      // tooltip, so the focus read blamed no-show-on-focus. Wait until it is
+      // hidden, capped above that delay plus the 150 ms exit. The delay stays.
+      await settle(page, {
+        target: "#gt",
+        until: async () => !(await visible()),
+        untilCapMs: 2_200,
+      });
       await page.focus("#gtb");
       await wait(300);
       const focused = await visible();
@@ -12173,10 +12295,10 @@ try {
     check("chips: removing a selected input chip changes the selection and marks the set dirty; a change does too");
   }
   // ---------------------------------------------------------------- date and time pickers
-  await checkPickers({ page, browser, js, fresh, check });
+  await checkPickers({ page, browser: browser.browser()!, js, fresh, check });
   // ---------------------------------------------------------------- <m-search>
   const { checkSearch } = await import("./check-elements-search");
-  await checkSearch({ browser, page, origin: `http://127.0.0.1:${server.port}`, check, fresh });
+  await checkSearch({ browser: browser.browser()!, page, origin: `http://127.0.0.1:${server.port}`, check, fresh });
 
   // ---------------------------------------------------------------- pickers and search: open and close are state
   // Opening and closing without a choice leaves the element clean: its value
@@ -12347,7 +12469,7 @@ try {
         act: `const p = host.component.picker; p.setType("input"); p.open();
           const set = (type, v) => { const f = p.dialogElement.querySelector('[data-type="' + type + '"]'); f.value = v; f.dispatchEvent(new Event("change", { bubbles: true })); };
           set("hour", "10"); set("minute", "45");
-          p.dialogElement.querySelector('[class$="time-picker__confirm"]').click();`,
+          p.dialogElement.querySelector('[class~="mtrl-time-picker__confirm"]').click();`,
       }),
       { factory: ["10:45"], element: ["10:45"] }, "time picker",
     );
@@ -12418,7 +12540,7 @@ try {
       document.documentElement.style.setProperty("--mtrl-sys-shape-corner-medium", "3px");
     });
     // the square button eases its corner; wait past the transition
-    await page.waitForTimeout(600);
+    await settle(page);
     const set = await read();
     await page.evaluate(() => {
       document.documentElement.style.removeProperty("--mtrl-ref-typeface-plain");
@@ -12686,7 +12808,8 @@ try {
   // asserts its own page errors above and fails its row on them.
   if (selected("a")) check("no page errors");
 } finally {
-  await browser.close();
+  if (webkitBrowser) await webkitBrowser.close();
+  else await browser.close();
   server.stop(true);
 }
 

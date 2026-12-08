@@ -134,6 +134,14 @@ $swap: v.spring-delay-scale('spring-fast-spatial-duration', 48ms);
     }
   }
 
+  @include m.high-contrast {
+    &__item { @include m.high-contrast-edge; }
+
+    &--list.#{$component}--open .#{$component}__fab {
+      @include m.high-contrast-edge($overlay: true);
+    }
+  }
+
   // Open as a list: the close button
   &--list.#{$component}--open .#{$component}__fab {
     width: 56px;
@@ -156,11 +164,14 @@ $swap: v.spring-delay-scale('spring-fast-spatial-duration', 48ms);
   }
 
   // The list: above the close button, end-aligned, scrolling behind it when
-  // the window is short
+  // the window is short. The runtime shifts it by --#{$component}-shift when
+  // neither alignment keeps it inside the window (fab-menu.ts); 0px is the
+  // unshifted alignment.
   &__list {
     position: absolute;
     bottom: calc(100% + 8px);
     @include d.end(0);
+    translate: var(--#{$component}-shift, 0px) 0;
     display: flex;
     flex-direction: column;
     align-items: flex-end;
@@ -186,6 +197,38 @@ $swap: v.spring-delay-scale('spring-fast-spatial-duration', 48ms);
         left: auto;
       }
 
+      .#{$component}__list {
+        right: 0;
+        left: auto;
+      }
+    }
+  }
+
+  // Opening downward (the list does not fit above and there is more room
+  // below): it hangs under the FAB instead. Its items still run nearest to
+  // the FAB first, which is the first in document order here.
+  &--list-down .#{$component}__list {
+    top: calc(100% + 8px);
+    bottom: auto;
+  }
+
+  // Opening on the start side, when the end side would cross the window's
+  // start edge: the alignment bottom-start already uses.
+  &--list-start {
+    .#{$component}__list {
+      @include d.sides(0, auto);
+      align-items: flex-start;
+    }
+
+    .#{$component}__item {
+      justify-content: flex-start;
+    }
+  }
+
+  // The placement class and the direction marker are the same element here:
+  // the runtime writes mtrl-rtl on this root, and dir="rtl" may sit on it.
+  &--list-start {
+    @include d.arms-self-only {
       .#{$component}__list {
         right: 0;
         left: auto;
@@ -224,23 +267,45 @@ $swap: v.spring-delay-scale('spring-fast-spatial-duration', 48ms);
     cursor: pointer;
     overflow: hidden;
     opacity: 0;
+    // The button's own minimum is wider than a closed item.
+    min-width: 0;
     transition:
       opacity $effects,
       width $spatial;
     transition-delay: var(--#{$component}-delay, 0ms);
+  }
 
-    &:hover {
-      @include m.state-layer(currentColor, 'hover');
-    }
+  // The item is a button. Where the button sheet is more specific, the pill
+  // stays: full corner, the colour set, no lift, and a press does not square it.
+  // Hover, focus and the press come from the button's state layer and ripple.
+  button.#{$component}__item {
+    gap: 0;
+    height: 56px;
+    padding: 0;
+    border: none;
+    border-radius: v.shape('full');
+    background-color: var(--#{$component}-item);
+    color: var(--#{$component}-on-item);
+    box-shadow: none;
+    @include m.typography('title-medium');
 
-    &:focus-visible {
-      @include m.state-layer(currentColor, 'focus');
-      outline: 2px solid t.color('secondary');
-      outline-offset: -2px;
+    &:hover,
+    &:focus-visible,
+    &:active {
+      background-color: var(--#{$component}-item);
+      box-shadow: none;
     }
 
     &:active {
-      @include m.state-layer(currentColor, 'pressed');
+      border-radius: v.shape('full');
+    }
+
+    // The button's ring is 3dp outside the pill. The list scrolls and the
+    // item clips its label, so that ring is cut. The same 3dp secondary ring
+    // sits inside the pill, where both can keep it.
+    &:focus-visible {
+      outline: 3px solid t.color('secondary');
+      outline-offset: -3px;
     }
   }
 

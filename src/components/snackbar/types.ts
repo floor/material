@@ -92,6 +92,12 @@ export interface SnackbarConfig {
   /** Adds a close icon button */
   dismissible?: boolean;
 
+  /**
+   * Uses a 40 px close button instead of the default 48 px allocation.
+   * @default false
+   */
+  compactClose?: boolean;
+
   /** Accessible name of the close icon (default "Dismiss") */
   closeLabel?: string;
 

@@ -12,6 +12,7 @@ export type {
   CarouselComponent,
   CarouselEvents,
   CarouselChangePayload,
+  CarouselEngineFactory,
   CarouselSlide,
   CarouselVariant,
   // Public and kept: CarouselComponent.slides is typed with it

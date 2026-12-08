@@ -3,7 +3,8 @@
 import assert from "node:assert/strict";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { chromium } from "playwright";
+
+import { launchChromium } from "./browser-profile";
 import type createDatePicker from "../src/components/datepicker";
 import type createDeferredDatePicker from "../src/components/datepicker/deferred";
 import type { defineDatepicker } from "../src/elements/datepicker";
@@ -29,7 +30,7 @@ window.pickers = { eager:createDatePicker, deferred:createDeferredDatePicker, de
       "Content-Type": path.endsWith(".css") ? "text/css" : "text/javascript",
     } }); } catch { return new Response("missing", { status: 404 }); }
   } });
-  const browser = await chromium.launch();
+  const browser = await launchChromium();
   try {
     const page = await browser.newPage();
     const errors: string[] = [];
@@ -70,7 +71,55 @@ window.pickers = { eager:createDatePicker, deferred:createDeferredDatePicker, de
         elements.push({ value, initial, assigned, reset: element.value });
         form.remove();
       }
-      return { factories, elements };
+      const lists = [];
+      for (const variant of ["docked", "modal"] as const) {
+        for (const [entry, create] of [["eager", eager], ["deferred", deferred]] as const) {
+          const picker = create({
+            variant,
+            value: "0009-06-15",
+            minDate: "0001-01-01",
+            maxDate: "0099-12-31",
+            dateFormat: "YYYY-MM-DD",
+            animate: false,
+          });
+          document.body.append(picker.element);
+          picker.open();
+          for (let i = 0; i < 50 && !picker.element.querySelector("[data-date]"); i++) {
+            await new Promise<void>(r => setTimeout(r, 10));
+          }
+          const dialog = picker.element.querySelector("dialog")!;
+          dialog.querySelector<HTMLButtonElement>('[data-action="year"]')!.click();
+          const yearBtns = Array.from(dialog.querySelectorAll<HTMLButtonElement>("[data-year]"));
+          const total = yearBtns.length;
+          const disabled = yearBtns.filter(b => b.disabled).length;
+          dialog.querySelector<HTMLButtonElement>('[data-year="90"]')!.click();
+          const viewAfter = picker.calendar.getCurrentView();
+          const has0090Day = !!dialog.querySelector('[data-date="0090-06-15"]');
+          lists.push({ api: entry, variant, total, disabled, viewAfter, has0090Day });
+          picker.destroy();
+        }
+        const el = document.createElement("m-datepicker") as HTMLElement & {
+          component: ReturnType<typeof eager>;
+        };
+        el.setAttribute("variant", variant);
+        el.setAttribute("value", "0009-06-15");
+        el.setAttribute("min", "0001-01-01");
+        el.setAttribute("max", "0099-12-31");
+        el.setAttribute("open", "");
+        document.body.append(el);
+        await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+        const elDialog = el.shadowRoot!.querySelector("dialog")!;
+        elDialog.querySelector<HTMLButtonElement>('[data-action="year"]')!.click();
+        const elYears = Array.from(elDialog.querySelectorAll<HTMLButtonElement>("[data-year]"));
+        const total = elYears.length;
+        const disabled = elYears.filter(b => b.disabled).length;
+        elDialog.querySelector<HTMLButtonElement>('[data-year="90"]')!.click();
+        const viewAfter = el.component.calendar.getCurrentView();
+        const has0090Day = !!elDialog.querySelector('[data-date="0090-06-15"]');
+        lists.push({ api: "element", variant, total, disabled, viewAfter, has0090Day });
+        el.remove();
+      }
+      return { factories, elements, lists };
     });
     console.log(`Date picker early-year rows: ${JSON.stringify(rows)}`);
     await mkdir("analysis/browser", { recursive: true });
@@ -86,6 +135,12 @@ window.pickers = { eager:createDatePicker, deferred:createDeferredDatePicker, de
       assert.deepEqual(row.initial, { value: row.value, form: row.value }, "early-year ISO survives element normalization and form serialization");
       assert.equal(row.assigned, row.value.replaceAll("0099", "0009"));
       assert.equal(row.reset, row.value);
+    }
+    for (const row of rows.lists) {
+      assert.equal(row.total, 99, `${row.api} ${row.variant}: renders 99 early years (0001-0099)`);
+      assert.equal(row.disabled, 0, `${row.api} ${row.variant}: 0 early years disabled within 0001-0099`);
+      assert.equal(row.viewAfter, "day", `${row.api} ${row.variant}: choosing year 90 returns to day view`);
+      assert.equal(row.has0090Day, true, `${row.api} ${row.variant}: day view displays 0090-06-15`);
     }
     console.log("Date picker early-year browser check passed for eager, deferred and form-associated element values.");
   } finally { await browser.close(); server.stop(true); }

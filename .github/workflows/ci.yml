@@ -1,15 +1,35 @@
-# Runs on every pull request, on every push to main, nightly on main, and on
-# demand. Without it a version tag publishes whatever is on that commit having run
-# nothing: `prepublishOnly` builds, so a broken build fails the release, but the
-# tests were never run in CI.
+# Runs CI for fork pull requests, same-repository release pull requests
+# (`release/*` head branch) and `full-ci`-labelled pull requests, pushes to
+# main and next, the merge queue, and the nightly. Ordinary same-repository pull
+# requests use local gates and skip CI. Without it a version tag publishes
+# whatever is on that commit having run nothing: `prepublishOnly` builds, so a
+# broken build fails the release, but the tests were never run in CI.
 #
 # The work is split into parallel jobs, so a run takes as long as its slowest job
-# rather than the sum of every step. `check` waits for all of them and is the one
-# status the main ruleset requires, so the jobs can change without touching it.
+# rather than the sum of every step. `changes` classifies a pull request's diff.
 #
-# A push to main runs the same checks on the merge commit itself, so the commit a
-# tag publishes carries a green run of its own instead of relying on the pull
-# request's. The nightly run on main stays as the safety net.
+# Two tiers, the second behind a switch. With the repository variable
+# CI_FAST_TIER set to `1`, a pull request runs the fast tier: types, lint, the
+# whole unit suite, the build and the package checks, and only the browser
+# checks of the components its diff touches and of the components built on
+# them (scripts/ci-checks.ts holds the browser matrix and the rules). The full
+# matrix, comparators included, then runs where a merge is decided: in the
+# merge queue (`merge_group`), on a push to main, nightly, when the package
+# version changed, and on a pull request that carries the `full-ci` label. A
+# change to shared code, or to anything the rules do not know, runs the full
+# matrix on the pull request too. Without the variable every fork pull request runs
+# the full matrix, as before: the fast tier is switched on together with the
+# merge queue, which is what makes it safe. `ci-ok`
+# waits for every job and passes when each one succeeded or was skipped, so a
+# skipped browser job does not leave a required check pending. `check` mirrors
+# `ci-ok` and is still the status the main ruleset requires; branch protection
+# can move to `ci-ok` and drop `check` afterwards.
+#
+# A push to main can reuse a green full run after proving it tested the same
+# tree: the merge queue's run on the commit that was pushed, or a pull
+# request's full run with the same size gate inputs. A fast-tier run proves
+# nothing here. Other pushes and the nightly run the full checks.
+# Tag publishing still builds and verifies the tagged commit.
 #
 # Benchmarks are excluded by default (test/benchmarks/bench.ts): they compare
 # elapsed time to fixed thresholds and fail on a busy runner, which would make
@@ -20,33 +40,244 @@ on:
   push:
     branches:
       - main
+      - next
   pull_request:
+    types: [opened, synchronize, reopened, edited]
+  # The merge queue: GitHub builds main plus the queued pull requests and asks
+  # for the required check on that commit. Every job runs, as on main.
+  merge_group:
   schedule:
     - cron: "17 3 * * *"
 
 permissions:
   contents: read
+  actions: read
 
-# A newer push to the same pull request cancels the run it replaces. A run on main
-# is never cancelled: each merge commit keeps a verdict of its own.
+# A newer push to the same pull request cancels the run it replaces. A push to
+# main, a merge queue run and the nightly each have a group of their own, so
+# none cancels or waits on another. cancel-in-progress is true only for a pull
+# request: a merge queue run is never cancelled by this workflow.
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
+  group: "${{ github.event_name == 'pull_request' && format('ci-{0}', github.event.pull_request.number) || format('ci-{0}', github.run_id) }}"
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # First. A pull request is classified from its diff against the base, with a
+  # shallow fetch of that commit and no third-party action. Push and schedule
+  # runs set run_all: the filter does not apply on main. A release is a change
+  # to package.json's version, read as JSON. A fetch of the base that fails
+  # runs every job instead of exiting.
+  changes:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository || startsWith(github.head_ref, 'release/') || contains(github.event.pull_request.labels.*.name, 'full-ci')
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    outputs:
+      covered: ${{ steps.proof.outcome == 'success' && steps.proof.outputs.covered == 'true' }}
+      library: ${{ steps.classify.outputs.library }}
+      checks: ${{ steps.classify.outputs.checks }}
+      docs_only: ${{ steps.classify.outputs.docs_only }}
+      run_all: ${{ steps.classify.outputs.run_all }}
+      full: ${{ steps.select.outputs.full }}
+      forced: ${{ steps.select.outputs.forced }}
+      browser: ${{ steps.select.outputs.browser }}
+      browser_matrix: ${{ steps.select.outputs.browser_matrix }}
+      promotion_base: ${{ steps.promotion.outputs.sha }}
+      nightly_next_revision: ${{ steps.nightly_next.outputs.sha }}
+    steps:
+      - id: nightly_next
+        if: github.event_name == 'schedule'
+        shell: bash
+        # The scheduled workflow starts on the default branch. Resolve next
+        # before checkout and publish one revision for every nightly job.
+        run: |
+          set -euo pipefail
+          revision=$(git ls-remote --exit-code "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" refs/heads/next | cut -f1)
+          [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+          printf 'sha=%s\n' "$revision" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.nightly_next.outputs.sha }}
+          fetch-depth: 1
+      - id: classify
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_REF: ${{ github.head_ref }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          emit() { echo "$1=$2" >> "$GITHUB_OUTPUT"; echo "$1=$2"; }
+          run_all_outputs() {
+            echo "no path filter"
+            emit library true
+            emit checks true
+            emit docs_only false
+            emit run_all true
+            exit 0
+          }
+          if [ "$EVENT_NAME" != "pull_request" ]; then
+            echo "event $EVENT_NAME: no path filter"
+            run_all_outputs
+          fi
+          if [[ "$HEAD_REF" == release/* ]]; then
+            echo "release branch $HEAD_REF: no path filter"
+            run_all_outputs
+          fi
+          # A missing base must not fail the job (git fetch exits 128). Run every check.
+          if ! git fetch --quiet --depth=1 origin "$BASE_SHA"; then
+            echo "base fetch failed: running every job"
+            run_all_outputs
+          fi
+          if git merge-base --is-ancestor "$BASE_SHA" HEAD 2>/dev/null; then
+            echo "diff $BASE_SHA...HEAD"
+            status=$(git diff -M --name-status "$BASE_SHA...HEAD")
+          else
+            echo "shallow checkout has no merge base; comparing $BASE_SHA to HEAD"
+            status=$(git diff -M --name-status "$BASE_SHA" HEAD)
+          fi
+          names=$(printf '%s\n' "$status" | awk -F '\t' '$1 ~ /^[RC]/ { print $2; print $3; next } NF >= 2 { print $2 }')
+          # The list the selection step reads. No file means every check.
+          printf '%s\n' "$names" > "$RUNNER_TEMP/changed-files.txt"
+          library=false
+          checks=false
+          docs_only=true
+          run_all=false
+          counted=0
+          while IFS= read -r file; do
+            [ -n "$file" ] || continue
+            counted=$((counted + 1))
+            doc=false
+            # Treat README.md as a check input: check-readme-browser.ts
+            # runs its fences marked `example: run`.
+            case "$file" in
+              README.md) ;;
+              *.md|CHARTER.md|AGENTS.md|.github/ISSUE_TEMPLATE/*|docs/*) doc=true ;;
+            esac
+            hit_library=false
+            case "$file" in
+              src/*|package.json|bun.lock|bun.lockb|tsconfig*|scripts/build.ts|scripts/build-*|scripts/style-manifest.ts|scripts/button-style-profile.ts|scripts/optional-style-profiles.ts|scripts/bottom-app-bar-toolbar-style.ts|scripts/generate-token-catalogue.ts|scripts/generate-themes.ts|scripts/token-catalogue/*|scripts/svelte-package.ts|scripts/consolidate-declarations.ts|scripts/prune-declarations.ts|scripts/strip-internal-declaration-docs.ts|scripts/dist-modules.ts|scripts/element-modules.ts|scripts/package-styles.ts|scripts/component-exports.ts)
+                hit_library=true ;;
+            esac
+            hit_checks=false
+            case "$file" in
+              README.md|test/*|scripts/check-*|scripts/generate-adapters.ts|scripts/fixtures/*|scripts/conformance/*|scripts/comparators/*|.github/workflows/*|.github/actions/*)
+                hit_checks=true ;;
+            esac
+            if [ "$hit_library" = true ]; then library=true; fi
+            if [ "$hit_checks" = true ]; then checks=true; fi
+            if [ "$hit_library" = false ] && [ "$hit_checks" = false ] && [ "$doc" = false ]; then
+              echo "unclassified $file: running the browser jobs"
+              checks=true
+            fi
+            if [ "$doc" = false ]; then docs_only=false; fi
+            if [ "$file" = package.json ]; then
+              old=$(git show "$BASE_SHA:package.json" 2>/dev/null | jq -r '.version // empty' || true)
+              new=$(git show "HEAD:package.json" 2>/dev/null | jq -r '.version // empty' || true)
+              if [ -n "$old" ] && [ -n "$new" ] && [ "$old" != "$new" ]; then
+                run_all=true
+                echo "version bump $old -> $new: no path filter"
+              fi
+            fi
+            echo "file $file library=$hit_library checks=$hit_checks doc=$doc"
+          done <<< "$names"
+          if [ "$counted" -eq 0 ]; then
+            echo "empty diff: running the browser jobs"
+            checks=true
+            docs_only=false
+          fi
+          emit library "$library"
+          emit checks "$checks"
+          emit docs_only "$docs_only"
+          emit run_all "$run_all"
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        continue-on-error: true
+        with:
+          bun-version: "1.4.5"
+      # The browser matrix of this run: every check, or the fast tier of a pull
+      # request. A failure here fails the job, and `ci-ok` with it: a run never
+      # goes green on a matrix nobody computed.
+      - name: Browser checks this run needs
+        id: select
+        env:
+          CI_CHANGED_FILES: ${{ runner.temp }}/changed-files.txt
+          # Event and ref let a push to next run the host-* browser groups only, leaving main unchanged.
+          CI_EVENT_NAME: ${{ github.event_name }}
+          CI_REF: ${{ github.ref }}
+          # The switch: `1` turns the fast tier on. Unset, a pull request runs every check.
+          CI_FAST_TIER: ${{ vars.CI_FAST_TIER }}
+          # Only a pull request into the branch the merge queue protects takes the fast tier.
+          CI_BASE_REF: ${{ github.base_ref }}
+          CI_LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
+          CI_RUN_ALL: ${{ steps.classify.outputs.run_all }}
+        run: bun scripts/ci-checks.ts select
+      # Missing evidence or tooling leaves the full CI jobs enabled.
+      - name: Check for green PR CI on the same tree
+        id: proof
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bun scripts/main-ci-proof.ts check
+      - name: Identify an unchanged promotion from next
+        id: promotion
+        if: >-
+          github.event_name == 'pull_request' && github.base_ref == 'main' &&
+          github.event.pull_request.head.repo.full_name == github.repository
+        shell: bash
+        env:
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          # next may be removed after the promotion. Ordinary PRs use their usual base.
+          if ! git fetch --quiet --depth=1 origin refs/heads/next; then
+            exit 0
+          fi
+          next="$(git rev-parse FETCH_HEAD)"
+          next_tree="$(git rev-parse "$next^{tree}")"
+          # The merge being tested must also carry exactly the next tree.
+          if [[ "$(git rev-parse 'HEAD^{tree}')" != "$next_tree" ]]; then
+            exit 0
+          fi
+          if [[ "$PR_HEAD_SHA" != "$next" ]]; then
+            # The shallow merge checkout cannot prove ancestry of a distinct head.
+            git fetch --quiet --unshallow origin "$PR_HEAD_SHA"
+            if [[ "$(git rev-parse "$PR_HEAD_SHA^{tree}")" != "$next_tree" ]] ||
+                ! git merge-base --is-ancestor "$next" "$PR_HEAD_SHA"; then
+              exit 0
+            fi
+          fi
+          printf 'sha=%s\n' "$next" >> "$GITHUB_OUTPUT"
+
   # Types, the strictness ratchets, lint and test-file naming, run side by side.
   static:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.result != 'skipped' && (github.event_name != 'schedule' || needs.changes.outputs.nightly_next_revision != '') && (needs.changes.result != 'success' || needs.changes.outputs.covered != 'true') }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.changes.outputs.nightly_next_revision }}
+          fetch-depth: 0 # Matrix provenance compares row IDs with the last release.
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: "1.4.2"
+          bun-version: "1.4.5"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: bun-store
         with:
           path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          key: bun-store-${{ runner.os }}-${{ runner.arch }}-noble-host-1.4.5-${{ hashFiles('bun.lock') }}
+      - name: Report Bun store cache
+        run: echo 'Bun store cache hit=${{ steps.bun-store.outputs.cache-hit || 'false' }}'
       - run: bun install --frozen-lockfile
+      - name: Matrix cutover preserves published bytes and row IDs
+        if: github.event_name == 'pull_request'
+        env:
+          MATRIX_CUTOVER_BASE: ${{ needs.changes.outputs.promotion_base || github.event.pull_request.base.sha }}
+        run: bun run conformance --matrix --verify-cutover "$MATRIX_CUTOVER_BASE"
       - name: Types, ratchets, lint, test naming, test types, internal ids and public names (in parallel)
         # The step's shell stops at the first failing command (bash -e), in the
         # background shells too. `|| status=$?` keeps a failing script from ending
@@ -69,76 +300,181 @@ jobs:
             [ "$status" = 0 ] || { echo "::error::$script failed"; failed=1; }
           done
           exit $failed
-      - name: Changelog fragment
-        # A change under src/ carries one .changes/ fragment, and only a
-        # release branch edits CHANGELOG.md; the assembler consumes fragments
-        # in the release pull request. The script reads pull requests only: a
-        # push's diff cannot name the branch the changes were reviewed on.
-        env:
-          CHANGELOG_BASE: ${{ github.event.pull_request.base.sha }}
-        run: |
-          if [ -n "$CHANGELOG_BASE" ]; then git fetch --quiet --depth=1 origin "$CHANGELOG_BASE"; fi
-          bun run changelog:check
       - name: Package name
         run: bun run name:check
+      - name: Matrix provenance
+        run: bun run matrix:provenance
 
   tests:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.result != 'skipped' && (github.event_name != 'schedule' || needs.changes.outputs.nightly_next_revision != '') && (needs.changes.result != 'success' || needs.changes.outputs.covered != 'true') }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.changes.outputs.nightly_next_revision }}
           # test/build/export-pin-removals.test.ts compares the export pins with the latest release tag
           fetch-depth: 0
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: "1.4.2"
+          bun-version: "1.4.5"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: bun-store
         with:
           path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          key: bun-store-${{ runner.os }}-${{ runner.arch }}-noble-host-1.4.5-${{ hashFiles('bun.lock') }}
+      - name: Report Bun store cache
+        run: echo 'Bun store cache hit=${{ steps.bun-store.outputs.cache-hit || 'false' }}'
       - run: bun install --frozen-lockfile
+      - name: Changelog fragment
+        # The full checkout provides the actual PR tip and trusted main
+        # history needed to verify a release import into next.
+        env:
+          CHANGELOG_BASE: ${{ github.event.pull_request.base.sha }}
+          CHANGELOG_BASE_REF: ${{ github.event.pull_request.base.ref }}
+          CHANGELOG_HEAD: ${{ github.event.pull_request.head.sha }}
+          CHANGELOG_PR_BODY: ${{ github.event.pull_request.body }}
+        run: bun run changelog:check
       - name: Tests
         run: bun test
 
   # The build alone, so the jobs that read dist/ start as soon as it exists.
   build:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.result != 'skipped' && (github.event_name != 'schedule' || needs.changes.outputs.nightly_next_revision != '') && (needs.changes.result != 'success' || needs.changes.outputs.covered != 'true') }}
     runs-on: ubuntu-24.04
+    outputs:
+      tree: ${{ steps.tree.outputs.tree }}
+      dist-id: ${{ steps.dist.outputs.artifact-id }}
+      dist-digest: ${{ steps.dist.outputs.artifact-digest }}
+      catalogue-id: ${{ steps.catalogue.outputs.artifact-id }}
+      catalogue-digest: ${{ steps.catalogue.outputs.artifact-digest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.changes.outputs.nightly_next_revision }}
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: "1.4.2"
+          bun-version: "1.4.5"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: bun-store
         with:
           path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          key: bun-store-${{ runner.os }}-${{ runner.arch }}-noble-host-1.4.5-${{ hashFiles('bun.lock') }}
+      - name: Report Bun store cache
+        run: echo 'Bun store cache hit=${{ steps.bun-store.outputs.cache-hit || 'false' }}'
       - run: bun install --frozen-lockfile
       - name: Build
+        env:
+          MTRL_CATALOGUE_INPUT_GRAPH: analysis/catalogue-identity-inputs.json
         run: bun run build
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - name: Record built tree
+        id: tree
+        run: echo "tree=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
+      - id: dist
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist
           path: dist
+          if-no-files-found: error
+          retention-days: 1
+      - id: catalogue
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: catalogue-identity-inputs
+          path: analysis/catalogue-identity-inputs.json
+          if-no-files-found: error
           retention-days: 1
 
   # The checks that read the built package, on the build's dist/.
   package:
-    needs: build
+    needs: [build, changes]
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
+    outputs:
+      size-report: ${{ steps.size-report.outputs.available }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.changes.outputs.nightly_next_revision }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Find the previous release on the base history
+        id: release
+        env:
+          BASE_SHA: ${{ needs.changes.outputs.nightly_next_revision || github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || github.sha }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          GH_TOKEN: ${{ github.token }}
+          # refs/heads/gh-readonly-queue/main/pr-<number>-<sha>: the pull request at the head of the group.
+          MERGE_GROUP_REF: ${{ github.event.merge_group.head_ref }}
+        run: |
+          base="$BASE_SHA"
+          if [[ "$base" =~ ^0+$ ]]; then base="$GITHUB_SHA"; fi
+          tag=$(git describe --tags --match 'v*' --abbrev=0 "$base")
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse "$tag^{commit}")" >> "$GITHUB_OUTPUT"
+          # The merge queue tests the tree that reaches main: a release is a
+          # candidate there as it is on its pull request.
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] || [ "$GITHUB_EVENT_NAME" = merge_group ]; then
+            base_version=$(git show "$base:package.json" | jq -er .version)
+            head_version=$(jq -er .version package.json)
+            title="$PR_TITLE"
+            if [ "$GITHUB_EVENT_NAME" = merge_group ] && [ "$base_version" = "$head_version" ]; then
+              # No version change: only the queued pull request's title can say
+              # this is a release. Not knowing is a failure here, never a "no":
+              # the release tables and the combined pins must not be skipped
+              # because a title could not be read.
+              number=$(sed -n 's#^.*/pr-\([0-9][0-9]*\)-[0-9a-f]*$#\1#p' <<< "$MERGE_GROUP_REF")
+              if [ -z "$number" ]; then
+                echo "::error::Cannot read a pull request number from the merge group ref '$MERGE_GROUP_REF'"
+                exit 1
+              fi
+              if ! title=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$number" --jq '.title // ""'); then
+                echo "::error::Cannot read the title of pull request #$number"
+                exit 1
+              fi
+              if [ -z "$title" ]; then
+                echo "::error::Pull request #$number has no title to classify"
+                exit 1
+              fi
+            fi
+            if [[ "$title" == release:* || "$base_version" != "$head_version" ]]; then
+              echo 'candidate=true' >> "$GITHUB_OUTPUT"
+            fi
+          fi
+      - name: Check out the size baseline
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.release.outputs.sha }}
+          path: .size-release-base
+          persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: "1.4.2"
+          bun-version: "1.4.5"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: bun-store
         with:
           path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          key: bun-store-${{ runner.os }}-${{ runner.arch }}-noble-host-1.4.5-${{ hashFiles('bun.lock') }}
+      - name: Report Bun store cache
+        run: echo 'Bun store cache hit=${{ steps.bun-store.outputs.cache-hit || 'false' }}'
       - run: bun install --frozen-lockfile
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: dist
-          path: dist
+      - name: Build the previous release
+        working-directory: .size-release-base
+        run: |
+          bun install --frozen-lockfile
+          bun run scripts/build.ts
+      - name: Fetch verified dist
+        env:
+          CI_ARTIFACT_ID: ${{ needs.build.outputs.dist-id }}
+          CI_ARTIFACT_DIGEST: ${{ needs.build.outputs.dist-digest }}
+          CI_ARTIFACT_TREE: ${{ needs.build.outputs.tree }}
+          CI_ARTIFACT_TOKEN: ${{ github.token }}
+        run: bun scripts/ci-artifact.ts dist
       - name: Every dist JS module is reachable from the package exports
         run: bun run dist-modules:check
       - name: Every dist JS file parses at the package's ES2022 syntax floor
@@ -156,7 +492,7 @@ jobs:
       # it the way a consumer does.
       - name: Token catalogue is fresh, deterministic, packed and schema-valid
         env:
-          MTRL_CATALOGUE_COMMIT: ${{ github.sha }}
+          MTRL_CATALOGUE_COMMIT: ${{ needs.changes.outputs.nightly_next_revision || github.sha }}
         run: bun run tokens:catalogue:check
       - name: Component classes match the stylesheets
         run: bun run classes:check
@@ -164,11 +500,22 @@ jobs:
         run: bun run ssr-comments:check
       - name: Packed SSR on Node and Bun, and browser isolation
         run: bun run ssr-consumer:check
-      - name: Packed imports and size budgets
+      - name: Measure the previous release
+        working-directory: .size-release-base
+        run: |
+          # Use the same pack and Vite measurements on both checkouts.
+          bun "$GITHUB_WORKSPACE/scripts/check-package-size.ts"
+          if [ -f scripts/size-policy.ts ]; then
+            bun scripts/size.ts
+          else
+            # The first baseline predates the JSON emitters.
+            MTRL_SIZE_ROOT="$PWD" bun "$GITHUB_WORKSPACE/scripts/size.ts"
+          fi
+      - name: Packed imports and size measurements
         run: bun run size:check
       - name: Public Sass entries compile from the packed package
         run: bun run styles-package:check
-      - name: README examples, specifiers, sizes and links against the packed package
+      - name: README examples, specifiers and links against the packed package
         run: bun run readme:check
       - name: The third-party notice is packed, and names the glyphs it covers
         run: bun run notice:check
@@ -178,22 +525,139 @@ jobs:
         run: bun run declaration-docs:check
       - name: Every packed declaration entry resolves to declarations a consumer can name and compile
         run: bun run declaration-exports:check
-      - name: Per-component gzip budgets
+      - name: Per-component gzip measurements
         run: bun run size
       - name: One adapter component ships only its element
         run: bun run adapters:size
+      - name: Find the merged PR size explanation
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # refs/heads/gh-readonly-queue/main/pr-<number>-<sha>: the pull request at the head of the group.
+          MERGE_GROUP_REF: ${{ github.event.merge_group.head_ref }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = merge_group ]; then
+            # Not merged yet: the explanation is on the queued pull request.
+            number=$(sed -n 's#^.*/pr-\([0-9][0-9]*\)-[0-9a-f]*$#\1#p' <<< "$MERGE_GROUP_REF")
+            if [ -n "$number" ]; then
+              gh api "repos/$GITHUB_REPOSITORY/pulls/$number" --jq '.body // ""' > analysis/size-push-pr-body.txt
+            else
+              : > analysis/size-push-pr-body.txt
+            fi
+          else
+            sha="$GITHUB_SHA"
+            branch=main
+            if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+              sha=$(git rev-parse HEAD)
+              branch=next
+            elif [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/next ]; then
+              branch=next
+            fi
+            gh api "repos/$GITHUB_REPOSITORY/commits/$sha/pulls" |
+              jq -r --arg sha "$sha" --arg branch "$branch" '[.[] | select(.merged_at != null and .merge_commit_sha == $sha and .base.ref == $branch) | .body // ""][0] // ""' \
+              > analysis/size-push-pr-body.txt
+          fi
+      # Direct pushes to next report growth as warnings. Other events still gate it.
+      - name: Report and gate growth since the previous release
+        env:
+          MTRL_SIZE_BASE: .size-release-base
+          MTRL_SIZE_TAG: ${{ steps.release.outputs.tag }}
+          MTRL_SIZE_RELEASE: ${{ steps.release.outputs.candidate }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            export GITHUB_SHA="$(git rev-parse HEAD)"
+          fi
+          bun run size:report
+      # No pull request ran this check (the nightly runs it, on main only), so a
+      # release into another branch could be tagged with combined pins that did
+      # not match what it built. A release candidate checks them where it is tested.
+      - name: Combined stylesheet pins on a release candidate
+        if: steps.release.outputs.candidate == 'true'
+        run: bun run combined-stylesheet-pins:check
+      - name: Matrix provenance on a release candidate
+        if: steps.release.outputs.candidate == 'true'
+        run: bun run matrix:provenance
+      - name: Check for a size report
+        id: size-report
+        if: always()
+        run: |
+          if [ -s analysis/size-report.md ]; then echo 'available=true' >> "$GITHUB_OUTPUT"; fi
+      - name: Upload size report and release tables
+        if: always() && steps.size-report.outputs.available == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package-sizes
+          path: |
+            analysis/size-report.md
+            analysis/component-size.json
+            analysis/package-size.json
+            analysis/release-sizes
+          retention-days: 7
+
+      - name: Record PR merge and size evidence
+        # Only a full run is evidence for main: a fast-tier run leaves no proof.
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.full == 'true'
+        env:
+          MTRL_SIZE_TAG: ${{ steps.release.outputs.tag }}
+          MTRL_SIZE_BASE_SHA: ${{ steps.release.outputs.sha }}
+        run: bun scripts/main-ci-proof.ts record
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        # Only a full run is evidence for main: a fast-tier run leaves no proof.
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.full == 'true'
+        continue-on-error: true
+        with:
+          name: pr-merge-proof
+          path: analysis/pr-merge-proof.json
+          if-no-files-found: warn
+          overwrite: true
+          retention-days: 7
+
+  # The token can write only in this job, which never runs PR code. Forks
+  # keep the job summary because their pull request tokens are read-only.
+  size-comment:
+    needs: package
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.package.outputs.size-report == 'true' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      pull-requests: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          name: package-sizes
+          path: reports
+      - name: Update the package size comment
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          report=reports/size-report.md
+          marker='<!-- material-ci-size-report -->'
+          [ -s "$report" ] && [ "$(head -n 1 "$report")" = "$marker" ] || exit 0
+          issue="repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER"
+          comment=$(gh api --paginate "$issue/comments?per_page=100" --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- material-ci-size-report -->"))) | .id' | sed -n '1p')
+          if [ -n "$comment" ]; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$comment" -F "body=@$report" --silent
+          else
+            gh api --method POST "$issue/comments" -F "body=@$report" --silent
+          fi
 
   # The browser checks, in groups that run side by side, on the build's dist/.
-  # A run takes as long as its slowest group, so a check that grows moves to a
-  # group of its own rather than making one group longer. Every check is in
-  # exactly one group; test/build/ci-commands.test.ts holds the list.
-  # The `:floor` commands run a check again on the lowest peer version that
-  # package.json allows, and put the installed version back before they return
-  # (scripts/check-at-peer-floor.ts), so their place in a group does not matter.
+  # The groups and their checks are in scripts/ci-checks.ts: the `changes` job
+  # picks the ones this run needs (every one in the full matrix, the touched
+  # components' in a pull request's fast tier) and they arrive here as the
+  # matrix. test/build/ci-commands.test.ts holds the list of every command.
   browser:
-    needs: build
+    needs: [build, changes]
+    # Skipped when no browser check is needed: a change to documents or to unit
+    # tests only, or a pull request whose selection is empty. The `full-ci`
+    # label overrides the path filter: a labelled pull request runs every job.
+    if: "needs.build.result == 'success' && needs.changes.result == 'success' && needs.changes.outputs.browser == 'true' && (needs.changes.outputs.forced == 'true' || needs.changes.outputs.library == 'true' || needs.changes.outputs.checks == 'true' || needs.changes.outputs.run_all == 'true')"
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    # Determinism, RTL and Firefox can each use 24 minutes, plus setup and artifact collection.
+    timeout-minutes: ${{ matrix.group == 'conformance-matrix' && github.event_name == 'schedule' && 80 || 25 }}
     container:
       # Playwright 1.63.0 Noble (linux/amd64). Update this digest with bun.lock.
       image: ${{ (contains(matrix.browsers, 'firefox') || contains(matrix.browsers, 'webkit')) && 'mcr.microsoft.com/playwright@sha256:bc6ab0d6d44ff4826e4cb8c1e6d801e185bfc42bb0753f8e2a30efc70db054c7' || '' }}
@@ -203,89 +667,39 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - group: elements-a
-            browsers: chromium
-            checks: elements:check:a
-          - group: elements-b
-            browsers: chromium
-            checks: elements:check:b
-          - group: shadow-styles
-            browsers: chromium
-            checks: shadow-styles:check
-          - group: adapters
-            browsers: chromium
-            checks: react:check react-ssr:check vue:check svelte:check svelte-ssr:check vue-ssr:check solid-ssr:check solid:check solid-ssr:floor vue-ssr:floor react-types:check vue-types:check solid-types:check svelte-types:check react-types:floor vue-types:floor solid-types:floor svelte-types:floor
-          - group: components-a
-            browsers: chromium
-            checks: core:check carousel:check a11y-svg:check
-          - group: components-b
-            browsers: chromium
-            checks: consumer:check tabs:check slider:check tooltip:check tooltip-menu:check drawer:check navigation-bar:check navigation-rail:check toolbar-card:check split-button:check select:check datepicker-deferred:check readme-browser:check rtl:check progress:check dialog-afteropen:check dialog-reduced-motion:check switch-transition:check
-          - group: menu-deferred
-            browsers: chromium
-            checks: menu-deferred:check
-          - group: menu-item-checked
-            browsers: chromium
-            checks: menu-item-checked:check
-          - group: fab-menu-ripple
-            browsers: chromium
-            checks: fab-menu-ripple:check
-          - group: app-bar-conformance
-            browsers: chromium
-            checks: app-bar-conformance:check top-app-bar:check
-          - group: closed-surfaces
-            browsers: chromium
-            checks: closed-surfaces:check
-          - group: divider-sheet-conformance
-            browsers: chromium
-            checks: divider-sheet-conformance:check
-          - group: bottom-app-bar-toolbar
-            browsers: chromium
-            checks: bottom-app-bar-toolbar:check
-          - group: button-profile
-            browsers: chromium
-            checks: button-profile:check
-          - group: md2
-            browsers: chromium
-            checks: md2:check
-          - group: listbox
-            browsers: chromium firefox webkit
-            checks: listbox:check
-          - group: styles
-            browsers: chromium
-            checks: preupgrade:check tokens:check tokens:catalogue-browser:check contrast-emit:check theme-root-scope:check theme-runtime:check theme-origins:check spring-tokens:check base-lite:check base-elements:check typescale-consumers:check component-sheets:check density:check
-          - group: ssr-a
-            browsers: chromium
-            checks: ssr:check:a
-          - group: ssr-b
-            browsers: firefox webkit
-            checks: ssr:check:b
+        include: ${{ fromJSON(needs.changes.outputs.browser_matrix) }}
     name: browser (${{ matrix.group }})
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.changes.outputs.nightly_next_revision || github.sha }}
           persist-credentials: ${{ env.PLAYWRIGHT_CONTAINER != 'true' }}
+          fetch-depth: ${{ matrix.group == 'conformance-matrix' && '0' || '1' }}
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         if: env.PLAYWRIGHT_CONTAINER != 'true'
         with:
-          bun-version: "1.4.2"
+          bun-version: "1.4.5"
       - name: Install pinned Bun in the Playwright container
         if: env.PLAYWRIGHT_CONTAINER == 'true'
         # The image has npm but lacks unzip, which setup-bun needs.
         run: |
-          npm install --prefix "$RUNNER_TEMP/material-bun" --no-save --no-package-lock --no-audit --no-fund @oven/bun-linux-x64@1.4.2
+          npm install --prefix "$RUNNER_TEMP/material-bun" --no-save --no-package-lock --no-audit --no-fund @oven/bun-linux-x64@1.4.5
           install "$RUNNER_TEMP/material-bun/node_modules/@oven/bun-linux-x64/bin/bun" /usr/local/bin/bun
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: env.PLAYWRIGHT_CONTAINER != 'true'
+        id: bun-store
         with:
           path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          key: bun-store-${{ runner.os }}-${{ runner.arch }}-${{ env.PLAYWRIGHT_CONTAINER == 'true' && 'noble-container-bc6ab0d6' || 'noble-host' }}-1.4.5-${{ hashFiles('bun.lock') }}
+      - name: Report Bun store cache
+        run: echo 'Bun store cache hit=${{ steps.bun-store.outputs.cache-hit || 'false' }}'
       - run: bun install --frozen-lockfile
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: dist
-          path: dist
+      - name: Fetch verified dist
+        env:
+          CI_ARTIFACT_ID: ${{ needs.build.outputs.dist-id }}
+          CI_ARTIFACT_DIGEST: ${{ needs.build.outputs.dist-digest }}
+          CI_ARTIFACT_TREE: ${{ needs.build.outputs.tree }}
+          CI_ARTIFACT_TOKEN: ${{ github.token }}
+        run: bun scripts/ci-artifact.ts dist
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: "22.23.3"
@@ -293,6 +707,7 @@ jobs:
         if: env.PLAYWRIGHT_CONTAINER != 'true'
         with:
           browsers: ${{ matrix.browsers }}
+          deps-retry-timeout: "0"
       - name: Check Playwright container version
         if: env.PLAYWRIGHT_CONTAINER == 'true'
         run: |
@@ -305,6 +720,19 @@ jobs:
             process.exit(1)
           }
           console.log(`Playwright container and package both use ${version}`)
+          NODE
+      - name: Verify the Playwright image's browser cache
+        if: env.PLAYWRIGHT_CONTAINER == 'true'
+        env:
+          SHARD_ENGINES: ${{ matrix.browsers }}
+        run: |
+          node <<'NODE'
+          const { accessSync, constants } = require("node:fs")
+          const { version } = require("./node_modules/playwright/package.json")
+          const playwright = require("playwright")
+          const engines = process.env.SHARD_ENGINES.split(" ")
+          for (const browser of engines) accessSync(playwright[browser].executablePath(), constants.X_OK)
+          console.log(`Playwright image hit (linux/amd64, sha256:bc6ab0d6d44ff4826e4cb8c1e6d801e185bfc42bb0753f8e2a30efc70db054c7, ${version}, ${engines.join("-")})`)
           NODE
       - name: Stage checks for the container home directory owner
         if: env.PLAYWRIGHT_CONTAINER == 'true'
@@ -326,7 +754,7 @@ jobs:
         if: matrix.group == 'bottom-app-bar-toolbar'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
+          ref: ${{ needs.changes.outputs.nightly_next_revision || github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || github.sha }}
           path: .prototype-baseline
           persist-credentials: false
       - name: Build the baseline fixture independently
@@ -337,33 +765,29 @@ jobs:
         run: |
           bun install --frozen-lockfile
           bun run scripts/build.ts
-      - name: Checks (${{ matrix.checks }})
-        # A check that hangs must fail on its own, and name itself. On
-        # 2026-11-03 this step held the adapters job for 30 minutes until the
-        # run was cancelled, and the job's log was not retained afterwards, so
-        # the sub-check that hung could not be read. The deadline ends a hang
-        # within about eight minutes, and each sub-check logs its start and its
-        # end, so the last line before a timeout names the one that hung. No
-        # retry: a hang stays a failure.
-        timeout-minutes: 8
+      - name: Compose token coverage report
+        if: matrix.group == 'conformance-matrix'
+        run: |
+          bun run scripts/conformance/coverage.ts
+          bun run conformance --matrix --export > analysis/conformance-matrix.json
+      - name: Run browser shard
+        if: matrix.group != 'conformance-matrix' || github.event_name != 'schedule'
         shell: bash
         env:
-          # The prototype check derives its receipt from the revision this run
-          # changes, the same one the baseline step checks out.
-          PROTOTYPE_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
+          BROWSER_GROUPS: ${{ matrix.groups }}
+          MATRIX_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+          PROTOTYPE_BASE_SHA: ${{ needs.changes.outputs.nightly_next_revision || github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || github.sha }}
         run: |
           runner=(bun)
           if [ "$PLAYWRIGHT_CONTAINER" = true ]; then
             cd "$BROWSER_CHECKOUT"
             runner=(setpriv --reuid "$(stat -c %u /github/home)" --regid "$(stat -c %g /github/home)" --clear-groups bun)
           fi
-          for script in ${{ matrix.checks }}; do
-            start=$SECONDS
-            echo "::group::$script (start)"
-            "${runner[@]}" run "$script" || { echo "::endgroup::"; echo "::error::$script failed"; exit 1; }
-            echo "::endgroup::"
-            echo "$script: passed in $((SECONDS - start))s"
-          done
+          "${runner[@]}" scripts/ci-browser-shard.ts "$BROWSER_GROUPS"
+      - name: Conformance matrix determinism (nightly)
+        if: matrix.group == 'conformance-matrix' && github.event_name == 'schedule'
+        timeout-minutes: 24
+        run: bun run matrix:determinism
       - name: Collect container browser artifacts
         if: always() && env.BROWSER_CHECKOUT != ''
         run: |
@@ -371,18 +795,85 @@ jobs:
             mkdir -p analysis
             cp -R "$BROWSER_CHECKOUT/analysis/." analysis/
           fi
+          if [ -d "$BROWSER_CHECKOUT/build/ci-browser-evidence" ]; then
+            mkdir -p build
+            cp -R "$BROWSER_CHECKOUT/build/ci-browser-evidence" build/
+          fi
+      - name: Conformance right-to-left edges (nightly)
+        if: matrix.group == 'conformance-matrix' && github.event_name == 'schedule'
+        timeout-minutes: 24
+        run: bun run conformance-rtl:check
+      - name: Conformance Firefox twin (nightly)
+        id: firefox_twin
+        if: always() && matrix.group == 'conformance-matrix' && github.event_name == 'schedule'
+        timeout-minutes: 24
+        shell: bash
+        run: |
+          runner=(bun)
+          if [ "$PLAYWRIGHT_CONTAINER" = true ]; then
+            cd "${BROWSER_CHECKOUT:?The Firefox twin needs the staged browser checkout}"
+            runner=(setpriv --reuid "$(stat -c %u /github/home)" --regid "$(stat -c %g /github/home)" --clear-groups bun)
+          fi
+          artifact=analysis/conformance-firefox.json
+          rm -f -- "$artifact"
+          "${runner[@]}" run conformance-firefox:check
+          if [ ! -f "$artifact" ] || [ ! -s "$artifact" ]; then
+            echo "::error::Firefox twin did not write $artifact"
+            exit 1
+          fi
+      - name: Collect Firefox twin artifact
+        if: always() && matrix.group == 'conformance-matrix' && github.event_name == 'schedule'
+        env:
+          FIREFOX_OUTCOME: ${{ steps.firefox_twin.outcome }}
+        run: |
+          artifact=analysis/conformance-firefox.json
+          case "$FIREFOX_OUTCOME" in
+            success|failure) ;;
+            *)
+              rm -f -- "$artifact"
+              echo "::error::Firefox twin did not run (outcome: ${FIREFOX_OUTCOME:-missing})"
+              exit 1
+              ;;
+          esac
+          source="${BROWSER_CHECKOUT:-.}/$artifact"
+          if [ ! -f "$source" ] || [ ! -s "$source" ]; then
+            rm -f -- "$artifact"
+            echo "::error::Firefox twin did not write $artifact"
+            exit 1
+          fi
+          if [ -n "$BROWSER_CHECKOUT" ]; then
+            mkdir -p analysis
+            cp "$source" "$artifact"
+          fi
+      - name: Firefox twin artifact
+        if: always() && matrix.group == 'conformance-matrix' && github.event_name == 'schedule'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: conformance-firefox
+          path: analysis/conformance-firefox.json
+          if-no-files-found: error
+          retention-days: 7
       - name: Browser comparison artifacts
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: browser-comparisons-${{ matrix.group }}
           path: |
+            build/ci-browser-evidence
             analysis/browser
             analysis/slider-dom
             analysis/drawer
             analysis/navigation-rail
             analysis/core
             analysis/listbox
+            analysis/conformance-matrix-actual.json
+            analysis/conformance-coverage.json
+            analysis/conformance-matrix.json
+            analysis/conformance-matrix-actual/
+            analysis/conformance-matrix-run1.json
+            analysis/conformance-matrix-run2.json
+            analysis/conformance-*.log
+            analysis/conformance-rtl.json
             analysis/catalogue-full.json
             analysis/token-catalogue-evidence.json
             analysis/ssr-parity-chromium.json
@@ -393,61 +884,96 @@ jobs:
             analysis/solid-ssr/summary.json
             analysis/solid-ssr/async-*.json
           retention-days: 7
-          if-no-files-found: ignore
 
   # The identity gate of the token catalogue: a data-only change may not move a
   # single byte of the default surface. The step no-ops itself when no
   # catalogue input changed (the scope test is inside the step, not an `if`, so
   # the gate can never be silently skipped by the workflow). On a pull request
-  # the checkout is the merge commit, so the base it compares against is the
-  # main tip that merge was computed from: bytes main itself moved since the
-  # branch started are not this change's to answer for, and the comparison sees
-  # exactly this pull request's delta. On a main push HEAD is that tip, the
+  # the checkout is the merge commit, so its first parent is the base for the
+  # package comparison and the component source diff. The comparison sees
+  # exactly this pull request's delta. On a main push HEAD is the base, the
   # scope test is empty, and the step rests.
   identity:
-    needs: build
+    needs: [build, changes]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.changes.outputs.nightly_next_revision }}
           fetch-depth: 0
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: "1.4.2"
+          bun-version: "1.4.5"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: bun-store
         with:
           path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          key: bun-store-${{ runner.os }}-${{ runner.arch }}-noble-host-1.4.5-${{ hashFiles('bun.lock') }}
+      - name: Report Bun store cache
+        run: echo 'Bun store cache hit=${{ steps.bun-store.outputs.cache-hit || 'false' }}'
       - run: bun install --frozen-lockfile
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: dist
-          path: dist
+      - name: Fetch verified dist
+        env:
+          CI_ARTIFACT_ID: ${{ needs.build.outputs.dist-id }}
+          CI_ARTIFACT_DIGEST: ${{ needs.build.outputs.dist-digest }}
+          CI_ARTIFACT_TREE: ${{ needs.build.outputs.tree }}
+          CI_ARTIFACT_TOKEN: ${{ github.token }}
+        run: bun scripts/ci-artifact.ts dist
+      - name: Fetch verified catalogue-identity-inputs
+        env:
+          CI_ARTIFACT_ID: ${{ needs.build.outputs.catalogue-id }}
+          CI_ARTIFACT_DIGEST: ${{ needs.build.outputs.catalogue-digest }}
+          CI_ARTIFACT_TREE: ${{ needs.build.outputs.tree }}
+          CI_ARTIFACT_TOKEN: ${{ github.token }}
+        run: bun scripts/ci-artifact.ts analysis catalogue-identity-inputs
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: "22.23.3"
       - name: Catalogue identity, when a catalogue input changed
+        env:
+          PROMOTION_BASE: ${{ needs.changes.outputs.promotion_base }}
         run: |
-          base="$(git rev-parse origin/main)"
-          if ! git diff --name-only "$base" HEAD -- scripts/token-catalogue scripts/generate-token-catalogue.ts scripts/check-token-catalogue.ts scripts/check-token-catalogue-browser.ts scripts/check-catalogue-identity.ts scripts/style-manifest.ts scripts/optional-style-profiles.ts scripts/button-style-profile.ts | grep -q .; then
+          base="$(git rev-parse HEAD)"
+          if [ -n "$PROMOTION_BASE" ]; then
+            base="$PROMOTION_BASE"
+          elif [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            base="$(git rev-parse HEAD^1)"
+          fi
+          changed="$(git diff --name-only "$base" HEAD -- scripts/token-catalogue scripts/generate-token-catalogue.ts scripts/check-token-catalogue.ts scripts/check-token-catalogue-browser.ts scripts/check-catalogue-identity.ts scripts/catalogue-scope.ts scripts/catalogue-input-graph.ts scripts/style-manifest.ts scripts/optional-style-profiles.ts scripts/button-style-profile.ts)"
+          if [ -z "$changed" ] && [ -z "$PROMOTION_BASE" ]; then
             echo "no catalogue input changed against main $base; the identity gate does not apply"
             exit 0
           fi
-          echo "catalogue inputs changed against main $base; proving existing-member identity and validated additions"
+          # A component that retains another at runtime must name that sheet.
+          # That dependency edge is not catalogue data. Any other edit of this
+          # file, or any other catalogue input, still proves the surface.
+          if [ "$changed" = "scripts/style-manifest.ts" ] && bun scripts/catalogue-scope.ts "$base"; then
+            echo "style-manifest.ts changed only dependency edges against main $base; the identity gate does not apply"
+            exit 0
+          fi
+          echo "comparing packages against $base; proving existing-member identity and validated additions"
           npm pack --silent
           git worktree add ../material-base "$base"
           cd ../material-base
           bun install --frozen-lockfile
+          export MTRL_CATALOGUE_INPUT_GRAPH=analysis/catalogue-identity-inputs.json
           bun run build
           npm pack --silent
           cd "$GITHUB_WORKSPACE"
+          export MTRL_CATALOGUE_BASE_REVISION="$base"
+          export MTRL_CATALOGUE_BASE_INPUT_GRAPH=../material-base/analysis/catalogue-identity-inputs.json
           bun run catalogue:identity:check
 
   # Tooling-only comparators. Dependencies and builds never enter the published package.
   comparators:
-    needs: build
+    needs: [build, changes]
+    if: "needs.build.result == 'success' && needs.changes.result == 'success' && needs.changes.outputs.full == 'true' && (needs.changes.outputs.forced == 'true' || needs.changes.outputs.library == 'true' || needs.changes.outputs.checks == 'true' || needs.changes.outputs.run_all == 'true')"
     runs-on: ubuntu-24.04
+    container:
+      # Playwright 1.63.0 Noble (linux/amd64), with Chromium and its system libraries.
+      image: mcr.microsoft.com/playwright@sha256:bc6ab0d6d44ff4826e4cb8c1e6d801e185bfc42bb0753f8e2a30efc70db054c7
+      options: --ipc=host
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -456,27 +982,53 @@ jobs:
     name: comparator (${{ matrix.adapter }})
     env:
       COMPARATOR_ADAPTER: ${{ matrix.adapter }}
-      COMPARATOR_REVIEW_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+      COMPARATOR_REVIEW_HEAD: ${{ needs.changes.outputs.nightly_next_revision || github.event.pull_request.head.sha || github.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: "1.4.2"
+          ref: ${{ needs.changes.outputs.nightly_next_revision }}
+      - name: Install pinned Bun in the Playwright container
+        run: |
+          npm install --prefix "$RUNNER_TEMP/material-bun" --no-save --no-package-lock --no-audit --no-fund @oven/bun-linux-x64@1.4.5
+          install "$RUNNER_TEMP/material-bun/node_modules/@oven/bun-linux-x64/bin/bun" /usr/local/bin/bun
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: bun-store
+        with:
+          path: ~/.bun/install/cache
+          key: bun-store-${{ runner.os }}-${{ runner.arch }}-noble-container-bc6ab0d6-1.4.5-${{ hashFiles('bun.lock') }}
+      - name: Report Bun store cache
+        run: echo 'Bun store cache hit=${{ steps.bun-store.outputs.cache-hit || 'false' }}'
       - run: bun install --frozen-lockfile
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: dist
-          path: dist
+      - name: Fetch verified dist
+        env:
+          CI_ARTIFACT_ID: ${{ needs.build.outputs.dist-id }}
+          CI_ARTIFACT_DIGEST: ${{ needs.build.outputs.dist-digest }}
+          CI_ARTIFACT_TREE: ${{ needs.build.outputs.tree }}
+          CI_ARTIFACT_TOKEN: ${{ github.token }}
+        run: bun scripts/ci-artifact.ts dist
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: "22.23.3"
       - name: Install locked comparator tooling (CI only)
+        run: npm ci --ignore-scripts --no-audit --no-fund --prefix scripts/fixtures/comparators
+      - name: Check the comparator's Playwright image version
         run: |
-          npm ci --ignore-scripts --no-audit --no-fund --prefix scripts/fixtures/comparators
-          scripts/fixtures/comparators/node_modules/.bin/playwright install --with-deps chromium
+          node <<'NODE'
+          const assert = require('node:assert/strict')
+          const { readFileSync } = require('node:fs')
+          const { driverVersion } = JSON.parse(readFileSync(process.env.PLAYWRIGHT_BROWSERS_PATH + '/.docker-info', 'utf8'))
+          const { version } = require('./scripts/fixtures/comparators/node_modules/playwright/package.json')
+          assert.equal(driverVersion, version, 'Update the Playwright image digest to match the comparator lockfile')
+          console.log(`Playwright image and comparator package both use ${version}`)
+          NODE
       - name: Rendered fixture and per-asset comparison
         timeout-minutes: 10
-        run: bun run comparators:check
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: safe.directory
+        run: |
+          export GIT_CONFIG_VALUE_0="$GITHUB_WORKSPACE"
+          bun run comparators:check
       - name: Comparator evidence (including failed setup)
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -491,21 +1043,34 @@ jobs:
   # Real workerd execution of the packed SSR entry and bridge imports, without
   # nodejs_compat. Its separately locked tooling never enters the npm package.
   ssr-worker:
-    needs: build
+    needs: [build, changes]
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
-      SSR_WORKER_REVIEW_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+      SSR_WORKER_REVIEW_HEAD: ${{ needs.changes.outputs.nightly_next_revision || github.event.pull_request.head.sha || github.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.changes.outputs.nightly_next_revision }}
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: "1.4.2"
-      - run: bun install --frozen-lockfile
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+          bun-version: "1.4.5"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: bun-store
         with:
-          name: dist
-          path: dist
+          path: ~/.bun/install/cache
+          key: bun-store-${{ runner.os }}-${{ runner.arch }}-noble-host-1.4.5-${{ hashFiles('bun.lock') }}
+      - name: Report Bun store cache
+        run: echo 'Bun store cache hit=${{ steps.bun-store.outputs.cache-hit || 'false' }}'
+      - run: bun install --frozen-lockfile
+      - name: Fetch verified dist
+        env:
+          CI_ARTIFACT_ID: ${{ needs.build.outputs.dist-id }}
+          CI_ARTIFACT_DIGEST: ${{ needs.build.outputs.dist-digest }}
+          CI_ARTIFACT_TREE: ${{ needs.build.outputs.tree }}
+          CI_ARTIFACT_TOKEN: ${{ github.token }}
+        run: bun scripts/ci-artifact.ts dist
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: "22.23.3"
@@ -524,18 +1089,111 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
-  # The status the main ruleset requires: green only when every job above is.
-  check:
+  # Green when every job succeeded or was skipped on purpose. A failed or
+  # cancelled job fails this one. It is the one check branch protection and
+  # the merge queue require, under the same name on every event.
+  ci-ok:
     if: always()
-    needs: [static, tests, build, package, browser, identity, comparators, ssr-worker]
+    needs: [changes, static, tests, build, package, size-comment, browser, identity, comparators, ssr-worker]
     runs-on: ubuntu-24.04
     steps:
-      - name: Every job passed
+      - name: Every job passed or was skipped
+        env:
+          LOCAL_GATES: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && !startsWith(github.head_ref, 'release/') && !contains(github.event.pull_request.labels.*.name, 'full-ci') }}
+          RELEASE_PR: ${{ github.event_name == 'pull_request' && startsWith(github.head_ref, 'release/') }}
         run: |
-          echo 'static=${{ needs.static.result }} tests=${{ needs.tests.result }} build=${{ needs.build.result }} package=${{ needs.package.result }} browser=${{ needs.browser.result }} identity=${{ needs.identity.result }} comparators=${{ needs.comparators.result }} ssr-worker=${{ needs.ssr-worker.result }}'
-          [ '${{ needs.static.result }}' = success ] && [ '${{ needs.tests.result }}' = success ] \
-            && [ '${{ needs.build.result }}' = success ] && [ '${{ needs.package.result }}' = success ] \
-            && [ '${{ needs.browser.result }}' = success ] \
-            && [ '${{ needs.identity.result }}' = success ] \
-            && [ '${{ needs.comparators.result }}' = success ] \
-            && [ '${{ needs.ssr-worker.result }}' = success ]
+          if [ "$RELEASE_PR" = true ]; then
+            if [ '${{ needs.changes.result }}' != success ]; then
+              echo '::error::Release pull request requires changes to succeed (got ${{ needs.changes.result }})'
+              exit 1
+            fi
+            if [ '${{ needs.changes.outputs.full }}:${{ needs.changes.outputs.browser }}' != true:true ]; then
+              echo '::error::Release pull request requires the full browser matrix (full=${{ needs.changes.outputs.full }}, browser=${{ needs.changes.outputs.browser }})'
+              exit 1
+            fi
+            for pair in \
+              "build:${{ needs.build.result }}" \
+              "package:${{ needs.package.result }}" \
+              "browser:${{ needs.browser.result }}" \
+              "comparators:${{ needs.comparators.result }}"; do
+              name="${pair%%:*}"
+              result="${pair#*:}"
+              if [ "$result" != success ]; then
+                echo "::error::Release pull request requires $name to succeed (got $result)"
+                exit 1
+              fi
+            done
+          fi
+          if [ "$LOCAL_GATES" = true ]; then
+            echo 'Same-repository pull request uses local gates'
+            exit 0
+          fi
+          echo 'changes=${{ needs.changes.result }} static=${{ needs.static.result }} tests=${{ needs.tests.result }} build=${{ needs.build.result }} package=${{ needs.package.result }} size-comment=${{ needs.size-comment.result }} browser=${{ needs.browser.result }} identity=${{ needs.identity.result }} comparators=${{ needs.comparators.result }} ssr-worker=${{ needs.ssr-worker.result }}'
+          accept() {
+            case "$1" in
+              success|skipped) ;;
+              *) echo "::error::$2 is $1"; exit 1 ;;
+            esac
+          }
+          accept "${{ needs.changes.result }}" changes
+          accept "${{ needs.static.result }}" static
+          accept "${{ needs.tests.result }}" tests
+          accept "${{ needs.build.result }}" build
+          accept "${{ needs.package.result }}" package
+          accept "${{ needs.size-comment.result }}" size-comment
+          accept "${{ needs.browser.result }}" browser
+          accept "${{ needs.identity.result }}" identity
+          accept "${{ needs.comparators.result }}" comparators
+          accept "${{ needs.ssr-worker.result }}" ssr-worker
+          if [ '${{ needs.changes.result }}:${{ needs.changes.outputs.covered }}' != success:true ]; then
+            if [ '${{ needs.static.result }}:${{ needs.tests.result }}:${{ needs.build.result }}:${{ needs.package.result }}' != success:success:success:success ]; then
+              echo '::error::Full CI requires successful static, tests, build and package jobs'
+              exit 1
+            fi
+            # Fail closed: a job this run was meant to run may not be skipped.
+            # `skipped` is accepted above only for a job the run did not need.
+            require() {
+              [ "$1" = success ] || { echo "::error::$2 was meant to run and is $1"; exit 1; }
+            }
+            require "${{ needs.identity.result }}" identity
+            require "${{ needs.ssr-worker.result }}" ssr-worker
+            # The path filter of the changes job: a change to documents alone needs no
+            # browser, unless the pull request forces the full matrix with its label.
+            affected='${{ needs.changes.outputs.forced == 'true' || needs.changes.outputs.library == 'true' || needs.changes.outputs.checks == 'true' || needs.changes.outputs.run_all == 'true' }}'
+            if [ "$affected" = true ]; then
+              if [ '${{ needs.changes.outputs.browser }}' = true ]; then require "${{ needs.browser.result }}" browser; fi
+              if [ '${{ needs.changes.outputs.full }}' = true ]; then require "${{ needs.comparators.result }}" comparators; fi
+            fi
+          fi
+
+  # The status the main ruleset requires today. It follows ci-ok, so a skipped
+  # browser job stays green here until branch protection moves to ci-ok.
+  check:
+    if: always()
+    needs: [ci-ok, changes]
+    runs-on: ubuntu-24.04
+    permissions:
+      statuses: write
+    steps:
+      - name: Publish nightly status
+        if: github.event_name == 'schedule'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NIGHTLY_NEXT_REVISION: ${{ needs.changes.outputs.nightly_next_revision }}
+          CI_RESULT: ${{ needs.ci-ok.result }}
+        run: |
+          set -euo pipefail
+          [[ "$NIGHTLY_NEXT_REVISION" =~ ^[0-9a-f]{40}$ ]] || {
+            echo "::error::Cannot publish a nightly status without the pinned next revision"
+            exit 1
+          }
+          state=failure
+          if [ "$CI_RESULT" = success ]; then state=success; fi
+          gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$NIGHTLY_NEXT_REVISION" \
+            -f context=nightly -f state="$state" \
+            -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --silent
+      - name: ci-ok passed
+        run: |
+          echo 'ci-ok=${{ needs.ci-ok.result }}'
+          [ '${{ needs.ci-ok.result }}' = success ]

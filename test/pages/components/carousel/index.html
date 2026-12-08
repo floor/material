@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en" data-theme="baseline">
+<head>
+<meta charset="utf-8">
+<title>carousel</title>
+<link rel="stylesheet" href="../../../../dist/styles.css">
+<link rel="stylesheet" href="../../shared/harness.css">
+</head>
+<body>
+<header id="tp-header"></header>
+<div id="tp-toolbar"></div>
+<main id="tp-main"></main>
+<script type="module">
+import { initPage, section, scenario } from "../../shared/harness.js";
+import { createCarousel } from "../../../../dist/components/carousel/index.js";
+import { defineCarousel } from "../../../../dist/elements/carousel.js";
+import "../../../../dist/elements/css/carousel.js";
+import { mountCarouselZoomFallback } from "./zoom-fallback.js";
+await initPage({ name: "carousel" });
+const main = document.getElementById("tp-main");
+
+// Served files, not data: URLs: the component refuses a src whose scheme is
+// not an allowed navigable one (core/utils/url.ts), and a `data:` image is
+// stripped — which left every slide blank.
+const slides = Array.from({ length: 6 }, (_, i) => ({
+  image: `slides/slide-${i + 1}.svg`,
+  alt: `Slide ${i + 1}`,
+}));
+
+// Ghost lines: thin vertical rules at the DOM-predicted edges of the widest
+// visible slides, drawn over the carousel — if the picture is displaced
+// against its layout, the painted edges drift off the lines.
+const attachGhosts = (box, carousel) => {
+  const ghosts = document.createElement("div");
+  ghosts.style.cssText = "position:absolute;inset:0;pointer-events:none";
+  box.style.position = "relative";
+  box.append(ghosts);
+  // The scroller is the element that scrolls (the outer root does not): its
+  // event does not bubble, so the lines listen on the scroller itself.
+  const listening = new WeakSet();
+  const listen = (scroller) => {
+    if (listening.has(scroller)) return;
+    listening.add(scroller);
+    scroller.addEventListener("scroll", () => requestAnimationFrame(draw), { passive: true });
+  };
+  const draw = () => {
+    ghosts.replaceChildren();
+    const scroller = carousel.element.querySelector(".mtrl-carousel__scroller");
+    const items = [...carousel.element.querySelectorAll(".mtrl-carousel__item")];
+    if (!scroller || !items.length) return;
+    listen(scroller);
+    const sb = scroller.getBoundingClientRect();
+    const gb = ghosts.getBoundingClientRect();
+    const widths = new Set(items.map(el => +el.getBoundingClientRect().width.toFixed(0)));
+    const widest = Math.max(...widths);
+    for (const item of items) {
+      const r = item.getBoundingClientRect();
+      if (r.right < sb.left || r.left > sb.right) continue;
+      for (const x of [r.left, r.right]) {
+        if (x < sb.left || x > sb.right) continue;
+        const line = document.createElement("div");
+        line.style.cssText = `position:absolute;top:0;bottom:0;width:1px;background:#0b7;opacity:.6;left:${x - gb.left}px`;
+        ghosts.append(line);
+      }
+    }
+  };
+  new ResizeObserver(draw).observe(box);
+  draw();
+};
+
+const variants = section(main, "Variants & sizes");
+scenario(variants, {
+  title: "Standard carousel with ghost lines",
+  lookFor: "large and compacted slides on their keylines; the green lines sit exactly on the painted slide edges",
+  expected: "snap points settle on a slide; the painted edges never drift off the lines",
+  mount: (body) => {
+    const box = document.createElement("div");
+    box.style.cssText = "width:720px;height:320px";
+    body.append(box);
+    const carousel = createCarousel({ slides });
+    box.append(carousel.element);
+    attachGhosts(box, carousel);
+  },
+});
+
+const visibleBox = (el) => {
+  const box = el.getBoundingClientRect();
+  const clip = getComputedStyle(el).clipPath;
+  const inset = /^inset\(0px ([\d.]+)px/.exec(clip);
+  const cut = inset ? Number(inset[1]) : 0;
+  return { left: box.left + cut, top: box.top, width: box.width - 2 * cut };
+};
+
+const uncontainedEnds = [];
+scenario(variants, {
+  title: "Uncontained carousel at its ends",
+  lookFor: "Use First slide and Last slide in each direction.",
+  expected: "The first slide has 16 px at the leading edge. The last slide is flush with the trailing edge in both directions.",
+  measure: () => uncontainedEnds.map(({ carousel, dir }) => {
+    const strip = carousel.element.querySelector(".mtrl-carousel__scroller");
+    const index = carousel.getCurrentSlide();
+    const item = strip.querySelector(`[data-index="${index}"]`);
+    if (!item || (index !== 0 && index !== slides.length - 1)) return `${dir.toUpperCase()} moving`;
+    const box = strip.getBoundingClientRect();
+    const edge = item.getBoundingClientRect();
+    const inset = (index === 0) === (dir === "ltr") ? edge.left - box.left : box.right - edge.right;
+    return `${dir.toUpperCase()} ${index === 0 ? "leading" : "trailing"} ${inset.toFixed(1)} px`;
+  }).join(" · "),
+  mount: (body) => {
+    body.id = "uncontained-end-inset";
+    for (const dir of ["ltr", "rtl"]) {
+      const label = document.createElement("h4");
+      label.textContent = dir.toUpperCase();
+      const box = document.createElement("div");
+      box.dir = dir;
+      box.style.cssText = "width:min(720px, 100%);height:240px";
+      const carousel = createCarousel({ variant: "uncontained", slides, initialSlide: slides.length - 1 });
+      box.append(carousel.element);
+      body.append(label, box);
+      for (const [caption, index] of [["First slide", 0], ["Last slide", slides.length - 1]]) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = caption;
+        button.addEventListener("click", () => carousel.goTo(index));
+        body.append(button);
+      }
+      uncontainedEnds.push({ carousel, dir });
+    }
+  },
+});
+
+let blockCarousels = [];
+scenario(variants, {
+  title: "Block padding",
+  lookFor: "8px above the slides on multi-browse, uncontained, hero and centred hero; none on full-screen",
+  expected: "the first slide starts 8px below the carousel's top, and the carousel stays 240px tall; full-screen starts at 0px",
+  measure: () => {
+    if (!blockCarousels.length) return "not mounted";
+    return blockCarousels.map(({ name, el }) => {
+      const item = el.querySelector(".mtrl-carousel__item");
+      if (!item || item.getBoundingClientRect().height === 0) return `${name} pending`;
+      const top = visibleBox(item).top - el.getBoundingClientRect().top;
+      return `${name} ${top.toFixed(0)}px, height ${el.getBoundingClientRect().height.toFixed(0)}px`;
+    }).join("; ");
+  },
+  mount: (body) => {
+    blockCarousels = ["multi-browse", "uncontained", "hero", "hero-center", "full-screen"].map((variant) => {
+      const label = document.createElement("p");
+      label.textContent = variant;
+      const box = document.createElement("div");
+      box.style.cssText = "width:682px;height:240px;margin:0 0 16px";
+      body.append(label, box);
+      const carousel = createCarousel({ variant, slides });
+      box.append(carousel.element);
+      return { name: variant, el: carousel.element };
+    });
+  },
+});
+
+let openingCarousels = [];
+scenario(variants, {
+  title: "Opening preview",
+  lookFor: "the second slide of a hero and a centred hero, at rest, at least 40px wide",
+  expected: "the preview stays at least 40px; the first slide still starts 16px in, with an 8px gap",
+  measure: () => {
+    if (!openingCarousels.length) return "not mounted";
+    return openingCarousels.map(({ name, el }) => {
+      const items = [...el.querySelectorAll(".mtrl-carousel__item")];
+      const second = items.find((item) => item.getAttribute("aria-label") === "Slide 2");
+      const first = items.find((item) => item.getAttribute("aria-label") === "Slide 1");
+      if (!second || !first || second.getBoundingClientRect().width === 0) return `${name} pending`;
+      const root = el.getBoundingClientRect();
+      const a = visibleBox(first);
+      const b = visibleBox(second);
+      const gap = b.left - (a.left + a.width);
+      return `${name} preview ${b.width.toFixed(2)}px, inset ${ (a.left - root.left).toFixed(0) }px, gap ${gap.toFixed(0)}px`;
+    }).join("; ");
+  },
+  mount: (body) => {
+    openingCarousels = ["hero", "hero-center"].map((variant) => {
+      const label = document.createElement("p");
+      label.textContent = variant;
+      const box = document.createElement("div");
+      box.style.cssText = "width:682px;height:240px;margin:0 0 16px";
+      body.append(label, box);
+      const carousel = createCarousel({ variant, slides });
+      box.append(carousel.element);
+      return { name: variant, el: carousel.element };
+    });
+  },
+});
+
+const states = section(main, "States");
+scenario(states, {
+  title: "Hover and focus",
+  lookFor: "the grab cursor; the focused slide's outline follows its keyline",
+  expected: "no clipped outline",
+  mount: (body) => {
+    const box = document.createElement("div");
+    box.style.cssText = "width:480px;height:240px";
+    body.append(box);
+    const carousel = createCarousel({ slides: slides.slice(0, 4) });
+    box.append(carousel.element);
+    attachGhosts(box, carousel);
+  },
+});
+
+let dragCarousel = null;
+const interaction = section(main, "Interaction");
+scenario(interaction, {
+  title: "Drag, flick, trackpad overscroll",
+  lookFor: "the slide follows the pointer; a flick advances in the reading direction; the trackpad's elastic pull does not displace the strip",
+  expected: "the release settles on the nearest anchor; no rubber band",
+  measure: () => {
+    if (!dragCarousel) return "no scroller mounted";
+    const scroller = dragCarousel.element.querySelector(".mtrl-carousel__scroller");
+    if (!scroller) return "no scroller";
+    return `scrollLeft ${scroller.scrollLeft.toFixed(0)} of ${scroller.scrollWidth - scroller.clientWidth} (this scenario's own scroller)`;
+  },
+  mount: (body) => {
+    const box = document.createElement("div");
+    box.style.cssText = "width:720px;height:320px";
+    body.append(box);
+    dragCarousel = createCarousel({ slides });
+    box.append(dragCarousel.element);
+    attachGhosts(box, dragCarousel);
+  },
+});
+
+scenario(interaction, {
+  title: "Carousel snapping",
+  lookFor: "Flick or slowly drag each carousel, then release between slides.",
+  expected: "The default carousel lands on a slide. With no-snap, a flick can coast between slides and a slow drag stays where it is released.",
+  mount: (body) => {
+    body.id = "carousel-snap-attribute";
+    defineCarousel();
+    for (const snap of [true, false]) {
+      const label = document.createElement("h4");
+      label.textContent = snap ? "Default" : "No snap";
+      const carousel = document.createElement("m-carousel");
+      carousel.style.cssText = "width:min(760px, 100%);height:240px";
+      carousel.setAttribute("index", "5");
+      carousel.setAttribute("aria-label", label.textContent);
+      if (!snap) carousel.setAttribute("no-snap", "");
+      for (let i = 0; i < 16; i++) {
+        const slide = slides[i % slides.length];
+        const item = document.createElement("m-carousel-item");
+        item.setAttribute("label", `Slide ${i + 1}`);
+        if (slide.image) item.setAttribute("src", slide.image);
+        if (slide.alt) item.setAttribute("alt", slide.alt);
+        carousel.append(item);
+      }
+      body.append(label, carousel);
+    }
+  },
+});
+
+let snapCarousel = null;
+const snapChanges = [];
+scenario(interaction, {
+  title: "Wide multi-browse snap order",
+  lookFor: "use Next slide, or focus slide 3 and press Right Arrow to select slides 4, 5 and 6",
+  expected: "slide 4 reaches the 812px end of the strip. Slides 5 and 6 keep that view and each selection emits one change",
+  measure: () => {
+    const scroller = snapCarousel?.element.querySelector(".mtrl-carousel__scroller");
+    if (!scroller) return "waiting for the carousel";
+    return `Slide ${snapCarousel.getCurrentSlide() + 1} of 6 · scroll ${Math.round(scroller.scrollLeft)} / ${scroller.scrollWidth - scroller.clientWidth}px · changes ${snapChanges.slice(-8).join(", ") || "none"}`;
+  },
+  mount: (body) => {
+    const viewport = document.createElement("div");
+    viewport.style.cssText = "max-width:100%;overflow-x:auto";
+    const box = document.createElement("div");
+    box.style.cssText = "width:900px;height:240px";
+    viewport.append(box);
+    snapCarousel = createCarousel({ variant: "multi-browse", slides, initialSlide: 2 });
+    snapCarousel.on("change", ({ value }) => snapChanges.push(value + 1));
+    box.append(snapCarousel.element);
+    const previous = document.createElement("button");
+    previous.type = "button";
+    previous.textContent = "Previous slide";
+    previous.addEventListener("click", () => snapCarousel.prev());
+    const next = document.createElement("button");
+    next.type = "button";
+    next.textContent = "Next slide";
+    next.addEventListener("click", () => snapCarousel.next());
+    body.append(viewport, previous, next);
+  },
+});
+
+const edge = section(main, "Edge cases");
+scenario(edge, {
+  title: "RTL and dark",
+  lookFor: "the reading direction flips; flicks advance leftward; the ghost lines mirror",
+  expected: "the same settle behaviour mirrored",
+  mount: (body) => {
+    const box = document.createElement("div");
+    box.style.cssText = "width:720px;height:320px";
+    body.append(box);
+    const carousel = createCarousel({ slides });
+    box.append(carousel.element);
+    attachGhosts(box, carousel);
+  },
+});
+
+const keyboard = section(main, "Keyboard focus");
+scenario(keyboard, {
+  title: "Home and End across 30 slides",
+  lookFor: "Press End from slide 9, then Home. For Tab, reset the scenario, focus the button before the carousel without activating it, and press Tab twice.",
+  expected: "Home and End scroll to the destination and report it once. After two Tabs the slide with focus comes into view.",
+  mount: (body) => {
+    const start = document.createElement("button");
+    start.textContent = "Focus slide 9";
+    const status = document.createElement("output");
+    const box = document.createElement("div");
+    box.style.cssText = "width:min(720px,100%);height:300px";
+    const carousel = createCarousel({
+      variant: "hero",
+      initialSlide: 8,
+      slides: Array.from({ length: 30 }, (_, i) => {
+        const content = document.createElement("a");
+        content.href = `#carousel-keyboard-slide-${i + 1}`;
+        content.textContent = `Slide ${i + 1}`;
+        return { title: content.textContent, content };
+      }),
+    });
+    status.textContent = "Slide 9";
+    carousel.on("change", ({ value }) => { status.textContent += ` → ${value + 1}`; });
+    start.onclick = () => carousel.slides.getElements()[8].focus();
+    box.append(carousel.element);
+    body.append(start, box, status);
+  },
+});
+
+scenario(edge, {
+  title: "Teardown during a press",
+  lookFor: "Activate the teardown check, then reset to repeat.",
+  expected: "The carousel detaches and the retained strip ignores wheel input.",
+  mount: (body) => {
+    const carousel = createCarousel({ slides });
+    const check = document.createElement("button");
+    const result = document.createElement("output");
+    check.textContent = "Check carousel teardown";
+    body.append(carousel.element, check, result);
+    check.onclick = () => {
+      const scroller = carousel.element.querySelector(".mtrl-carousel__scroller");
+      scroller.dispatchEvent(new PointerEvent("pointerdown", {
+        pointerId: 1, isPrimary: true, pointerType: "mouse", button: 0, buttons: 1, bubbles: true,
+      }));
+      carousel.destroy();
+      carousel.destroy();
+      window.dispatchEvent(new PointerEvent("pointerup", { pointerId: 1, pointerType: "mouse" }));
+      const wheel = new WheelEvent("wheel", { deltaX: 80, cancelable: true });
+      scroller.dispatchEvent(wheel);
+      if (carousel.element.isConnected || wheel.defaultPrevented) throw new Error("Carousel teardown left the strip active");
+      result.textContent = "Carousel teardown passed";
+      check.disabled = true;
+    };
+  },
+});
+
+// --------------------------------------------------------- Zoom fallback
+mountCarouselZoomFallback(section(main, "Zoom fallback"));
+</script>
+</body>
+</html>

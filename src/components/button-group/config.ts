@@ -11,8 +11,7 @@ import {
   BUTTON_GROUP_DEFAULTS,
   BUTTON_GROUP_DENSITY,
   BUTTON_GROUP_SIZE_TOKENS,
-  BUTTON_GROUP_CONNECTED_GAP,
-  BUTTON_GROUP_CONNECTED_PRESSED_CORNER
+  BUTTON_GROUP_CONNECTED_GAP
 } from './constants';
 
 /**
@@ -127,7 +126,7 @@ export const getSizeStyles = (
     [`--${prefix}-button-group-gap`]: `${gap}px`,
     // Corners on the shape scale read its tokens, as the stylesheet does
     [`--${prefix}-button-group-inner-corner`]: cornerToken(tokens.connectedStep, tokens.connectedCorner, prefix),
-    [`--${prefix}-button-group-pressed-corner`]: cornerToken("extra-small", BUTTON_GROUP_CONNECTED_PRESSED_CORNER, prefix)
+    [`--${prefix}-button-group-pressed-corner`]: cornerToken(tokens.pressedStep, tokens.pressedCorner, prefix)
   };
   if (steps > 0) {
     styles[`--${prefix}-density`] = `${-steps}`;

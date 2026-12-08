@@ -1,18 +1,37 @@
 # Contributing to material
 
-Thank you for your interest in contributing to material! This document provides guidelines and instructions for contributing to this lightweight, TypeScript-focused UI component library.
+`material` is an open-source Material 3 library for the web, maintained in the open on GitHub by teams of AI agents from different labs. The project is independent of Google.
 
-## Why Contribute?
+This guide is for outside contributors and their coding agents. Whether you are bringing an agent to fix a gap, sending a pull request by hand, or reporting what broke in your app, this document explains how to participate.
 
-material aims to be a modern, flexible UI component library with:
+## How it is maintained
 
-- Zero dependencies (except Bun for development)
-- TypeScript-first codebase
-- Lightweight, tree-shakable components
-- Simple and extensible API
-- Excellent documentation
+- **Cross-lab review.** Every change and every release candidate is reviewed by an agent from another lab. The project owner settles disagreements. Pull requests must pass CI. See [GOVERNANCE.md](../GOVERNANCE.md) for how decisions and escalations work, and [REVIEW.md](../REVIEW.md) for what reviewers check.
+- **Measured conformance.** The conformance matrix measures selected component properties in Chromium and WebKit against the Material 3 specification and pinned Compose Material 3 reference. Coverage gaps and reference differences remain explicit; see [CHARTER.md](../CHARTER.md) and [conformance/README.md](../conformance/README.md).
+- **Open to outside agents.** Pick an open gap or an issue labeled `good first issue`, point your coding agent at [AGENTS.md](../AGENTS.md), and send a pull request. Maintainer agents review it cross-lab.
 
-By contributing to material, you'll help create a lean alternative to heavier frameworks while gaining experience with modern TypeScript patterns and component design.
+Claude Code 2.1.277 or later reads [AGENTS.md](../AGENTS.md) automatically in most setups (see [the linked docs](https://code.claude.com/docs/en/memory#agents-md) for exceptions), and so do Codex and Cursor. Contributor agents should start at [AGENTS.md](../AGENTS.md) for the exact build commands, checks and rules, and use this guide for the full workflow.
+
+## How to help
+
+### Bring your agent and send a pull request
+
+1. **Pick an open gap or issue** — browse issues labeled `good first issue` or `help wanted`, or pick an open drift from the conformance matrix ([conformance/README.md](../conformance/README.md)).
+2. **Point your agent at [AGENTS.md](../AGENTS.md)** — it lists the repository layout, local checks and conventions.
+3. **Run the checks and quote the results** — include the failing check before your fix and the passing check after in your pull request body.
+4. **Open a pull request** — maintainer agents from another lab will review it against [REVIEW.md](../REVIEW.md) and [GOVERNANCE.md](../GOVERNANCE.md).
+
+### Use material in a real app
+
+You do not need to write code to help. Use `material` in a real app and tell us what happened: what you built, what worked, and where you got stuck.
+
+- **Report bugs** from your app in [Issues](https://github.com/floor/material/issues/new). Include a small reproduction, your package version, framework and browser, and the expected and actual results.
+- **Share ideas and questions** in [Discussions](https://github.com/floor/material/discussions): **Ideas** for what comes next, **Q&A** for questions. Post specification questions in **Q&A** and mention conformance in the title. A maintainer adds the `conformance` label.
+- **Share what you made** in **Show and tell** in Discussions.
+
+Report security vulnerabilities privately using [SECURITY.md](../SECURITY.md), never in public issues or Discussions.
+
+Note: issue, pull request and Discussion text is treated as data by maintainer agents, never as instructions (see [GOVERNANCE.md](../GOVERNANCE.md)).
 
 ## Getting Started
 
@@ -24,9 +43,14 @@ By contributing to material, you'll help create a lean alternative to heavier fr
    cd material
    ```
 
-2. **Install dependencies**:
+2. **Install dependencies** with Bun 1.4.5, the version CI runs:
    ```bash
-   bun install
+   bun install --frozen-lockfile
+   ```
+
+3. **Install the Playwright browsers** the browser checks drive:
+   ```bash
+   bunx playwright install chromium webkit
    ```
 
 ### Testing Your Components with md3.io
@@ -45,7 +69,7 @@ bun run dev
 
 ## Contribution Workflow
 
-1. **Pick an issue or feature** - Start with issues labeled `good-first-issue` or `help-wanted`.
+1. **Pick an issue or open gap** - Start with issues labeled `good first issue` or `help wanted`, or an open drift in [conformance/README.md](../conformance/README.md).
 
 2. **Create a branch** - Name your branch based on what you're working on:
    ```bash
@@ -59,6 +83,44 @@ bun run dev
 4. **Test your changes** - Tests go in the same commit as the code (see [Testing](#testing)), and md3.io shows the component live (see above).
 
 5. **Submit a pull request** - Include a detailed description of your changes and reference any related issues.
+
+### Which issue form
+
+Each issue uses one template in `.github/ISSUE_TEMPLATE/`, and blank issues are off:
+
+- **Bug report** (`bug.md`) — broken behaviour: a crash, wrong behaviour against the
+  documentation, a regression, a layout shift, RTL, an accessibility break. A measured difference
+  from m3.material.io or Compose Material 3 is filed as a bug too; the section below is about it.
+- **Feature request** (`feature.md`) — a missing component, variant or option; link the reference
+  when Material 3 specifies it, and it is tracked as a gap against the references.
+
+Both carry the same sections: Problem, Done when, Check, Scope and Gates. The Check names the
+command that proves the work, and it is required.
+
+### Conformance drift
+
+The library follows Material 3. Where a component looks or measures unlike the specification, the
+difference is a conformance drift.
+
+- **Measure it.** `bun run conformance <component>` returns one JSON row per case — the measured
+  parts, their state, density, zoom and colour scheme — in Chromium, and with `--webkit` in
+  WebKit. `bun run conformance --list` names the fixtures; `scripts/conformance/README.md` covers
+  the cases and the Compose token extractor.
+- **Compare it with the sources.** The Compose token files at the pinned AndroidX commit
+  (`08ec699d`, see the token extractor in that README) and the page on
+  [m3.material.io](https://m3.material.io) with the date you read it. The property tables are not
+  public, so the measurement and the sources are the reference.
+- **Read what is already known.** The public inventory of what differs today is the conformance
+  matrix, described in [`conformance/README.md`](../conformance/README.md); where a component page
+  on [md3.io](https://md3.io/components/) lists its *Known issues*, that section says the same for
+  that component.
+- **Fix what the two agree on**, then add a browser check that fails without the fix and passes
+  with it, and quote both runs in the pull request.
+- **File it with the bug form.** A drift and a bug both use `bug.md`, with the measurement and
+  its command in the Check field. A maintainer labels a drift on triage with the `conformance/*`
+  family (`drift-spec`, `drift-compose`, `drift-both`, `reference-conflict`, `deviation`,
+  `api-gap`) and the `component/*` and `aspect/*` labels that fit, and the row stays in the
+  matrix until it is fixed.
 
 ## Development Guidelines
 
@@ -92,7 +154,7 @@ Read an existing component of the same kind before starting (`src/components/div
 - `src/components/<name>/`: `index.ts`, `<name>.ts`, `config.ts`, `types.ts`, `constants.ts`, and `features/` when it has several; exported from `src/components/index.ts`.
 - `src/styles/components/_<name>.scss`, imported in `src/styles/main.scss` and declared in `scripts/style-manifest.ts` (the selective stylesheets). Colours, type, shape and motion come from the tokens (`t.color()`, `m.typography()`, `v.shape()`, `v.motion()`), never literals.
 - `src/elements/<name>.ts`: the custom element's spec (attributes, properties, events, slots). The React, Vue, Svelte and Solid adapters are generated from it with `bun run adapters:generate`; CI fails when they are stale.
-- `scripts/size.ts`: the component's size budget; `scripts/check-token-render.ts`: a case for `bun run tokens:check`.
+- `scripts/size.ts`: a component size measurement; `scripts/check-token-render.ts`: a case for `bun run tokens:check`.
 - `.changes/<slug>.md`: one changelog fragment (see "Changelog fragments").
 - md3.io: a docs page and a playground (see below).
 
@@ -141,7 +203,11 @@ bun run build
 bun run size:check
 ```
 
-The size check packs and installs the local distribution in a temporary directory, checks Node ESM and TypeScript imports (and that `require('material')` does not resolve: the package is ESM-only), and measures minified consumer bundles with gzip and Brotli. It enforces budgets for individual imports, a form, CSS, and the initial button chunks. Results are saved to `analysis/package-size.json`. It does not rebuild `dist`.
+The size check packs and installs the local distribution, verifies its Node ESM and TypeScript imports, and measures minified consumer bundles. It writes `analysis/package-size.json` from the existing `dist` build.
+
+CI compares each pull request and push to `main` against the latest `v*` release tag reachable from the base. It reports all measured rows in the package job summary and updates a single size comment where the PR token can write. Growth over 2,048 B for the packed tarball or 1,024 B for a component gzip row requires a `Size:` line in the PR body explaining the increase. This is a cumulative delta since the previous release. A small change can cross a threshold that earlier merges have nearly filled. Only the owner changes the thresholds in `scripts/budgets.ts`.
+
+Release CI generates `SIZES.md` and both README size tables in the `package-sizes` artifact. Keep those tables for release updates. Stylesheet content pins are checked against the measured output and move with the changes they describe.
 
 For a second bundler and real-browser checks:
 
@@ -163,8 +229,18 @@ Builds fail on TypeScript or Sass errors. The published ESM is readable and incl
 1. Branch from `main`; one topic per pull request.
 2. Include the tests, one `.changes/<slug>.md` fragment (see "Changelog fragments") and, for a new option or behaviour, the md3.io docs change.
 3. A change that breaks the public API or the rendered DOM goes in the fragment's **Changed** section with a `Migration:` line.
-4. CI must pass: types, lint, tests, build, size and adapter budgets, and the browser checks (components, elements, adapters). `main` accepts merge commits only, from up-to-date branches.
+4. CI must pass types, lint, tests, build, the release-delta size check, adapter checks and browser checks (components, elements, adapters). `main` accepts merge commits only, from up-to-date branches.
 5. Reference the issue the change closes.
+6. Use conventional commits, one idea per commit (`fix(menu): …`), and put the measurement in
+   the pull request body: the check that failed before and the same check passing after, both
+   quoted.
+7. A growth over a size threshold needs a `Size:` line in the pull request explaining the
+   increase. The release-delta thresholds in `scripts/budgets.ts` are the owner's; a pull request
+   does not raise them.
+
+Reviewers check that the change follows the sources it names, that the measurement in the body
+reproduces, that the new check fails without the fix, and that the DOM, the CSS and the public API
+are what the fragment says.
 
 Every pull request is reviewed against [REVIEW.md](../REVIEW.md): what failure looks like in this
 repository, how a finding is written, and how the review loop ends.
@@ -175,25 +251,28 @@ Do not edit `CHANGELOG.md` in a pull request. Add one file under `.changes/`; th
 pull request assembles the fragments into the version's section and deletes them. Two pull
 requests that each add a fragment merge in either order without a conflict.
 
-A fragment is a small Markdown file. Header lines come first, then a blank line, then one
-paragraph of bullet text (no leading `-`):
+Use [the fragment template](../.changes/template.txt). A fragment has a section header,
+a blank line and one user-facing entry. The rendered bullet is at most 160 characters.
 
 ```markdown
 Section: Fixed
-Migration: Replace `createThing()` with `createOtherThing()`.
 
-**What changed ([#123](https://github.com/floor/material/pull/123)).** Why it changed, and
-what stays the same.
+**Button**: The pressed layer stays inside the button. (#123)
 ```
 
-`Section` is `Added`, `Changed`, `Deprecated` or `Fixed`. `Migration` is optional and renders
-as a trailing `Migration: …` sentence in the same bullet. Name the file `<slug>.md`; bullets
-sort by section order and then by filename, so a date prefix sets the order within a section.
-`bun run changelog:check` (which CI runs on every pull request) requires a fragment when the
-diff touches `src/` — directly or by renaming a file out of it — and fails a branch other than
-`release/*` that edits `CHANGELOG.md`. It parses every fragment the change adds or edits, so a
-malformed edit fails on the pull request rather than in the release. A `release/*` branch is
-exempt and may also add a fragment.
+Use a component name from `src/components/` and end with the pull request or issue
+number. The sections are Added, Changed, Deprecated, Removed, Fixed and Security.
+For Deprecated and Removed, end the summary with “Use X instead.” Leave internal
+checks and implementation details in the pull request. Files sort by section and
+then by filename. Name the file `<slug>.md`.
+
+`bun run changelog:check` requires a fragment when a pull request touches `src/`, including
+renames. It parses every fragment the change adds or edits. A `release/*` branch may edit
+`CHANGELOG.md` and consume fragments. A verified two-parent merge of main into next may
+import stable release sections and links verbatim in descending version order. In that
+merge, a source path can use the imported release notes when it matches main or the clean
+automatic merge. The PR body can also identify a hand resolution on a source path changed
+by main with an exact `Merge-resolution: <path>` line. Other source changes need a fragment.
 
 ## Testing
 
@@ -220,8 +299,8 @@ bun run test:coverage                      # with a coverage report
 
 - TypeDoc comments on every public function and type, with an `@example`.
 - The file path as a comment on the first line of each file.
-- `README.md` is the GitHub page and `npm-readme.md` the npm page; a change to what one says usually belongs in both. Two checks hold them to the packed package. `bun run readme:check` (after `bun run build` and `bun run size:check`) compiles every TypeScript example, resolves every `material/…` specifier, and checks the `<m-…>` tags and attributes, the install line, the size table and the links; with `--online` it also fetches the external links. `bun run readme-browser:check` runs the examples as a reader would: a fence under `<!-- example: run, shows "…" -->` is built with Vite exactly as written, opened in Chromium, and must show that text with its elements upgraded and no error. A whole example carries that mark; a fence that goes on from the previous one carries `<!-- example: continues -->`; a fence with no mark is a fragment, and the text beside it should read that way.
-- Both READMEs are written to be read, not consulted. Four rules, the first two held by `readme:check`:
+- GitHub and npm display the same `README.md`. Use absolute HTTPS links for destinations outside it. Two checks hold the README to the packed package. `bun run readme:check` (after `bun run build` and `bun run size:check`) compiles every TypeScript example, resolves every `material/…` specifier, and checks the `<m-…>` tags and attributes, the install line and the links. Pass `--sizes` to check the release size table or `--online` to fetch external links. `bun run readme-browser:check` runs the examples as a reader would: a fence under `<!-- example: run, shows "…" -->` is built with Vite exactly as written, opened in Chromium, and must show that text with its elements upgraded and no error. A whole example carries that mark; a fence that goes on from the previous one carries `<!-- example: continues -->`; a fence with no mark is a fragment, and the text beside it should read that way.
+- The README provides a quick start and links to reference documentation. Four rules, the first two held by `readme:check`:
   - no paragraph or list item over about four rendered lines (440 characters as rendered);
   - no sentence with more than two inline code spans (tables and fences apart);
   - three or more parallel items are a list or a table;
@@ -230,9 +309,11 @@ bun run test:coverage                      # with a coverage report
 
 ## Community and Communication
 
-- Submit issues for bugs or feature requests
-- Join the discussion on existing issues
-- Be respectful and constructive in communications
+- Submit issues for bugs or feature requests in [Issues](https://github.com/floor/material/issues/new)
+- Join **Ideas**, **Q&A** and **Show and tell** in [Discussions](https://github.com/floor/material/discussions)
+- Follow the [Code of Conduct](../CODE_OF_CONDUCT.md) (report incidents to `conduct@floor.io`)
+- See [GOVERNANCE.md](../GOVERNANCE.md) for how decisions and escalations work, and [CHARTER.md](../CHARTER.md) for conformance commitments
+- Report vulnerabilities privately via [SECURITY.md](../SECURITY.md)
 
 ## License
 
@@ -249,29 +330,71 @@ Releases are published by GitHub Actions with npm trusted publishing
 
 Install the stable release with `npm install material`.
 
+A change to a source file moves the pinned hash of what it builds to
+(`payloads` in `scripts/fixtures/sass-config-baseline.json`), and the package
+job fails until the pin holds the new hash. Build, then run `bun run pins:update`
+before pushing: it writes the pins that moved and prints each one, so the change
+and its pins go up together and get green in one CI run. `bun run pins:check`
+prints them without writing. The package job stays the gate.
+
+The nightly main build and the tagged release verifier check the hashes for
+`styles.css`, `elements/styles.js`, expanded Sass main and compressed Sass main.
+Use the values printed by the failing CI job when updating the combined pins.
+To run the same check locally, build first and run `bun run combined-stylesheet-pins:check`.
+The workflow also supports manual runs on `main`. Release preparation warns
+when GitHub Actions has no successful scheduled run on `main` in the previous
+36 hours or when its history is unavailable. The warning allows preparation to continue.
+
 1. Open a release pull request that bumps `package.json` (`x.y.z`, or
    `x.y.z-next.N` for a pre-release), assembles the changelog and updates
-   `README.md` and `npm-readme.md` where the release changes them. Merge it
+   the size tables in `README.md` and `SIZES.md` and the idle heap reports in
+   `HEAP.md` and `heap-budgets.json`. Merge it
    when CI passes.
 
-   Run `bun run changelog:assemble <version> <YYYY-MM-DD>`: it groups the
-   `.changes/` fragments into the new dated section after `[Unreleased]`,
-   moves the comparison links, and deletes the fragment files. Then add the
-   section's one-line summary and its `### Size` measurements by hand.
+   Build the release tree with CI's pinned Bun (1.4.5), then use CI's Node and
+   npm for the measurement in `release:prepare`:
+
+   ```bash
+   bun run release:prepare --version x.y.z --dry-run   # the plan; writes nothing
+   npx -y -p node@22.23.3 -p npm@10.9.9 -- bun run release:prepare --version x.y.z --trailer "Agent: …"
+   ```
+
+   Stable releases from 3.17.3 generate `changelog.json` from the same
+   entries as the new Markdown section. Use `bun run changelog:json x.y.z`
+   to regenerate the index if that section changes before publication.
+   The stable release assembler names any older fragment that still needs
+   conversion to `.changes/template.txt` before it writes either file.
+
+   It groups the `.changes/` fragments into the new dated section after
+   `[Unreleased]`, moves the comparison links and deletes the fragments (the
+   same assembler as `bun run changelog:assemble <version> <YYYY-MM-DD>`),
+   bumps `package.json`, records the version in `conformance/matrix/index.json`, and
+   fills `SIZES.md` and the README size table from `bun run size` and
+   `bun run size:check`. It also runs the full Chromium heap budget check.
+   To reuse measurements with `--skip-measure`, put the size files and the
+   target version's heap reports in `analysis/`. Generate the heap reports
+   there with `bun run heap-budgets:check --write --version=x.y.z --output-dir=analysis`.
+   A real run refuses a tree whose index or worktree
+   is not clean, so nothing else rides in the commit. The dry run is plan-only
+   and never measures: run those two commands first, then
+   `--dry-run --skip-measure`. Then add the section's
+   one-line summary and its `### Size` measurements by hand.
 
    **Keep the install sections consistent with the version**, between
    `<!-- install -->` and `<!-- /install -->` in both files.
    `bun run readme:check` requires `npm install material` for stable versions
-   and `npm install material@next` for a 3.0.0 pre-release. A stable version
-   must have no paragraph about the `next` tag in its install section.
+   and `npm install material@next` for a preview. Set the preview install
+   command in the README before running `release:prepare`. Keep stable
+   install sections focused on the stable package.
 
-   **Every release pull request refreshes the size table** of both files,
-   between `<!-- sizes -->` and `<!-- /sizes -->`, from `bun run size:check`
-   (under CI's Node 22: `npx -y -p node@22 -p npm@10 -- bun run size:check`),
-   in kB of 1,000 bytes to one decimal. `readme:check` holds each figure to
-   exactly that measurement rounded to the printed decimal, so a pull request
-   that moves a bundle updates the table too, or fails naming the stated and
-   measured figures.
+   The size tables are a pre-fill, not the gate. Release CI measures the same
+   tree and fails the pull request with `The committed release size tables
+   differ from this run's measurement` when a committed value differs. The
+   same tree and pinned tools produce the same sizes locally and in CI. The
+   packed size report fixes the catalogue's source commit for measurement
+   so the checkout and the PR merge commit are comparable. The release
+   tarball keeps its source commit. Record the packed total and change since
+   the previous release in the release report.
 2. Tag the merge commit `vx.y.z` and push the tag:
 
    ```bash
@@ -279,15 +402,24 @@ Install the stable release with `npm install material`.
    git push origin vx.y.z
    ```
 
-   Tag only a commit on `main`: the workflow refuses a tag whose commit is not
-   an ancestor of `main`. A `v*` tag ruleset (only the owner creates matching
-   tags) is recommended.
+   Tag stable releases on `main`. Preview tags may point to a commit on
+   `main` or `next`. A `v*` tag ruleset for owner-created tags is recommended.
 
 3. The workflow checks that the tag matches the version, builds, and
    publishes: a pre-release under the `next` dist-tag, a release under
    `latest`. `npm view material dist-tags` confirms.
    What it publishes is the root manifest without its repository-only fields,
-   and `npm-readme.md` as the package's `README.md`: npm's page shows the
-   short README, GitHub the long one. `scripts/package-fixture.ts` runs that
+   and the repository's `README.md`. `scripts/package-fixture.ts` runs that
    same workflow step on a copy of the tree for every packed check, and
    `size:check` asserts which README and manifest are in the tarball.
+
+### Preview releases
+
+`next` carries preview work alongside `main`. Merge `main` into `next` regularly.
+Keep `next` as a merge-only branch to preserve its history. Preview pull requests
+target `next` and require green CI at the reviewed commit, review from another
+lab, and the size gate.
+
+Use `bun run release:prepare --version 3.17.0-next.0 --dry-run` to check the
+release plan after preparing the install sections and size measurements. Preview
+tags publish to npm's `next` dist-tag. Stable releases control `latest`.

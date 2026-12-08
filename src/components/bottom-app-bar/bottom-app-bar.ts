@@ -5,12 +5,9 @@
  */
 
 import { processClassNames, type BaseComponentConfig } from "../../core/config/component";
-import {
-  createBase,
-  withElement,
-  withEvents,
-  withLifecycle,
-} from "../../core/compose";
+import { createBase, withElement } from "../../core/compose/component";
+import { withEvents } from "../../core/compose/features/events";
+import { withLifecycle } from "../../core/compose/features/lifecycle";
 
 import { createConfig } from "./config";
 import { BottomAppBarComponent, BottomAppBarConfig } from "./types";
@@ -99,12 +96,24 @@ export const createBottomAppBar = (
   // Flag to track visibility
   let isVisible = true;
 
-  // Previous scroll position for determining scroll direction
-  let prevScrollY = window.scrollY;
+  // Previous scroll position for determining scroll direction. It is read on
+  // the frame after creation, or by the first scroll if that arrives first.
+  // Reading window.scrollY here flushed layout once per connected upgrade,
+  // including when autoHide is off and the value was never used.
+  let prevScrollY = 0;
+  let haveScroll = false;
 
   // Handle scrolling behavior if autoHide is enabled
   if (componentConfig.autoHide) {
+    const remember = (): void => {
+      prevScrollY = window.scrollY;
+      haveScroll = true;
+    };
     const handleScroll = () => {
+      if (!haveScroll) {
+        remember();
+        return;
+      }
       const currentScrollY = window.scrollY;
 
       // Determine scroll direction
@@ -123,12 +132,17 @@ export const createBottomAppBar = (
       prevScrollY = currentScrollY;
     };
 
-    // Add scroll event listener
+    // Add scroll event listener. The first reading waits for a frame so the
+    // connected upgrade does not flush layout.
     window.addEventListener("scroll", handleScroll, { passive: true });
+    const frame = window.requestAnimationFrame(() => {
+      if (!haveScroll) remember();
+    });
 
     // Clean up event listener on destroy
     const originalDestroy = withLifecycleComponent.lifecycle.destroy;
     withLifecycleComponent.lifecycle.destroy = () => {
+      window.cancelAnimationFrame(frame);
       window.removeEventListener("scroll", handleScroll);
       originalDestroy();
     };
@@ -181,6 +195,9 @@ export const createBottomAppBar = (
       this.element.classList.remove(
         `${component.getClass("bottom-app-bar")}--hidden`
       );
+      // Back on screen, the bar and its actions return to the focus order.
+      // Same as the toolbar: a hidden bar is inert.
+      this.element.removeAttribute("inert");
       const changed = !isVisible;
       isVisible = true;
       if (changed) componentConfig.onVisibilityChange?.(true);
@@ -191,6 +208,10 @@ export const createBottomAppBar = (
       this.element.classList.add(
         `${component.getClass("bottom-app-bar")}--hidden`
       );
+      // Off screen, the bar and its actions leave the focus order and the
+      // accessibility tree. A bar that holds focus gives it up because it
+      // is inert, the same way a hidden toolbar does.
+      this.element.setAttribute("inert", "");
       const changed = isVisible;
       isVisible = false;
       if (changed) componentConfig.onVisibilityChange?.(false);

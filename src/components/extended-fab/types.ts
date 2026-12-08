@@ -2,7 +2,7 @@
 import type { TouchEvents } from "../../core/utils/mobile";
 import type { IconManager } from "../../core/compose/features/icon";
 import type { TextManager } from "../../core/compose/features/text";
-import type { ForwardedEventPayload } from "../../core/dom";
+import type { ForwardedEventPayload } from "../../core/dom/create";
 
 /**
  * Extended FAB variants following Material Design 3 guidelines

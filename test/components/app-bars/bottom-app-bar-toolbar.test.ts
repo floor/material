@@ -1,4 +1,5 @@
-import { describe, test, expect, beforeEach, afterEach } from "bun:test";
+import { installGlobals } from "../../dom-globals";
+import { describe, test, expect, beforeEach, afterEach, afterAll } from "bun:test";
 import { JSDOM } from "jsdom";
 import createBottomAppBarToolbar from "../../../src/components/bottom-app-bar-toolbar";
 import createBottomAppBar from "../../../src/components/bottom-app-bar";
@@ -6,12 +7,12 @@ import { setComponentDefaults, clearGlobalDefaults } from "../../../src/core/con
 import type { BottomAppBarComponent } from "../../../src/components/bottom-app-bar/types";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", { pretendToBeVisual: true });
-Object.assign(globalThis, {
+const globals = {
   window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement,
   Element: dom.window.Element, Node: dom.window.Node, Event: dom.window.Event,
   CustomEvent: dom.window.CustomEvent, MutationObserver: dom.window.MutationObserver,
   getComputedStyle: dom.window.getComputedStyle.bind(dom.window),
-});
+};
 const bars: BottomAppBarComponent[] = [];
 const make = (config: Parameters<typeof createBottomAppBarToolbar>[0] = {}) => {
   const bar = createBottomAppBarToolbar(config); bars.push(bar); document.body.append(bar.element); return bar;
@@ -20,8 +21,19 @@ const scroll = (value: number) => {
   Object.defineProperty(window, "scrollY", { value, configurable: true });
   window.dispatchEvent(new Event("scroll"));
 };
-beforeEach(() => { document.body.replaceChildren(); clearGlobalDefaults(); scroll(0); });
-afterEach(() => { bars.splice(0).forEach(bar => bar.destroy()); clearGlobalDefaults(); });
+let restoreDOM: (() => void) | undefined;
+afterAll(() => dom.window.close());
+beforeEach(() => {
+  restoreDOM = installGlobals(globals);
+  document.body.replaceChildren(); clearGlobalDefaults(); scroll(0);
+});
+afterEach(() => {
+  try {
+    bars.splice(0).forEach(bar => bar.destroy()); clearGlobalDefaults();
+  } finally {
+    restoreDOM?.();
+  }
+});
 
 describe("opt-in bottom app bar toolbar", () => {
   test("has one named toolbar role and stable caller-owned actions/FAB containers", () => {
@@ -72,6 +84,27 @@ describe("opt-in bottom app bar toolbar", () => {
     expect(bar.element.hasAttribute("inert")).toBe(false);
     expect(action.tabIndex).toBe(3);
     expect(events).toEqual([]);
+  });
+
+  test("hide and auto-hide leave the bar inert until it is shown", () => {
+    const bar = make({ autoHide: true });
+    expect(bar.element.hasAttribute("inert")).toBe(false);
+    expect(bar.hide()).toBe(bar);
+    expect(bar.element.hasAttribute("inert")).toBe(true);
+    bar.hide();
+    expect(bar.element.hasAttribute("inert")).toBe(true);
+    expect(bar.show()).toBe(bar);
+    expect(bar.element.hasAttribute("inert")).toBe(false);
+    bar.show();
+    expect(bar.element.hasAttribute("inert")).toBe(false);
+    scroll(41);
+    expect(bar.isVisible()).toBe(false);
+    expect(bar.element.hasAttribute("inert")).toBe(true);
+    scroll(31);
+    expect(bar.element.hasAttribute("inert")).toBe(true);
+    scroll(20);
+    expect(bar.isVisible()).toBe(true);
+    expect(bar.element.hasAttribute("inert")).toBe(false);
   });
 
   test("uses the legacy per-event strict 10px threshold, reversal and cleanup", () => {

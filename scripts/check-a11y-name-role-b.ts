@@ -9,7 +9,9 @@
  */
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
-import { chromium } from "playwright";
+
+import { launchChromium } from "./browser-profile";
+import { settle } from "./browser-settle";
 import * as sass from "sass";
 import { componentStyles } from "./style-manifest";
 
@@ -58,18 +60,17 @@ const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch(request) {
 const icon = "<svg viewBox='0 0 24 24'><path d='M4 4h16v16H4z'/></svg>";
 const tabs = [{ value: "flights", text: "Flights", badge: "3" }, { value: "favorites", icon, ariaLabel: "Favorites" }, { value: "pins", icon }];
 const markup = `<m-tabs id="target" aria-label="Media views" value="flights"><m-tab value="flights" badge="3">Flights</m-tab><m-tab value="favorites" icon="${icon}" aria-label="Favorites"></m-tab><m-tab value="pins" icon="${icon}"></m-tab></m-tabs>`;
-const browser = await chromium.launch({ headless: true });
+const browser = await launchChromium({ headless: true });
 const failures: string[] = [];
 let checks = 0;
 try {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const page = await browser.browser()!.newPage({ viewport: { width: 1280, height: 900 } });
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Accessibility.enable");
   const ax = async () => (await cdp.send("Accessibility.getFullAXTree")).nodes.filter(node => !node.ignored);
   const names = async (role: string): Promise<string[]> => (await ax()).filter(node => node.role?.value === role).map(node => String(node.name?.value ?? ""));
-  const settle = () => page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
   const mount = async (factory?: string, config: Record<string, unknown> = {}, html = markup): Promise<void> => {
     await page.goto(`http://127.0.0.1:${server.port}`);
     await page.waitForFunction(() => (window as unknown as FixtureWindow).ready);
@@ -82,7 +83,7 @@ try {
         stage.append(win.subject.element);
       } else stage.innerHTML = html;
     }, { factory, config, html });
-    await settle();
+    await settle(page);
   };
   const test = async (name: string, run: () => Promise<void>): Promise<void> => {
     checks++;
@@ -156,7 +157,7 @@ try {
       (window as unknown as FixtureWindow).before = { component: host.component, tab, markup: host.outerHTML };
       host.setAttribute("aria-label", "Changed views");
     });
-    await settle();
+    await settle(page);
     assert.deepEqual(await names("tablist"), ["Changed views"]);
     assert.equal(await page.evaluate(() => {
       const host = document.getElementById("target") as Host;
@@ -165,7 +166,7 @@ try {
         && host.matches('[aria-label="Changed views"]');
     }), true);
     await page.evaluate(() => document.getElementById("target")!.removeAttribute("aria-label"));
-    await settle();
+    await settle(page);
     assert.deepEqual(await names("tablist"), [""]);
   });
   await test("declaration label/badge updates preserve tabs and focus", async () => {
@@ -178,7 +179,7 @@ try {
       host.children[1].setAttribute("aria-label", "Saved favorites");
       host.children[1].setAttribute("badge", "8");
     });
-    await settle();
+    await settle(page);
     assert.deepEqual(await names("tab"), ["Flights, 3", "Saved favorites, 8", "pins"]);
     assert.deepEqual(await names("status"), []);
     assert.equal(await page.evaluate(() => {
@@ -188,7 +189,7 @@ try {
         && host.children[1].matches('[aria-label="Saved favorites"][badge="8"]');
     }), true);
     await page.evaluate(() => { const tab = document.getElementById("target")!.children[1]; tab.removeAttribute("aria-label"); tab.removeAttribute("badge"); });
-    await settle();
+    await settle(page);
     assert.deepEqual(await names("tab"), ["Flights, 3", "favorites", "pins"]);
   });
   for (const selection of ["none", "single", "multi"]) {

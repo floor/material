@@ -1,0 +1,127 @@
+// test/elements/segmented-button.test.ts
+// <m-segmented-button>: the declared segments become the factory's config,
+// the `value` property and `change` take the mode's shape, and a changed
+// `disabled` applies in place.
+import { expect, test } from "bun:test";
+import type { SegmentedButtonComponent } from "../../src/components/segmented-button/types";
+import type { ElementHost } from "../../src/elements/define";
+import { segmentedButtonElement } from "../../src/components/segmented-button/element";
+import { callbacksFixture } from "../components/callbacks.fixture";
+
+const mount = callbacksFixture();
+const spec = segmentedButtonElement.spec;
+type Host = ElementHost<SegmentedButtonComponent>;
+
+const host = (attributes: Record<string, string>, children: string): Host => {
+  const element = document.createElement("m-segmented-button");
+  for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+  element.innerHTML = children;
+  return element as unknown as Host;
+};
+
+const create = (element: HTMLElement): SegmentedButtonComponent => {
+  const config = { ...spec.config(element) } as Record<string, unknown>;
+  for (const [name, attribute] of Object.entries(spec.attributes)) {
+    if (!("config" in attribute) || !element.hasAttribute(name)) continue;
+    config[attribute.config] = attribute.type === "boolean" ? true : element.getAttribute(name);
+  }
+  return mount(spec.create(config));
+};
+
+const SEGMENTS = '<m-segment value="day">Day</m-segment><m-segment value="week" selected>Week</m-segment><m-segment label="Month"></m-segment>';
+
+test("segments read their value, label and selection; the host's value wins over selected", () => {
+  expect(spec.config(host({}, SEGMENTS))).toMatchObject({
+    segments: [
+      { value: "day", text: "Day", selected: false },
+      { value: "week", text: "Week", selected: true },
+      { value: "Month", text: "Month", selected: false },
+    ],
+  });
+  const chosen = spec.config(host({ value: "day" }, SEGMENTS)) as { segments: { selected: boolean }[] };
+  expect(chosen.segments.map((segment) => segment.selected)).toEqual([true, false, false]);
+  const multi = spec.config(host({ mode: "multi", value: "day, Month" }, SEGMENTS)) as { segments: { selected: boolean }[] };
+  expect(multi.segments.map((segment) => segment.selected)).toEqual([true, false, true]);
+});
+
+test("an icon-only segment forwards aria-label, updates it in place, and falls back to its value when absent or blank", () => {
+  const el = host(
+    { "aria-label": "Price" },
+    '<m-segment icon="<svg></svg>" value="p1" aria-label="Inexpensive"></m-segment>'
+    + '<m-segment icon="<svg></svg>"></m-segment>'
+    + '<m-segment icon="<svg></svg>" value="b" aria-label="   "></m-segment>'
+    + '<m-segment value="all">All</m-segment>',
+  );
+  const config = spec.config(el);
+  expect(config).toMatchObject({
+    segments: [
+      { value: "p1", icon: "<svg></svg>", ariaLabel: "Inexpensive" },
+      { value: "1", icon: "<svg></svg>" },
+      { value: "b", icon: "<svg></svg>" },
+      { value: "all", text: "All" },
+    ],
+  });
+  expect((config as { segments: object[] }).segments[0]).not.toHaveProperty("text");
+  expect((config as { segments: object[] }).segments[1]).not.toHaveProperty("ariaLabel");
+  expect((config as { segments: object[] }).segments[2]).not.toHaveProperty("ariaLabel");
+
+  const component = create(el);
+  expect(component.segments.map((s) => s.element.getAttribute("aria-label"))).toEqual(["Inexpensive", "1", "b", null]);
+
+  const update = spec.observeChildren as (host: Host, component: SegmentedButtonComponent) => boolean;
+  const first = el.querySelector('m-segment[value="p1"]')!;
+  first.setAttribute("aria-label", "Budget");
+  expect(update(el, component)).toBe(true);
+  expect(component.segments[0].element.getAttribute("aria-label")).toBe("Budget");
+
+  first.removeAttribute("aria-label");
+  expect(update(el, component)).toBe(true);
+  expect(component.segments[0].element.getAttribute("aria-label")).toBe("p1");
+  expect(component.segments[3].element.getAttribute("aria-label")).toBeNull();
+});
+
+test("the value is a string in single mode and an array in multi mode, in the property and in change", () => {
+  const single = create(host({ value: "week", "aria-label": "View" }, SEGMENTS));
+  expect(single.element.getAttribute("aria-label")).toBe("View");
+  expect(spec.properties.value.get(single)).toBe("week");
+  const details: unknown[] = [];
+  single.on("change", (payload) => details.push(spec.events.change.detail(payload)));
+  single.segments[0].element.click();
+  expect(details).toEqual([{ value: "day" }]);
+  spec.properties.value.set(single, "Month");
+  expect(spec.properties.value.get(single)).toBe("Month");
+  expect(details).toHaveLength(1);
+
+  const multi = create(host({ mode: "multi" }, SEGMENTS));
+  expect(spec.properties.value.get(multi)).toEqual(["week"]);
+  const changes: unknown[] = [];
+  multi.on("change", (payload) => changes.push(spec.events.change.detail(payload)));
+  multi.segments[1].element.click();
+  expect(changes).toEqual([{ value: [] }]);
+  spec.properties.value.set(multi, ["day", "Month"]);
+  expect(spec.properties.value.get(multi)).toEqual(["day", "Month"]);
+});
+
+test("off removes a listener added through the element's wrapper", () => {
+  const component = create(host({}, SEGMENTS));
+  let calls = 0;
+  const listener = (): void => void calls++;
+  component.on("change", listener);
+  component.off("change", listener);
+  component.segments[0].element.click();
+  expect(calls).toBe(0);
+});
+
+test("a changed disabled applies in place; any other change rebuilds", () => {
+  const element = host({}, SEGMENTS);
+  const component = create(element);
+  const update = spec.observeChildren as (host: Host, component: SegmentedButtonComponent) => boolean;
+  element.querySelector('m-segment[value="day"]')!.setAttribute("disabled", "");
+  expect(update(element, component)).toBe(true);
+  expect(component.segments[0].isDisabled()).toBe(true);
+  element.querySelector('m-segment[value="day"]')!.removeAttribute("disabled");
+  expect(update(element, component)).toBe(true);
+  expect(component.segments[0].isDisabled()).toBe(false);
+  element.querySelector('m-segment[value="day"]')!.textContent = "Today";
+  expect(update(element, component)).toBe(false);
+});

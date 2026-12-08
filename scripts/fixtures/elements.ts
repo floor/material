@@ -24,12 +24,12 @@ import createBottomAppBarToolbar from "../../dist/components/bottom-app-bar-tool
 import createToolbar from "../../dist/components/toolbar/index.js";
 import createFabMenu from "../../dist/components/fab-menu/index.js";
 import createList from "../../dist/components/list/index.js";
-import createCard from "../../dist/components/card/index.js";
+import createCard, { createCardActions } from "../../dist/components/card/index.js";
 import createCarousel from "../../dist/components/carousel/index.js";
 import createTabs from "../../dist/components/tabs/index.js";
-// The shared feature a component composes with to add a badge, for the badge
-// checks: it is not a factory or an element, and no built-in uses it.
-import { withBadge } from "../../dist/core/compose/features/index.js";
+// Only the private attachment helper comes from source. It is unreachable
+// from the public package entries and the build prunes it.
+import { withBadge } from "../../src/components/badge/with-badge";
 
 elements.defineAll();
 const factories = {
@@ -40,7 +40,7 @@ const factories = {
   createTextField,
   createRadios,
   createNavigationRail, createDrawer, createTopAppBar, createBottomAppBar, createBottomAppBarToolbar, createToolbar, createFabMenu,
-  createList, createCard, createCarousel, createTabs,
+  createList, createCard, createCardActions, createCarousel, createTabs,
 };
 Object.assign(window, { mtrl: { ...elements, ...factories, withBadge }, ready: true });
 

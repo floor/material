@@ -5,7 +5,8 @@
  * The message is the `message` attribute, or the element's text when there
  * is none; it is read rather than slotted, since the snackbar may open inside
  * a modal dialog, away from the host. `action` is the action button's label,
- * `dismissible` adds the close icon, and `duration` is `short`, `long`,
+ * `dismissible` adds the close icon, `compact-close` uses the 40 px close
+ * button, and `duration` is `short`, `long`,
  * `indefinite` or milliseconds (0 for indefinite). The snackbar opens with
  * `show()` or by setting `open`, and dispatches `open`, `action` and `close`
  * (once per close, its `detail.reason` saying why).
@@ -62,6 +63,7 @@ const snackbarSpec = {
     message: { type: "string", config: "message", update: (c, _v, host) => void c.setMessage(messageOf(host)) },
     action: { type: "string", config: "action" },
     dismissible: { type: "boolean", config: "dismissible" },
+    "compact-close": { type: "boolean-value", config: "compactClose", default: false },
     "close-label": { type: "string", config: "closeLabel" },
     duration: { type: "string", config: "duration", update: (c, v) => void c.setDuration(duration(v) ?? "short") },
     position: {

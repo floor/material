@@ -14,7 +14,8 @@
  */
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
-import { chromium } from "playwright";
+
+import { launchChromium } from "./browser-profile";
 import * as sass from "sass";
 import { TOOLTIP_DEFAULTS } from "../src/components/tooltip/constants";
 import { componentStyles } from "./style-manifest";
@@ -66,9 +67,9 @@ const server = Bun.serve({
 
 type Box = { top: number; left: number; width: number; height: number };
 
-const browser = await chromium.launch({ headless: true });
+const browser = await launchChromium({ headless: true });
 try {
-  const page = await browser.newPage({ viewport: { width: 800, height: 600 }, reducedMotion: "reduce" });
+  const page = await browser.browser()!.newPage({ viewport: { width: 800, height: 600 }, reducedMotion: "reduce" });
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(server.url.href);
@@ -116,7 +117,7 @@ try {
   assert.equal(closed.visible, false, `closing the menu does not show the tooltip without a new hover ${JSON.stringify(closed)}`);
 
   await page.mouse.move(0, 0);
-  await page.waitForTimeout(20);
+  await page.waitForTimeout(20); // stays: the tooltip's show delay is under test
   await page.hover("#anchor");
   await page.waitForFunction(() => document.querySelector(".mtrl-tooltip")?.classList.contains("mtrl-tooltip--visible") === true);
   const again = await read();
@@ -204,7 +205,7 @@ try {
   });
   await page.mouse.move(0, 0);
   await page.hover("#anchor");
-  await page.waitForTimeout(TOOLTIP_DEFAULTS.SHOW_DELAY + 50);
+  await page.waitForTimeout(TOOLTIP_DEFAULTS.SHOW_DELAY + 50); // stays: the tooltip's show delay is under test
   const pending = await read();
   assert.equal(pending.expanded, "true", `the menu opened while the default-delay show was waiting ${JSON.stringify(pending)}`);
   assert.equal(pending.visible, false, `a default-delay show scheduled before the menu opened stays hidden ${JSON.stringify(pending)}`);

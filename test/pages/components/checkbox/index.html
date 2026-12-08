@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en" data-theme="baseline">
+<head>
+<meta charset="utf-8">
+<title>Checkbox</title>
+<link rel="stylesheet" href="../../../../dist/styles.css">
+<link rel="stylesheet" href="../../shared/harness.css">
+</head>
+<body>
+<script type="module">
+import { mountControlStates } from "../../shared/forced-control-states.js";
+import { upgradeFormScenario } from "../../shared/upgrade-form-scenario.js";
+import { initPage, section, scenario } from "../../shared/harness.js";
+import { createCheckbox } from "../../../../dist/components/checkbox/index.js";
+
+const main = await initPage({ name: "checkbox" });
+upgradeFormScenario(main, "checkbox");
+
+const outlineOptions = new Map();
+scenario(section(main, "States"), {
+  title: "Selected checkbox outline",
+  lookFor: "Hover, focus, and press Selected. Compare it with the disabled and unselected options.",
+  expected: "Selected and disabled selected boxes have no border. The unselected box keeps its 2 px border.",
+  mount: (body) => {
+    for (const [label, checked, disabled] of [
+      ["Selected", true, false],
+      ["Disabled selected", true, true],
+      ["Unselected", false, false],
+    ]) {
+      const option = createCheckbox({ label, checked, disabled });
+      outlineOptions.set(label, option.element.querySelector(".mtrl-checkbox__icon"));
+      body.append(option.element);
+    }
+  },
+  measure: () => [...outlineOptions].map(([label, icon]) => `${label}: ${getComputedStyle(icon).borderTopWidth}`).join(" · "),
+});
+
+const forced = section(main, "Forced colours");
+scenario(forced, {
+  title: "State marks in forced colours",
+  lookFor: "Turn on a contrast theme and Tab to a selected control.",
+  expected: "A selected mark, an empty unselected centre, and a separate focus ring. Disabled marks remain visible.",
+  mount: async (body) => {
+    await mountControlStates(body, "checkbox", "factory");
+    await mountControlStates(body, "checkbox", "element");
+  },
+});
+</script>
+</body>
+</html>

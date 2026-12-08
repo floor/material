@@ -7,7 +7,8 @@
  * Two packed tarballs — the main tip this tree
  * is compared against, and this tree, built and packed by the same job with
  * the same pinned toolchain — are compared member by member:
- * identical bytes in existing members everywhere, except the explicit
+ * compare every existing member outside the recorded inputs whose own compiler
+ * output changed. The explicit
  * allowlist (the version fields of package.json, the dist/tokens catalogue
  * data files, and whole-line additions to README.md — documentation of the new
  * data may be added, existing documentation may not be rewritten). A new
@@ -16,29 +17,79 @@
  * A declared opt-in entry (`material/components/listbox` with
  * `material/styles/listbox`) ships at its own subpath and joins no barrel, root
  * export or default sheet, so it may add exactly its own files, export key and
- * check script without moving a default byte. Anything
- * else — a moved byte, a renamed file, a shifted bundle —
- * fails with the member named, because a data-only change has no business
- * touching a single default byte.
+ * check script without moving a default byte. When it has an element, it may
+ * also add that element's export key (`./components/<name>/element`, both
+ * targets exact), and, when the manifest marks it `shadow`, its shadow
+ * stylesheet pair (`dist/elements/css/<name>`), whose module must register the
+ * text of its own CSS and nothing else. Anything
+ * else fails with the member named. A data-only change has an empty source
+ * scope, so its existing default bytes are all checked.
  *
  *   bun run catalogue:identity:check [branch.tgz] [base.tgz]
+ *     [--base-revision <sha>] [--input-graph <json>] [--base-input-graph <json>]
  *
  * With no arguments the branch tarball is the one packed in this directory
- * and the base the one packed in ../material-base (the CI layout).
+ * and the base the one packed in ../material-base (the CI layout). If no Git
+ * base revision is given, all existing component files are checked for identity.
  */
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
+import { parseArgs } from "node:util";
+import { changedSources } from "./catalogue-scope";
+import type { CatalogueInputReceipt } from "./catalogue-input-graph";
 import { optionalStyleFiles, validateOptionalStyleProfiles } from "./optional-style-profiles";
 import { componentStyles } from "./style-manifest";
+import { optInElementStyleModule } from "./build-styles";
+import { allowsServerWriterEffects, serverEntryProblems } from "./identity-server-entry";
+import { optInAdapterAdditions } from "./identity-scaffold-adapters";
 
 const sole = (directory: string): string => {
   const tarballs = readdirSync(directory).filter(name => name.endsWith(".tgz"));
   if (tarballs.length !== 1) throw new Error(`${directory}: expected exactly one packed tarball, found ${tarballs.join(", ") || "none"}`);
   return join(directory, tarballs[0]!);
 };
-const branchTgz = process.argv[2] ?? sole(".");
-const mainTgz = process.argv[3] ?? sole("../material-base");
+const { positionals: [branchTgz = sole("."), mainTgz = sole("../material-base")], values } = parseArgs({
+  options: {
+    "base-revision": { type: "string" },
+    "input-graph": { type: "string" },
+    "base-input-graph": { type: "string" },
+  },
+  allowPositionals: true,
+});
+const baseRevision = values["base-revision"] ?? process.env.MTRL_CATALOGUE_BASE_REVISION;
+const graphPath = values["input-graph"] ?? process.env.MTRL_CATALOGUE_INPUT_GRAPH;
+const baseGraphPath = values["base-input-graph"] ?? process.env.MTRL_CATALOGUE_BASE_INPUT_GRAPH;
+
+const readInputs = (path: string): CatalogueInputReceipt =>
+  JSON.parse(readFileSync(path, "utf8")) as CatalogueInputReceipt;
+
+const changedInputs = new Set<string>();
+const graph = graphPath === undefined ? undefined : readInputs(graphPath);
+if (baseRevision && graph) {
+  const sources = changedSources(baseRevision);
+  // A data-only PR needs no graph for its base. A source change requires both
+  // receipts so a missing compiler fingerprint cannot widen its scope.
+  if (sources.size && baseGraphPath) {
+    const base = readInputs(baseGraphPath);
+    for (const [source, status] of sources) {
+      const own = graph.sourceOutputs[source];
+      const before = base.sourceOutputs[source];
+      if (own && (status === "A" || Object.entries(own).some(([output, hash]) =>
+        before?.[output] !== undefined && before[output] !== hash))) {
+        changedInputs.add(source);
+      }
+    }
+  }
+}
+
+function memberChanges(member: string, added = false): string[] {
+  const inputs = new Set([
+    ...graph?.members[member] ?? [],
+    ...(added ? graph?.addedMembers[member] ?? [] : []),
+  ]);
+  return [...inputs].filter(source => changedInputs.has(source)).sort();
+}
 
 /** The normalized member map of a tarball: path -> content bytes. */
 const readTarball = (tgz: string): Map<string, Buffer> => {
@@ -79,6 +130,34 @@ const mainPkg = JSON.parse(main.get("package.json")!.toString()) as Record<strin
 const branchExports = (branchPkg.exports ?? {}) as Record<string, unknown>;
 const mainExports = (mainPkg.exports ?? {}) as Record<string, unknown>;
 
+// The migration package is an opt-in addition with exact targets. Any later
+// change to an existing member still needs its own recorded source change.
+const compatExports = new Map([
+  ["./compat/3.16", { types: "./dist/compat/3.16.d.ts", import: "./dist/compat/3.16.js" }],
+  ["./compat/3.16.css", { types: "./dist/compat/3.16.css.d.ts", default: "./dist/compat/3.16.css" }],
+  ["./compat/3.16-elements", { types: "./dist/compat/3.16-elements.d.ts", import: "./dist/compat/3.16-elements.js" }],
+]);
+const compatMembers = new Set([
+  ...[...compatExports.values()].flatMap(targets => Object.values(targets).map(path => path.slice(2))),
+  "src/styles/compat/_3.16.scss",
+]);
+const compatSideEffects = ["**/compat/3.16.js", "**/compat/3.16-elements.js"];
+const addsCompat = [...compatExports].every(([key, targets]) =>
+  !Object.hasOwn(mainExports, key) && JSON.stringify(branchExports[key]) === JSON.stringify(targets)) &&
+  [...compatMembers].every(member => branch.has(member));
+const beforeEffects = mainPkg.sideEffects;
+const afterEffects = branchPkg.sideEffects;
+const addsOnlyCompatSideEffects = addsCompat && Array.isArray(beforeEffects) && Array.isArray(afterEffects) &&
+  compatSideEffects.every(effect => !beforeEffects.includes(effect) && afterEffects.filter(value => value === effect).length === 1) &&
+  JSON.stringify(beforeEffects) === JSON.stringify(afterEffects.filter(effect => !compatSideEffects.includes(effect)));
+const compatCheckCommand = [
+  "bun run scripts/check-material-compat.ts",
+  "bun run scripts/check-material-compat.ts --webkit",
+  "bun run scripts/check-material-compat.ts --core",
+  "bun run scripts/check-material-compat.ts --core --webkit",
+].join(" && ");
+
+
 /** The only differences a data-only change may introduce. README.md is
  * documentation every consumer downloads and none loads; it is held to
  * whole-line additions below, so the allowance documents the new data without
@@ -99,6 +178,16 @@ const additionsOnly = (before: Buffer, after: Buffer): boolean => {
 };
 
 const problems: string[] = [];
+const adapterAdditions = optInAdapterAdditions({
+  baseExports: mainExports,
+  exports: branchExports,
+  scripts: (branchPkg.scripts ?? {}) as Record<string, unknown>,
+  members: new Set(branch.keys()),
+  optIn: new Set(Object.entries(componentStyles).filter(([, entry]) => entry.optIn).map(([name]) => name)),
+});
+problems.push(...adapterAdditions.problems);
+const scopedChanges: string[] = [];
+let identicalMembers = 0;
 // A new optional stylesheet adds catalogue references. Permit only its exact
 // declared pair, validated against the unchanged parent sheet and dependency
 // imports. Once present on main, even these files are byte-frozen below.
@@ -137,7 +226,10 @@ const newOptIn = new Set(optInEntries
   .filter(([name]) => Object.hasOwn(branchExports, `./components/${name}`) && !Object.hasOwn(mainExports, `./components/${name}`))
   .map(([name]) => name));
 const optInStyleMembers = new Map(optInEntries.flatMap(([name, entry]) =>
-  [[`dist/styles/${name}.js`, name], [`dist/styles/${name}.css`, name], [partialPath(entry.source), name]] as [string, string][]));
+  [[`dist/styles/${name}.js`, name], [`dist/styles/${name}.css`, name], [partialPath(entry.source), name],
+    // The shadow stylesheet pair, only for an entry the manifest marks `shadow`.
+    ...(entry.shadow ? [[`dist/elements/css/${name}.js`, name], [`dist/elements/css/${name}.css`, name]] : []),
+  ] as [string, string][]));
 /** The declared opt-in entry a new member belongs to, when it is one it produces. */
 const optInMember = (member: string): string | undefined => {
   const look = lookMembers.get(member);
@@ -146,6 +238,24 @@ const optInMember = (member: string): string | undefined => {
   if (style !== undefined) return newOptIn.has(style) ? style : undefined;
   const component = /^dist\/components\/([\w-]+)\/(?:[\w.-]+\.js|[\w.-]+\.d\.ts)$/.exec(member);
   return component && newOptIn.has(component[1]!) ? component[1] : undefined;
+};
+// A declared opt-in entry's server subpath, `./components/<name>/server`: the
+// module a page imports on the server. It is allowed only for an entry the
+// manifest declares opt-in, at its own key with both targets exact, with its
+// module and declaration, and with its own `<name>-server:check` script running
+// exactly `scripts/check-<name>-server.ts`. Refused, and each is a negative case
+// this allowance must keep failing: the same key on a default component, a key
+// whose targets are not that module, a module file at that path that the export
+// map never names, and a script that runs anything else. The allowance is for a
+// key new over the base: once the server subpath is packed on the base its own
+// bytes and script are frozen like every other member.
+const serverEntries = new Set(optInEntries
+  .filter(([name]) => Object.hasOwn(branchExports, `./components/${name}/server`) && !Object.hasOwn(mainExports, `./components/${name}/server`))
+  .map(([name]) => name));
+const SERVER_MEMBER = /^dist\/components\/([\w-]+)\/server(?:\.js|\.d\.ts)$/;
+const serverMemberOf = (member: string): string | undefined => {
+  const name = SERVER_MEMBER.exec(member)?.[1];
+  return name !== undefined && serverEntries.has(name) ? name : undefined;
 };
 try {
   validateOptionalStyleProfiles(new Map([...branch]
@@ -158,25 +268,40 @@ for (const member of [...new Set([...main.keys(), ...branch.keys()])].sort()) {
   const inMain = main.get(member);
   const inBranch = branch.get(member);
   if (inMain === undefined) {
-    if (!allowed(member) && !optionalAdditions.has(member) && !optInMember(member)) problems.push(`added member ${member} outside the allowlist (package.json, README.md, dist/tokens/*, validated optional profiles, declared opt-in entries)`);
+    if (allowed(member) || optionalAdditions.has(member) || optInMember(member) || serverMemberOf(member) ||
+      adapterAdditions.members.has(member) ||
+      (addsCompat && compatMembers.has(member))) continue;
+    const inputs = memberChanges(member, true);
+    if (inputs.length) {
+      scopedChanges.push(`added ${member} from ${inputs.join(", ")}`);
+    } else {
+      problems.push(`added member ${member} outside the allowlist (package.json, README.md, dist/tokens/*, validated optional profiles, declared opt-in entries)`);
+    }
     continue;
   }
   if (inBranch === undefined) {
     problems.push(`removed member ${member}: the default surface cannot lose a file`);
     continue;
   }
-  if (inMain.equals(inBranch)) continue;
+  if (inMain.equals(inBranch)) {
+    identicalMembers++;
+    continue;
+  }
   if (!allowed(member)) {
-    problems.push(`changed member ${member} (${inMain.length} -> ${inBranch.length} bytes): a data-only change must not touch the default surface`);
+    const inputs = memberChanges(member);
+    const size = `${inMain.length} -> ${inBranch.length} bytes`;
+    if (inputs.length) {
+      scopedChanges.push(`changed ${member} (${size}) from ${inputs.join(", ")}`);
+    } else {
+      problems.push(`changed member ${member} (${size}): no recorded input with changed compiler output`);
+    }
   } else if (member === "README.md" && !additionsOnly(inMain, inBranch)) {
     problems.push("changed member README.md beyond whole-line additions: the new data may be documented, existing documentation may not be rewritten");
   }
 }
 
-// The allowlist is not a blank cheque: package.json may only add the two
-// catalogue export keys and the script entries that run the catalogue gates.
-// Adding the validated optional profile also permits its exact check script
-// and its pinned build-time parser; neither allowance changes existing keys.
+// Existing manifest fields and entry points remain frozen. The named
+// additions below are the catalogue data and validated opt-in entries.
 // Every other field — type, sideEffects, dependencies, main, existing export
 // targets, existing script entries, version — is frozen by name and value,
 // and nothing anywhere in it may be removed. Version compares equal because
@@ -200,9 +325,35 @@ for (const key of Object.keys(branchExports)) {
     });
   const lookKey = /^\.\/styles\/([\w-]+)(?:\.css)?$/.exec(key);
   const lookExport = lookKey !== null && newLooks.has(lookKey[1]!) && JSON.stringify(branchExports[key]) === (key.endsWith(".css") ? styleCssExport(lookKey[1]!) : styleExport(lookKey[1]!));
-  if (!optInExport && !lookExport && !/^\.\/tokens\/catalogue\.(json|schema\.json)$/.test(key)) problems.push(`new export key ${key} outside the catalogue data allowlist`);
+  // The element or constants module of a new opt-in entry: its own key, with
+  // both targets exact.
+  const elementKey = /^\.\/components\/([\w-]+)\/(element|constants)$/.exec(key);
+  const optInElement = elementKey !== null && newOptIn.has(elementKey[1]!)
+    && JSON.stringify(branchExports[key]) === JSON.stringify({
+      types: `./dist/components/${elementKey[1]}/${elementKey[2]}.d.ts`,
+      import: `./dist/components/${elementKey[1]}/${elementKey[2]}.js`,
+    });
+  // A declared opt-in entry's server subpath, with both targets exact.
+  const serverKey = /^\.\/components\/([\w-]+)\/server$/.exec(key);
+  const optInServer = serverKey !== null && serverEntries.has(serverKey[1]!)
+    && JSON.stringify(branchExports[key]) === JSON.stringify({
+      types: `./dist/components/${serverKey[1]}/server.d.ts`,
+      import: `./dist/components/${serverKey[1]}/server.js`,
+    });
+  if (!optInExport && !lookExport && !optInElement && !optInServer && !adapterAdditions.keys.has(key) && !(addsCompat && compatExports.has(key)) && !/^\.\/tokens\/catalogue\.(json|schema\.json)$/.test(key)) {
+    problems.push(`new export key ${key} outside the catalogue data allowlist`);
+  }
 }
 const branchScripts = (branchPkg.scripts ?? {}) as Record<string, unknown>;
+// A declared opt-in entry's server subpath ships complete: its module, its
+// declaration and its own check script, all or none (scripts/identity-server-entry.ts,
+// with one case per refused shape in test/build/catalogue-server-entry.test.ts).
+for (const problem of serverEntryProblems({
+  exports: Object.fromEntries(Object.entries(branchExports).filter(([key]) => !Object.hasOwn(mainExports, key))),
+  scripts: branchScripts,
+  members: new Set(branch.keys()),
+  optIn: new Set(optInEntries.map(([name]) => name)),
+})) problems.push(problem);
 const mainScripts = (mainPkg.scripts ?? {}) as Record<string, unknown>;
 for (const key of Object.keys(mainScripts)) {
   if (!Object.hasOwn(branchScripts, key)) {
@@ -217,10 +368,24 @@ for (const key of Object.keys(branchScripts)) {
   const checkKey = /^([\w-]+):check$/.exec(key);
   const optInCheck = checkKey !== null && newOptIn.has(checkKey[1]!) && branchScripts[key] === `bun run scripts/check-${checkKey[1]}.ts`;
   const lookCheck = checkKey !== null && newLooks.has(checkKey[1]!) && branchScripts[key] === `bun run scripts/check-${checkKey[1]}.ts`;
-  if (!/^(?:tokens:catalogue|catalogue:identity)/.test(key) && !profileCheck && !optInCheck && !lookCheck) problems.push(`new script ${key} outside the catalogue gate allowlist`);
+  // A declared opt-in entry's server check: `<name>-server:check`, running its own file.
+  const serverCheckKey = /^([\w-]+)-server:check$/.exec(key);
+  const optInServerCheck = serverCheckKey !== null && serverEntries.has(serverCheckKey[1]!)
+    && branchScripts[key] === `bun run scripts/check-${serverCheckKey[1]}-server.ts`;
+  const compatCheck = addsCompat && key === "material-compat:check" && branchScripts[key] === compatCheckCommand;
+  const adapterCheck = adapterAdditions.checks.has(key);
+  if (!adapterCheck && !lookCheck && !/^(?:tokens:catalogue|catalogue:identity)/.test(key) && !profileCheck && !optInCheck && !optInServerCheck && !compatCheck) {
+    problems.push(`new script ${key} outside the catalogue gate allowlist`);
+  }
 }
+const addsOnlyServerWriterEffects = allowsServerWriterEffects(beforeEffects, afterEffects, {
+  exports: branchExports,
+  scripts: branchScripts,
+  members: new Set(branch.keys()),
+  optIn: new Set(optInEntries.map(([name]) => name)),
+});
 for (const key of new Set([...Object.keys(mainPkg), ...Object.keys(branchPkg)])) {
-  if (key === "exports" || key === "scripts") continue;
+  if (key === "exports" || key === "scripts" || (key === "sideEffects" && (addsOnlyCompatSideEffects || addsOnlyServerWriterEffects))) continue;
   if (key === "devDependencies" && addsProfile) {
     const before = (mainPkg[key] ?? {}) as Record<string, unknown>;
     const after = (branchPkg[key] ?? {}) as Record<string, unknown>;
@@ -252,6 +417,35 @@ for (const [name, entry] of optInEntries) {
     problems.push(`opt-in style entry ${name}: its JS module must import exactly its declared dependencies and its own CSS, found ${JSON.stringify(shipped)}`);
   }
   if (!Object.hasOwn(branchScripts, `${name}:check`)) problems.push(`declared opt-in entry ${name} has no ${name}:check script`);
+  // Each key ships both files it names: the module and its declaration. The
+  // entry's own, and its element's and constants' when it exports them.
+  const named = [`dist/components/${name}/index.d.ts`,
+    ...["element", "constants"].filter(module => Object.hasOwn(branchExports, `./components/${name}/${module}`))
+      .flatMap(module => [`dist/components/${name}/${module}.js`, `dist/components/${name}/${module}.d.ts`])];
+  for (const member of named) {
+    if (!branch.has(member)) problems.push(`declared opt-in entry ${name} does not ship ${member}`);
+  }
+  // Its shadow stylesheet, when the manifest marks one: both files, and a module
+  // that registers the text of its own CSS and nothing else, as the build
+  // writes it (scripts/build-styles.ts, `optInElementStyleModule`). The text is
+  // then in no shared module, so nothing rides in behind the new subpath.
+  // Compared as bytes: decoding first would read an invalid byte as the
+  // replacement character, and two different files as the same text.
+  if (entry.shadow) {
+    const css = branch.get(`dist/elements/css/${name}.css`);
+    const module = branch.get(`dist/elements/css/${name}.js`);
+    for (const [file, body] of [[`${name}.css`, css], [`${name}.js`, module]] as const) {
+      if (body === undefined) problems.push(`declared opt-in entry ${name} is marked shadow and does not ship dist/elements/css/${file}`);
+    }
+    if (css !== undefined && module !== undefined) {
+      const text = css.toString("utf8");
+      if (!Buffer.from(text, "utf8").equals(css)) {
+        problems.push(`opt-in shadow stylesheet ${name}: dist/elements/css/${name}.css is not valid UTF-8`);
+      } else if (!Buffer.from(optInElementStyleModule(name, text), "utf8").equals(module)) {
+        problems.push(`opt-in shadow stylesheet ${name}: its JS module must register exactly the text of its own CSS, found ${JSON.stringify(module.toString("utf8").slice(0, 160))}`);
+      }
+    }
+  }
 }
 // Since the catalogue merged into main, dist/tokens members exist on both
 // sides of the comparison: their presence is the merged state, not a
@@ -259,13 +453,17 @@ for (const [name, entry] of optInEntries) {
 // there is retired with this block. The member loop above already governs
 // these files: byte-identical members pass, and a regenerated catalogue
 // document or schema is the sanctioned data change this gate exists to
-// allow, while every default member and the whole manifest stay frozen
-// exactly as before.
+// allow. The same comparison holds all shared and component output to its
+// recorded source scope.
 
+if (scopedChanges.length) {
+  console.log("Catalogue members backed by changed sources");
+  for (const change of scopedChanges) console.log(`  - ${change}`);
+}
 if (problems.length) {
   console.error(`catalogue identity check failed (${problems.length} problem(s)):`);
   for (const problem of problems) console.error(`  - ${problem}`);
   process.exit(1);
 }
 const added = [...branch.keys()].filter(member => !main.has(member));
-console.log(`catalogue identity check passed: ${main.size} default members byte-identical; additions: ${added.sort().join(", ")}`);
+console.log(`catalogue identity check passed: ${identicalMembers} existing members byte-identical, ${scopedChanges.length} scoped changes; additions: ${added.sort().join(", ")}`);

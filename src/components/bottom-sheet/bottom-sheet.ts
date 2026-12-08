@@ -1,8 +1,9 @@
 // src/components/bottom-sheet/bottom-sheet.ts
 
-import { pipe } from "../../core/compose";
+import { pipe } from "../../core/compose/pipe";
 import { createBase, withElement } from "../../core/compose/component";
-import { withEvents, withLifecycle } from "../../core/compose/features";
+import { withEvents } from "../../core/compose/features/events";
+import { withLifecycle } from "../../core/compose/features/lifecycle";
 import { withStructure, withState, withDrag } from "./features";
 import { withAPI, applyEventHandlers } from "./api";
 import { BottomSheetConfig, BottomSheetComponent } from "./types";

@@ -15,7 +15,6 @@ export { withTextInput } from './textinput';
 export { withTextLabel } from './textlabel';
 export { withTrack } from './track';
 export { withEvents as withEnhancedEvents } from './withEvents';
-export { withBadge } from './badge';
 export { withThrottle } from './throttle';
 export { withDebounce } from './debounce';
 
@@ -36,6 +35,5 @@ export type { TextInputComponent } from './textinput';
 export type { LabelComponent, LabelManager } from './textlabel';
 export type { TrackComponent } from './track';
 export type { EnhancedEventComponent } from './withEvents';
-export type { BadgeComponent, BadgeConfig } from './badge';
 export type { ThrottleComponent, ThrottleConfig } from './throttle';
 export type { DebounceComponent, DebounceConfig } from './debounce';

@@ -1,0 +1,2919 @@
+{
+  "component": {
+    "id": "checkbox",
+    "name": "Checkbox",
+    "properties": [
+      {
+        "id": "checkbox/box-corner/default",
+        "property": "Box corner radius",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.checkbox.container.shape"
+        ],
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "2dp",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Measurements",
+          "read": "2026-12-02",
+          "token": "md.comp.checkbox.container.shape"
+        },
+        "compose": {
+          "value": "2dp",
+          "file": "CheckboxTokens.kt",
+          "symbol": "ContainerShape",
+          "line": 26,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L26"
+        },
+        "material": {
+          "value": "2px",
+          "engines": null,
+          "resolved": {
+            "radius": "2px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The explicit rounded-corner token declares 2 dp. The pinned runtime also uses RadiusSize at Checkbox.kt:1003–1004. The measured value could not be assigned a unique role.",
+        "issue": null
+      },
+      {
+        "id": "checkbox/box-height/default",
+        "property": "Box height",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.checkbox.container.height",
+          "md.comp.checkbox.container.size"
+        ],
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "18dp",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox container height",
+          "read": "2026-11-26",
+          "token": "md.comp.checkbox.container.size"
+        },
+        "compose": {
+          "value": "20dp",
+          "file": "Checkbox.kt",
+          "symbol": "CheckboxSize",
+          "line": 1001,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Checkbox.kt#L1001"
+        },
+        "material": {
+          "value": "18px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "Compose defaults to a 20 dp box. The 18 dp adjustment is available through its styling flag.",
+        "issue": null
+      },
+      {
+        "id": "checkbox/box-width/default",
+        "property": "Box width",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.checkbox.container.width",
+          "md.comp.checkbox.container.size"
+        ],
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "18dp",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox container width",
+          "read": "2026-11-26",
+          "token": "md.comp.checkbox.container.size"
+        },
+        "compose": {
+          "value": "20dp",
+          "file": "Checkbox.kt",
+          "symbol": "CheckboxSize",
+          "line": 1001,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Checkbox.kt#L1001"
+        },
+        "material": {
+          "value": "18px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "Compose defaults to a 20 dp box. The 18 dp adjustment is available through its styling flag.",
+        "issue": null
+      },
+      {
+        "id": "checkbox/checked-colour",
+        "property": "Selected box tone",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.checkbox.selected.container.color"
+        ],
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox selected container color",
+          "read": "2026-11-26",
+          "token": "md.comp.checkbox.selected.container.color",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": "Primary",
+          "file": "CheckboxTokens.kt",
+          "symbol": "SelectedContainerColor",
+          "line": 36,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L36",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/density/minus-one",
+        "property": "Box height",
+        "aspect": "density",
+        "state": "rest",
+        "density": -1,
+        "spec": {
+          "value": null,
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "18px",
+          "engines": null
+        },
+        "status": {
+          "spec": "no-value",
+          "compose": "no-value"
+        },
+        "note": "The measurements show the baseline 18 dp box; no density -1 box value is stated, and the general density guidance does not establish that the box stays 18 dp.",
+        "issue": null
+      },
+      {
+        "id": "checkbox/error-focus-state-layer-colour",
+        "property": "Error focus state layer tone",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.checkbox.error.focus.state-layer.color"
+        ],
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Error",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox error focus state layer color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.error.focus.state-layer.color",
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Error",
+          "engines": null,
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/error-focus-state-layer-opacity",
+        "property": "Error focus state layer opacity",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.checkbox.error.focus.state-layer.opacity"
+        ],
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "0.10",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox error focus state layer opacity",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.error.focus.state-layer.opacity"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/error-hover-state-layer-colour",
+        "property": "Error hover state layer tone",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.checkbox.error.hover.state-layer.color"
+        ],
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "Error",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox error hover state layer color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.error.hover.state-layer.color",
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Error",
+          "engines": null,
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/error-hover-state-layer-opacity",
+        "property": "Error hover state layer opacity",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.checkbox.error.hover.state-layer.opacity"
+        ],
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "0.08",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox error hover state layer opacity",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.error.hover.state-layer.opacity"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.08",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/error-pressed-state-layer-colour",
+        "property": "Error pressed state layer tone",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.checkbox.error.pressed.state-layer.color"
+        ],
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "Error",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox error pressed state layer color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.error.pressed.state-layer.color",
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Error",
+          "engines": null,
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/error-pressed-state-layer-opacity",
+        "property": "Error pressed state layer opacity",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.checkbox.error.pressed.state-layer.opacity"
+        ],
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "0.10",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox error pressed state layer opacity",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.error.pressed.state-layer.opacity"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/focus-indicator-colour/unselected/focus",
+        "property": "Focus indicator tone",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.checkbox.focus.indicator.color"
+        ],
+        "variant": "unselected",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Secondary",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox focus indicator color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.focus.indicator.color",
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "compose": {
+          "value": "Secondary",
+          "file": "CheckboxTokens.kt",
+          "symbol": "FocusIndicatorColor",
+          "line": 30,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L30",
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "material": {
+          "value": "Secondary",
+          "engines": null,
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/focus-indicator-offset/default",
+        "property": "Focus indicator outer offset",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.checkbox.focus.indicator.outline.offset"
+        ],
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "2dp",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox focus indicator offset",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.focus.indicator.outline.offset"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "2px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/focus-indicator-thickness/default",
+        "property": "Focus indicator thickness",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.checkbox.focus.indicator.thickness"
+        ],
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "3dp",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox focus indicator thickness",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.focus.indicator.thickness"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "3px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/focus-ring/default/focus",
+        "property": "Focus indicator",
+        "aspect": "focus",
+        "variant": "default",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Visible keyboard focus ring",
+          "url": "https://m3.material.io/foundations/interaction/states/applying-states",
+          "section": "Keyboard focus indicator",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "0.10 opacity focus layer",
+          "file": "Ripple.kt",
+          "symbol": "ThemeConfiguration",
+          "line": 360,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Ripple.kt#L360"
+        },
+        "material": {
+          "value": "3px solid Secondary at 2px",
+          "engines": null,
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "The website's visible ring stays. WCAG 2.4.7 Focus Visible: \"Any keyboard operable user interface has a mode of operation where the keyboard focus indicator is visible.\" WCAG 1.4.11 Non-text Contrast: \"The visual presentation of the following have a contrast ratio of at least 3:1 against adjacent color(s):\" User Interface Components: \"Visual information required to identify user interface components and states, except for inactive components or where the appearance of the component is determined by the user agent and not modified by the author.\" Measured: the 3 px Secondary ring at a 2 px offset (3 px at -3 px on the sheet handle and the list row) is 6.13:1 against Surface in light, 10.91:1 in dark and 6.18:1 in the seed theme; for illustration, Secondary at 10% over Surface composites to 1.15:1, 1.21:1 and 1.15:1; the pinned Ripple.kt uses each component's LocalContentColor, so a component's own layer contrast is not computed here. Resolved by the accessibility clause; no component change.",
+        "issue": null
+      },
+      {
+        "id": "checkbox/hit-target-height/default",
+        "property": "Centred pointer target height",
+        "aspect": "size",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "48dp",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Measurements",
+          "read": "2026-12-02"
+        },
+        "compose": {
+          "value": "48dp minimum",
+          "file": "InteractiveComponentSize.kt",
+          "symbol": "LocalMinimumInteractiveComponentSize",
+          "line": 266,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/InteractiveComponentSize.kt#L266-L269"
+        },
+        "material": {
+          "value": "48px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "Measure the centred pointer hit area without a visible label. Checkbox.kt:501 applies the default Compose minimum when the checkbox handles clicks.",
+        "issue": null
+      },
+      {
+        "id": "checkbox/hit-target-width/default",
+        "property": "Centred pointer target width",
+        "aspect": "size",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "48dp",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Measurements",
+          "read": "2026-12-02"
+        },
+        "compose": {
+          "value": "48dp minimum",
+          "file": "InteractiveComponentSize.kt",
+          "symbol": "LocalMinimumInteractiveComponentSize",
+          "line": 266,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/InteractiveComponentSize.kt#L266-L269"
+        },
+        "material": {
+          "value": "48px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "Measure the centred pointer hit area without a visible label. Checkbox.kt:501 applies the default Compose minimum when the checkbox handles clicks.",
+        "issue": null
+      },
+      {
+        "id": "checkbox/icon-size/selected",
+        "property": "Checkmark glyph box width",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.checkbox.icon.size"
+        ],
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "18dp",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Measurements",
+          "read": "2026-12-02",
+          "token": "md.comp.checkbox.icon.size"
+        },
+        "compose": {
+          "value": "18.0dp",
+          "file": "CheckboxTokens.kt",
+          "symbol": "IconSize",
+          "line": 33,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L33"
+        },
+        "material": {
+          "value": "18px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/selected-disabled-container-colour",
+        "property": "Disabled selected box tone",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.checkbox.selected.disabled.container.color"
+        ],
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox selected disabled container color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.disabled.container.color",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurface",
+          "file": "CheckboxTokens.kt",
+          "symbol": "SelectedDisabledContainerColor",
+          "line": 39,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L39",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/selected-disabled-container-opacity",
+        "property": "Disabled selected box opacity",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.checkbox.selected.disabled.container.opacity"
+        ],
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "0.38",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox selected disabled container opacity",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.disabled.container.opacity"
+        },
+        "compose": {
+          "value": "0.38",
+          "file": "CheckboxTokens.kt",
+          "symbol": "SelectedDisabledContainerOpacity",
+          "line": 42,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L42"
+        },
+        "material": {
+          "value": "0.38",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/selected-disabled-icon-colour",
+        "property": "Disabled selected check tone",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.checkbox.selected.disabled.icon.color"
+        ],
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "Surface",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox selected disabled icon color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.disabled.icon.color",
+          "resolved": {
+            "light": "#FEF7FF",
+            "dark": "#141218",
+            "seed": "#F5FBF5"
+          }
+        },
+        "compose": {
+          "value": "Surface",
+          "file": "CheckboxTokens.kt",
+          "symbol": "SelectedDisabledIconColor",
+          "line": 46,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L46",
+          "resolved": {
+            "light": "#FEF7FF",
+            "dark": "#141218",
+            "seed": "#F5FBF5"
+          }
+        },
+        "material": {
+          "value": "Surface",
+          "engines": null,
+          "resolved": {
+            "light": "#FEF7FF",
+            "dark": "#141218",
+            "seed": "#F5FBF5"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/selected-disabled-outline-width",
+        "property": "Disabled selected box outline width",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.checkbox.selected.disabled.container.outline.width"
+        ],
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "0dp",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox selected disabled container outline width",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.disabled.container.outline.width"
+        },
+        "compose": {
+          "value": "0.0dp",
+          "file": "CheckboxTokens.kt",
+          "symbol": "SelectedDisabledContainerOutlineWidth",
+          "line": 43,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L43"
+        },
+        "material": {
+          "value": "0px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/selected-error-container-colour",
+        "property": "Selected error box tone",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.checkbox.selected.error.container.color"
+        ],
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Error",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox selected error container color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.error.container.color",
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
+        },
+        "compose": {
+          "value": "Error",
+          "file": "CheckboxTokens.kt",
+          "symbol": "SelectedErrorContainerColor",
+          "line": 49,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L49",
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
+        },
+        "material": {
+          "value": "Error",
+          "engines": null,
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/selected-error-focus-container-colour",
+        "property": "Selected error focus box tone",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.checkbox.selected.error.focus.container.color"
+        ],
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Error",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox selected error focus container color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.error.focus.container.color",
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
+        },
+        "compose": {
+          "value": "Error",
+          "file": "CheckboxTokens.kt",
+          "symbol": "SelectedErrorFocusContainerColor",
+          "line": 52,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L52",
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
+        },
+        "material": {
+          "value": "Error",
+          "engines": null,
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/selected-error-focus-icon-colour",
+        "property": "Selected error focus check tone",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.checkbox.selected.error.focus.icon.color"
+        ],
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "OnError",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox selected error focus icon color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.error.focus.icon.color",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#601410",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": "OnError",
+          "file": "CheckboxTokens.kt",
+          "symbol": "SelectedErrorFocusIconColor",
+          "line": 55,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L55",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#601410",
+            "seed": "#FFFFFF"
+          }
+        },
+        "material": {
+          "value": "OnError",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#601410",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/selected-error-hover-container-colour",
+        "property": "Selected error hover box tone",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.checkbox.selected.error.hover.container.color"
+        ],
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "Error",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox selected error hover container color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.error.hover.container.color",
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
+        },
+        "compose": {
+          "value": "Error",
+          "file": "CheckboxTokens.kt",
+          "symbol": "SelectedErrorHoverContainerColor",
+          "line": 58,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L58",
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
+        },
+        "material": {
+          "value": "Error",
+          "engines": null,
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/selected-error-hover-icon-colour",
+        "property": "Selected error hover check tone",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.checkbox.selected.error.hover.icon.color"
+        ],
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnError",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox selected error hover icon color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.error.hover.icon.color",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#601410",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": "OnError",
+          "file": "CheckboxTokens.kt",
+          "symbol": "SelectedErrorHoverIconColor",
+          "line": 61,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L61",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#601410",
+            "seed": "#FFFFFF"
+          }
+        },
+        "material": {
+          "value": "OnError",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#601410",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/selected-error-icon-colour",
+        "property": "Selected error check tone",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.checkbox.selected.error.icon.color"
+        ],
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnError",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox selected error icon color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.error.icon.color",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#601410",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": "OnError",
+          "file": "CheckboxTokens.kt",
+          "symbol": "SelectedErrorIconColor",
+          "line": 64,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L64",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#601410",
+            "seed": "#FFFFFF"
+          }
+        },
+        "material": {
+          "value": "OnError",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#601410",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/selected-error-pressed-container-colour",
+        "property": "Selected error pressed box tone",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.checkbox.selected.error.pressed.container.color"
+        ],
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "Error",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox selected error pressed container color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.error.pressed.container.color",
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
+        },
+        "compose": {
+          "value": "Error",
+          "file": "CheckboxTokens.kt",
+          "symbol": "SelectedErrorPressedContainerColor",
+          "line": 67,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L67",
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
+        },
+        "material": {
+          "value": "Error",
+          "engines": null,
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/selected-error-pressed-icon-colour",
+        "property": "Selected error pressed check tone",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.checkbox.selected.error.pressed.icon.color"
+        ],
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnError",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox selected error pressed icon color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.error.pressed.icon.color",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#601410",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": "OnError",
+          "file": "CheckboxTokens.kt",
+          "symbol": "SelectedErrorPressedIconColor",
+          "line": 70,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L70",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#601410",
+            "seed": "#FFFFFF"
+          }
+        },
+        "material": {
+          "value": "OnError",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#601410",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/selected-focus-container-colour",
+        "property": "Selected focus box tone",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.checkbox.selected.focus.container.color"
+        ],
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox selected focus container color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.focus.container.color",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": "Primary",
+          "file": "CheckboxTokens.kt",
+          "symbol": "SelectedFocusContainerColor",
+          "line": 73,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L73",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/selected-focus-icon-colour",
+        "property": "Selected focus check tone",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.checkbox.selected.focus.icon.color"
+        ],
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimary",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox selected focus icon color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.focus.icon.color",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": "OnPrimary",
+          "file": "CheckboxTokens.kt",
+          "symbol": "SelectedFocusIconColor",
+          "line": 76,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L76",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/selected-focus-outline-width",
+        "property": "Selected focus box outline width",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.checkbox.selected.focus.outline.width"
+        ],
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "0dp",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox selected focus outline width",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.focus.outline.width"
+        },
+        "compose": {
+          "value": "0.0dp",
+          "file": "CheckboxTokens.kt",
+          "symbol": "SelectedFocusOutlineWidth",
+          "line": 79,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L79"
+        },
+        "material": {
+          "value": "0px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/selected-focus-state-layer-colour",
+        "property": "selected focus state layer tone",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.checkbox.selected.focus.state-layer.color"
+        ],
+        "variant": "selected",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox selected focus state layer color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.focus.state-layer.color",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/selected-focus-state-layer-opacity",
+        "property": "selected focus state layer opacity",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.checkbox.selected.focus.state-layer.opacity"
+        ],
+        "variant": "selected",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "0.10",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox selected focus state layer opacity",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.focus.state-layer.opacity"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/selected-hover-container-colour",
+        "property": "Selected hover box tone",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.checkbox.selected.hover.container.color"
+        ],
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox selected hover container color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.hover.container.color",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": "Primary",
+          "file": "CheckboxTokens.kt",
+          "symbol": "SelectedHoverContainerColor",
+          "line": 82,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L82",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/selected-hover-icon-colour",
+        "property": "Selected hover check tone",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.checkbox.selected.hover.icon.color"
+        ],
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimary",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox selected hover icon color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.hover.icon.color",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": "OnPrimary",
+          "file": "CheckboxTokens.kt",
+          "symbol": "SelectedHoverIconColor",
+          "line": 85,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L85",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/selected-hover-outline-width",
+        "property": "Selected hover box outline width",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.checkbox.selected.hover.outline.width"
+        ],
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "0dp",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox selected hover outline width",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.hover.outline.width"
+        },
+        "compose": {
+          "value": "0.0dp",
+          "file": "CheckboxTokens.kt",
+          "symbol": "SelectedHoverOutlineWidth",
+          "line": 88,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L88"
+        },
+        "material": {
+          "value": "0px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/selected-hover-state-layer-colour",
+        "property": "selected hover state layer tone",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.checkbox.selected.hover.state-layer.color"
+        ],
+        "variant": "selected",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox selected hover state layer color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.hover.state-layer.color",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/selected-hover-state-layer-opacity",
+        "property": "selected hover state layer opacity",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.checkbox.selected.hover.state-layer.opacity"
+        ],
+        "variant": "selected",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "0.08",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox selected hover state layer opacity",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.hover.state-layer.opacity"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.08",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/selected-icon-colour",
+        "property": "Selected check tone",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.checkbox.selected.icon.color"
+        ],
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimary",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox selected icon color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.icon.color",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": "OnPrimary",
+          "file": "CheckboxTokens.kt",
+          "symbol": "SelectedIconColor",
+          "line": 91,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L91",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/selected-outline-width",
+        "property": "Selected box outline width",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.checkbox.selected.outline.width"
+        ],
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "0dp",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox selected outline width",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.outline.width"
+        },
+        "compose": {
+          "value": "0.0dp",
+          "file": "CheckboxTokens.kt",
+          "symbol": "SelectedOutlineWidth",
+          "line": 94,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L94"
+        },
+        "material": {
+          "value": "0px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/selected-pressed-container-colour",
+        "property": "Selected pressed box tone",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.checkbox.selected.pressed.container.color"
+        ],
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox selected pressed container color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.pressed.container.color",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": "Primary",
+          "file": "CheckboxTokens.kt",
+          "symbol": "SelectedPressedContainerColor",
+          "line": 97,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L97",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/selected-pressed-icon-colour",
+        "property": "Selected pressed check tone",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.checkbox.selected.pressed.icon.color"
+        ],
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimary",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox selected pressed icon color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.pressed.icon.color",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": "OnPrimary",
+          "file": "CheckboxTokens.kt",
+          "symbol": "SelectedPressedIconColor",
+          "line": 100,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L100",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/selected-pressed-outline-width",
+        "property": "Selected pressed box outline width",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.checkbox.selected.pressed.outline.width"
+        ],
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "0dp",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox selected pressed outline width",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.pressed.outline.width"
+        },
+        "compose": {
+          "value": "0.0dp",
+          "file": "CheckboxTokens.kt",
+          "symbol": "SelectedPressedOutlineWidth",
+          "line": 103,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L103"
+        },
+        "material": {
+          "value": "0px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/selected-pressed-state-layer-colour",
+        "property": "selected pressed state layer tone",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.checkbox.selected.pressed.state-layer.color"
+        ],
+        "variant": "selected",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox selected pressed state layer color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.pressed.state-layer.color",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/selected-pressed-state-layer-opacity",
+        "property": "selected pressed state layer opacity",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.checkbox.selected.pressed.state-layer.opacity"
+        ],
+        "variant": "selected",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "0.10",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox selected pressed state layer opacity",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.selected.pressed.state-layer.opacity"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/state-layer-shape/default",
+        "property": "State layer shape",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.checkbox.state-layer.shape"
+        ],
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox state layer shape",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.state-layer.shape",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "CheckboxTokens.kt",
+          "symbol": "StateLayerShape",
+          "line": 106,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L106",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "50%"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/state-layer-size/selected",
+        "property": "State layer diameter",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.checkbox.state-layer.size"
+        ],
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "40dp",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Measurements",
+          "read": "2026-12-02",
+          "token": "md.comp.checkbox.state-layer.size"
+        },
+        "compose": {
+          "value": "40.0dp",
+          "file": "CheckboxTokens.kt",
+          "symbol": "StateLayerSize",
+          "line": 109,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L109"
+        },
+        "material": {
+          "value": "40px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The painted state layer has the diameter named in the measurements table. Checkbox.kt:492 passes half the pinned diameter as the ripple radius.",
+        "issue": null
+      },
+      {
+        "id": "checkbox/unselected-disabled-container-opacity",
+        "property": "Disabled unselected box outline opacity",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.checkbox.unselected.disabled.container.opacity"
+        ],
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "0.38",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox unselected disabled container opacity",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.unselected.disabled.container.opacity"
+        },
+        "compose": {
+          "value": "0.38",
+          "file": "CheckboxTokens.kt",
+          "symbol": "UnselectedDisabledContainerOpacity",
+          "line": 112,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L112"
+        },
+        "material": {
+          "value": "0.38",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/unselected-disabled-outline-colour",
+        "property": "Disabled unselected box outline tone",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.checkbox.unselected.disabled.outline.color"
+        ],
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox unselected disabled outline color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.unselected.disabled.outline.color",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurface",
+          "file": "CheckboxTokens.kt",
+          "symbol": "UnselectedDisabledOutlineColor",
+          "line": 113,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L113",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/unselected-disabled-outline-width",
+        "property": "Disabled unselected box outline width",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.checkbox.unselected.disabled.outline.width"
+        ],
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "2dp",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox unselected disabled outline width",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.unselected.disabled.outline.width"
+        },
+        "compose": {
+          "value": "2.0dp",
+          "file": "CheckboxTokens.kt",
+          "symbol": "UnselectedDisabledOutlineWidth",
+          "line": 116,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L116"
+        },
+        "material": {
+          "value": "2px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/unselected-error-focus-outline-colour",
+        "property": "Unselected error focus box outline tone",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.checkbox.unselected.error.focus.outline.color"
+        ],
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Error",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox unselected error focus outline color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.unselected.error.focus.outline.color",
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
+        },
+        "compose": {
+          "value": "Error",
+          "file": "CheckboxTokens.kt",
+          "symbol": "UnselectedErrorFocusOutlineColor",
+          "line": 119,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L119",
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
+        },
+        "material": {
+          "value": "Error",
+          "engines": null,
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/unselected-error-hover-outline-colour",
+        "property": "Unselected error hover box outline tone",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.checkbox.unselected.error.hover.outline.color"
+        ],
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "Error",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox unselected error hover outline color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.unselected.error.hover.outline.color",
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
+        },
+        "compose": {
+          "value": "Error",
+          "file": "CheckboxTokens.kt",
+          "symbol": "UnselectedErrorHoverOutlineColor",
+          "line": 122,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L122",
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
+        },
+        "material": {
+          "value": "Error",
+          "engines": null,
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/unselected-error-outline-colour",
+        "property": "Unselected error box outline tone",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.checkbox.unselected.error.outline.color"
+        ],
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Error",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox unselected error outline color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.unselected.error.outline.color",
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
+        },
+        "compose": {
+          "value": "Error",
+          "file": "CheckboxTokens.kt",
+          "symbol": "UnselectedErrorOutlineColor",
+          "line": 125,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L125",
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
+        },
+        "material": {
+          "value": "Error",
+          "engines": null,
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/unselected-error-pressed-outline-colour",
+        "property": "Unselected error pressed box outline tone",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.checkbox.unselected.error.pressed.outline.color"
+        ],
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "Error",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox unselected error pressed outline color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.unselected.error.pressed.outline.color",
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
+        },
+        "compose": {
+          "value": "Error",
+          "file": "CheckboxTokens.kt",
+          "symbol": "UnselectedErrorPressedOutlineColor",
+          "line": 128,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L128",
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
+        },
+        "material": {
+          "value": "Error",
+          "engines": null,
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/unselected-focus-outline-colour",
+        "property": "Unselected focus box outline tone",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.checkbox.unselected.focus.outline.color"
+        ],
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox unselected focus outline color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.unselected.focus.outline.color",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurface",
+          "file": "CheckboxTokens.kt",
+          "symbol": "UnselectedFocusOutlineColor",
+          "line": 131,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L131",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/unselected-focus-outline-width",
+        "property": "Unselected focus box outline width",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.checkbox.unselected.focus.outline.width"
+        ],
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "2dp",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox unselected focus outline width",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.unselected.focus.outline.width"
+        },
+        "compose": {
+          "value": "2.0dp",
+          "file": "CheckboxTokens.kt",
+          "symbol": "UnselectedFocusOutlineWidth",
+          "line": 134,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L134"
+        },
+        "material": {
+          "value": "2px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/unselected-focus-state-layer-colour",
+        "property": "unselected focus state layer tone",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.checkbox.unselected.focus.state-layer.color"
+        ],
+        "variant": "unselected",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox unselected focus state layer color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.unselected.focus.state-layer.color",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/unselected-focus-state-layer-opacity",
+        "property": "unselected focus state layer opacity",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.checkbox.unselected.focus.state-layer.opacity"
+        ],
+        "variant": "unselected",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "0.10",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox unselected focus state layer opacity",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.unselected.focus.state-layer.opacity"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/unselected-hover-outline-colour",
+        "property": "Unselected hover box outline tone",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.checkbox.unselected.hover.outline.color"
+        ],
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox unselected hover outline color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.unselected.hover.outline.color",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurface",
+          "file": "CheckboxTokens.kt",
+          "symbol": "UnselectedHoverOutlineColor",
+          "line": 137,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L137",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/unselected-hover-outline-width",
+        "property": "Unselected hover box outline width",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.checkbox.unselected.hover.outline.width"
+        ],
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "2dp",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox unselected hover outline width",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.unselected.hover.outline.width"
+        },
+        "compose": {
+          "value": "2.0dp",
+          "file": "CheckboxTokens.kt",
+          "symbol": "UnselectedHoverOutlineWidth",
+          "line": 140,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L140"
+        },
+        "material": {
+          "value": "2px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/unselected-hover-state-layer-colour",
+        "property": "unselected hover state layer tone",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.checkbox.unselected.hover.state-layer.color"
+        ],
+        "variant": "unselected",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox unselected hover state layer color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.unselected.hover.state-layer.color",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/unselected-hover-state-layer-opacity",
+        "property": "unselected hover state layer opacity",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.checkbox.unselected.hover.state-layer.opacity"
+        ],
+        "variant": "unselected",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "0.08",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox unselected hover state layer opacity",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.unselected.hover.state-layer.opacity"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.08",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/unselected-outline-colour",
+        "property": "Unselected box outline tone",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.checkbox.unselected.outline.color"
+        ],
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox unselected outline color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.unselected.outline.color",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": "OnSurfaceVariant",
+          "file": "CheckboxTokens.kt",
+          "symbol": "UnselectedOutlineColor",
+          "line": 143,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L143",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/unselected-outline-width",
+        "property": "Unselected box outline width",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.checkbox.unselected.outline.width"
+        ],
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "2dp",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox unselected outline width",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.unselected.outline.width"
+        },
+        "compose": {
+          "value": "2.0dp",
+          "file": "CheckboxTokens.kt",
+          "symbol": "UnselectedOutlineWidth",
+          "line": 146,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L146"
+        },
+        "material": {
+          "value": "2px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/unselected-pressed-outline-colour",
+        "property": "Unselected pressed box outline tone",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.checkbox.unselected.pressed.outline.color"
+        ],
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox unselected pressed outline color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.unselected.pressed.outline.color",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurface",
+          "file": "CheckboxTokens.kt",
+          "symbol": "UnselectedPressedOutlineColor",
+          "line": 149,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L149",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/unselected-pressed-outline-width",
+        "property": "Unselected pressed box outline width",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.checkbox.unselected.pressed.outline.width"
+        ],
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "2dp",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox unselected pressed outline width",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.unselected.pressed.outline.width"
+        },
+        "compose": {
+          "value": "2.0dp",
+          "file": "CheckboxTokens.kt",
+          "symbol": "UnselectedPressedOutlineWidth",
+          "line": 152,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CheckboxTokens.kt#L152"
+        },
+        "material": {
+          "value": "2px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/unselected-pressed-state-layer-colour",
+        "property": "unselected pressed state layer tone",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.checkbox.unselected.pressed.state-layer.color"
+        ],
+        "variant": "unselected",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox unselected pressed state layer color",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.unselected.pressed.state-layer.color",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/unselected-pressed-state-layer-opacity",
+        "property": "unselected pressed state layer opacity",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.checkbox.unselected.pressed.state-layer.opacity"
+        ],
+        "variant": "unselected",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "0.10",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · Checkbox · Checkbox unselected pressed state layer opacity",
+          "read": "2026-12-07",
+          "token": "md.comp.checkbox.unselected.pressed.state-layer.opacity"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      }
+    ]
+  },
+  "provenance": {
+    "inputHash": "2f692322cbac1cb9c9de2f611e83bc4aa127cc46f1e334e906c8713650c096fc",
+    "measurementHash": "eb69ba587f23aac83b9989a5ba7a2592c9235354557490027add14ac121c7f3c"
+  }
+}

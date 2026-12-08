@@ -6,6 +6,8 @@
 @use "../../styles/abstract/theme" as t;
 
 $component: "#{base.$prefix}-select";
+$field: "#{base.$prefix}-text-field";
+$menu: "#{base.$prefix}-menu";
 
 .#{$component} {
     // Base styles - building on text field base. No width of its own: unsized,
@@ -51,8 +53,10 @@ $component: "#{base.$prefix}-select";
             height: 24px;
             vertical-align: middle;
             color: inherit;
-            transition: v.motion("duration-medium1")
-                v.motion("easing-emphasized"); // Add transition for the SVG itself
+            // The span eases the colour and the svg inherits it. A second
+            // colour transition here makes WebKit finish the arrow later.
+            // Only the open-state rotation is the svg's own transition.
+            transition: transform v.motion("duration-medium1") v.motion("easing-emphasized");
         }
     }
 
@@ -65,13 +69,12 @@ $component: "#{base.$prefix}-select";
         // 2px strip and never blocked anything; a click outside closes the
         // menu (the indicator moved to the field, which revived it).
 
-        // Apply rotation to SVG instead of the container for better positioning
-        .#{base.$prefix}-text-field__trailing-icon {
+        &:not(:focus-within) .#{$field}__trailing-icon {
             color: t.color("primary");
+        }
 
-            svg {
-                transform: rotate(180deg); // Rotate the SVG, not the container
-            }
+        .#{$field}__trailing-icon svg {
+            transform: rotate(180deg);
         }
     }
 
@@ -81,43 +84,42 @@ $component: "#{base.$prefix}-select";
         max-height: 20rem;
         overflow-y: auto;
         max-width: initial;
-
-        .#{base.$prefix}-menu__item {
-            min-height: 3rem;
-            // The selected option is the menu's own, in every layer:
-            // secondary-container and on-secondary-container
-            // (md.comp.menu.list-item.selected.container.color and
-            // .label-text.color, m3.material.io), with the menu's mark. The
-            // rule that was here gave the top layer the primary colour at
-            // 12% and a second mark.
-        }
     }
 
-    // Variant adjustments
-    &--filled {
-        // Specific adjustments for filled variant
-        .#{base.$prefix}-text-field__label {
-            // Adjust label position for filled select
-        }
+    // The same cap on the menu itself. The measurement clone is appended
+    // away from the sibling slot, and it copies the menu's classes.
+    @at-root .#{$menu}--select {
+        max-height: 20rem;
+        overflow-y: auto;
+        max-width: initial;
     }
 
-    &--outlined {
-        // Specific adjustments for outlined variant
-        .#{base.$prefix}-text-field__label {
-            // Adjust label position for outlined select
+    // The outlined autocomplete label keeps its enabled tone on hover.
+    &.#{$field}--outlined:hover:not(.#{$field}--focused):not(.#{$field}--disabled):not(.#{$field}--error):not(:has(.#{$field}__input:disabled)) {
+        .#{$field}__label {
+            color: t.color("on-surface-variant");
         }
     }
-
-    // Focus styles
-    &:focus-within {
-        .#{base.$prefix}-text-field__trailing-icon {
-            color: t.color("primary");
-        }
-    }
-
 }
 
-// `.mtrl-select__menu` marks the select's menu (the class was unprefixed,
-// so nothing here ever applied). Its never-applied rules are gone: a 460px max
-// width fought the menu's field width, a 4px margin its top-layer placement, and
-// the fade classes were never set; the menu's own motion and size apply.
+// The select uses the baseline menu's container tone and corners in every layer.
+.#{base.$prefix}-menu.#{$component}__menu--baseline-surface {
+    background-color: t.color("surface-container");
+    @include m.shape("extra-small");
+}
+
+// The top layer mounts beside the field. The option minimum follows the
+// select popup in either layer, including grouped options.
+.#{$component}__menu > .#{base.$prefix}-menu__list {
+    > .#{base.$prefix}-menu__item,
+    > .#{base.$prefix}-menu__group > ul > .#{base.$prefix}-menu__item {
+        min-height: calc(3rem - 4px * var(--#{base.$prefix}-menu-density-step, 0));
+    }
+}
+
+// The vibrant popup's unselected option uses its container's content colour.
+.#{$component}__menu.#{$menu}--vibrant {
+    .#{$menu}__item:not(.#{$menu}__item--selected, .#{$menu}__item--disabled):active {
+        @include m.state-layer(t.color("on-tertiary-container"), "pressed");
+    }
+}

@@ -198,7 +198,10 @@ export const createComponent = <S, E extends HTMLElement>(
           // attribute (`checked`) shares its name with the live property, so
           // the browser gets it as an attribute below instead.
           if (attribute.shadowed && isBrowser) continue;
-          result[attribute.name] = value;
+          // Vue turns an absent prop into false when the element exposes a
+          // boolean property. Force an attribute write so undefined removes it.
+          const name = isBrowser && attribute.type === "boolean-value" ? `^${attribute.name}` : attribute.name;
+          result[name] = value;
         }
         if (!isBrowser) for (const [name, value] of serverDefaults(described, live)) result[name] ??= value;
         if (form && props.name !== undefined) result.name = props.name;

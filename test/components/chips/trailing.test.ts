@@ -1,21 +1,23 @@
 // A filter chip's trailing icon can have its own action (the m3.material.io
 // chips' trailing icon "can be used to open a menu or remove the chip"), and a chip an
 // app makes draggable shows Compose's dragged state.
+import { installGlobals } from "../../dom-globals";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import { createChips, createFilterChip, type ChipComponent } from "../../../src/components/chips";
 
 let dom: JSDOM;
+let restoreDOM: (() => void) | undefined;
 beforeEach(() => {
   dom = new JSDOM("<!DOCTYPE html><body></body>", { url: "http://localhost/", pretendToBeVisual: true });
-  Object.assign(globalThis, {
+  restoreDOM = installGlobals({
     window: dom.window, document: dom.window.document,
     HTMLElement: dom.window.HTMLElement, Element: dom.window.Element, Node: dom.window.Node,
     Event: dom.window.Event, MouseEvent: dom.window.MouseEvent, KeyboardEvent: dom.window.KeyboardEvent,
     getComputedStyle: dom.window.getComputedStyle.bind(dom.window),
-  });
+  }, () => dom.window.close());
 });
-afterEach(() => dom.window.close());
+afterEach(() => restoreDOM?.());
 const mount = (chip: ChipComponent) => { document.body.append(chip.element); return chip; };
 const press = (target: Element, key: string) =>
   target.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));

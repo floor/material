@@ -1,14 +1,16 @@
 // src/components/card/card.ts
-import { pipe } from '../../core/compose';
+import { pipe } from '../../core/compose/pipe';
 import { createBase, withElement } from '../../core/compose/component';
 import type { ElementComponent } from '../../core/compose/component';
-import {
-  withEvents,
-  withVariant,
-  withRipple,
-  withLifecycle
-} from '../../core/compose/features';
+import { withEvents } from '../../core/compose/features/events';
+import { withVariant } from '../../core/compose/features/variant';
+import { withRipple } from '../../core/compose/features/ripple';
+import { withLifecycle } from '../../core/compose/features/lifecycle';
+import { getCleanup } from '../../core/compose/cleanup';
+import { compat } from '../../compat/hooks';
+import { PREFIX } from '../../core/config';
 import { withAPI } from './api';
+import { NESTED_ACTION_SELECTOR } from './content';
 import { CardComponent, CardConfig } from './types';
 import { 
   createBaseConfig, 
@@ -18,6 +20,37 @@ import {
   processInlineConfig,
   applyInlineConfiguration
 } from './config';
+
+/**
+ * Keeps the wave for the card's own press. The ripple starts one for every
+ * pointerdown that reaches the card's root, and two kinds are not the card's:
+ * a press on a child action of a card that promotes its child actions (the
+ * child owns that click, as the card's click forwarding has it), and any press
+ * while the card is disabled, which a descendant that takes pointer events
+ * still sends up. This listener is added after the ripple's, so it runs after
+ * it in the same dispatch, and takes back the wave just started before
+ * anything is painted.
+ */
+const withOwnPress = (config: CardConfig) => <C extends ElementComponent>(component: C): C => {
+  const rippled = withRipple({ ...config, ripple: true })(component);
+  const { element, ripple } = rippled;
+  const refuse = (event: Event): void => {
+    const disabled =
+      element.getAttribute('aria-disabled') === 'true' ||
+      element.classList.contains(`${component.getClass('card')}--state-disabled`);
+    const childAction =
+      config.promoteChildActions &&
+      ((event.target as Element).closest?.(NESTED_ACTION_SELECTOR) || element) !== element;
+    if (disabled || childAction) {
+      element.querySelector(`:scope > .${PREFIX}-ripple`)?.lastElementChild?.remove();
+    }
+  };
+  element.addEventListener('pointerdown', refuse);
+  const cleanup = getCleanup(component);
+  cleanup.add(() => element.removeEventListener('pointerdown', refuse));
+  if (config.ripple === undefined && compat) cleanup.add(compat.cardRipple(element, ripple, refuse));
+  return rippled;
+};
 
 /**
  * Creates a new Card component following Material Design 3 principles.
@@ -127,7 +160,12 @@ const createCard = (config: CardConfig = {}): CardComponent => {
       withEvents(),
       withElement(getElementConfig(baseConfig)),
       withVariant(baseConfig),
-      baseConfig.clickable ? withRipple(baseConfig) : <C extends ElementComponent>(c: C): C => c,
+      // A clickable card is a button, and its press is the ripple, unless
+      // `ripple: false` keeps the static pressed layer. withRipple mounts
+      // nothing unless the config asks for it: clickable is the request.
+      baseConfig.clickable && baseConfig.ripple !== false
+        ? withOwnPress(baseConfig)
+        : <C extends ElementComponent>(c: C): C => c,
       withLifecycle(),
       withInteractiveBehavior,
       comp => withAPI({ ...getApiConfig(comp), config: baseConfig })(comp)

@@ -241,12 +241,23 @@ $sheet-overshoot-guard: 32px;
   transition: $transitions;
 }
 
-// Focus Ring
-@mixin focus-ring($color: var(--#{v.$prefix}-sys-color-primary), $width: 2px, $offset: 2px) {
-  &:focus-visible {
+// Keyboard focus indicator. m3.material.io foundations/interaction/states/
+// applying-states, "Keyboard focus indicator", read 2026-11-26: the ring
+// shows where keyboard focus is. It is 3px, in Secondary, 2px outside the
+// control. A negative $offset draws the stroke inside the edge.
+// $wrap keeps the card's call: the ring and its elevation sit on
+// :focus-visible. A rule that is already the focus selector, or that paints
+// a pseudo, passes $wrap: false and gets only the outline.
+@mixin focus-ring($color: var(--#{base.$prefix}-sys-color-secondary), $width: 3px, $offset: 2px, $wrap: true) {
+  @if $wrap {
+    &:focus-visible {
+      outline: $width solid $color;
+      outline-offset: $offset;
+      @include elevation(1);
+    }
+  } @else {
     outline: $width solid $color;
     outline-offset: $offset;
-    @include elevation(1);
   }
 }
 
@@ -391,6 +402,25 @@ $sheet-overshoot-guard: 32px;
 @mixin high-contrast {
   @media (forced-colors: active) {
     @content;
+  }
+}
+
+// Use inside high-contrast. An overlay keeps the painted edge above media
+// and separate from a component's own focus outline.
+@mixin high-contrast-edge($offset: -1px, $overlay: false) {
+  @if $overlay {
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      border: 1px solid CanvasText;
+      border-radius: inherit;
+    }
+  } @else {
+    outline: 1px solid CanvasText;
+    outline-offset: $offset;
   }
 }
 
@@ -562,5 +592,29 @@ $sheet-overshoot-guard: 32px;
 @mixin print {
   @media print {
     @content;
+  }
+}
+
+// The menu's reveal, shared so a drawer section cannot drift from it: the
+// surface grows from its top edge with a fade — transform and opacity ride
+// the same duration and curve (duration-medium1, easing-emphasized). The
+// menu keeps its visibility and pointer-events on its own rules; a caller
+// that hides the closed surface does the same.
+@mixin reveal-motion($open: false, $withVisibility: false) {
+  transform: scaleY(if($open, 1, 0));
+  transform-origin: top center;
+  opacity: if($open, 1, 0);
+  // A caller that hides its closed surface with visibility adds it to the
+  // same transition: opening turns visible at once (the transform carries
+  // the reveal), closing stays visible until the end, so the shrink is seen.
+  @if $withVisibility {
+    transition:
+      transform v.motion("duration-medium1") v.motion("easing-emphasized"),
+      opacity v.motion("duration-medium1") v.motion("easing-emphasized"),
+      visibility v.motion("duration-medium1");
+  } @else {
+    transition:
+      transform v.motion("duration-medium1") v.motion("easing-emphasized"),
+      opacity v.motion("duration-medium1") v.motion("easing-emphasized");
   }
 }

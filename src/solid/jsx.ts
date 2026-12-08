@@ -94,6 +94,7 @@ declare module "solid-js" {
       "selected": Prop<"selected">;
       "checked": Prop<"checked">;
       "value": Prop<"value">;
+      "showStopIndicator": Prop<"showStopIndicator">;
       "indeterminate": Prop<"indeterminate">;
       "visible": Prop<"visible">;
       "secondValue": Prop<"secondValue">;

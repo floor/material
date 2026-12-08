@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en" data-theme="baseline">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>carousel, windowed engine</title>
+<link rel="stylesheet" href="../../../../../dist/styles.css">
+<style>
+  body { margin: 0; padding: 16px 0 48px; font: 14px/1.5 system-ui, sans-serif; background: #fbf8ff; color: #1c1b1f; min-height: 150vh }
+  h1 { font-size: 18px; margin: 0 16px 8px }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 0 16px 12px }
+  .bar select, .bar button { min-height: 40px; font: inherit; padding: 0 12px }
+  .stage { height: 260px }
+  .stage.tall { height: 70vh }
+  output { display: block; margin: 8px 16px; font: 12px/1.4 ui-monospace, monospace; color: #49454f }
+</style>
+</head>
+<body>
+<h1>Carousel: the windowed engine, <code>createCarousel({ engine: windowedEngine })</code></h1>
+<div class="bar">
+  <label>Runs <select id="runs"><option value="engine">Windowed engine</option><option value="native">Native</option></select></label>
+  <label>Layout <select id="variant"><option>multi-browse</option><option>uncontained</option><option>hero</option><option>hero-center</option><option>full-screen</option></select></label>
+  <label>Items <select id="count"><option>1</option><option>3</option><option>5</option><option selected>8</option><option>40</option><option>200</option><option>10000</option></select></label>
+  <label>Direction <select id="dir"><option>ltr</option><option>rtl</option></select></label>
+  <label><input type="checkbox" id="wheel"> wheel option</label>
+  <label><input type="checkbox" id="loop"> loop</label>
+  <button id="prev" type="button">Previous</button>
+  <button id="next" type="button">Next</button>
+</div>
+<div class="stage" id="stage"></div>
+<output id="readout"></output>
+<script type="module">
+import { createCarousel } from "../../../../../dist/components/carousel/index.js";
+import { windowedEngine } from "../../../../../dist/components/carousel/windowed-engine.js";
+
+const byId = (id) => document.getElementById(id);
+const names = ["runs", "variant", "count", "dir"];
+const params = new URLSearchParams(location.search);
+for (const name of names) if (params.get(name)) byId(name).value = params.get(name);
+for (const name of ["wheel", "loop"]) byId(name).checked = params.get(name) === "1";
+const commit = await fetch("/__commit").then((response) => response.ok ? response.text() : "unknown").catch(() => "unknown");
+let carousel, changes;
+
+const show = () => {
+  byId("readout").textContent = `slide ${carousel.getValue() + 1} of ${carousel.slides.getCount()} · ${carousel.slides.getElements().length} slides in the page · changes ${changes.slice(-8).map((value) => value + 1).join(" ") || "none"} · build ${commit}`;
+};
+const mount = () => {
+  const initialSlide = carousel?.getValue() ?? 0;
+  carousel?.destroy();
+  const [runs, variant, count, dir] = names.map((name) => byId(name).value);
+  history.replaceState(null, "", `?${new URLSearchParams({ runs, variant, count, dir, wheel: byId("wheel").checked ? "1" : "0", loop: byId("loop").checked ? "1" : "0" })}`);
+  document.documentElement.dir = dir;
+  changes = [];
+  carousel = createCarousel({
+    variant, initialSlide, wheel: byId("wheel").checked, loop: byId("loop").checked,
+    ...(runs === "engine" ? { engine: windowedEngine } : {}),
+    slides: Array.from({ length: Number(count) }, (_, i) => ({ image: `../slides/slide-${i % 6 + 1}.svg`, alt: "", title: `Slide ${i + 1}` })),
+  });
+  carousel.on("change", ({ value }) => { changes.push(value); show(); });
+  byId("stage").classList.toggle("tall", variant === "full-screen");
+  byId("stage").replaceChildren(carousel.element);
+  window.carousel = carousel;
+  requestAnimationFrame(show);
+};
+for (const name of [...names, "wheel", "loop"]) byId(name).addEventListener("change", mount);
+byId("prev").addEventListener("click", () => carousel.prev());
+byId("next").addEventListener("click", () => carousel.next());
+mount();
+</script>
+</body>
+</html>

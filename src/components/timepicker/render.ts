@@ -1,5 +1,6 @@
 // src/components/timepicker/render.ts
 
+import { compat } from "../../compat/hooks";
 import {
   ResolvedTimePickerConfig,
   TimeValue,
@@ -10,13 +11,15 @@ import {
 import { TIMEPICKER_ICONS } from "./constants";
 import { padZero, convertTo12Hour, limitsOf, reachable, constrainTime, secondsOfTime } from "./utils";
 import { createDial, nameFor, type DialSelector } from "./dial";
+import { createScrollField, type ScrollField } from "./scroll";
 
-/** An hour, minute or second box: a radio in dial mode, a number input in input mode. */
-type TimeField = HTMLInputElement | HTMLButtonElement;
+/** An hour, minute or second box: a radio in dial mode, a number input in input mode, a spinbutton in scroll mode. */
+type TimeField = HTMLInputElement | HTMLButtonElement | HTMLDivElement;
 
 let fieldIds = 0;
 
-import { setHTML } from "../../core/dom/html";
+import { createRipple } from "../../core/compose/features/ripple";
+import { stylePickerButton } from "../../core/dom/picker-buttons";
 /** Keep the heading and dialog name in sync without replacing focused controls. */
 export const nameTimePicker = (container: HTMLElement, config: ResolvedTimePickerConfig): void => {
   let title = container.querySelector<HTMLElement>(`.${config.prefix}-time-picker__title`);
@@ -45,13 +48,23 @@ export const nameTimePicker = (container: HTMLElement, config: ResolvedTimePicke
  * @param {TimeValue} timeValue - Current time value
  * @param {TimePickerConfig} config - Time picker configuration
  * @param {Function} onTimeChange - Optional callback when time changes
+ * @param {Function} onSettled - Called when a choice is final, for an inline picker to commit
  */
+/** What a render leaves behind: a stop for the scroll fields and a cleanup. */
+export interface RenderedTimePicker {
+  /** Ends a movement of the scroll fields; reports whether one was running. */
+  stop: (finish: boolean) => boolean;
+  /** Releases what the render attached to its action buttons. */
+  dispose: () => void;
+}
+
 export const renderTimePicker = (
   container: HTMLElement,
   timeValue: TimeValue,
   config: ResolvedTimePickerConfig,
-  onTimeChange?: (key: "hours" | "minutes" | "seconds", value: number) => void
-): void => {
+  onTimeChange?: (key: "hours" | "minutes" | "seconds", value: number) => void,
+  onSettled?: () => void
+): RenderedTimePicker => {
   // Clear container content
   container.replaceChildren();
 
@@ -77,6 +90,10 @@ export const renderTimePicker = (
   // they are radios, "Select hour" and "Select minutes", as in Compose; typing
   // a time is the input mode's. They were number fields in both modes.
   const dialMode = config.type === TIME_PICKER_TYPE.DIAL;
+  const scrollMode = config.type === TIME_PICKER_TYPE.SCROLL;
+  const expressive = config.alternate === TIME_PICKER_TYPE.SCROLL;
+  const disabled = config.disabled === true;
+  const scrolls: Partial<Record<DialSelector, ScrollField>> = {};
   // The fields and their separators: a box of their own, kept left to right in
   // any direction, as a time is written (Compose); the AM/PM selector follows the
   // page's direction beside it.
@@ -99,8 +116,10 @@ export const renderTimePicker = (
     if (dialMode) {
       field.textContent = padZero(value);
       field.setAttribute("aria-label", `${SELECT[unit]}: ${nameFor(unit, config.format, value)}`);
+    } else if (scrollMode) {
+      scrolls[unit]?.update(value);
     } else {
-      field.value = padZero(value);
+      (field as HTMLInputElement).value = padZero(value);
     }
   };
 
@@ -109,9 +128,36 @@ export const renderTimePicker = (
     const wrapper = document.createElement("div");
     wrapper.className = `${config.prefix}-time-picker__time-input-field`;
     let field: TimeField;
+    if (scrollMode) {
+      // Minutes and seconds off the step are not in the list; the time the
+      // picker starts on is, on the step or not.
+      const by = unit === "minute" ? minuteStep : unit === "second" ? secondStep : 1;
+      const values = Array.from({ length: max - min + 1 }, (_, i) => min + i)
+        .filter(item => item % by === 0 || item === value);
+      const scroll = scrolls[unit] = createScrollField({
+        prefix: config.prefix,
+        unit,
+        label: NAME[unit],
+        values,
+        value,
+        text: item => nameFor(unit, config.format, item),
+        allowed: item => canReach(unit, item),
+        onSelect: (item, final) => selectFromScroll(unit, item, final),
+        onLost: () => { stopFields(false); refresh(); },
+        onTyped: () => fields()[fields().findIndex(([type]) => type === unit) + 1]?.[1].focus(),
+      });
+      if (disabled) {
+        scroll.element.tabIndex = -1;
+        scroll.element.setAttribute("aria-disabled", "true");
+      }
+      wrapper.appendChild(scroll.element);
+      selectors.appendChild(wrapper);
+      return scroll.element as HTMLDivElement;
+    }
     if (dialMode) {
-      field = document.createElement("button");
-      field.type = "button";
+      const radio = document.createElement("button");
+      field = radio;
+      radio.type = "button";
       field.setAttribute("role", "radio");
       const active = unit === "hour";
       field.setAttribute("aria-checked", String(active));
@@ -126,6 +172,7 @@ export const renderTimePicker = (
       input.setAttribute("aria-label", NAME[unit]);
       input.setAttribute("inputmode", "numeric");
       input.setAttribute("pattern", "[0-9]*");
+      input.disabled = disabled;
       field = input;
     }
     field.className = `${config.prefix}-time-picker__${CLASS[unit]}`;
@@ -134,7 +181,7 @@ export const renderTimePicker = (
     wrapper.appendChild(field);
     // Input mode labels its fields below them: Hour, Minute (M3's supporting
     // text). Only a seconds field had one, in both modes.
-    if (!dialMode) {
+    if (!dialMode && !expressive) {
       field.id = `${config.prefix}-time-picker-${unit}-${++fieldIds}`;
       const label = document.createElement("label");
       label.className = `${config.prefix}-time-picker__input-label`;
@@ -153,6 +200,28 @@ export const renderTimePicker = (
     selectors.appendChild(separator);
   };
 
+  // minTime, maxTime, minuteStep and secondStep, which were accepted and never
+  // applied. A dial number or AM/PM that cannot be reached is disabled,
+  // a pick lands on the step, and a time outside the limits moves to the nearest
+  // one inside.
+  const limits = limitsOf(config.minTime, config.maxTime);
+  const minuteStep = Math.max(1, Math.floor(config.minuteStep) || 1);
+  const secondStep = Math.max(1, Math.floor(config.secondStep) || 1);
+
+  const HALF_DAY = 12 * 3600;
+  const to24 = (hour: number): number =>
+    config.format === TIME_FORMAT.MILITARY ? hour : (hour % 12) + (timeValue.period === TIME_PERIOD.PM ? 12 : 0);
+  /** Whether a value is inside the limits, given the rest of the time. */
+  function canReach(unit: DialSelector, value: number): boolean {
+    if (unit === "hour") {
+      const start = to24(value) * 3600;
+      return reachable(limits, start, start + 3599);
+    }
+    const hour = timeValue.hours * 3600;
+    if (unit === "minute") return reachable(limits, hour + value * 60, hour + value * 60 + 59);
+    return reachable(limits, hour + timeValue.minutes * 60 + value);
+  }
+
   const military = config.format === TIME_FORMAT.MILITARY;
   const hoursInput = createField("hour", military ? 0 : 1, military ? 23 : 12, displayHours);
   createSeparator();
@@ -164,6 +233,14 @@ export const renderTimePicker = (
   if (config.showSeconds) {
     createSeparator();
     secondsInput = createField("second", 0, 59, timeValue.seconds || 0);
+  }
+
+  // Inline, AM/PM and the toggle share a column beside the fields.
+  let side = inputContainer;
+  if (config.inline) {
+    side = document.createElement("div");
+    side.className = `${config.prefix}-time-picker__side`;
+    inputContainer.appendChild(side);
   }
 
   // Add period selector for 12-hour format
@@ -188,7 +265,7 @@ export const renderTimePicker = (
       option.textContent = period;
       option.setAttribute("role", "radio");
       option.setAttribute("aria-checked", selected ? "true" : "false");
-      option.setAttribute("tabindex", selected ? "0" : "-1");
+      option.setAttribute("tabindex", selected && !disabled ? "0" : "-1");
       return option;
     };
 
@@ -197,15 +274,15 @@ export const renderTimePicker = (
 
     periodContainer.appendChild(amPeriod);
     periodContainer.appendChild(pmPeriod);
-    inputContainer.appendChild(periodContainer);
+    if (disabled) periodContainer.setAttribute("aria-disabled", "true");
+    side.appendChild(periodContainer);
   }
 
-  // Create canvas-based dial container (shown/hidden based on mode)
+  // The dial's container (hidden in the other modes; the scroll picker has none)
   const dialContainer = document.createElement("div");
   dialContainer.className = `${config.prefix}-time-picker__dial`;
-  dialContainer.style.display =
-    config.type === TIME_PICKER_TYPE.DIAL ? "block" : "none";
-  content.appendChild(dialContainer);
+  dialContainer.style.display = dialMode ? "block" : "none";
+  if (!expressive) content.appendChild(dialContainer);
 
   // The dial, in the DOM: a listbox of its numbers, operable by pointer and by
   // keyboard, with a hand that springs between values. It was a canvas hidden
@@ -221,7 +298,7 @@ export const renderTimePicker = (
   // Create actions container
   const actions = document.createElement("div");
   actions.className = `${config.prefix}-time-picker__actions`;
-  container.appendChild(actions);
+  if (!config.inline) container.appendChild(actions);
 
   // Create type toggle button
   const toggleTypeButton = document.createElement("button");
@@ -231,20 +308,19 @@ export const renderTimePicker = (
   toggleTypeButton.setAttribute("type", "button");
   toggleTypeButton.setAttribute(
     "aria-label",
-    config.type === TIME_PICKER_TYPE.DIAL
+    config.type !== TIME_PICKER_TYPE.INPUT
       ? "Toggle input picker"
-      : "Toggle dial picker"
+      : expressive ? "Toggle scroll picker" : "Toggle dial picker"
   );
-  // The button already has its own name. The graphic is decorative. An author
-  // icon string is wrapped, not rewritten (https://w3c.github.io/aria/#aria-hidden).
-  const toggleIcon = document.createElement("span");
-  toggleIcon.setAttribute("aria-hidden", "true");
-  setHTML(toggleIcon,
-    config.type === TIME_PICKER_TYPE.DIAL
+  toggleTypeButton.disabled = disabled;
+  stylePickerButton(toggleTypeButton, config.prefix, {
+    icon: config.type !== TIME_PICKER_TYPE.INPUT
       ? config.keyboardIcon || TIMEPICKER_ICONS.KEYBOARD
-      : config.clockIcon || TIMEPICKER_ICONS.CLOCK);
-  toggleTypeButton.appendChild(toggleIcon);
-  actions.appendChild(toggleTypeButton);
+      : expressive
+        ? config.scrollIcon || TIMEPICKER_ICONS.SCROLL
+        : config.clockIcon || TIMEPICKER_ICONS.CLOCK,
+  });
+  (config.inline ? side : actions).appendChild(toggleTypeButton);
 
   // Create action buttons container
   const actionButtons = document.createElement("div");
@@ -254,16 +330,20 @@ export const renderTimePicker = (
   // Create cancel button
   const cancelButton = document.createElement("button");
   cancelButton.className = `${config.prefix}-time-picker__cancel`;
-  cancelButton.textContent = config.cancelText || "Cancel";
+  stylePickerButton(cancelButton, config.prefix, { text: config.cancelText || "Cancel" });
   cancelButton.setAttribute("type", "button");
   actionButtons.appendChild(cancelButton);
 
   // Create confirm button
   const confirmButton = document.createElement("button");
   confirmButton.className = `${config.prefix}-time-picker__confirm`;
-  confirmButton.textContent = config.confirmText || "OK";
+  stylePickerButton(confirmButton, config.prefix, { text: config.confirmText || "OK" });
   confirmButton.setAttribute("type", "button");
   actionButtons.appendChild(confirmButton);
+  const ripple = createRipple();
+  const actionControls = [toggleTypeButton, cancelButton, confirmButton];
+  for (const control of actionControls) ripple.mount(control);
+
 
   // Track active selector for clock dial
   let activeSelector: DialSelector = "hour";
@@ -287,28 +367,13 @@ export const renderTimePicker = (
     dial.update(timeValue, activeSelector);
   };
 
-  // minTime, maxTime, minuteStep and secondStep, which were accepted and never
-  // applied. A dial number or AM/PM that cannot be reached is disabled,
-  // a pick lands on the step, and a time outside the limits moves to the nearest
-  // one inside.
-  const limits = limitsOf(config.minTime, config.maxTime);
-  const minuteStep = Math.max(1, Math.floor(config.minuteStep) || 1);
-  const secondStep = Math.max(1, Math.floor(config.secondStep) || 1);
-  const HALF_DAY = 12 * 3600;
   const roundToStep = (value: number, step: number): number => Math.min(Math.round(value / step) * step, 59 - (59 % step));
-  const to24 = (hour: number): number =>
-    config.format === TIME_FORMAT.MILITARY ? hour : (hour % 12) + (timeValue.period === TIME_PERIOD.PM ? 12 : 0);
   const periodAllowed = (period: TIME_PERIOD): boolean =>
     period === TIME_PERIOD.AM ? reachable(limits, 0, HALF_DAY - 1) : reachable(limits, HALF_DAY, 2 * HALF_DAY - 1);
   /** Whether a dial value can be picked, given the rest of the time. */
   function allowed(unit: DialSelector, value: number): boolean {
-    if (unit === "hour") {
-      const start = to24(value) * 3600;
-      return reachable(limits, start, start + 3599);
-    }
-    const hour = timeValue.hours * 3600;
-    if (unit === "minute") return value % minuteStep === 0 && reachable(limits, hour + value * 60, hour + value * 60 + 59);
-    return value % secondStep === 0 && reachable(limits, hour + timeValue.minutes * 60 + value);
+    const step = unit === "minute" ? minuteStep : unit === "second" ? secondStep : 1;
+    return value % step === 0 && canReach(unit, value);
   }
 
   /** Shows the time everywhere: the fields, AM/PM and the dial. */
@@ -317,6 +382,7 @@ export const renderTimePicker = (
     show(minutesInput, timeValue.minutes);
     show(secondsInput, timeValue.seconds ?? 0);
     markPeriod();
+    compat?.dial(container, config.dialSpring, animate);
     dial.update(timeValue, activeSelector, animate);
   };
 
@@ -341,7 +407,7 @@ export const renderTimePicker = (
       element.setAttribute("aria-checked", String(selected));
       // Out of the tab order: a radiogroup is one stop, and the selected
       // option is the one Tab reaches.
-      element.setAttribute("tabindex", selected ? "0" : "-1");
+      element.setAttribute("tabindex", selected && !disabled ? "0" : "-1");
       if (periodAllowed(period)) element.removeAttribute("aria-disabled");
       else element.setAttribute("aria-disabled", "true");
     }
@@ -349,6 +415,7 @@ export const renderTimePicker = (
 
   // Initial renders (including setValue) retain their hand animation.
   // Field changes jump; a DOM-only server has no computed styles.
+  compat?.dial(container, config.dialSpring, typeof getComputedStyle === "function");
   dial.update(timeValue, activeSelector, typeof getComputedStyle === "function");
 
   // The mode toggle is handled once, by the API, which re-renders the picker and
@@ -425,6 +492,7 @@ export const renderTimePicker = (
 
     if (commit) settle();
     notify(previousValue);
+    if (commit) onSettled?.();
   };
 
   // Native input keeps the form current while typing. Also accept change
@@ -471,13 +539,14 @@ export const renderTimePicker = (
 
   // Handle period selection (AM/PM)
   const handlePeriodChange = (period: TIME_PERIOD) => {
-    if (timeValue.period === period || !periodAllowed(period)) return;
+    if (disabled || timeValue.period === period || !periodAllowed(period)) return;
     const previousValue = { ...timeValue };
     timeValue.period = period;
     // The same hour on the other half of the day.
     timeValue.hours = (timeValue.hours % 12) + (period === TIME_PERIOD.PM ? 12 : 0);
     settle();
     notify(previousValue);
+    onSettled?.();
   };
 
   // Add event listeners for period selectors
@@ -573,6 +642,48 @@ export const renderTimePicker = (
     }
   }
 
+  // A value that reaches the centre of a scroll field. The time follows as it
+  // goes, so OK takes what is shown; the limits are applied, and `input` goes
+  // out, once the field has come to rest, as a drag on the dial does.
+  function selectFromScroll(unit: DialSelector, value: number, final: boolean): void {
+    started ??= { ...timeValue };
+    if (unit === "hour") {
+      timeValue.hours = to24(value);
+      timeValue.period = timeValue.hours >= 12 ? TIME_PERIOD.PM : TIME_PERIOD.AM;
+    } else if (unit === "minute") {
+      timeValue.minutes = value;
+    } else {
+      timeValue.seconds = value;
+    }
+    // Another field still moves: the time is whole when both have come to rest.
+    if (!final || Object.values(scrolls).some(field => field.moving())) return;
+    const previousValue = started;
+    started = null;
+    if (secondsOfTime(previousValue) === secondsOfTime(timeValue)) return;
+    settle();
+    notify(previousValue);
+    onSettled?.();
+  }
+
+  // Scroll mode: Left and Right move between the fields, which read left to
+  // right in any direction; Enter and Space confirm one and move on.
+  if (scrollMode) {
+    const order = fields().map(([, field]) => field);
+    order.forEach((field, index) => field.addEventListener("keydown", event => {
+      const e = event as KeyboardEvent;
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      const key = e.key;
+      if (key === "ArrowLeft" || key === "ArrowRight") {
+        event.preventDefault();
+        order[index + (key === "ArrowRight" ? 1 : -1)]?.focus();
+        return;
+      }
+      if (key !== "Enter" && key !== " " && key !== "Spacebar") return;
+      event.preventDefault();
+      (order[index + 1] ?? (config.inline ? field : confirmButton)).focus();
+    }));
+  }
+
   markPeriod();
 
   // Dial mode: the boxes are a radiogroup. A click or Enter or Space checks one
@@ -594,4 +705,21 @@ export const renderTimePicker = (
       });
     }
   }
+
+  // Ends what the scroll fields are doing. `finish` lands them and reports the
+  // time; otherwise the time is what it was before they moved.
+  function stopFields(finish: boolean): boolean {
+    const all = Object.values(scrolls);
+    const moved = all.some(field => field.moving()) || started !== null;
+    for (const field of all) field.stop(finish);
+    if (!finish && scrollMode && started) Object.assign(timeValue, started);
+    if (scrollMode) started = null;
+    return moved;
+  }
+  return {
+    stop: stopFields,
+    dispose: () => {
+      for (const control of actionControls) ripple.unmount(control);
+    },
+  };
 };

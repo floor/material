@@ -1,27 +1,40 @@
 // test/ssr/construct.fixture.ts
-import { expect, test } from "bun:test";
+import { installGlobals } from "../dom-globals";
+import { expect, test, beforeEach, afterEach } from "bun:test";
 import * as linkedom from "linkedom";
 import { cases } from "../../scripts/fixtures/preupgrade-cases";
 
 const view = linkedom.parseHTML("<!doctype html><html><head></head><body></body></html>");
 // Install only linkedom's DOM, without layout, animation or observer shims.
-for (const [name, value] of Object.entries(linkedom)) {
-  if (typeof value === "function" && /^[A-Z]/.test(name)) {
-    Object.defineProperty(globalThis, name, { configurable: true, writable: true, value });
-  }
-}
-Object.assign(globalThis, {
+const globals = {
+  ...Object.fromEntries(Object.entries(linkedom).filter(
+    ([name, value]) => typeof value === "function" && /^[A-Z]/.test(name),
+  )),
   window: view,
   self: view,
   document: view.document,
   customElements: view.customElements,
   MutationObserver: view.MutationObserver,
-});
+};
 
-// Import after installing the DOM: element classes extend its HTMLElement.
-const { defineAll, elements } = await import("../../src/elements");
-const { setHTML } = await import("../../src/core/dom/html");
-defineAll();
+// Import and register with the DOM installed: element classes extend its HTMLElement.
+const { elements, setHTML } = await (async () => {
+  const restoreDOM = installGlobals(globals);
+  try {
+    const { defineAll, elements } = await import("../../src/elements");
+    const { setHTML } = await import("../../src/core/dom/html");
+    defineAll();
+    return { elements, setHTML };
+  } finally {
+    restoreDOM();
+  }
+})();
+
+let restoreDOM: (() => void) | undefined;
+beforeEach(() => {
+  restoreDOM = installGlobals(globals);
+});
+afterEach(() => restoreDOM?.());
 
 test("the server DOM has no browser-only APIs", () => {
   for (const name of ["getComputedStyle", "requestAnimationFrame", "cancelAnimationFrame", "ResizeObserver", "matchMedia"]) {

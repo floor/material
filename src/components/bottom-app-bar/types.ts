@@ -4,7 +4,7 @@
  * @description Type definitions for Bottom App Bar component
  */
 
-import { ElementComponent } from '../../core/compose';
+import type { ElementComponent } from '../../core/compose/component';
 
 /**
  * FAB position type for Bottom App Bar

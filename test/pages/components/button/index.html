@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en" data-theme="baseline">
+<head>
+<meta charset="utf-8">
+<title>button</title>
+<link rel="stylesheet" href="../../../../dist/styles.css">
+<link rel="stylesheet" href="../../shared/harness.css">
+</head>
+<body>
+<script type="module">
+import { upgradeControlScenario } from "../../shared/upgrade-control-scenario.js";
+import { initPage, section, scenario } from "../../shared/harness.js";
+import { defineExtendedFab, defineFab, defineIconButton } from "../../../../dist/elements/index.js";
+import "../../../../dist/elements/css/extended-fab.js";
+import "../../../../dist/elements/css/fab.js";
+import "../../../../dist/elements/css/icon-button.js";
+import { createButton } from "../../../../dist/components/button/index.js";
+import { createButtonGroup } from "../../../../dist/components/button-group/index.js";
+import { createSplitButton } from "../../../../dist/components/split-button/index.js";
+import { configureHTML } from "../../../../dist/core/index.js";
+await initPage({ name: "button" });
+defineIconButton();
+defineFab();
+defineExtendedFab();
+const main = document.getElementById("tp-main");
+
+const samples = [];
+scenario(section(main, "Variants & sizes"), {
+  title: "Small buttons at four densities",
+  lookFor: "the visible button gets shorter with each step",
+  expected: "40, 36, 32 and 28 px tall, with a 48 px hit area",
+  mount: (body) => {
+    const row = Object.assign(document.createElement("div"), { className: "tp-row" });
+    for (const density of [0, -1, -2, -3]) {
+      const { element } = createButton({ size: "s", text: `Density ${density}` });
+      element.style.setProperty("--mtrl-density", String(density));
+      samples.push(element);
+      row.append(element);
+    }
+    body.append(row);
+  },
+  measure: () => samples.map(button =>
+    `${button.textContent.trim()} · ${button.getBoundingClientRect().height} px tall · ${getComputedStyle(button, "::after").height} hit area`,
+  ).join(" / "),
+});
+
+const restButtons = [];
+scenario(section(main, "Variants & sizes"), {
+  title: "Round corners and end padding at rest",
+  lookFor: "Move the pointer away and compare the five filled sizes.",
+  expected: "Each button has round ends. The end padding follows its size.",
+  mount: (body) => {
+    const row = Object.assign(document.createElement("div"), { className: "tp-row" });
+    for (const size of ["xs", "s", "m", "l", "xl"]) {
+      const { element } = createButton({ size, variant: "filled", text: size.toUpperCase() });
+      restButtons.push({ size, element });
+      row.append(element);
+    }
+    body.append(row);
+  },
+  measure: () => restButtons.map(({ size, element }) => {
+    const style = getComputedStyle(element);
+    return `${size.toUpperCase()} · ${style.borderTopLeftRadius} radius · ${style.paddingInlineEnd} end padding`;
+  }).join(" / "),
+});
+
+const outlinedButtons = [];
+scenario(section(main, "Variants & sizes"), {
+  title: "Outlined button stroke by size",
+  lookFor: "Compare the outlines with the pointer away from the buttons.",
+  expected: "The reading shows the stroke width for each size from XS to XL.",
+  mount: (body) => {
+    const row = Object.assign(document.createElement("div"), { className: "tp-row" });
+    for (const size of ["xs", "s", "m", "l", "xl"]) {
+      const { element } = createButton({ size, variant: "outlined", text: size.toUpperCase() });
+      outlinedButtons.push({ size, element });
+      row.append(element);
+    }
+    body.append(row);
+  },
+  measure: () => outlinedButtons.map(({ size, element }) =>
+    `${size.toUpperCase()} · ${getComputedStyle(element).borderTopWidth}`,
+  ).join(" / "),
+});
+
+const restingToggles = [];
+scenario(section(main, "States"), {
+  title: "Toggle paint at rest",
+  lookFor: "Move the pointer away and compare the selected and unselected pair for each variant.",
+  expected: "Each pair shows the container, label, and icon colours for its resting selection state.",
+  mount: (body) => {
+    const icon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 11h14v2H5z"/></svg>';
+    for (const variant of ["filled", "elevated", "tonal", "outlined"]) {
+      const row = Object.assign(document.createElement("div"), { className: "tp-row" });
+      for (const selected of [false, true]) {
+        const { element } = createButton({ variant, size: "m", toggle: true, selected, icon,
+          text: `${variant} ${selected ? "selected" : "unselected"}` });
+        restingToggles.push(element);
+        row.append(element);
+      }
+      body.append(row);
+    }
+  },
+  measure: () => restingToggles.map(button => {
+    const surface = getComputedStyle(button);
+    const label = getComputedStyle(button.querySelector(".mtrl-button__text"));
+    const icon = getComputedStyle(button.querySelector(".mtrl-button__icon"));
+    return `${button.textContent.trim()} · ${surface.backgroundColor} container · ${label.color} label · ${icon.color} icon`;
+  }).join(" / "),
+});
+
+const policy = { seen: [], buttons: [] };
+scenario(section(main, "States"), {
+  title: "Icon markup and the HTML policy",
+  lookFor: "Compare the three buttons: an object and an array icon with a policy set, then the no-policy control. The policy replaces the inert marker it receives.",
+  expected: "With a policy configured, both values are converted to text and passed through it (POLICY), the array as its text; the control, mounted with no policy, writes its icon as markup (MARKER).",
+  mount: (body) => {
+    const marker = '<span data-probe="inert">MARKER</span>';
+    configureHTML({ sanitize: (html) => { policy.seen.push(html); return html.replaceAll("MARKER", "POLICY"); } });
+    const object = createButton({ icon: { toString: () => marker } }).element;
+    const array = createButton({ icon: [marker] }).element;
+    configureHTML(null);
+    const control = createButton({ icon: { toString: () => marker } }).element;
+    for (const button of [object, array, control]) button.className += " tp-policy";
+    policy.buttons = [object, array, control];
+    const row = Object.assign(document.createElement("div"), { className: "tp-row" });
+    row.append(...policy.buttons);
+    body.append(row);
+  },
+  measure: () => policy.buttons.map((button, index) =>
+    `${["object", "array", "control"][index]}: ${button.innerHTML.includes("POLICY") ? "POLICY" : button.innerHTML.includes("MARKER") ? "MARKER" : "nothing"}`,
+  ).join(" · ") + ` · the policy saw ${policy.seen.length} value(s)`,
+});
+
+let toggle;
+scenario(section(main, "States"), {
+  title: "Selected small square toggle",
+  lookFor: "select the button, then move the pointer away",
+  expected: "the resting selected corner is 20 px",
+  mount: (body) => {
+    toggle = createButton({ size: "s", shape: "square", toggle: true, selected: true, text: "Save" });
+    body.append(toggle.element);
+  },
+  measure: () => `${toggle.element.getAttribute("aria-pressed") === "true" ? "Selected" : "Unselected"} · ${getComputedStyle(toggle.element).borderTopLeftRadius} corner`,
+});
+
+const edgeControls = [];
+const seamControls = [];
+scenario(section(main, "Accessibility"), {
+  title: "Control edges in forced colours",
+  lookFor: "Turn on a contrast theme or emulate forced colours. Compare the edge swatches, then tab through the controls. Look between the two split halves and the two connected members.",
+  expected: "Filled and elevated controls have a 1 px CanvasText edge. Tab switches it to the existing focus ring. Each pair has two visible edges and a gap. The outlined button keeps its border, and the text button keeps just its label.",
+  mount: (body) => {
+    body.style.display = "grid";
+    body.style.gap = "12px";
+    const icon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>';
+    const row = Object.assign(document.createElement("div"), { className: "tp-row" });
+    body.append(row);
+    for (const [tag, variant, label] of [
+      ["m-icon-button", "filled", "Icon button"],
+      ["m-fab", "primary-container", "Floating action button"],
+      ["m-extended-fab", "secondary-container", "Add a file"],
+    ]) {
+      const host = document.createElement(tag);
+      host.setAttribute("variant", variant);
+      host.setAttribute("icon", icon);
+      host.setAttribute("aria-label", label);
+      if (tag === "m-extended-fab") host.setAttribute("label", label);
+      row.append(host);
+      edgeControls.push([label, host.shadowRoot.querySelector("button")]);
+    }
+    for (const [variant, text] of [["elevated", "Elevated"], ["outlined", "Outlined"], ["text", "Text"]]) {
+      const { element } = createButton({ variant, text });
+      row.append(element);
+      edgeControls.push([text, element]);
+    }
+    const pairs = Object.assign(document.createElement("div"), { className: "tp-row" });
+    const split = createSplitButton({ variant: "filled", text: "Save", items: [{ id: "copy", text: "Save a copy" }] });
+    const group = createButtonGroup({ variant: "tonal", kind: "connected", selection: "single",
+      buttons: [{ text: "List", value: "list", selected: true }, { text: "Grid", value: "grid" }] });
+    pairs.append(split.element, group.element);
+    for (const [name, root] of [["Split", split.element], ["Connected", group.element]]) {
+      seamControls.push([name, ...root.querySelectorAll("button")]);
+    }
+    const palette = Object.assign(document.createElement("figure"), { className: "tp-row" });
+    palette.style.margin = "0";
+    for (const colour of ["CanvasText", "ButtonText"]) {
+      const swatch = document.createElement("span");
+      swatch.textContent = colour;
+      swatch.style.cssText = `padding: 8px 12px; color: ButtonText; background: ButtonFace; outline: 1px solid ${colour}; outline-offset: -1px; forced-color-adjust: none;`;
+      palette.append(swatch);
+    }
+    const caption = document.createElement("figcaption");
+    caption.textContent = "System-colour edges on ButtonFace";
+    palette.append(caption);
+    body.append(pairs, palette);
+  },
+  measure: () => {
+    const forced = matchMedia("(forced-colors: active)").matches;
+    const outlines = edgeControls.map(([name, button]) => {
+      const style = getComputedStyle(button);
+      return `${name} ${style.outlineStyle === "solid" ? style.outlineWidth : "0 px"}`;
+    });
+    const gaps = seamControls.map(([name, first, second]) => {
+      const a = first.getBoundingClientRect();
+      const b = second.getBoundingClientRect();
+      const gap = Math.max(a.left, b.left) - Math.min(a.right, b.right);
+      return `${name} gap ${Number(gap.toFixed(2))} px`;
+    });
+    return [forced ? "Forced colours on" : "Forced colours off", ...outlines, ...gaps].join(" · ");
+  },
+});
+
+let zoomBox;
+let zoomSelect;
+let lastRipple = "press a button";
+scenario(section(main, "Interaction"), {
+  title: "Ripple under CSS zoom",
+  lookFor: "press near the ends of the small, medium and large buttons inside the zoomed box",
+  expected: "the wave starts under the pointer, with its centre within 2 px of the press",
+  mount: (body) => {
+    const label = document.createElement("label");
+    label.textContent = "CSS zoom ";
+    zoomSelect = document.createElement("select");
+    for (const zoom of [0.55, 0.8, 1, 1.5, 2]) {
+      zoomSelect.add(new Option(`${zoom}×`, String(zoom), false, zoom === 0.55));
+    }
+    label.append(zoomSelect);
+    zoomBox = Object.assign(document.createElement("div"), { className: "tp-row" });
+    zoomBox.style.cssText = "margin-block-start:12px;padding:16px;border:1px dashed var(--mtrl-sys-color-outline-variant, #ccc);border-radius:12px";
+    zoomBox.style.zoom = zoomSelect.value;
+    zoomSelect.addEventListener("change", () => { zoomBox.style.zoom = zoomSelect.value; });
+    for (const [size, text] of [["s", "Small"], ["m", "Medium"], ["l", "Large"]]) {
+      const { element } = createButton({ size, text });
+      element.dataset.size = size;
+      element.addEventListener("pointerdown", (event) => {
+        const waves = element.querySelectorAll(".mtrl-ripple-wave");
+        const wave = waves[waves.length - 1];
+        if (!wave) return;
+        const rect = wave.getBoundingClientRect();
+        const dx = rect.left + rect.width / 2 - event.clientX;
+        const dy = rect.top + rect.height / 2 - event.clientY;
+        lastRipple = `${text} (${size}) · wave centre Δ (${dx.toFixed(2)}, ${dy.toFixed(2)}) px`;
+      });
+      zoomBox.append(element);
+    }
+    body.append(label, zoomBox);
+  },
+  measure: () => `${zoomSelect.value}× · ${lastRipple}`,
+});
+
+scenario(section(main, "Interaction"), {
+  title: "Ending a ripple before destroying the button",
+  lookFor: "the check confirms that the three release listeners are removed once",
+  expected: "all three listeners are removed before the wave fades",
+  mount: (body) => {
+    const button = createButton({ text: "Ripple release" });
+    body.append(button.element);
+    const doc = button.element.ownerDocument;
+    const types = ["pointerup", "pointercancel", "mouseleave"];
+    const removals = [];
+    const remove = doc.removeEventListener;
+    const ownRemove = Object.getOwnPropertyDescriptor(doc, "removeEventListener");
+    doc.removeEventListener = function (type, handler, options) {
+      if (types.includes(type)) removals.push(type);
+      return remove.call(this, type, handler, options);
+    };
+    try {
+      button.element.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+      if (!button.element.querySelector(".mtrl-ripple-wave")) throw new Error("Missing ripple wave");
+      doc.dispatchEvent(new PointerEvent("pointerup"));
+      button.destroy();
+      button.destroy();
+      if (removals.join() !== types.join()) throw new Error("Unexpected removals: " + removals.join());
+      const status = document.createElement("output");
+      status.textContent = "Each release listener was removed once.";
+      body.append(status);
+      document.documentElement.dataset.rippleReleaseCleanup = "passed";
+    } finally {
+      if (ownRemove) Object.defineProperty(doc, "removeEventListener", ownRemove);
+      else delete doc.removeEventListener;
+      button.destroy();
+    }
+  },
+});
+
+const formReadouts = [];
+scenario(section(main, "Edge cases"), {
+  title: "Form buttons named after form methods",
+  lookFor: "edit a field, submit it, then reset it in the same row",
+  expected: "Submit records the edited value. Reset returns the field to Initial.",
+  mount: (body) => {
+    for (const [tag, label] of [
+      ["m-button", "Button"],
+      ["m-icon-button", "Icon button"],
+      ["m-fab", "FAB"],
+      ["m-extended-fab", "Extended FAB"],
+    ]) {
+      const form = document.createElement("form");
+      form.className = "tp-row";
+      form.setAttribute("aria-label", label);
+      const input = Object.assign(document.createElement("input"), { name: "sample", defaultValue: "Initial" });
+      const inputLabel = document.createElement("label");
+      inputLabel.append(`${label} `, input);
+      form.append(inputLabel);
+      const entry = { label, submits: 0, resets: 0, submitted: "—", input };
+      formReadouts.push(entry);
+      for (const [type, name, action, path] of [
+        ["submit", "requestSubmit", "Submit", "M3 12l5 5L21 4"],
+        ["reset", "reset", "Reset", "M3 11h5m-5 0V6m0 5a9 9 0 1 1 2 7"],
+      ]) {
+        const button = document.createElement(tag);
+        button.setAttribute("type", type);
+        button.setAttribute("name", name);
+        button.setAttribute("aria-label", action);
+        if (tag === "m-icon-button" || tag === "m-fab") {
+          button.setAttribute("icon", `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${path}"/></svg>`);
+        } else {
+          button.textContent = action;
+        }
+        form.append(button);
+      }
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        entry.submits++;
+        entry.submitted = new FormData(form).get("sample");
+      });
+      form.addEventListener("reset", () => { entry.resets++; });
+      body.append(form);
+    }
+  },
+  measure: () => formReadouts.map(({ label, submits, resets, submitted, input }) =>
+    `${label} · field ${input.value} · submits ${submits} (last ${submitted}) · resets ${resets}`,
+  ).join(" / "),
+});
+upgradeControlScenario(main, "button");
+</script>
+</body>
+</html>

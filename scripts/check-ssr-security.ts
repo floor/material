@@ -2,16 +2,39 @@
 // scripts/check-ssr-security.ts
 // Reparse source SSR output in each browser engine; kept out of the browser-free bun suites.
 import assert from "node:assert/strict";
+import { launchChromium } from "./browser-profile";
 import { chromium, firefox, webkit } from "playwright";
 import "./fixtures/ssr-css";
 import { configureHTML } from "../src/core/dom/html";
 import { withServerScope } from "../src/ssr/server-dom";
 import { serializeNode } from "../src/ssr/serialize";
 import { renderElement } from "../src/ssr/index.ts";
+import { resolve } from "node:path";
+
+// The shared sink, for the pages below: bundled once, served to them as a file.
+const sinkBundle = await Bun.build({
+  entrypoints: ["html-sink-entry.ts"], target: "browser", format: "iife",
+  plugins: [{
+    name: "html-sink-entry",
+    setup(plugin) {
+      plugin.onResolve({ filter: /^html-sink-entry\.ts$/ }, () => ({ path: resolve(import.meta.dir, "..", "html-sink-entry.ts") }));
+      plugin.onLoad({ filter: /html-sink-entry\.ts$/ }, () => ({
+        contents: `import { setHTML, configureHTML } from ${JSON.stringify(resolve(import.meta.dir, "..", "src/core/dom/html.ts"))};\nwindow.setHTML = setHTML;\nwindow.configureHTML = configureHTML;\n`,
+        loader: "ts",
+      }));
+    },
+  }],
+});
+assert(sinkBundle.success, String(sinkBundle.logs));
+const sinkScript = await sinkBundle.outputs[0]!.text();
 
 const engine = process.argv.find(arg => arg.startsWith("--engine="))?.split("=")[1] ?? "chromium";
 assert(engine === "chromium" || engine === "firefox" || engine === "webkit", `Unknown engine: ${engine}`);
-const browser = await ({ chromium, firefox, webkit })[engine].launch();
+// Chromium keeps its profile inside the worktree (browser-profile.ts); the
+// other engines launch as before.
+const browser = engine === "chromium"
+  ? (await launchChromium()).browser()!
+  : await ({ chromium, firefox, webkit })[engine].launch();
 try {
   const page = await browser.newPage();
   const load = async (html: string) => page.setContent(`<!doctype html><body>${html}</body>`);
@@ -92,5 +115,109 @@ try {
     assert.equal(state.unique, true);
     assert(state.references > 0);
   });
-  console.log(`SSR security ${engine}: 7 equal, 0 exceptions, 0 failures`);
+  await check("a named element that wins the trustedTypes lookup is not a brand check", async () => {
+    // The native factory wins the named lookup, so each page removes it and
+    // requires the element to be what the lookup returns. A div or an embed
+    // with that id, then a form whose isHTML control is an input, an image or
+    // an object.
+    for (const markup of [
+      '<div id="trustedTypes"></div>',
+      '<embed id="trustedTypes">',
+      '<form id="trustedTypes"><input name="isHTML"></form>',
+      '<form id="trustedTypes"><img name="isHTML"></form>',
+      '<form id="trustedTypes"><object name="isHTML"></object></form>',
+    ]) {
+      await load(markup);
+      await page.addScriptTag({ content: sinkScript });
+      const state = await page.evaluate(() => {
+        let owner: object | null = window;
+        while (owner && !Object.prototype.hasOwnProperty.call(owner, "trustedTypes")) owner = Object.getPrototypeOf(owner);
+        const descriptor = owner ? Object.getOwnPropertyDescriptor(owner, "trustedTypes") : undefined;
+        const removed = !!(owner && descriptor?.configurable && Reflect.deleteProperty(owner, "trustedTypes"));
+        try {
+          const named = document.getElementById("trustedTypes");
+          const lookedUp = (window as unknown as { trustedTypes?: { isHTML?: unknown } }).trustedTypes;
+          const control = named?.querySelector("[name=isHTML]") ?? null;
+          const controlWon = control === null || lookedUp?.isHTML === control;
+          let conversions = 0;
+          const lookalike = { toString: () => { conversions += 1; return "<span>MARK</span>"; } };
+          const w = window as unknown as { setHTML: (element: Element, html: unknown) => void; configureHTML: (p: unknown) => void };
+          const seen: string[] = [];
+          w.configureHTML({ sanitize: (html: string) => { seen.push(html); return html; } });
+          const host = document.createElement("div");
+          w.setHTML(host, lookalike);
+          w.configureHTML(null);
+          return { won: lookedUp === named && named !== null && controlWon, conversions, calls: seen.length, text: host.textContent };
+        } finally {
+          if (removed && owner && descriptor) Object.defineProperty(owner, "trustedTypes", descriptor);
+        }
+      });
+      assert.equal(state.won, true, `${markup}: the named element won the lookup`);
+      assert.equal(state.conversions, 1, `${markup}: one conversion`);
+      assert.equal(state.calls, 1, `${markup}: one policy call`);
+      assert.equal(state.text, "MARK", `${markup}: the text is what is written`);
+    }
+  });
+
+  // A same-origin frame's TrustedHTML, created in the parent page from the
+  // frame's own policy, against a same-realm TrustedHTML and the same text as
+  // a string. A counting policy is set. Under require-trusted-types-for
+  // 'script', both branded values assign with no policy call; the string makes
+  // one call and throws a TypeError.
+  await check("a same-origin frame's TrustedHTML assigns in the parent under the CSP", async () => {
+    // Under require-trusted-types-for 'script' in both documents. The three
+    // values are the same text.
+    const csp = { "Content-Security-Policy": "require-trusted-types-for 'script'; trusted-types probe" };
+    await page.route("http://tt.local/**", async (route) => {
+      const url = route.request().url();
+      if (url.endsWith("/frame")) {
+        await route.fulfill({ contentType: "text/html", headers: csp, body: '<!doctype html><body><script>window.framePolicy = trustedTypes.createPolicy("probe", { createHTML: (html) => html });</script></body>' });
+      } else if (url.endsWith("/sink.js")) {
+        await route.fulfill({ contentType: "text/javascript", headers: csp, body: sinkScript });
+      } else {
+        await route.fulfill({ contentType: "text/html", headers: csp, body: '<!doctype html><body><iframe src="/frame"></iframe><script src="/sink.js"></script><script>window.ownPolicy = trustedTypes.createPolicy("probe", { createHTML: (html) => html });</script></body>' });
+      }
+    });
+    await page.goto("http://tt.local/parent");
+    const hasTrustedTypes = await page.evaluate(() => typeof (globalThis as unknown as { trustedTypes?: unknown }).trustedTypes === "object");
+    if (!hasTrustedTypes) {
+      console.log(`  ${engine}: no Trusted Types, the frame case does not apply`);
+    } else {
+      // Both values are created inside the parent page: a value handed out of a
+      // frame through evaluate is serialised and would lose its brand.
+      const text = "<i>SAME</i>";
+      const state = await page.evaluate((text) => {
+        const w = window as unknown as { setHTML: (element: Element, html: unknown) => void; configureHTML: (p: unknown) => void };
+        const seen: string[] = [];
+        w.configureHTML({ sanitize: (html: string) => { seen.push(html); return html; } });
+        const frameWindow = document.querySelector("iframe")!.contentWindow as unknown as { framePolicy: { createHTML: (html: string) => unknown } };
+        const fromFrame = frameWindow.framePolicy.createHTML(text);
+        const own = (window as unknown as { ownPolicy: { createHTML: (html: string) => unknown } }).ownPolicy.createHTML(text);
+        const types = (globalThis as unknown as { trustedTypes?: { isHTML?: (value: unknown) => boolean } }).trustedTypes;
+        const write = (value: unknown): { error: string | null; html: string; calls: number } => {
+          const host = document.createElement("div");
+          seen.length = 0;
+          let error: string | null = null;
+          try { w.setHTML(host, value); } catch (caught) { error = caught instanceof Error ? caught.name : "thrown"; }
+          return { error, html: host.innerHTML, calls: seen.length };
+        };
+        const result = {
+          string: write(text),
+          sameRealm: write(own),
+          frame: write(fromFrame),
+          frameIsHTML: types?.isHTML ? types.isHTML(fromFrame) : null,
+          sameIsHTML: types?.isHTML ? types.isHTML(own) : null,
+        };
+        w.configureHTML(null);
+        return result;
+      }, text);
+      assert.deepEqual(state.string, { error: "TypeError", html: "", calls: 1 }, `${engine}: the string makes one policy call and throws a TypeError`);
+      assert.deepEqual([state.sameIsHTML, state.sameRealm.error, state.sameRealm.html, state.sameRealm.calls], [true, null, text, 0], `${engine}: a same-realm TrustedHTML assigns with no policy call`);
+      assert.deepEqual([state.frameIsHTML, state.frame.error, state.frame.html, state.frame.calls], [true, null, text, 0], `${engine}: the frame's TrustedHTML assigns with no policy call`);
+      console.log(`  ${engine} frame value: isHTML ${state.frameIsHTML}, assignment ${state.frame.error ?? "no throw"}, calls ${state.frame.calls}; string ${state.string.error}, calls ${state.string.calls}`);
+    }
+    await page.unroute("http://tt.local/**");
+  });
+
+  console.log(`SSR security ${engine}: 9 equal, 0 exceptions, 0 failures`);
 } finally { await browser.close(); }

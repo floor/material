@@ -10,6 +10,41 @@ type ChipWindow = Window & {
   chipChanges: number;
   chipRemovals: number;
 };
+
+/** Route real pointer presses to each action at the edge of the secondary target. */
+export async function checkChipSecondaryTargets(page: Page): Promise<void> {
+  for (const dir of ["ltr", "rtl"] as const) {
+    for (const variant of ["input", "filter"] as const) {
+      for (const [fromEnd, expected] of [[28, "secondary"], [32, "primary"]] as const) {
+        const point = await page.evaluate(({ dir, variant, fromEnd }) => {
+          const { createInputChip, createFilterChip } = (window as unknown as ChipWindow).core;
+          const host = document.createElement("div");
+          host.id = "chip-secondary-target-check";
+          host.dir = dir;
+          const actions: string[] = [];
+          const record = (action: string) => {
+            actions.push(action);
+            host.dataset.actions = actions.join(",");
+          };
+          const options = { label: "Label", onClick: () => record("primary") };
+          const chip = variant === "input"
+            ? createInputChip({ ...options, onRemove: () => record("secondary") })
+            : createFilterChip({ ...options, onTrailingClick: () => record("secondary") });
+          document.body.append(host);
+          host.append(chip.element);
+          const { left, right, top, height } = chip.element.getBoundingClientRect();
+          return { x: dir === "rtl" ? left + fromEnd : right - fromEnd, y: top + height / 2 };
+        }, { dir, variant, fromEnd });
+        const host = page.locator("#chip-secondary-target-check");
+        await page.mouse.click(point.x, point.y);
+        assert.equal(await host.getAttribute("data-actions"), expected, `${dir} ${variant} chip at ${fromEnd}px from the inline end`);
+        await host.evaluate(element => element.remove());
+      }
+    }
+  }
+  console.log("Passed LTR and RTL factory chip secondary target pointer presses.");
+}
+
 export async function checkChips(page: Page, artifacts: string): Promise<void> {
   await page.setViewportSize({ width: 920, height: 480 });
   await page.evaluate(() => {
@@ -36,7 +71,14 @@ export async function checkChips(page: Page, artifacts: string): Promise<void> {
     const style = getComputedStyle(chip.element);
     return { height: chip.element.getBoundingClientRect().height, radius: style.borderRadius, background: style.backgroundColor, border: style.borderTopWidth, outline: `${style.outlineStyle} ${style.outlineWidth} ${style.outlineOffset}`, shadow: style.boxShadow };
   }));
-  for (const result of geometry) { assert.equal(result.height, 32); assert.equal(result.radius, "8px"); }
+  for (const [index, result] of geometry.entries()) {
+    assert.equal(result.height, 32);
+    if (index === 5 || index === 6) {
+      assert.ok(Number.parseFloat(result.radius) >= result.height / 2, "Selected chips have full caps");
+    } else {
+      assert.equal(result.radius, "8px");
+    }
+  }
   // The 1dp stroke is an outline drawn inside the chip, so it takes no room and the
   // paddings measure from the edge as M3 gives them.
   for (const result of geometry.slice(0, 4)) { assert.equal(result.background, "rgba(0, 0, 0, 0)"); assert.equal(result.border, "0px"); assert.equal(result.outline, "solid 1px -1px"); }
@@ -73,7 +115,7 @@ export async function checkChips(page: Page, artifacts: string): Promise<void> {
   assert.equal(await page.locator("#chip-2").evaluate(el => el.scrollWidth <= el.clientWidth), true, "Long input labels must fit beside removal");
   assert.equal(await page.locator("#chip-2 .mtrl-chip__label").evaluate(el => el.scrollWidth > el.clientWidth), true);
   // Conformance on the painted page (#202): M3's paddings with the
-  // stroke drawn inside, 48dp targets that never overflow, the trailing button, no
+  // stroke drawn inside, standalone primary hit targets, the trailing button, no
   // icon motion on a chip's first render but motion after, the dragged state, and a
   // ripple that belongs to the action alone.
   // With motion on: under reduced motion (which check-core sets before this) nothing
@@ -108,11 +150,20 @@ export async function checkChips(page: Page, artifacts: string): Promise<void> {
     const dragged = { shadow: getComputedStyle(plain.element).boxShadow, layer: getComputedStyle(plain.element, "::after").opacity };
     plain.element.dispatchEvent(new Event("dragend", { bubbles: true }));
     selected.action.click();
-    const motion = { marked: selected.element.classList.contains("mtrl-chip--motion"), transition: getComputedStyle(selected.element.querySelector(".mtrl-chip__checkmark")!).transitionProperty };
+    plain.action.click();
+    const motion = {
+      marked: selected.element.classList.contains("mtrl-chip--motion"),
+      swap: selected.element.classList.contains("mtrl-chip--swap"),
+      swapTransition: getComputedStyle(selected.element.querySelector(".mtrl-chip__checkmark")!).transitionProperty,
+      growTransition: getComputedStyle(plain.element.querySelector(".mtrl-chip__checkmark")!).transitionProperty,
+    };
     const result = {
       labelStart: Math.round(box(plain.element.querySelector(".mtrl-chip__label")!).left - p.left),
       remove: around(input, ".mtrl-chip__remove"), trailing: around(menu, ".mtrl-chip__trailing-action"),
-      hitAbove: hit(p.left + 10, p.top - 6), hitBelow: hit(p.left + 10, p.bottom + 6), hitAboveRemove: hit(removeIcon.left + 9, removeIcon.top - 12),
+      hitAbove: hit(p.left + 10, p.top - 2), hitBelow: hit(p.left + 10, p.bottom + 2),
+      hitInside: hit(p.left + 10, p.top + 2),
+      hitAboveRemove: hit(removeIcon.left + 9, removeIcon.top - 9),
+      hitInsideRemove: hit(removeIcon.left + 9, removeIcon.top - 5),
       firstFrame, removeRipples, actionRipples, dragged, motion,
     };
     for (const chip of [plain, input, menu, selected]) chip.destroy();
@@ -123,11 +174,16 @@ export async function checkChips(page: Page, artifacts: string): Promise<void> {
   for (const [name, geometry] of [["remove", painted.remove], ["trailing", painted.trailing]] as const) {
     assert.deepEqual(geometry, { fromLabel: 8, toEdge: 8, overflow: 0 }, `${name} icon: 8dp from the label and the edge, no overflow`);
   }
-  for (const [where, hit] of [["above", painted.hitAbove], ["below", painted.hitBelow]]) assert.match(hit, /mtrl-chip__action/, `the 48dp target reaches ${where} the chip`);
-  assert.match(painted.hitAboveRemove, /mtrl-chip__remove/, "the remove button's 48dp target reaches above its icon");
+  for (const hit of [painted.hitAbove, painted.hitBelow]) assert.match(hit, /mtrl-chip__action/, "a standalone primary action reaches outside the chip");
+  assert.match(painted.hitInside, /mtrl-chip__action/, "the action reaches the top of the chip");
+  assert.doesNotMatch(painted.hitAboveRemove, /mtrl-chip__remove/, "standalone removal stays inside the chip");
+  assert.match(painted.hitInsideRemove, /mtrl-chip__remove/, "the remove target reaches the top of the chip");
   assert.equal(painted.firstFrame, 18, "a chip's first render does not animate its checkmark");
   assert.deepEqual(painted.motion.marked, true, "a change after creation animates");
-  assert.match(painted.motion.transition, /width/);
+  assert.deepEqual(painted.motion.swap, true, "a chip with a leading icon marks an icon-checkmark swap");
+  assert.match(painted.motion.swapTransition, /opacity/);
+  assert.doesNotMatch(painted.motion.swapTransition, /width/);
+  assert.match(painted.motion.growTransition, /width/);
   assert.notEqual(painted.dragged.shadow, "none", "dragged: elevation 4");
   assert.equal(painted.dragged.layer, "0.16", "dragged: 0.16 state layer");
   assert.equal(painted.removeRipples, 0, "pressing remove does not ripple the chip");
@@ -214,5 +270,5 @@ export async function checkChips(page: Page, artifacts: string): Promise<void> {
     document.documentElement.removeAttribute("data-theme-mode");
   });
   assert.equal(await page.locator(".mtrl-chip").count(), 0);
-  console.log("Passed packed Material chips: 32px geometry, flat/elevated/selected styles, icons/avatar, native keyboard toggle/removal, M3 paddings and 48dp targets, trailing action, motion only after creation, dragged state, action-only ripple, the set as a one-Tab-stop grid with a 3px focus ring, and cleanup.");
+  console.log("Passed packed Material chips: 32px geometry, flat/elevated/selected styles, icons/avatar, native keyboard toggle/removal, M3 paddings and separate targets, trailing action, motion only after creation, dragged state, action-only ripple, the set as a one-Tab-stop grid with a 3px focus ring, and cleanup.");
 }

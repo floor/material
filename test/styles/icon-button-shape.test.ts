@@ -31,8 +31,8 @@ beforeAll(() => {
 
 describe('icon button shape', () => {
   test('round is half the container height per size', () => {
-    expect(value(root, 'border-radius')).toBe(`var(--mtrl-button-shape, ${round('s')})`);
-    expect(value(`${root}--round`, 'border-radius')).toBe(`var(--mtrl-button-shape, ${round('s')})`);
+    expect(value(root, 'border-radius')).toBe(`var(--mtrl-button-shape, calc(var(--mtrl-app-bar-icon-button-size, max(32px, 40px + 4px * var(--mtrl-density, 0))) / 2))`);
+    expect(value(`${root}--round`, 'border-radius')).toBe(`var(--mtrl-button-shape, calc(var(--mtrl-app-bar-icon-button-size, max(32px, 40px + 4px * var(--mtrl-density, 0))) / 2))`);
     for (const size of ['xs', 'm', 'l', 'xl'] as const) {
       expect(value(`${root}--round${root}--${size}`, 'border-radius')).toBe(`var(--mtrl-button-shape, ${round(size)})`);
     }

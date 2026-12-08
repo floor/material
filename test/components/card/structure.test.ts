@@ -53,15 +53,14 @@ const byId = (card: { element: HTMLElement }, id: string | null) =>
 beforeEach(() => { document.body.innerHTML = ''; });
 
 describe('card role and ARIA', () => {
-  // A card is an article, a clickable one a focusable button; an
-  // interactive one has the states only, not a control's role or tab stop
-  test('a card is an article, a clickable one a focusable button, an interactive one neither', () => {
-    expect(createCard().element.getAttribute('role')).toBe('article');
+  test('a named card is an article and a clickable card is a focusable button', () => {
+    expect(createCard().element.hasAttribute('role')).toBe(false);
+    expect(createCard({ aria: { label: 'News' } }).element.getAttribute('role')).toBe('article');
     const clickable = createCard({ clickable: true });
     expect(clickable.element.getAttribute('role')).toBe('button');
     expect(clickable.element.getAttribute('tabindex')).toBe('0');
     const interactive = createCard({ interactive: true });
-    expect(interactive.element.getAttribute('role')).toBe('article');
+    expect(interactive.element.hasAttribute('role')).toBe(false);
     expect(interactive.element.hasAttribute('tabindex')).toBe(false);
     expect(interactive.element.classList.contains('mtrl-card--interactive')).toBe(true);
   });

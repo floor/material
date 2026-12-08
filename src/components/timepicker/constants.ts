@@ -8,7 +8,9 @@ export const TIMEPICKER_TYPES = {
   /** Clock dial-based time picker */
   DIAL: 'dial',
   /** Text input-based time picker */
-  INPUT: 'input'
+  INPUT: 'input',
+  /** Scroll fields that snap to a value (M3 Expressive) */
+  SCROLL: 'scroll'
 } as const;
 
 /**
@@ -152,6 +154,13 @@ export const TIMEPICKER_ICONS = {
     <line x1="14" y1="12" x2="14" y2="12"></line>
     <line x1="18" y1="12" x2="18" y2="12"></line>
     <line x1="6" y1="16" x2="18" y2="16"></line>
+  </svg>`,
+
+  /** Default icon back to the scroll fields */
+  SCROLL: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+    <polyline points="8 7 12 3 16 7"></polyline>
+    <line x1="6" y1="12" x2="18" y2="12"></line>
+    <polyline points="8 17 12 21 16 17"></polyline>
   </svg>`
 } as const;
 
@@ -181,5 +190,7 @@ export const TIMEPICKER_DEFAULTS = {
   /** Default clock icon */
   CLOCK_ICON: TIMEPICKER_ICONS.CLOCK,
   /** Default keyboard icon */
-  KEYBOARD_ICON: TIMEPICKER_ICONS.KEYBOARD
+  KEYBOARD_ICON: TIMEPICKER_ICONS.KEYBOARD,
+  /** Default icon back to the scroll fields */
+  SCROLL_ICON: TIMEPICKER_ICONS.SCROLL
 } as const;

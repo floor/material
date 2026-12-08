@@ -1,3 +1,4 @@
+import { installGlobals } from "../../dom-globals";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import createList, { withSingleSelectListbox } from "../../../src/components/list";
@@ -6,12 +7,19 @@ import type { ListComponent, ListConfig, ListItem } from "../../../src/component
 
 let dom: JSDOM;
 let lists: ListComponent<ListItem>[];
+let restoreDOM: (() => void) | undefined;
 beforeEach(() => {
   dom = new JSDOM("<!doctype html><body></body>", { pretendToBeVisual: true });
-  Object.assign(globalThis, { window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement, HTMLInputElement: dom.window.HTMLInputElement, Element: dom.window.Element, Node: dom.window.Node, Event: dom.window.Event, MouseEvent: dom.window.MouseEvent, KeyboardEvent: dom.window.KeyboardEvent, CustomEvent: dom.window.CustomEvent, MutationObserver: dom.window.MutationObserver, getComputedStyle: dom.window.getComputedStyle.bind(dom.window), requestAnimationFrame: (callback: FrameRequestCallback) => setTimeout(() => callback(Date.now()), 0) });
+  restoreDOM = installGlobals({ window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement, HTMLInputElement: dom.window.HTMLInputElement, Element: dom.window.Element, Node: dom.window.Node, Event: dom.window.Event, MouseEvent: dom.window.MouseEvent, KeyboardEvent: dom.window.KeyboardEvent, CustomEvent: dom.window.CustomEvent, MutationObserver: dom.window.MutationObserver, getComputedStyle: dom.window.getComputedStyle.bind(dom.window), requestAnimationFrame: (callback: FrameRequestCallback) => setTimeout(() => callback(Date.now()), 0) }, () => dom.window.close());
   lists = [];
 });
-afterEach(() => { lists.forEach(list => list.destroy()); dom.window.close(); });
+afterEach(() => {
+  try {
+    lists.forEach(list => list.destroy());
+  } finally {
+    restoreDOM?.();
+  }
+});
 const mount = (items: ListItem[], config: Partial<ListConfig<ListItem>> = {}) => {
   const list = createList({ ...config, items }); lists.push(list); document.body.append(list.element); return list;
 };
@@ -550,5 +558,39 @@ describe("a rebuilt row's control name", () => {
     control.setAttribute("aria-labelledby", `app\u00A0title\t${control.getAttribute("aria-labelledby")}`);
     await list.refresh();
     expect(control.getAttribute("aria-labelledby")).toBe(`app\u00A0title ${row(list).querySelector(".mtrl-list__headline")!.id}`);
+  });
+});
+
+describe("a segmented list's row spacing", () => {
+  test("the default adds no class: every row has the 10dp space", () => {
+    const list = mount([{ headline: "One" }], { variant: "segmented" });
+    expect(list.element.classList.contains("mtrl-list--row-spacing-lines")).toBe(false);
+  });
+
+  test("rowSpacing lines keeps the row's earlier space", () => {
+    const list = mount([{ headline: "One" }], { variant: "segmented", rowSpacing: "lines" });
+    expect(list.element.classList.contains("mtrl-list--row-spacing-lines")).toBe(true);
+  });
+
+  test("an unknown row spacing is the default", () => {
+    const list = mount([{ headline: "One" }], { variant: "segmented", rowSpacing: "tight" as unknown as "lines" });
+    expect(list.element.classList.contains("mtrl-list--row-spacing-lines")).toBe(false);
+  });
+});
+
+describe("a segmented list's row tone", () => {
+  test("the default tone adds no class: the rows are surface", () => {
+    const list = mount([{ headline: "One" }], { variant: "segmented" });
+    expect(list.element.classList.contains("mtrl-list--tone-surface-container")).toBe(false);
+  });
+
+  test("tone surface-container keeps the earlier row colour", () => {
+    const list = mount([{ headline: "One" }], { variant: "segmented", tone: "surface-container" });
+    expect(list.element.classList.contains("mtrl-list--tone-surface-container")).toBe(true);
+  });
+
+  test("an unknown tone is the default", () => {
+    const list = mount([{ headline: "One" }], { variant: "segmented", tone: "warm" as unknown as "surface" });
+    expect(list.element.classList.contains("mtrl-list--tone-surface-container")).toBe(false);
   });
 });

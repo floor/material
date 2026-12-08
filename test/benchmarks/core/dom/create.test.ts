@@ -1,13 +1,8 @@
-import { expect, describe, it } from "bun:test";
+import { installGlobals } from "../../../dom-globals";
+import { expect, describe, it, beforeAll, afterAll } from "bun:test";
 import { benchmark } from "../../bench";
 import { JSDOM } from "jsdom";
 
-// Set up DOM environment
-const dom = new JSDOM("<!DOCTYPE html><html><body></body></html>");
-global.document = dom.window.document;
-global.HTMLElement = dom.window.HTMLElement;
-global.Element = dom.window.Element;
-global.SVGElement = dom.window.SVGElement;
 
 // Import DOM create utilities
 import {
@@ -17,6 +12,18 @@ import {
 } from "../../../../src/core/dom/create";
 
 benchmark("DOM Create Performance Benchmarks", () => {
+  let restoreDOM: (() => void) | undefined;
+  beforeAll(() => {
+    const dom = new JSDOM("<!DOCTYPE html><html><body></body></html>");
+    restoreDOM = installGlobals({
+      document: dom.window.document,
+      HTMLElement: dom.window.HTMLElement,
+      Element: dom.window.Element,
+      SVGElement: dom.window.SVGElement,
+    }, () => dom.window.close());
+  });
+  afterAll(() => restoreDOM?.());
+
   describe("createElement Fast Path Performance", () => {
     it("should handle empty options efficiently", () => {
       const iterations = 100000;

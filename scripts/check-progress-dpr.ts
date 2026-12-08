@@ -13,7 +13,8 @@
  */
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
-import { chromium } from "playwright";
+
+import { launchChromium } from "./browser-profile";
 
 interface ProgressHandle {
   element: HTMLElement;
@@ -53,9 +54,9 @@ const server = Bun.serve({
   },
 });
 
-const browser = await chromium.launch({ headless: true });
+const browser = await launchChromium({ headless: true });
 try {
-  const context = await browser.newContext({ viewport: { width: 900, height: 300 }, deviceScaleFactor: 1 });
+  const context = await browser.browser()!.newContext({ viewport: { width: 900, height: 300 }, deviceScaleFactor: 1 });
   const page = await context.newPage();
   await page.goto(`http://127.0.0.1:${server.port}/`);
   await page.waitForFunction(() => window.ready === true);
@@ -91,8 +92,10 @@ try {
    * (the element enters the document with a width), and a DPR change while it
    * is pending would measure at the new ratio and hide the defect.
    */
-  const settle = async (): Promise<void> => {
+  const settleDebounce = async (): Promise<void> => {
     await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    // Stays: the resize observer debounces by 100 ms, so only a wait past it
+    // proves the ratio change landed — there is no animation to await.
     await page.waitForTimeout(250);
   };
 
@@ -106,7 +109,7 @@ try {
     }, config);
     // initialize() may defer to the next frame; measure there would read the
     // ratio the document has by then, so settle before the ratio changes.
-    await settle();
+    await settleDebounce();
     return read();
   };
 
@@ -119,21 +122,22 @@ try {
       cssHeight: window.progress.canvas.style.height,
     }));
 
-  // The linear wave: a 10 CSS px tall canvas, a 2048-wide bitmap at DPR 1.
+  // The linear wave: a 10 CSS px tall canvas in a 360 px host, and a bitmap as
+  // wide as the host at the ratio — not a fixed 2048.
   const linear1 = await create({ variant: "linear", shape: "wavy", indeterminate: true });
   assert.deepEqual(
     { ratio: linear1.ratio, width: linear1.width, height: linear1.height },
-    { ratio: 1, width: 2048, height: 10 },
-    `the linear canvas starts at DPR 1 size: ${JSON.stringify(linear1)}`,
+    { ratio: 1, width: 360, height: 10 },
+    `the linear canvas matches the host at DPR 1: ${JSON.stringify(linear1)}`,
   );
   await setDpr(2);
   // The width observer debounces by 100 ms; the ratio change has to land the same way.
-  await page.waitForTimeout(250);
+  await settleDebounce();
   const linear2 = await read();
   assert.deepEqual(
     { ratio: linear2.ratio, width: linear2.width, height: linear2.height },
-    { ratio: 2, width: 4096, height: 20 },
-    `the linear canvas keeps its DPR 1 backing store after the DPR change: ${JSON.stringify(linear2)}`,
+    { ratio: 2, width: 720, height: 20 },
+    `the linear canvas follows the ratio after the DPR change: ${JSON.stringify(linear2)}`,
   );
 
   // The circular wave shares the same canvas path: 48 CSS px, both ways.
@@ -144,7 +148,7 @@ try {
     `the circular canvas starts at DPR 2 size: ${JSON.stringify(circular1)}`,
   );
   await setDpr(3);
-  await page.waitForTimeout(250);
+  await settleDebounce();
   const circular3 = await read();
   assert.deepEqual(
     { ratio: circular3.ratio, width: circular3.width, height: circular3.height },
@@ -156,7 +160,7 @@ try {
   await page.evaluate(() => window.progress.destroy());
   const destroyed = await read();
   await setDpr(1);
-  await page.waitForTimeout(250);
+  await settleDebounce();
   const afterDestroy = await read();
   assert.deepEqual(
     { width: afterDestroy.width, height: afterDestroy.height },

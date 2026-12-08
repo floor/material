@@ -1,0 +1,1150 @@
+{
+  "app-bar": {
+    "AppBarTokens.kt": {
+      "unmeasured": [
+        "AvatarSize"
+      ],
+      "unmeasuredNotes": {
+        "AvatarSize": "The app bar has an application-owned logo slot but does not size an avatar."
+      }
+    },
+    "AppBarLargeTokens.kt": {},
+    "AppBarLargeFlexibleTokens.kt": {},
+    "AppBarMediumTokens.kt": {},
+    "AppBarMediumFlexibleTokens.kt": {},
+    "AppBarSmallTokens.kt": {
+      "measured": {
+        "ContainerHeight": "app-bar/container-height/small"
+      },
+      "unmeasured": [
+        "SubtitleFont"
+      ],
+      "unmeasuredNotes": {
+        "SubtitleFont": "The native small layout has no subtitle. A compressed flexible bar can show one."
+      }
+    }
+  },
+  "badge": {
+    "BadgeTokens.kt": {
+      "unmeasured": [
+        "LargeLabelTextFont"
+      ]
+    }
+  },
+  "bottom-app-bar": {
+    "BottomAppBarTokens.kt": {
+      "unmeasured": [
+        "ContainerElevation",
+        "ContainerShape"
+      ]
+    }
+  },
+  "bottom-sheet": {
+    "DragHandleTokens.kt": {
+      "unmeasured": [
+        "Color",
+        "ContainerWidth",
+        "DraggedColor",
+        "DraggedElevation",
+        "DraggedHeight",
+        "DraggedShape",
+        "DraggedWidth",
+        "Elevation",
+        "Height",
+        "PressedColor",
+        "PressedElevation",
+        "PressedHeight",
+        "PressedShape",
+        "PressedWidth",
+        "Shape",
+        "Width"
+      ],
+      "unmeasuredNotes": {
+        "Color": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "ContainerWidth": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "DraggedColor": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "DraggedElevation": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "DraggedHeight": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "DraggedShape": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "DraggedWidth": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "Elevation": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "Height": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "PressedColor": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "PressedElevation": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "PressedHeight": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "PressedShape": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "PressedWidth": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "Shape": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "Width": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle."
+      }
+    },
+    "SheetBottomTokens.kt": {}
+  },
+  "button": {
+    "BaselineButtonTokens.kt": {
+      "unmeasured": [
+        "HoveredContainerElevation"
+      ]
+    },
+    "ButtonLargeTokens.kt": {
+      "unmeasured": []
+    },
+    "ButtonMediumTokens.kt": {
+      "unmeasured": []
+    },
+    "ButtonSmallTokens.kt": {
+      "unmeasured": []
+    },
+    "ButtonXLargeTokens.kt": {
+      "unmeasured": []
+    },
+    "ButtonXSmallTokens.kt": {
+      "unmeasured": []
+    },
+    "ElevatedButtonTokens.kt": {
+      "unmeasured": [
+        "HoveredContainerElevation"
+      ]
+    },
+    "FilledButtonTokens.kt": {
+      "unmeasured": [
+        "HoveredContainerElevation"
+      ]
+    },
+    "FilledTonalButtonTokens.kt": {
+      "unmeasured": [
+        "HoverContainerElevation",
+        "LabelTextFont"
+      ],
+      "unmeasuredNotes": {
+        "LabelTextFont": "The measured default small tonal label has the pinned LabelLarge metrics in Chromium and WebKit. The typography role probe did not identify a unique role, so this measurement does not yet close the token."
+      }
+    },
+    "OutlinedButtonTokens.kt": {
+      "unmeasured": []
+    },
+    "TextButtonTokens.kt": {
+      "unmeasured": []
+    },
+    "TonalButtonTokens.kt": {
+      "unmeasured": [
+        "DisabledContainerColor",
+        "DisabledContainerElevation",
+        "DisabledContainerOpacity",
+        "DisabledIconColor",
+        "DisabledIconOpacity",
+        "DisabledLabelTextColor",
+        "DisabledLabelTextOpacity",
+        "FocusedContainerElevation",
+        "FocusedIconColor",
+        "FocusedLabelTextColor",
+        "HoveredContainerElevation",
+        "HoveredIconColor",
+        "HoveredLabelTextColor",
+        "PressedContainerElevation",
+        "PressedIconColor",
+        "PressedLabelTextColor",
+        "SelectedFocusedIconColor",
+        "SelectedFocusedLabelTextColor",
+        "SelectedHoveredIconColor",
+        "SelectedHoveredLabelTextColor",
+        "SelectedPressedIconColor",
+        "SelectedPressedLabelTextColor",
+        "UnselectedFocusedIconColor",
+        "UnselectedFocusedLabelTextColor",
+        "UnselectedHoveredIconColor",
+        "UnselectedHoveredLabelTextColor",
+        "UnselectedPressedIconColor",
+        "UnselectedPressedLabelTextColor"
+      ]
+    }
+  },
+  "button-group": {
+    "ButtonGroupSmallTokens.kt": {},
+    "ButtonLargeTokens.kt": {},
+    "ButtonMediumTokens.kt": {},
+    "ButtonSmallTokens.kt": {},
+    "ButtonXLargeTokens.kt": {},
+    "ButtonXSmallTokens.kt": {},
+    "ConnectedButtonGroupSmallTokens.kt": {}
+  },
+  "card": {
+    "ElevatedCardTokens.kt": {
+      "unmeasured": [
+        "ContainerElevation",
+        "DisabledContainerColor",
+        "DisabledContainerElevation",
+        "DisabledContainerOpacity",
+        "DraggedContainerElevation",
+        "FocusContainerElevation",
+        "FocusIndicatorColor",
+        "HoverContainerElevation",
+        "IconColor",
+        "IconSize",
+        "PressedContainerElevation"
+      ]
+    },
+    "FilledCardTokens.kt": {
+      "unmeasured": [
+        "ContainerElevation",
+        "DisabledContainerColor",
+        "DisabledContainerElevation",
+        "DisabledContainerOpacity",
+        "DraggedContainerElevation",
+        "FocusIndicatorColor",
+        "HoverContainerElevation",
+        "IconColor",
+        "IconSize",
+        "PressedContainerElevation"
+      ]
+    },
+    "OutlinedCardTokens.kt": {
+      "unmeasured": [
+        "ContainerElevation",
+        "DisabledContainerElevation",
+        "DisabledOutlineColor",
+        "DisabledOutlineOpacity",
+        "DraggedContainerElevation",
+        "DraggedOutlineColor",
+        "FocusOutlineColor",
+        "HoverContainerElevation",
+        "HoverOutlineColor",
+        "IconColor",
+        "IconSize",
+        "PressedContainerElevation",
+        "PressedOutlineColor"
+      ]
+    }
+  },
+  "carousel": {},
+  "checkbox": {
+    "CheckboxTokens.kt": {}
+  },
+  "chips": {
+    "AssistChipTokens.kt": {},
+    "ChipsTokens.kt": {},
+    "FilterChipTokens.kt": {},
+    "InputChipTokens.kt": {},
+    "SuggestionChipTokens.kt": {}
+  },
+  "datepicker": {
+    "DateInputModalTokens.kt": {
+      "unmeasured": [
+        "HeaderHeadlineColor",
+        "HeaderHeadlineFont",
+        "HeaderSupportingTextColor",
+        "HeaderSupportingTextFont"
+      ],
+      "notApplicable": {
+        "ContainerSurfaceTintLayerColor": "The date input uses a container colour without a separate legacy surface-tint overlay."
+      }
+    },
+    "DatePickerModalTokens.kt": {
+      "unmeasured": [
+        "DateLabelTextFont",
+        "DateSelectedLabelTextColor",
+        "DateTodayContainerOutlineColor",
+        "DateTodayLabelTextColor",
+        "DateUnselectedLabelTextColor",
+        "HeaderHeadlineColor",
+        "HeaderHeadlineFont",
+        "HeaderSupportingTextColor",
+        "HeaderSupportingTextFont",
+        "RangeSelectionHeaderHeadlineFont",
+        "RangeSelectionMonthSubheadColor",
+        "RangeSelectionMonthSubheadFont",
+        "SelectionDateInRangeLabelTextColor",
+        "SelectionYearLabelTextFont",
+        "SelectionYearSelectedLabelTextColor",
+        "SelectionYearUnselectedLabelTextColor",
+        "WeekdaysLabelTextColor",
+        "WeekdaysLabelTextFont"
+      ]
+    }
+  },
+  "dialog": {
+    "DialogTokens.kt": {
+      "unmeasured": [
+        "ActionFocusLabelTextColor",
+        "ActionHoverLabelTextColor",
+        "ActionLabelTextColor",
+        "ActionLabelTextFont",
+        "ActionPressedLabelTextColor",
+        "ContainerElevation",
+        "HeadlineColor",
+        "HeadlineFont",
+        "IconColor",
+        "IconSize",
+        "SupportingTextColor",
+        "SupportingTextFont"
+      ]
+    },
+    "DividerTokens.kt": {
+      "unmeasured": [
+        "Color"
+      ]
+    },
+    "ScrimTokens.kt": {
+      "unmeasured": [
+        "ContainerColor",
+        "ContainerOpacity"
+      ]
+    }
+  },
+  "divider": {
+    "DividerTokens.kt": {}
+  },
+  "extended-fab": {
+    "ExtendedFabLargeTokens.kt": {
+      "unmeasured": []
+    },
+    "ExtendedFabMediumTokens.kt": {
+      "unmeasured": []
+    },
+    "ExtendedFabPrimaryTokens.kt": {
+      "unmeasured": [
+        "LabelTextFont",
+        "LoweredContainerElevation",
+        "LoweredFocusContainerElevation",
+        "LoweredHoverContainerElevation",
+        "LoweredPressedContainerElevation"
+      ]
+    },
+    "ExtendedFabSmallTokens.kt": {
+      "unmeasured": []
+    }
+  },
+  "fab": {
+    "FabBaselineTokens.kt": {
+      "unmeasured": [
+        "ContainerShape"
+      ]
+    },
+    "FabLargeTokens.kt": {
+      "unmeasured": []
+    },
+    "FabMediumTokens.kt": {},
+    "FabPrimaryContainerTokens.kt": {
+      "unmeasured": []
+    },
+    "FabSecondaryContainerTokens.kt": {
+      "unmeasured": []
+    },
+    "FabSmallTokens.kt": {
+      "unmeasured": [
+        "ContainerHeight",
+        "ContainerShape",
+        "ContainerWidth",
+        "IconSize"
+      ]
+    }
+  },
+  "fab-menu": {
+    "FabMenuBaselineTokens.kt": {
+      "unmeasured": [
+        "CloseButtonBetweenSpace"
+      ]
+    }
+  },
+  "icon-button": {
+    "FilledIconButtonTokens.kt": {
+      "unmeasured": [
+        "SelectedFocusedColor",
+        "SelectedHoveredColor",
+        "SelectedPressedColor",
+        "UnselectedFocusedColor",
+        "UnselectedHoveredColor",
+        "UnselectedPressedColor"
+      ]
+    },
+    "FilledTonalIconButtonTokens.kt": {
+      "unmeasured": [
+        "FocusedColor",
+        "HoveredColor",
+        "PressedColor",
+        "SelectedFocusedColor",
+        "SelectedHoveredColor",
+        "SelectedPressedColor",
+        "UnselectedFocusedColor",
+        "UnselectedHoveredColor",
+        "UnselectedPressedColor"
+      ]
+    },
+    "IconButtonTokens.kt": {
+      "unmeasured": [
+        "HoveredColor",
+        "PressedColor",
+        "SelectedFocusedColor",
+        "SelectedHoveredColor",
+        "SelectedPressedColor",
+        "UnselectedFocusedColor",
+        "UnselectedHoveredColor",
+        "UnselectedPressedColor"
+      ]
+    },
+    "LargeIconButtonTokens.kt": {},
+    "MediumIconButtonTokens.kt": {},
+    "OutlinedIconButtonTokens.kt": {
+      "unmeasured": [
+        "FocusedColor",
+        "HoveredColor",
+        "PressedColor",
+        "SelectedDisabledContainerColor",
+        "SelectedDisabledContainerOpacity",
+        "SelectedFocusedColor",
+        "SelectedHoveredColor",
+        "SelectedPressedColor",
+        "UnselectedDisabledOutlineColor",
+        "UnselectedFocusedColor",
+        "UnselectedHoveredColor",
+        "UnselectedPressedColor"
+      ]
+    },
+    "SmallIconButtonTokens.kt": {},
+    "XLargeIconButtonTokens.kt": {},
+    "XSmallIconButtonTokens.kt": {}
+  },
+  "list": {
+    "ExpandedListTokens.kt": {
+      "unmeasured": [
+        "CollapsedItemTrailingIconContainerColor",
+        "CollapsedItemTrailingIconIconColor",
+        "ContainerShape",
+        "ExpandedItemContainerColor",
+        "ExpandedItemSegmentedContainerColor",
+        "ExpandedItemTrailingIconContainerColor",
+        "ExpandedItemTrailingIconIconColor",
+        "TrailingIconShape"
+      ],
+      "unmeasuredNotes": {
+        "CollapsedItemTrailingIconContainerColor": "not implemented: the list does not expose expandable or collapsible rows or their disclosure control.",
+        "CollapsedItemTrailingIconIconColor": "not implemented: the list does not expose expandable or collapsible rows or their disclosure control.",
+        "ContainerShape": "not implemented: the list does not expose expandable or collapsible rows or their disclosure control.",
+        "ExpandedItemContainerColor": "not implemented: the list does not expose expandable or collapsible rows or their disclosure control.",
+        "ExpandedItemSegmentedContainerColor": "not implemented: the list does not expose expandable or collapsible rows or their disclosure control.",
+        "ExpandedItemTrailingIconContainerColor": "not implemented: the list does not expose expandable or collapsible rows or their disclosure control.",
+        "ExpandedItemTrailingIconIconColor": "not implemented: the list does not expose expandable or collapsible rows or their disclosure control.",
+        "TrailingIconShape": "not implemented: the list does not expose expandable or collapsible rows or their disclosure control."
+      }
+    },
+    "ListTokens.kt": {
+      "unmeasured": [
+        "ItemDraggedContainerElevation",
+        "ItemDraggedContainerExpressiveShape",
+        "ItemDraggedLabelTextColor",
+        "ItemDraggedLeadingIconIconColor",
+        "ItemDraggedTrailingIconIconColor",
+        "ItemSelectedDraggedContainerExpressiveShape",
+        "ItemSelectedDraggedLabelTextColor",
+        "ItemSelectedDraggedLeadingIconColor",
+        "ItemSelectedDraggedTrailingIconColor"
+      ],
+      "unmeasuredNotes": {
+        "ItemDraggedContainerElevation": "not implemented: the list exposes selection and slot controls but no built-in dragged state or drag-and-drop reordering.",
+        "ItemDraggedContainerExpressiveShape": "not implemented: the list exposes selection and slot controls but no built-in dragged state or drag-and-drop reordering.",
+        "ItemDraggedLabelTextColor": "not implemented: the list exposes selection and slot controls but no built-in dragged state or drag-and-drop reordering.",
+        "ItemDraggedLeadingIconIconColor": "not implemented: the list exposes selection and slot controls but no built-in dragged state or drag-and-drop reordering.",
+        "ItemDraggedTrailingIconIconColor": "not implemented: the list exposes selection and slot controls but no built-in dragged state or drag-and-drop reordering.",
+        "ItemSelectedDraggedContainerExpressiveShape": "not implemented: the list exposes selection and slot controls but no built-in dragged state or drag-and-drop reordering.",
+        "ItemSelectedDraggedLabelTextColor": "not implemented: the list exposes selection and slot controls but no built-in dragged state or drag-and-drop reordering.",
+        "ItemSelectedDraggedLeadingIconColor": "not implemented: the list exposes selection and slot controls but no built-in dragged state or drag-and-drop reordering.",
+        "ItemSelectedDraggedTrailingIconColor": "not implemented: the list exposes selection and slot controls but no built-in dragged state or drag-and-drop reordering."
+      },
+      "notApplicable": {
+        "ItemDisabledStateLayerOpacity": "Disabled list items do not paint an interaction state layer.",
+        "ItemSelectedDisabledStateLayerOpacity": "Disabled list items do not paint an interaction state layer."
+      }
+    },
+    "ReorderListTokens.kt": {
+      "unmeasured": [
+        "ItemContainerColor",
+        "ItemDropZoneColor",
+        "ItemLabelTextColor",
+        "ItemLeadingIconColor",
+        "ItemOverlineColor",
+        "ItemShape",
+        "ItemSupportingTextColor",
+        "ItemTrailingIconColor",
+        "ItemTrailingSupportingTextColor"
+      ],
+      "unmeasuredNotes": {
+        "ItemContainerColor": "not implemented: the list does not provide drag-to-reorder, including the drag affordance and drop zone.",
+        "ItemDropZoneColor": "not implemented: the list does not provide drag-to-reorder, including the drag affordance and drop zone.",
+        "ItemLabelTextColor": "not implemented: the list does not provide drag-to-reorder, including the drag affordance and drop zone.",
+        "ItemLeadingIconColor": "not implemented: the list does not provide drag-to-reorder, including the drag affordance and drop zone.",
+        "ItemOverlineColor": "not implemented: the list does not provide drag-to-reorder, including the drag affordance and drop zone.",
+        "ItemShape": "not implemented: the list does not provide drag-to-reorder, including the drag affordance and drop zone.",
+        "ItemSupportingTextColor": "not implemented: the list does not provide drag-to-reorder, including the drag affordance and drop zone.",
+        "ItemTrailingIconColor": "not implemented: the list does not provide drag-to-reorder, including the drag affordance and drop zone.",
+        "ItemTrailingSupportingTextColor": "not implemented: the list does not provide drag-to-reorder, including the drag affordance and drop zone."
+      }
+    },
+    "RevealListTokens.kt": {
+      "unmeasured": [
+        "ItemActionButtonIconIconColor",
+        "ItemActionIconButtonContainerColor",
+        "ItemButtonIconIconColor",
+        "ItemContainerColor",
+        "ItemContainerShape",
+        "ItemIconButtonActionContainerShape",
+        "ItemIconButtonContainerColor",
+        "ItemIconButtonContainerShape",
+        "ItemSegmentedContainerShape"
+      ],
+      "unmeasuredNotes": {
+        "ItemActionButtonIconIconColor": "not implemented: the list accepts caller-owned controls in its slots and does not implement swipe-to-reveal actions.",
+        "ItemActionIconButtonContainerColor": "not implemented: the list accepts caller-owned controls in its slots and does not implement swipe-to-reveal actions.",
+        "ItemButtonIconIconColor": "not implemented: the list accepts caller-owned controls in its slots and does not implement swipe-to-reveal actions.",
+        "ItemContainerColor": "not implemented: the list accepts caller-owned controls in its slots and does not implement swipe-to-reveal actions.",
+        "ItemContainerShape": "not implemented: the list accepts caller-owned controls in its slots and does not implement swipe-to-reveal actions.",
+        "ItemIconButtonActionContainerShape": "not implemented: the list accepts caller-owned controls in its slots and does not implement swipe-to-reveal actions.",
+        "ItemIconButtonContainerColor": "not implemented: the list accepts caller-owned controls in its slots and does not implement swipe-to-reveal actions.",
+        "ItemIconButtonContainerShape": "not implemented: the list accepts caller-owned controls in its slots and does not implement swipe-to-reveal actions.",
+        "ItemSegmentedContainerShape": "not implemented: the list accepts caller-owned controls in its slots and does not implement swipe-to-reveal actions."
+      }
+    }
+  },
+  "loading-indicator": {
+    "LoadingIndicatorTokens.kt": {
+      "unmeasured": [
+        "ActiveIndicatorColor",
+        "ActiveSize",
+        "ContainedActiveColor",
+        "ContainedContainerColor",
+        "ContainerShape"
+      ]
+    }
+  },
+  "menu": {
+    "DividerTokens.kt": {
+      "unmeasured": [
+        "Color"
+      ]
+    },
+    "ListTokens.kt": {
+      "include": [
+        "ItemLeadingIconSize"
+      ]
+    },
+    "MenuTokens.kt": {},
+    "SegmentedMenuTokens.kt": {
+      "unmeasured": [
+        "HorizontalContainerBottomSpace",
+        "HorizontalContainerTopSpace",
+        "HorizontalIconOnlyItemBottomSpace",
+        "HorizontalIconOnlyItemLeadingSpace",
+        "HorizontalIconOnlyItemSelectedShape",
+        "HorizontalIconOnlyItemTopSpace",
+        "HorizontalIconOnlyItemTrailingSpace",
+        "HorizontalIconOnlySegmentedGap",
+        "HorizontalItemBetweenSpace",
+        "HorizontalItemBottomSpace",
+        "HorizontalItemFocusedShape",
+        "HorizontalItemHoveredShape",
+        "HorizontalItemLeadingSpace",
+        "HorizontalItemPressedShape",
+        "HorizontalItemSelectedFocusedShape",
+        "HorizontalItemSelectedHoveredShape",
+        "HorizontalItemSelectedPressedShape",
+        "HorizontalItemTopSpace",
+        "HorizontalItemTrailingSpace",
+        "HorizontalSegmentedGap",
+        "ItemTrailingIconSize"
+      ],
+      "unmeasuredNotes": {
+        "HorizontalContainerBottomSpace": "not implemented: MenuVariant exposes baseline and vertical layouts only.",
+        "HorizontalContainerTopSpace": "not implemented: MenuVariant exposes baseline and vertical layouts only.",
+        "HorizontalIconOnlyItemBottomSpace": "not implemented: MenuVariant exposes baseline and vertical layouts only.",
+        "HorizontalIconOnlyItemLeadingSpace": "not implemented: MenuVariant exposes baseline and vertical layouts only.",
+        "HorizontalIconOnlyItemSelectedShape": "not implemented: MenuVariant exposes baseline and vertical layouts only.",
+        "HorizontalIconOnlyItemTopSpace": "not implemented: MenuVariant exposes baseline and vertical layouts only.",
+        "HorizontalIconOnlyItemTrailingSpace": "not implemented: MenuVariant exposes baseline and vertical layouts only.",
+        "HorizontalIconOnlySegmentedGap": "not implemented: MenuVariant exposes baseline and vertical layouts only.",
+        "HorizontalItemBetweenSpace": "not implemented: MenuVariant exposes baseline and vertical layouts only.",
+        "HorizontalItemBottomSpace": "not implemented: MenuVariant exposes baseline and vertical layouts only.",
+        "HorizontalItemFocusedShape": "not implemented: MenuVariant exposes baseline and vertical layouts only.",
+        "HorizontalItemHoveredShape": "not implemented: MenuVariant exposes baseline and vertical layouts only.",
+        "HorizontalItemLeadingSpace": "not implemented: MenuVariant exposes baseline and vertical layouts only.",
+        "HorizontalItemPressedShape": "not implemented: MenuVariant exposes baseline and vertical layouts only.",
+        "HorizontalItemSelectedFocusedShape": "not implemented: MenuVariant exposes baseline and vertical layouts only.",
+        "HorizontalItemSelectedHoveredShape": "not implemented: MenuVariant exposes baseline and vertical layouts only.",
+        "HorizontalItemSelectedPressedShape": "not implemented: MenuVariant exposes baseline and vertical layouts only.",
+        "HorizontalItemTopSpace": "not implemented: MenuVariant exposes baseline and vertical layouts only.",
+        "HorizontalItemTrailingSpace": "not implemented: MenuVariant exposes baseline and vertical layouts only.",
+        "HorizontalSegmentedGap": "not implemented: MenuVariant exposes baseline and vertical layouts only.",
+        "ItemTrailingIconSize": "not implemented: MenuItem exposes a leading icon and a text shortcut, with no optional trailing icon slot."
+      }
+    },
+    "StandardMenuTokens.kt": {
+      "unmeasured": [
+        "ButtonDisabledIconIconColor",
+        "ButtonIconIconColor",
+        "ButtonSelectedIconIconColor",
+        "DisabledButtonIconIconColor",
+        "IconButtonContainerColor",
+        "IconButtonSelectedContainerColor",
+        "ItemDisabledTrailingIconColor",
+        "ItemDisabledTrailingIconOpacity",
+        "ItemFocusedTrailingIconColor",
+        "ItemHoveredTrailingIconColor",
+        "ItemPressedTrailingIconColor",
+        "ItemSelectedDisabledTrailingIconColor",
+        "ItemSelectedDisabledTrailingIconOpacity",
+        "ItemSelectedFocusedTrailingIconColor",
+        "ItemSelectedHoveredTrailingIconColor",
+        "ItemSelectedPressedTrailingIconColor",
+        "ItemSelectedTrailingIconColor",
+        "ItemTrailingIconColor"
+      ],
+      "unmeasuredNotes": {
+        "ButtonDisabledIconIconColor": "not implemented: the menu has no icon-button items, and its opener is caller-owned.",
+        "ButtonIconIconColor": "not implemented: the menu has no icon-button items, and its opener is caller-owned.",
+        "ButtonSelectedIconIconColor": "not implemented: the menu has no icon-button items, and its opener is caller-owned.",
+        "DisabledButtonIconIconColor": "not implemented: the menu has no icon-button items, and its opener is caller-owned.",
+        "IconButtonContainerColor": "not implemented: the menu has no icon-button items, and its opener is caller-owned.",
+        "IconButtonSelectedContainerColor": "not implemented: the menu has no icon-button items, and its opener is caller-owned.",
+        "ItemDisabledTrailingIconColor": "not implemented: MenuItem exposes a leading icon and a text shortcut, with no optional trailing icon slot.",
+        "ItemDisabledTrailingIconOpacity": "not implemented: MenuItem exposes a leading icon and a text shortcut, with no optional trailing icon slot.",
+        "ItemFocusedTrailingIconColor": "not implemented: MenuItem exposes a leading icon and a text shortcut, with no optional trailing icon slot.",
+        "ItemHoveredTrailingIconColor": "not implemented: MenuItem exposes a leading icon and a text shortcut, with no optional trailing icon slot.",
+        "ItemPressedTrailingIconColor": "not implemented: MenuItem exposes a leading icon and a text shortcut, with no optional trailing icon slot.",
+        "ItemSelectedDisabledTrailingIconColor": "not implemented: MenuItem exposes a leading icon and a text shortcut, with no optional trailing icon slot.",
+        "ItemSelectedDisabledTrailingIconOpacity": "not implemented: MenuItem exposes a leading icon and a text shortcut, with no optional trailing icon slot.",
+        "ItemSelectedFocusedTrailingIconColor": "not implemented: MenuItem exposes a leading icon and a text shortcut, with no optional trailing icon slot.",
+        "ItemSelectedHoveredTrailingIconColor": "not implemented: MenuItem exposes a leading icon and a text shortcut, with no optional trailing icon slot.",
+        "ItemSelectedPressedTrailingIconColor": "not implemented: MenuItem exposes a leading icon and a text shortcut, with no optional trailing icon slot.",
+        "ItemSelectedTrailingIconColor": "not implemented: MenuItem exposes a leading icon and a text shortcut, with no optional trailing icon slot.",
+        "ItemTrailingIconColor": "not implemented: MenuItem exposes a leading icon and a text shortcut, with no optional trailing icon slot."
+      }
+    },
+    "VibrantMenuTokens.kt": {
+      "unmeasured": [
+        "ButtonDisabledIconIconColor",
+        "ButtonIconIconColor",
+        "ButtonSelectedDisabledIconIconColor",
+        "ButtonSelectedIconIconColor",
+        "IconButtonContainerColor",
+        "IconButtonSelectedContainerColor",
+        "ItemDisabledTrailingIconColor",
+        "ItemDisabledTrailingIconOpacity",
+        "ItemFocusedTrailingIconColor",
+        "ItemHoveredTrailingIconColor",
+        "ItemPressedTrailingIconColor",
+        "ItemSelectedDisabledTrailingIconOpacity",
+        "ItemSelectedTrailingIconColor",
+        "ItemTrailingIconColor"
+      ],
+      "unmeasuredNotes": {
+        "ButtonDisabledIconIconColor": "not implemented: the menu has no icon-button items, and its opener is caller-owned.",
+        "ButtonIconIconColor": "not implemented: the menu has no icon-button items, and its opener is caller-owned.",
+        "ButtonSelectedDisabledIconIconColor": "not implemented: the menu has no icon-button items, and its opener is caller-owned.",
+        "ButtonSelectedIconIconColor": "not implemented: the menu has no icon-button items, and its opener is caller-owned.",
+        "IconButtonContainerColor": "not implemented: the menu has no icon-button items, and its opener is caller-owned.",
+        "IconButtonSelectedContainerColor": "not implemented: the menu has no icon-button items, and its opener is caller-owned.",
+        "ItemDisabledTrailingIconColor": "not implemented: MenuItem exposes a leading icon and a text shortcut, with no optional trailing icon slot.",
+        "ItemDisabledTrailingIconOpacity": "not implemented: MenuItem exposes a leading icon and a text shortcut, with no optional trailing icon slot.",
+        "ItemFocusedTrailingIconColor": "not implemented: MenuItem exposes a leading icon and a text shortcut, with no optional trailing icon slot.",
+        "ItemHoveredTrailingIconColor": "not implemented: MenuItem exposes a leading icon and a text shortcut, with no optional trailing icon slot.",
+        "ItemPressedTrailingIconColor": "not implemented: MenuItem exposes a leading icon and a text shortcut, with no optional trailing icon slot.",
+        "ItemSelectedDisabledTrailingIconOpacity": "not implemented: MenuItem exposes a leading icon and a text shortcut, with no optional trailing icon slot.",
+        "ItemSelectedTrailingIconColor": "not implemented: MenuItem exposes a leading icon and a text shortcut, with no optional trailing icon slot.",
+        "ItemTrailingIconColor": "not implemented: MenuItem exposes a leading icon and a text shortcut, with no optional trailing icon slot."
+      }
+    }
+  },
+  "navigation-bar": {
+    "NavigationBarTokens.kt": {},
+    "NavigationBarHorizontalItemTokens.kt": {},
+    "NavigationBarVerticalItemTokens.kt": {}
+  },
+  "navigation-drawer": {
+    "NavigationDrawerTokens.kt": {
+      "unmeasured": [
+        "ActiveFocusIconColor",
+        "ActiveFocusLabelTextColor",
+        "ActiveHoverIconColor",
+        "ActiveHoverLabelTextColor",
+        "ActiveIconColor",
+        "ActiveIndicatorShape",
+        "ActiveLabelTextColor",
+        "ActivePressedIconColor",
+        "ActivePressedLabelTextColor",
+        "BottomContainerShape",
+        "ContainerHeightPercent",
+        "ContainerShape",
+        "FocusIndicatorColor",
+        "HeadlineColor",
+        "HeadlineFont",
+        "IconSize",
+        "InactiveFocusIconColor",
+        "InactiveFocusLabelTextColor",
+        "InactiveHoverIconColor",
+        "InactiveHoverLabelTextColor",
+        "InactiveIconColor",
+        "InactiveLabelTextColor",
+        "InactivePressedIconColor",
+        "InactivePressedLabelTextColor",
+        "LargeBadgeLabelColor",
+        "LargeBadgeLabelFont",
+        "ModalContainerColor",
+        "ModalContainerElevation",
+        "StandardContainerColor",
+        "StandardContainerElevation"
+      ]
+    }
+  },
+  "navigation-rail": {
+    "NavigationRailBaselineItemTokens.kt": {
+      "unmeasured": [
+        "ActiveIndicatorLeadingSpace",
+        "ActiveIndicatorTrailingSpace"
+      ]
+    },
+    "NavigationRailCollapsedTokens.kt": {
+      "unmeasured": [
+        "NarrowContainerWidth"
+      ]
+    },
+    "NavigationRailColorTokens.kt": {},
+    "NavigationRailExpandedTokens.kt": {},
+    "NavigationRailHorizontalItemTokens.kt": {
+      "unmeasured": [
+        "LeadingSpace"
+      ]
+    },
+    "NavigationRailVerticalItemTokens.kt": {}
+  },
+  "progress": {
+    "CircularProgressIndicatorTokens.kt": {},
+    "LinearProgressIndicatorTokens.kt": {},
+    "ProgressIndicatorTokens.kt": {}
+  },
+  "radios": {
+    "RadioButtonTokens.kt": {
+      "unmeasured": [
+        "DisabledSelectedIconOpacity",
+        "DisabledUnselectedIconOpacity"
+      ],
+      "unmeasuredNotes": {
+        "DisabledSelectedIconOpacity": "The disabled icon paints its 0.38 in the colour itself, so no element opacity carries it",
+        "DisabledUnselectedIconOpacity": "The disabled icon paints its 0.38 in the colour itself, so no element opacity carries it"
+      }
+    }
+  },
+  "search": {
+    "SearchBarTokens.kt": {
+      "unmeasured": [
+        "AvatarShape",
+        "ContainerElevation",
+        "ContainerShape",
+        "FocusIndicatorColor",
+        "HoverSupportingTextColor",
+        "InputTextColor",
+        "InputTextFont",
+        "LeadingIconColor",
+        "PressedSupportingTextColor",
+        "SupportingTextColor",
+        "SupportingTextFont",
+        "TrailingIconColor"
+      ]
+    },
+    "SearchViewTokens.kt": {
+      "unmeasured": [
+        "ContainerColor",
+        "ContainerElevation",
+        "DividerColor",
+        "DockedContainerShape",
+        "FullScreenContainerShape",
+        "FullScreenHeaderContainerHeight",
+        "HeaderInputTextColor",
+        "HeaderInputTextFont",
+        "HeaderLeadingIconColor",
+        "HeaderSupportingTextColor",
+        "HeaderSupportingTextFont",
+        "HeaderTrailingIconColor"
+      ]
+    }
+  },
+  "segmented-button": {
+    "OutlinedSegmentedButtonTokens.kt": {
+      "unmeasured": [
+        "SelectedIconColor",
+        "LabelTextFont"
+      ],
+      "unmeasuredNotes": {
+        "LabelTextFont": "The pin publishes the composite label-text.font as the literal placeholder \"Font\", so the generated row is manual and the Compose LabelTextFont has no exact matrix reference."
+      }
+    }
+  },
+  "select": {
+    "FilledAutocompleteTokens.kt": {
+      "unmeasured": [
+        "TextFieldDisabledLeadingIconColor",
+        "TextFieldDisabledLeadingIconOpacity",
+        "TextFieldErrorFocusLeadingIconColor",
+        "TextFieldErrorHoverLeadingIconColor",
+        "TextFieldErrorLeadingIconColor",
+        "TextFieldFocusLeadingIconColor",
+        "TextFieldHoverLeadingIconColor",
+        "TextFieldLeadingIconColor",
+        "TextFieldLeadingIconSize"
+      ],
+      "unmeasuredNotes": {
+        "TextFieldDisabledLeadingIconColor": "The select's field has no leading icon slot, so no element carries this value",
+        "TextFieldDisabledLeadingIconOpacity": "The select's field has no leading icon slot, so no element carries this value",
+        "TextFieldErrorFocusLeadingIconColor": "The select's field has no leading icon slot, so no element carries this value",
+        "TextFieldErrorHoverLeadingIconColor": "The select's field has no leading icon slot, so no element carries this value",
+        "TextFieldErrorLeadingIconColor": "The select's field has no leading icon slot, so no element carries this value",
+        "TextFieldFocusLeadingIconColor": "The select's field has no leading icon slot, so no element carries this value",
+        "TextFieldHoverLeadingIconColor": "The select's field has no leading icon slot, so no element carries this value",
+        "TextFieldLeadingIconColor": "The select's field has no leading icon slot, so no element carries this value",
+        "TextFieldLeadingIconSize": "The select's field has no leading icon slot, so no element carries this value"
+      }
+    },
+    "OutlinedAutocompleteTokens.kt": {
+      "unmeasured": [
+        "TextFieldDisabledLeadingIconColor",
+        "TextFieldDisabledLeadingIconOpacity",
+        "TextFieldErrorFocusLeadingIconColor",
+        "TextFieldErrorHoverLeadingIconColor",
+        "TextFieldErrorLeadingIconColor",
+        "TextFieldFocusLeadingIconColor",
+        "TextFieldHoverLeadingIconColor",
+        "TextFieldLeadingIconColor",
+        "TextFieldLeadingIconSize"
+      ],
+      "unmeasuredNotes": {
+        "TextFieldDisabledLeadingIconColor": "The select's field has no leading icon slot, so no element carries this value",
+        "TextFieldDisabledLeadingIconOpacity": "The select's field has no leading icon slot, so no element carries this value",
+        "TextFieldErrorFocusLeadingIconColor": "The select's field has no leading icon slot, so no element carries this value",
+        "TextFieldErrorHoverLeadingIconColor": "The select's field has no leading icon slot, so no element carries this value",
+        "TextFieldErrorLeadingIconColor": "The select's field has no leading icon slot, so no element carries this value",
+        "TextFieldFocusLeadingIconColor": "The select's field has no leading icon slot, so no element carries this value",
+        "TextFieldHoverLeadingIconColor": "The select's field has no leading icon slot, so no element carries this value",
+        "TextFieldLeadingIconColor": "The select's field has no leading icon slot, so no element carries this value",
+        "TextFieldLeadingIconSize": "The select's field has no leading icon slot, so no element carries this value"
+      }
+    }
+  },
+  "side-sheet": {},
+  "slider": {
+    "SliderTokens.kt": {
+      "unmeasured": [
+        "ActiveHandleHeight",
+        "ActiveHandlePadding",
+        "ActiveHandleShape",
+        "ActiveHandleTrailingSpace",
+        "ActiveHandleWidth",
+        "ActiveTrackShape",
+        "ActiveTrackShapeLeading",
+        "DisabledHandleWidth",
+        "DisabledStopColor",
+        "FocusStopColor",
+        "HoverStopColor",
+        "InactiveTrackShape",
+        "LabelContainerColor",
+        "LabelTextColor",
+        "PressedStopColor",
+        "SliderActiveHandleColor",
+        "StopIndicatorColorSelected",
+        "StopIndicatorShape",
+        "StopIndicatorTrailingSpace",
+        "ValueIndicatorActiveBottomSpace",
+        "ValueIndicatorLabelTextFont"
+      ]
+    }
+  },
+  "snackbar": {
+    "SnackbarTokens.kt": {
+      "unmeasured": [
+        "ActionLabelTextFont",
+        "ContainerElevation",
+        "IconSize",
+        "SupportingTextFont"
+      ]
+    }
+  },
+  "split-button": {
+    "SplitButtonLargeTokens.kt": {
+      "unmeasured": [
+        "ContainerShape"
+      ]
+    },
+    "SplitButtonMediumTokens.kt": {
+      "unmeasured": [
+        "ContainerShape"
+      ]
+    },
+    "SplitButtonSmallTokens.kt": {
+      "unmeasured": [
+        "ContainerShape"
+      ]
+    },
+    "SplitButtonXLargeTokens.kt": {
+      "unmeasured": [
+        "ContainerShape"
+      ]
+    },
+    "SplitButtonXSmallTokens.kt": {
+      "unmeasured": [
+        "ContainerShape"
+      ]
+    },
+    "FilledButtonTokens.kt": {
+      "include": [
+        "ContainerColor",
+        "ContainerElevation",
+        "DisabledContainerColor",
+        "DisabledContainerElevation",
+        "DisabledContainerOpacity",
+        "DisabledIconColor",
+        "DisabledIconOpacity",
+        "DisabledLabelTextColor",
+        "DisabledLabelTextOpacity",
+        "FocusedContainerElevation",
+        "FocusedIconColor",
+        "FocusedLabelTextColor",
+        "HoveredIconColor",
+        "HoveredLabelTextColor",
+        "IconColor",
+        "LabelTextColor",
+        "PressedContainerElevation",
+        "PressedIconColor",
+        "PressedLabelTextColor"
+      ]
+    },
+    "FilledTonalButtonTokens.kt": {
+      "include": [
+        "ContainerColor",
+        "ContainerElevation",
+        "DisabledContainerColor",
+        "DisabledContainerElevation",
+        "DisabledContainerOpacity",
+        "DisabledIconColor",
+        "DisabledIconOpacity",
+        "DisabledLabelTextColor",
+        "DisabledLabelTextOpacity",
+        "FocusContainerElevation",
+        "FocusIconColor",
+        "FocusLabelTextColor",
+        "HoverIconColor",
+        "HoverLabelTextColor",
+        "IconColor",
+        "LabelTextColor",
+        "PressedContainerElevation",
+        "PressedIconColor",
+        "PressedLabelTextColor"
+      ]
+    },
+    "OutlinedButtonTokens.kt": {
+      "include": [
+        "DisabledContainerOpacity",
+        "DisabledIconColor",
+        "DisabledIconOpacity",
+        "DisabledLabelTextColor",
+        "DisabledLabelTextOpacity",
+        "DisabledOutlineColor",
+        "FocusedIconColor",
+        "FocusedLabelTextColor",
+        "FocusedOutlineColor",
+        "HoveredIconColor",
+        "HoveredLabelTextColor",
+        "HoveredOutlineColor",
+        "IconColor",
+        "LabelTextColor",
+        "OutlineColor",
+        "PressedIconColor",
+        "PressedLabelTextColor",
+        "PressedOutlineColor"
+      ]
+    },
+    "ElevatedButtonTokens.kt": {
+      "include": [
+        "ContainerColor",
+        "ContainerElevation",
+        "DisabledContainerColor",
+        "DisabledContainerElevation",
+        "DisabledContainerOpacity",
+        "DisabledIconColor",
+        "DisabledIconOpacity",
+        "DisabledLabelTextColor",
+        "DisabledLabelTextOpacity",
+        "FocusedContainerElevation",
+        "FocusedIconColor",
+        "FocusedLabelTextColor",
+        "HoveredIconColor",
+        "HoveredLabelTextColor",
+        "IconColor",
+        "LabelTextColor",
+        "PressedContainerElevation",
+        "PressedIconColor",
+        "PressedLabelTextColor"
+      ]
+    }
+  },
+  "switch": {
+    "SwitchTokens.kt": {
+      "unmeasured": [
+        "DisabledSelectedHandleOpacity",
+        "DisabledSelectedIconColor",
+        "DisabledSelectedIconOpacity",
+        "DisabledSelectedTrackColor",
+        "DisabledUnselectedHandleColor",
+        "DisabledUnselectedHandleOpacity",
+        "DisabledUnselectedIconColor",
+        "DisabledUnselectedIconOpacity",
+        "DisabledUnselectedTrackOutlineColor",
+        "FocusIndicatorColor",
+        "IconHandleHeight",
+        "IconHandleWidth",
+        "PressedHandleHeight",
+        "PressedHandleWidth",
+        "SelectedFocusHandleColor",
+        "SelectedFocusIconColor",
+        "SelectedFocusTrackColor",
+        "SelectedHoverHandleColor",
+        "SelectedHoverIconColor",
+        "SelectedHoverTrackColor",
+        "SelectedIconColor",
+        "SelectedIconSize",
+        "SelectedPressedHandleColor",
+        "SelectedPressedIconColor",
+        "SelectedPressedTrackColor",
+        "StateLayerShape",
+        "StateLayerSize",
+        "TrackOutlineWidth",
+        "TrackShape",
+        "UnselectedFocusHandleColor",
+        "UnselectedFocusIconColor",
+        "UnselectedFocusTrackColor",
+        "UnselectedFocusTrackOutlineColor",
+        "UnselectedHoverHandleColor",
+        "UnselectedHoverIconColor",
+        "UnselectedHoverTrackColor",
+        "UnselectedHoverTrackOutlineColor",
+        "UnselectedIconColor",
+        "UnselectedIconSize",
+        "UnselectedPressedHandleColor",
+        "UnselectedPressedIconColor",
+        "UnselectedPressedTrackColor",
+        "UnselectedPressedTrackOutlineColor",
+        "UnselectedTrackColor",
+        "UnselectedTrackOutlineColor"
+      ]
+    }
+  },
+  "tabs": {
+    "PrimaryNavigationTabTokens.kt": {
+      "unmeasured": [
+        "ActiveFocusIconColor",
+        "ActiveFocusLabelTextColor",
+        "ActiveHoverIconColor",
+        "ActiveHoverLabelTextColor",
+        "ActiveIconColor",
+        "ActiveIndicatorShape",
+        "ActiveLabelTextColor",
+        "ActivePressedIconColor",
+        "ActivePressedLabelTextColor",
+        "ContainerElevation",
+        "ContainerShape",
+        "IconSize",
+        "InactiveFocusIconColor",
+        "InactiveFocusLabelTextColor",
+        "InactiveHoverIconColor",
+        "InactiveHoverLabelTextColor",
+        "InactiveIconColor",
+        "InactiveLabelTextColor",
+        "InactivePressedIconColor",
+        "InactivePressedLabelTextColor",
+        "LabelTextFont"
+      ]
+    },
+    "SecondaryNavigationTabTokens.kt": {
+      "unmeasured": [
+        "ActiveIconColor",
+        "ActiveLabelTextColor",
+        "ContainerElevation",
+        "ContainerShape",
+        "DividerColor",
+        "DividerHeight",
+        "FocusIconColor",
+        "FocusLabelTextColor",
+        "HoverIconColor",
+        "HoverLabelTextColor",
+        "IconSize",
+        "InactiveIconColor",
+        "InactiveLabelTextColor",
+        "LabelTextFont",
+        "PressedIconColor",
+        "PressedLabelTextColor"
+      ]
+    }
+  },
+  "text-field": {
+    "FilledTextFieldTokens.kt": {},
+    "OutlinedTextFieldTokens.kt": {}
+  },
+  "timepicker": {
+    "TimeInputTokens.kt": {
+      "unmeasured": [
+        "PeriodSelectorUnselectedFocusLabelTextColor",
+        "TimeFieldFocusOutlineColor",
+        "TimeFieldFocusOutlineWidth"
+      ]
+    },
+    "TimePickerTokens.kt": {
+      "unmeasured": [
+        "PeriodSelectorUnselectedFocusLabelTextColor",
+        "TimeSelectorSelectedContainerColor",
+        "TimeSelectorUnselectedFocusLabelTextColor"
+      ]
+    }
+  },
+  "toolbar": {
+    "DockedToolbarTokens.kt": {
+      "unmeasured": [
+        "ContainerColor",
+        "ContainerLeadingSpace",
+        "ContainerMaxSpacing",
+        "ContainerMinSpacing",
+        "ContainerShape",
+        "ContainerTrailingSpace"
+      ]
+    },
+    "FloatingToolbarTokens.kt": {
+      "unmeasured": [
+        "ContainerBetweenSpace",
+        "ContainerExternalPadding",
+        "ContainerShape",
+        "ContainerTrailingSpace",
+        "VibrantButtonSelectedContainerColor",
+        "VibrantButtonSelectedIconColor",
+        "VibrantButtonSelectedTextColor",
+        "VibrantButtonUnselectedIconColor",
+        "VibrantButtonUnselectedTextColor"
+      ]
+    }
+  },
+  "tooltip": {
+    "PlainTooltipTokens.kt": {
+      "unmeasured": [
+        "SupportingTextColor",
+        "SupportingTextFont"
+      ]
+    },
+    "RichTooltipTokens.kt": {
+      "unmeasured": [
+        "ActionFocusLabelTextColor",
+        "ActionHoverLabelTextColor",
+        "ActionLabelTextColor",
+        "ActionLabelTextFont",
+        "ActionPressedLabelTextColor",
+        "ContainerElevation",
+        "SubheadColor",
+        "SubheadFont",
+        "SupportingTextColor",
+        "SupportingTextFont"
+      ]
+    }
+  }
+}

@@ -11,8 +11,8 @@ $component: '#{base.$prefix}-extended-fab';
 
 $sizes: (
   small: (height: 56px, icon: 24px, label: 'title-medium', padding: 16px, gap: 8px, shape: 'large'),
-  medium: (height: 80px, icon: 28px, label: 'title-large', padding: 26px, gap: 16px, shape: 'large-increased'),
-  large: (height: 96px, icon: 32px, label: 'headline-small', padding: 28px, gap: 20px, shape: 'extra-large'),
+  medium: (height: 80px, icon: 28px, label: 'title-large', padding: 26px, gap: 12px, shape: 'large-increased'),
+  large: (height: 96px, icon: 36px, label: 'headline-small', padding: 28px, gap: 16px, shape: 'extra-large'),
 );
 
 .#{$component} {
@@ -61,10 +61,18 @@ $sizes: (
   
   @each $size, $tokens in $sizes {
     &--#{$size} {
+      $icon: map.get($tokens, icon);
+      $gap: map.get($tokens, gap);
+      @if $size == large {
+        $icon: var(--#{base.$prefix}-compat-large-fab-icon-size, #{$icon});
+      }
+      @if $size != small {
+        $gap: var(--#{base.$prefix}-compat-extended-fab-#{$size}-gap, #{$gap});
+      }
       --#{base.$prefix}-extended-fab-height: #{map.get($tokens, height)};
-      --#{base.$prefix}-extended-fab-icon-size: #{map.get($tokens, icon)};
+      --#{base.$prefix}-extended-fab-icon-size: #{$icon};
       --#{base.$prefix}-extended-fab-padding: #{map.get($tokens, padding)};
-      --#{base.$prefix}-extended-fab-gap: #{map.get($tokens, gap)};
+      --#{base.$prefix}-extended-fab-gap: #{$gap};
       --#{base.$prefix}-extended-fab-radius: #{f.get-shape(map.get($tokens, shape))};
 
       .#{$component}__text {
@@ -79,8 +87,13 @@ $sizes: (
   }
   
   &:focus-visible {
-    outline: 2px solid t.color('outline');
-    outline-offset: 2px;
+    @include m.focus-ring($wrap: false);
+  }
+
+  @include m.high-contrast {
+    &:not(:focus-visible, :disabled, [aria-disabled="true"], .#{$component}--disabled) {
+      @include m.high-contrast-edge;
+    }
   }
   
   // Icon styles

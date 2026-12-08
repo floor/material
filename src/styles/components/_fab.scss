@@ -43,8 +43,15 @@ $component: '#{base.$prefix}-fab';
   }
   
   &:focus-visible {
-    outline: 2px solid t.color('outline');
-    outline-offset: 2px;
+    @include m.focus-ring($wrap: false);
+  }
+
+  @include m.high-contrast {
+    // The open list menu trigger already paints an overlay with its own focus ring.
+    $menu: '#{base.$prefix}-fab-menu';
+    &:not(:focus-visible, :disabled, [aria-disabled="true"], .#{$component}--disabled, .#{$menu}--list.#{$menu}--open .#{$menu}__fab) {
+      @include m.high-contrast-edge;
+    }
   }
   
   // Default FAB size (56dp)
@@ -94,12 +101,12 @@ $component: '#{base.$prefix}-fab';
     border-radius: f.get-shape('extra-large');
     
     .#{$component}__icon {
-      width: 32px;
-      height: 32px;
+      width: var(--#{base.$prefix}-compat-large-fab-icon-size, 36px);
+      height: var(--#{base.$prefix}-compat-large-fab-icon-size, 36px);
       
       svg {
-        width: 32px;
-        height: 32px;
+        width: var(--#{base.$prefix}-compat-large-fab-icon-size, 36px);
+        height: var(--#{base.$prefix}-compat-large-fab-icon-size, 36px);
       }
     }
   }

@@ -10,7 +10,17 @@ export const componentStyles: Record<
   {
     source: string;
     dependencies: string[];
+    /** Sheets the consumer loads only when opting into a deferred feature. */
+    optionalDependencies?: string[];
     optIn?: boolean;
+    /**
+     * For an opt-in entry with an element outside the registry: the build also
+     * writes `elements/css/<name>`, a module that registers this sheet for a
+     * shadow root. The module carries its own CSS text and joins no index.
+     */
+    shadow?: boolean;
+    /** Source for the shadow sheet when it differs from the selective page sheet. */
+    shadowSource?: string;
     /**
      * Modules of another component this entry may retain at runtime without
      * that component's sheet (`<name>/<path>`, no extension). Each one must be
@@ -39,9 +49,9 @@ export const componentStyles: Record<
   button: { source: "components/button", dependencies: ["progress"] },
   "button-group": { source: "components/button-group", dependencies: ["button", "icon-button"] },
   fab: { source: "components/fab", dependencies: [] },
-  "fab-menu": { source: "components/fab-menu", dependencies: ["fab", "menu"] },
+  "fab-menu": { source: "components/fab-menu", dependencies: ["button", "fab", "menu"] },
   "extended-fab": { source: "components/extended-fab", dependencies: [] },
-  "icon-button": { source: "components/icon-button", dependencies: [] },
+  "icon-button": { source: "components/icon-button", dependencies: [], optionalDependencies: ["tooltip"] },
   card: { source: "components/card", dependencies: ["button"] },
   carousel: { source: "components/carousel", dependencies: [] },
   checkbox: { source: "components/checkbox", dependencies: [] },
@@ -53,8 +63,8 @@ export const componentStyles: Record<
   "loading-indicator": { source: "components/loading-indicator", dependencies: [] },
   "split-button": { source: "components/split-button", dependencies: ["menu", "button"] },
   radios: { source: "components/radios", dependencies: [] },
-  datepicker: { source: "components/datepicker", dependencies: [] },
-  timepicker: { source: "components/timepicker", dependencies: [] },
+  datepicker: { source: "components/datepicker", dependencies: ["button", "icon-button"] },
+  timepicker: { source: "components/timepicker", dependencies: ["button", "icon-button"] },
   search: { source: "components/search", dependencies: [] },
   snackbar: { source: "components/snackbar", dependencies: ["button", "icon-button"] },
   "navigation-bar": { source: "components/navigation-bar", dependencies: [] },
@@ -67,6 +77,16 @@ export const componentStyles: Record<
   // It claims the root-menu registry slot so a popup and a menu never share the
   // page, but it imports that leaf only: the menu sheet stays out of its CSS.
   listbox: { source: "components/listbox", dependencies: [], optIn: true, sharedLeaves: ["menu/features/registry"] },
+  // The frame of a page: `material/styles/scaffold` is the only sheet that
+  // carries it. It names the app bar's class to put a bar in its top region in
+  // the flow, and depends on no other sheet.
+  scaffold: { source: "components/scaffold", shadowSource: "components/scaffold-shadow", dependencies: [], optIn: true, shadow: true },
+  // Deprecated from the start: `material/styles/segmented-button` is the only
+  // sheet that carries it, so no default asset pays for it. It draws its
+  // segments itself and overrides no other component's classes, so it
+  // depends on no other sheet; its element is outside the registry and
+  // registers this sheet for its shadow root.
+  "segmented-button": { source: "components/segmented-button", dependencies: [], optIn: true, shadow: true },
 };
 
 // All shipped components have selective CSS entries.

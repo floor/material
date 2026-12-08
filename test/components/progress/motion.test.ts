@@ -9,7 +9,6 @@ import {
   linearIndeterminateFrame,
   circularIndeterminateFrame,
   waveAmplitudeTarget,
-  waveAmplitudeAt,
   emphasizedAccelerate,
   standardEasing,
 } from '../../../src/components/progress/features/motion';
@@ -122,25 +121,37 @@ describe('circular indeterminate', () => {
 });
 
 describe('the wave', () => {
-  test('flattens under 10% and over 95%, and is full in between', () => {
+  test('the amplitude ramps with the value: flat at 0 and 100, full between the ramp fractions', () => {
     expect(waveAmplitudeTarget(0)).toBe(0);
-    expect(waveAmplitudeTarget(0.1)).toBe(0);
-    expect(waveAmplitudeTarget(0.11)).toBe(1);
+    expect(waveAmplitudeTarget(0.05)).toBeCloseTo(0.5, 5);
+    expect(waveAmplitudeTarget(0.1)).toBe(1);
     expect(waveAmplitudeTarget(0.5)).toBe(1);
-    expect(waveAmplitudeTarget(0.94)).toBe(1);
-    expect(waveAmplitudeTarget(0.95)).toBe(0);
+    expect(waveAmplitudeTarget(0.9)).toBe(1);
+    expect(waveAmplitudeTarget(0.95)).toBeCloseTo(0.5, 5);
     expect(waveAmplitudeTarget(1)).toBe(0);
   });
 
-  test('takes 500ms to appear or go, standard easing in, accelerate out', () => {
-    expect(waveAmplitudeAt(0, 1, 0)).toBe(0);
-    expect(waveAmplitudeAt(0, 1, 500)).toBe(1);
-    expect(waveAmplitudeAt(0, 1, 900)).toBe(1);
-    // in on the standard curve: past half way by the time a quarter has gone
-    expect(waveAmplitudeAt(0, 1, 125)).toBeGreaterThan(0.25);
-    // out on the accelerate curve: still most of the way up a quarter in
-    expect(waveAmplitudeAt(1, 0, 125)).toBeGreaterThan(0.75);
-    expect(waveAmplitudeAt(1, 0, 500)).toBe(0);
-    expect(waveAmplitudeAt(0.5, 0.5, 10)).toBe(0.5);
+  test('the ramp is smooth: no step of one percent moves the fraction far', () => {
+    // one percent of the value is a tenth of a default ramp, and smoothstep's
+    // steepest slope is 1.5: the fraction moves by at most ~0.15 a step. The
+    // old step function moved it from 0 to 1 in one step at the ramp edge.
+    let steepest = 0;
+    for (let i = 0; i <= 100; i++) {
+      const step = Math.abs(waveAmplitudeTarget((i + 1) / 100) - waveAmplitudeTarget(i / 100));
+      if (step > steepest) steepest = step;
+    }
+    expect(steepest).toBeLessThanOrEqual(0.15);
+    // smoothstep at the half of each ramp is half
+    expect(waveAmplitudeTarget(0.05)).toBeCloseTo(0.5, 10);
+    expect(waveAmplitudeTarget(0.95)).toBeCloseTo(0.5, 10);
+  });
+
+  test('the ramp fractions come from the tokens', () => {
+    expect(waveAmplitudeTarget(0, 0.2, 0.8)).toBe(0);
+    expect(waveAmplitudeTarget(0.1, 0.2, 0.8)).toBeCloseTo(0.5, 5);
+    expect(waveAmplitudeTarget(0.2, 0.2, 0.8)).toBe(1);
+    expect(waveAmplitudeTarget(0.8, 0.2, 0.8)).toBe(1);
+    expect(waveAmplitudeTarget(0.9, 0.2, 0.8)).toBeCloseTo(0.5, 5);
+    expect(waveAmplitudeTarget(1, 0.2, 0.8)).toBe(0);
   });
 });

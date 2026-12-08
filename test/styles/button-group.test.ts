@@ -32,6 +32,14 @@ describe('button group stylesheet', () => {
     // lowers it 4dp a step, and the height-scale is what the buttons read
     expect(value('.mtrl-button-group', '--mtrl-button-group-height-scale'))
       .toBe('max(32px, var(--mtrl-button-group-height) + 4px * var(--mtrl-density, 0))');
+    expect(value('.mtrl-button-group--size-s', '--mtrl-button-group-height-scale'))
+      .toBe('max(28px, var(--mtrl-button-group-height) + 4px * var(--mtrl-density, 0))');
+    expect(value('.mtrl-button-group', '--mtrl-button-group-pressed-corner'))
+      .toBe('var(--mtrl-sys-shape-corner-extra-small, 4px)');
+    expect(value('.mtrl-button-group--size-l', '--mtrl-button-group-pressed-corner'))
+      .toBe('var(--mtrl-sys-shape-corner-medium, 12px)');
+    expect(value('.mtrl-button-group--size-xl', '--mtrl-button-group-pressed-corner'))
+      .toBe('var(--mtrl-sys-shape-corner-large, 16px)');
     expect(value('.mtrl-button-group > .mtrl-button, .mtrl-button-group > .mtrl-icon-button', 'height')).toBe('var(--mtrl-button-group-height-scale)');
   });
 
@@ -42,22 +50,25 @@ describe('button group stylesheet', () => {
     expect(css).not.toContain('opacity: 0.38');
   });
 
-  test('connected: square inner corners, round outer corners, 4dp pressed inner corners, pill when selected', () => {
+  test('connected: square inner corners, round outer corners, the pressed corner of the size, pill when selected', () => {
     const all = '.mtrl-button-group--connected > .mtrl-button, .mtrl-button-group--connected > .mtrl-icon-button';
     expect(value(all, '--mtrl-button-shape')).toBe('var(--mtrl-button-group-inner-corner)');
     expect(value(all, '--mtrl-button-shape-pressed')).toBe('var(--mtrl-button-group-pressed-corner)');
     expect(value(all, '--mtrl-button-shape-selected')).toBe('var(--mtrl-button-group-radius)');
     expect(value('.mtrl-button-group--connected > .mtrl-button-group__button--first', '--mtrl-button-shape'))
-      .toBe('var(--mtrl-button-group-radius) var(--mtrl-button-group-inner-corner) var(--mtrl-button-group-inner-corner) var(--mtrl-button-group-radius)');
+      .toBe('var(--mtrl-button-group-rest-outer-corner) var(--mtrl-button-group-inner-corner) var(--mtrl-button-group-inner-corner) var(--mtrl-button-group-rest-outer-corner)');
     expect(value('.mtrl-button-group--connected > .mtrl-button-group__button--last', '--mtrl-button-shape-pressed'))
       .toBe('var(--mtrl-button-group-pressed-corner) var(--mtrl-button-group-radius) var(--mtrl-button-group-radius) var(--mtrl-button-group-pressed-corner)');
     expect(value('.mtrl-button-group--connected.mtrl-button-group--vertical > .mtrl-button-group__button--first', '--mtrl-button-shape'))
-      .toBe('var(--mtrl-button-group-radius) var(--mtrl-button-group-radius) var(--mtrl-button-group-inner-corner) var(--mtrl-button-group-inner-corner)');
+      .toBe('var(--mtrl-button-group-rest-outer-corner) var(--mtrl-button-group-rest-outer-corner) var(--mtrl-button-group-inner-corner) var(--mtrl-button-group-inner-corner)');
   });
 
-  test('square connected groups use the inner corner size outside too', () => {
-    const outer = '.mtrl-button-group--connected.mtrl-button-group--square > .mtrl-button-group__button--first, .mtrl-button-group--connected.mtrl-button-group--square > .mtrl-button-group__button--last, .mtrl-button-group--connected.mtrl-button-group--square > .mtrl-button-group__button--single';
-    expect(value(outer, '--mtrl-button-shape')).toBe('var(--mtrl-button-group-inner-corner)');
+  test('square connected groups keep the XS outer corner at 4dp', () => {
+    const group = '.mtrl-button-group--connected.mtrl-button-group--square';
+    const outer = '--mtrl-button-group-rest-outer-corner';
+    expect(value('.mtrl-button-group--connected', outer)).toBe('var(--mtrl-button-group-radius)');
+    expect(value(group, outer)).toBe('var(--mtrl-button-group-inner-corner)');
+    expect(value(`${group}.mtrl-button-group--size-xs`, outer)).toBe('var(--mtrl-sys-shape-corner-extra-small, 4px)');
   });
 
   test('xs and s connected groups keep a 48dp minimum width', () => {
@@ -79,7 +90,9 @@ describe('button group stylesheet', () => {
 
   test('size and shape changes ride the fast spatial spring, colours the effects spring', () => {
     const transition = value('.mtrl-button-group > .mtrl-button, .mtrl-button-group > .mtrl-icon-button', 'transition') ?? '';
-    expect(transition).toMatch(/width 425ms linear\(0(\.0)?, 0\.102, .*1\.094.*\)/);
+    expect(transition).toMatch(/width var\(--mtrl-button-group-resize-duration, 425ms\) linear\(0(\.0)?, 0\.102, .*1\.094.*\)/);
+    expect(value('.mtrl-button-group--pressing', '--mtrl-button-group-resize-duration')).toBe('0ms');
+    expect(value('.mtrl-button-group', '--mtrl-button-group-resize-duration')).toBeUndefined();
     expect(transition).toMatch(/border-radius 425ms linear\(/);
     expect(transition).toMatch(/background-color 250ms linear\(0(\.0)?, /);
     expect(transition).not.toContain('cubic-bezier');

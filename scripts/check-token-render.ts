@@ -19,7 +19,9 @@
  *   bun run build && bun run tokens:check --update   record the values again
  */
 import assert from "node:assert/strict";
-import { chromium, type Page } from "playwright";
+import { type Page } from "playwright";
+import { launchChromium } from "./browser-profile";
+import { settle } from "./browser-settle";
 
 const FIXTURE = "scripts/fixtures/token-render.json";
 const update = process.argv.includes("--update");
@@ -111,11 +113,13 @@ type Reading = Array<[element: string, radius: string, font: string]>;
 type Recorded = Array<[element: string, radius: string, font: string, corners: boolean, typeface: boolean]>;
 
 /** Each element of a case, with whether the probe changed its corners and its typeface. */
-const record = (unset: Reading, probed: Reading): Recorded =>
-  unset.map(([element, radius, font], index) => {
-    const [, probedRadius, probedFont] = probed[index] ?? [];
+const record = (unset: Reading, probed: Reading): Recorded => {
+  const byKey = new Map(probed.map(([element, radius, font]) => [element, [radius, font] as const]));
+  return unset.map(([element, radius, font]) => {
+    const [probedRadius, probedFont] = byKey.get(element) ?? [];
     return [element, radius, font, probedRadius !== radius, probedFont !== font];
   });
+};
 
 const bundle = await Bun.build({
   entrypoints: ["scripts/fixtures/token-render-entry.ts"],
@@ -149,15 +153,19 @@ const read = async (page: Page, probe: boolean): Promise<Record<string, Reading>
       }
     }, make);
     assert.equal(built, null, `${name}: ${built}`);
-    await page.waitForTimeout(250);
+    await settle(page);
     readings[name] = await page.evaluate(() => {
       const box = document.querySelector("#root > .box") as HTMLElement;
       const nodes = [...box.querySelectorAll<HTMLElement>("*")].filter((node) => !(node instanceof SVGElement));
-      return nodes.map((node, index): [string, string, string] => {
+      const seen = new Map<string, number>();
+      return nodes.map((node): [string, string, string] => {
         const style = getComputedStyle(node);
         const classes = [...node.classList].filter((name) => name.startsWith("mtrl-")).slice(0, 2).join(".");
+        const base = `${node.localName}${classes ? `.${classes}` : ""}`;
+        const count = (seen.get(base) ?? 0) + 1;
+        seen.set(base, count);
         return [
-          `${index}:${node.localName}${classes ? `.${classes}` : ""}`,
+          count === 1 ? base : `${base}#${count}`,
           [style.borderTopLeftRadius, style.borderTopRightRadius, style.borderBottomRightRadius, style.borderBottomLeftRadius].join(" "),
           style.fontFamily,
         ];
@@ -167,9 +175,9 @@ const read = async (page: Page, probe: boolean): Promise<Record<string, Reading>
   return readings;
 };
 
-const browser = await chromium.launch({ headless: true });
+const browser = await launchChromium({ headless: true });
 try {
-  const page = await browser.newPage({ viewport: { width: 900, height: 700 } });
+  const page = await browser.browser()!.newPage({ viewport: { width: 900, height: 700 } });
   const unset = await read(page, false);
   const probed = await read(page, true);
   const now = Object.fromEntries(Object.keys(CASES).map((name) => [name, record(unset[name]!, probed[name]!)]));
@@ -184,15 +192,17 @@ try {
 
   const recorded = JSON.parse(await Bun.file(FIXTURE).text()) as Record<string, Recorded>;
   assert.deepEqual(Object.keys(now).sort(), Object.keys(recorded).sort(), "the cases and the fixture's differ: run with --update");
-  const strip = (elements: Recorded): Reading => elements.map(([element, radius, font]) => [element, radius, font]);
+  const byElement = (elements: Recorded): Record<string, [radius: string, font: string]> =>
+    Object.fromEntries(elements.map(([element, radius, font]) => [element, [radius, font]]));
   for (const name of Object.keys(CASES)) {
-    assert.deepEqual(strip(now[name]!), strip(recorded[name]!), `${name}: renders differently from ${FIXTURE}; if intended, run with --update`);
+    assert.deepEqual(byElement(now[name]!), byElement(recorded[name]!), `${name}: renders differently from ${FIXTURE}; if intended, run with --update`);
   }
   console.log(`  ok nothing set: ${Object.keys(now).length} cases render as recorded`);
 
   for (const name of Object.keys(CASES)) {
-    const differs = now[name]!.flatMap(([element, , , corners, typeface], index) => {
-      const [, , , wasCorners, wasTypeface] = recorded[name]![index]!;
+    const recordedByKey = new Map(recorded[name]!.map(([element, , , corners, typeface]) => [element, [corners, typeface] as const]));
+    const differs = now[name]!.flatMap(([element, , , corners, typeface]) => {
+      const [wasCorners, wasTypeface] = recordedByKey.get(element) ?? [];
       return [
         ...(corners === wasCorners ? [] : [`${element}: its corners ${corners ? "now follow" : "no longer follow"} the tokens`]),
         ...(typeface === wasTypeface ? [] : [`${element}: its typeface ${typeface ? "now follows" : "no longer follows"} the tokens`]),

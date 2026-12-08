@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en" data-theme="baseline">
+<head>
+<meta charset="utf-8">
+<title>Time picker</title>
+<link rel="stylesheet" href="../../../../dist/styles.css">
+<link rel="stylesheet" href="../../shared/harness.css">
+</head>
+<body>
+<script type="module">
+import { initPage, section, scenario } from "../../shared/harness.js";
+import { readOutline } from "../../shared/forced-colors.js";
+import { createTimePicker } from "../../../../dist/components/timepicker/index.js";
+import { mountScroll } from "./scroll.js";
+
+const main = await initPage({ name: "timepicker" });
+let picker;
+
+mountScroll(section(main, "Scroll"));
+
+const contrastPickers = new Map();
+scenario(section(main, "States"), {
+  title: "Dial and input edges in forced colours",
+  lookFor: "Enable forced colours and open each time picker.",
+  expected: "Both dialogs retain a 1 px system-colour edge while focus moves between the controls.",
+  mount: (body) => {
+    for (const type of ["dial", "input"]) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = `Open ${type} picker`;
+      const sample = createTimePicker({ title: "Appointment", type, value: "14:30" });
+      contrastPickers.set(type, sample);
+      button.addEventListener("click", () => sample.open());
+      body.append(button, sample.element);
+    }
+  },
+  measure: () => [...contrastPickers].map(([type, sample]) => `${type}: ${readOutline(sample.dialogElement)}`).join(" · "),
+});
+
+const dialInteraction = section(main, "Interaction");
+scenario(dialInteraction, {
+  title: "Dial names and AM/PM focus",
+  lookFor: "Open the picker, move through the dial with the arrow keys, and Tab to AM or PM.",
+  expected: "A 3 px ring sits 2 px outside the focused AM or PM option. Dial options announce the hour out of 12 or the minute out of 60.",
+  measure: () => {
+    const dialog = picker.dialogElement;
+    if (!dialog.open) return "Open the picker to measure a dial option.";
+    const option = dialog.querySelector('[role="option"][aria-selected="true"]');
+    const focused = dialog.querySelector('.mtrl-time-picker__period [role="radio"]:focus-visible');
+    const ring = focused ? getComputedStyle(focused) : null;
+    return [option?.getAttribute("aria-label"), ring && `Period focus ${ring.outlineWidth} at ${ring.outlineOffset}`].filter(Boolean).join(" · ");
+  },
+  mount: (body) => {
+    const open = document.createElement("button");
+    open.type = "button";
+    open.textContent = "Open time picker";
+    picker = createTimePicker({ title: "Appointment", type: "dial", format: "12h", value: "14:30" });
+    open.addEventListener("click", () => picker.open());
+    body.append(open, picker.element);
+  },
+});
+
+scenario(dialInteraction, {
+  title: "Keyboard focus on a dial limited to 07:00–09:30",
+  lookFor: "Open the picker, Tab from AM to the hour dial, and press Right repeatedly. Try Home, End and Left.",
+  expected: "Only hours 7, 8 and 9 receive focus. Right wraps from 9 to 7, Left wraps from 7 to 9, and Tab from AM returns to the last focused hour.",
+  mount: (body) => {
+    body.id = "constrained-dial-focus";
+    const open = document.createElement("button");
+    open.type = "button";
+    open.textContent = "Open limited dial";
+    const limited = createTimePicker({ value: "07:24", minTime: "07:00", maxTime: "09:30" });
+    open.addEventListener("click", () => limited.open());
+    body.append(open, limited.element);
+  },
+});
+
+const dialFrames = new Map();
+scenario(section(main, "Interaction"), {
+  title: "The same dial spring in the factory and element",
+  lookFor: "Start both dials. The hands move clockwise from 7 to 12. Watch the peak in each panel.",
+  expected: "Both hands pass 12 briefly, then settle at 12. With reduced motion, both go directly to 12.",
+  mount: (body) => {
+    const dist = new URL("../../../../dist/", import.meta.url).href;
+    const run = document.createElement("button");
+    run.type = "button";
+    run.textContent = "Start both dials";
+    const lanes = document.createElement("div");
+    lanes.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px";
+    for (const surface of ["Factory", "Element"]) {
+      const factory = surface === "Factory";
+      const lane = document.createElement("div");
+      const label = document.createElement("strong");
+      label.textContent = surface;
+      const frame = document.createElement("iframe");
+      frame.title = `${surface} time picker dial`;
+      frame.style.cssText = "width:100%;height:446px;border:1px solid var(--mtrl-sys-color-outline-variant)";
+      frame.srcdoc = `<!doctype html><html lang="en" data-theme="baseline">
+        <meta charset="utf-8"><link rel="stylesheet" href="${dist}${factory ? "styles.css" : "styles/base.css"}">
+        <body><script type="module">
+        ${factory
+          ? `import { createTimePicker } from "${dist}components/timepicker/index.js";
+             const picker = createTimePicker({ value: "07:00", title: "Choose a time" });
+             document.body.append(picker.element);
+             const root = picker.element;
+             const open = () => picker.open();
+             const write = value => picker.setValue(value);`
+          : `import "${dist}elements/css/timepicker.js";
+             import { defineTimepicker } from "${dist}elements/timepicker.js";
+             defineTimepicker();
+             const picker = document.createElement("m-timepicker");
+             picker.setAttribute("label", "Choose a time");
+             picker.value = "07:00";
+             document.body.append(picker);
+             const root = picker.shadowRoot;
+             const open = () => picker.show();
+             const write = value => { picker.value = value; };`}
+        window.runDial = async () => {
+          write("07:00");
+          open();
+          await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+          const dial = root.querySelector(".mtrl-time-picker__dial-face");
+          const read = () => parseFloat(getComputedStyle(dial).getPropertyValue("--mtrl-time-picker-angle"));
+          read();
+          await Promise.allSettled(dial.getAnimations().map(animation => animation.finished));
+          window.dialReading = { before: read(), peak: -Infinity };
+          const twelve = dial.querySelector('[role="option"][data-value="12"]');
+          twelve.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+          const start = performance.now();
+          await new Promise(done => {
+            const draw = now => {
+              window.dialReading.peak = Math.max(window.dialReading.peak, read());
+              if (now - start < 425) requestAnimationFrame(draw);
+              else done();
+            };
+            requestAnimationFrame(draw);
+          });
+        };
+        <\/script></body></html>`;
+      dialFrames.set(surface, frame);
+      lane.append(label, frame);
+      lanes.append(lane);
+    }
+    run.addEventListener("click", async () => {
+      run.disabled = true;
+      try {
+        await Promise.all([...dialFrames.values()].map(frame => frame.contentWindow.runDial?.()));
+      } finally {
+        run.disabled = false;
+      }
+    });
+    body.append(run, lanes);
+  },
+  measure: () => [...dialFrames].map(([surface, frame]) => {
+    const reading = frame.contentWindow?.dialReading;
+    if (!reading || !Number.isFinite(reading.peak)) return `${surface}: waiting`;
+    return `${surface}: ${reading.before.toFixed(1)}° start, ${reading.peak.toFixed(1)}° peak`;
+  }).join(" · "),
+});
+
+const materialActions = section(main, "Material controls");
+for (const [title, type, lookFor, expected] of [
+  ["Actions at rest", "dial", "Open the dial and compare Cancel, OK and the keyboard icon.", "The controls use the Material text and icon button shapes."],
+  ["Hover and press", "dial", "Hover over an action, then press and hold it.", "The state layer and ripple show the hover and the held press."],
+  ["Keyboard focus", "input", "Open the input picker and Tab to the clock switch and actions.", "The focus ring moves with the focused button."],
+]) {
+  scenario(materialActions, {
+    title, lookFor, expected,
+    mount(body) {
+      const sample = createTimePicker({ title: "Appointment", type, value: "14:30" });
+      const open = document.createElement("button");
+      open.type = "button";
+      open.textContent = "Open time picker";
+      open.addEventListener("click", () => sample.open());
+      body.append(open, sample.element);
+    },
+  });
+}
+</script>
+</body>
+</html>

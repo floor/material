@@ -1,0 +1,69 @@
+// test/ssr/carousel-engine.fixture.ts
+//
+// The compatibility engine name does not change the server preview.
+import { expect, test } from "bun:test";
+import "./css.fixture";
+import { renderElement } from "../../src/ssr";
+import { parseHTML } from "linkedom";
+import { carouselElement } from "../../src/elements/carousel";
+import { createElementClass } from "../../src/elements/define";
+import { disposeElement } from "../../src/elements/lifecycle";
+import { withServerScope } from "../../src/ssr/server-dom";
+import { registerCarouselEngine, windowedEngine } from "../../src/components/carousel/windowed-engine";
+
+const children = '<m-carousel-item src="a.jpg" label="Alpha"></m-carousel-item><m-carousel-item src="b.jpg" label="Beta"></m-carousel-item>';
+
+test("the engine's entry is imported where there is no document", () => {
+  expect(typeof document).toBe("undefined");
+  expect(typeof windowedEngine).toBe("function");
+});
+
+test("a server's output is the same with an engine, registered or not, but for the attribute", () => {
+  const plain = renderElement("m-carousel", { variant: "hero", index: 1 }, children);
+  expect(plain).toContain('shadowrootmode="open"');
+  expect(plain).toContain('aria-label="Beta, 2 of 2"');
+  expect(plain).toEndWith(`${children}</m-carousel>`);
+  const named = (): string => renderElement("m-carousel", { variant: "hero", index: 1, engine: "windowed" }, children);
+  const without = named().replace(' engine="windowed"', "");
+  expect(without).toBe(plain);
+  let ran = 0;
+  registerCarouselEngine("windowed", () => { ran++; throw new Error("the engine ran on the server"); });
+  expect(named().replace(' engine="windowed"', "")).toBe(plain);
+  expect(ran).toBe(0);
+});
+
+test("no name is warned about on the server", () => {
+  const warn = console.warn;
+  const warnings: unknown[] = [];
+  console.warn = (...args: unknown[]) => void warnings.push(args);
+  try { renderElement("m-carousel", { engine: "no-such-engine" }, children); } finally { console.warn = warn; }
+  expect(warnings).toEqual([]);
+});
+
+
+test("the server window is bounded and includes the initial slide", () => {
+  const items = Array.from({ length: 60 }, (_, i) => `<m-carousel-item label="Slide ${i}"></m-carousel-item>`).join("");
+  const html = renderElement("m-carousel", {
+    variant: "uncontained", index: 30, "item-width": 30, style: "width:900px;height:200px",
+  }, items);
+  const template = parseHTML(html).document.querySelector("template")!;
+  const slides = Array.from(template.content.querySelectorAll('[part="layer"] > [part="item"]'));
+  expect(slides).toHaveLength(18);
+  expect(new Set(slides.map(slide => slide.getAttribute("data-index"))).size).toBe(slides.length);
+  expect(slides.find(slide => slide.getAttribute("data-index") === "30")?.getAttribute("aria-label")).toBe("Slide 30, 31 of 60");
+});
+
+
+test("the carousel preview starts no browser work", () => {
+  withServerScope(scope => {
+    customElements.define("m-carousel", createElementClass(carouselElement.spec));
+    const host = scope.document.createElement("m-carousel");
+    host.setAttribute("style", "width:600px;height:200px");
+    host.innerHTML = children;
+    scope.mount(host);
+    expect(host.shadowRoot?.querySelectorAll('[part="layer"] > [part="item"]')).toHaveLength(2);
+    expect(scope.resources.snapshot()).toEqual({ tasks: 0, observers: 0, listeners: 0 });
+    disposeElement(host);
+    expect(scope.resources.snapshot()).toEqual({ tasks: 0, observers: 0, listeners: 0 });
+  });
+});

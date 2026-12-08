@@ -35,6 +35,8 @@ interface Shape {
   lineWidth: number;
   /** for a line: [x0, x1]; for an arc: [from, sweep]; for a dot: [x, y] */
   at: [number, number];
+  /** for a line: the points it passes through */
+  points?: [number, number][];
 }
 const recordings = new WeakMap<HTMLCanvasElement, Shape[]>();
 
@@ -62,7 +64,7 @@ dom.window.HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasEl
       if (arc) shapes.push({ kind: 'arc', color: state.strokeStyle, lineWidth: state.lineWidth, at: arc });
       else if (points.length) {
         const xs = points.map((p) => p[0]);
-        shapes.push({ kind: 'line', color: state.strokeStyle, lineWidth: state.lineWidth, at: [Math.min(...xs), Math.max(...xs)] });
+        shapes.push({ kind: 'line', color: state.strokeStyle, lineWidth: state.lineWidth, at: [Math.min(...xs), Math.max(...xs)], points });
       }
     },
     fill() {
@@ -178,10 +180,10 @@ describe('progress', () => {
     sized(null, 240);
     const flat = createProgress({});
     expect(flat.canvas.style.height).toBe('4px');
-    // The layout width is the container's. The bitmap stays a fixed width, so
-    // the markup does not wait for a measurement.
+    // The layout width is the container's; the bitmap follows it once the box
+    // is measured, so a laid-out bar is not shrunk from a fixed 2048.
     expect(flat.canvas.style.width).toBe('100%');
-    expect(flat.canvas.width).toBe(2048);
+    expect(flat.canvas.width).toBe(240);
     expect(flat.canvas.height).toBe(4);
 
     const thick = createProgress({ thickness: 'thick' });
@@ -190,6 +192,27 @@ describe('progress', () => {
     // 3dp of wave above and below a 4dp track is the 10dp the tokens describe
     const wavy = createProgress({ shape: 'wavy' });
     expect(wavy.canvas.style.height).toBe('10px');
+  });
+
+  test('linear: the bitmap follows the laid-out width and the device pixel ratio', () => {
+    // A 249 px and a 286 px bar at 3x: the backing store is the box's own,
+    // not a fixed 2048 x 3 that the compositor shrinks.
+    const descriptor = Object.getOwnPropertyDescriptor(dom.window, 'devicePixelRatio');
+    Object.defineProperty(dom.window, 'devicePixelRatio', { value: 3, configurable: true });
+    try {
+      sized(null, 249);
+      const progress = createProgress({ value: 40 });
+      expect([progress.canvas.width, progress.canvas.height]).toEqual([747, 12]);
+      sized(null, 286);
+      progress.resize();
+      expect([progress.canvas.width, progress.canvas.height]).toEqual([858, 12]);
+      expect(progress.canvas.style.width).toBe('100%');
+      progress.destroy();
+    } finally {
+      if (descriptor) Object.defineProperty(dom.window, 'devicePixelRatio', descriptor);
+      else delete (dom.window as Record<string, unknown>).devicePixelRatio;
+      sized(null, 200);
+    }
   });
 
   test('the canvas is sized from the tokens before it has a box or a context', () => {
@@ -213,9 +236,10 @@ describe('progress', () => {
       expect(wavy.canvas.style.width).toBe('48px');
       expect(wavy.canvas.height).toBe(48);
 
+      // An 8px track keeps the 3px wave: 14px, as Compose's thick sample
       const thick = createProgress({ thickness: 'thick', shape: 'wavy' });
-      expect(thick.canvas.style.height).toBe('20px');
-      expect(thick.canvas.height).toBe(20);
+      expect(thick.canvas.style.height).toBe('14px');
+      expect(thick.canvas.height).toBe(14);
     } finally {
       dom.window.HTMLCanvasElement.prototype.getContext = original;
       sized(null, 200);
@@ -300,6 +324,262 @@ describe('progress', () => {
     expect(drawn.filter((s) => s.kind === 'line').length).toBe(1); // the waved arc
   });
 
+  // The waved bar at `time` ms into the animation, 400px wide, 10px tall:
+  // the points of the longest indicator bar
+  const wavyBar = (
+    direction: 'ltr' | 'rtl',
+    time: number,
+    config: ProgressConfig = { indeterminate: true },
+    tokens: Record<string, string> = {}
+  ): [number, number][] => {
+    // A determinate wave fades in over 500ms of the view's clock: run that
+    // clock a while on once the indicator exists
+    const settle = !config.indeterminate;
+    frames = [];
+    sized(null, 400);
+    const progress = createProgress({ shape: 'wavy', ...config });
+    progress.element.style.direction = direction;
+    for (const [name, value] of Object.entries(tokens)) progress.element.style.setProperty(`--mtrl-progress-wave-${name}`, value);
+    document.body.append(progress.element);
+    const clock = dom.window.performance;
+    const now = clock.now.bind(clock);
+    if (settle) Object.defineProperty(clock, 'now', { configurable: true, value: () => now() + 2000 });
+    try {
+      flush(1000);
+      flush(1000 + time);
+    } finally {
+      if (settle) delete (clock as { now?: unknown }).now;
+    }
+    // The track is two points; the waved bars are many
+    const bars = shapes(progress).filter((s) => (s.points?.length ?? 0) > 2);
+    progress.destroy();
+    frames = [];
+    return bars.reduce((m, s) => (s.at[1] - s.at[0] > m.at[1] - m.at[0] ? s : m)).points!;
+  };
+  /** The M3 site's wave: a sine raised to the 0.8 power */
+  const shaped = (s: number, power = 0.8): number => Math.sign(s) * Math.abs(s) ** power;
+
+  test('linear: the wave is a sine raised to the 0.8 power, rounder at the crest', () => {
+    // 800ms in, the 20px indeterminate wave has travelled 16px toward the start
+    const points = wavyBar('ltr', 800);
+    expect(points.length).toBeGreaterThan(50);
+    for (const [x, y] of points) {
+      expect(y).toBeCloseTo(5 + 3 * shaped(Math.sin((2 * Math.PI * (x + 16)) / 20)), 6);
+    }
+    // Crests and crossings are drawn, not skipped between two points
+    expect(points.some(([, y]) => Math.abs(y - 8) < 1e-9)).toBe(true);
+    expect(points.some(([, y]) => Math.abs(y - 2) < 1e-9)).toBe(true);
+    expect(points.some(([, y]) => Math.abs(y - 5) < 1e-9)).toBe(true);
+  });
+
+  test('linear: a thick bar keeps the 3px wave and its wavelength', () => {
+    // Compose's thick sample: an 8dp stroke in a 14dp container, (14 - 8) / 2 = 3dp
+    frames = [];
+    sized(null, 400);
+    const progress = createProgress({ shape: 'wavy', thickness: 'thick', indeterminate: true });
+    document.body.append(progress.element);
+    flush(1000);
+    flush(1800);
+    expect(progress.canvas.style.height).toBe('14px');
+    const bars = shapes(progress).filter((s) => (s.points?.length ?? 0) > 2);
+    progress.destroy();
+    frames = [];
+    const points = bars.reduce((m, s) => (s.at[1] - s.at[0] > m.at[1] - m.at[0] ? s : m)).points!;
+    for (const [x, y] of points) {
+      expect(y).toBeCloseTo(7 + 3 * shaped(Math.sin((2 * Math.PI * (x + 16)) / 20)), 6);
+    }
+  });
+
+  test('linear: the wave travels toward the start, one wavelength a second', () => {
+    // Where the lower crests are, modulo the 20px wavelength
+    const crests = (time: number): number[] => [
+      ...new Set(
+        wavyBar('ltr', time)
+          .filter(([, y]) => Math.abs(y - 8) < 1e-9)
+          .map(([x]) => Number((((x % 20) + 20) % 20).toFixed(6)))
+      ),
+    ];
+    // 800ms in they sit 16px left of where they started (5px); 100ms on, 2px further left
+    expect(crests(800)).toEqual([9]);
+    expect(crests(900)).toEqual([7]);
+  });
+
+  test('linear: right to left, the bar is the left-to-right one mirrored', () => {
+    const ltr = wavyBar('ltr', 850);
+    const rtl = wavyBar('rtl', 850);
+    expect(rtl.length).toBe(ltr.length);
+    ltr.forEach(([x, y], i) => {
+      expect(rtl[i]![0]).toBeCloseTo(400 - x, 6);
+      expect(rtl[i]![1]).toBeCloseTo(y, 6);
+    });
+  });
+
+  test('circular: the wave travels back toward the arc\'s start', () => {
+    // A quarter of a second in, the crest a quarter wavelength along the arc
+    // has come back to its start; three quarters in, the trough has
+    const startRadius = (time: number): number => {
+      frames = [];
+      const progress = createProgress({ variant: 'circular', shape: 'wavy', indeterminate: true });
+      flush(1000);
+      flush(1000 + time);
+      const arc = shapes(progress).find((s) => s.kind === 'line')!;
+      progress.destroy();
+      frames = [];
+      const [x, y] = arc.points![0]!;
+      return Math.hypot(x - 24, y - 24);
+    };
+    // 48px: amplitude 1.6 * 48 / 40, radius 24 less half the 4px stroke less the amplitude
+    const amplitude = 1.92;
+    const radius = 24 - 2 - amplitude;
+    expect(startRadius(250)).toBeCloseTo(radius + amplitude, 4);
+    expect(startRadius(750)).toBeCloseTo(radius - amplitude, 4);
+  });
+
+  test('circular: the arc\'s wave is a sine raised to the 0.8 power too', () => {
+    // 100ms into the 18px wave of a 48px circle, the arc's start sits a tenth
+    // of a wavelength off the centre line: sin is 0.588 there, 0.653 shaped
+    frames = [];
+    const progress = createProgress({ variant: 'circular', shape: 'wavy', indeterminate: true });
+    flush(1000);
+    flush(1100);
+    const arc = shapes(progress).find((s) => s.kind === 'line')!;
+    progress.destroy();
+    frames = [];
+    const [x, y] = arc.points![0]!;
+    const amplitude = 1.92;
+    const radius = 24 - 2 - amplitude;
+    expect(Math.abs(Math.hypot(x - 24, y - 24) - radius)).toBeCloseTo(amplitude * Math.sin(0.2 * Math.PI) ** 0.8, 4);
+  });
+
+  // The wave's custom properties
+  test('wave custom properties: unset, the wave keeps its defaults', () => {
+    // 800ms in, the 40px determinate wave has travelled 32px; 3px crests on a 10px canvas
+    const points = wavyBar('ltr', 800, { value: 60 });
+    expect(points.length).toBeGreaterThan(50);
+    for (const [x, y] of points) {
+      expect(y).toBeCloseTo(5 + 3 * shaped(Math.sin((2 * Math.PI * (x + 32)) / 40)), 6);
+    }
+  });
+
+  test('wave custom properties: set, the wave uses them', () => {
+    const tokens = { wavelength: '30px', amplitude: '4px', speed: '0.5', power: '1.5' };
+    // 800ms at half a wavelength a second is 12px; 4px crests on a 12px canvas
+    const determinate = wavyBar('ltr', 800, { value: 60 }, tokens);
+    for (const [x, y] of determinate) {
+      expect(y).toBeCloseTo(6 + 4 * shaped(Math.sin((2 * Math.PI * (x + 12)) / 30), 1.5), 6);
+    }
+    // The indeterminate wavelength is its own
+    const indeterminate = wavyBar('ltr', 800, { indeterminate: true }, { ...tokens, 'indeterminate-wavelength': '16px' });
+    for (const [x, y] of indeterminate) {
+      expect(y).toBeCloseTo(6 + 4 * shaped(Math.sin((2 * Math.PI * (x + 6.4)) / 16), 1.5), 6);
+    }
+
+    frames = [];
+    const linear = createProgress({ shape: 'wavy', value: 60 });
+    linear.element.style.setProperty('--mtrl-progress-wave-amplitude', '4px');
+    document.body.append(linear.element);
+    flush(1000);
+    expect(linear.canvas.style.height).toBe('12px'); // the 4px track and 4px either side
+
+    // The circle: 24px waves at 2 a second put a crest on the arc's start at 125ms
+    const startRadius = (time: number): number => {
+      frames = [];
+      const progress = createProgress({ variant: 'circular', shape: 'wavy', indeterminate: true });
+      progress.element.style.setProperty('--mtrl-progress-wave-wavelength', '24px');
+      progress.element.style.setProperty('--mtrl-progress-wave-amplitude', '3px');
+      progress.element.style.setProperty('--mtrl-progress-wave-speed', '2');
+      document.body.append(progress.element);
+      flush(1000);
+      flush(1000 + time);
+      const arc = shapes(progress).find((s) => s.kind === 'line')!;
+      progress.destroy();
+      frames = [];
+      const [x, y] = arc.points![0]!;
+      return Math.hypot(x - 24, y - 24);
+    };
+    expect(startRadius(125)).toBeCloseTo(24 - 2 - 3 + 3, 4);
+    expect(startRadius(375)).toBeCloseTo(24 - 2 - 3 - 3, 4);
+  });
+
+  test('wave custom properties: a value it does not read keeps the default', () => {
+    const tokens = { wavelength: '2rem', amplitude: '-1px', speed: 'fast', power: '0' };
+    const points = wavyBar('ltr', 800, { value: 60 }, tokens);
+    for (const [x, y] of points) {
+      expect(y).toBeCloseTo(5 + 3 * shaped(Math.sin((2 * Math.PI * (x + 32)) / 40)), 6);
+    }
+  });
+
+  test('wave custom properties: crossed ramp thresholds use the default pair', () => {
+    const config = { value: 50 };
+    const defaults = wavyBar('ltr', 800, config);
+    expect(wavyBar('ltr', 800, config, { 'ramp-start': '0.8', 'ramp-end': '0.2' })).toEqual(defaults);
+    expect(wavyBar('ltr', 800, config, { 'ramp-start': '0.95' })).toEqual(defaults);
+    expect(wavyBar('ltr', 800, config, { 'ramp-end': '0.05' })).toEqual(defaults);
+    expect(wavyBar('ltr', 800, config, { 'ramp-start': '0.8', 'ramp-end': '0.85' })).not.toEqual(defaults);
+  });
+
+  test('wave custom properties: read once, and again when the colours are read again', () => {
+    // The colours, and the wave with them, are read again when the theme
+    // changes or the element is laid out somewhere else: one hook, run here
+    // through the element's ResizeObserver. The theme's MutationObserver is
+    // shared by the whole run, and bound to the first test document that
+    // registers with it while that one's callbacks live, so a theme change in
+    // this file is not a signal the suite can wait for.
+    const OriginalResizeObserver = g.ResizeObserver;
+    const relaid: ((entries: unknown[]) => void)[] = [];
+    g.ResizeObserver = class {
+      constructor(callback: (entries: unknown[]) => void) { relaid.push(callback); }
+      observe() {}
+      disconnect() {}
+    };
+    // Counts the wave reads on the computed styles the component asks for
+    const original = dom.window.getComputedStyle;
+    let reads = 0;
+    dom.window.getComputedStyle = ((element: Element, pseudo?: string | null) => {
+      const style = original.call(dom.window, element, pseudo);
+      return new Proxy(style, {
+        get(target, key) {
+          if (key === 'getPropertyValue') {
+            return (name: string) => {
+              if (name.startsWith('--mtrl-progress-wave-')) reads++;
+              return target.getPropertyValue(name);
+            };
+          }
+          const value = Reflect.get(target, key, target);
+          return typeof value === 'function' ? value.bind(target) : value;
+        },
+      });
+    }) as typeof original;
+    frames = [];
+    sized(null, 400);
+    const progress = createProgress({ shape: 'wavy', indeterminate: true });
+    try {
+      progress.element.style.setProperty('--mtrl-progress-wave-amplitude', '4px');
+      flush(500);
+      expect(reads).toBe(0); // detached: nothing to read yet
+      document.body.append(progress.element);
+      for (let time = 1000; time <= 2000; time += 100) flush(time);
+      expect(reads).toBe(7);
+      expect(progress.canvas.style.height).toBe('12px');
+      // A change is not looked for frame by frame
+      progress.element.style.setProperty('--mtrl-progress-wave-amplitude', '2px');
+      flush(2100);
+      expect(reads).toBe(7);
+      // Read again with the colours, once
+      expect(relaid.length).toBeGreaterThan(0);
+      for (const callback of relaid) callback([]);
+      expect(reads).toBe(14);
+      expect(progress.canvas.style.height).toBe('8px');
+      flush(2200);
+      expect(reads).toBe(14);
+    } finally {
+      dom.window.getComputedStyle = original;
+      g.ResizeObserver = OriginalResizeObserver;
+      progress.destroy();
+      frames = [];
+    }
+  });
+
   test('values are clamped, reported and announced', () => {
     const progress = createProgress({ value: 10 });
     const changes: number[] = [];
@@ -315,12 +595,15 @@ describe('progress', () => {
     expect(progress.getValue()).toBe(0);
   });
 
-  test('reaching the maximum fires complete once the value is there', () => {
+  test('an immediate update announces the value before firing complete once', () => {
     const progress = createProgress({ value: 0 });
-    let completed = 0;
-    progress.on('complete', ({ value, max }) => { if (value === max) completed++; });
+    const events: string[] = [];
+    progress.on('change', ({ value }) => events.push(`change:${value}`));
+    progress.on('complete', ({ value, max }) => {
+      if (value === max) events.push(`complete:${progress.element.getAttribute('aria-valuenow')}`);
+    });
     progress.setValue(100, false);
-    expect(completed).toBe(1);
+    expect(events).toEqual(['change:100', 'complete:100']);
   });
 
   // The emitter, as every component's; not DOM CustomEvents.
@@ -345,7 +628,7 @@ describe('progress', () => {
     expect(progress.canvas.style.height).toBe('8px');
     progress.setShape('wavy');
     expect(progress.getShape()).toBe('wavy');
-    expect(progress.canvas.style.height).toBe('20px'); // 8 + 2 * 6
+    expect(progress.canvas.style.height).toBe('14px'); // 8 + 2 * 3
     progress.setShape('flat');
     expect(progress.canvas.style.height).toBe('8px');
   });

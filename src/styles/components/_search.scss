@@ -96,8 +96,7 @@ $transition-easing: cubic-bezier(0.2, 0, 0, 1);
             border-radius: v.shape("extra-large") v.shape("extra-large") 0 0;
         }
 
-        .#{$component}__divider,
-        .#{$component}__content {
+        .#{$component}__divider {
             display: block;
         }
 
@@ -130,7 +129,9 @@ $transition-easing: cubic-bezier(0.2, 0, 0, 1);
         }
 
         .#{$component}__content {
-            min-height: $view-docked-min-height;
+            // Where a short window puts the two-thirds cap under the floor,
+            // the cap wins (Compose coerces min to at most max, SearchBar.kt:3474).
+            min-height: min(#{$view-docked-min-height}, calc(66.67vh - #{$view-docked-header-height}));
             max-height: calc(66.67vh - #{$view-docked-header-height});
             border-radius: 0 0 v.shape("extra-large") v.shape("extra-large");
         }
@@ -212,6 +213,10 @@ $transition-easing: cubic-bezier(0.2, 0, 0, 1);
         margin-top: 8px;
         background-color: transparent;
         border-radius: 0;
+        // A full-screen column: the docked panel's value bounds do not apply
+        // when a compact window opens the docked search full screen.
+        min-height: 0;
+        max-height: none;
     }
 }
 
@@ -228,6 +233,16 @@ $transition-easing: cubic-bezier(0.2, 0, 0, 1);
 .#{$component}--contained.#{$component}--docked.#{$component}--view {
     .#{$component}__content {
         margin-top: 2px;
+        // The M3 focused-search bounds measure the whole surface, the 56px
+        // header included: at least 240dp, and at most two-thirds of the
+        // viewport. This variant's 2px gap counts too. A window shorter than
+        // 360px puts the cap under the floor; the cap wins, as Compose's
+        // minHeight = DockedExpandedTableMinHeight.coerceAtMost(maxHeight)
+        // does (SearchBar.kt:3474 at the conformance pin), so the surface
+        // still fits on screen.
+        $cap: calc(66.6667vh - #{$view-docked-header-height + 2px});
+        min-height: min(#{$view-docked-min-height - $view-docked-header-height - 2px}, $cap);
+        max-height: $cap;
         // On the scale; no token names the contained docked view's content corner
         border-radius: v.shape('medium');
     }
@@ -282,14 +297,14 @@ $transition-easing: cubic-bezier(0.2, 0, 0, 1);
 
 .#{$component}--bar.#{$component}--focused:not(.#{$component}--disabled) .#{$component}__container {
     background-color: color-mix(in srgb, #{t.color("on-surface")} 10%, #{t.color("surface-container-high")});
-    outline: 3px solid t.color("secondary");
-    outline-offset: 2px;
 }
 
-@include m.high-contrast {
-    .#{$component}--bar.#{$component}--focused:not(.#{$component}--disabled) .#{$component}__container {
-        outline: 3px solid Highlight;
-        outline-offset: 2px;
+.#{$component}--bar.#{$component}--focused:not(.#{$component}--disabled, .#{$component}--pointer-focus) .#{$component}__container {
+    outline: 3px solid t.color("secondary");
+    outline-offset: 2px;
+
+    @include m.high-contrast {
+        outline-color: Highlight;
     }
 }
 
@@ -299,9 +314,19 @@ $transition-easing: cubic-bezier(0.2, 0, 0, 1);
 
 // 48dp tap targets around 24dp icons (they were 24dp buttons), with
 // state layers in their icon colour and md.comp.focus-ring.
+//
+// A clickable avatar is a button too, and the page's reset never reaches it:
+// the page styles buttons globally (src/styles/base/_reset.scss), which is
+// why the factory's avatar looked right, while `<m-search>` paints into a
+// shadow root that carries this stylesheet alone — so its avatar kept the UA
+// button's 2px outset border, grey fill and 1/6/1/6 padding. The avatar is a
+// trailing element of the bar (m3.material.io/m3/pages/search/specs, read
+// 2026-11-26: "Trailing icon and avatar (optional)", avatar 30dp), so it takes
+// the same reset, state layers and focus ring as the other trailing buttons.
 .#{$component}__leading-icon,
 .#{$component}__clear-button,
-.#{$component}__trailing-icon {
+.#{$component}__trailing-icon,
+button.#{$component}__avatar {
     --#{$component}-layer: 0%;
     display: flex;
     align-items: center;
@@ -319,12 +344,6 @@ $transition-easing: cubic-bezier(0.2, 0, 0, 1);
     cursor: pointer;
     transition: background-color $transition-duration $transition-easing;
 
-    svg {
-        width: $icon-size;
-        height: $icon-size;
-        fill: currentColor;
-    }
-
     &:hover { --#{$component}-layer: 8%; }
     &:focus-visible, &:active { --#{$component}-layer: 10%; }
     &:focus { outline: none; }
@@ -337,6 +356,24 @@ $transition-easing: cubic-bezier(0.2, 0, 0, 1);
     }
 }
 
+// The avatar's layer is OnSurfaceVariant while its own colour stays what the
+// content was drawn in: the state layer must not repaint a supplied inline SVG
+// that reads currentColor. Its colour is therefore the user agent's button
+// text (as before this rule), and only the background names the token.
+button.#{$component}__avatar {
+    appearance: none;
+    background-color: color-mix(in srgb, #{t.color("on-surface-variant")} var(--#{$component}-layer), transparent);
+}
+
+// The glyphs are 24dp; the avatar's child keeps the 30dp the rule below gives it.
+.#{$component}__leading-icon svg,
+.#{$component}__clear-button svg,
+.#{$component}__trailing-icon svg {
+    width: $icon-size;
+    height: $icon-size;
+    fill: currentColor;
+}
+
 .#{$component}__leading-icon {
     color: t.color("on-surface");
 }
@@ -346,21 +383,21 @@ $transition-easing: cubic-bezier(0.2, 0, 0, 1);
     color: t.color("on-surface-variant");
 }
 
+// An empty search has no clear action, so the hidden button takes no room:
+// the text then runs to the no-actions end space below. It fades in when the
+// first character arrives and leaves at once when the value empties.
 .#{$component}__clear-button {
     opacity: 1;
-    visibility: visible;
     transition:
         opacity $transition-duration $transition-easing,
-        visibility 0s,
         background-color $transition-duration $transition-easing;
 
-    &--hidden {
+    @starting-style {
         opacity: 0;
-        visibility: hidden;
-        pointer-events: none;
-        transition:
-            opacity $transition-duration $transition-easing,
-            visibility 0s $transition-duration;
+    }
+
+    &--hidden {
+        display: none;
     }
 }
 
@@ -379,6 +416,10 @@ $transition-easing: cubic-bezier(0.2, 0, 0, 1);
         border-radius: 50%;
         object-fit: cover;
     }
+
+    // A clickable avatar is a button and draws the trailing buttons' ring
+    // above (the button.#{$component}__avatar:focus-visible rule); it needs
+    // no second outline of its own.
 }
 
 // Trailing items container
@@ -401,6 +442,14 @@ $transition-easing: cubic-bezier(0.2, 0, 0, 1);
     align-items: center;
 }
 
+// With no trailing action (no shown clear button, no trailing items) the text
+// ends 16dp from the bar's end: the bar's 4dp padding plus 12. Compose
+// SearchBarTokens.ContainedNoActionsTrailingSpace = Space200 = 16dp at
+// androidx-main 08ec699d (tokens 41.1.19).
+.#{$component}__container:not(:has(.#{$component}__clear-button:not(.#{$component}__clear-button--hidden), .#{$component}__trailing > *)) .#{$component}__input-wrapper {
+    margin-inline-end: 12px;
+}
+
 .#{$component}__input {
     width: 100%;
     height: 100%;
@@ -411,8 +460,13 @@ $transition-easing: cubic-bezier(0.2, 0, 0, 1);
     @include m.typography("body-large");
     color: t.color("on-surface");
     caret-color: t.color("primary");
-    outline: none;
     box-sizing: border-box;
+
+    &:focus {
+        // The caret shows focus. The class and focus selector also outrank
+        // a plain page :focus-visible rule in the same cascade layer.
+        outline: none;
+    }
 
     &::placeholder {
         color: t.color("on-surface-variant");
@@ -421,6 +475,22 @@ $transition-easing: cubic-bezier(0.2, 0, 0, 1);
     &:disabled {
         cursor: not-allowed;
         color: t.color("on-surface");
+    }
+}
+
+// A system-colour underline marks the focused text area in forced colours
+// without changing the field's size or covering its caret.
+@include m.high-contrast {
+    .#{$component}--view .#{$component}__input-wrapper {
+        position: relative;
+
+        &:focus-within::after {
+            content: "";
+            position: absolute;
+            inset: auto 0 0;
+            border-block-end: 2px solid Highlight;
+            pointer-events: none;
+        }
     }
 }
 
@@ -434,6 +504,31 @@ $transition-easing: cubic-bezier(0.2, 0, 0, 1);
     height: 1px;
     background-color: t.color("outline");
     flex-shrink: 0;
+}
+
+@include m.high-contrast {
+    .#{$component}--bar .#{$component}__container,
+    .#{$component}--contained .#{$component}__container {
+        @include m.high-contrast-edge;
+    }
+
+    .#{$component}__divider {
+        forced-color-adjust: none;
+        background-color: CanvasText;
+    }
+
+    // Compact docked views fill the viewport. On wider windows the divided
+    // frame's edge sits outside the positioned header and results.
+    @include m.breakpoint-up("sm") {
+        .#{$component}--contained.#{$component}--docked.#{$component}--view .#{$component}__content {
+            @include m.high-contrast-edge;
+        }
+
+        .#{$component}--divided.#{$component}--docked.#{$component}--view .#{$component}__surface {
+            @include m.high-contrast-edge(0);
+            border-radius: v.shape("extra-large");
+        }
+    }
 }
 
 // ============================================================================
@@ -481,6 +576,10 @@ $transition-easing: cubic-bezier(0.2, 0, 0, 1);
 
     &:hover {
         background-color: t.alpha("on-surface", 0.08);
+    }
+
+    &:active {
+        background-color: t.alpha("on-surface", v.state("pressed-state-layer-opacity"));
     }
 
     &--selected,

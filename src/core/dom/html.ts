@@ -45,6 +45,17 @@ export const configureHTML = (next: HTMLPolicy | null): void => {
 /** The policy in force, if any. */
 export const getHTMLPolicy = (): HTMLPolicy | null => policy;
 
+/** The page's brand check for TrustedHTML, the platform's or a polyfill's. */
+const isTrustedHTML = (value: unknown): boolean => {
+  // A value it does not recognise is not trusted, whatever its shape.
+  try {
+    const types = (globalThis as { trustedTypes?: { isHTML?: (value: unknown) => boolean } }).trustedTypes;
+    return typeof types?.isHTML === "function" && types.isHTML(value) === true;
+  } catch {
+    return false;
+  }
+};
+
 /**
  * Writes markup into an element, through the policy when one is set.
  * An empty string empties the element without touching innerHTML.
@@ -54,8 +65,15 @@ export const setHTML = (element: Element, html: HTMLInput | null | undefined): v
     element.replaceChildren();
     return;
   }
-  const markup = typeof html === "string" && policy ? policy.sanitize(html) : html;
+  if (!policy) {
+    element.innerHTML = html as string;
+    return;
+  }
+  // A value that is not a string is converted once, and the policy receives
+  // that text; a TrustedHTML is the page's own brand and is written as it is.
+  // What the policy returns is the page's own decision and is written as it is.
+  const markup = typeof html === "string" || isTrustedHTML(html) ? html : String(html);
   // A TrustedHTML is an object the browser accepts here; the DOM typings
   // only know strings
-  element.innerHTML = markup as string;
+  element.innerHTML = (typeof markup === "string" ? policy.sanitize(markup) : markup) as string;
 };

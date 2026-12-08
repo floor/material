@@ -1,0 +1,947 @@
+{
+  "component": {
+    "id": "carousel",
+    "name": "Carousel",
+    "properties": [
+      {
+        "id": "carousel/block-padding/centered-hero/rest",
+        "property": "Block start padding",
+        "aspect": "spacing",
+        "variant": "centered-hero",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "8dp",
+          "url": "https://m3.material.io/components/carousel/specs",
+          "section": "Measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "0dp",
+          "file": "Carousel.kt",
+          "symbol": "ContentPadding",
+          "line": 822,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/carousel/Carousel.kt#L822"
+        },
+        "material": {
+          "value": "8px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "Compose has a configurable gap or content padding. This row compares default values. The reference choice is pending.",
+        "issue": null
+      },
+      {
+        "id": "carousel/block-padding/hero/rest",
+        "property": "Block start padding",
+        "aspect": "spacing",
+        "variant": "hero",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "8dp",
+          "url": "https://m3.material.io/components/carousel/specs",
+          "section": "Measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "0dp",
+          "file": "Carousel.kt",
+          "symbol": "ContentPadding",
+          "line": 822,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/carousel/Carousel.kt#L822"
+        },
+        "material": {
+          "value": "8px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "Compose has a configurable gap or content padding. This row compares default values. The reference choice is pending.",
+        "issue": null
+      },
+      {
+        "id": "carousel/block-padding/multi-browse/rest",
+        "property": "Block start padding",
+        "aspect": "spacing",
+        "variant": "multi-browse",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "8dp",
+          "url": "https://m3.material.io/components/carousel/specs",
+          "section": "Measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "0dp",
+          "file": "Carousel.kt",
+          "symbol": "ContentPadding",
+          "line": 822,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/carousel/Carousel.kt#L822"
+        },
+        "material": {
+          "value": "8px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "Compose has a configurable gap or content padding. This row compares default values. The reference choice is pending.",
+        "issue": null
+      },
+      {
+        "id": "carousel/block-padding/uncontained/rest",
+        "property": "Block start padding",
+        "aspect": "spacing",
+        "variant": "uncontained",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "8dp",
+          "url": "https://m3.material.io/components/carousel/specs",
+          "section": "Measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "0dp",
+          "file": "Carousel.kt",
+          "symbol": "ContentPadding",
+          "line": 822,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/carousel/Carousel.kt#L822"
+        },
+        "material": {
+          "value": "8px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "Compose has a configurable gap or content padding. This row compares default values. The reference choice is pending.",
+        "issue": null
+      },
+      {
+        "id": "carousel/corner/multi-browse",
+        "property": "Item corner radius",
+        "aspect": "shape",
+        "variant": "multi-browse",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerExtraLarge",
+          "url": "https://m3.material.io/components/carousel/specs",
+          "section": "Measurements",
+          "read": "2026-11-26",
+          "resolved": {
+            "radius": "28dp"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerExtraLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "28px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The website specifies item corner geometry. Compose accepts caller-supplied item content.",
+        "issue": null
+      },
+      {
+        "id": "carousel/density/multi-browse/minus-one",
+        "property": "Container height",
+        "aspect": "density",
+        "variant": "multi-browse",
+        "state": "minus-one",
+        "density": -1,
+        "spec": {
+          "value": null,
+          "url": "https://m3.material.io/foundations/layout/grids-spacing/density",
+          "section": "Density",
+          "read": "2026-11-30"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "240px",
+          "engines": null
+        },
+        "status": {
+          "spec": "no-value",
+          "compose": "no-value"
+        },
+        "note": "The rule reduces overall height by 4 dp per step; the carousel page states no base height.",
+        "issue": null
+      },
+      {
+        "id": "carousel/inline-padding/centered-hero/rest",
+        "property": "Inline start padding",
+        "aspect": "spacing",
+        "variant": "centered-hero",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/carousel/specs",
+          "section": "Measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "0dp",
+          "file": "Carousel.kt",
+          "symbol": "ContentPadding",
+          "line": 822,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/carousel/Carousel.kt#L822"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "Compose has a configurable gap or content padding. This row compares default values. The reference choice is pending.",
+        "issue": null
+      },
+      {
+        "id": "carousel/inline-padding/hero/rest",
+        "property": "Inline start padding",
+        "aspect": "spacing",
+        "variant": "hero",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/carousel/specs",
+          "section": "Measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "0dp",
+          "file": "Carousel.kt",
+          "symbol": "ContentPadding",
+          "line": 822,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/carousel/Carousel.kt#L822"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "Compose has a configurable gap or content padding. This row compares default values. The reference choice is pending.",
+        "issue": null
+      },
+      {
+        "id": "carousel/inline-padding/multi-browse/rest",
+        "property": "Inline start padding",
+        "aspect": "spacing",
+        "variant": "multi-browse",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/carousel/specs",
+          "section": "Measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "0dp",
+          "file": "Carousel.kt",
+          "symbol": "ContentPadding",
+          "line": 822,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/carousel/Carousel.kt#L822"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "Compose has a configurable gap or content padding. This row compares default values. The reference choice is pending.",
+        "issue": null
+      },
+      {
+        "id": "carousel/inline-padding/uncontained/rest",
+        "property": "Inline start padding",
+        "aspect": "spacing",
+        "variant": "uncontained",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/carousel/specs",
+          "section": "Measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "0dp",
+          "file": "Carousel.kt",
+          "symbol": "ContentPadding",
+          "line": 822,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/carousel/Carousel.kt#L822"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "Compose has a configurable gap or content padding. This row compares default values. The reference choice is pending.",
+        "issue": null
+      },
+      {
+        "id": "carousel/item-gap/centered-hero/rest",
+        "property": "Inter-item gap",
+        "aspect": "spacing",
+        "variant": "centered-hero",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "8dp",
+          "url": "https://m3.material.io/components/carousel/specs",
+          "section": "Measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "0dp",
+          "file": "Carousel.kt",
+          "symbol": "ItemSpacing",
+          "line": 819,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/carousel/Carousel.kt#L819"
+        },
+        "material": {
+          "value": "8px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "Compose has a configurable gap or content padding. This row compares default values. The reference choice is pending.",
+        "issue": null
+      },
+      {
+        "id": "carousel/item-gap/hero/rest",
+        "property": "Inter-item gap",
+        "aspect": "spacing",
+        "variant": "hero",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "8dp",
+          "url": "https://m3.material.io/components/carousel/specs",
+          "section": "Measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "0dp",
+          "file": "Carousel.kt",
+          "symbol": "ItemSpacing",
+          "line": 819,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/carousel/Carousel.kt#L819"
+        },
+        "material": {
+          "value": "8px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "Compose has a configurable gap or content padding. This row compares default values. The reference choice is pending.",
+        "issue": null
+      },
+      {
+        "id": "carousel/item-gap/multi-browse/rest",
+        "property": "Inter-item gap",
+        "aspect": "spacing",
+        "variant": "multi-browse",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "8dp",
+          "url": "https://m3.material.io/components/carousel/specs",
+          "section": "Measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "0dp",
+          "file": "Carousel.kt",
+          "symbol": "ItemSpacing",
+          "line": 819,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/carousel/Carousel.kt#L819"
+        },
+        "material": {
+          "value": "8px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "Compose has a configurable gap or content padding. This row compares default values. The reference choice is pending.",
+        "issue": null
+      },
+      {
+        "id": "carousel/item-gap/uncontained/rest",
+        "property": "Inter-item gap",
+        "aspect": "spacing",
+        "variant": "uncontained",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "8dp",
+          "url": "https://m3.material.io/components/carousel/specs",
+          "section": "Measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "0dp",
+          "file": "Carousel.kt",
+          "symbol": "ItemSpacing",
+          "line": 819,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/carousel/Carousel.kt#L819"
+        },
+        "material": {
+          "value": "8px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "Compose has a configurable gap or content padding. This row compares default values. The reference choice is pending.",
+        "issue": null
+      },
+      {
+        "id": "carousel/item-state/all/disabled",
+        "property": "Disabled item state",
+        "aspect": "other",
+        "variant": "all",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "Present",
+          "url": "https://m3.material.io/components/carousel/specs",
+          "section": "Measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Absent",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "Material has no disabled carousel item. The marker is absent, which drifts from the spec.",
+        "issue": null
+      },
+      {
+        "id": "carousel/m3/carousel-item/container/color",
+        "property": "Container color",
+        "aspect": "colour",
+        "m3Token": "md.comp.carousel-item.container.color",
+        "case": "multi-browse/base/light",
+        "element": "first",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Surface",
+          "url": "https://m3.material.io/components/carousel/specs",
+          "section": "Tokens & specs · md.comp.carousel-item.container.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FEF7FF",
+            "dark": "#141218",
+            "seed": "#F5FBF5"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "SurfaceContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#F3EDF7",
+            "dark": "#211F26",
+            "seed": "#EAEFEA"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "carousel/m3/carousel-item/container/elevation",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "m3Token": "md.comp.carousel-item.container.elevation",
+        "case": "multi-browse/base/light",
+        "element": "first",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Level0",
+          "url": "https://m3.material.io/components/carousel/specs",
+          "section": "Tokens & specs · md.comp.carousel-item.container.elevation",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Level0",
+          "engines": null,
+          "resolved": {
+            "elevation": "0dp",
+            "shadow": "none"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "carousel/m3/carousel-item/container/shape",
+        "property": "Container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.carousel-item.container.shape",
+        "case": "multi-browse/base/light",
+        "element": "first",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerExtraLarge",
+          "url": "https://m3.material.io/components/carousel/specs",
+          "section": "Tokens & specs · md.comp.carousel-item.container.shape",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerExtraLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "28px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "carousel/m3/carousel-item/focus/container/elevation",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "m3Token": "md.comp.carousel-item.focus.container.elevation",
+        "case": "multi-browse/focus",
+        "element": "first",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Level0",
+          "url": "https://m3.material.io/components/carousel/specs",
+          "section": "Tokens & specs · md.comp.carousel-item.focus.container.elevation",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Level0",
+          "engines": null,
+          "resolved": {
+            "elevation": "0dp",
+            "shadow": "none"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "carousel/m3/carousel-item/focus/indicator/color",
+        "property": "Indicator color",
+        "aspect": "focus",
+        "m3Token": "md.comp.carousel-item.focus.indicator.color",
+        "case": "multi-browse/focus",
+        "element": "focusRing",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Secondary",
+          "url": "https://m3.material.io/components/carousel/specs",
+          "section": "Tokens & specs · md.comp.carousel-item.focus.indicator.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "transparent",
+          "engines": null,
+          "resolved": {
+            "light": "#00000000",
+            "dark": "#00000000",
+            "seed": "#00000000"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "carousel/m3/carousel-item/focus/indicator/outline/offset",
+        "property": "Indicator outline offset",
+        "aspect": "focus",
+        "m3Token": "md.comp.carousel-item.focus.indicator.outline.offset",
+        "case": "multi-browse/focus",
+        "element": "first",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "2dp",
+          "url": "https://m3.material.io/components/carousel/specs",
+          "section": "Tokens & specs · md.comp.carousel-item.focus.indicator.outline.offset",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "carousel/m3/carousel-item/focus/indicator/thickness",
+        "property": "Indicator thickness",
+        "aspect": "focus",
+        "m3Token": "md.comp.carousel-item.focus.indicator.thickness",
+        "case": "multi-browse/focus",
+        "element": "first",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "3dp",
+          "url": "https://m3.material.io/components/carousel/specs",
+          "section": "Tokens & specs · md.comp.carousel-item.focus.indicator.thickness",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "3px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "carousel/m3/carousel-item/hover/container/elevation",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "m3Token": "md.comp.carousel-item.hover.container.elevation",
+        "case": "multi-browse/hover",
+        "element": "first",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "Level1",
+          "url": "https://m3.material.io/components/carousel/specs",
+          "section": "Tokens & specs · md.comp.carousel-item.hover.container.elevation",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Level0",
+          "engines": null,
+          "resolved": {
+            "elevation": "0dp",
+            "shadow": "none"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "carousel/m3/carousel-item/pressed/container/elevation",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "m3Token": "md.comp.carousel-item.pressed.container.elevation",
+        "case": "multi-browse/pressed",
+        "element": "first",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "Level0",
+          "url": "https://m3.material.io/components/carousel/specs",
+          "section": "Tokens & specs · md.comp.carousel-item.pressed.container.elevation",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Level0",
+          "engines": null,
+          "resolved": {
+            "elevation": "0dp",
+            "shadow": "none"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "carousel/mixed-aspect-ratios/uncontained/rest",
+        "property": "Mixed item aspect ratios",
+        "aspect": "size",
+        "variant": "uncontained",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Present",
+          "url": "https://m3.material.io/components/carousel/specs",
+          "section": "Measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "Absent",
+          "file": "Carousel.kt",
+          "symbol": "HorizontalUncontainedCarousel",
+          "line": 179,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/carousel/Carousel.kt#L179"
+        },
+        "material": {
+          "value": "Absent",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "match"
+        },
+        "note": "Mixed aspect ratios require individual slot geometry. Compose uses a shared itemWidth, even if individual image content differs.",
+        "issue": null
+      },
+      {
+        "id": "carousel/mixed-item-widths/uncontained/rest",
+        "property": "Mixed item widths",
+        "aspect": "size",
+        "variant": "uncontained",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Present",
+          "url": "https://m3.material.io/components/carousel/specs",
+          "section": "Measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "Absent",
+          "file": "Carousel.kt",
+          "symbol": "HorizontalUncontainedCarousel",
+          "line": 179,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/carousel/Carousel.kt#L179"
+        },
+        "material": {
+          "value": "Absent",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "match"
+        },
+        "note": "Mixed item widths require individual slot geometry. Compose uses a shared itemWidth, even if individual image content differs. The reference choice is pending.",
+        "issue": null
+      },
+      {
+        "id": "carousel/small-item-width/centered-hero/opening",
+        "property": "Opening small preview width",
+        "aspect": "size",
+        "variant": "centered-hero",
+        "state": "opening",
+        "density": 0,
+        "spec": {
+          "value": "40dp minimum",
+          "url": "https://m3.material.io/components/carousel/specs",
+          "section": "Measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "34.67dp",
+          "file": "Strategy.kt",
+          "symbol": "createShiftedKeylineListForContentPadding",
+          "line": 561,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/carousel/Strategy.kt#L561"
+        },
+        "material": {
+          "value": "40px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "The website specifies a 40–56 dp small item. The Compose keyline strategy subtracts a share of configured padding without reapplying the floor. The reference choice is pending.",
+        "issue": null
+      },
+      {
+        "id": "carousel/small-item-width/hero/opening",
+        "property": "Opening small preview width",
+        "aspect": "size",
+        "variant": "hero",
+        "state": "opening",
+        "density": 0,
+        "spec": {
+          "value": "40dp minimum",
+          "url": "https://m3.material.io/components/carousel/specs",
+          "section": "Measurements",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "32dp",
+          "file": "Strategy.kt",
+          "symbol": "createShiftedKeylineListForContentPadding",
+          "line": 561,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/carousel/Strategy.kt#L561"
+        },
+        "material": {
+          "value": "40px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "The website specifies a 40–56 dp small item. The Compose keyline strategy subtracts a share of configured padding without reapplying the floor. The reference choice is pending.",
+        "issue": null
+      }
+    ]
+  },
+  "provenance": {
+    "inputHash": "bbc224b3cda563e322943b12b8eec77484be79089e6bf8cf5b57dbe82c575a9c",
+    "measurementHash": "b6c8cb4e88cab82e45884668983d2fa595997b5aa8ea91b4267c362a39a2ab08"
+  }
+}

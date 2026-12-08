@@ -6,7 +6,7 @@
 
 import { createComponentConfig } from '../../core/config/component';
 import { TopAppBarConfig } from './types';
-import { TOP_APP_BAR_DEFAULTS } from './constants';
+import { TOP_APP_BAR_DEFAULTS, TOP_APP_BAR_TYPES } from './constants';
 
 /**
  * Default configuration for top app bar
@@ -27,3 +27,7 @@ export const defaultConfig: Partial<TopAppBarConfig> = {
  */
 export const createConfig = (config: TopAppBarConfig = {} as TopAppBarConfig): TopAppBarConfig => 
   createComponentConfig(defaultConfig, config, 'top-app-bar') as TopAppBarConfig;
+
+/** Whether to use the Expressive flexible layout. */
+export const isFlexibleAppBar = (type: unknown): boolean =>
+  type === TOP_APP_BAR_TYPES.MEDIUM_FLEXIBLE || type === TOP_APP_BAR_TYPES.LARGE_FLEXIBLE;

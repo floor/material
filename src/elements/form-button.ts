@@ -89,8 +89,8 @@ export const setupFormButton = <C extends ElementComponent>(host: ElementHost<C>
     const form = host.internals?.form;
     const type = host.getAttribute("type");
     if (!form || host.hasAttribute("disabled")) return;
-    if (type === "submit") form.requestSubmit();
-    else if (type === "reset") form.reset();
+    if (type === "submit") HTMLFormElement.prototype.requestSubmit.call(form);
+    else if (type === "reset") HTMLFormElement.prototype.reset.call(form);
   };
   host.addEventListener("click", onClick);
   return () => host.removeEventListener("click", onClick);

@@ -1,21 +1,7 @@
 // src/components/button/button.ts
-import { pipe } from "../../core/compose";
-import { createBase, withElement } from "../../core/compose/component";
-import {
-  withEvents,
-  withText,
-  withIcon,
-  withVariant,
-  withSize,
-  withRipple,
-  withDisabled,
-  withLifecycle,
-} from "../../core/compose/features";
 import { withProgress } from "./features/progress";
-import { withToggle } from "./features/toggle";
-import { withAPI } from "./api";
+import { composeButton } from "./compose";
 import { ButtonConfig, ButtonComponent } from "./types";
-import { createBaseConfig, getElementConfig, getApiConfig } from "./config";
 
 /**
  * Creates a new Button component with the specified configuration.
@@ -79,36 +65,9 @@ import { createBaseConfig, getElementConfig, getApiConfig } from "./config";
  *
  * @category Components
  */
-const createButton = (config: ButtonConfig = {}): ButtonComponent => {
-  const baseConfig = createBaseConfig(config);
-  try {
-    const button = pipe(
-      createBase,
-      withEvents(),
-      withElement(getElementConfig(baseConfig)),
-      withVariant(baseConfig),
-      withSize(baseConfig),
-      withText(baseConfig),
-      withIcon(baseConfig),
-      withDisabled(baseConfig),
-      withToggle(baseConfig),
-      withRipple(baseConfig),
-      withLifecycle(),
-      withProgress(baseConfig),
-      (component) => {
-        if (baseConfig.shape && component.element) {
-          const className = `${baseConfig.prefix}-${baseConfig.componentName}--${baseConfig.shape}`;
-          component.element.classList.add(className);
-        }
-        return component;
-      },
-      (comp) => withAPI(getApiConfig(comp))(comp)
-    )(baseConfig);
-    return button;
-  } catch (error) {
-    console.error("Button creation error:", error);
-    throw new Error(`Failed to create button: ${(error as Error).message}`);
-  }
-};
+// withProgress no-ops unless configured. Keeping its import on this entry
+// lets the other composeButton callers build without reaching progress.
+const createButton = (config: ButtonConfig = {}): ButtonComponent =>
+  composeButton(config, withProgress as (config: ButtonConfig) => (component: ButtonComponent) => ButtonComponent);
 
 export default createButton;

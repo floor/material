@@ -6,7 +6,8 @@
 // no popovers: the popover API is stubbed as in the menu's own layer test.
 // The browser half is in scripts/check-elements.ts.
 
-import { describe, test, expect, beforeAll, afterAll, beforeEach, afterEach } from "bun:test";
+import { installGlobals } from "../../dom-globals";
+import { describe, test, expect, afterAll, beforeEach, afterEach } from "bun:test";
 import { JSDOM } from "jsdom";
 import createSplitButton from "../../../src/components/split-button";
 import { currentlyOpenMenu, menuClosed } from "../../../src/components/menu/features/registry";
@@ -16,7 +17,6 @@ const dom = new JSDOM("<!DOCTYPE html><html><body></body></html>", {
   url: "http://localhost/",
   pretendToBeVisual: true,
 });
-const g = globalThis as unknown as Record<string, unknown>;
 const globals: Record<string, unknown> = {
   window: dom.window,
   document: dom.window.document,
@@ -33,7 +33,6 @@ const globals: Record<string, unknown> = {
   requestAnimationFrame: (cb: FrameRequestCallback) => setTimeout(() => cb(Date.now()), 0),
   cancelAnimationFrame: () => {},
 };
-const previous: Record<string, unknown> = {};
 
 type Proto = Record<string, unknown>;
 const proto = dom.window.HTMLElement.prototype as unknown as Proto;
@@ -75,16 +74,10 @@ const ITEMS = [
 
 let buttons: ReturnType<typeof createSplitButton>[];
 
-beforeAll(() => {
-  for (const [name, value] of Object.entries(globals)) {
-    previous[name] = g[name];
-    g[name] = value;
-  }
-});
-afterAll(() => {
-  for (const name of Object.keys(globals)) g[name] = previous[name];
-});
+let restoreDOM: (() => void) | undefined;
+afterAll(() => dom.window.close());
 beforeEach(() => {
+  restoreDOM = installGlobals(globals);
   const open = currentlyOpenMenu();
   if (open) menuClosed(open);
   buttons = [];
@@ -92,9 +85,13 @@ beforeEach(() => {
   installPopover();
 });
 afterEach(() => {
-  buttons.forEach((button) => button.destroy());
-  removePopover();
-  document.body.replaceChildren();
+  try {
+    buttons.forEach((button) => button.destroy());
+    removePopover();
+    document.body.replaceChildren();
+  } finally {
+    restoreDOM?.();
+  }
 });
 
 /** A split button in a root, with a button outside it; its menu's closes counted. */

@@ -7,6 +7,8 @@
 @use "../../styles/abstract/theme" as t;
 
 $component: "#{base.$prefix}-icon-button";
+// The app bar sizes its default-width small edge actions together with the slot.
+$app-bar-size: "--#{base.$prefix}-app-bar-icon-button-size";
 
 // =============================================================================
 // ICON BUTTON COMPONENT STYLES
@@ -114,6 +116,9 @@ $widths: (
 // -----------------------------------------------------------------------------
 // Base styles
 // -----------------------------------------------------------------------------
+$default-size: var(#{$app-bar-size}, #{f.density(get-size("s", container), 32px)});
+$default-radius: calc(#{$default-size} / 2);
+
 .#{$component} {
     // Reset and base styles
     position: relative;
@@ -143,8 +148,8 @@ $widths: (
 
     // Default size (s - 40px); density moves both axes 4dp a step and stops
     // at the 32dp visible target
-    width: f.density(get-size("s", container), 32px);
-    height: f.density(get-size("s", container), 32px);
+    width: $default-size;
+    height: $default-size;
 
     // Default shape: round, with the real radius of half the container
     // height. A 9999px full shape paints the same at rest, but border-radius
@@ -155,7 +160,7 @@ $widths: (
     // down to half the smaller side, as it did for 9999px. Density moves the
     // radius half as far as the height (2dp a step), so it stays half the
     // container; both floor together (16dp, 32dp).
-    border-radius: var(--#{base.$prefix}-button-shape, #{f.density(get-size("s", round-radius), 16px, 2px)});
+    border-radius: var(--#{base.$prefix}-button-shape, $default-radius);
 
     // Smooth transitions for shape morphing
     transition:
@@ -174,9 +179,14 @@ $widths: (
     }
 
     &:focus-visible {
-        outline: 2px solid t.color("secondary");
-        outline-offset: 2px;
+        @include m.focus-ring($wrap: false);
         z-index: 1;
+    }
+
+    @include m.high-contrast {
+        &:is(.#{$component}--filled, .#{$component}--tonal):not(:focus-visible, :disabled, [aria-disabled="true"], .#{$component}--disabled) {
+            @include m.high-contrast-edge;
+        }
     }
 
     // State layer
@@ -299,7 +309,7 @@ $widths: (
 
     // Round is the default: half the container height per size
     &--round {
-        border-radius: var(--#{base.$prefix}-button-shape, #{f.density(get-size("s", round-radius), 16px, 2px)});
+        border-radius: var(--#{base.$prefix}-button-shape, $default-radius);
 
         &.#{$component}--xs {
             border-radius: var(--#{base.$prefix}-button-shape, #{f.density(get-size("xs", round-radius), 16px, 2px)});

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en" data-theme="baseline" data-theme-mode="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>toolbar</title>
+<link rel="stylesheet" href="../../../../dist/styles.css">
+<link rel="stylesheet" href="../../shared/harness.css">
+</head>
+<body>
+<script type="module">
+import { initPage, section, scenario } from "../../shared/harness.js";
+import "../../../../dist/elements/css/button.js";
+import "../../../../dist/elements/css/toolbar.js";
+import { defineButton } from "../../../../dist/elements/button.js";
+import { defineToolbar } from "../../../../dist/elements/toolbar.js";
+
+defineButton();
+defineToolbar();
+
+const main = await initPage({ name: "toolbar" });
+const icon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z"/></svg>';
+const button = (label) => {
+  const item = document.createElement("m-button");
+  item.setAttribute("label", label);
+  item.setAttribute("icon", icon);
+  return item;
+};
+
+const makeToolbar = (label, collapses = false) => {
+  const toolbar = document.createElement("m-toolbar");
+  toolbar.setAttribute("aria-label", label);
+  if (collapses) toolbar.setAttribute("scroll-behavior", "collapse");
+  return toolbar;
+};
+
+const state = (toolbar) => toolbar.shadowRoot.querySelector(".mtrl-toolbar--collapsed") ? "Collapsed" : "Expanded";
+const read = (item) => {
+  const label = item.shadowRoot.querySelector(".mtrl-button__text");
+  const control = item.shadowRoot.querySelector(".mtrl-button");
+  const width = Math.round(label.getBoundingClientRect().width * 100) / 100;
+  const style = getComputedStyle(control);
+  return `${label.textContent} ${width} px, target ${style.minWidth}, inset ${style.paddingInlineStart}/${style.paddingInlineEnd}`;
+};
+
+const vibrant = makeToolbar("Vibrant actions");
+vibrant.setAttribute("variant", "floating");
+vibrant.setAttribute("color", "vibrant");
+const selected = button("Edit");
+selected.setAttribute("variant", "tonal");
+selected.setAttribute("toggle", "");
+selected.setAttribute("selected", "");
+vibrant.append(selected, button("Share"));
+
+scenario(section(main, "Colour"), {
+  title: "Selected tonal button in a vibrant floating toolbar",
+  lookFor: "Toggle Edit off and back on. Repeat with the dark theme.",
+  expected: "When selected, Edit uses OnSurface text on a SurfaceContainer fill.",
+  mount: (body) => body.append(vibrant),
+  measure: () => {
+    const control = selected.shadowRoot?.querySelector(".mtrl-button");
+    const label = control?.querySelector(".mtrl-button__text");
+    if (!control || !label) return "Wait for the button to load.";
+    const state = control.getAttribute("aria-pressed") === "true" ? "Selected" : "Unselected";
+    return `${state}: ${getComputedStyle(label).color} on ${getComputedStyle(control).backgroundColor}`;
+  },
+});
+
+const slotted = makeToolbar("Collapsing actions", true);
+const direct = button("Direct");
+const wrapped = button("Wrapped");
+const wrap = document.createElement("div");
+wrap.attachShadow({ mode: "open" }).append(wrapped);
+slotted.append(direct, wrap);
+
+scenario(section(main, "Interaction"), {
+  title: "Icon labels collapse through a shadow root",
+  lookFor: "Scroll down and back to the top. Compare the direct item and the item inside a shadow root.",
+  expected: "Direct and Wrapped get a 1 px label, a 48 px minimum target, and 12 px padding on both sides when collapsed.",
+  mount: (body) => body.append(slotted),
+  measure: () => [state(slotted), read(direct), read(wrapped)].join(" · "),
+});
+
+const outer = makeToolbar("Outer actions", true);
+const inner = makeToolbar("Inner actions");
+const outerItem = button("Outer");
+const innerItem = button("Nested");
+inner.append(innerItem);
+outer.append(outerItem, inner);
+
+scenario(section(main, "Edge cases"), {
+  title: "An expanded inner toolbar keeps its labels",
+  lookFor: "Scroll down until the outer toolbar collapses. Compare the Outer and Nested buttons.",
+  expected: "Outer shrinks to a 1 px label. Nested keeps its full label and original spacing while the inner toolbar is expanded. In Chromium it previously collapsed with Outer.",
+  mount: (body) => body.append(outer),
+  measure: () => [
+    `Outer ${state(outer).toLowerCase()}`, read(outerItem),
+    `Inner ${state(inner).toLowerCase()}`, read(innerItem),
+  ].join(" · "),
+});
+
+const room = document.createElement("div");
+room.style.height = "100vh";
+main.append(room);
+</script>
+</body>
+</html>

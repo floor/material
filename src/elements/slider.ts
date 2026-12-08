@@ -15,6 +15,8 @@
  * @module elements
  */
 
+import { PREFIX } from "../core/config";
+import { keepingControl } from "./keep";
 import createSlider from "../components/slider";
 import type { SliderColor, SliderComponent, SliderConfig } from "../components/slider/types";
 import { SLIDER_SIZES, type SliderSize } from "../components/slider/constants";
@@ -68,8 +70,17 @@ const detail = (payload: unknown): { value: number; secondValue?: number } => {
   return secondValue === null ? { value } : { value, secondValue };
 };
 
+const sliderFocusKey = (node: Element): string | null => {
+  if (!node.matches('[role="slider"][data-handle-index]') || node.closest(`.${PREFIX}-slider`)?.parentNode !== node.getRootNode()) return null;
+  const index = node.getAttribute("data-handle-index");
+  if (index === "1") return "upper";
+  if (index !== "0") return null;
+  return node.parentElement?.querySelector('[role="slider"][data-handle-index="1"]') ? "lower" : "single";
+};
+
 const sliderSpec = {
   name: "slider",
+  keep: keepingControl(sliderFocusKey),
   create: (config) =>
     createSlider({
       ...(config as SliderConfig),

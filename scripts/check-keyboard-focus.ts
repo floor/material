@@ -24,7 +24,8 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { chromium, type Page } from "playwright";
+import { type Page } from "playwright";
+import { launchChromium } from "./browser-profile";
 import * as sass from "sass";
 
 export type CheckMode =
@@ -111,7 +112,7 @@ const TARGET_SPECS: readonly TargetSpec[] = [
   { target: "carousel-cta-button", component: "Carousel", part: "a.mtrl-carousel__button" },
   { target: "carousel-slide-compacted", component: "Carousel", part: ".mtrl-carousel__item (compacted)" },
   { target: "search-leading-icon", component: "Search", part: "button.mtrl-search__leading-icon" },
-  { target: "search-input", component: "Search", part: "input.mtrl-search__input (collapsed bar)", allowsPointerIndicator: true },
+  { target: "search-input", component: "Search", part: "input.mtrl-search__input (collapsed bar)" },
   { target: "toolbar-standard-icon-button", component: "Toolbar", part: ".mtrl-toolbar--standard button.mtrl-icon-button" },
   { target: "toolbar-vibrant-icon-button", component: "Toolbar", part: ".mtrl-toolbar--vibrant button.mtrl-icon-button" },
   { target: "top-app-bar-icon-button", component: "TopAppBar", part: ".mtrl-top-app-bar button.mtrl-icon-button" },
@@ -1385,9 +1386,9 @@ async function evaluateReducedMotionOnTarget(
   return res;
 }
 
-const browser = await chromium.launch({ headless: true });
+const browser = await launchChromium({ headless: true });
 try {
-  const page = await browser.newPage({ viewport: { width: 1200, height: 900 } });
+  const page = await browser.browser()!.newPage({ viewport: { width: 1200, height: 900 } });
   const pageErrors: string[] = [];
   page.on("pageerror", err => pageErrors.push(err.message));
 

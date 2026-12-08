@@ -19,7 +19,7 @@ import assert from "node:assert/strict";
 import { mkdir, mkdtemp, symlink, rm, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { build } from "vite";
-import { chromium, type Browser, type Page } from "playwright";
+import { chromium, webkit, type Browser, type Page } from "playwright";
 import { createPackageFixture } from "./package-fixture";
 
 const fixture = await createPackageFixture();
@@ -100,14 +100,34 @@ try {
     return new Response("Not found", { status: 404 });
   } });
 
-  const browser: Browser = await chromium.launch();
+  try {
+    const engines = process.argv.includes("--webkit") ? [webkit]
+      : process.argv.includes("--chromium") ? [chromium]
+      : [chromium, webkit];
+    for (const engine of engines) {
+      const browser = await engine.launch();
+      try {
+        await checkBrowser(browser, server.port);
+      } finally {
+        await browser.close();
+      }
+    }
+  } finally {
+    server.stop(true);
+  }
+} finally {
+  await rm(scratch, { recursive: true, force: true });
+  fixture.cleanup();
+}
+
+async function checkBrowser(browser: Browser, port: number): Promise<void> {
   type Load = { direction?: "ltr" | "rtl"; scheme?: "light" | "dark"; width?: number };
   const open = async (app: string, { direction = "ltr", scheme = "light", width = 1000 }: Load = {}): Promise<Page> => {
     const page = await browser.newPage({ colorScheme: scheme, viewport: { width, height: 900 } });
-    await page.goto(`http://127.0.0.1:${server.port}/${app}/${"index.html"}`);
-    await page.waitForFunction(() => document.documentElement.dataset.fixtures === "ready");
+    await page.goto(`http://127.0.0.1:${port}/${app}/index.html`);
+    await page.waitForFunction(() => document.documentElement.dataset.fixtures === "ready", null, { timeout: 5_000 });
     if (direction === "rtl") await page.evaluate(() => { document.documentElement.dir = "rtl"; });
-    await page.waitForFunction(() => document.documentElement.dir === "rtl" || document.documentElement.dir === "");
+    await page.waitForFunction(() => document.documentElement.dir === "rtl" || document.documentElement.dir === "", null, { timeout: 5_000 });
     // The look's transitions (the button's corner spring, the shadows) still
     // run when the fixtures report ready; read the settled values.
     await page.waitForTimeout(400);
@@ -307,15 +327,9 @@ try {
   check("default/element is not MD2", controlElement !== null && pixel(controlElement.height) !== 36, controlElement);
   await control.close();
 
-  await browser.close();
-  server.stop(true);
-
   if (failures.length > 0) {
     console.error(`md2: ${failures.length} failure(s):\n${failures.map(line => `- ${line}`).join("\n")}`);
-    process.exit(1);
+    throw new Error("MD2 checks failed in " + browser.browserType().name());
   }
-  console.log("md2: button, text field, card, switch and top app bar match the MD2 measures in light and dark, LTR and RTL, through the factory and the element; without the sheet none of them holds.");
-} finally {
-  await rm(scratch, { recursive: true, force: true });
-  fixture.cleanup();
+  console.log("md2/" + browser.browserType().name() + ": button, text field, card, switch and top app bar match the MD2 measures in light and dark, LTR and RTL, through the factory and the element; without the sheet none of them holds.");
 }

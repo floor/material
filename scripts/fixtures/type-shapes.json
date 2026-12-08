@@ -1,10 +1,26 @@
 {
+  "AdaptiveNavigationConfig.active": {
+    "kind": "union",
+    "members": [
+      "null",
+      "string"
+    ]
+  },
+  "AdaptiveNavigationEvents.select": {
+    "kind": "union",
+    "members": [
+      "NavigationBarSelectEvent",
+      "NavigationRailSelectEvent"
+    ]
+  },
   "AttributeType": {
     "kind": "union",
     "members": [
       "\"boolean\"",
+      "\"boolean-value\"",
       "\"number\"",
-      "\"string\""
+      "\"string\"",
+      "\"tokens\""
     ]
   },
   "AuthoredThemeOrigin.seed": {
@@ -358,6 +374,12 @@
       "\"elevated\"",
       "\"filled\"",
       "\"outlined\""
+    ]
+  },
+  "CarouselConfig": {
+    "kind": "extends",
+    "bases": [
+      "Omit<BaseComponentConfig, \"class\">"
     ]
   },
   "CarouselSlide.content": {
@@ -1602,6 +1624,246 @@
       "BaseComponent"
     ]
   },
+  "ScaffoldConfig.snapAnchors": {
+    "kind": "union",
+    "members": [
+      "boolean",
+      "readonly ScaffoldSnapAnchor[]"
+    ]
+  },
+  "ScaffoldConfig.supportingPosition": {
+    "kind": "union",
+    "members": [
+      "\"leading\"",
+      "\"trailing\""
+    ]
+  },
+  "ScaffoldElement": {
+    "kind": "extends",
+    "bases": [
+      "HTMLElement"
+    ]
+  },
+  "ScaffoldElement.extraWidth": {
+    "kind": "union",
+    "members": [
+      "number",
+      "undefined"
+    ]
+  },
+  "ScaffoldElement.fixedPaneWidth": {
+    "kind": "union",
+    "members": [
+      "number",
+      "undefined"
+    ]
+  },
+  "ScaffoldElement.handleLabel": {
+    "kind": "union",
+    "members": [
+      "string",
+      "undefined"
+    ]
+  },
+  "ScaffoldElement.navigation": {
+    "kind": "union",
+    "members": [
+      "\"auto\"",
+      "null"
+    ]
+  },
+  "ScaffoldElement.paneWidth": {
+    "kind": "union",
+    "members": [
+      "number",
+      "undefined"
+    ]
+  },
+  "ScaffoldElement.snapAnchors": {
+    "kind": "union",
+    "members": [
+      "boolean",
+      "readonly ScaffoldSnapAnchor[]",
+      "undefined"
+    ]
+  },
+  "ScaffoldElement.twoPaneMinWidth": {
+    "kind": "union",
+    "members": [
+      "number",
+      "undefined"
+    ]
+  },
+  "ScaffoldLayout": {
+    "kind": "union",
+    "members": [
+      "\"feed\"",
+      "\"list-detail\"",
+      "\"single-pane\"",
+      "\"split-pane\"",
+      "\"supporting-pane\""
+    ]
+  },
+  "ScaffoldMargins": {
+    "kind": "union",
+    "members": [
+      "\"compact\"",
+      "\"standard\"",
+      "\"wide\""
+    ]
+  },
+  "ScaffoldNavigationExpandAt": {
+    "kind": "union",
+    "members": [
+      "\"extra-large\"",
+      "\"large\"",
+      "\"never\""
+    ]
+  },
+  "ScaffoldNavigationMode": {
+    "kind": "union",
+    "members": [
+      "\"bar\"",
+      "\"rail-collapsed\"",
+      "\"rail-expanded\""
+    ]
+  },
+  "ScaffoldPane": {
+    "kind": "union",
+    "members": [
+      "\"detail\"",
+      "\"extra\"",
+      "\"feed\"",
+      "\"list\"",
+      "\"main\"",
+      "\"primary\"",
+      "\"secondary\"",
+      "\"supporting\""
+    ]
+  },
+  "ScaffoldPaneBarEdge": {
+    "kind": "union",
+    "members": [
+      "\"bottom\"",
+      "\"top\""
+    ]
+  },
+  "ScaffoldPaneBarSlot": {
+    "kind": "union",
+    "members": [
+      "\"detail-bottom\"",
+      "\"detail-top\"",
+      "\"feed-bottom\"",
+      "\"feed-top\"",
+      "\"list-bottom\"",
+      "\"list-top\"",
+      "\"main-bottom\"",
+      "\"main-top\"",
+      "\"primary-bottom\"",
+      "\"primary-top\"",
+      "\"secondary-bottom\"",
+      "\"secondary-top\"",
+      "\"supporting-bottom\"",
+      "\"supporting-top\""
+    ]
+  },
+  "ScaffoldPaneResizeDetail.anchor": {
+    "kind": "union",
+    "members": [
+      "ScaffoldSnapAnchor",
+      "null"
+    ]
+  },
+  "ScaffoldPaneResizeDetail.phase": {
+    "kind": "union",
+    "members": [
+      "\"commit\"",
+      "\"drag\""
+    ]
+  },
+  "ScaffoldRegion": {
+    "kind": "union",
+    "members": [
+      "\"bottom\"",
+      "\"leading\"",
+      "\"top\"",
+      "\"trailing\""
+    ]
+  },
+  "ScaffoldResizeMode": {
+    "kind": "union",
+    "members": [
+      "\"persistent\"",
+      "\"temporary\""
+    ]
+  },
+  "ScaffoldResizeToggle": {
+    "kind": "union",
+    "members": [
+      "\"double-tap\"",
+      "\"long-press\"",
+      "\"tap\""
+    ]
+  },
+  "ScaffoldSize": {
+    "kind": "union",
+    "members": [
+      "\"compact\"",
+      "\"expanded\"",
+      "\"extra-large\"",
+      "\"large\"",
+      "\"medium\""
+    ]
+  },
+  "ScaffoldSnapAnchor": {
+    "kind": "union",
+    "members": [
+      "\"center\"",
+      "number"
+    ]
+  },
+  "ScaffoldTreeOptions.handleLabel": {
+    "kind": "union",
+    "members": [
+      "null",
+      "string"
+    ]
+  },
+  "ScaffoldTreeOptions.layout": {
+    "kind": "union",
+    "members": [
+      "null",
+      "string"
+    ]
+  },
+  "ScaffoldTreeOptions.margins": {
+    "kind": "union",
+    "members": [
+      "null",
+      "string"
+    ]
+  },
+  "ScaffoldTreeOptions.navigation": {
+    "kind": "union",
+    "members": [
+      "null",
+      "string"
+    ]
+  },
+  "ScaffoldTreeOptions.pane": {
+    "kind": "union",
+    "members": [
+      "null",
+      "string"
+    ]
+  },
+  "ScaffoldTreeOptions.supportingPosition": {
+    "kind": "union",
+    "members": [
+      "null",
+      "string"
+    ]
+  },
   "SchemeMode": {
     "kind": "union",
     "members": [
@@ -1676,6 +1938,28 @@
       "\"fullscreen\""
     ]
   },
+  "SegmentedButtonConfig.density": {
+    "kind": "union",
+    "members": [
+      "Density",
+      "`${Density}`"
+    ]
+  },
+  "SegmentedButtonConfig.mode": {
+    "kind": "union",
+    "members": [
+      "SelectionMode",
+      "`${SelectionMode}`"
+    ]
+  },
+  "SegmentedButtonValue": {
+    "kind": "union",
+    "members": [
+      "null",
+      "string",
+      "string[]"
+    ]
+  },
   "SelectChangeEvent": {
     "kind": "extends",
     "bases": [
@@ -1702,6 +1986,27 @@
     "members": [
       "HTMLElement",
       "null"
+    ]
+  },
+  "SelectConfig.menu.density": {
+    "kind": "union",
+    "members": [
+      "MenuDensity",
+      "string"
+    ]
+  },
+  "SelectConfig.menuDensity": {
+    "kind": "union",
+    "members": [
+      "MenuDensity",
+      "string"
+    ]
+  },
+  "SelectConfig.popupSurface": {
+    "kind": "union",
+    "members": [
+      "\"baseline\"",
+      "\"expressive\""
     ]
   },
   "SelectConfig.variant": {
@@ -1892,6 +2197,13 @@
     "members": [
       "\"2021\"",
       "\"2025\""
+    ]
+  },
+  "SplitButtonConfig.chevronAlignment": {
+    "kind": "union",
+    "members": [
+      "\"center\"",
+      "\"optical\""
     ]
   },
   "SplitButtonElementComponent": {
@@ -2193,6 +2505,7 @@
       "\"surface-container-low\"",
       "\"surface-container-lowest\"",
       "\"surface-dim\"",
+      "\"surface-tint\"",
       "\"surface-variant\"",
       "\"tertiary\"",
       "\"tertiary-container\"",
@@ -2234,6 +2547,13 @@
       "string"
     ]
   },
+  "TimePickerConfig.dialSpring": {
+    "kind": "union",
+    "members": [
+      "\"default-spatial\"",
+      "\"fast-spatial\""
+    ]
+  },
   "TimePickerInputEvent": {
     "kind": "extends",
     "bases": [
@@ -2261,8 +2581,10 @@
     "members": [
       "\"dial\"",
       "\"input\"",
+      "\"scroll\"",
       "TIME_PICKER_TYPE.DIAL",
-      "TIME_PICKER_TYPE.INPUT"
+      "TIME_PICKER_TYPE.INPUT",
+      "TIME_PICKER_TYPE.SCROLL"
     ]
   },
   "ToolbarArrangement": {
@@ -2442,6 +2764,27 @@
     "kind": "extends",
     "bases": [
       "ElementComponent"
+    ]
+  },
+  "TopAppBarConfig.insetLayout": {
+    "kind": "union",
+    "members": [
+      "\"standard\"",
+      "\"wide\""
+    ]
+  },
+  "TopAppBarConfig.scrollTarget": {
+    "kind": "union",
+    "members": [
+      "HTMLElement",
+      "string"
+    ]
+  },
+  "TopAppBarConfig.titleAlign": {
+    "kind": "union",
+    "members": [
+      "\"center\"",
+      "\"start\""
     ]
   },
   "TopLayerKind": {

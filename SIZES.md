@@ -9,50 +9,50 @@ loads on demand. `vs core` is the gzipped delta against the `core` kernel
 (`pipe`, `createBase`, `withElement`) that every component starts from. A
 scenario that carries another component's code fails the run, not this table.
 
-Measured at 9c6d17a2 on 2026-11-20. Regenerate with
-`bun run size --markdown > SIZES.md`; a plain `bun run size` fails when
-these rows drift from a fresh measurement.
+Measured at 9fa8ac630 on 2026-12-07. Regenerate with
+`bun run size --markdown > SIZES.md` on the release candidate.
 
 <!-- size-table -->
 | Component | Minified | Gzipped | vs core | Deferred |
 | --- | ---: | ---: | ---: | ---: |
-| core | 7.7 KB | 3.0 KB | — |  |
-| badge | 15.4 KB | 5.3 KB | +2.2 KB |  |
-| bottom-app-bar | 11.1 KB | 4.1 KB | +1.1 KB |  |
-| bottom-sheet | 19.8 KB | 7.2 KB | +4.2 KB |  |
-| side-sheet | 17.8 KB | 6.6 KB | +3.5 KB |  |
-| button | 21.3 KB | 7.3 KB | +4.3 KB | +6.9 KB |
-| button-group | 36.0 KB | 11.7 KB | +8.7 KB | +6.9 KB |
-| card | 19.9 KB | 6.8 KB | +3.7 KB | +9.7 KB |
-| carousel | 30.6 KB | 11.3 KB | +8.3 KB |  |
-| checkbox | 16.4 KB | 5.7 KB | +2.6 KB |  |
-| chips | 28.0 KB | 9.2 KB | +6.1 KB |  |
-| datepicker | 36.4 KB | 12.9 KB | +9.9 KB |  |
-| dialog | 37.0 KB | 12.2 KB | +9.1 KB | +6.9 KB |
-| divider | 9.8 KB | 3.8 KB | +0.7 KB |  |
-| drawer | 27.5 KB | 9.9 KB | +6.9 KB |  |
-| fab | 15.1 KB | 5.4 KB | +2.3 KB |  |
-| fab-menu | 22.2 KB | 8.2 KB | +5.2 KB | +10.6 KB |
-| extended-fab | 17.3 KB | 6.0 KB | +2.9 KB |  |
-| icon-button | 18.7 KB | 6.3 KB | +3.3 KB |  |
-| list | 20.5 KB | 7.2 KB | +4.2 KB |  |
-| menu | 38.7 KB | 12.6 KB | +9.5 KB | +2.1 KB |
-| navigation-bar | 16.1 KB | 6.0 KB | +2.9 KB |  |
-| navigation-rail | 18.6 KB | 6.8 KB | +3.8 KB |  |
-| progress | 28.8 KB | 10.5 KB | +7.4 KB |  |
-| loading-indicator | 22.8 KB | 9.3 KB | +6.3 KB |  |
-| split-button | 26.9 KB | 9.4 KB | +6.4 KB | +17.0 KB |
-| radios | 15.1 KB | 5.2 KB | +2.1 KB |  |
-| search | 32.3 KB | 10.9 KB | +7.9 KB |  |
-| select | 40.9 KB | 13.1 KB | +10.0 KB | +10.6 KB |
-| slider | 34.0 KB | 11.9 KB | +8.9 KB |  |
-| snackbar | 36.2 KB | 12.1 KB | +9.1 KB | +6.9 KB |
-| switch | 18.8 KB | 6.2 KB | +3.2 KB |  |
-| tabs | 41.2 KB | 13.4 KB | +10.3 KB | +6.9 KB |
-| text-field | 27.9 KB | 8.7 KB | +5.7 KB |  |
-| timepicker | 32.8 KB | 11.3 KB | +8.3 KB |  |
-| top-app-bar | 12.7 KB | 4.4 KB | +1.4 KB |  |
-| tooltip | 17.9 KB | 6.3 KB | +3.3 KB |  |
-| toolbar | 32.8 KB | 11.1 KB | +8.1 KB | +6.9 KB |
-| all | 401.7 KB | 127.3 KB | +124.3 KB | +2.1 KB |
+| core | 9.3 KB | 3.8 KB | — |  |
+| badge | 17.1 KB | 6.0 KB | +2.2 KB |  |
+| bottom-app-bar | 13.0 KB | 5.0 KB | +1.2 KB |  |
+| bottom-sheet | 23.5 KB | 8.9 KB | +5.1 KB |  |
+| side-sheet | 19.9 KB | 7.4 KB | +3.7 KB |  |
+| button | 23.3 KB | 8.5 KB | +4.8 KB | +7.8 KB |
+| button-group | 42.0 KB | 14.5 KB | +10.8 KB | +7.8 KB |
+| card | 23.4 KB | 8.2 KB | +4.4 KB | +10.8 KB |
+| carousel | 49.8 KB | 19.3 KB | +15.6 KB |  |
+| checkbox | 18.5 KB | 6.5 KB | +2.8 KB |  |
+| chips | 30.2 KB | 10.1 KB | +6.3 KB |  |
+| datepicker | 43.5 KB | 15.4 KB | +11.6 KB |  |
+| dialog | 39.4 KB | 13.4 KB | +9.7 KB | +7.8 KB |
+| divider | 11.5 KB | 4.5 KB | +0.7 KB |  |
+| drawer | 31.8 KB | 11.5 KB | +7.8 KB |  |
+| fab | 17.5 KB | 6.4 KB | +2.6 KB |  |
+| fab-menu | 31.9 KB | 11.7 KB | +7.9 KB | +12.4 KB |
+| extended-fab | 20.2 KB | 7.1 KB | +3.4 KB |  |
+| icon-button | 21.1 KB | 7.3 KB | +3.6 KB |  |
+| list | 23.0 KB | 8.2 KB | +4.5 KB |  |
+| menu | 46.0 KB | 15.4 KB | +11.7 KB | +2.4 KB |
+| navigation-bar | 17.9 KB | 6.7 KB | +3.0 KB |  |
+| navigation-rail | 20.4 KB | 7.6 KB | +3.8 KB |  |
+| progress | 33.3 KB | 12.3 KB | +8.6 KB |  |
+| loading-indicator | 25.6 KB | 10.4 KB | +6.6 KB |  |
+| split-button | 29.9 KB | 10.9 KB | +7.2 KB | +19.9 KB |
+| radios | 16.9 KB | 5.9 KB | +2.2 KB |  |
+| search | 35.7 KB | 12.2 KB | +8.5 KB |  |
+| segmented-button | 17.5 KB | 6.7 KB | +3.0 KB |  |
+| select | 44.9 KB | 14.8 KB | +11.0 KB | +13.2 KB |
+| slider | 38.1 KB | 13.5 KB | +9.7 KB |  |
+| snackbar | 38.4 KB | 13.6 KB | +9.8 KB | +7.8 KB |
+| switch | 20.9 KB | 7.1 KB | +3.3 KB |  |
+| tabs | 43.3 KB | 14.5 KB | +10.8 KB | +7.8 KB |
+| text-field | 30.9 KB | 9.9 KB | +6.1 KB |  |
+| timepicker | 49.3 KB | 17.4 KB | +13.7 KB |  |
+| top-app-bar | 15.1 KB | 5.7 KB | +1.9 KB |  |
+| tooltip | 20.9 KB | 7.5 KB | +3.8 KB |  |
+| toolbar | 34.9 KB | 12.3 KB | +8.6 KB | +7.8 KB |
+| all | 483.2 KB | 155.8 KB | +152.0 KB | +2.4 KB |
 <!-- /size-table -->

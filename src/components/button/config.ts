@@ -1,8 +1,5 @@
 // src/components/button/config.ts
-import {
-  createComponentConfig,
-  createElementConfig,
-} from "../../core/config/component";
+import { mergeComponentConfig, createElementConfig } from "../../core/config/component";
 import { ButtonConfig } from "./types";
 import {
   BUTTON_VARIANTS,
@@ -36,12 +33,14 @@ export const defaultConfig: ButtonConfig = {
  * by createComponentConfig.
  *
  * @param {ButtonConfig} config - User provided configuration
+ * @param {boolean} isolated - Internal. Build from the button defaults plus
+ *   this config. The public button registry is not read and not written.
  * @returns {ButtonConfig} Complete configuration with defaults applied
  * @category Components
  * @internal
  */
-export const createBaseConfig = (config: ButtonConfig = {}): ButtonConfig =>
-  createComponentConfig(defaultConfig, config, "button") as ButtonConfig;
+export const createBaseConfig = (config: ButtonConfig = {}, isolated = false): ButtonConfig =>
+  mergeComponentConfig(defaultConfig, config, "button", isolated);
 
 /**
  * Generates element configuration for the Button component.
@@ -69,11 +68,6 @@ export const getElementConfig = (config: ButtonConfig) => {
     attributes.value = config.value;
   }
 
-  // Add aria-label attribute for accessibility
-  if (config.ariaLabel) {
-    attributes["aria-label"] = config.ariaLabel;
-  }
-
   return createElementConfig(config, {
     tag: "button",
     attributes,
@@ -86,33 +80,5 @@ export const getElementConfig = (config: ButtonConfig) => {
     },
   });
 };
-
-/**
- * Creates API configuration for the Button component.
- * This connects the core component features (like disabled state)
- * to the public API methods exposed to users.
- *
- * @param {Object} comp - Component with disabled and lifecycle features
- * @returns {Object} API configuration object
- * @category Components
- * @internal
- */
-export const getApiConfig = (comp: {
-  disabled: {
-    enable: () => void;
-    disable: () => void;
-    isDisabled: () => boolean;
-  };
-  lifecycle: { destroy: () => void };
-}) => ({
-  disabled: {
-    enable: () => comp.disabled.enable(),
-    disable: () => comp.disabled.disable(),
-    isDisabled: () => comp.disabled.isDisabled(),
-  },
-  lifecycle: {
-    destroy: () => comp.lifecycle.destroy(),
-  },
-});
 
 export default defaultConfig;

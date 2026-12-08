@@ -31,6 +31,7 @@ export interface BackgroundResult {
  *   
  *   observer.observe(sourceElement, { attributes: true, attributeFilter: ['style', 'class'] });
  * }
+ * @deprecated use `getComputedStyle()` to read background colors up the ancestor chain. Removal in 4.0.
  */
 export const getInheritedBackground = (element: HTMLElement, maxDepth = 17): BackgroundResult => {
   // Safety checks

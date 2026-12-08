@@ -6,8 +6,8 @@
  * - The menu is the field's width, whatever the layer (Compose
  *   `exposedDropdownSize(matchAnchorWidth = true)`), and never under the
  *   112dp the site gives a menu ("Container width 112dp min").
- * - The selected option's mark is at the item's end, clear of its text, in
- *   both directions.
+ * - The selected option has one painted check at the item's inline start,
+ *   clear of its text, in both directions.
  * - The selected option has the M3 colours in every layer:
  *   `md.comp.menu.list-item.selected.container.color` is secondary-container,
  *   `…selected.label-text.color` on-secondary-container (m3.material.io token
@@ -33,14 +33,20 @@ type Row = {
   baseline: boolean;
   field: number;
   menu: { width: number; start: number; end: number };
-  mark: { end: number; overlap: number } | null;
+  surface: { background: string; expected: string; radius: string; expressive: boolean };
+  mark: { width: number; height: number; gap: number; painted: boolean } | null;
+  trailing: string;
   selected: { background: string; color: string; borderRadius: string };
   roles: { background: string; color: string };
 };
 
 export async function checkSelectMenu(page: Page, api: "factory" | "factory-top" | "element"): Promise<void> {
   const rows = await page.evaluate(async (api) => {
-    const options = [{ id: "cat", text: "Cat" }, { id: "dog", text: "Dog" }];
+    // A long label exercises the space reserved beside the check when the text clips.
+    const options = [
+      { id: "cat", text: "Cat, a selected option whose label is long enough to reach the trailing mark" },
+      { id: "dog", text: "Dog" },
+    ];
     const role = (name: string): string => {
       const probe = document.createElement("i");
       probe.style.color = `var(--mtrl-sys-color-${name})`;
@@ -56,6 +62,7 @@ export async function checkSelectMenu(page: Page, api: "factory" | "factory-top"
       ...(["ltr", "rtl"] as const).map((dir) => ({ dir, width: 280, baseline: true })),
     ];
     for (const { dir, width, baseline } of cases) {
+      const expressive = !baseline && width === 280;
       const cell = document.createElement("div");
       cell.dir = dir;
       cell.style.cssText = "position:absolute;top:24px;left:24px;right:24px";
@@ -69,6 +76,7 @@ export async function checkSelectMenu(page: Page, api: "factory" | "factory-top"
           const host = document.createElement("m-select");
           host.setAttribute("label", "Pet");
           host.setAttribute("value", "cat");
+          if (expressive) host.setAttribute("popup-surface", "expressive");
           host.style.width = `${width}px`;
           for (const option of options) {
             const declared = document.createElement("m-select-option");
@@ -87,6 +95,7 @@ export async function checkSelectMenu(page: Page, api: "factory" | "factory-top"
             options,
             ...(api === "factory-top" ? { layer: "top" } : {}),
             ...(baseline ? { menu: { variant: "baseline" } } : {}),
+            ...(expressive ? { popupSurface: "expressive" } : {}),
           });
           made.element.style.width = `${width}px`;
           cell.append(made.element);
@@ -106,22 +115,37 @@ export async function checkSelectMenu(page: Page, api: "factory" | "factory-top"
       // can leave the selected corner transition just short of its final 12px.
       await Promise.all(menuElement.getAnimations({ subtree: true }).map((animation) => animation.finished));
       const menu = menuElement.getBoundingClientRect();
+      const surface = getComputedStyle(menuElement);
       const item = scope.querySelector(".mtrl-menu__item--selected") as HTMLElement;
-      const box = item.getBoundingClientRect();
       const style = getComputedStyle(item);
-      const after = getComputedStyle(item, "::after");
+      const check = item.querySelector(".mtrl-menu__item-check");
+      const checkBox = check?.getBoundingClientRect();
+      const checkStyle = check ? getComputedStyle(check) : null;
+      // Range bounds can include truncated text, so clip to the painted label.
+      const label = item.querySelector(".mtrl-menu__item-label .mtrl-menu__item-text") ?? item.querySelector(".mtrl-menu__item-text") ?? item;
       const range = document.createRange();
-      range.selectNodeContents(item);
-      const text = range.getBoundingClientRect();
-      // The mark's box, from its own used left, margin and width inside the item
-      const left = box.left + parseFloat(after.left) + parseFloat(after.marginLeft);
-      const right = left + parseFloat(after.width);
+      range.selectNodeContents(label);
+      const rawText = range.getBoundingClientRect();
+      const labelBox = label.getBoundingClientRect();
+      const text = { left: Math.max(rawText.left, labelBox.left), right: Math.min(rawText.right, labelBox.right) };
       rows.push({
         name: `${dir}, ${width}px${baseline ? " (baseline)" : ""}`,
         baseline,
         field: round(field.width),
         menu: { width: round(menu.width), start: round(rtl ? field.right - menu.right : menu.left - field.left), end: round(rtl ? menu.left - field.left : field.right - menu.right) },
-        mark: after.content === "none" ? null : { end: round(rtl ? left - box.left : box.right - right), overlap: round(Math.max(0, Math.min(text.right, right) - Math.max(text.left, left))) },
+        surface: {
+          background: surface.backgroundColor,
+          expected: role(expressive ? "surface-container-low" : "surface-container"),
+          radius: surface.borderTopLeftRadius,
+          expressive,
+        },
+        mark: checkBox && checkStyle ? {
+          width: round(checkBox.width),
+          height: round(checkBox.height),
+          gap: round(rtl ? checkBox.left - text.right : text.left - checkBox.right),
+          painted: checkStyle.maskImage !== "none" && checkStyle.backgroundColor === style.color,
+        } : null,
+        trailing: getComputedStyle(item, "::after").content,
         selected: { background: style.backgroundColor, color: style.color, borderRadius: style.borderRadius },
         roles: baseline
           ? { background: role("secondary-container"), color: role("on-secondary-container") }
@@ -140,6 +164,9 @@ export async function checkSelectMenu(page: Page, api: "factory" | "factory-top"
   const failures: string[] = [];
   const expect = (ok: boolean, message: string): void => { if (!ok) failures.push(message); };
   for (const row of rows) {
+    const expectedRadius = row.surface.expressive ? "16px" : "4px";
+    expect(row.surface.background === row.surface.expected, `${row.name}: popup surface colour (${row.surface.background}) should be ${row.surface.expected}`);
+    expect(row.surface.radius === expectedRadius, `${row.name}: popup with ${row.surface.radius} corners should have ${expectedRadius}`);
     const width = Math.max(row.field, 112);
     expect(row.menu.width === width, `${row.name}: the menu is ${width}px wide, as its ${row.field}px field${row.field < 112 ? " but not under 112" : ""} (${row.menu.width})`);
     // A field under 112px has a menu wider than itself: which edge that menu
@@ -148,23 +175,25 @@ export async function checkSelectMenu(page: Page, api: "factory" | "factory-top"
       expect(row.menu.start === 0, `${row.name}: the menu starts at the field's start edge (${row.menu.start})`);
       expect(row.menu.end === 0, `${row.name}: the menu ends at the field's end edge (${row.menu.end})`);
     }
+    expect(row.mark !== null, `${row.name}: the selected option has a leading check`);
+    if (row.mark) {
+      const size = row.baseline ? 24 : 20;
+      expect(row.mark.width === size && row.mark.height === size, `${row.name}: the check measures ${size}px (${row.mark.width} × ${row.mark.height}px)`);
+      expect(row.mark.painted, `${row.name}: the leading check is painted in the selected option's text colour`);
+      expect(row.mark.gap >= 11.9, `${row.name}: the check precedes the label with a 12px gap (${row.mark.gap}px)`);
+    }
+    expect(row.trailing === "none" || row.trailing === "normal", `${row.name}: the selected option has no second trailing check`);
     if (row.baseline) {
-      expect(row.mark !== null, `${row.name}: the baseline selected option has a mark`);
-      if (row.mark) {
-        expect(row.mark.end === 12, `${row.name}: the mark is 12px from the item's end (${row.mark.end})`);
-        expect(row.mark.overlap === 0, `${row.name}: the mark is clear of the option's text (${row.mark.overlap}px over it)`);
-      }
       expect(row.selected.background === row.roles.background, `${row.name}: the baseline selected option is on secondary-container (${row.selected.background})`);
       expect(row.selected.color === row.roles.color, `${row.name}: the baseline selected option's text is on-secondary-container (${row.selected.color})`);
     } else {
-      expect(row.mark === null, `${row.name}: the vertical selected option suppresses the trailing mark`);
       expect(row.selected.borderRadius === "12px", `${row.name}: the vertical selected option rounds to 12px (${row.selected.borderRadius})`);
       expect(row.selected.background === row.roles.background, `${row.name}: the vertical selected option is on tertiary-container (${row.selected.background})`);
       expect(row.selected.color === row.roles.color, `${row.name}: the vertical selected option's text is on-tertiary-container (${row.selected.color})`);
     }
   }
   assert.deepEqual(failures, [], `${failures.length} of the select menu assertions failed`);
-  console.log(`Passed select menu (${api}): 8 default vertical selects (100 to 400px, tertiary-container, 12px radius, no trailing mark) and 2 baseline selects (secondary-container, 12px trailing mark), left to right and right to left.`);
+  console.log(`Passed select menu (${api}): 8 default vertical selects (100 to 400px, tertiary-container, 12px radius, 20px leading check) and 2 baseline selects (secondary-container, 24px leading check), left to right and right to left.`);
 }
 
 /**
@@ -269,7 +298,7 @@ export async function checkSelectHiddenOptions(page: Page): Promise<void> {
       return !!state.select.element.querySelector(".mtrl-select__menu")?.classList.contains("mtrl-menu--visible");
     });
     // The active option is placed after the opening frame.
-    await page.waitForTimeout(250);
+    await page.waitForTimeout(250); // stays: the active option is placed in the menu's opening task, a timer
     // A consumer hides an option with display: none.
     const hiddenDisplay = await page.evaluate((hidden) => {
       const state = window as unknown as { select: Combobox };
@@ -288,21 +317,21 @@ export async function checkSelectHiddenOptions(page: Page): Promise<void> {
     if (name === "selected") {
       // Close, and open again on the selected option, which is now hidden.
       await page.keyboard.press("Escape");
-      await page.waitForTimeout(400);
+      await page.waitForTimeout(400); // stays: the active option is placed in the menu's opening task, a timer
       await page.keyboard.press("ArrowDown");
-      await page.waitForTimeout(250);
+      await page.waitForTimeout(250); // stays: the active option is placed in the menu's opening task, a timer
     }
     const opened = await read();
     assert.equal(opened, name === "selected" ? null : value,
       `select, ${name} option hidden: opening marks ${name === "selected" ? "no option" : `the shown selected option ${value}`} (${opened})`);
     for (const [key, expected] of keys) {
       await page.keyboard.press(key);
-      await page.waitForTimeout(120);
+      await page.waitForTimeout(120); // stays: the active option is placed in the menu's opening task, a timer
       const active = await read();
       assert.equal(active, expected, `select, ${name} option hidden: after ${key === "f" || key === "d" ? `typing ${key}` : key} the active option is ${expected} (${active})`);
     }
     await page.keyboard.press("Enter");
-    await page.waitForTimeout(180);
+    await page.waitForTimeout(180); // stays: the active option is placed in the menu's opening task, a timer
     const after = await page.evaluate(() => {
       const state = window as unknown as { select: Combobox; changes: string[] };
       return { changes: state.changes.splice(0), value: state.select.getValue() };

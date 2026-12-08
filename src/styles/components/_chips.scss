@@ -150,15 +150,58 @@ $container: "#{base.$prefix}-chips";
                 m.spring(opacity, fast-effects), display m.spring-duration(fast-spatial) allow-discrete;
         }
     }
+    // When a leading icon and a checkmark trade places, the 26px slot stays open
+    // and both stay rendered, cross-fading on opacity and visibility without
+    // width, margin or padding motion.
+    &--swap {
+        .#{$component}__leading-icon, .#{$component}__checkmark {
+            &[hidden] {
+                display: inline-flex;
+                width: v.chip("icon-size");
+                opacity: 0;
+                visibility: hidden;
+            }
+        }
+        .#{$component}__leading-icon[hidden] {
+            margin-inline-end: calc(-1 * #{v.chip("icon-size")});
+        }
+        .#{$component}__checkmark[hidden] {
+            margin-inline-start: calc(-1 * (#{v.chip("icon-size")} + 8px));
+            margin-inline-end: 8px;
+        }
+    }
+    &--motion.#{$component}--swap {
+        .#{$component}__action { transition: none; }
+        .#{$component}__leading-icon, .#{$component}__checkmark {
+            transition: m.spring(opacity, slow-effects), visibility 0s;
+            @starting-style { width: v.chip("icon-size"); margin-inline-end: 8px; opacity: 1; }
+            &[hidden] {
+                transition: m.spring(opacity, fast-effects), visibility 0s m.spring-duration(fast-effects);
+            }
+        }
+    }
     &__leading-icon { color: var(--#{base.$prefix}-chip-leading-color); }
     &__trailing-icon { color: var(--#{base.$prefix}-chip-trailing-color); }
     &__checkmark { color: var(--#{base.$prefix}-chip-checkmark-color); }
     &__leading-icon svg, &__trailing-icon svg, &__checkmark svg, &__remove svg, &__trailing-action svg { width: 18px; height: 18px; }
     &--avatar &__leading-icon { width: 24px; height: 24px; border-radius: 50%; overflow: hidden; }
-    &--disabled.#{$component}--avatar &__leading-icon { opacity: 0.38; }
+    // The avatar is painted at 0.38 opacity; its colour stays opaque so the two do not multiply to 0.14.
+    &--disabled.#{$component}--avatar &__leading-icon {
+        opacity: 0.38;
+        --#{base.$prefix}-chip-leading-color: #{t.color("on-surface")};
+    }
     &--avatar &__leading-icon :is(svg, img) { width: 24px; height: 24px; object-fit: cover; }
 
     &--selected {
+        // Selected filter and input chips use a full pill and a zero-width outline.
+        &:is(.#{$component}--filter, .#{$component}--input) {
+            $selected-radius: var(--#{base.$prefix}-compat-chip-selected-radius, #{v.shape("full")});
+            border-radius: $selected-radius;
+            outline-width: var(--#{base.$prefix}-compat-chip-selected-outline-width, 0px);
+            &:focus-visible:not(.#{$component}--pointer-focus)::before {
+                border-radius: calc(#{$selected-radius} + 5px);
+            }
+        }
         background: t.color("secondary-container");
         outline-color: transparent;
         --#{base.$prefix}-chip-label-color: #{t.color("on-secondary-container")};
@@ -169,6 +212,10 @@ $container: "#{base.$prefix}-chips";
         &.#{$component}--selected, &:hover, &:has(:focus-visible), &:focus-visible, &:active {
             --#{base.$prefix}-chip-leading-color: #{t.color("primary")};
             --#{base.$prefix}-chip-checkmark-color: #{t.color("primary")};
+        }
+        // Compose UnselectedDraggedTrailingIconColor (InputChipTokens.kt line 106): primary.
+        &.#{$component}--dragged:not(.#{$component}--disabled):not(.#{$component}--selected) {
+            --#{base.$prefix}-chip-trailing-color: #{t.color("primary")};
         }
     }
     &--elevated {
@@ -184,7 +231,8 @@ $container: "#{base.$prefix}-chips";
     // A focused chip: a button inside it, or, in a chip set's grid, the cell itself.
     // --pointer-focus: a cell focused by a click, which draws no keyboard focus. The
     // chip sets it where the browser would still match :focus-visible.
-    &:is(:has(:focus-visible), :focus-visible):not(.#{$component}--disabled):not(.#{$component}--selected):not(.#{$component}--elevated):not(.#{$component}--pointer-focus) { outline-color: t.color("on-surface-variant"); }
+    // An assist chip has its own rule below: its outline is on-surface, and this one would win on specificity.
+    &:is(:has(:focus-visible), :focus-visible):not(.#{$component}--disabled):not(.#{$component}--selected):not(.#{$component}--elevated):not(.#{$component}--pointer-focus):not(.#{$component}--assist) { outline-color: t.color("on-surface-variant"); }
     &--assist:is(:has(:focus-visible), :focus-visible):not(.#{$component}--disabled):not(.#{$component}--elevated):not(.#{$component}--pointer-focus) { outline-color: t.color("on-surface"); }
     // A focused cell draws the focus ring itself: its outline is the chip's stroke, so
     // the ring is a ::before 2dp outside the chip, 3dp wide.
@@ -224,24 +272,25 @@ $container: "#{base.$prefix}-chips";
         &.#{$component}--selected, &.#{$component}--elevated { background: t.alpha("on-surface", 0.12); outline-color: transparent; }
         .#{base.$prefix}-ripple { display: none; }
     }
-    // 48dp touch targets on every pointer (site): the action reaches 8dp above and
-    // below the 32dp chip, and the remove button's 48 x 48 runs back from the chip's
-    // end over the label's end, so it never sticks out past the chip -- centred on
-    // the icon it overflowed by 7px, which a scrolling chip set would scroll to. It
-    // was only under pointer: coarse, only vertically, and the remove button 32 wide.
-    &__action::before { content: ""; position: absolute; inset-inline: 0; inset-block: -8px; }
-    &__remove::before, &__trailing-action::before {
-        content: "";
-        position: absolute;
-        top: 50%;
-        // The 48dp box runs back from the chip's end edge, as on main. The
-        // end inset goes through the direction switch, so the artefacts a
-        // consumer bundler lowers carry the physical side with its arm and
-        // no :lang() lowering can drag the box off the end edge.
-        @include d.end(0);
-        width: 48px;
-        height: 48px;
-        transform: translateY(-50%);
+    // A row may use half the space on either side, up to a 48px target.
+    &__action, &__remove, &__trailing-action {
+        &::before {
+            content: "";
+            position: absolute;
+            inset-block: 0;
+            @include d.sides(0, 0, $arm: false);
+        }
+    }
+    // Standalone primary actions keep their 48px target. Chip sets allocate
+    // block space for both actions from the row gap below.
+    &__action::before { inset-block: -8px; }
+    // Use half of the 8px padding before the trailing icon's button. The
+    // other half stays on the label side, and the chip keeps its width.
+    &__remove, &__trailing-action {
+        &::before { @include d.start(-4px, $arm: false); }
+        @include d.arms {
+            &::before { left: 0; right: -4px; }
+        }
     }
 }
 
@@ -284,7 +333,14 @@ $container: "#{base.$prefix}-chips";
     &__container {
         display: flex;
         flex-wrap: wrap;
-        gap: v.spacing("2");
+        $row-gap: var(--#{base.$prefix}-chips-row-gap, #{v.spacing("2")});
+        gap: $row-gap v.spacing("2");
+
+        .#{$component}__action::before, .#{$component}__remove::before, .#{$component}__trailing-action::before {
+            $overhang: max(-8px, calc(#{$row-gap} / -2));
+            // Chromium and WebKit include both boxes at a shared hit edge.
+            inset-block: min(0px, calc(#{$overhang} + 1px)) $overhang;
+        }
         width: 100%;
     }
 
@@ -335,7 +391,6 @@ $container: "#{base.$prefix}-chips";
         .#{$container}__container {
             flex-direction: column;
             align-items: flex-start;
-            gap: v.spacing("2");
         }
     }
 }

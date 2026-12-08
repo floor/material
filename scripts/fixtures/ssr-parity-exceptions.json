@@ -46,5 +46,13 @@
     "server": null,
     "browser": "-1",
     "issue": "The server writes no tabindex on the toolbar's default-slot roving targets. At connect the other targets are -1."
+  },
+  {
+    "element": "progress",
+    "phase": "settled",
+    "property": "host/shadow/0/0/@width",
+    "server": "2048",
+    "browser": "592",
+    "issue": "The server paints a linear canvas at the fixed 2048 px first-paint bitmap, the same attributes a client has before layout. Once the bar is laid out, the bitmap is the canvas's own box at the device pixel ratio: the fixture page is 600 px wide and the bar is inset 4 px from each edge, so 592 px."
   }
 ]

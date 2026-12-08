@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en" data-theme="baseline">
+<head>
+<meta charset="utf-8">
+<title>Material test pages</title>
+<link rel="stylesheet" href="../../dist/styles.css">
+<link rel="stylesheet" href="shared/harness.css">
+</head>
+<body>
+<main>
+<h1 style="margin:0;font-size:22px">Component test pages</h1>
+<p style="color:var(--mtrl-sys-color-on-surface-variant,#555);font-size:13px">Build first (<code>bun run build</code>) and serve (<code>bun run test:pages</code>). Every page carries the same toolbar — light/dark, RTL, density, slow motion — and the same section order.</p>
+<ul>
+<li><a href="components/app-bar/">app-bar</a> — edge controls and title insets with default and 3.16 geometry</li>
+<li><a href="components/bottom-app-bar/">bottom-app-bar</a> — bare slotted action, pressed layer and target inset</li>
+<li><a href="components/button/">button</a> — four density steps and the selected square corner</li>
+<li><a href="components/button/api.html">button factory API</a> — text, icons, modifiers, state, progress and events</li>
+<li><a href="components/button-group/">button-group</a> — standard and connected groups at four densities</li>
+<li><a href="components/segmented-button/">segmented-button</a> — deprecated from the start: factory and element, single and multi, icon/label/both, two to five segments, density, disabled, RTL</li>
+<li><a href="components/split-button/">split-button</a> — sizes, both directions; the chevron's painted centre readout, closed and open</li>
+<li><a href="components/fab-menu/">fab-menu</a> — every placement; the long-list fit-then-shift readout</li>
+<li><a href="components/carousel/">carousel</a> — drag, flick, trackpad overscroll; the scroll readout with ghost lines</li>
+<li><a href="components/carousel/engine/">carousel engine</a> — compare native release curves with the engine prototype</li>
+<li><a href="components/bottom-sheet/">bottom-sheet</a> — standard and modal; drag and settle with the state/offset/velocity readout</li>
+<li><a href="components/side-sheet/">side-sheet</a> — measure the standard and modal headline colours</li>
+<li><a href="components/dialog/">dialog</a> — full-screen bounds and close icon colour</li>
+<li><a href="components/drawer/">drawer</a> — diagram paddings, child indent, chevron ink vs badge, density, the section reveal next to the menu, and the divider's 16 px gap with 28 px insets</li>
+<li><a href="components/drawer-sections/">drawer sections</a> — experiment: section headers as labels with a chevron icon button, and a collapsed section that holds the current page carries the pill</li>
+<li><a href="components/menu/">menu</a> — baseline and vertical, the vibrant leading icon across states, the item end padding and the marks' room</li>
+<li><a href="components/progress/">progress</a> — buffer colour candidates, value scrubbing</li>
+<li><a href="components/slider/">slider</a> — the handle on the tick scale, pressed handle, ends readout, and the Sound demo</li>
+<li><a href="components/checkbox/">checkbox</a> — checked state before upgrade</li>
+<li><a href="components/radios/">radios</a> — ripple off still shows the keyboard focus ring and the focus layer</li>
+<li><a href="components/chips/">chips</a> — follow the icon and check mark as selection changes</li>
+<li><a href="components/switch/">switch</a> — disabled track fill, outline and handle in both colour schemes</li>
+<li><a href="components/solid-forms/">Solid forms</a> — live FormData for named controls and an external form target</li>
+<li><a href="components/timepicker/">timepicker</a> — dial option names, AM/PM focus and forced-colours edges</li>
+<li><a href="components/scaffold/">scaffold</a> — the frame of a page in a resizable frame: one or two panes by its width, the app bar above them, requests, a nested scaffold, feed</li>
+<li><a href="components/search/">search</a> — pointer and keyboard focus in the bar and docked view, with a page-wide outline switch and forced-colours edges</li>
+<li><a href="components/datepicker/">datepicker</a> — calendar edges in forced colours</li>
+<li><a href="components/card/">card</a> — action gaps and forced-colours edges</li>
+<li><a href="components/select/">select</a> — the trailing arrow takes its colour with the field and turns 180° when open</li>
+<li><a href="components/extended-fab/">extended-fab</a> — undefined variant and width match omitted ones, and a global default wins</li>
+<li><a href="components/navigation-bar/">navigation-bar</a> — selected inline label and icon colour; focus kept when the element is defined late</li>
+<li><a href="components/navigation-rail/">navigation-rail</a> — measure and click the full-width destinations in an expanded modal rail; focus and scroll kept when the element is defined late</li>
+<li><a href="components/list/">list</a> — 12 px between the slots, 20 px segmented icons, the selected icon colour, and a list nested in a selected or disabled row</li>
+<li><a href="components/tabs/">tabs</a> — Surface, label line height, the previous appearance, and fixed-row widths</li>
+<li><a href="components/toolbar/">toolbar</a> — button labels and geometry as the toolbar collapses</li>
+<li><a href="components/tooltip/">tooltip</a> — an undefined variant matches an omitted one and a global default wins; the plain label stays 1.5 s after the pointer leaves and Escape closes it at once</li>
+<li><a href="components/snackbar/">snackbar</a> — compare the default and compact close allocations with live insets</li>
+<li><a href="components/touch-swipe/">touch swipe</a> — one swipe per touch while the finger keeps moving</li>
+<li><a href="components/parsed-label/">parsed-label</a> — in-place late and parsed labels across button, extended-fab, checkbox and switch: one build, synchronous part=label, characterData edits, and eager-vs-late DOM parity</li>
+<li><a href="components/direction/">direction</a> — direction markers at connection, after stylesheet resolution and after moving between direction boundaries</li>
+</ul>
+</main>
+<script type="module">
+import { initPage } from "./shared/harness.js";
+await initPage({ name: "component test pages" });
+</script>
+</body>
+</html>

@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en" data-theme="baseline" data-theme-mode="light">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Text field label geometry</title>
+<link rel="stylesheet" href="../../../../dist/styles.css">
+<style>
+  body {
+    margin: 0;
+    padding: clamp(16px, 4vw, 32px);
+    background: var(--mtrl-sys-color-surface);
+    color: var(--mtrl-sys-color-on-surface);
+    font-family: var(--mtrl-ref-typeface-plain, sans-serif);
+  }
+  main { max-width: 800px; margin-inline: auto; }
+  h1, h2, h3, p { margin: 0; }
+  h1 { font-size: 26px; line-height: 32px; }
+  p { margin-block: 8px 24px; max-width: 55ch; }
+  #directions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+  section {
+    display: grid;
+    align-content: start;
+    gap: 20px;
+    padding: 16px;
+    border: 1px solid var(--mtrl-sys-color-outline-variant);
+    border-radius: 12px;
+  }
+  h2 { font-size: 18px; }
+  h3 { font-size: 14px; font-weight: 500; }
+  .sample { display: grid; gap: 8px; }
+  .sample .mtrl-text-field { width: 100%; }
+  output {
+    color: var(--mtrl-sys-color-on-surface-variant);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+</style>
+<main>
+  <h1>Text field label geometry</h1>
+  <p>Focus an empty field to float its label. While floated, the filled label starts 8 px from the top, and the outlined notch leaves 4 px on each side.</p>
+  <p><a href="./pressed-state.html">Try the trailing action’s pressed state</a></p>
+  <div id="directions">
+    <section id="ltr" aria-labelledby="ltr-heading">
+      <h2 id="ltr-heading">Left to right</h2>
+    </section>
+    <section id="rtl" aria-labelledby="rtl-heading">
+      <h2 id="rtl-heading">Right to left</h2>
+    </section>
+  </div>
+  <section aria-labelledby="form-state-heading">
+    <h2 id="form-state-heading">Interaction</h2>
+    <h3>Submit with Enter</h3>
+    <p>Type a name and press Enter. The result shows the value submitted by the form.</p>
+    <form id="enter-example">
+      <m-text-field id="enter-field" name="query" label="Sample name" required></m-text-field>
+      <button id="enter-submit" type="submit" name="action" value="Send">Send</button>
+    </form>
+    <output id="enter-result" aria-live="polite">Waiting for a submission.</output>
+    <h3>Form value across input type changes</h3>
+    <p>Type a sample word. Turn restoration off and on, then switch the input type twice. The form keeps the entry. Restoration state follows the preference until you switch the type.</p>
+    <form id="form-state-example">
+      <m-text-field id="form-state-field" name="sample" label="Sample entry"></m-text-field>
+      <label><input id="form-state-preference" type="checkbox" checked> Allow form restoration</label>
+      <button id="form-state-toggle" type="button">Use password type</button>
+    </form>
+    <output id="form-state-measure" aria-live="polite"></output>
+    <h3>Form values across a disconnect</h3>
+    <p>Set the sample values or edit the ordinary field, then reconnect both inputs. The edited entries stay in the form, the password's restoration state is null, and Reset restores the defaults.</p>
+    <form id="reconnect-example">
+      <m-text-field id="reconnect-text" name="text" label="Ordinary sample" value="Default"></m-text-field>
+      <m-text-field id="reconnect-password" name="password" label="Synthetic password" type="password" autocomplete="off"></m-text-field>
+      <button id="reconnect-fill" type="button">Set sample values</button>
+      <button id="reconnect-move" type="button">Reconnect after a microtask</button>
+      <button type="reset">Reset</button>
+    </form>
+    <output id="reconnect-measure" aria-live="polite"></output>
+  </section>
+  <div id="upgrade-example"></div>
+</main>
+<script type="module">
+  import { createTextField } from "../../../../dist/index.js";
+  import "../../../../dist/elements/css/text-field.js";
+  import { defineTextField } from "../../../../dist/elements/text-field.js";
+
+  import { upgradeFormScenario } from "../../shared/upgrade-form-scenario.js";
+
+  upgradeFormScenario(document.getElementById("upgrade-example"), "text-field");
+  defineTextField();
+  const enterForm = document.getElementById("enter-example");
+  enterForm.addEventListener("submit", event => {
+    event.preventDefault();
+    const data = new FormData(enterForm, event.submitter);
+    document.getElementById("enter-result").textContent = `Submitted "${data.get("query")}" with ${data.get("action")}.`;
+  });
+
+  const stateField = document.getElementById("form-state-field");
+  const stateForm = document.getElementById("form-state-example");
+  const statePreference = document.getElementById("form-state-preference");
+  const stateToggle = document.getElementById("form-state-toggle");
+  const stateMeasure = document.getElementById("form-state-measure");
+  const writeFormValue = stateField.internals.setFormValue.bind(stateField.internals);
+  stateField.internals.setFormValue = (...args) => {
+    writeFormValue(...args);
+    const submitted = new FormData(stateForm).has("sample");
+    const state = args.length === 1 ? args[0] : args[1];
+    stateMeasure.textContent = `Submitted value ${submitted ? "present" : "absent"} · Restoration state ${state ? "present" : "empty"}`;
+  };
+  stateToggle.addEventListener("click", () => {
+    const showingText = stateField.getAttribute("type") === "password";
+    stateField.setAttribute("type", showingText ? "text" : "password");
+    stateToggle.textContent = showingText ? "Use password type" : "Use text type";
+  });
+  statePreference.addEventListener("change", () => {
+    stateField.setAttribute("autocomplete", statePreference.checked ? "on" : "off");
+  });
+  stateField.value = "";
+
+  const reconnectForm = document.getElementById("reconnect-example");
+  const reconnectText = document.getElementById("reconnect-text");
+  const reconnectPassword = document.getElementById("reconnect-password");
+  const reconnectFill = document.getElementById("reconnect-fill");
+  const reconnectMove = document.getElementById("reconnect-move");
+  const reconnectMeasure = document.getElementById("reconnect-measure");
+  let explicitNull;
+  const writePasswordValue = reconnectPassword.internals.setFormValue.bind(reconnectPassword.internals);
+  reconnectPassword.internals.setFormValue = (...args) => {
+    writePasswordValue(...args);
+    explicitNull = args.length === 2 && args[1] === null;
+  };
+  function measureReconnect(prefix = "") {
+    const submitted = new FormData(reconnectForm);
+    const password = reconnectPassword.value;
+    const state = explicitNull === undefined ? "pending sample" : explicitNull ? "explicit null" : "unexpected state";
+    reconnectMeasure.textContent = `${prefix}Text "${reconnectText.value}" · Submitted "${submitted.get("text")}" · Dirty ${reconnectText.dirty}`
+      + ` · Password ${password ? "present" : "empty"} · Submission ${submitted.get("password") === password ? "matches" : "differs"} · Restoration ${state}`;
+  }
+  reconnectFill.addEventListener("click", () => {
+    reconnectText.value = "App sample";
+    reconnectPassword.value = "Synthetic fixture";
+    measureReconnect();
+  });
+  reconnectMove.addEventListener("click", async () => {
+    const text = reconnectText.value;
+    const password = reconnectPassword.value;
+    const component = reconnectText.component;
+    reconnectText.remove();
+    reconnectPassword.remove();
+    await Promise.resolve();
+    reconnectForm.prepend(reconnectText, reconnectPassword);
+    const rebuilt = reconnectText.component !== component;
+    const kept = reconnectText.value === text && reconnectPassword.value === password;
+    measureReconnect(`Rebuilt ${rebuilt} · Kept values ${kept} · `);
+  });
+  reconnectForm.addEventListener("input", () => measureReconnect());
+  reconnectForm.addEventListener("reset", () => requestAnimationFrame(() => measureReconnect()));
+  measureReconnect();
+
+  const samples = [
+    { variant: "filled", label: "Email address", value: "ada@example.com" },
+    { variant: "filled", label: "Email address" },
+    { variant: "outlined", label: "Backup email for account recovery", value: "ada@example.com", fractional: true },
+    { variant: "outlined", label: "Email address" },
+  ];
+  const measurements = [];
+  const px = value => `${value.toFixed(2)} px`;
+  let frame;
+  const schedule = () => { frame ??= requestAnimationFrame(update); };
+  const observer = new ResizeObserver(schedule);
+
+  function update() {
+    frame = undefined;
+    const readings = measurements.map(({ field, label, notch, fractional }) => {
+      const box = label.getBoundingClientRect();
+      if (!notch) return `Label top ${px(box.top - field.field.getBoundingClientRect().top)}`;
+      if (!notch.parentElement.classList.contains("mtrl-text-field__outline--notched")) return "Notch closed";
+      const gap = notch.getBoundingClientRect();
+      const width = fractional ? ` · Label width ${getComputedStyle(label).width.replace("px", " px")}` : "";
+      return `Notch left ${px(box.left - gap.left)} · Right ${px(gap.right - box.right)}${width}`;
+    });
+    for (const [index, { output }] of measurements.entries()) {
+      if (output.textContent !== readings[index]) output.textContent = readings[index];
+    }
+    if (measurements.some(({ label }) => label.getAnimations().some(animation => animation.pending || animation.playState === "running"))) schedule();
+  }
+
+  for (const direction of ["ltr", "rtl"]) {
+    const panel = document.getElementById(direction);
+    for (const { variant, label: text, value, fractional } of samples) {
+      const sample = document.createElement("div");
+      sample.className = "sample";
+      sample.dir = direction;
+      const title = document.createElement("h3");
+      title.textContent = `${variant === "filled" ? "Filled" : "Outlined"} · ${value ? "populated" : "empty"}`;
+      const field = createTextField({ variant, label: text, value });
+      const label = field.element.querySelector(".mtrl-text-field__label");
+      const notch = field.element.querySelector(".mtrl-text-field__outline-notch");
+      const output = document.createElement("output");
+      output.dir = "ltr";
+      output.htmlFor.add(field.input.id);
+      output.setAttribute("aria-live", "off");
+
+      // Use a known fractional layout width, regardless of which font loads.
+      if (fractional) label.style.width = "min(232.625px, calc(100% - 32.375px))";
+      sample.append(title, field.element, output);
+      panel.append(sample);
+      measurements.push({ field, label, notch, output, fractional });
+      observer.observe(label);
+      observer.observe(notch ?? field.field);
+      for (const event of ["input", "focusin", "focusout", "transitionrun", "transitionend", "transitioncancel"]) {
+        field.element.addEventListener(event, schedule);
+      }
+    }
+  }
+  schedule();
+</script>
+</html>

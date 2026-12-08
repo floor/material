@@ -5,8 +5,27 @@
 @use '../../styles/abstract/functions' as f;
 @use '../../styles/abstract/mixins' as m;
 @use '../../styles/abstract/theme' as t;
+@use '../base/plain-slot-button-mixins' as slots;
 
 $component: '#{base.$prefix}-bottom-app-bar';
+
+.#{$component}__actions > button,
+.#{$component}__fab-container > button {
+  @include slots.plain-button-exclusion {
+    @include slots.plain-slot-button;
+  }
+}
+
+// The pressed pseudo-class belongs to the slotted button.
+.#{$component}__actions > slot::slotted(button:not([class*='#{base.$prefix}-'])),
+.#{$component}__fab-container > slot::slotted(button:not([class*='#{base.$prefix}-'])) {
+  @include slots.plain-slot-rest;
+}
+
+.#{$component}__actions > slot::slotted(button:not([class*='#{base.$prefix}-']):active)::before,
+.#{$component}__fab-container > slot::slotted(button:not([class*='#{base.$prefix}-']):active)::before {
+  opacity: v.state('pressed-state-layer-opacity');
+}
 
 .#{$component} {
   // Core Properties
@@ -82,6 +101,10 @@ $component: '#{base.$prefix}-bottom-app-bar';
   // RTL Support
   @include m.rtl {
     padding: 12px 4px 12px 16px;
+  }
+
+  &:not(.#{$component}--with-fab, .#{$component}-toolbar) {
+    padding-inline: 4px var(--#{base.$prefix}-compat-bottom-app-bar-plain-end, 4px);
   }
 
   @include m.rtl-selector('.#{$component}__actions') {

@@ -8,6 +8,7 @@
 // library.
 import { describe, test, expect } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
+import { compileString } from "sass";
 import { Hct, argbFromHex } from "@material/material-color-utilities";
 import { schemeToTokens, THEME_ROLES } from "../../../src/core/theme";
 import { BASELINE_SEED, KEPT_THEMES, THEMES, fixedRoles, renderThemes, rolesOf, schemeFor, surfaceVariant } from "../../../scripts/generate-themes";
@@ -95,6 +96,8 @@ describe("schemeToTokens", () => {
   test("maps every role to --mtrl-sys-color-*, and emits no -rgb twin", () => {
     const tokens = schemeToTokens({ light: scheme({ primary: "#6750A4" }), dark: scheme() });
     expect(tokens.light["--mtrl-sys-color-primary"]).toBe("#6750a4");
+    expect(tokens.light["--mtrl-sys-color-surface-tint"]).toBe("#6750a4");
+    expect(tokens.dark["--mtrl-sys-color-surface-tint"]).toBe(tokens.dark["--mtrl-sys-color-primary"]);
     expect(Object.keys(tokens.light)).toHaveLength(THEME_ROLES.length);
     expect(Object.keys({ ...tokens.light, ...tokens.dark }).some((name) => name.endsWith("-rgb"))).toBe(false);
   });
@@ -119,7 +122,9 @@ describe("schemeToTokens", () => {
     const baseline = readFileSync(`${THEMES_DIR}/_baseline.scss`, "utf8");
     const light = baseline.slice(baseline.indexOf("@mixin baseline-light-variables"), baseline.indexOf("@mixin baseline-dark-variables"));
     const roles = [...light.matchAll(/--#\{\$prefix\}-sys-color-([a-z-]+?):/g)].map(([, role]) => role);
-    expect([...roles].sort()).toEqual([...THEME_ROLES].sort());
+    expect([...roles].sort()).toEqual(THEME_ROLES.filter(role => role !== "surface-tint").sort());
+    const css = compileString('@use "themes/baseline";', { loadPaths: ["src/styles"] }).css;
+    expect(css).toContain("--mtrl-sys-color-surface-tint: var(--mtrl-sys-color-primary);");
   });
 });
 
@@ -156,7 +161,9 @@ describe("generated themes", () => {
     for (const spec of THEMES.filter((theme) => theme.standalone)) {
       const file = parse(spec.name);
       for (const [mode, isDark] of [["light", false], ["dark", true]] as const) {
-        expect({ name: spec.name, mode, roles: file[mode] }).toEqual({ name: spec.name, mode, roles: rolesOf(schemeFor(spec, isDark)) });
+        const { "surface-tint": tint, ...literalRoles } = rolesOf(schemeFor(spec, isDark));
+        expect(tint).toBe(literalRoles.primary);
+        expect({ name: spec.name, mode, roles: file[mode] }).toEqual({ name: spec.name, mode, roles: literalRoles });
       }
     }
   });

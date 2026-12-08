@@ -2,6 +2,7 @@
 // scripts/check-ssr-fallback.ts
 // Build first. Check parser-created roots, phase-A fallbacks and browser upgrade.
 import assert from "node:assert/strict";
+import { launchChromium } from "./browser-profile";
 import { chromium, firefox, webkit } from "playwright";
 import { parseHTML } from "linkedom";
 import { renderElement } from "../dist/ssr/index.js";
@@ -14,18 +15,20 @@ assert(!requested || requested in engines, `Unknown engine: ${requested}`);
 const bundle = await Bun.build({ entrypoints: ["scripts/fixtures/ssr-parity.ts"], target: "browser" });
 assert(bundle.success, String(bundle.logs));
 const js = await bundle.outputs[0].text();
-const fixtures = cases.filter(c => c.variant === "default").map(fixture => {
+type Fixture = { name: string; html: string; fallback: boolean; openFabMenu?: boolean };
+const fixtures: Fixture[] = cases.filter(c => c.variant === "default").map(fixture => {
   const source = parseHTML(`<html><body>${fixture.html}</body></html>`).document.body.firstElementChild!;
   return {
     name: fixture.element,
     html: renderElement(`m-${fixture.element}`, Object.fromEntries(Array.from(source.attributes, a => [a.name, a.value])), source.innerHTML),
-    fallback: ["carousel", "fab-menu"].includes(fixture.element),
+    fallback: false,
   };
 });
-for (const attributes of [{ open: true }, { presentation: "menu" }]) fixtures.push({
+for (const attributes of [{ open: true }, { open: true, presentation: "list" }]) fixtures.push({
   name: `fab-menu ${JSON.stringify(attributes)}`,
+  openFabMenu: attributes.presentation === undefined,
   html: renderElement("m-fab-menu", attributes, '<m-fab-menu-item>A</m-fab-menu-item><m-fab-menu-item>B</m-fab-menu-item>'),
-  fallback: true,
+  fallback: false,
 });
 for (const name of ["menu", "split-button"]) fixtures.push({
   name: `${name} nested submenu`,
@@ -42,7 +45,11 @@ const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch(request) {
 try {
   for (const [name, engine] of Object.entries(engines)) {
     if (requested && requested !== name) continue;
-    const browser = await engine.launch();
+    // Chromium keeps its profile inside the worktree (browser-profile.ts);
+    // the other engines launch as before.
+    const browser = engine === chromium
+      ? (await launchChromium()).browser()!
+      : await engine.launch();
     try {
       await checkDeclarativeUpgrade(browser);
       const page = await browser.newPage();
@@ -55,7 +62,37 @@ try {
         const before = await page.evaluate(() => document.body.firstElementChild!.innerHTML);
         await page.addScriptTag({ url: `${server.url}fixture.js`, type: "module" });
         await page.waitForFunction(() => !!window.ssrParity);
-        await page.evaluate(() => window.ssrParity.upgrade());
+        const fabPaint = await page.evaluate((openFabMenu) => {
+          const readFab = () => {
+            const root = document.body.firstElementChild!.shadowRoot!;
+            const surface = root.querySelector(".mtrl-menu--visible");
+            if (!surface || getComputedStyle(surface).visibility !== "visible") return null;
+            const labels = Array.from(surface.querySelectorAll(".mtrl-menu__item-text"));
+            const parts = [root.querySelector(".mtrl-fab-menu__fab")!, surface, ...labels];
+            return {
+              labels: labels.map(node => node.textContent),
+              boxes: parts.flatMap(part => {
+                const { x, y, width, height } = part.getBoundingClientRect();
+                return [x, y, width, height];
+              }),
+            };
+          };
+          const before = openFabMenu ? readFab() : null;
+          window.ssrParity.upgrade();
+          return openFabMenu ? [before, readFab()] as const : null;
+        }, fixture.openFabMenu);
+        if (fixture.openFabMenu) {
+          assert(fabPaint?.[0] && fabPaint[1], `${name}/fab-menu: actions draw through definition`);
+          const [beforePaint, afterPaint] = fabPaint;
+          assert.deepEqual(beforePaint.labels, ["A", "B"]);
+          assert.deepEqual(afterPaint.labels, beforePaint.labels);
+          const delta = Math.max(...afterPaint.boxes.map((value, index) => Math.abs(value - beforePaint.boxes[index]!)));
+          assert(delta <= 0.5, `${name}/fab-menu: first paint after definition moved by ${delta}px`);
+          await page.waitForFunction(() => {
+            const root = document.body.firstElementChild!.shadowRoot!;
+            return !!root.querySelector(".mtrl-menu--visible") && !root.querySelector("[data-mtrl-fab-menu-ssr]");
+          });
+        }
         await page.waitForFunction(() => !!(document.body.firstElementChild as HTMLElement & { component?: unknown }).component);
         await page.evaluate(async () => { for (let frame = 0; frame < 3; frame++) await new Promise(requestAnimationFrame); });
         assert.equal(await page.evaluate(() => document.body.firstElementChild!.querySelectorAll(":scope > template[shadowrootmode]").length), 0, `${name}/${fixture.name}: leftover template`);

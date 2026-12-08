@@ -107,8 +107,13 @@ $component: '#{base.$prefix}-checkbox';
   // Selected: checked or indeterminate, primary with on-primary content.
   .#{$component}__input:checked ~ .#{$component}__icon,
   &--indeterminate .#{$component}__icon {
+    $outline-width: var(--#{base.$prefix}-compat-checkbox-selected-outline-width, 0px);
     background-color: t.color('primary');
     border-color: t.color('primary');
+    border-width: $outline-width;
+
+    // The state layer stays 40px wide with either outline width.
+    &::before { inset: calc(-11px - $outline-width); }
   }
 
   .#{$component}__input:checked ~ .#{$component}__icon svg {
@@ -239,6 +244,28 @@ $component: '#{base.$prefix}-checkbox';
   @include m.high-contrast {
     .#{$component}__icon {
       border-width: 2px;
+
+      svg { fill: CanvasText; }
+    }
+
+    .#{$component}__input:checked ~ .#{$component}__icon,
+    &.#{$component}--indeterminate .#{$component}__icon {
+      background-color: Canvas;
+      border-width: 2px;
+
+      &::before { inset: -13px; }
+    }
+
+    &.#{$component}--indeterminate .#{$component}__icon::after { background-color: CanvasText; }
+
+    &--disabled {
+      .#{$component}__icon,
+      .#{$component}__input:checked ~ .#{$component}__icon,
+      &.#{$component}--indeterminate .#{$component}__icon { border-color: GrayText; }
+
+      .#{$component}__label { color: GrayText; }
+      .#{$component}__icon svg { fill: GrayText; }
+      &.#{$component}--indeterminate .#{$component}__icon::after { background-color: GrayText; }
     }
   }
 

@@ -75,7 +75,7 @@ export const FAB_TYPES = {
 export const FAB_ICON_SIZES = {
   DEFAULT: '24px',
   MEDIUM: '28px',
-  LARGE: '32px'
+  LARGE: '36px'
 } as const;
 
 /**

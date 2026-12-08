@@ -28,6 +28,8 @@ import * as sass from "sass";
 import { createPackageFixture } from "./package-fixture";
 import baseline from "./fixtures/sass-config-baseline.json";
 import { optionalStyleFiles, validateOptionalStyleProfiles } from "./optional-style-profiles";
+import { compatFiles } from "./build-compat";
+import { defaultPayloadDrift, stylesheetPayloadDigest } from "./stylesheet-pins";
 
 const VARIANTS = ["neutral", "vibrant", "expressive", "fidelity", "content", "monochrome", "rainbow", "fruit-salad"];
 
@@ -97,7 +99,7 @@ try {
       `${specifier} compiles differently from the checkout's ${CHECKOUT_ENTRIES[index]}: the packed Sass normalization changed what a consumer sees`,
     );
     const entry = CHECKOUT_ENTRIES[index];
-    if (entry in baseline.sources) {
+    if (entry !== "main" && entry in baseline.sources) {
       assert.equal(digest(packed), baseline.sources[entry as keyof typeof baseline.sources],
         `${specifier}: default source output differs from the frozen baseline ${baseline.tested} (CI ${baseline.ci}); the packed entry compiled to ${digest(packed)}`);
     }
@@ -155,16 +157,21 @@ try {
   assert.throws(() => compileSource(`@use "material/src/styles/components/button"; ${config}`), /already loaded/);
   assert.throws(() => compileSource(`${config} @use "material/src/styles/main" with ($typescale-tokens: true);`), /already loaded/);
 
-  // Payload hashes come from CI artifacts, never local builds. Keep the
-  // historical freeze provenance in baseline; record each update's artifact
-  // and run in its commit and PR. Each packed default JS or CSS file has its
+  // This check, on the packed package in CI, is the gate. An author moves the
+  // pins a change moves with `bun run pins:update` after a local build, which
+  // gives the same hashes and prints each pin it moved; a pin that does not
+  // match what CI builds fails here as a stale one does. Keep the historical
+  // freeze provenance in baseline. Each packed default JS or CSS file has its
   // own hash of the banner-stripped text. Keys are dist-relative paths, sorted by UTF-16 code
   // unit, one manifest line each. A shared chunk that many components import
   // is still one line. The opt-in sheet pair is validated independently below
   // and stays out of this map. A drift prints only the paths that moved and
   // their new hashes, so the pin edit is those lines. Leave tested, branch,
   // ci, and mainRevision as they are when a payload line changes.
-  const optionalFiles = new Set(optionalStyleFiles);
+  const optionalFiles = new Set([...optionalStyleFiles, ...compatFiles]);
+  for (const path of compatFiles) {
+    assert(files.includes(`dist/${path}`), `missing opt-in compatibility asset: ${path}`);
+  }
   const profileInputs = new Map<string, string>();
   for (const path of files.filter(path => /^dist\/styles\/[^/]+\.(?:css|js)$/.test(path))) {
     profileInputs.set(path.slice("dist/".length), await readFile(join(fixture.installed, path), "utf8"));
@@ -182,17 +189,9 @@ try {
   payloadPaths.sort();
   const payloads: Record<string, string> = {};
   for (const path of payloadPaths) {
-    const text = (await readFile(join(fixture.installed, "dist", path), "utf8")).replace(/^\/\*! material v[^\n]*\*\/\n?/, "");
-    payloads[path] = createHash("sha256").update(text).digest("hex");
+    payloads[path] = stylesheetPayloadDigest(await readFile(join(fixture.installed, "dist", path), "utf8"));
   }
-  const pinned = baseline.payloads as Record<string, string>;
-  const drifted: string[] = [];
-  for (const path of [...new Set([...Object.keys(pinned), ...Object.keys(payloads)])].sort()) {
-    const actual = payloads[path];
-    const expected = pinned[path];
-    if (actual === expected) continue;
-    drifted.push(actual === undefined ? `- ${path}` : expected === undefined ? `+ ${path}: ${actual}` : `~ ${path}: ${actual}`);
-  }
+  const drifted = defaultPayloadDrift(payloads, baseline.payloads);
   assert.equal(drifted.length, 0,
     `Published default JS/CSS differs from the frozen baseline ${baseline.tested} (${baseline.branch}, CI ${baseline.ci}).\n${drifted.join("\n")}`);
   const { renderElement } = await import(pathToFileURL(join(fixture.installed, "dist/ssr/index.js")).href) as typeof import("../src/ssr");
@@ -211,7 +210,7 @@ try {
     assert.equal(ssrModes[mode], baseline.ssr.modes[mode],
       `${mode}: published default SSR HTML changed from the frozen baseline ${baseline.tested} (CI ${baseline.ci}); the checked artifact produced ${ssrModes[mode]}`);
   }
-  console.log(`Default identity: ${payloadPaths.length} JS/CSS files and inline/link SSR match the frozen baseline ${baseline.tested} (${baseline.branch}, CI ${baseline.ci}).`);
+  console.log(`Default payload inventory (${payloadPaths.length} JS/CSS files), per-file pins and inline/link SSR match the frozen baseline ${baseline.tested} (${baseline.branch}, CI ${baseline.ci}).`);
   // The public configuration and all three consumers must work from normalized
   // packed Sass, including the first-use and false/default contracts.
   for (const name of ["main", "elements"]) {
@@ -259,7 +258,16 @@ try {
     packedBytes += shipped.length;
   }
   assert(packedBytes < checkoutBytes, "The packed Sass is not smaller than the checkout's: the publish-time normalization did not run");
-  console.log(`Passed styles package: ${ENTRIES.length} public Sass entries compile from the packed tarball to the checkout's own CSS, and ${INTERNAL.length} internal partials are absent.`);
+  const distCssFiles = files.filter(path => path.startsWith("dist/") && path.endsWith(".css"));
+  assert(distCssFiles.length > 0, "Expected shipped CSS files under dist/");
+  for (const path of distCssFiles) {
+    const fullPath = join(directory, "node_modules", "material", path);
+    const css = await Bun.file(fullPath).text();
+    assert(!/@container[^{]*var\(/i.test(css), `${path} contains var() inside an @container condition`);
+    const built = await Bun.build({ entrypoints: [fullPath], target: "browser" });
+    assert(built.success, `${path} failed bun build: ${built.logs.map(log => log.message).join("; ")}`);
+  }
+  console.log(`Passed styles package: ${ENTRIES.length} public Sass entries compile from the packed tarball to the checkout's own CSS, ${distCssFiles.length} dist CSS files bundle cleanly without var() in @container, and ${INTERNAL.length} internal partials are absent.`);
 } finally {
   await fixture.cleanup();
 }

@@ -161,6 +161,15 @@ export type MenuVariant = "baseline" | "vertical";
 /** Colour mappings for the vertical menu */
 export type MenuColor = "standard" | "vibrant";
 
+/** A leading check on the selected item. Menus default to none. */
+export type MenuSelectedIndicator = "none" | "check";
+
+/**
+ * Menu density. 0 is the published row. Each step below it shortens only the
+ * top and bottom padding, by 4px, as the layout density page describes.
+ */
+export type MenuDensity = 0 | -1 | -2 | -3;
+
 export interface MenuConfig {
   /**
    * Element to which the menu will be openered
@@ -250,7 +259,13 @@ export interface MenuConfig {
   offset?: number;
 
   /**
-   * Whether the menu should automatically flip position to stay in viewport
+   * Whether the menu may take the other side of its opener to stay in the
+   * viewport. `true` (the default) keeps the preferred side while the menu
+   * fits there, otherwise opens on the side with more room and caps the
+   * height to it, so a long list scrolls. `false` keeps the preferred side —
+   * a list that does not fit there is capped and scrolls, and one that fits
+   * is unaffected — and a submenu keeps the side it was asked for. A menu
+   * that fits is placed on its preferred side either way.
    * @default true
    */
   autoFlip?: boolean;
@@ -300,6 +315,12 @@ export interface MenuConfig {
   listbox?: boolean;
 
   /**
+   * Show a ripple on pointer press. Set false to keep the static pressed layer.
+   * @default true
+   */
+  ripple?: boolean;
+
+  /**
    * When true, renders a compact menu with smaller items and tighter spacing.
    * Useful in dense UIs like toolbars and action bars where the standard
    * 48px item height is too large.
@@ -311,6 +332,23 @@ export interface MenuConfig {
    * @default false
    */
   dense?: boolean;
+
+  /**
+   * A mark in the leading slot of the selected item. `check` reserves that
+   * slot on every item, so the labels line up, and paints the mark on the
+   * selected one. The vertical menu uses a 20px box and a baseline menu a
+   * 24px box. A baseline menu does not also paint its trailing mark.
+   * @default 'none'
+   */
+  selectedIndicator?: MenuSelectedIndicator;
+
+  /**
+   * How much to shorten the item's top and bottom padding. `0` is the
+   * published row. `-1`, `-2` and `-3` each take another 4px, split across
+   * the two edges. This does not change the deprecated `dense` row.
+   * @default 0
+   */
+  density?: MenuDensity;
 
   /**
    * Additional CSS classes to add to the menu
@@ -716,7 +754,8 @@ export interface MenuFeatureHost {
       menuElement: HTMLElement,
       interactionType: "keyboard" | "mouse",
       openingEvent?: Event
-    ) => void;
+    ) => (() => void) | undefined;
+    replayKeys: (menuElement: HTMLElement, keys: readonly KeyboardEvent[], ownsFocus: () => boolean) => void;
     // Read by the opener feature, so a menu has one Tab tracker rather than
     // two: the same key press decides focus for both.
     isTabNavigationActive: () => boolean;
@@ -741,7 +780,7 @@ export interface MenuFeatureHost {
     closeSubmenu: (level: number) => void;
     closeAllSubmenus: () => void;
     hasOpenSubmenu: () => boolean;
-    getActiveSubmenus: () => Array<{ element: HTMLElement }>;
+    getActiveSubmenus: () => Array<{ element: HTMLElement; menuItem: HTMLElement }>;
   };
 }
 

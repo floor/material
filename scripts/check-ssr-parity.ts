@@ -3,7 +3,8 @@
 // Build first. Structural parity and its owned exceptions stay in Chromium.
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
-import { chromium } from "playwright";
+import { launchChromium } from "./browser-profile";
+import { settle } from "./browser-settle";
 import { parseHTML } from "linkedom";
 import "./fixtures/ssr-css";
 import { renderElement } from "../src/ssr/index.ts";
@@ -40,10 +41,10 @@ const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch(request) {
   if (path === "/styles.css") return new Response(Bun.file("dist/styles.css"));
   return new Response(`<!doctype html><html data-theme="baseline"><head><link rel="stylesheet" href="/styles.css"><style>body{width:600px;margin:0}</style></head><body>${html}</body></html>`, { headers: { "Content-Type": "text/html" } });
 } });
-const browser = await chromium.launch();
+const browser = await launchChromium();
 const report: Array<{ element: string; equal: number; exceptions: number; failures: Array<Difference & { phase: string }> }> = [];
 const observed = new Set<number>();
-const optedOut = new Set(["carousel", "fab-menu"]);
+const optedOut = new Set<string>();
 const compare = (a: Snapshot, b: Snapshot): Difference[] => [...new Set([...Object.keys(a), ...Object.keys(b)])]
   .filter(key => a[key] !== b[key]).map(property => ({ property, server: a[property] ?? null, browser: b[property] ?? null }));
 try {
@@ -52,7 +53,9 @@ try {
     const attrs = Object.fromEntries(Array.from(source.attributes, a => [a.name, a.value]));
     const authoredIds = [source, ...Array.from(source.querySelectorAll("[id]"))].map(n => n.id).filter(Boolean);
     html = renderElement(`m-${fixture.element}`, attrs, source.innerHTML);
-    const page = await browser.newPage({ viewport: { width: 1024, height: 768 }, reducedMotion: "reduce" });
+    const measureCarousel = fixture.element === "carousel";
+    const page = await browser.browser()!.newPage({ viewport: { width: 1024, height: 768 },
+      reducedMotion: measureCarousel ? "no-preference" : "reduce" });
     const errors: string[] = [];
     page.on("pageerror", error => errors.push(error.message));
     page.on("console", msg => { if (msg.type() === "error") errors.push(msg.text()); });
@@ -71,16 +74,74 @@ try {
     await page.addScriptTag({ url: `${server.url}fixture.js`, type: "module" });
     await page.waitForFunction(() => !!window.ssrParity);
     const ssr = await page.evaluate(ids => window.ssrParity.snapshot(document.body.firstElementChild!, ids), authoredIds);
-    const upgrade = await page.evaluate(ids => {
+    if (fixture.element === "tabs" || fixture.element === "list" || fixture.element === "button") {
+      const negatives = await page.evaluate(({ element, ids }) => {
+        const host = document.body.firstElementChild!;
+        const shadow = host.shadowRoot!;
+        const marker = "data-mtrl-focus-key";
+        const subject = shadow.querySelector(element === "tabs" ? 'button[role="tab"]'
+          : element === "list" ? ".mtrl-list__action" : "button")!;
+        const probe = (node: Element, value: string) => {
+          const before = node.getAttribute(marker);
+          node.setAttribute(marker, value);
+          const seen = Object.entries(window.ssrParity.snapshot(host, ids)).some(([path, found]) => path.endsWith(`/@${marker}`) && found === value);
+          if (before === null) node.removeAttribute(marker);
+          else node.setAttribute(marker, before);
+          return seen;
+        };
+        if (element === "button") {
+          // A matching tab shape and key still belong to the wrong owner.
+          const wrapper = document.createElement("div");
+          wrapper.className = "mtrl-tabs";
+          const tab = document.createElement("button");
+          tab.className = "mtrl-tab";
+          tab.setAttribute("role", "tab");
+          tab.setAttribute("data-value", "planted");
+          const declaration = document.createElement("m-tab");
+          declaration.setAttribute("value", "planted");
+          wrapper.append(tab);
+          shadow.append(wrapper);
+          host.append(declaration);
+          const visible = probe(tab, "planted");
+          wrapper.remove();
+          declaration.remove();
+          return [visible, probe(subject, "unexpected-focus-part")];
+        }
+        const otherPart = subject.parentElement!;
+        return [probe(subject, "unexpected-focus-value"), probe(otherPart, "unexpected-focus-part")];
+      }, { element: fixture.element, ids: authoredIds });
+      assert.deepEqual(negatives, [true, true], `${fixture.element}: an unrelated marker remains in the snapshot`);
+    }
+    const upgrade = await page.evaluate(async ({ ids, measureCarousel }) => {
       window.ssrParity.upgrade();
+      // Compare both carousels after the first ResizeObserver layout. A
+      // parser-upgraded carousel already has its preview in the meantime.
+      if (measureCarousel) for (let frame = 0; frame < 2; frame++) await new Promise(requestAnimationFrame);
       return window.ssrParity.snapshot(document.body.firstElementChild!, ids);
-    }, authoredIds);
+    }, { ids: authoredIds, measureCarousel });
+    if (fixture.element === "tabs" || fixture.element === "list") {
+      const unexpected = await page.evaluate(({ element, ids }) => {
+        const host = document.body.firstElementChild!;
+        const control = host.shadowRoot!.querySelector(element === "tabs" ? 'button[role="tab"]' : ".mtrl-list__action")!;
+        const key = element === "tabs" ? control.getAttribute("data-value") : control.parentElement!.getAttribute("data-id");
+        const marker = "data-mtrl-focus-key";
+        control.setAttribute(marker, key!);
+        const snapshot = window.ssrParity.snapshot(host, ids);
+        control.removeAttribute(marker);
+        return Object.entries(snapshot).some(([name, value]) => name.endsWith(`/@${marker}`) && value === key);
+      }, { element: fixture.element, ids: authoredIds });
+      assert(unexpected, `${fixture.element}: the marker must stay visible after definition`);
+    }
     if (!fallback) assert.equal(Object.keys(upgrade).filter(k => k.endsWith("/shadow/css")).length, Object.keys(ssr).filter(k => k.endsWith("/shadow/css")).length, "Upgrade lost roots");
     html = "";
     await page.goto(server.url.href);
     await page.addScriptTag({ url: `${server.url}fixture.js`, type: "module" });
     await page.waitForFunction(() => !!window.ssrParity);
-    const immediate = await page.evaluate(({ markup, ids }) => window.ssrParity.snapshot(window.ssrParity.mount(markup), ids), { markup: fixture.html, ids: authoredIds });
+    const immediate = await page.evaluate(async ({ markup, ids, measureCarousel }) => {
+      const host = window.ssrParity.mount(markup);
+      if (measureCarousel) for (let frame = 0; frame < 2; frame++) await new Promise(requestAnimationFrame);
+      return window.ssrParity.snapshot(host, ids);
+    }, { markup: fixture.html, ids: authoredIds, measureCarousel });
     assert.deepEqual(compare(upgrade, immediate), [], `${fixture.element}: upgrade differs from fresh construction`);
     const order = await page.evaluate(() => window.ssrParity.styleOrder(document.querySelector("main")!.firstElementChild!));
     const linked = renderElement(`m-${fixture.element}`, {}, "", { styles: "link", cssBase: "/css" });
@@ -89,8 +150,7 @@ try {
     assert.deepEqual(order.sources, order.adopted, `${fixture.element}: inline source/adoption order`);
     if (!fallback) assert.equal(ssr["host/shadow/css"], order.expected, `${fixture.element}: inline sheet is the pruned join`);
     await page.evaluate(async () => { for (let frame = 0; frame < 3; frame++) await new Promise(requestAnimationFrame); });
-    await page.waitForTimeout(400);
-    const settled = await page.evaluate(ids => window.ssrParity.snapshot(document.querySelector("main")!.firstElementChild!, ids), authoredIds);
+    await settle(page);const settled = await page.evaluate(ids => window.ssrParity.snapshot(document.querySelector("main")!.firstElementChild!, ids), authoredIds);
     const row = { element: fixture.element, equal: 0, exceptions: 0, failures: [] as Array<Difference & { phase: string }> };
     for (const [phase, actual] of (fallback ? [] : [["immediate", immediate], ["settled", settled]]) as Array<[string, Snapshot]>) {
       const differences = compare(ssr, actual);

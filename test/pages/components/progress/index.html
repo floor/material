@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en" data-theme="baseline">
+<head>
+<meta charset="utf-8">
+<title>progress</title>
+<link rel="stylesheet" href="../../../../dist/styles.css">
+<link rel="stylesheet" href="../../shared/harness.css">
+</head>
+<body>
+<script type="module">
+import { initPage, section, scenario } from "../../shared/harness.js";
+import { createProgress } from "../../../../dist/components/progress/index.js";
+import { defineProgress } from "../../../../dist/elements/progress.js";
+await initPage({ name: "progress" });
+const main = document.getElementById("tp-main");
+
+const variants = section(main, "Variants & sizes");
+scenario(variants, {
+  title: "Determinate and indeterminate",
+  lookFor: "the determinate bar at several values; the indeterminate sweep",
+  expected: "the bar and track align on the same baseline",
+  mount: (body) => {
+    for (const value of [25, 50, 75]) {
+      const p = createProgress({ value });
+      body.append(p.element);
+    }
+    const indeterminate = createProgress({ indeterminate: true });
+    body.append(indeterminate.element);
+  },
+});
+
+const stopIndicators = section(main, "Stop indicator");
+const stopToggle = (body, progress, setShown, shown) => {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = "Hide stop indicator";
+  button.setAttribute("aria-pressed", String(!shown));
+  button.addEventListener("click", () => {
+    shown = !shown;
+    setShown(shown);
+    button.setAttribute("aria-pressed", String(!shown));
+  });
+  body.append(progress, button);
+};
+
+scenario(stopIndicators, {
+  title: "Element stop indicator",
+  lookFor: "toggle the stop indicator on the element",
+  expected: "the dot starts hidden and toggles at the end of the track",
+  mount: (body) => {
+    defineProgress();
+    const progress = document.createElement("m-progress");
+    progress.setAttribute("value", "40");
+    progress.setAttribute("hide-stop-indicator", "");
+    stopToggle(body, progress, (shown) => { progress.showStopIndicator = shown; }, false);
+  },
+});
+
+scenario(stopIndicators, {
+  title: "Factory stop indicator",
+  lookFor: "toggle the stop indicator on the factory progress bar",
+  expected: "the dot starts visible and toggles at the end of the track",
+  mount: (body) => {
+    const progress = createProgress({ value: 40 });
+    stopToggle(body, progress.element, (shown) => progress.setStopIndicator(shown), true);
+  },
+});
+
+// One block per direction, each labelled, for the wavy scenarios
+const directions = (body, mount) => {
+  for (const dir of ["ltr", "rtl"]) {
+    const block = document.createElement("div");
+    block.dir = dir;
+    block.style.margin = "8px 0 20px";
+    const label = document.createElement("p");
+    label.style.cssText = "margin:4px 0 8px;font-size:13px;font-weight:600";
+    label.textContent = dir === "ltr" ? "Left to right" : "Right to left";
+    block.append(label);
+    mount(block);
+    body.append(block);
+  }
+};
+const labelled = (parent, text, element) => {
+  const row = document.createElement("div");
+  row.style.margin = "6px 0 12px";
+  const caption = document.createElement("p");
+  caption.style.cssText = "margin:2px 0 6px;font-size:12px";
+  // Isolated, so "30 %" keeps its order in a right-to-left block
+  const words = document.createElement("bdi");
+  words.dir = "ltr";
+  words.textContent = text;
+  caption.append(words);
+  row.append(caption, element);
+  parent.append(row);
+};
+
+scenario(variants, {
+  title: "Wavy linear, determinate",
+  lookFor: "the wave at 30, 60 and 90 %, thin and thick, in both directions",
+  expected: "the M3 wave: round, full crests, rounder than a plain sine, no pointed tips; the wave travels toward the start of the bar (to the left in left to right, to the right in right to left) at about one wavelength a second; the right-to-left bar is the mirror image of the left-to-right one",
+  mount: (body) => directions(body, (block) => {
+    for (const thickness of ["thin", "thick"]) {
+      for (const value of [30, 60, 90]) {
+        const p = createProgress({ shape: "wavy", thickness, value });
+        labelled(block, `${thickness}, ${value} %`, p.element);
+      }
+    }
+  }),
+});
+
+scenario(variants, {
+  title: "Wavy linear, indeterminate",
+  lookFor: "the bars sweeping, thin and thick, in both directions",
+  expected: "the same round wave at half the wavelength; the wave inside each bar travels toward the start while the bars sweep toward the end",
+  mount: (body) => directions(body, (block) => {
+    for (const thickness of ["thin", "thick"]) {
+      const p = createProgress({ shape: "wavy", thickness, indeterminate: true });
+      labelled(block, thickness, p.element);
+    }
+  }),
+});
+
+scenario(variants, {
+  title: "Wavy circular",
+  lookFor: "the arc at 30, 60 and 90 %, and the indeterminate arc, thin and thick, in both directions",
+  expected: "the same round crests; the arc grows clockwise from 12 o'clock and its wave travels counter-clockwise, back toward the arc's start; the circle is the same in both directions",
+  mount: (body) => directions(body, (block) => {
+    for (const thickness of ["thin", "thick"]) {
+      const row = document.createElement("div");
+      row.style.cssText = "display:flex;flex-wrap:wrap;gap:16px;align-items:center";
+      for (const value of [30, 60, 90]) {
+        row.append(createProgress({ variant: "circular", shape: "wavy", thickness, value }).element);
+      }
+      row.append(createProgress({ variant: "circular", shape: "wavy", thickness, indeterminate: true }).element);
+      labelled(block, `${thickness}: 30 %, 60 %, 90 %, indeterminate`, row);
+    }
+  }),
+});
+
+// A wrapper carrying the custom properties, so the indicators inherit them
+const tokened = (parent, tokens, label, make) => {
+  const holder = document.createElement("div");
+  for (const [name, value] of Object.entries(tokens)) holder.style.setProperty(`--mtrl-progress-wave-${name}`, value);
+  make(holder);
+  const css = Object.entries(tokens).map(([name, value]) => `--mtrl-progress-wave-${name}: ${value}`).join("; ");
+  labelled(parent, css ? `${label} (${css})` : label, holder);
+};
+
+scenario(variants, {
+  title: "Wave custom properties: shape power",
+  lookFor: "the same 60 % bar and circle at the default power and at 0.5, 1 and 1.5",
+  expected: "0.8 (default) has round, full crests; 0.5 is rounder and squarer still; 1 is a plain sine; 1.5 has narrower, sharper crests; all travel toward the start at the same speed",
+  mount: (body) => {
+    for (const [label, tokens] of [["default, 0.8", {}], ["0.5", { power: "0.5" }], ["1, a plain sine", { power: "1" }], ["1.5", { power: "1.5" }]]) {
+      tokened(body, tokens, `power ${label}`, (holder) => {
+        holder.append(createProgress({ shape: "wavy", value: 60 }).element);
+        const circle = createProgress({ variant: "circular", shape: "wavy", value: 60 }).element;
+        circle.style.marginTop = "8px";
+        holder.append(circle);
+      });
+    }
+  },
+});
+
+scenario(variants, {
+  title: "Wave custom properties: wavelength, amplitude and speed",
+  lookFor: "the default bars, then the same bars with a 20 px wavelength, 4 px crests and half the speed",
+  expected: "the changed bars have twice as many waves, taller crests (the bar grows 2 px), and move at half a wavelength a second; the indeterminate bar keeps its own 20 px wavelength",
+  mount: (body) => {
+    const tokens = { wavelength: "20px", amplitude: "4px", speed: "0.5" };
+    for (const [label, set] of [["default", {}], ["changed", tokens]]) {
+      tokened(body, set, label, (holder) => {
+        holder.append(createProgress({ shape: "wavy", value: 60 }).element);
+        const indeterminate = createProgress({ shape: "wavy", indeterminate: true }).element;
+        indeterminate.style.marginTop = "12px";
+        holder.append(indeterminate);
+      });
+    }
+  },
+});
+
+const states = section(main, "States");
+scenario(states, {
+  title: "Buffer candidates A–G",
+  lookFor: "the buffer's colour against the track in each candidate",
+  expected: "the buffer reads against the track without vanishing",
+  mount: (body) => {
+    const candidates = [
+      ["A — secondary, solid", "secondary"],
+      ["B — tertiary, solid", "tertiary"],
+      ["C — outline, solid", "outline"],
+      ["D — primary at 24% over the track", "primary-alpha-24"],
+      ["E — primary at 38% over the track", "primary-alpha-38"],
+      ["F — on-surface at 22% over the track — the default", "on-surface-alpha-22"],
+      ["G — on-surface at 24% over the track", "on-surface-alpha-24"],
+    ];
+    for (const [label, kind] of candidates) {
+      const row = document.createElement("div");
+      row.style.margin = "12px 0";
+      const p = createProgress({ value: 40, buffer: 70 });
+      row.innerHTML = `<p style="margin:4px 0;font-size:13px">${label}</p>`;
+      row.append(p.element);
+      body.append(row);
+    }
+  },
+});
+
+const documents = section(main, "Themes across documents");
+documents.id = "theme-documents";
+scenario(documents, {
+  title: "A progress indicator adopted into an iframe",
+  lookFor: "Toggle the frame’s theme and compare the two bars.",
+  expected: "The bar in the frame changes between blue and orange. The main-page bar keeps its own colour.",
+  mount: (body) => {
+    const control = createProgress({ value: 60 });
+    const adopted = createProgress({ value: 60 });
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.textContent = "Toggle iframe theme";
+    toggle.disabled = true;
+    const frame = document.createElement("iframe");
+    frame.title = "Progress with its own theme";
+    frame.style.cssText = "width:100%;height:75px;border:0";
+    frame.srcdoc = `<!doctype html><html data-theme="blue"><meta charset="utf-8"><style>
+      body { margin: 12px; font: 14px system-ui; }
+      html { --mtrl-sys-color-secondary-container: #dde4ee; }
+      html[data-theme="blue"] { --mtrl-sys-color-primary: #235d85; }
+      html[data-theme="orange"] { --mtrl-sys-color-primary: #b84d12; }
+      canvas { display: block; }
+    </style><body><p>Iframe</p></body></html>`;
+    frame.addEventListener("load", () => {
+      const target = frame.contentDocument;
+      if (!target) return;
+      target.body.append(target.adoptNode(adopted.element));
+      toggle.disabled = false;
+    }, { once: true });
+    toggle.addEventListener("click", () => {
+      const html = frame.contentDocument.documentElement;
+      html.dataset.theme = html.dataset.theme === "blue" ? "orange" : "blue";
+    });
+    const label = Object.assign(document.createElement("p"), { textContent: "Main page" });
+    body.append(label, control.element, frame, toggle);
+  },
+});
+
+const interaction = section(main, "Interaction");
+scenario(interaction, {
+  title: "Value scrubbing",
+  lookFor: "the bar follows the value live",
+  expected: "no jump or flicker between frames",
+  mount: (body) => {
+    const slider = document.createElement("input");
+    slider.type = "range"; slider.min = "0"; slider.max = "100"; slider.value = "40";
+    const p = createProgress({ value: 40 });
+    slider.addEventListener("input", () => p.setValue(Number(slider.value)));
+    body.append(slider, p.element);
+  },
+});
+
+const resolution = section(main, "Bitmap resolution");
+let bitmapBars = [];
+const describeBar = (p) => {
+  // The canvas is the bitmap's box: the linear host pads 4dp a side, and a
+  // bitmap sized to the padded box is displayed squeezed across this one.
+  const canvas = p.element.querySelector("canvas");
+  const box = canvas.getBoundingClientRect().width;
+  return `box ${box.toFixed(1)} px · canvas.width ${canvas.width} px · dpr ${window.devicePixelRatio}`;
+};
+scenario(resolution, {
+  title: "Bitmap width follows the bar",
+  lookFor: "two linear bars whose canvas boxes are 241 and 278 px, with each canvas.width beside its CSS width",
+  expected: "each bitmap is round(canvas width x device pixel ratio) once laid out — 241 and 278 at 1x, 723 and 834 at 3x — not 2048 x ratio",
+  mount: (body) => {
+    bitmapBars = [];
+    for (const width of [249, 286]) {
+      const row = document.createElement("div");
+      row.style.margin = "6px 0 12px";
+      const caption = document.createElement("p");
+      caption.style.cssText = "margin:2px 0 6px;font-size:12px";
+      caption.textContent = `${width} px`;
+      const p = createProgress({ value: 40 });
+      p.element.style.display = "block";
+      p.element.style.width = `${width}px`;
+      const readout = document.createElement("code");
+      readout.textContent = "measuring…";
+      readout.style.fontSize = "12px";
+      row.append(caption, p.element, readout);
+      body.append(row);
+      bitmapBars.push({ p, readout, width });
+    }
+    // The ResizeObserver repaint is debounced past the first frames
+    setTimeout(() => {
+      for (const { p, readout } of bitmapBars) {
+        readout.textContent = describeBar(p);
+      }
+    }, 200);
+  },
+  measure: () => bitmapBars.map(({ p }) => describeBar(p)).join(" · "),
+});
+const edge = section(main, "Edge cases");
+scenario(edge, {
+  title: "Light and dark",
+  lookFor: "the track and buffer remain distinguishable in dark mode",
+  expected: "no banding against the container",
+  mount: (body) => {
+    const p = createProgress({ value: 40, buffer: 70 });
+    body.append(p.element);
+  },
+});
+
+// ------------------------------------------------------------- Wave ramps
+const ramps = section(main, "Wave ramps");
+scenario(ramps, {
+  title: "The wave appears and disappears with the value",
+  lookFor: "a slider-driven bar from 0 to 100 %, then fixed rows at 0, 5, 10, 92, 97 and 100 %, thin and thick, linear and circular",
+  expected: "the wave is flat at 0 %, rises progressively to full by 10 %, stays full to 90 %, and falls progressively back to flat at 100 % — no pop at 10 %, no cliff at the end",
+  mount: (body) => {
+    const driven = createProgress({ shape: "wavy", thickness: "thick", value: 0 });
+    driven.element.style.width = "420px";
+    const slider = document.createElement("input");
+    slider.type = "range";
+    slider.min = "0";
+    slider.max = "100";
+    slider.step = "0.5";
+    slider.value = "0";
+    slider.style.width = "420px";
+    const readout = document.createElement("span");
+    readout.textContent = "0 %";
+    readout.style.cssText = "margin-left:10px;font-variant-numeric:tabular-nums";
+    slider.addEventListener("input", () => {
+      driven.setValue(Number(slider.value));
+      readout.textContent = `${slider.value} %`;
+    });
+    const driverRow = document.createElement("p");
+    driverRow.style.cssText = "margin:6px 0 16px;display:flex;align-items:center";
+    driverRow.append(slider, readout);
+    body.append(driverRow, driven.element);
+    for (const shape of ["linear", "circular"]) {
+      const block = document.createElement("div");
+      block.style.margin = "10px 0 18px";
+      const label = document.createElement("p");
+      label.style.cssText = "margin:4px 0 8px;font-size:13px;font-weight:600";
+      label.textContent = shape === "linear" ? "Linear" : "Circular";
+      block.append(label);
+      for (const thickness of ["thin", "thick"]) {
+        for (const value of [0, 5, 10, 92, 97, 100]) {
+          const p = createProgress({ shape: "wavy", variant: shape === "circular" ? "circular" : "linear", thickness, value });
+          labelled(block, `${thickness}, ${value} %`, p.element);
+        }
+      }
+      body.append(block);
+    }
+  },
+});
+
+scenario(ramps, {
+  title: "The end today (measured) beside the new ramp",
+  lookFor: "fixed end rows 88 to 100 %, each annotated with today's measured canvas extent",
+  expected: "today the wave stayed full to 94 % and dropped to flat at 95 % (a cliff the 500 ms fade softened in time, not in value); the live rows ramp progressively from 90 %, so the end is at least as smooth",
+  mount: (body) => {
+    // Today's extents on the release the page replaces, measured settled
+    // (750 ms) in the ramp check: full to 94, flat from 95.
+    const today = { 88: 14, 90: 14, 92: 14, 94: 14, 95: 8, 96: 8, 97: 8, 100: 8 };
+    const block = document.createElement("div");
+    const note = document.createElement("p");
+    note.style.cssText = "margin:4px 0 10px;font-size:12px;max-width:520px";
+    note.textContent = "Live bars are the new value-based ramp. Each caption also gives today's measured canvas extent (settled): full 14 px to 94 %, flat 8 px from 95 % — the drop was a cliff in value, softened only by the old 500 ms fade. The new end falls progressively from 90 %.";
+    block.append(note);
+    for (const value of [88, 90, 92, 94, 95, 96, 97, 100]) {
+      const p = createProgress({ shape: "wavy", thickness: "thick", value });
+      p.element.style.width = "420px";
+      labelled(block, `${value} % — today ${today[value]} px`, p.element);
+    }
+    body.append(block);
+  },
+});
+</script>
+</body>
+</html>
