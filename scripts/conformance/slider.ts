@@ -69,7 +69,7 @@ for (const size of ["XS","S","M","L","XL"] as const) {
         declaredGaps: [{
           part: "state-layer",
           reason: "The slider paints the handle itself and has no independent interaction state layer.",
-          disposition: "fixture-gap",
+          disposition: "literal",
         }],
       }),
     });
