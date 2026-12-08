@@ -45,7 +45,8 @@ const properties = [...fieldProperties,
   "textAlign", "position", "pointerEvents", "transitionDuration", "transitionTimingFunction", "borderTopWidth",
 ];
 const parts = [
-  part("target", target), part("surface", tooltip), part("arrow", `${tooltip} .mtrl-tooltip__arrow`),
+  part("target", target), part("surface", tooltip), part("supporting-text", tooltip),
+  part("arrow", `${tooltip} .mtrl-tooltip__arrow`),
   part("customCaret", `${tooltip} .mtrl-tooltip__arrow[data-shape="circle"]`),
   part("subhead", `${tooltip} h1,${tooltip} h2,${tooltip} h3,${tooltip} [role='heading']`),
   part("action", `${tooltip} button,${tooltip} a[href]`),
@@ -58,6 +59,13 @@ for (const variant of ["plain","rich"] as const) {
       id: `${variant}/${id}`, mount, config: options, scheme, density, properties,
       state: options.state, focusTarget: options.state === "focus" ? target : undefined,
       parts: [...parts, ...interaction("verifiedState", target, options.state)],
+      ...(variant === "rich" && id === "short/light" && {
+        declaredGaps: [{
+          part: "surface-tint-layer",
+          reason: "The rich tooltip paints surface-container directly without a separate surface tint layer.",
+          disposition: "fixture-gap",
+        }],
+      }),
     });
   };
   for (const scheme of ["light","dark"] as const) {
