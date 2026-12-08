@@ -606,9 +606,10 @@ jobs:
               dist=$(npm view "material@$VERSION" dist --json --prefer-online --registry=https://registry.npmjs.org) &&
               url=$(jq -er --arg integrity "$INTEGRITY" 'select(.integrity == $integrity) | .attestations.url' <<<"$dist"); then
               [[ "$url" == https://registry.npmjs.org/-/npm/v1/attestations/* ]] || exit 1
-              curl -fsS --retry 3 "$url" > "$RUNNER_TEMP/preview-provenance.json"
-              bun scripts/next-prerelease.ts provenance "$RUNNER_TEMP/preview-provenance.json" "$VERSION" "$GITHUB_SHA" "$INTEGRITY" "$(npm root -g)"
-              exit 0
+              if curl -fsS "$url" > "$RUNNER_TEMP/preview-provenance.json"; then
+                bun scripts/next-prerelease.ts provenance "$RUNNER_TEMP/preview-provenance.json" "$VERSION" "$GITHUB_SHA" "$INTEGRITY" "$(npm root -g)"
+                exit 0
+              fi
             fi
             if (( attempt < ${#delays[@]} )); then
               sleep "${delays[$attempt]}"

@@ -726,6 +726,7 @@
     ".mtrl-drawer__item:active:not(:is([disabled],[aria-disabled=true])):not(:where(.mtrl-drawer__item--header:has(>.mtrl-drawer__item-toggle:is(:hover,:active)))):not(:has(>.mtrl-ripple)) .mtrl-drawer__active-indicator::after",
     ".mtrl-drawer__item:focus-visible",
     ".mtrl-drawer__item:focus-visible .mtrl-drawer__active-indicator::after",
+    ".mtrl-drawer__item:has(>.mtrl-ripple>.mtrl-ripple-wave.active:not(.fade-out)) .mtrl-drawer__active-indicator::after",
     ".mtrl-drawer__item:hover:not(:is([disabled],[aria-disabled=true])):not(:where(.mtrl-drawer__item--header:has(>.mtrl-drawer__item-toggle:hover)))",
     ".mtrl-drawer__item:hover:not(:is([disabled],[aria-disabled=true])):not(:where(.mtrl-drawer__item--header:has(>.mtrl-drawer__item-toggle:hover))) .mtrl-drawer__active-indicator::after",
     ".mtrl-drawer__item:is([disabled],[aria-disabled=true])",

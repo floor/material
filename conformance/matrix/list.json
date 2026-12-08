@@ -573,10 +573,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "16dp",
+          "value": "24dp",
           "url": "https://m3.material.io/components/lists/specs",
           "section": "Baseline list item measurements and padding",
-          "read": "2026-12-08"
+          "read": "2026-12-01"
         },
         "compose": {
           "value": "16dp",
@@ -590,10 +590,10 @@
           "engines": null
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "match"
         },
-        "note": "The Compose list token sets the trailing inset to 16 dp. The website shows 24 dp for the baseline trailing inset. The List - Common token table gives 16 dp (md.sys.measurement.space200); the earlier read took the legacy baseline prose table (24 dp). Material paints 16 px and Compose 16 dp, so the row is a match.",
+        "note": "The Compose list token sets the trailing inset to 16 dp. The website shows 24 dp for the baseline trailing inset.",
         "issue": null
       },
       {
@@ -5368,10 +5368,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "16dp",
+          "value": "24dp",
           "url": "https://m3.material.io/components/lists/specs",
           "section": "Baseline list item measurements and padding",
-          "read": "2026-12-08"
+          "read": "2026-12-01"
         },
         "compose": {
           "value": "16dp",
@@ -5385,10 +5385,10 @@
           "engines": null
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "match"
         },
-        "note": "The website baseline table gives a 24 dp trailing inset. The pinned Compose list item uses 16 dp. The List - Common token table gives 16 dp (md.sys.measurement.space200); the earlier read took the legacy baseline prose table (24 dp). Material paints 16 px and Compose 16 dp, so the row is a match.",
+        "note": "The website baseline table gives a 24 dp trailing inset. The pinned Compose list item uses 16 dp.",
         "issue": null
       },
       {
@@ -5727,7 +5727,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "c9f018af81c840ef6758b737343da7ed6ef7711a1f4a2cf4d3b7bfb7d54608d7",
-    "measurementHash": "13c43225037e8b52741d64db596f0bcbb75a074bd40163c93cb4925c1164a348"
+    "inputHash": "1d2b723c8f9a61ba3ae7072492e521b55fda78e60115fcc059252989c62e5ace",
+    "measurementHash": "210cb076f0207d17dcc53ac688787e73f9f4d47c1c96820207eb571628abe4b0"
   }
 }
