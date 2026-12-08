@@ -96,7 +96,11 @@ async function main() {
   const { components, targets, captures, sidecar } = values;
   if (!components || !targets || !captures || !sidecar) throw new Error(usage);
   const ids = components.split(",");
-  if (ids.some(id => !entries.has(id)) || new Set(ids).size !== ids.length) {
+  // The scroll field is a published fixture of the time picker, not a canonical
+  // matrix component; the literal reader addresses it without joining entries.ts,
+  // which the matrix requires every fixture to participate in.
+  const literalOnly = new Set(["scroll-field"]);
+  if (ids.some(id => !entries.has(id) && !literalOnly.has(id)) || new Set(ids).size !== ids.length) {
     throw new Error("Pick unique canonical component names from conformance/entries.ts");
   }
   const [manifest, witness] = await Promise.all([readJson<Manifest>(targets), readJson<LiteralSidecar>(sidecar)]);

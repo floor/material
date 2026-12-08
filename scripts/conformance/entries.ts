@@ -3,7 +3,7 @@ const components = [
   "badge", "bottom-app-bar", "bottom-sheet", "button", "button-group", "card", "carousel",
   "checkbox", "chips", "date-picker", "dialog", "divider", "extended-fab", "fab", "fab-menu",
   "icon-button", "list", "loading-indicator", "menu", "navigation-bar", "navigation-drawer",
-  "navigation-rail", "progress", "radio", "scroll-field", "search", "segmented-button", "select", "side-sheet", "slider",
+  "navigation-rail", "progress", "radio", "search", "segmented-button", "select", "side-sheet", "slider",
   "snackbar", "split-button", "switch", "tabs", "text-field", "time-picker", "toolbar", "tooltip", "top-app-bar",
 ] as const;
 
