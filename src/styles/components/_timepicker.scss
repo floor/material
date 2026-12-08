@@ -267,8 +267,8 @@ $_standard-default-spatial: 325ms v.spring-linear((
     flex-shrink: 0;
     width: 52px;
     height: 80px;
-    // Leave room for the hit area outside the 80dp painted column.
-    margin: 9px 0;
+    // The top is flush with the fields. Keep the lower hit clearance.
+    margin: 0 0 9px;
     margin-inline-start: 12px;
     border-radius: f.get-shape('small');
     // PeriodSelectorOutlineColor is Outline, not OutlineVariant.
@@ -536,10 +536,29 @@ $_standard-default-spatial: 325ms v.spring-linear((
   .#{$component}__separator { height: 72px; }
   .#{$component}__period {
     height: 72px;
-    margin-block: 13px;
+    margin-block: 0 13px;
   }
 
   &.#{$component}__dialog--horizontal .#{$component}__period { margin-block: 12px 0; }
+}
+
+// Both vertical AM/PM variants used 98px with symmetric margins. Reserve
+// that original height on the row after removing the painted column's top
+// margin, including when input labels are present.
+.#{$component}__dialog--vertical:not(.#{$component}--expressive) .#{$component}__input-container:has(> .#{$component}__period) {
+  min-block-size: 98px;
+}
+
+// The vertical AM target is locally aligned to the bottom of its painted
+// cell. Its fixed static position lets only the transparent hit area extend
+// above the row. The dialog keeps its rounded clipping and scroll behavior.
+.#{$component}__dialog--vertical:not(.#{$component}--expressive) .#{$component}__period-am::before {
+  position: fixed;
+  inset: auto;
+  align-self: end;
+  transform: none;
+  inline-size: $minimum-target;
+  block-size: $minimum-target;
 }
 
 // 24-hour dial, vertical: the two boxes widen to 114dp (Compose), there being no

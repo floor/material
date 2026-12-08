@@ -251,20 +251,21 @@ Do not edit `CHANGELOG.md` in a pull request. Add one file under `.changes/`; th
 pull request assembles the fragments into the version's section and deletes them. Two pull
 requests that each add a fragment merge in either order without a conflict.
 
-A fragment is a small Markdown file. Header lines come first, then a blank line, then one
-paragraph of bullet text (no leading `-`):
+Use [the fragment template](../.changes/template.txt). A fragment has a section header,
+a blank line and one user-facing entry. The rendered bullet is at most 160 characters.
 
 ```markdown
 Section: Fixed
-Migration: Replace `createThing()` with `createOtherThing()`.
 
-**What changed ([#123](https://github.com/floor/material/pull/123)).** Why it changed, and
-what stays the same.
+**Button**: The pressed layer stays inside the button. (#123)
 ```
 
-`Section` is `Added`, `Changed`, `Deprecated` or `Fixed`. `Migration` is optional and renders
-as a trailing `Migration: …` sentence in the same bullet. Name the file `<slug>.md`; bullets
-sort by section order and then by filename, so a date prefix sets the order within a section.
+Use a component name from `src/components/` and end with the pull request or issue
+number. The sections are Added, Changed, Deprecated, Removed, Fixed and Security.
+For Deprecated and Removed, end the summary with “Use X instead.” Leave internal
+checks and implementation details in the pull request. Files sort by section and
+then by filename. Name the file `<slug>.md`.
+
 `bun run changelog:check` requires a fragment when a pull request touches `src/`, including
 renames. It parses every fragment the change adds or edits. A `release/*` branch may edit
 `CHANGELOG.md` and consume fragments. A verified two-parent merge of main into next may
@@ -298,8 +299,8 @@ bun run test:coverage                      # with a coverage report
 
 - TypeDoc comments on every public function and type, with an `@example`.
 - The file path as a comment on the first line of each file.
-- `README.md` is the GitHub page and `npm-readme.md` the npm page; a change to what one says usually belongs in both. Two checks hold them to the packed package. `bun run readme:check` (after `bun run build` and `bun run size:check`) compiles every TypeScript example, resolves every `material/…` specifier, and checks the `<m-…>` tags and attributes, the install line and the links. Pass `--sizes` to check the release size table or `--online` to fetch external links. `bun run readme-browser:check` runs the examples as a reader would: a fence under `<!-- example: run, shows "…" -->` is built with Vite exactly as written, opened in Chromium, and must show that text with its elements upgraded and no error. A whole example carries that mark; a fence that goes on from the previous one carries `<!-- example: continues -->`; a fence with no mark is a fragment, and the text beside it should read that way.
-- Both READMEs are written to be read, not consulted. Four rules, the first two held by `readme:check`:
+- GitHub and npm display the same `README.md`. Use absolute HTTPS links for destinations outside it. Two checks hold the README to the packed package. `bun run readme:check` (after `bun run build` and `bun run size:check`) compiles every TypeScript example, resolves every `material/…` specifier, and checks the `<m-…>` tags and attributes, the install line and the links. Pass `--sizes` to check the release size table or `--online` to fetch external links. `bun run readme-browser:check` runs the examples as a reader would: a fence under `<!-- example: run, shows "…" -->` is built with Vite exactly as written, opened in Chromium, and must show that text with its elements upgraded and no error. A whole example carries that mark; a fence that goes on from the previous one carries `<!-- example: continues -->`; a fence with no mark is a fragment, and the text beside it should read that way.
+- The README provides a quick start and links to reference documentation. Four rules, the first two held by `readme:check`:
   - no paragraph or list item over about four rendered lines (440 characters as rendered);
   - no sentence with more than two inline code spans (tables and fences apart);
   - three or more parallel items are a list or a table;
@@ -346,7 +347,8 @@ when GitHub Actions has no successful scheduled run on `main` in the previous
 
 1. Open a release pull request that bumps `package.json` (`x.y.z`, or
    `x.y.z-next.N` for a pre-release), assembles the changelog and updates
-   `README.md` and `npm-readme.md` where the release changes them. Merge it
+   the size tables in `README.md` and `SIZES.md` and the idle heap reports in
+   `HEAP.md` and `heap-budgets.json`. Merge it
    when CI passes.
 
    Build the release tree with CI's pinned Bun (1.4.5), then use CI's Node and
@@ -357,13 +359,22 @@ when GitHub Actions has no successful scheduled run on `main` in the previous
    npx -y -p node@22.23.3 -p npm@10.9.9 -- bun run release:prepare --version x.y.z --trailer "Agent: …"
    ```
 
+   Stable releases from 3.17.3 generate `changelog.json` from the same
+   entries as the new Markdown section. Use `bun run changelog:json x.y.z`
+   to regenerate the index if that section changes before publication.
+   The stable release assembler names any older fragment that still needs
+   conversion to `.changes/template.txt` before it writes either file.
+
    It groups the `.changes/` fragments into the new dated section after
    `[Unreleased]`, moves the comparison links and deletes the fragments (the
    same assembler as `bun run changelog:assemble <version> <YYYY-MM-DD>`),
    bumps `package.json`, records the version in `conformance/matrix/index.json`, and
-   fills `SIZES.md` and both README size tables from a local measurement
-   (`bun run size` and `bun run size:check`; `--skip-measure` reuses the
-   `analysis/` they leave). A real run refuses a tree whose index or worktree
+   fills `SIZES.md` and the README size table from `bun run size` and
+   `bun run size:check`. It also runs the full Chromium heap budget check.
+   To reuse measurements with `--skip-measure`, put the size files and the
+   target version's heap reports in `analysis/`. Generate the heap reports
+   there with `bun run heap-budgets:check --write --version=x.y.z --output-dir=analysis`.
+   A real run refuses a tree whose index or worktree
    is not clean, so nothing else rides in the commit. The dry run is plan-only
    and never measures: run those two commands first, then
    `--dry-run --skip-measure`. Then add the section's
@@ -373,7 +384,7 @@ when GitHub Actions has no successful scheduled run on `main` in the previous
    `<!-- install -->` and `<!-- /install -->` in both files.
    `bun run readme:check` requires `npm install material` for stable versions
    and `npm install material@next` for a preview. Set the preview install
-   command in both READMEs before running `release:prepare`. Keep stable
+   command in the README before running `release:prepare`. Keep stable
    install sections focused on the stable package.
 
    The size tables are a pre-fill, not the gate. Release CI measures the same
@@ -398,8 +409,7 @@ when GitHub Actions has no successful scheduled run on `main` in the previous
    publishes: a pre-release under the `next` dist-tag, a release under
    `latest`. `npm view material dist-tags` confirms.
    What it publishes is the root manifest without its repository-only fields,
-   and `npm-readme.md` as the package's `README.md`: npm's page shows the
-   short README, GitHub the long one. `scripts/package-fixture.ts` runs that
+   and the repository's `README.md`. `scripts/package-fixture.ts` runs that
    same workflow step on a copy of the tree for every packed check, and
    `size:check` asserts which README and manifest are in the tarball.
 

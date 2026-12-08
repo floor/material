@@ -18,8 +18,12 @@ const mount: Case["mount"] = (mtrl, host, data) => {
   const now = new Date();
   const year = now.getFullYear();
   const month = now.getMonth();
-  const start = new Date(year, month, 12);
-  const end = new Date(year, month, 18);
+  // Anchor the range so a middle cell is always the last of its week row: the
+  // continuation band paints only on row-edge cells, and a Monday-to-Friday
+  // middle window contains none. The first Saturday from the 10th is one.
+  const saturday = 10 + ((6 - new Date(year, month, 10).getDay() + 7) % 7);
+  const start = new Date(year, month, saturday - 2);
+  const end = new Date(year, month, saturday + 2);
   const create = mtrl.createDatePicker as unknown as (settings: DatePickerConfig) => DatePickerComponent;
   const picker = create({
     variant: config.variant,
@@ -60,6 +64,9 @@ const parts = [
   part("rangeCell", rangeMiddle), part("rangeLabel", `${rangeMiddle} button`),
   part("rangeStart", `${grid} .mtrl-datepicker__cell--range-start`, "::before"),
   part("year", within("year[aria-pressed='false']")), part("yearLayer", within("year[aria-pressed='false']"), "::before"),
+  part("yearLeadingIcon", within("year[aria-pressed='false']"), "::after"),
+  part("monthItem", within("month[aria-pressed='false']")),
+  part("monthSelector", within("month-selector")), part("monthSelectorIcon", within("month-selector svg")),
   part("selectedYear", within("year[aria-pressed='true']")), part("selectedYearInk", within("year[aria-pressed='true']"), "::before"),
   part("selectedMonth", within("month[aria-pressed='true']")),
   part("dateInput", `${calendar} input[data-entry='start']`), part("endInput", `${calendar} input[data-entry='end']`),
@@ -114,8 +121,9 @@ cases.push({
 await runFieldFixture("datepicker", cases, id => {
   const needed = ["surface", "externalInput"];
   if (id.startsWith("modal-input")) return [...needed, "header", "dateInput", "fieldLabel", "confirm", "cancel"];
-  if (id.includes("/year/")) return [...needed, "year", "selectedYear", "selectedYearInk"];
-  if (id.includes("/month/")) return [...needed, "selectedMonth"];
+  if (id.includes("/year/")) return [...needed, "year", "selectedYear", "selectedYearInk", ...(id.startsWith("docked") ? ["yearLeadingIcon"] : [])];
+  if (id.includes("/month/")) return [...needed, "selectedMonth", ...(id.startsWith("docked") ? ["monthItem"] : [])];
   if (id.startsWith("fullscreen")) return [...needed, "header", "close", "save", "list", "subhead"];
+  if (id.startsWith("docked")) return [...needed, "weekday", "selected", "selectedInk", "day", "previous", "next", "monthSelector"];
   return [...needed, "weekday", "selected", "selectedInk", "day", "previous", "next"];
 });

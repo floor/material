@@ -16,7 +16,7 @@ const buildInputs = ["bun.lock", "tsconfig.json", "scripts/build.ts", "scripts/s
 const reportOnly = new Set([
   "check.ts", "coverage.ts", "determinism.ts", "firefox.ts", "rtl.ts", "rtl-bindings.ts",
   "matrix-store.ts", "matrix-hash.ts", "matrix-inputs.ts", "matrix-plants.ts",
-  "matrix-migrate.ts", "matrix-changes.ts", "run.ts",
+  "matrix-migrate.ts", "matrix-changes.ts", "run.ts", "reference-pin.ts", "m3-bindings.ts",
 ]);
 
 type BindingReader = { bindings: FixtureBinding[]; matrixRowId: (component: string, key: string) => string };
@@ -48,6 +48,8 @@ export async function matrixBuildInputs(read: (path: string) => Promise<Buffer |
 export async function matrixFixtureInputs(root: string, reader: BindingReader): Promise<string[]> {
   const fixtures = new Set(reader.bindings.map(binding => `${entries.get(binding.fixture) ?? binding.fixture}.ts`));
   return (await sourceFiles(root, "scripts/conformance")).filter(path => {
+    // Generated bindings already bind each component's table output and pinned values.
+    if (path.startsWith("scripts/conformance/token-tables/")) return false;
     const name = posix.basename(path);
     return !fixtures.has(name) && !reportOnly.has(name) && !name.endsWith("-bindings.ts");
   });

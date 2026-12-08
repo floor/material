@@ -9,24 +9,38 @@
  *
  * Compose is the other column: `bun run scripts/conformance/compose-tokens.ts --only=SplitButtonMediumTokens`.
  */
-import { createConformanceHarness, fixtureEngine, selectFixtureCases, type Case } from "./measure";
+import { CONFORMANCE_PROPERTIES, createConformanceHarness, fixtureEngine, selectFixtureCases, type Case, type Part } from "./measure";
 
 const SIZES = ["xs", "s", "m", "l", "xl"] as const;
 const VARIANTS = ["filled", "tonal", "outlined", "elevated"] as const;
 
-const parts = [
+const leading = ".mtrl-split-button__leading";
+const trailing = ".mtrl-split-button__trailing";
+
+const parts: Part[] = [
   { name: "root", selector: ".mtrl-split-button" },
-  { name: "leading", selector: ".mtrl-split-button__leading" },
-  { name: "trailing", selector: ".mtrl-split-button__trailing" },
+  { name: "leading", selector: leading },
+  { name: "trailing", selector: trailing },
   { name: "chevron", selector: ".mtrl-split-button__chevron" },
-  { name: "leading state layer", selector: ".mtrl-split-button__leading", pseudo: "::before" as const },
+  { name: "leading state layer", selector: leading, pseudo: "::before" },
+];
+
+const iconParts: Part[] = [
+  ...parts,
+  { name: "leading label", selector: `${leading} .mtrl-button__text` },
+  { name: "leading icon", selector: `${leading} .mtrl-icon` },
+  { name: "trailing state layer", selector: trailing, pseudo: "::before" },
 ];
 
 type MountOptions = {
   variant?: string;
   size?: string;
   disabled?: boolean;
+  icon?: string;
+  expanded?: boolean;
 };
+
+const icon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 10h16v4H4z"/></svg>';
 
 /**
  * One mount for every case, taking its options as the case's data: the
@@ -34,10 +48,16 @@ type MountOptions = {
  * page.
  */
 const mount = (mtrl: Record<string, (...args: never[]) => unknown>, host: HTMLElement, config?: unknown) => {
-  const { variant, size, disabled } = (config ?? {}) as MountOptions;
+  const { variant, size, disabled, icon, expanded } = (config ?? {}) as MountOptions;
   const create = mtrl.createSplitButton as unknown as (settings: Record<string, unknown>) => { element: HTMLElement };
-  const button = create({ text: "Split", variant, size, disabled, items: [{ text: "One" }, { text: "Two" }] });
+  // The new icon cases can open a menu on press release. Keep it inside the mount.
+  const button = create({
+    text: "Split", variant, size, disabled, icon,
+    layer: icon ? "top" : undefined,
+    items: [{ text: "One" }, { text: "Two" }],
+  });
   host.append(button.element);
+  if (expanded) button.element.querySelector<HTMLElement>(".mtrl-split-button__trailing")?.click();
 };
 
 const cases: Case[] = [];
@@ -45,12 +65,51 @@ const cases: Case[] = [];
 for (const variant of VARIANTS) {
   for (const size of SIZES) {
     cases.push({ id: `${variant}/${size}/rest`, mount, config: { variant, size }, parts });
+    const config = { variant, size, icon };
+    cases.push({ id: `${variant}/${size}/icon rest`, mount, config, parts: iconParts });
+    cases.push({
+      id: `${variant}/${size}/selected (trailing)`,
+      mount,
+      config: { ...config, expanded: true },
+      parts: [...iconParts, { name: "verifiedState", selector: `${trailing}[aria-expanded="true"]` }],
+      properties: [...CONFORMANCE_PROPERTIES, "backgroundImage", "--mtrl-split-button-selected-opacity"],
+    });
+    cases.push({
+      id: `${variant}/${size}/disabled (icon)`,
+      state: "disabled",
+      mount,
+      config: { ...config, disabled: true },
+      parts: [...iconParts, { name: "verifiedState", selector: `${leading}:disabled + ${trailing}:disabled` }],
+    });
   }
 }
 
 for (const state of ["hover", "focus", "pressed"] as const) {
   for (const size of ["xs", "s", "m", "l", "xl"] as const) {
     cases.push({ id: `filled/${size}/${state} (leading)`, state, mount, config: { variant: "filled", size }, parts });
+  }
+}
+
+const stateSelectors = { hover: ":hover", focus: ":focus-visible", pressed: ":active" } as const;
+for (const variant of VARIANTS) {
+  for (const size of SIZES) {
+    for (const state of ["hover", "focus", "pressed"] as const) {
+      for (const half of ["leading", "trailing"] as const) {
+        const selector = half === "leading" ? leading : trailing;
+        cases.push({
+          id: `${variant}/${size}/${state} (${half} icon)`,
+          state,
+          mount,
+          config: { variant, size, icon },
+          focusTarget: selector,
+          parts: [
+            { name: half, selector }, ...iconParts.filter(part => part.name !== half),
+            { name: "verifiedState", selector: selector + stateSelectors[state] },
+            ...(state === "pressed" ? [{ name: "ripple wave", selector: `${selector} .mtrl-ripple-wave` }] : []),
+          ],
+        });
+      }
+    }
   }
 }
 
@@ -112,7 +171,7 @@ for (const size of SIZES) {
     },
     config: { variant: "filled", size },
     parts: [{ name: "trailing layer", selector: ".mtrl-split-button__trailing" }],
-    properties: ["--mtrl-split-button-selected-opacity", "backgroundColor", "backgroundImage"],
+    properties: ["--mtrl-split-button-selected-opacity", "backgroundColor", "backgroundImage", "borderTopLeftRadius"],
   });
 }
 
@@ -122,6 +181,20 @@ const engine = fixtureEngine();
 const harness = await createConformanceHarness({ component: "split-button", engine });
 try {
   const rows = await harness.measure(chosen);
+  for (const row of rows) {
+    // The pill corners are half the button height: report them as percentages
+    // so the round shape is not read as an arbitrary pixel radius.
+    const lead = row.parts.leading ?? row.parts["trailing layer"];
+    if (lead?.rect.height) {
+      for (const part of [row.parts.leading, row.parts["trailing layer"]]) {
+        if (!part) continue;
+        const radius = part.style.borderTopLeftRadius ?? part.style.borderTopRightRadius;
+        if (radius?.endsWith("px")) {
+          part.style.radiusPercent = `${Math.round(10000 * Number.parseFloat(radius) / lead.rect.height) / 100}%`;
+        }
+      }
+    }
+  }
   console.log(JSON.stringify({ component: "split-button", source: harness.source, engine, rows }, null, 2));
 } finally {
   await harness.close();

@@ -44,11 +44,17 @@ type Fixture = {
   type: "dial" | "input" | "scroll";
   orientation: "vertical" | "horizontal";
   showSeconds?: boolean;
+  title?: string;
   width: number;
+  viewportHeight?: number;
+  expectedHeight?: number;
+  expectedFieldTop?: number;
 };
 const fixtures: Fixture[] = [
-  { type: "dial", orientation: "vertical", width: 900 },
-  { type: "input", orientation: "vertical", width: 900 },
+  { type: "dial", orientation: "vertical", width: 900, expectedHeight: 482, expectedFieldTop: 0 },
+  { type: "input", orientation: "vertical", width: 900, expectedHeight: 202, expectedFieldTop: 0 },
+  { type: "dial", orientation: "vertical", width: 900, title: "Select time", expectedHeight: 520, expectedFieldTop: 56 },
+  { type: "input", orientation: "vertical", width: 900, title: "Select time", expectedHeight: 258, expectedFieldTop: 56 },
   { type: "dial", orientation: "horizontal", width: 900 },
   { type: "input", orientation: "horizontal", width: 900 },
   { type: "dial", orientation: "vertical", width: 360, showSeconds: true },
@@ -59,15 +65,15 @@ const fixtures: Fixture[] = [
 ];
 
 async function mount(page: Page, surface: Surface, fixture: Fixture, dir: "ltr" | "rtl") {
-  await page.setViewportSize({ width: fixture.width, height: 800 });
+  await page.setViewportSize({ width: fixture.width, height: fixture.viewportHeight ?? 800 });
   await page.setContent(`<!doctype html><html dir="${dir}" data-theme="baseline"><body></body></html>`);
   await page.addStyleTag({ content: surface === "factory" ? base + Object.values(sheets).join("") : base });
   await page.addScriptTag({ content: code });
   await page.evaluate(({ surface, fixture }) => {
-    const { type, orientation, showSeconds } = fixture;
+    const { type, orientation, showSeconds, title } = fixture;
     if (surface === "factory") {
       const create = (window as unknown as { createTimePicker: typeof createTimePicker }).createTimePicker;
-      const picker = create({ format: "12h", value: "07:00", type, orientation, showSeconds });
+      const picker = create({ format: "12h", value: "07:00", type, orientation, showSeconds, ...(title ? { title } : {}) });
       document.body.append(picker.element);
       picker.open();
     } else {
@@ -76,6 +82,7 @@ async function mount(page: Page, surface: Surface, fixture: Fixture, dir: "ltr" 
         picker.setAttribute(key, value);
       }
       if (showSeconds) picker.setAttribute("show-seconds", "");
+      if (title) picker.setAttribute("label", title);
       document.body.append(picker);
       picker.show();
     }
@@ -89,6 +96,55 @@ async function mount(page: Page, surface: Surface, fixture: Fixture, dir: "ltr" 
   return group;
 }
 
+async function checkDialogOverflow(page: Page, scenario: "compact landscape" | "short landscape" | "rounded corner") {
+  const horizontal = scenario !== "rounded corner";
+  const group = await mount(page, "factory", {
+    type: "dial",
+    orientation: horizontal ? "horizontal" : "vertical",
+    width: scenario === "compact landscape" ? 360 : 900,
+    viewportHeight: scenario === "short landscape" ? 440 : 800,
+    title: scenario === "short landscape" ? "A long heading for this scheduling window. ".repeat(24) : "Select time",
+  }, "ltr");
+  const dialog = group.locator("xpath=ancestor::dialog");
+  if (scenario === "rounded corner") {
+    const box = (await dialog.boundingBox())!;
+    const clip = { x: Math.ceil(box.x) + 1, y: Math.ceil(box.y) + 1, width: 1, height: 1 };
+    const pixel = async () => {
+      const screenshot = await page.screenshot({ clip });
+      return page.evaluate(async data => {
+        const image = new Image();
+        image.src = `data:image/png;base64,${data}`;
+        await image.decode();
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 1;
+        const context = canvas.getContext("2d")!;
+        context.drawImage(image, 0, 0);
+        return Array.from(context.getImageData(0, 0, 1, 1).data);
+      }, screenshot.toString("base64"));
+    };
+    const before = await pixel();
+    await dialog.evaluate(element => {
+      const probe = document.createElement("span");
+      probe.style.cssText = "position:absolute;inset:0 auto auto 0;width:10px;height:10px;background:red";
+      element.append(probe);
+    });
+    assert.deepEqual(await pixel(), before, "dialog content must be clipped at the rounded corner");
+    return;
+  }
+  const geometry = await dialog.evaluate(element => {
+    const content = element.querySelector<HTMLElement>(".mtrl-time-picker__content")!;
+    const footer = element.querySelector(".mtrl-time-picker__confirm")!.getBoundingClientRect();
+    const box = element.getBoundingClientRect();
+    content.scrollTop = content.scrollHeight;
+    return { footerBottom: footer.bottom - box.top, dialogHeight: box.height, scrollTop: content.scrollTop };
+  });
+  if (scenario === "short landscape") {
+    assert(geometry.scrollTop > 0, "wrapped landscape content must retain its scroll range");
+  }
+  assert(Math.abs(geometry.footerBottom - 496) <= 0.5 && geometry.footerBottom <= geometry.dialogHeight,
+    `OK must stay 496 px from the dialog top, inside the dialog (got ${geometry.footerBottom.toFixed(2)} px)`);
+}
+
 const failures: string[] = [];
 let minWidth = Infinity;
 let minHeight = Infinity;
@@ -96,16 +152,35 @@ let passed = 0;
 for (const [engine, browserType] of Object.entries({ chromium, firefox, webkit })) {
   const browser = await browserType.launch({ headless: true });
   try {
+    for (const scenario of ["compact landscape", "short landscape", "rounded corner"] as const) {
+      const page = await browser.newPage({ reducedMotion: "reduce" });
+      try {
+        await checkDialogOverflow(page, scenario);
+        passed++;
+        console.log(`${engine} ${scenario}: dialog clipping and layout passed`);
+      } catch (error) {
+        failures.push(`${engine} ${scenario}: ${(error as Error).message}`);
+      } finally {
+        await page.close();
+      }
+    }
     for (const surface of ["factory", "element"] as const) {
       // A fresh document gets its own custom element registry.
       for (const fixture of fixtures) {
         for (const dir of ["ltr", "rtl"] as const) {
           const page = await browser.newPage({ reducedMotion: "reduce" });
-          const label = `${engine} ${surface} ${fixture.type}/${fixture.orientation} ${fixture.width}px ${dir}${fixture.showSeconds ? " with seconds" : ""}`;
+          const label = `${engine} ${surface} ${fixture.type}/${fixture.orientation} ${fixture.width}px ${dir}${fixture.title ? " titled" : ""}${fixture.showSeconds ? " with seconds" : ""}`;
           try {
             const group = await mount(page, surface, fixture, dir);
-            const { painted, targets } = await group.evaluate(element => {
+            const { painted, targets, topDelta, dialogHeight, fieldTop } = await group.evaluate(element => {
+              const dialog = element.closest("dialog")!;
+              const dialogRect = dialog.getBoundingClientRect();
               const bounds = element.getBoundingClientRect();
+              const hours = dialog.querySelector(".mtrl-time-picker__hours");
+              const hoursRect = hours?.getBoundingClientRect() ?? null;
+              const topDelta = hoursRect ? bounds.top - hoursRect.top : null;
+              const dialogHeight = dialogRect.height;
+              const fieldTop = hoursRect ? hoursRect.top - dialogRect.top : null;
               const outline = getComputedStyle(element, "::before");
               const painted = outline.content === '""'
                 ? { width: parseFloat(outline.width), height: parseFloat(outline.height) }
@@ -123,10 +198,15 @@ for (const [engine, browserType] of Object.entries({ chromium, firefox, webkit }
                   const translate = new DOMMatrixReadOnly(area.transform);
                   width = parseFloat(area.width);
                   height = parseFloat(area.height);
-                  const blockStart = area.top === "auto"
-                    ? paddingHeight - parseFloat(area.bottom) - height : parseFloat(area.top);
-                  left += borderLeft + parseFloat(area.left) + translate.m41;
-                  top += borderTop + blockStart + translate.m42;
+                  if (area.position === "fixed") {
+                    left += (rect.width - width) / 2;
+                    top = rect.bottom - height;
+                  } else {
+                    const blockStart = area.top === "auto"
+                      ? paddingHeight - parseFloat(area.bottom) - height : parseFloat(area.top);
+                    left += borderLeft + parseFloat(area.left) + translate.m41;
+                    top += borderTop + blockStart + translate.m42;
+                  }
                   right = left + width;
                   bottom = top + height;
                 }
@@ -135,12 +215,28 @@ for (const [engine, browserType] of Object.entries({ chromium, firefox, webkit }
                 const root = option.getRootNode() as Document | ShadowRoot;
                 const hits = [[left + 1, middleY], [right - 1, middleY], [middleX, top + 1], [middleX, bottom - 1]]
                   .every(([x, y]) => option.contains(root.elementFromPoint(x!, y!)));
-                return { width, height, hits };
+                return { width, height, hits, left, right, top, bottom };
               });
-              return { painted, targets };
+              return { painted, targets, topDelta, dialogHeight, fieldTop };
             });
             if (engine === "chromium" && surface === "factory" && dir === "ltr") {
-              console.log(`${label}: paint ${painted.width}×${painted.height} px, targets ${targets.map(target => `${target.width}×${target.height}`).join(" and ")} px`);
+              const align = topDelta === null ? "" : `, topDelta ${topDelta.toFixed(1)} px`;
+              const geom = fixture.expectedHeight === undefined ? "" : `, dialog ${dialogHeight.toFixed(1)} px, fieldTop ${fieldTop?.toFixed(1)} px`;
+              console.log(`${label}: paint ${painted.width}×${painted.height} px, targets ${targets.map(target => `${target.width}×${target.height}`).join(" and ")} px${align}${geom}`);
+            }
+            if (fixture.expectedHeight !== undefined) {
+              assert(Math.abs(dialogHeight - fixture.expectedHeight) <= 0.5,
+                `dialog height must stay ${fixture.expectedHeight} px (got ${dialogHeight.toFixed(2)} px)`);
+            }
+            if (fixture.expectedFieldTop !== undefined) {
+              assert(fieldTop !== null && Math.abs(fieldTop - fixture.expectedFieldTop) <= 0.5,
+                `hour field top must stay ${fixture.expectedFieldTop} px (got ${fieldTop?.toFixed(2)} px)`);
+            }
+            if (fixture.type !== "scroll" && fixture.orientation === "vertical") {
+              assert(topDelta !== null && Math.abs(topDelta) <= 0.5,
+                `AM/PM top must align with the hour field within 0.5 px (got ${topDelta?.toFixed(2)} px)`);
+              assert(targets.length === 2 && targets[0]!.bottom <= targets[1]!.top + 0.5,
+                "AM and PM hit areas must stay separate");
             }
             if (fixture.type !== "scroll") {
               const expectedHeight = fixture.type === "input" ? 72 : fixture.orientation === "vertical" ? 80 : 38;

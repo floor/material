@@ -5,10 +5,12 @@ import { withLifecycle } from "../../core/compose/features/lifecycle";
 import { createComponentConfig, createElementConfig } from "../../core/config/component";
 import { createEmitter } from "../../core/state/emitter";
 import { createController, labelPane, marginsOf, paneLabel, PANES, paneOrder } from "./controller";
-import { paneWidths } from "./pane-widths";
+import { createDragHandle, controlledPaneOf, defaultHandleLabel, type DragHandleController } from "./drag-handle";
+import { createPaneBannerRoles, PANE_BAR_EDGES } from "./pane-bars";
+import { EXTRA_WIDTH_OPTION, paneWidth, paneWidths } from "./pane-widths";
 import { followPaneWidths } from "./width-sheets";
 import type {
-  ScaffoldComponent, ScaffoldConfig, ScaffoldLayout, ScaffoldPane, ScaffoldPaneRequest, ScaffoldRegion,
+  ScaffoldComponent, ScaffoldConfig, ScaffoldLayout, ScaffoldPane, ScaffoldPaneBarEdge, ScaffoldPaneRequest, ScaffoldRegion,
 } from "./types";
 
 /** The regions in the order they are on screen, with the panes' area among them. */
@@ -52,16 +54,90 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
   // The supporting pane at the leading side comes first in the tree, so the
   // order in the document is the order on screen.
   const cells = new Map<ScaffoldPane, HTMLElement>();
-  for (const name of paneOrder(layout, options.supportingPosition === "leading" ? "leading" : "trailing")) {
+  const ordered = paneOrder(layout, options.supportingPosition === "leading" ? "leading" : "trailing");
+  const extra = ordered.length === 2 && !!options.panes?.extra;
+  const names = extra ? [...ordered, "extra"] as const : ordered;
+  let handleNode: HTMLElement | null = null;
+  for (const [i, name] of names.entries()) {
     const cell = make(`__pane`);
     cell.classList.add(cls(`__pane--${name}`));
     cell.tabIndex = -1;
-    labelPane(cell, paneLabel(layout, name, options.labels?.[name]));
+    labelPane(cell, paneLabel(layout, name, (name === "extra" ? options.extraLabel : undefined) ?? options.labels?.[name]));
     const content = options.panes?.[name];
     if (content) cell.append(content);
     cells.set(name, cell);
     grid.append(cell);
+    if (i === 0 && ordered.length > 1 && options.resizable) {
+      const controlled = controlledPaneOf(layout);
+      const controlledLabel = controlled ? paneLabel(layout, controlled, options.labels?.[controlled]) : null;
+      handleNode = make("__handle");
+      handleNode.setAttribute("role", "separator");
+      handleNode.tabIndex = 0;
+      handleNode.setAttribute("aria-orientation", "vertical");
+      handleNode.setAttribute("aria-label", options.handleLabel?.trim() || defaultHandleLabel(layout, controlledLabel));
+      const pill = document.createElement("span");
+      pill.className = cls("__handle-pill");
+      pill.setAttribute("aria-hidden", "true");
+      handleNode.append(pill);
+      grid.append(handleNode);
+    }
   }
+  if (extra) {
+    if (options.extraOpen) root.setAttribute("data-extra-open", "");
+    const width = paneWidth(options.extraWidth);
+    if (width !== undefined) root.style.setProperty(EXTRA_WIDTH_OPTION, `${width}px`);
+  }
+
+  const declared = new Set<string>(options.paneBars);
+  const paneBarBoxes = new Map<string, HTMLElement>();
+  const paneBanners = createPaneBannerRoles();
+  let paneBarObserver: MutationObserver | undefined;
+  const observePaneBars = (): void => {
+    paneBarObserver?.disconnect();
+    if (!paneBarBoxes.size || typeof MutationObserver !== "function") return;
+    paneBarObserver ??= new MutationObserver(syncPaneBars);
+    for (const box of paneBarBoxes.values()) paneBarObserver.observe(box, { childList: true, subtree: true });
+  };
+  function syncPaneBars(): void {
+    const active = new Set<Element>();
+    let removed = false;
+    for (const [name, box] of paneBarBoxes) {
+      for (const child of box.children) active.add(child);
+      if (!box.firstChild && !declared.has(name)) {
+        box.remove();
+        paneBarBoxes.delete(name);
+        removed = true;
+      }
+    }
+    paneBanners.sync(active);
+    if (removed) observePaneBars();
+  }
+
+  const placePaneBar = (pane: ScaffoldPane, edge: ScaffoldPaneBarEdge, element: HTMLElement | null): void => {
+    const cell = cells.get(pane);
+    if (!cell) return;
+    const name = `${pane}-${edge}`;
+    let box = paneBarBoxes.get(name);
+    if (!box && (element || declared.has(name))) {
+      box = make("__pane-bar");
+      box.classList.add(cls(`__pane-bar--${edge}`), cls(`__pane-bar--${pane}`));
+      paneBarBoxes.set(name, box);
+      grid.insertBefore(box, edge === "top" ? cell : cell.nextSibling);
+      observePaneBars();
+    }
+    if (!box) return;
+    box.replaceChildren(...(element ? [element] : []));
+    syncPaneBars();
+  };
+  if (declared.size) {
+    for (const pane of cells.keys()) {
+      if (pane === "extra") continue;
+      for (const edge of PANE_BAR_EDGES) {
+        if (declared.has(`${pane}-${edge}`)) placePaneBar(pane, edge, null);
+      }
+    }
+  }
+  if (options.alignPaneBars) root.setAttribute("data-align-pane-bars", "");
   root.append(area);
 
   // Regions exist in the tree only while they hold something.
@@ -76,6 +152,7 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
     }
     const box = make(`__${region}`);
     box.append(element);
+    if (paneBarBoxes.size) syncPaneBars();
     regions.set(region, box);
     // Before the first part that comes after it on screen and is in the tree.
     const after = ORDER.slice(ORDER.indexOf(region) + 1)
@@ -123,13 +200,36 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
   });
   regionObserver = controller.observeRegion;
 
+  let dragHandle: DragHandleController | null = null;
+  if (handleNode) {
+    const controlled = controlledPaneOf(layout);
+    const controlledPaneLabel = controlled ? paneLabel(layout, controlled, options.labels?.[controlled]) : null;
+    dragHandle = createDragHandle(
+      { root, panes, grid, state, cells, handle: handleNode },
+      layout,
+      {
+        resizable: options.resizable,
+        resizeMode: options.resizeMode,
+        paneWidth: options.paneWidth,
+        snapAnchors: options.snapAnchors,
+        resizeToggle: options.resizeToggle,
+        handleLabel: options.handleLabel,
+        controlledPaneLabel,
+      },
+      (detail) => emitter.emit("paneresize", detail),
+    );
+  }
+
   if (!geometry) options.container?.append(root);
 
   const originalDestroy = component.lifecycle.destroy.bind(component.lifecycle);
   const destroy = (): void => {
     if (destroyed) return;
     destroyed = true;
+    dragHandle?.destroy();
     controller.destroy();
+    paneBarObserver?.disconnect();
+    paneBanners.clear();
     widthAttachment?.destroy();
     emitter.clear();
     root.remove();
@@ -159,12 +259,27 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
       controller.setPane(next);
       return api;
     },
+    setExtraOpen(open) {
+      controller.setExtraOpen(open);
+      dragHandle?.syncLayout();
+      return api;
+    },
     setRegion(region, element) {
       if (!destroyed) place(region, element);
       return api;
     },
+    setPaneBar(pane, edge, element) {
+      if (!destroyed) placePaneBar(pane, edge, element);
+      return api;
+    },
     setSupportingPosition(next) {
       controller.setSupportingPosition(next);
+      dragHandle?.syncLayout();
+      return api;
+    },
+    getPaneWidth: () => dragHandle?.getPaneWidth() ?? null,
+    setPaneWidth(width) {
+      dragHandle?.setPaneWidth(width);
       return api;
     },
     on(event, handler) {

@@ -19,6 +19,8 @@ export const componentStyles: Record<
      * shadow root. The module carries its own CSS text and joins no index.
      */
     shadow?: boolean;
+    /** Source for the shadow sheet when it differs from the selective page sheet. */
+    shadowSource?: string;
     /**
      * Modules of another component this entry may retain at runtime without
      * that component's sheet (`<name>/<path>`, no extension). Each one must be
@@ -78,7 +80,7 @@ export const componentStyles: Record<
   // The frame of a page: `material/styles/scaffold` is the only sheet that
   // carries it. It names the app bar's class to put a bar in its top region in
   // the flow, and depends on no other sheet.
-  scaffold: { source: "components/scaffold", dependencies: [], optIn: true, shadow: true },
+  scaffold: { source: "components/scaffold", shadowSource: "components/scaffold-shadow", dependencies: [], optIn: true, shadow: true },
   // Deprecated from the start: `material/styles/segmented-button` is the only
   // sheet that carries it, so no default asset pays for it. It draws its
   // segments itself and overrides no other component's classes, so it
