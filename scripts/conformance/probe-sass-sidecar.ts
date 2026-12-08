@@ -184,6 +184,7 @@ function selectorPart(selector: string): string | undefined {
   const blocks = new Set(classes.map(value => value.replace(/^mtrl-/, "").split(/__|--/)[0]));
   const parts = new Set(classes.flatMap(value => /__(.+?)(?:--|$)/.exec(value)?.[1] ?? []));
   if (terminal.includes("::")) {
+    if (/^\.mtrl-slider__handle(?=[:.-]).*::before$/.test(terminal)) return "handle";
     if (terminal === ".mtrl-text-field__field::before" && /^\.mtrl-text-field--filled(?=[. :])/.test(selector)) return "active-indicator";
     // Button and Icon Button use ::before for the interaction layer.
     // Other pseudos remain unnamed without a known paint part.

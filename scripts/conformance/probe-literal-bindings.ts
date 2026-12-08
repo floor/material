@@ -51,16 +51,23 @@ function literalLength(declaration: LiteralCss, style: Node["style"]): string | 
   return `${Math.max(minimum, Number.parseFloat(declaration.value) + step * (density ? Number(density) : fallback))}px`;
 }
 
-function stockPaint(node: Node, property: string, value: string): boolean {
+function stockPaint(node: Node, property: string, value: string, nodes: readonly Node[]): boolean {
+  // SVG tick paths use a round stroke on a horizontal or vertical line, so
+  // their un-stroked bounding box can have one zero dimension.
+  const descendantStroke = () => nodes.some(other => other.id.startsWith(`${node.id}/`) &&
+    other.svgCurrentColor?.includes("stroke") && other.paint.opacity > 0 &&
+    ((other.paint.width ?? 0) > 0 || (other.paint.height ?? 0) > 0) &&
+    other.style.stroke === node.style.color);
   if (/^(?:font-family|font-size|font-weight|line-height|letter-spacing)$/.test(property)) return Boolean(node.ownText.trim());
   if (/^-?(?:\d+|\d*\.\d+)px$/.test(value)) return true;
   if (property === "box-shadow") return true;
+  if (/^border-(?:top|bottom)-(?:left|right)-radius$/.test(property) && /^\d+(?:\.\d+)?%$/.test(value)) return true;
   if (property === "opacity") {
-    return Boolean(node.paint.background || node.paint.border?.length || node.paint.outline || node.ownText.trim() || node.svgCurrentColor?.length);
+    return Boolean(node.paint.background || node.paint.border?.length || node.paint.outline || node.ownText.trim() || node.svgCurrentColor?.length || descendantStroke());
   }
   if (property === "background-color") return node.paint.background === true;
   if (property === "color" || property === "-webkit-text-fill-color") {
-    if (!node.ownText.trim() && (property !== "color" || !node.svgCurrentColor?.length)) return false;
+    if (!node.ownText.trim() && (property !== "color" || (!node.svgCurrentColor?.length && !descendantStroke()))) return false;
     try { return parseColour(value).opacity > 0; }
     catch { return false; }
   }
@@ -109,7 +116,7 @@ export function readProbeLiterals(
     if (!selectors.length) return fallback("review", "No delivered selector names the grammar part");
     const value = node.style[property]?.trim();
     if (!value) return fallback("review", "No computed value was captured for the property", selectors);
-    if (snapshot.theme.kind === "control" && stockPaint(node, property, value)) {
+    if (snapshot.theme.kind === "control" && stockPaint(node, property, value, fixture.nodes)) {
       return { ...coordinates, state: "read", reading: { element: node.id, property, value, selectors, source: "stock-control" } };
     }
 
