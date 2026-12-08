@@ -57,6 +57,8 @@ export type SassWitness = {
   property: string;
   role: string;
   channel?: Channel;
+  /** The component property whose authored fallback this role is. */
+  fallbackFor?: string;
 };
 
 export type SassPartWitness = { selector: string; part: string };
@@ -208,6 +210,19 @@ function witnessIndex(sidecar: readonly SassWitness[]) {
 
 function evidenceFor(element: ProbeElement, sidecar: ReadonlyMap<string, SassWitness[]>): SassWitness[] {
   return element.selectors.flatMap(selector => sidecar.get(selector) ?? []);
+}
+
+/**
+ * A fallback witness counts only where the captured cascade took that branch:
+ * a container that defines the component property paints its own role, not the
+ * authored fallback.
+ */
+function witnessedFallback(element: ProbeElement, row: SassWitness): boolean {
+  if (!row.fallbackFor) return true;
+  const declaration = element.cascade?.[cssProperty(row.property)];
+  if (!declaration) return false;
+  return selectorSet(declaration.selector).has(row.selector) &&
+    declaration.customProperties.some(property => property.name === row.fallbackFor && property.branch === "fallback");
 }
 
 const interactionSelectors: Record<Exclude<State, "rest">, RegExp> = {
@@ -369,7 +384,8 @@ function inheritedColourCandidate(
     : /(?:^|[.-])icon$/.test(part) ? inheritedSvgPaint(element, value, dom.children) : undefined;
   if (!paintedElement) return;
   const colourDeclarations = (node: ProbeElement) => evidenceFor(node, sidecar).filter(row =>
-    cssProperty(row.property) === "color" && (row.channel === undefined || row.channel === "rgb"));
+    cssProperty(row.property) === "color" && (row.channel === undefined || row.channel === "rgb") &&
+    witnessedFallback(node, row));
   const cascadeColor = element.cascade?.color;
   if (cascadeColor && !cascadeColor.inherited) return;
   if (!cascadeColor && colourDeclarations(element).length) return;
@@ -471,7 +487,8 @@ export function bindProbeTokens(input: BinderInput): BindingResult[] {
             if (!expected || cssDefault(expected, key, channel) || actual === undefined ||
               !painted(element, key, role.kind, actual, grammarPart) || readValue(actual, channel) !== expected) return false;
             let propertyEvidence = evidence.filter(row => cssProperty(row.property) === key &&
-              (row.channel === undefined || row.channel === channel || (key === "opacity" && channel === "alpha" && row.channel === "css")));
+              (row.channel === undefined || row.channel === channel || (key === "opacity" && channel === "alpha" && row.channel === "css")) &&
+              witnessedFallback(element, row));
             const cascadeDecl = element.cascade?.[key];
             if (cascadeDecl && !cascadeDecl.inherited) {
               const winners = selectorSet(cascadeDecl.selector);
@@ -492,7 +509,7 @@ export function bindProbeTokens(input: BinderInput): BindingResult[] {
                 const ccEvidence = evidenceFor(sourceNode, sidecar).filter(row =>
                   cssProperty(row.property) === "color" &&
                   (row.channel === undefined || row.channel === "rgb") &&
-                  ccWinners.has(row.selector));
+                  ccWinners.has(row.selector) && witnessedFallback(sourceNode, row));
                 const ccInteraction = ownHeld ?? (interaction?.node === sourceNode.id ? interaction : heldWitnessFor(fixture, sourceNode.id, target.state));
                 paint = paintWitnesses(ccEvidence, target.state, ccInteraction);
               }
