@@ -1,7 +1,7 @@
 // scripts/carousel-fluid-comparator.ts
 // Pure row-vs-pin comparator for scripts/check-carousel-fluid-sweep.ts.
 
-export type FluidDriftRow = { box: number; fade: number; opacity: number; visible: 0 | 1 };
+export type FluidDriftRow = { box: number; fade: number; opacity: number; visible: number };
 export type FluidDriftPin = FluidDriftRow;
 
 /**
