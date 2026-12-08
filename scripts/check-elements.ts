@@ -11602,13 +11602,22 @@ try {
       const button = w.mtrl.createButton({ text: "Save", variant: "text" });
       const line = w.mtrl.createDivider();
       const page = document.createElement("div");
-      page.append(button.element, line.element);
+      const outlineProbe = document.createElement("span");
+      outlineProbe.style.color = "var(--mtrl-sys-color-outline)";
+      const outlineVariantProbe = document.createElement("span");
+      outlineVariantProbe.style.color = "var(--mtrl-sys-color-outline-variant)";
+      page.append(button.element, line.element, outlineProbe, outlineVariantProbe);
       document.body.append(page);
       const dividerProps = ["height", "background-color", "border-top-width", "border-top-style"];
       const readLine = (el: Element) => Object.fromEntries(dividerProps.map((p) => [p, getComputedStyle(el).getPropertyValue(p)]));
       const result = {
         button: { inDialog: read(inDialog), inPage: read(button.element) },
-        divider: { inDialog: readLine(divider), inPage: readLine(line.element) },
+        divider: {
+          inDialog: readLine(divider),
+          inPage: readLine(line.element),
+          outline: getComputedStyle(outlineProbe).color,
+          outlineVariant: getComputedStyle(outlineVariantProbe).color,
+        },
       };
       page.remove();
       w.mtrl.clearGlobalDefaults();
@@ -11616,7 +11625,12 @@ try {
       return result;
     });
     assert.deepEqual(nested.button.inDialog, nested.button.inPage, "the dialog's button is styled as a button in the page");
-    assert.deepEqual(nested.divider.inDialog, nested.divider.inPage, "the dialog's divider is styled as a divider in the page");
+    assert.deepEqual(
+      nested.divider.inDialog,
+      { ...nested.divider.inPage, "background-color": nested.divider.outline },
+      "the basic dialog's divider keeps the page divider geometry and paints outline",
+    );
+    assert.equal(nested.divider.inPage["background-color"], nested.divider.outlineVariant, "the page divider paints outline-variant");
     check("dialog element: its buttons and dividers carry their own sheets in its shadow root");
 
     // A snackbar shown while a modal is open goes into the topmost <dialog>, in a

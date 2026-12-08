@@ -452,9 +452,11 @@ dialog.#{$component} {
 }
 
 .#{$component}--fullscreen {
+    // M3 dialogs specs (2026-12-06): md.comp.full-screen-dialog.with-divider.divider.color
+    // is surface-variant (Compose 08ec699d uses HorizontalDivider -> DividerTokens OutlineVariant).
     .#{$component}__header-divider,
     .#{$component}__footer-divider {
-        background-color: t.color("outline-variant");
+        background-color: t.color("surface-variant");
     }
 }
 

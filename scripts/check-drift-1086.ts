@@ -1,13 +1,15 @@
 #!/usr/bin/env bun
 /**
- * Drift check for #1086: basic dialog divider paints Outline.
+ * Drift check for #1086: basic dialog divider paints Outline and full-screen
+ * dialog divider paints SurfaceVariant.
  *
  * Reference:
  * - M3 dialogs specs (https://m3.material.io/components/dialogs/specs, read 2026-12-06):
  *   md.comp.dialog.with-divider.divider.color = md.sys.color.outline
+ *   md.comp.full-screen-dialog.with-divider.divider.color = md.sys.color.surface-variant
  * - Note: Compose at 08ec699d5ada44a374a61c892f3701e941916a0f has no DividerColor
- *   in DialogTokens.kt; basic dialogs use HorizontalDivider() -> DividerTokens.kt:25-26
- *   OutlineVariant. M3 is authoritative here; full-screen dialog is out of scope.
+ *   in DialogTokens.kt; dialogs use HorizontalDivider() -> DividerTokens.kt:25-26
+ *   OutlineVariant. M3 is authoritative here.
  *
  * Build first (`bun run build`), then run `bun run scripts/check-drift-1086.ts`.
  */
@@ -19,7 +21,7 @@ interface ProbeResult {
   basicFooterDivider: string;
   fullscreenFooterDivider: string;
   expectedOutline: string;
-  expectedOutlineVariant: string;
+  expectedSurfaceVariant: string;
 }
 
 const server = Bun.serve({
@@ -42,14 +44,14 @@ const server = Bun.serve({
   <style>
     body { margin: 0; padding: 24px; ${dirStyle} }
     #probe-outline { color: var(--mtrl-sys-color-outline); }
-    #probe-outline-variant { color: var(--mtrl-sys-color-outline-variant); }
+    #probe-surface-variant { color: var(--mtrl-sys-color-surface-variant); }
   </style>
 </head>
 <body>
   <div id="basic-host"></div>
   <div id="fullscreen-host"></div>
   <span id="probe-outline"></span>
-  <span id="probe-outline-variant"></span>
+  <span id="probe-surface-variant"></span>
   <script type="module">
     import createDialog from '/dist/components/dialog/index.js';
     const basic = createDialog({
@@ -104,7 +106,7 @@ try {
               basicFooterDivider: getComputedStyle(basicDivider).backgroundColor,
               fullscreenFooterDivider: getComputedStyle(fsDivider).backgroundColor,
               expectedOutline: getComputedStyle(document.querySelector("#probe-outline")!).color,
-              expectedOutlineVariant: getComputedStyle(document.querySelector("#probe-outline-variant")!).color,
+              expectedSurfaceVariant: getComputedStyle(document.querySelector("#probe-surface-variant")!).color,
             };
           });
           const label = `${engineName}/${dir}/${mode}`;
@@ -116,8 +118,8 @@ try {
             );
             assert.equal(
               result.fullscreenFooterDivider,
-              result.expectedOutlineVariant,
-              `fullscreen dialog divider (${result.fullscreenFooterDivider}) != outline-variant (${result.expectedOutlineVariant})`,
+              result.expectedSurfaceVariant,
+              `fullscreen dialog divider (${result.fullscreenFooterDivider}) != surface-variant (${result.expectedSurfaceVariant})`,
             );
             console.log(`PASS ${label}: basic=${result.basicFooterDivider}, fullscreen=${result.fullscreenFooterDivider}`);
           } catch (error) {

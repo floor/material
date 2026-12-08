@@ -2202,21 +2202,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OutlineVariant",
+          "value": "SurfaceVariant",
           "engines": null,
           "resolved": {
-            "light": "#CAC4D0",
+            "light": "#E7E0EC",
             "dark": "#49454F",
-            "seed": "#BFC9C2"
+            "seed": "#DBE5DD"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "dialog/m3/full-screen-dialog/with-divider/divider/height",
@@ -2348,7 +2347,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "252bfe44cb965e66ac26408eec0a7601ded0ac661086eba7872a8233a661276e",
-    "measurementHash": "13bbffe57e84442d7878a54b717c2b68631b65568b99ba9b72e29bd178348e32"
+    "inputHash": "3d96b5d390f107bcf0ff88abda01cc91182350f6b2bf823cf056362cdd761685",
+    "measurementHash": "943e097a1d13ef20e41fef99f367624a0556e521743d2a30f7c537ddf0f0b8cb"
   }
 }
