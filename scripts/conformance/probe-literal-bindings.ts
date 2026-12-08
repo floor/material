@@ -1,6 +1,6 @@
 import { parseColour } from "./matrix-colours";
 import { cssProperty, type ProbeCase } from "./probe-bindings";
-import { composedProbePart, probePartName as partName } from "./probe-part-vocabulary";
+import { composedProbePart, probePartName, probePseudoParts } from "./probe-part-vocabulary";
 import { sassWitnesses, type SassSidecar } from "./probe-sass-bindings";
 import { snapshotCases, type ProbeSnapshot } from "./probe-snapshot-bindings";
 
@@ -92,8 +92,10 @@ export function readProbeLiterals(
     if (!fixture || verified.get(target.case) !== caseState) return fallback("fixture-gap", "Case or requested state was not captured");
 
     const property = cssProperty(target.property);
-    const named = fixture.nodes.flatMap(node => [node, ...(node.pseudos ?? [])])
-      .filter(node => node.parts.includes(target.fixturePart));
+    const named = fixture.nodes.flatMap(node => [
+      ...(node.parts.includes(target.fixturePart) ? [node] : []),
+      ...(node.pseudos ?? []).filter(pseudo => probePseudoParts(snapshot.component, node, pseudo).includes(target.fixturePart)),
+    ]);
     if (named.length !== 1) return named.length === 0
       ? fallback("fixture-gap", "Fixture part was absent")
       : fallback("review", "Fixture part identifies multiple elements");
@@ -102,6 +104,7 @@ export function readProbeLiterals(
       return fallback("review", "The captured part did not paint");
     }
 
+    const partName = (part: string) => probePartName(part, snapshot.component);
     const grammarPart = partName(target.grammarPart);
     const matchingSelectors = (subject: Node, name: string) => subject.selectors.filter(selector => {
       const scoped = propertyParts.flatMap(index => index[selector]?.[property] ?? []);

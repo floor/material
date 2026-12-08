@@ -10,9 +10,9 @@ const aliases: Readonly<Record<string, string>> = {
 };
 
 /** Canonical names do not attest a declaration, interaction, or paint. */
-export function probePartName(part: string): string {
+export function probePartName(part: string, component?: string): string {
   return part.trim().toLowerCase().replace(/[\s_]+/g, "-").split(".")
-    .map(name => aliases[name] ?? name).join(".");
+    .map(name => component === "carousel" && name === "layer" ? name : aliases[name] ?? name).join(".");
 }
 
 export function embeddedProbePart(block: string, part: string): string {
@@ -20,7 +20,7 @@ export function embeddedProbePart(block: string, part: string): string {
       block === "search" && part === "suggestion-supporting") return "supporting-text";
   if (block === "timepicker" && part === "input-label") return "label-text";
   if (block === "timepicker" && part === "dial-number") return "clock-dial.label-text";
-  return probePartName(part);
+  return probePartName(part, block);
 }
 
 
@@ -33,4 +33,15 @@ export function composedProbePart(component: string, part: string) {
     return { base: part.slice(7), hostPart: "container", hostSelector: ".mtrl-top-app-bar",
       childSelector: /(?:^|\s|>)\.mtrl-search(?=--|__|[.:[#]|$)/ };
   }
+}
+
+/** An existing fixture name can identify the item pseudo independently of paint. */
+export function probePseudoParts(
+  component: string,
+  owner: { id: string; selectors: readonly string[] },
+  pseudo: { id: string; parts: readonly string[] },
+): readonly string[] {
+  return component === "carousel" && owner.selectors.includes(".mtrl-carousel__item") &&
+    pseudo.id === `${owner.id}::before` && pseudo.parts.includes("firstLayer") && !pseudo.parts.includes("state-layer")
+    ? [...pseudo.parts, "state-layer"] : pseudo.parts;
 }
