@@ -447,10 +447,22 @@ def build(display):
                     corner=pascal(".".join(ref.split(".")[3:])); shape={"corner":corner,"size":CORNER.get(corner)}
         syms=sorted(rev.get(n,[]))
         row=None
+        token_rows=[]
         for rid,toks in row_tokens.items():
             if n in toks:
-                row=next((pp for pp in mat["component"]["properties"] if id(pp)==rid),None)
-                if row: used.add(rid); break
+                pp=next((candidate for candidate in mat["component"]["properties"] if id(candidate)==rid),None)
+                if pp: token_rows.append(pp); used.add(rid)
+        if token_rows:
+            # A token can be measured in more than one case. Take the worst verdict across its
+            # rows - a differing row must never be hidden behind a matching one - and show the
+            # value of a row that carries that verdict.
+            def verdict(candidate_row):
+                spec=(candidate_row.get("status") or {}).get("spec")
+                if spec=="drift" and candidate_row.get("candidate") is not True: return 0
+                if spec=="drift": return 1
+                if spec=="match": return 2
+                return 3
+            row=min(token_rows,key=verdict)
         if not row and n in TOKEN_CLASS:
             planned=TOKEN_CLASS[n]
             if planned.get("cid") and planned.get("key"):
