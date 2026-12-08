@@ -24,6 +24,7 @@
  * The group width never moves in any case.
  *
  *   bun run scripts/check-button-group-lazy-press.ts
+ *   bun run scripts/check-button-group-lazy-press.ts --scenario=held
  */
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -320,13 +321,22 @@ const runCase = async (page: Page, scenario: string, zoom: number, reduced: bool
   });
 };
 
+// One scenario can be run alone, so a base can be shown red for each proof
+// without the first failure ending the run.
+const scenarios = ["warm", "held", "released-held"] as const;
+const askedScenario = process.argv.find(arg => arg.startsWith("--scenario="))?.slice("--scenario=".length);
+if (askedScenario !== undefined && !(scenarios as readonly string[]).includes(askedScenario)) {
+  throw new Error(`Unknown --scenario ${askedScenario}; use ${scenarios.join(", ")}`);
+}
+const selectedScenarios: readonly string[] = askedScenario === undefined ? scenarios : [askedScenario];
+
 const run = async (context: BrowserContext, engine: string): Promise<void> => {
   const page = await context.newPage();
   page.on("pageerror", error => pageErrors.push(`${engine}: ${error.message}`));
   try {
     for (const reduced of [false, true]) {
       for (const zoom of [1, 0.8]) {
-        for (const scenario of ["warm", "held", "released-held"]) {
+        for (const scenario of selectedScenarios) {
           await runCase(page, scenario, zoom, reduced);
           console.log(`${engine}: ${scenario} at zoom ${zoom}, ${reduced ? "reduced" : "normal"} motion matches the static base`);
         }
