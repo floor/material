@@ -11,11 +11,11 @@ Changes below took effect in **3.0.0**, unless another version is stated. Canoni
 **Themes.** The 10 custom colour themes (`autumn`, `brownbeige`, `desert`, `forest`, `ocean`, `sageivory`, `spring`, `summer`, `sunset`, `tealcaramel`) are removed because they are not part of Material 3. The Material 3 baseline and expressive colour themes stay.
 
 - **Exact migration (all 10 themes):** copy `themes/<name>.css` (and `themes/<name>-contrast.css` if used) from `material` `3.17.4` into your application and load it directly.
-- **Approximate runtime migration (9 themes):** call `applyScheme(createScheme('<seed>'))` from `material/theme`. `SchemeOptions` accepts `variant`, `mode`, and `contrast`, not a secondary colour, so the generated palette is close to — not identical to — the removed stylesheet. Four themes (`forest`, `ocean`, `spring`, `sunset`) were hand-authored, five (`brownbeige`, `desert`, `sageivory`, `summer`, `tealcaramel`) were generated with a secondary colour that `createScheme` cannot take, and `autumn` has no seed (copy from `3.17.4` only).
+- **Approximate runtime migration (9 themes):** call `applyScheme(createScheme('<seed>'))` from `material/theme`. `SchemeOptions` accepts `variant`, `mode`, and `contrast`, not a secondary colour, so the generated palette is close to — not identical to — the removed stylesheet. Five themes were hand-authored (`forest`, `ocean`, `spring`, `sunset`, and `autumn`, which has no seed), and five (`brownbeige`, `desert`, `sageivory`, `summer`, `tealcaramel`) were generated with a secondary colour that `createScheme` cannot take.
 
 | Removed theme | Exact copy (`material` 3.17.4) | Approximate `material/theme` seed | Notes |
 | --- | --- | --- | --- |
-| `autumn` | `themes/autumn.css`, `themes/autumn-contrast.css` | — | No seed; copy from 3.17.4 only |
+| `autumn` | `themes/autumn.css`, `themes/autumn-contrast.css` | — | Hand-authored, no seed; copy from 3.17.4 only |
 | `brownbeige` | `themes/brownbeige.css`, `themes/brownbeige-contrast.css` | `applyScheme(createScheme('#3e2723'))` | Generated with a secondary colour `createScheme` cannot take; close, not identical |
 | `desert` | `themes/desert.css`, `themes/desert-contrast.css` | `applyScheme(createScheme('#9a7a3e'))` | Generated with a secondary colour `createScheme` cannot take; close, not identical |
 | `forest` | `themes/forest.css`, `themes/forest-contrast.css` | `applyScheme(createScheme('#4b5d3a'))` | Hand-authored; close, not identical |
