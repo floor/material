@@ -102,7 +102,30 @@ const label = part("label-text", `${item} .mtrl-menu__item-text`);
 const supporting = part("supporting-text", `${item} .mtrl-menu__item-supporting`);
 const trailingText = part("trailing-supporting-text", `${item} .mtrl-menu__item-shortcut`);
 const submenuItem = ".mtrl-menu__item[data-id='d']";
+const focusedItem = `${item}:focus-visible`;
+for (const variant of ["baseline", "vertical"] as const) {
+  cases.push({
+    id: `probe-gap/${variant}/focus-indicator`,
+    mount,
+    config: { ...proofBase, variant, group: "menu-item", state: "focus" } satisfies Config,
+    before: 300,
+    keys: [tabKey, "ArrowDown"],
+    parts: [...proofParts, part("focus-indicator", focusedItem), part("verifiedState", focusedItem)],
+  });
+}
 cases.push(
+  {
+    id: "probe-gap/surface/rest",
+    mount,
+    config: proofBase,
+    before: 300,
+    parts: proofParts,
+    declaredGaps: [{
+      part: "surface-tint-layer",
+      reason: "The menu paints the surface-container fill on its root and applies a box shadow for elevation. It has no separate tint layer.",
+      disposition: "fixture-gap",
+    }],
+  },
   { id: "probe-gap/item/typography", mount, config: { ...proofBase, group: "menu-item", firstItemSupportingText: true },
     before: 300, parts: [part("interactionTarget", item), ...proofParts, label, trailingText] },
   { id: "probe-gap/item/supporting", mount, config: { ...proofBase, group: "menu-item", scope: "supporting", firstItemSupportingText: true },
@@ -119,4 +142,5 @@ await runFieldFixture("menu",cases,id=>["root","opener","item","icon","label",..
   ...(id === "probe-gap/item/typography" ? ["label-text", "trailing-supporting-text"] : []),
   ...(id === "probe-gap/item/supporting" ? ["supporting-text"] : []),
   ...(id === "probe-gap/submenu/rest" ? ["chevron"] : []),
+  ...(id.endsWith("/focus-indicator") ? ["focus-indicator"] : []),
   ...(id === "probe-gap/item/selected-with-leading-icon" ? ["trailing-icon"] : [])]);
