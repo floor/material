@@ -2,10 +2,10 @@ import type { SearchComponent, SearchConfig, SearchVariant } from "../../src/com
 import type { Case } from "./measure";
 import { fieldProperties,interaction,part,runFieldFixture,type ReadState } from "./field-fixture";
 
-type Data={variant:SearchVariant; view:"bar"|"docked"|"fullscreen"; direction:"ltr"|"rtl"; state:ReadState; avatar?:boolean; clickable?:boolean; empty?:boolean; noActions?:boolean; intrinsic?:boolean; dockedContent?:"short"|"tall"};
+type Data={variant:SearchVariant; view:"bar"|"docked"|"fullscreen"; direction:"ltr"|"rtl"; state:ReadState; avatar?:boolean; clickable?:boolean; empty?:boolean; noActions?:boolean; intrinsic?:boolean; dockedContent?:"short"|"tall"; blurOnRest?:boolean};
 
 const mount:Case["mount"]=(mtrl,host,data)=>{
-  const {variant,view,direction,state,avatar,clickable,empty,noActions,intrinsic,dockedContent}=data as Data;
+  const {variant,view,direction,state,avatar,clickable,empty,noActions,intrinsic,dockedContent,blurOnRest}=data as Data;
   const page=window as Window & {conformanceSearch?:SearchComponent};
   page.conformanceSearch?.destroy();
   document.documentElement.dir=direction;
@@ -28,6 +28,25 @@ const mount:Case["mount"]=(mtrl,host,data)=>{
   if(view!=="bar") search.expand();
   const input=search.element.querySelector<HTMLInputElement>(".mtrl-search__input");
   if(!input || input.disabled!==(state==="disabled") || search.isExpanded()!==(view!=="bar")) throw new Error("Search did not mount with the expected state");
+  if (blurOnRest) {
+    let stable = 0;
+    let seenFocus = view === "bar";
+    let ticks = 0;
+    const settle = () => {
+      ticks += 1;
+      const active = document.activeElement;
+      if (active instanceof HTMLElement && search.element.contains(active)) {
+        seenFocus = true;
+        active.blur();
+        stable = 0;
+      } else if (seenFocus || ticks >= 4) {
+        stable += 1;
+        if (stable >= 2) return;
+      }
+      if (ticks < 20) requestAnimationFrame(settle);
+    };
+    requestAnimationFrame(settle);
+  }
 };
 
 const input=".mtrl-search__input";
@@ -50,8 +69,9 @@ const cases:Case[]=[];
 for(const variant of ["contained","divided"] as const) {
   const base:Data={variant,view:"bar",direction:"ltr",state:"rest",empty:true};
   const add=(id:string,config:Data,scheme:"light"|"dark"="light",density=0)=>{
+    const fullConfig:Data = config.state === "rest" ? { ...config, blurOnRest: true } : config;
     cases.push({
-      id:`${variant}/${id}`,mount,config,scheme,density,properties:fieldProperties,before:config.view==="bar"?0:380,
+      id:`${variant}/${id}`,mount,config:fullConfig,scheme,density,properties:fieldProperties,before:config.view==="bar"?0:380,
       state:config.state,focusTarget:config.state==="focus"?input:undefined,
       parts:[...parts,...interaction("verifiedState",input,config.state)],
     });

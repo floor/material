@@ -11,10 +11,11 @@ type Config = {
   experimental?: "scroll" | "inline";
   focusUnselected?: "period" | "minutes";
   verifyRest?: boolean;
+  blurOnRest?: boolean;
 };
 
 const mount: Case["mount"] = (mtrl, host, data) => {
-  const { direction, seconds, experimental, focusUnselected, verifyRest, type, format, orientation } = data as Config;
+  const { direction, seconds, experimental, focusUnselected, verifyRest, blurOnRest, type, format, orientation } = data as Config;
   const page = window as Window & { measuredTimepicker?: TimePickerComponent };
   page.measuredTimepicker?.destroy();
   document.documentElement.dir = direction;
@@ -28,7 +29,7 @@ const mount: Case["mount"] = (mtrl, host, data) => {
   host.append(picker.element);
   page.measuredTimepicker = picker;
   picker.open();
-  if (verifyRest && document.activeElement instanceof HTMLElement && picker.element.contains(document.activeElement)) {
+  if ((verifyRest || blurOnRest) && document.activeElement instanceof HTMLElement && picker.element.contains(document.activeElement)) {
     document.activeElement.blur();
   }
   // Put the unselected radio into roving tab order without selecting it so Tab
@@ -76,8 +77,9 @@ for (const type of ["dial", "input"] as const) {
     state: ReadState = "rest", target = piece("hours"),
   ) => {
     const check = interaction("verifiedState", target, state);
+    const caseConfig: Config = state === "rest" ? { ...config, blurOnRest: true } : config;
     cases.push({
-      id: `${type}/${id}`, config, mount, scheme, density, properties, state, before: 180,
+      id: `${type}/${id}`, config: caseConfig, mount, scheme, density, properties, state, before: 180,
       focusTarget: state === "focus" ? target : undefined,
       parts: [part("stateTarget", target), ...parts, ...check],
     });
