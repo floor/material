@@ -299,7 +299,8 @@ const checkReducedMotionEndInsets = async (browser: Browser, engine: string): Pr
           const { trail } = await measure(page, lastSlide, false, true);
           const inset = trail.toFixed(2);
           console.log(`${label}: ${inset}px`);
-          if (inset !== "16.00") failures.push(`${label}: measured ${inset}px, expected 16.00px`);
+          // WebKit can round the painted clip by one hundredth of a pixel.
+          if (Math.abs(trail - 16) > 0.02) failures.push(`${label}: measured ${inset}px, expected 16px ± 0.02px`);
         } catch (error) {
           failures.push(`${label}: ${String(error)}`);
         } finally {
