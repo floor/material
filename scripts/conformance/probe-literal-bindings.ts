@@ -52,7 +52,7 @@ function literalLength(declaration: LiteralCss, style: Node["style"]): string | 
 
 function stockPaint(node: Node, property: string, value: string): boolean {
   if (/^-?(?:\d+|\d*\.\d+)px$/.test(value) || property === "box-shadow") return true;
-  if (/^(?:font-family|font-weight|line-height|letter-spacing)$/.test(property)) return Boolean(node.ownText.trim());
+  if (/^(?:font-family|font-size|font-weight|line-height|letter-spacing)$/.test(property)) return Boolean(node.ownText.trim());
   if (property === "background-color") return node.paint.background === true;
   if (property === "opacity") return Number(value) >= 0 && Number(value) <= 1 &&
     Boolean(node.paint.background || node.paint.border?.length || node.paint.outline || node.ownText.trim() || node.svgCurrentColor?.length);
