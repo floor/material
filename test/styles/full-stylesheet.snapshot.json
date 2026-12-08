@@ -447,7 +447,6 @@
     ".mtrl-chip:is(:has(:focus-visible),:focus-visible):not(.mtrl-chip--disabled):not(.mtrl-chip--selected):not(.mtrl-chip--elevated):not(.mtrl-chip--pointer-focus):not(.mtrl-chip--assist)",
     ".mtrl-chip__action",
     ".mtrl-chip__action,.mtrl-chip__remove,.mtrl-chip__trailing-action",
-    ".mtrl-chip__action::before",
     ".mtrl-chip__action::before,.mtrl-chip__remove::before,.mtrl-chip__trailing-action::before",
     ".mtrl-chip__action:disabled,.mtrl-chip__remove:disabled,.mtrl-chip__trailing-action:disabled",
     ".mtrl-chip__action:focus-visible,.mtrl-chip__remove:focus-visible,.mtrl-chip__trailing-action:focus-visible",

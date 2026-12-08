@@ -129,11 +129,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "32px",
+          "value": "48px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
@@ -19949,7 +19949,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "d959969a427d90553c7908bd2d29cc7e5f814db7485c7658c59d22f99ea8d169",
-    "measurementHash": "c439397b9c1bbdcc4d73759ec209b21e63294d5a53d9edcfa13e78fd34459537"
+    "inputHash": "3e86c6f918839f0bfe9f2be51427b6b9ee3f27b24c44e94d994cbcdad1112a26",
+    "measurementHash": "5643816ea54438946ee6f75456802440f58924c8e0a4c94f35373f6e844314ab"
   }
 }

@@ -272,18 +272,18 @@ $container: "#{base.$prefix}-chips";
         &.#{$component}--selected, &.#{$component}--elevated { background: t.alpha("on-surface", 0.12); outline-color: transparent; }
         .#{base.$prefix}-ripple { display: none; }
     }
-    // A row may use half the space on either side, up to a 48px target.
+    // Standalone chip actions (primary, remove, trailing) keep a 48px vertical
+    // hit target (32px box + 8px top + 8px bottom) per M3 chips specs (2026-12-06)
+    // without changing the 32px painted box or glyph distances. Chip sets allocate
+    // block space for all three from the row gap below.
     &__action, &__remove, &__trailing-action {
         &::before {
             content: "";
             position: absolute;
-            inset-block: 0;
+            inset-block: -8px;
             @include d.sides(0, 0, $arm: false);
         }
     }
-    // Standalone primary actions keep their 48px target. Chip sets allocate
-    // block space for both actions from the row gap below.
-    &__action::before { inset-block: -8px; }
     // Use half of the 8px padding before the trailing icon's button. The
     // other half stays on the label side, and the chip keeps its width.
     &__remove, &__trailing-action {
