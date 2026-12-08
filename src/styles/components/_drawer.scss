@@ -486,6 +486,14 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
             }
         }
 
+        // Give the held ripple sole ownership of the pressed state layer as
+        // soon as the wave starts, so the hover layer does not paint beneath it.
+        &:has(> .#{base.$prefix}-ripple > .#{base.$prefix}-ripple-wave.active:not(.fade-out))
+            .#{$component}__active-indicator::after {
+            opacity: 0;
+            transition: none;
+        }
+
         // ======================================================================
         // ACTIVE / SELECTED STATE
         // ======================================================================
