@@ -370,7 +370,7 @@
     "core/canvas/utils.js": "21aafc477d1667eeba3ec4e4357976c724b082e547856775f1bfda4a4d47ea73",
     "core/compose/base.js": "c122726c809de3cfe6290b955cd8660e16757efc0511fa41aade16907d78601f",
     "core/compose/cleanup.js": "59e1aaf5b22c76d9f604a39ba22db5ff59d274f7fa12f0147cc60f52b4d4cdee",
-    "core/compose/component.js": "ea2867d671538b1cdb0e52781a517e5be0a84baf5692221cc842b3c086f0b9a4",
+    "core/compose/component.js": "da5de57bcb65b0712164ff922bf9b85aaf574f23f3c9f6ea82f410b9c815b265",
     "core/compose/features/checkable.js": "3f9f2ef496b5e89da1582b2612398f36e3064ce1f55b3244d990fd1489b2b4c2",
     "core/compose/features/constants.js": "cad06c967ec53933c36a93fdbf5005e0a48fa11f833dbf87bd20b290794b1f95",
     "core/compose/features/debounce.js": "3fb8ce449a5c54614e821d99a1ad97cdc4ccc87c2957cb9f7ed835309b7cbc61",

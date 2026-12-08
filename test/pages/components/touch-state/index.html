@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en" data-theme="baseline">
+<head>
+<meta charset="utf-8">
+<title>Component touch state</title>
+<link rel="stylesheet" href="../../../../dist/styles.css">
+<link rel="stylesheet" href="../../shared/harness.css">
+<style>
+.touch-state-readouts { display: grid; grid-template-columns: max-content 1fr; gap: .5rem 1rem; }
+.touch-state-readouts dd { margin: 0; }
+</style>
+</head>
+<body>
+<script type="module">
+import { initPage, section, scenario } from "../../shared/harness.js";
+import { createBase, withElement, withEvents } from "../../../../dist/core/compose/index.js";
+import { hasTouchSupport } from "../../../../dist/core/utils/mobile.js";
+
+const main = await initPage({ name: "Component touch state" });
+const group = section(main, "Interactive root");
+scenario(group, {
+  title: "Live state on the returned component",
+  lookFor: "Replay a touch start, end, and a second start followed by destroy.",
+  expected: "Start reports the touched element and coordinates. End and destroy clear the active flag and target.",
+  mount(container) {
+    const replay = document.createElement("button");
+    replay.type = "button";
+    replay.textContent = "Replay touch state";
+    replay.disabled = !hasTouchSupport();
+    const readouts = document.createElement("dl");
+    readouts.className = "touch-state-readouts";
+    readouts.setAttribute("aria-live", "polite");
+    const states = {};
+    for (const [phase, label] of [["start", "Started"], ["end", "Ended"], ["destroy", "Destroyed"]]) {
+      const term = document.createElement("dt");
+      term.textContent = label;
+      const value = document.createElement("dd");
+      value.id = `touch-state-${phase}`;
+      value.textContent = replay.disabled ? "Use a touch-enabled browser" : "Ready";
+      readouts.append(term, value);
+      states[phase] = value;
+    }
+    container.append(replay, readouts);
+
+    function touch(element, type, x, y) {
+      const event = new Event(type, { bubbles: true });
+      const point = { clientX: x, clientY: y, pageX: x, pageY: y };
+      Object.defineProperty(event, "touches", { value: type === "touchend" ? [] : [point] });
+      element.dispatchEvent(event);
+    }
+    function read({ element, touchState }) {
+      const { isTouching, activeTarget, startPosition: { x, y } } = touchState;
+      const target = activeTarget === element ? "target matches" : activeTarget === null ? "target cleared" : "different target";
+      return `${isTouching ? "active" : "inactive"} · ${x}, ${y} · ${target}`;
+    }
+    replay.addEventListener("click", () => {
+      const component = { ...withElement({ interactive: true })(
+        withEvents()(createBase()),
+      ) };
+      container.append(component.element);
+      touch(component.element, "touchstart", 81, 23);
+      states.start.textContent = read(component);
+      touch(component.element, "touchend", 81, 23);
+      states.end.textContent = read(component);
+      touch(component.element, "touchstart", 14, 7);
+      component.destroy();
+      states.destroy.textContent = read(component);
+    });
+  },
+});
+</script>
+</body>
+</html>
