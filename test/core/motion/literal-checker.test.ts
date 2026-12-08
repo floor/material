@@ -5,6 +5,8 @@ import { scanSass, scanTypeScript } from "../../../scripts/check-motion-literals
 test.each([
   ["$units: 200; $time: $units * 1ms; a { transition-duration: $time; }", "authored time"],
   ["a { --unused-duration: 200ms; }", "authored time"],
+  ["$unused: 200ms;", "authored time"],
+  ["@function clock() { @return cubic-bezier(0.2, 0, 0, 1); }", "authored easing"],
   ["$units: 80; $time: $units * 1ms; a { --unused-duration: #{$time}; }", "authored time"],
   ["$source: obscure(); a { transition: opacity $source; }", "unresolved obscure"],
   ["a { transition: opacity var(--unknown); }", "unresolved --unknown"],

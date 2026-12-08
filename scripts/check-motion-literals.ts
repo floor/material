@@ -191,8 +191,13 @@ export function scanSass(sources: Readonly<Record<string, string>>): Finding[] {
   }
 
   for (const module of files.values()) {
+    module.root.walkAtRules("return", node => {
+      const reason = trace(node.params, module, "scan", new Set());
+      if (reason) findings.push({
+        file: module.file, line: node.source?.start?.line ?? 0, sink: "@return", expression: node.params, reason,
+      });
+    });
     module.root.walkDecls(decl => {
-      if (decl.prop.startsWith("$")) return;
       const motion = motionDeclaration.test(decl.prop);
       const custom = decl.prop.startsWith("--");
       if (!motion && !custom && !/\b(?:ms|cubic-bezier|steps|linear\()/i.test(decl.value) &&

@@ -66,6 +66,18 @@ describe("public configure-once Sass", () => {
     });
   }
 
+  test("forwards the runtime motion flag and CSS prefix together", () => {
+    const css = compile(`
+      @use "config" with ($motion-tokens: true, $prefix: "example");
+      @use "components/button";
+      @use "motion";
+      :root { @include motion.tokens; }
+    `);
+    expect(css).toContain("var(--example-sys-motion-spring-fast-spatial-duration, 425ms)");
+    expect(css).toContain("--example-sys-motion-spring-fast-spatial-duration: 425ms");
+    expect(css).not.toContain("--mtrl-sys-motion-");
+  });
+
   test("propagates configuration across main, elements and selective sheets", () => {
     const css = compile(`${configure} @use "main"; @use "elements";`);
     expect(css).toContain("x-button:not(:defined)");

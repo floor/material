@@ -1,16 +1,24 @@
 import assert from "node:assert/strict";
-import { chromium, webkit } from "playwright";
+import { resolve } from "node:path";
+import { chromium, webkit, type Page } from "playwright";
+import type * as motion from "../src/core/motion";
 import { compileString } from "sass";
 import { BASE_HOST_STYLES } from "../src/elements/define";
 import { assertMotionProperties } from "./conformance/motion";
 
 function compileProbe(prefix: string): string {
   return compileString(`
-    @use "config" with ($motion-tokens: true, $prefix: "${prefix}");
+    @use "sass:map";
+    @use "sass:meta";
+    @use "abstract/base";
     @use "abstract/emit";
     @use "abstract/mixins" as m;
     @use "abstract/variables" as v;
-    emit.$motion-curve-scope: "standalone";
+    base.$prefix: "${prefix}";
+    @if map.has-key(meta.module-variables("emit"), "motion-tokens") {
+      emit.$motion-tokens: true;
+      emit.$motion-curve-scope: "standalone";
+    }
     .target {
       opacity: 0;
       transform: translateX(0px);
@@ -19,13 +27,14 @@ function compileProbe(prefix: string): string {
         transform v.motion("spring-fast-spatial-duration") v.motion("spring-fast-spatial-easing");
     }
     .target.active { opacity: 1; transform: translateX(10px); }
-    :host, :root { @include v.motion-curve-fallbacks; }
+    @if meta.mixin-exists("motion-curve-fallbacks", "v") {
+      :host, :root { @include v.motion-curve-fallbacks; }
+    }
     @include m.global-reduced-motion;
-  `,
-  { loadPaths: ["src/styles"] }).css;
+  `, { loadPaths: [process.env.MOTION_BASE_STYLES ?? "src/styles"] }).css;
 }
 
-async function assertReducedMotion(page: import("playwright").Page): Promise<void> {
+async function assertReducedMotion(page: Page): Promise<void> {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setContent("<article></article>");
   const observed = await page.evaluate(({ styles, hostCss }) => {
@@ -58,6 +67,64 @@ async function assertReducedMotion(page: import("playwright").Page): Promise<voi
     "opacity", "color", "background-color", "border-color", "box-shadow", "visibility",
   ]);
   assert.equal(observed.event, "probe");
+}
+
+const readerBundle = await Bun.build({
+  entrypoints: ["motion-reader-browser-entry"],
+  target: "browser",
+  format: "iife",
+  plugins: [{
+    name: "motion-reader-entry",
+    setup(builder) {
+      builder.onResolve({ filter: /^motion-reader-browser-entry$/ }, () => ({
+        path: "motion-reader-browser-entry", namespace: "motion-reader",
+      }));
+      builder.onLoad({ filter: /.*/, namespace: "motion-reader" }, () => ({
+        contents: `import * as motion from "./src/core/motion"; globalThis.motionProbe = motion;`,
+        loader: "ts",
+        resolveDir: resolve("."),
+      }));
+    },
+  }],
+});
+assert(readerBundle.success, "Motion reader browser bundle");
+const readerScript = await readerBundle.outputs[0]!.text();
+
+async function assertReaderRealms(page: Page): Promise<void> {
+  await page.setContent("<iframe></iframe>");
+  await page.addScriptTag({ content: readerScript });
+  const result = await page.evaluate(async (script) => {
+    const { motionProbe } = globalThis as typeof globalThis & { motionProbe: typeof motion };
+    const host = document.documentElement;
+    const foreign = document.querySelector("iframe")!.contentDocument!.documentElement;
+    host.style.setProperty("--mtrl-sys-motion-duration-short4", ".23s");
+    foreign.style.setProperty("--mtrl-sys-motion-duration-short4", "715ms");
+    foreign.style.setProperty("--mtrl-sys-motion-easing-standard", "ease-in-out");
+    const fromWorker = await new Promise<[number, boolean]>((resolve, reject) => {
+      const url = URL.createObjectURL(new Blob([
+        script, '\npostMessage([motionProbe.readMotionDuration("short4"), motionProbe.isReducedMotion()]);',
+      ], { type: "text/javascript" }));
+      const worker = new Worker(url);
+      const cleanup = () => {
+        worker.terminate();
+        URL.revokeObjectURL(url);
+        clearTimeout(timeout);
+      };
+      const timeout = setTimeout(() => {
+        cleanup();
+        reject(new Error("Motion reader worker did not report"));
+      }, 2000);
+      worker.onmessage = ({ data }) => { cleanup(); resolve(data); };
+      worker.onerror = (error) => { cleanup(); reject(new Error(error.message)); };
+    });
+    return {
+      document: motionProbe.readMotionDuration("short4"),
+      iframe: motionProbe.readMotionDuration("short4", foreign),
+      iframeEasing: motionProbe.readMotionEasing("standard", foreign),
+      worker: fromWorker,
+    };
+  }, readerScript);
+  assert.deepEqual(result, { document: 230, iframe: 715, iframeEasing: "ease-in-out", worker: [200, false] });
 }
 
 const failures: unknown[] = [];
@@ -123,6 +190,7 @@ for (const engine of [chromium, webkit]) {
       console.log(`${engine.name()} ${prefix}: ${observed.join(", ")} ms`);
     }
     await assertMotionProperties(page);
+    await assertReaderRealms(page);
     await assertReducedMotion(page);
   } catch (error) {
     failures.push(error);
