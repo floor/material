@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import {
-  CEILING_BLIND_SPOT, commitIdleCeiling, heapWarmupCount, idleCeilingBytes, idleRowIsNamedNoisy,
-  readIdleCeilingRuns, replaceIdleCeiling, reviewIdleCeiling, WARMUP_SETTLED_TEXT,
+  applyIdleCeilingEdits, CEILING_BLIND_SPOT, commitIdleCeiling, heapWarmupCount, idleCeilingBytes,
+  idleRowIsNamedNoisy, readIdleCeilingRuns, replaceIdleCeiling, reviewIdleCeiling, WARMUP_SETTLED_TEXT,
 } from "../../scripts/heap-ceiling";
 
 const checkbox = [5854.6, 5853.3, 5911.9, 5855.2, 5854.4];
@@ -91,4 +91,14 @@ test("ceiling runs are five numbers and a rewrite stays inside its row", () => {
   expect(rewritten).toContain("factoryIdleMaxB: 5030");
   expect(rewritten).toContain("elementIdleMaxB: 7031");
   expect(rewritten.replace("elementIdleMaxB: 6062", "elementIdleMaxB: 5970")).toBe(check);
+});
+
+test("a failing run writes no ceiling edit", () => {
+  const source = '  { id: "checkbox", factoryIdleMaxB: 5030, elementIdleMaxB: 5970 },';
+  const edit = [{ id: "checkbox", kind: "element" as const, ceiling: 6062 }];
+  expect(applyIdleCeilingEdits(source, ["checkbox element idle over"], edit)).toBeUndefined();
+  expect(applyIdleCeilingEdits(source, [], [])).toBeUndefined();
+  const clean = applyIdleCeilingEdits(source, [], edit);
+  expect(clean).toContain("elementIdleMaxB: 6062");
+  expect(source).toContain("elementIdleMaxB: 5970");
 });
