@@ -7,7 +7,8 @@ import { previewVersions, verifyPreviewProvenance } from "../../scripts/next-pre
 
 interface Step { name?: string; run?: string; uses?: string }
 interface Job { if?: string; permissions?: Record<string, string>; steps: Step[] }
-const workflow = Bun.YAML.parse(await Bun.file(".github/workflows/publish.yml").text()) as {
+const { YAML } = Bun as unknown as { YAML: { parse(text: string): unknown } };
+const workflow = YAML.parse(await Bun.file(".github/workflows/publish.yml").text()) as {
   on: { push: { branches: string[]; tags: string[] } };
   concurrency: Record<string, unknown>;
   jobs: Record<string, Job>;
