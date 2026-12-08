@@ -36,7 +36,7 @@ function add(id: string, config: ScrollConfig, state: State = "rest") {
       declaredGaps: [{
         part: "state-layer",
         reason: "Scroll Field mixes hover colour into the container background; no independent state layer is painted.",
-        disposition: "fixture-gap" as const,
+        disposition: "literal" as const,
       }],
     }),
     parts: [
