@@ -683,6 +683,15 @@
       "tracking": "0.15pt"
     }
   },
+  "fab/container-corner/large/rest": {
+    "value": "CornerExtraLarge",
+    "url": "https://m3.material.io/components/floating-action-button/specs",
+    "section": "Tokens & specs · FAB - Size - Large · FAB large container shape",
+    "read": "2026-12-08",
+    "resolved": {
+      "radius": "28dp"
+    }
+  },
   "fab/container-height/default": {
     "value": "56dp",
     "url": "https://m3.material.io/components/floating-action-button/specs",
