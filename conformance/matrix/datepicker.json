@@ -2615,7 +2615,7 @@
         "case": "docked/focus",
         "element": "dayFocusLayer",
         "variant": "docked",
-        "state": "rest",
+        "state": "focus",
         "density": 0,
         "spec": {
           "value": "OnSurfaceVariant",
@@ -2659,7 +2659,7 @@
         "case": "modal/focus",
         "element": "dayFocusLayer",
         "variant": "modal",
-        "state": "rest",
+        "state": "focus",
         "density": 0,
         "spec": {
           "value": "OnSurfaceVariant",
@@ -5432,7 +5432,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "70ed8ee715259be1aafef976eb5e92e4977085b2920f63792e60d46a738b5dd1",
-    "measurementHash": "ad5b0d4c2dcff85203329e86790813f58b177577a45995d871bd12003d2f4855"
+    "inputHash": "1e22001455ca8c5e9603e1406426e9018590d0e7a9cf1e1b7deff0a244302b8a",
+    "measurementHash": "5dabeb9dd3d67ad54b39841ebdf918b87a3ab076fde2d05dd5fbc8dbc8ba0019"
   }
 }
