@@ -124,6 +124,7 @@ const missingVariants = [
   { prefix: "md.comp.filled-select.text-field.disabled.leading-icon.opacity", key: "select/leading-icon", issue: 1168 },
   { prefix: "md.comp.filled-select.text-field.hover.leading-icon.color", key: "select/leading-icon", issue: 1168 },
   { prefix: "md.comp.filled-select.text-field.focus.leading-icon.color", key: "select/leading-icon", issue: 1168 },
+  { prefix: "md.comp.carousel-item.disabled.container.color", key: "carousel/disabled-item", issue: 1147 },
   { prefix: "md.comp.outlined-card.icon.color", key: "card/icon", issue: 1155 },
 ] as const;
 
