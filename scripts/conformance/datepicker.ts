@@ -13,6 +13,7 @@ type Config = {
   toggle?: true;
   selected?: boolean;
   focusSelector?: string;
+  blurOnRest?: true;
 };
 
 const mount: Case["mount"] = (mtrl, host, data) => {
@@ -44,7 +45,9 @@ const mount: Case["mount"] = (mtrl, host, data) => {
   host.append(picker.element);
   page.measuredDatepicker = picker;
   picker.open();
-  if (config.focusSelector) {
+  if (config.blurOnRest) {
+    (document.activeElement as HTMLElement | null)?.blur?.();
+  } else if (config.focusSelector) {
     const dialog = host.querySelector(".mtrl-datepicker__calendar[open]");
     const target = dialog?.querySelector<HTMLElement>(config.focusSelector);
     if (dialog && target) {
@@ -161,7 +164,11 @@ const addProbeCase = (
   extraParts: Case["parts"] = [],
 ) => {
   const relFocus = targetSelector.startsWith(`${calendar} `) ? targetSelector.slice(calendar.length + 1) : targetSelector;
-  const fullConfig: Config = state === "focus" ? { ...config, focusSelector: relFocus } : config;
+  const fullConfig: Config = state === "focus"
+    ? { ...config, focusSelector: relFocus }
+    : state === "rest"
+      ? { ...config, blurOnRest: true }
+      : config;
   const markers = state === "rest" ? [] : interaction("verifiedState", targetSelector, state);
   cases.push({
     id,
