@@ -10,7 +10,7 @@ const configure = `@use "config" with ($typescale-tokens: true, $spring-tokens: 
   $direction-arms: true, $contrast-emit: preference, $tag-prefix: "x");`;
 
 describe("public configure-once Sass", () => {
-  test("emits zero CSS and exposes only the five configuration switches", () => {
+  test("emits zero CSS and exposes only the seven configuration settings", () => {
     expect(compile(configure)).toBe("");
     expect(compile(`@use "config";`)).toBe("");
     const css = compile(`${configure} @use "sass:meta"; .probe {
@@ -18,7 +18,7 @@ describe("public configure-once Sass", () => {
     }`);
     for (const declaration of ["--typescale-tokens: true", "--spring-tokens: true",
       "--direction-arms: true", "--contrast-emit: preference", '--tag-prefix: "x"']) expect(css).toContain(declaration);
-    expect((css.match(/--[\w-]+:/g) ?? []).length).toBe(5);
+    expect((css.match(/--[\w-]+:/g) ?? []).length).toBe(7);
   });
 
   // The configured gateway is neutral for every public entry. The nightly

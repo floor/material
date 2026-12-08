@@ -29,6 +29,7 @@ const COMMANDS = [
   "conformance-firefox:check",
   "conformance-rtl:check",
   // the browser checks
+  "motion-literals:check", "motion-runtime:check",
   "matrix:variants:check",
   "timepicker-dial-targets:check",
   "elements:check:a", "elements:check:b", "shadow-styles:check", "button-part-position:check", "form-control-state:check", "boolean-value-default:check",

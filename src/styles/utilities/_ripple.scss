@@ -31,11 +31,11 @@ $component: '#{base.$prefix}-ripple';
     will-change: transform, opacity;
     
     // Animation
-    transition: opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: opacity v.motion('duration-medium4') v.motion('easing-legacy');
     
     // Active ripple
     &.active {
-      animation: #{$component}-expand 0.4s cubic-bezier(0.4, 0, 0.2, 1) both;
+      animation: #{$component}-expand v.motion('duration-medium4') v.motion('easing-legacy') both;
       // The wave is the pressed state layer, as Compose's ripple is.
       opacity: v.state('pressed-state-layer-opacity');
     }

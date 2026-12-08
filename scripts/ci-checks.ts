@@ -33,6 +33,7 @@ export interface Group {
 // Preserve the original group definitions and selector. Shards only change scheduling.
 const SHARDS: Readonly<Record<string, readonly string[]>> = {
   "components-a": ["components-a"],
+  "motion-runtime": ["motion-runtime"],
   "ssr-upgrade": ["ssr-upgrade"],
   // These existing carousel checks each take more than the merged-shard budget.
   "carousel-behaviour-keys": ["carousel-behaviour-keys"],
@@ -95,6 +96,7 @@ export function browserShards(selected: readonly Group[]) {
 // they return (scripts/check-at-peer-floor.ts), so their place in a group
 // does not matter.
 export const GROUPS: readonly Group[] = [
+  { group: "motion-runtime", browsers: "chromium webkit", checks: ["motion-literals:check", "motion-runtime:check"] },
   { group: "elements-a", browsers: "chromium", checks: ["elements:check:a"] },
   { group: "elements-b", browsers: "chromium", checks: ["elements:check:b"] },
   { group: "shadow-styles", browsers: "chromium", checks: ["shadow-styles:check"] },

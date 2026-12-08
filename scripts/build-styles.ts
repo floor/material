@@ -142,6 +142,21 @@ export function directionArmsPrelude(): string {
   return `@use "abstract/emit" as arms-config with ($direction-arms: true);\n`;
 }
 
+function motionPrelude(scope: "combined" | "standalone", directionArms = false): string {
+  return `@use "abstract/emit" as motion-build-config with ($motion-tokens: true, $motion-curve-scope: "${scope}", $direction-arms: ${directionArms});\n`;
+}
+
+function motionFallbacks(selector: ":root" | ":host"): string {
+  return `\n${selector} { @include motion-vars.motion-curve-fallbacks; }`;
+}
+
+function compileShadow(source: string, options: sass.StringOptions<"sync">): sass.CompileResult {
+  return sass.compileString(
+    motionPrelude("standalone") + `@use "abstract/variables" as motion-vars; @use "${source}";` + motionFallbacks(":host"),
+    options,
+  );
+}
+
 /**
  * The cascade-layer prelude on every `material/styles/*` asset, including
  * `styles/contrast`. Pre-upgrade is first: a file that only opens
@@ -156,7 +171,7 @@ export function styleLayerOrder(): string {
   // in the full stylesheet, so their layer joins the order only when their own
   // sheet is loaded, and no default asset's declared order moves.
   const selective = Object.keys(componentStyles).filter(name => !componentStyles[name].optIn);
-  const layers = ["preupgrade", "base", "utilities", ...resolveStyleDependencies(selective)];
+  const layers = ["preupgrade", "motion-defaults", "base", "utilities", ...resolveStyleDependencies(selective)];
   return `@layer ${layers.map(layer => `mtrl.${layer}`).join(",")};`;
 }
 
@@ -175,10 +190,10 @@ export function compileThemeSources(sources: string[], emit: ContrastEmit = "all
 }
 
 function compileTheme(sources: string[], emit: ContrastEmit): sass.CompileResult {
-  const config = directionArmsPrelude() + (emit === "all" ? ""
-    : `@use "themes/base-theme" as contrast-config with ($contrast-emit: ${emit});\n`);
+  const config = motionPrelude("standalone", true) + (emit === "all" ? ""
+    : `@use "themes/base-theme" as contrast-config with ($contrast-emit: ${emit});\n`) + '@use "abstract/variables" as motion-vars;\n';
   const body = sources.map((source, i) => `@use "${source}" as entry${i};`).join("\n");
-  return sass.compileString(config + body, sassOptions());
+  return sass.compileString(config + body + motionFallbacks(":root"), sassOptions());
 }
 
 function recordStyleInputs(
@@ -254,7 +269,7 @@ export async function buildStyles(outdir: string, banner: string, graph?: Catalo
   resolveStyleDependencies(Object.keys(componentStyles));
   await validateRuntimeDependencies(outdir);
   const options = sassOptions();
-  const full = sass.compileString(directionArmsPrelude() + await readFile("src/styles/main.scss", "utf8"), options);
+  const full = sass.compileString(motionPrelude("combined", true) + await readFile("src/styles/main.scss", "utf8"), options);
 
   // Use Sass's parsed dependency graph, not text matching, to detect manifest drift.
   const loaded = full.loadedUrls.map(url => relative(resolve("src/styles"), fileURLToPath(url)).split(sep).join("/"));
@@ -324,6 +339,17 @@ export async function buildStyles(outdir: string, banner: string, graph?: Catalo
   await emit("styles/typography", typographyStyles, typographyDependencies);
   await emitExplicit(`styles/${contrastStyle}`, "baseline", true);
   await emit("styles/utilities", utilityStyles);
+  for (const scheme of ["standard", "snappy"]) {
+    const css = sass.compileString(`@use "motion"; [data-mtrl-motion="${scheme}"] { @include motion.tokens("${scheme}"); }`, options).css;
+    const name = `motion-${scheme}`;
+    await writeFile(`${outdir}/styles/${name}.css`, `${banner}\n${css}\n`);
+    await writeFile(`${outdir}/styles/${name}.js`, `import "./${name}.css";\n`);
+    if (graph) {
+      const inputs = ["src/styles/motion.scss", "src/styles/abstract/_motion-tokens.generated.scss"];
+      recordCatalogueInputs(graph.members, `dist/styles/${name}.css`, inputs);
+      recordCatalogueInputs(graph.addedMembers, `dist/styles/${name}.js`, inputs);
+    }
+  }
   // The MD2 look: opt-in, unlayered, and its own asset. It is not part of the
   // full stylesheet or of any default entry, so a page that does not import it
   // ships no rule of it.
@@ -386,7 +412,7 @@ async function emitElementStyles(outdir: string, options: sass.StringOptions<"sy
   const preupgrade = await preupgradeStyles(Object.values(elements).map(element => element.spec.name), options, recordPreupgrade);
   const styleExports: string[] = [];
   const write = async (name: string, source: string, imports: string[]) => {
-    const compiled = sass.compileString(`@use "${source}";`, options);
+    const compiled = compileShadow(source, options);
     const { css } = compiled;
     if (graph) {
       const output = `elements/css/${name}`;
@@ -421,7 +447,7 @@ async function emitElementStyles(outdir: string, options: sass.StringOptions<"sy
   for (const name of shadowOptIns(componentStyles)) {
     const entry = componentStyles[name];
     const source = entry.shadowSource ?? entry.source;
-    const compiled = sass.compileString(`@use "${source}";`, options);
+    const compiled = compileShadow(source, options);
     if (graph) {
       recordStyleInputs(graph, `elements/css/${name}.css`, [source], compiled);
       recordCatalogueInputs(graph.addedMembers, `dist/elements/css/${name}.js`, graph.members.get(`dist/elements/css/${name}.css`) ?? []);
@@ -450,7 +476,7 @@ async function emitElementStyles(outdir: string, options: sass.StringOptions<"sy
 
   // The standalone sheets stay scoped to one tag. The combined sheet can
   // share a single copy of the pre-upgrade rules for the two app bar names.
-  const appBars = sass.compileString('@use "elements/app-bars";', options);
+  const appBars = sass.compileString(motionPrelude("standalone") + '@use "abstract/variables" as motion-vars; @use "elements/app-bars";' + motionFallbacks(":root"), options);
   if (graph) {
     const inputs = appBars.loadedUrls.filter(url => url.protocol === "file:").map(url => fileURLToPath(url));
     recordCatalogueInputs(graph.members, "dist/elements/preupgrade.css", inputs);
@@ -494,7 +520,7 @@ export async function preupgradeStyles(
   assert.deepEqual([...partials].sort(), [...names].sort(), "Pre-upgrade partials differ from the elements");
   const rules = new Map<string, string>();
   for (const name of names) {
-    const compiled = sass.compileString(`@use "elements/${name}";`, options);
+    const compiled = sass.compileString(motionPrelude("standalone") + `@use "abstract/variables" as motion-vars; @use "elements/${name}";` + motionFallbacks(":root"), options);
     recordInputs?.(name, compiled);
     const { css } = compiled;
     // Non-ASCII output would start with a byte order mark, which breaks the

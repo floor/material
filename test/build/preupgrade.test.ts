@@ -230,9 +230,9 @@ describe("pre-upgrade styles", () => {
 
   test("the layer order names pre-upgrade first, and a per-element file does not redeclare it", () => {
     const order = cascadeLayerOrder();
-    expect(order.startsWith("@layer mtrl.preupgrade,mtrl.base,")).toBe(true);
+    expect(order.startsWith("@layer mtrl.preupgrade,mtrl.motion-defaults,mtrl.base,")).toBe(true);
     const button = preupgradeStylesheet(rules.get("button") as string, "/*! t */");
-    expect(button).not.toContain("@layer mtrl.preupgrade,mtrl.base");
+    expect(button).not.toContain("@layer mtrl.preupgrade,mtrl.motion-defaults,mtrl.base");
     expect(button).toContain("@layer mtrl.preupgrade{");
   });
 });

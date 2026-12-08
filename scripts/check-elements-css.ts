@@ -157,7 +157,7 @@ console.log(`pre-upgrade rollback: ${rollback.length} B; highest selector (${spe
 const order = cascadeLayerOrder();
 const base = await readFile("dist/styles/base.css", "utf8");
 assert(base.includes(order), "base.css does not declare the shared layer order");
-assert(order.startsWith("@layer mtrl.preupgrade,mtrl.base,"), "pre-upgrade is not first in the layer order");
+assert(order.startsWith("@layer mtrl.preupgrade,mtrl.motion-defaults,mtrl.base,"), "pre-upgrade is not first in the layer order");
 const typography = await readFile("dist/styles/typography.css", "utf8");
 assert(typography.includes(order), "typography.css does not declare the shared layer order");
 assert(typography.includes("@layer mtrl.base{"), "typography rules left mtrl.base");
@@ -168,7 +168,7 @@ assert(contrast.includes("@layer mtrl.base{"), "contrast rules left mtrl.base");
 const themeContrast = await readFile("dist/themes/baseline-contrast.css", "utf8");
 assert(!themeContrast.includes("@layer"), "a -contrast theme file declares a layer order");
 const button = await readFile("dist/elements/preupgrade/button.css", "utf8");
-assert(!button.includes("@layer mtrl.preupgrade,mtrl.base"), "a per-element file redeclares the layer order");
+assert(!button.includes("@layer mtrl.preupgrade,"), "a per-element file redeclares the layer order");
 assert.equal(
   import.meta.resolve("material/elements/preupgrade.css"),
   pathToFileURL(resolve("dist/elements/preupgrade.css")).href,

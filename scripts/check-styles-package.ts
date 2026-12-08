@@ -126,7 +126,7 @@ try {
   assert(defaults.includes("--type: false") && defaults.includes("--spring: false") && defaults.includes("--direction: false"));
   const members = compileSource(`@use "sass:meta"; @use "material/src/styles/config";
     .probe { @each $name, $value in meta.module-variables("config") { --#{$name}: #{meta.inspect($value)}; } }`);
-  assert.equal((members.match(/--[\w-]+:/g) ?? []).length, 5, "Only the five switches are public; maps are deferred");
+  assert.equal((members.match(/--[\w-]+:/g) ?? []).length, 7, "Only the seven settings are public; maps are deferred");
   const selective = compileSource(`${config} @use "material/src/styles/themes/ocean";
     @use "material/src/styles/components/button"; @use "material/src/styles/elements/button" as preupgrade-button; ${probe}`);
   assert(selective.includes("x-button:not(:defined)") && selective.includes("--type: true") && selective.includes("--spring: true"));
