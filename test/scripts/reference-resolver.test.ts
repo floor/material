@@ -126,6 +126,7 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
     expect(missing.every(row => row.inDenominator && row.reasonCode === "unimplemented-variant")).toBe(true);
     expect([...counts].map(([issue, tokens]) => [issue, tokens.length]).sort()).toEqual([
       [1125, 24], [1126, 33], [1134, 20], [1135, 21], [1136, 28],
+      [1141, 13], [1142, 12], [1143, 15], [1144, 8],
       [1145, 1], [1146, 6], [1147, 3], [1148, 7], [1149, 1], [1150, 1], [1151, 1], [981, 16],
     ]);
     for (const tokens of counts.values()) expect(new Set(tokens.map(row => row.issueKey)).size).toBe(1);
@@ -158,6 +159,22 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
     const selectedMark = menu("md.comp.menu.list-item.selected.with-leading-icon.trailing-icon.color");
     expect(selectedMark).toMatchObject({ state: "not-yet-measured", inDenominator: true });
     expect(selectedMark.issue).toBeUndefined();
+  });
+
+  test("List behaviour gaps keep their own issues without masking available parts", () => {
+    const list = (token: string) => resolveToken(`md.comp.list.${token}`, { cataloguePage: "lists" });
+    for (const [token, issue] of [
+      ["list-item.selected.dragged.container.expressive.shape", 1141],
+      ["reorder.list-item.trailing-supporting-text.color", 1142],
+      ["reveal.list-item.icon-button.focused.state-layer.color", 1143],
+      ["expand.container.shape", 1144],
+    ] as const) {
+      expect(list(token)).toMatchObject({ state: "not-implemented", inDenominator: true, issue });
+    }
+    for (const token of ["list-item.overline.weight", "list-item.disabled.state-layer.color",
+      "list-item.container.expressive.shape"]) {
+      expect(list(token)).toMatchObject({ state: "not-yet-measured", inDenominator: true });
+    }
   });
 
   test("measurement evidence stays with its page when Button and Split button share a token", () => {
