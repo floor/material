@@ -15,6 +15,7 @@ import {
   heroKeylines,
   cappedKeylines,
   fullScreenKeylines,
+  focalCount,
 } from "../keylines";
 import {
   type Strategy,
@@ -212,7 +213,10 @@ const extent = (keylines: KeylineList, size: number): [lead: number, trail: numb
 
 const contained = (options: LayoutOptions, keylines: KeylineList): Layout | null => {
   const { variant, gap, padding, size, count, loop } = options;
-  const strategy: Strategy = createStrategy(keylines, size, gap, padding, padding);
+  const alignTrailingFocal = options.reduced && variant === CAROUSEL_VARIANTS.MULTI_BROWSE &&
+    (options.config.itemWidth ?? CAROUSEL_DEFAULTS.ITEM_WIDTH) === CAROUSEL_DEFAULTS.ITEM_WIDTH &&
+    gap === CAROUSEL_DEFAULTS.GAP && count > focalCount(keylines);
+  const strategy: Strategy = createStrategy(keylines, size, gap, padding, padding, alignTrailingFocal);
   if (!strategy.valid) return null;
   const { itemSize, defaultKeylines } = strategy;
   const pitch = itemSize + strategy.gap;
