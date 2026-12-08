@@ -45,7 +45,9 @@ const properties = [...fieldProperties,
   "textAlign", "position", "pointerEvents", "transitionDuration", "transitionTimingFunction", "borderTopWidth",
 ];
 const parts = [
-  part("target", target), part("surface", tooltip), part("arrow", `${tooltip} .mtrl-tooltip__arrow`),
+  part("target", target), part("surface", tooltip),
+  // Tooltip text is a text node. The visible surface owns its typography and paint.
+  part("supporting-text", tooltip), part("arrow", `${tooltip} .mtrl-tooltip__arrow`),
   part("customCaret", `${tooltip} .mtrl-tooltip__arrow[data-shape="circle"]`),
   part("subhead", `${tooltip} h1,${tooltip} h2,${tooltip} h3,${tooltip} [role='heading']`),
   part("action", `${tooltip} button,${tooltip} a[href]`),
@@ -54,10 +56,14 @@ const cases: Case[] = [];
 for (const variant of ["plain","rich"] as const) {
   const config: Config = { variant, position: "bottom", direction: "ltr", state: "rest" };
   const add = (id: string, options: Config, scheme: "light" | "dark" = "light", density = 0) => {
+    // The trigger reaches hover or focus before the tooltip's show timer fires.
+    const visibleState = interaction("verifiedState", target, options.state).map(witness => ({
+      ...witness, selector: `:root:has(${witness.selector}) ${tooltip}`,
+    }));
     cases.push({
       id: `${variant}/${id}`, mount, config: options, scheme, density, properties,
       state: options.state, focusTarget: options.state === "focus" ? target : undefined,
-      parts: [...parts, ...interaction("verifiedState", target, options.state)],
+      parts: [...parts, ...visibleState],
     });
   };
   for (const scheme of ["light","dark"] as const) {
@@ -161,4 +167,4 @@ async function measureTooltipBehavior() {
 }
 
 if (process.argv.includes("--behavior") || process.argv.includes("--matrix-behavior")) await measureTooltipBehavior();
-else await runFieldFixture("tooltip", cases, id => id === "rich/persistent" ? ["target"] : ["target", "surface"]);
+else await runFieldFixture("tooltip", cases, id => id === "rich/persistent" ? ["target"] : ["target", "surface", "supporting-text"]);
