@@ -116,3 +116,32 @@ test("a compound literal joins the exact leaf to an authored owning slot", () =>
   expect(readProbeLiterals(unrelated, delivery, [width])[0]?.state).toBe("review");
   expect(readProbeLiterals(stock, delivery, [{ ...width, grammarPart: "fab.icon" }])[0]?.state).toBe("review");
 });
+
+test("the carousel firstLayer alias identifies only the item's before pseudo and still requires paint", () => {
+  const itemSelector = ".mtrl-carousel__item";
+  const layerSelector = `${itemSelector}:hover::before`;
+  const item = { ...node, id: "0/1", parts: ["first"], selectors: [itemSelector] };
+  const layer = { ...node, id: item.id + "::before", parts: ["firstLayer"], selectors: [layerSelector],
+    paint: { ...node.paint, background: true }, style: { "background-color": "rgb(11, 22, 33)" } };
+  const hovered = { ...fixture, state: "hover" as const, nodes: [{ ...item, pseudos: [layer] }] };
+  const stock: ProbeSnapshot = { ...snapshot, component: "carousel", theme: { ...snapshot.theme, kind: "control" },
+    cases: [hovered] };
+  const delivery = { ...sidecar, deliveries: { "styles.css": {
+    ...sidecar.deliveries["styles.css"], parts: { carousel: { [layerSelector]: "state-layer" } },
+  } } };
+  const colour = { ...target, fixturePart: "state-layer", grammarPart: "state-layer",
+    property: "background-color", state: "hover" as const };
+  expect(readProbeLiterals(stock, delivery, [colour])[0]).toMatchObject({
+    state: "read", reading: { element: layer.id, value: "rgb(11, 22, 33)" },
+  });
+  const unpainted = { ...layer, paint: { ...layer.paint, visible: false, background: false } };
+  expect(readProbeLiterals({ ...stock, cases: [{ ...hovered, nodes: [{ ...item, pseudos: [unpainted] }] }] },
+    delivery, [colour])[0]).toMatchObject({ state: "review", reason: "The captured part did not paint" });
+  for (const bad of [
+    { ...item, selectors: [".mtrl-carousel__layer"], pseudos: [layer] },
+    { ...item, pseudos: [{ ...layer, id: item.id + "::after" }] },
+  ]) {
+    expect(readProbeLiterals({ ...stock, cases: [{ ...hovered, nodes: [bad] }] }, delivery, [colour])[0]?.state).toBe("fixture-gap");
+  }
+  expect(readProbeLiterals({ ...stock, component: "button" }, delivery, [colour])[0]?.state).toBe("fixture-gap");
+});

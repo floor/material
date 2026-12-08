@@ -205,6 +205,8 @@ function componentPart(compound: string): string | undefined {
   if (terminal.includes("::")) {
     if (parts.size === 1 && parts.has("track") && blocks.size === 1 && blocks.has("switch") &&
         terminal.endsWith("::after")) return "state-layer";
+    if (classes.includes("mtrl-carousel__item") && parts.size === 1 && blocks.size === 1 &&
+        terminal.endsWith("::before")) return "state-layer";
     // Button and Icon Button use ::before for the interaction layer.
     // Other pseudos remain unnamed without a known paint part.
     return blocks.size === 1 && (blocks.has("button") || blocks.has("icon-button")) &&
