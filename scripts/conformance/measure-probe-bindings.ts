@@ -92,7 +92,8 @@ function plan(target: Target, captured: SnapshotCase): RowBinding {
     key, property: token, aspect, case: binding.case,
     probe: { part: "probe:" + key, style },
     m3Token: token,
-    spec: { value: reference.value, url: entry.page, section: token, read: entry.read },
+    // The references check compares spec.section exactly with the generator's form.
+    spec: { value: reference.value, url: entry.page, section: `Tokens & specs · ${token}`, read: entry.read },
     boundPart: {
       path, identity, property, bindingElement: binding.element, bindingProperty: binding.property,
       state: captured.state, ...(interaction && { interaction }),

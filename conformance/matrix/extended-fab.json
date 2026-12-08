@@ -16,7 +16,7 @@
         "spec": {
           "value": "96dp",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · Extended FAB - Size - Large · Extended FAB large container height",
+          "section": "Tokens & specs \u00b7 Extended FAB - Size - Large \u00b7 Extended FAB large container height",
           "read": "2026-11-26"
         },
         "compose": {
@@ -50,7 +50,7 @@
         "spec": {
           "value": "80dp",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · Extended FAB - Size - Medium · Extended FAB medium container height",
+          "section": "Tokens & specs \u00b7 Extended FAB - Size - Medium \u00b7 Extended FAB medium container height",
           "read": "2026-11-26"
         },
         "compose": {
@@ -118,7 +118,7 @@
         "spec": {
           "value": "16dp",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · Extended FAB - Size - Large · Extended FAB large icon label space",
+          "section": "Tokens & specs \u00b7 Extended FAB - Size - Large \u00b7 Extended FAB large icon label space",
           "read": "2026-11-26"
         },
         "compose": {
@@ -152,7 +152,7 @@
         "spec": {
           "value": "12dp",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · Extended FAB - Size - Medium · Extended FAB medium icon label space",
+          "section": "Tokens & specs \u00b7 Extended FAB - Size - Medium \u00b7 Extended FAB medium icon label space",
           "read": "2026-11-26"
         },
         "compose": {
@@ -186,7 +186,7 @@
         "spec": {
           "value": "8dp",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · Extended FAB - Size - Small · Extended FAB small icon label space",
+          "section": "Tokens & specs \u00b7 Extended FAB - Size - Small \u00b7 Extended FAB small icon label space",
           "read": "2026-11-26"
         },
         "compose": {
@@ -220,7 +220,7 @@
         "spec": {
           "value": "36dp",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · Extended FAB - Size - Large · Extended FAB large icon size",
+          "section": "Tokens & specs \u00b7 Extended FAB - Size - Large \u00b7 Extended FAB large icon size",
           "read": "2026-11-26"
         },
         "compose": {
@@ -254,7 +254,7 @@
         "spec": {
           "value": "28dp",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · Extended FAB - Size - Medium · Extended FAB medium icon size",
+          "section": "Tokens & specs \u00b7 Extended FAB - Size - Medium \u00b7 Extended FAB medium icon size",
           "read": "2026-11-26"
         },
         "compose": {
@@ -319,7 +319,7 @@
         "spec": {
           "value": "TitleMedium",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · Extended FAB - Size - Small · Extended FAB small label text",
+          "section": "Tokens & specs \u00b7 Extended FAB - Size - Small \u00b7 Extended FAB small label text",
           "read": "2026-11-26",
           "resolved": {
             "size": "16pt",
@@ -370,7 +370,7 @@
         "spec": {
           "value": "56dp",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.container.height",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.container.height",
           "read": "2026-12-06"
         },
         "compose": {
@@ -403,7 +403,7 @@
         "spec": {
           "value": "CornerLarge",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.container.shape",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.container.shape",
           "read": "2026-12-06"
         },
         "compose": {
@@ -443,7 +443,7 @@
         "spec": {
           "value": "12dp",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.icon-label-space",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.icon-label-space",
           "read": "2026-12-06"
         },
         "compose": {
@@ -477,7 +477,7 @@
         "spec": {
           "value": "24dp",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.icon.size",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.icon.size",
           "read": "2026-12-06"
         },
         "compose": {
@@ -510,7 +510,7 @@
         "spec": {
           "value": "CornerExtraLarge",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.large.container.shape",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.large.container.shape",
           "read": "2026-12-06"
         },
         "compose": {
@@ -549,7 +549,7 @@
         "spec": {
           "value": "HeadlineSmall",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.large.label-text",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.large.label-text",
           "read": "2026-12-06"
         },
         "compose": {
@@ -588,7 +588,7 @@
         "spec": {
           "value": "28dp",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.large.leading-space",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.large.leading-space",
           "read": "2026-12-06"
         },
         "compose": {
@@ -621,7 +621,7 @@
         "spec": {
           "value": "28dp",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.large.trailing-space",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.large.trailing-space",
           "read": "2026-12-06"
         },
         "compose": {
@@ -655,7 +655,7 @@
         "spec": {
           "value": "16dp",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.leading-space",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.leading-space",
           "read": "2026-12-06"
         },
         "compose": {
@@ -688,7 +688,7 @@
         "spec": {
           "value": "CornerLargeIncreased",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.medium.container.shape",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.medium.container.shape",
           "read": "2026-12-06"
         },
         "compose": {
@@ -724,7 +724,7 @@
         "spec": {
           "value": "TitleLarge",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.medium.label-text",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.medium.label-text",
           "read": "2026-12-06"
         },
         "compose": {
@@ -763,7 +763,7 @@
         "spec": {
           "value": "26dp",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.medium.leading-space",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.medium.leading-space",
           "read": "2026-12-06"
         },
         "compose": {
@@ -796,7 +796,7 @@
         "spec": {
           "value": "26dp",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.medium.trailing-space",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.medium.trailing-space",
           "read": "2026-12-06"
         },
         "compose": {
@@ -830,7 +830,7 @@
         "spec": {
           "value": "PrimaryContainer",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.primary-container.container.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.primary-container.container.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#EADDFF",
@@ -874,7 +874,7 @@
         "spec": {
           "value": "Level3",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.primary-container.container.elevation",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.primary-container.container.elevation",
           "read": "2026-12-06"
         },
         "compose": {
@@ -912,7 +912,7 @@
         "spec": {
           "value": "Shadow",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.primary-container.container.shadow-color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.primary-container.container.shadow-color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#000000",
@@ -956,7 +956,7 @@
         "spec": {
           "value": "Level3",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.primary-container.focused.container.elevation",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.primary-container.focused.container.elevation",
           "read": "2026-12-06"
         },
         "compose": {
@@ -994,7 +994,7 @@
         "spec": {
           "value": "OnPrimaryContainer",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.primary-container.focused.icon.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.primary-container.focused.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#21005D",
@@ -1038,7 +1038,7 @@
         "spec": {
           "value": "OnPrimaryContainer",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.primary-container.focused.label-text.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.primary-container.focused.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#21005D",
@@ -1082,7 +1082,7 @@
         "spec": {
           "value": "OnPrimaryContainer",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.primary-container.focused.state-layer.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.primary-container.focused.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#21005D",
@@ -1126,7 +1126,7 @@
         "spec": {
           "value": "0.1",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.primary-container.focused.state-layer.opacity",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.primary-container.focused.state-layer.opacity",
           "read": "2026-12-06"
         },
         "compose": {
@@ -1160,7 +1160,7 @@
         "spec": {
           "value": "Level4",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.primary-container.hovered.container.elevation",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.primary-container.hovered.container.elevation",
           "read": "2026-12-06"
         },
         "compose": {
@@ -1198,7 +1198,7 @@
         "spec": {
           "value": "OnPrimaryContainer",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.primary-container.hovered.icon.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.primary-container.hovered.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#21005D",
@@ -1242,7 +1242,7 @@
         "spec": {
           "value": "OnPrimaryContainer",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.primary-container.hovered.label-text.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.primary-container.hovered.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#21005D",
@@ -1286,7 +1286,7 @@
         "spec": {
           "value": "OnPrimaryContainer",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.primary-container.hovered.state-layer.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.primary-container.hovered.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#21005D",
@@ -1330,7 +1330,7 @@
         "spec": {
           "value": "0.08",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.primary-container.hovered.state-layer.opacity",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.primary-container.hovered.state-layer.opacity",
           "read": "2026-12-06"
         },
         "compose": {
@@ -1364,7 +1364,7 @@
         "spec": {
           "value": "OnPrimaryContainer",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.primary-container.icon.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.primary-container.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#21005D",
@@ -1408,7 +1408,7 @@
         "spec": {
           "value": "OnPrimaryContainer",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.primary-container.label-text.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.primary-container.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#21005D",
@@ -1452,7 +1452,7 @@
         "spec": {
           "value": "Level3",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.primary-container.pressed.container.elevation",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.primary-container.pressed.container.elevation",
           "read": "2026-12-06"
         },
         "compose": {
@@ -1490,7 +1490,7 @@
         "spec": {
           "value": "OnPrimaryContainer",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.primary-container.pressed.icon.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.primary-container.pressed.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#21005D",
@@ -1534,7 +1534,7 @@
         "spec": {
           "value": "OnPrimaryContainer",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.primary-container.pressed.label-text.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.primary-container.pressed.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#21005D",
@@ -1578,7 +1578,7 @@
         "spec": {
           "value": "OnPrimaryContainer",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.primary-container.pressed.state-layer.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.primary-container.pressed.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#21005D",
@@ -1622,7 +1622,7 @@
         "spec": {
           "value": "0.1",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.primary-container.pressed.state-layer.opacity",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.primary-container.pressed.state-layer.opacity",
           "read": "2026-12-06"
         },
         "compose": {
@@ -1656,7 +1656,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.primary.container.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.primary.container.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
@@ -1705,7 +1705,7 @@
         "spec": {
           "value": "Level3",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.primary.container.elevation",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.primary.container.elevation",
           "read": "2026-12-06"
         },
         "compose": {
@@ -1746,7 +1746,7 @@
         "spec": {
           "value": "Shadow",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.primary.container.shadow-color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.primary.container.shadow-color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#000000",
@@ -1790,7 +1790,7 @@
         "spec": {
           "value": "Level3",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.primary.focused.container.elevation",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.primary.focused.container.elevation",
           "read": "2026-12-06"
         },
         "compose": {
@@ -1831,7 +1831,7 @@
         "spec": {
           "value": "OnPrimary",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.primary.focused.icon.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.primary.focused.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -1880,7 +1880,7 @@
         "spec": {
           "value": "OnPrimary",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.primary.focused.label-text.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.primary.focused.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -1929,7 +1929,7 @@
         "spec": {
           "value": "OnPrimary",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.primary.focused.state-layer.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.primary.focused.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -1973,7 +1973,7 @@
         "spec": {
           "value": "0.1",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.primary.focused.state-layer.opacity",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.primary.focused.state-layer.opacity",
           "read": "2026-12-06"
         },
         "compose": {
@@ -2007,7 +2007,7 @@
         "spec": {
           "value": "Level4",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.primary.hovered.container.elevation",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.primary.hovered.container.elevation",
           "read": "2026-12-06"
         },
         "compose": {
@@ -2048,7 +2048,7 @@
         "spec": {
           "value": "OnPrimary",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.primary.hovered.icon.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.primary.hovered.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -2097,7 +2097,7 @@
         "spec": {
           "value": "OnPrimary",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.primary.hovered.label-text.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.primary.hovered.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -2146,7 +2146,7 @@
         "spec": {
           "value": "OnPrimary",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.primary.hovered.state-layer.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.primary.hovered.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -2190,7 +2190,7 @@
         "spec": {
           "value": "0.08",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.primary.hovered.state-layer.opacity",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.primary.hovered.state-layer.opacity",
           "read": "2026-12-06"
         },
         "compose": {
@@ -2224,7 +2224,7 @@
         "spec": {
           "value": "OnPrimary",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.primary.icon.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.primary.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -2273,7 +2273,7 @@
         "spec": {
           "value": "OnPrimary",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.primary.label-text.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.primary.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -2322,7 +2322,7 @@
         "spec": {
           "value": "Level3",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.primary.pressed.container.elevation",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.primary.pressed.container.elevation",
           "read": "2026-12-06"
         },
         "compose": {
@@ -2363,7 +2363,7 @@
         "spec": {
           "value": "OnPrimary",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.primary.pressed.icon.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.primary.pressed.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -2412,7 +2412,7 @@
         "spec": {
           "value": "OnPrimary",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.primary.pressed.label-text.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.primary.pressed.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -2461,7 +2461,7 @@
         "spec": {
           "value": "OnPrimary",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.primary.pressed.state-layer.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.primary.pressed.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -2505,7 +2505,7 @@
         "spec": {
           "value": "0.1",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.primary.pressed.state-layer.opacity",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.primary.pressed.state-layer.opacity",
           "read": "2026-12-06"
         },
         "compose": {
@@ -2539,7 +2539,7 @@
         "spec": {
           "value": "SecondaryContainer",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.secondary-container.container.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.secondary-container.container.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#E8DEF8",
@@ -2583,7 +2583,7 @@
         "spec": {
           "value": "Level3",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.secondary-container.container.elevation",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.secondary-container.container.elevation",
           "read": "2026-12-06"
         },
         "compose": {
@@ -2621,7 +2621,7 @@
         "spec": {
           "value": "Shadow",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.secondary-container.container.shadow-color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.secondary-container.container.shadow-color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#000000",
@@ -2665,7 +2665,7 @@
         "spec": {
           "value": "Level3",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.secondary-container.focused.container.elevation",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.secondary-container.focused.container.elevation",
           "read": "2026-12-06"
         },
         "compose": {
@@ -2703,7 +2703,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.secondary-container.focused.icon.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.secondary-container.focused.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -2747,7 +2747,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.secondary-container.focused.label-text.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.secondary-container.focused.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -2791,7 +2791,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.secondary-container.focused.state-layer.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.secondary-container.focused.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -2835,7 +2835,7 @@
         "spec": {
           "value": "0.1",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.secondary-container.focused.state-layer.opacity",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.secondary-container.focused.state-layer.opacity",
           "read": "2026-12-06"
         },
         "compose": {
@@ -2869,7 +2869,7 @@
         "spec": {
           "value": "Level4",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.secondary-container.hovered.container.elevation",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.secondary-container.hovered.container.elevation",
           "read": "2026-12-06"
         },
         "compose": {
@@ -2907,7 +2907,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.secondary-container.hovered.icon.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.secondary-container.hovered.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -2951,7 +2951,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.secondary-container.hovered.label-text.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.secondary-container.hovered.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -2995,7 +2995,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.secondary-container.hovered.state-layer.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.secondary-container.hovered.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -3039,7 +3039,7 @@
         "spec": {
           "value": "0.08",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.secondary-container.hovered.state-layer.opacity",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.secondary-container.hovered.state-layer.opacity",
           "read": "2026-12-06"
         },
         "compose": {
@@ -3073,7 +3073,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.secondary-container.icon.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.secondary-container.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -3117,7 +3117,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.secondary-container.label-text.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.secondary-container.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -3161,7 +3161,7 @@
         "spec": {
           "value": "Level3",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.secondary-container.pressed.container.elevation",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.secondary-container.pressed.container.elevation",
           "read": "2026-12-06"
         },
         "compose": {
@@ -3199,7 +3199,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.secondary-container.pressed.icon.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.secondary-container.pressed.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -3243,7 +3243,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.secondary-container.pressed.label-text.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.secondary-container.pressed.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -3287,7 +3287,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.secondary-container.pressed.state-layer.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.secondary-container.pressed.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -3331,7 +3331,7 @@
         "spec": {
           "value": "0.1",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.secondary-container.pressed.state-layer.opacity",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.secondary-container.pressed.state-layer.opacity",
           "read": "2026-12-06"
         },
         "compose": {
@@ -3365,7 +3365,7 @@
         "spec": {
           "value": "Secondary",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.secondary.container.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.secondary.container.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#625B71",
@@ -3409,7 +3409,7 @@
         "spec": {
           "value": "Level3",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.secondary.container.elevation",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.secondary.container.elevation",
           "read": "2026-12-06"
         },
         "compose": {
@@ -3447,7 +3447,7 @@
         "spec": {
           "value": "Shadow",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.secondary.container.shadow-color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.secondary.container.shadow-color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#000000",
@@ -3491,7 +3491,7 @@
         "spec": {
           "value": "Level3",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.secondary.focused.container.elevation",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.secondary.focused.container.elevation",
           "read": "2026-12-06"
         },
         "compose": {
@@ -3529,7 +3529,7 @@
         "spec": {
           "value": "OnSecondary",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.secondary.focused.icon.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.secondary.focused.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -3573,7 +3573,7 @@
         "spec": {
           "value": "OnSecondary",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.secondary.focused.label-text.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.secondary.focused.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -3617,7 +3617,7 @@
         "spec": {
           "value": "OnSecondary",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.secondary.focused.state-layer.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.secondary.focused.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -3661,7 +3661,7 @@
         "spec": {
           "value": "0.1",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.secondary.focused.state-layer.opacity",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.secondary.focused.state-layer.opacity",
           "read": "2026-12-06"
         },
         "compose": {
@@ -3695,7 +3695,7 @@
         "spec": {
           "value": "Level4",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.secondary.hovered.container.elevation",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.secondary.hovered.container.elevation",
           "read": "2026-12-06"
         },
         "compose": {
@@ -3733,7 +3733,7 @@
         "spec": {
           "value": "OnSecondary",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.secondary.hovered.icon.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.secondary.hovered.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -3777,7 +3777,7 @@
         "spec": {
           "value": "OnSecondary",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.secondary.hovered.label-text.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.secondary.hovered.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -3821,7 +3821,7 @@
         "spec": {
           "value": "OnSecondary",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.secondary.hovered.state-layer.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.secondary.hovered.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -3865,7 +3865,7 @@
         "spec": {
           "value": "0.08",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.secondary.hovered.state-layer.opacity",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.secondary.hovered.state-layer.opacity",
           "read": "2026-12-06"
         },
         "compose": {
@@ -3899,7 +3899,7 @@
         "spec": {
           "value": "OnSecondary",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.secondary.icon.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.secondary.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -3943,7 +3943,7 @@
         "spec": {
           "value": "OnSecondary",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.secondary.label-text.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.secondary.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -3987,7 +3987,7 @@
         "spec": {
           "value": "Level3",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.secondary.pressed.container.elevation",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.secondary.pressed.container.elevation",
           "read": "2026-12-06"
         },
         "compose": {
@@ -4025,7 +4025,7 @@
         "spec": {
           "value": "OnSecondary",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.secondary.pressed.icon.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.secondary.pressed.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -4069,7 +4069,7 @@
         "spec": {
           "value": "OnSecondary",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.secondary.pressed.label-text.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.secondary.pressed.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -4113,7 +4113,7 @@
         "spec": {
           "value": "OnSecondary",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.secondary.pressed.state-layer.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.secondary.pressed.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -4157,7 +4157,7 @@
         "spec": {
           "value": "0.1",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.secondary.pressed.state-layer.opacity",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.secondary.pressed.state-layer.opacity",
           "read": "2026-12-06"
         },
         "compose": {
@@ -4190,7 +4190,7 @@
         "spec": {
           "value": "CornerLarge",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.small.container.shape",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.small.container.shape",
           "read": "2026-12-06"
         },
         "compose": {
@@ -4229,7 +4229,7 @@
         "spec": {
           "value": "TitleMedium",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.small.label-text",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.small.label-text",
           "read": "2026-12-06"
         },
         "compose": {
@@ -4268,7 +4268,7 @@
         "spec": {
           "value": "16dp",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.small.leading-space",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.small.leading-space",
           "read": "2026-12-06"
         },
         "compose": {
@@ -4301,7 +4301,7 @@
         "spec": {
           "value": "16dp",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.small.trailing-space",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.small.trailing-space",
           "read": "2026-12-06"
         },
         "compose": {
@@ -4335,7 +4335,7 @@
         "spec": {
           "value": "TertiaryContainer",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.tertiary-container.container.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.tertiary-container.container.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFD8E4",
@@ -4379,7 +4379,7 @@
         "spec": {
           "value": "Level3",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.tertiary-container.container.elevation",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.tertiary-container.container.elevation",
           "read": "2026-12-06"
         },
         "compose": {
@@ -4417,7 +4417,7 @@
         "spec": {
           "value": "Shadow",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.tertiary-container.container.shadow-color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.tertiary-container.container.shadow-color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#000000",
@@ -4461,7 +4461,7 @@
         "spec": {
           "value": "Level3",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.tertiary-container.focused.container.elevation",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.tertiary-container.focused.container.elevation",
           "read": "2026-12-06"
         },
         "compose": {
@@ -4499,7 +4499,7 @@
         "spec": {
           "value": "OnTertiaryContainer",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.tertiary-container.focused.icon.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.tertiary-container.focused.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#31111D",
@@ -4543,7 +4543,7 @@
         "spec": {
           "value": "OnTertiaryContainer",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.tertiary-container.focused.label-text.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.tertiary-container.focused.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#31111D",
@@ -4587,7 +4587,7 @@
         "spec": {
           "value": "OnTertiaryContainer",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.tertiary-container.focused.state-layer.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.tertiary-container.focused.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#31111D",
@@ -4631,7 +4631,7 @@
         "spec": {
           "value": "0.1",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.tertiary-container.focused.state-layer.opacity",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.tertiary-container.focused.state-layer.opacity",
           "read": "2026-12-06"
         },
         "compose": {
@@ -4665,7 +4665,7 @@
         "spec": {
           "value": "Level4",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.tertiary-container.hovered.container.elevation",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.tertiary-container.hovered.container.elevation",
           "read": "2026-12-06"
         },
         "compose": {
@@ -4703,7 +4703,7 @@
         "spec": {
           "value": "OnTertiaryContainer",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.tertiary-container.hovered.icon.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.tertiary-container.hovered.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#31111D",
@@ -4747,7 +4747,7 @@
         "spec": {
           "value": "OnTertiaryContainer",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.tertiary-container.hovered.label-text.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.tertiary-container.hovered.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#31111D",
@@ -4791,7 +4791,7 @@
         "spec": {
           "value": "OnTertiaryContainer",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.tertiary-container.hovered.state-layer.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.tertiary-container.hovered.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#31111D",
@@ -4835,7 +4835,7 @@
         "spec": {
           "value": "0.08",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.tertiary-container.hovered.state-layer.opacity",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.tertiary-container.hovered.state-layer.opacity",
           "read": "2026-12-06"
         },
         "compose": {
@@ -4869,7 +4869,7 @@
         "spec": {
           "value": "OnTertiaryContainer",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.tertiary-container.icon.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.tertiary-container.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#31111D",
@@ -4913,7 +4913,7 @@
         "spec": {
           "value": "OnTertiaryContainer",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.tertiary-container.label-text.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.tertiary-container.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#31111D",
@@ -4957,7 +4957,7 @@
         "spec": {
           "value": "Level3",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.tertiary-container.pressed.container.elevation",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.tertiary-container.pressed.container.elevation",
           "read": "2026-12-06"
         },
         "compose": {
@@ -4995,7 +4995,7 @@
         "spec": {
           "value": "OnTertiaryContainer",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.tertiary-container.pressed.icon.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.tertiary-container.pressed.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#31111D",
@@ -5039,7 +5039,7 @@
         "spec": {
           "value": "OnTertiaryContainer",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.tertiary-container.pressed.label-text.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.tertiary-container.pressed.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#31111D",
@@ -5083,7 +5083,7 @@
         "spec": {
           "value": "OnTertiaryContainer",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.tertiary-container.pressed.state-layer.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.tertiary-container.pressed.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#31111D",
@@ -5127,7 +5127,7 @@
         "spec": {
           "value": "0.1",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.tertiary-container.pressed.state-layer.opacity",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.tertiary-container.pressed.state-layer.opacity",
           "read": "2026-12-06"
         },
         "compose": {
@@ -5161,7 +5161,7 @@
         "spec": {
           "value": "Tertiary",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.tertiary.container.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.tertiary.container.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#7D5260",
@@ -5205,7 +5205,7 @@
         "spec": {
           "value": "Level3",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.tertiary.container.elevation",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.tertiary.container.elevation",
           "read": "2026-12-06"
         },
         "compose": {
@@ -5243,7 +5243,7 @@
         "spec": {
           "value": "Shadow",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.tertiary.container.shadow-color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.tertiary.container.shadow-color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#000000",
@@ -5287,7 +5287,7 @@
         "spec": {
           "value": "Level3",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.tertiary.focused.container.elevation",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.tertiary.focused.container.elevation",
           "read": "2026-12-06"
         },
         "compose": {
@@ -5325,7 +5325,7 @@
         "spec": {
           "value": "OnTertiary",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.tertiary.focused.icon.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.tertiary.focused.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -5369,7 +5369,7 @@
         "spec": {
           "value": "OnTertiary",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.tertiary.focused.label-text.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.tertiary.focused.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -5413,7 +5413,7 @@
         "spec": {
           "value": "OnTertiary",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.tertiary.focused.state-layer.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.tertiary.focused.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -5457,7 +5457,7 @@
         "spec": {
           "value": "0.1",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.tertiary.focused.state-layer.opacity",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.tertiary.focused.state-layer.opacity",
           "read": "2026-12-06"
         },
         "compose": {
@@ -5491,7 +5491,7 @@
         "spec": {
           "value": "Level4",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.tertiary.hovered.container.elevation",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.tertiary.hovered.container.elevation",
           "read": "2026-12-06"
         },
         "compose": {
@@ -5529,7 +5529,7 @@
         "spec": {
           "value": "OnTertiary",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.tertiary.hovered.icon.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.tertiary.hovered.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -5573,7 +5573,7 @@
         "spec": {
           "value": "OnTertiary",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.tertiary.hovered.label-text.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.tertiary.hovered.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -5617,7 +5617,7 @@
         "spec": {
           "value": "OnTertiary",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.tertiary.hovered.state-layer.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.tertiary.hovered.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -5661,7 +5661,7 @@
         "spec": {
           "value": "0.08",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.tertiary.hovered.state-layer.opacity",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.tertiary.hovered.state-layer.opacity",
           "read": "2026-12-06"
         },
         "compose": {
@@ -5695,7 +5695,7 @@
         "spec": {
           "value": "OnTertiary",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.tertiary.icon.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.tertiary.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -5739,7 +5739,7 @@
         "spec": {
           "value": "OnTertiary",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.tertiary.label-text.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.tertiary.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -5783,7 +5783,7 @@
         "spec": {
           "value": "Level3",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.tertiary.pressed.container.elevation",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.tertiary.pressed.container.elevation",
           "read": "2026-12-06"
         },
         "compose": {
@@ -5821,7 +5821,7 @@
         "spec": {
           "value": "OnTertiary",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.tertiary.pressed.icon.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.tertiary.pressed.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -5865,7 +5865,7 @@
         "spec": {
           "value": "OnTertiary",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.tertiary.pressed.label-text.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.tertiary.pressed.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -5909,7 +5909,7 @@
         "spec": {
           "value": "OnTertiary",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.tertiary.pressed.state-layer.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.tertiary.pressed.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -5953,7 +5953,7 @@
         "spec": {
           "value": "0.1",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.tertiary.pressed.state-layer.opacity",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.tertiary.pressed.state-layer.opacity",
           "read": "2026-12-06"
         },
         "compose": {
@@ -5987,7 +5987,7 @@
         "spec": {
           "value": "20dp",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "Tokens & specs · md.comp.extended-fab.trailing-space",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.trailing-space",
           "read": "2026-12-06"
         },
         "compose": {
@@ -6021,7 +6021,7 @@
         "spec": {
           "value": "Secondary",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "md.comp.extended-fab.surface.focus.indicator.color",
+          "section": "Tokens & specs \u00b7 md.comp.extended-fab.surface.focus.indicator.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#625B71",

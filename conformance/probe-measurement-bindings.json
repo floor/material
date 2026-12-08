@@ -1,3545 +1,3545 @@
 {
-  "extended-fab": [
-    {
-      "key": "probe/extended-fab/surface/focus/indicator/color",
-      "property": "md.comp.extended-fab.surface.focus.indicator.color",
-      "aspect": "colour",
-      "case": "surface/small/focus-visible",
-      "probe": {
-        "part": "probe:probe/extended-fab/surface/focus/indicator/color",
-        "style": "outlineColor"
-      },
-      "m3Token": "md.comp.extended-fab.surface.focus.indicator.color",
-      "spec": {
-        "value": "Secondary",
-        "url": "https://m3.material.io/components/extended-fab/specs",
-        "section": "md.comp.extended-fab.surface.focus.indicator.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-extended-fab",
-              "mtrl-extended-fab--fixed",
-              "mtrl-extended-fab--small",
-              "mtrl-extended-fab--surface"
-            ]
-          }
-        ],
-        "property": "outline-color",
-        "state": "focus-visible",
-        "bindingElement": "0/1/0/0",
-        "bindingProperty": "outline-color"
-      }
-    }
-  ],
-  "fab": [
-    {
-      "key": "probe/fab/container/shape",
-      "property": "md.comp.fab.container.shape",
-      "aspect": "shape",
-      "case": "size/default/rest",
-      "probe": {
-        "part": "probe:probe/fab/container/shape",
-        "style": "borderTopLeftRadius"
-      },
-      "m3Token": "md.comp.fab.container.shape",
-      "spec": {
-        "value": "CornerLarge",
-        "url": "https://m3.material.io/components/floating-action-button/specs",
-        "section": "md.comp.fab.container.shape",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-fab",
-              "mtrl-fab--default",
-              "mtrl-fab--primary-container"
-            ]
-          }
-        ],
-        "property": "border-top-left-radius",
-        "state": "rest",
-        "bindingElement": "0/1/0/0",
-        "bindingProperty": "border-top-left-radius"
-      }
-    }
-  ],
-  "icon-button": [
-    {
-      "key": "probe/icon-button/focus/indicator/color",
-      "property": "md.comp.icon-button.focus.indicator.color",
-      "aspect": "colour",
-      "case": "filled/m/focus",
-      "probe": {
-        "part": "probe:probe/icon-button/focus/indicator/color",
-        "style": "outlineColor"
-      },
-      "m3Token": "md.comp.icon-button.focus.indicator.color",
-      "spec": {
-        "value": "Secondary",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.focus.indicator.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--filled",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--round"
-            ]
-          }
-        ],
-        "property": "outline-color",
-        "state": "focus",
-        "bindingElement": "0/1/0/0",
-        "bindingProperty": "outline-color"
-      }
+ "extended-fab": [
+  {
+   "key": "probe/extended-fab/surface/focus/indicator/color",
+   "property": "md.comp.extended-fab.surface.focus.indicator.color",
+   "aspect": "colour",
+   "case": "surface/small/focus-visible",
+   "probe": {
+    "part": "probe:probe/extended-fab/surface/focus/indicator/color",
+    "style": "outlineColor"
+   },
+   "m3Token": "md.comp.extended-fab.surface.focus.indicator.color",
+   "spec": {
+    "value": "Secondary",
+    "url": "https://m3.material.io/components/extended-fab/specs",
+    "section": "Tokens & specs · md.comp.extended-fab.surface.focus.indicator.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-extended-fab",
+       "mtrl-extended-fab--fixed",
+       "mtrl-extended-fab--small",
+       "mtrl-extended-fab--surface"
+      ]
+     }
+    ],
+    "property": "outline-color",
+    "state": "focus-visible",
+    "bindingElement": "0/1/0/0",
+    "bindingProperty": "outline-color"
+   }
+  }
+ ],
+ "fab": [
+  {
+   "key": "probe/fab/container/shape",
+   "property": "md.comp.fab.container.shape",
+   "aspect": "shape",
+   "case": "size/default/rest",
+   "probe": {
+    "part": "probe:probe/fab/container/shape",
+    "style": "borderTopLeftRadius"
+   },
+   "m3Token": "md.comp.fab.container.shape",
+   "spec": {
+    "value": "CornerLarge",
+    "url": "https://m3.material.io/components/floating-action-button/specs",
+    "section": "Tokens & specs · md.comp.fab.container.shape",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-fab",
+       "mtrl-fab--default",
+       "mtrl-fab--primary-container"
+      ]
+     }
+    ],
+    "property": "border-top-left-radius",
+    "state": "rest",
+    "bindingElement": "0/1/0/0",
+    "bindingProperty": "border-top-left-radius"
+   }
+  }
+ ],
+ "icon-button": [
+  {
+   "key": "probe/icon-button/focus/indicator/color",
+   "property": "md.comp.icon-button.focus.indicator.color",
+   "aspect": "colour",
+   "case": "filled/m/focus",
+   "probe": {
+    "part": "probe:probe/icon-button/focus/indicator/color",
+    "style": "outlineColor"
+   },
+   "m3Token": "md.comp.icon-button.focus.indicator.color",
+   "spec": {
+    "value": "Secondary",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.focus.indicator.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--filled",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--round"
+      ]
+     }
+    ],
+    "property": "outline-color",
+    "state": "focus",
+    "bindingElement": "0/1/0/0",
+    "bindingProperty": "outline-color"
+   }
+  },
+  {
+   "key": "probe/icon-button/outlined/unselected/disabled/outline/color",
+   "property": "md.comp.icon-button.outlined.unselected.disabled.outline.color",
+   "aspect": "colour",
+   "case": "outlined/m/toggle unselected/disabled",
+   "probe": {
+    "part": "probe:probe/icon-button/outlined/unselected/disabled/outline/color",
+    "style": "borderTopColor"
+   },
+   "m3Token": "md.comp.icon-button.outlined.unselected.disabled.outline.color",
+   "spec": {
+    "value": "OutlineVariant",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.outlined.unselected.disabled.outline.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--disabled",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--outlined",
+       "mtrl-icon-button--round",
+       "mtrl-icon-button--toggle"
+      ]
+     }
+    ],
+    "property": "border-top-color",
+    "state": "disabled",
+    "bindingElement": "0/1/0/0",
+    "bindingProperty": "border-top-color"
+   }
+  },
+  {
+   "key": "probe/icon-button/outlined/selected/disabled/container/color",
+   "property": "md.comp.icon-button.outlined.selected.disabled.container.color",
+   "aspect": "colour",
+   "case": "outlined/m/toggle selected/disabled",
+   "probe": {
+    "part": "probe:probe/icon-button/outlined/selected/disabled/container/color",
+    "style": "backgroundColor"
+   },
+   "m3Token": "md.comp.icon-button.outlined.selected.disabled.container.color",
+   "spec": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.outlined.selected.disabled.container.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--disabled",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--outlined",
+       "mtrl-icon-button--round",
+       "mtrl-icon-button--selected",
+       "mtrl-icon-button--toggle"
+      ]
+     }
+    ],
+    "property": "background-color",
+    "state": "disabled",
+    "bindingElement": "0/1/0/0",
+    "bindingProperty": "background-color"
+   }
+  },
+  {
+   "key": "probe/icon-button/selected/hovered/icon/color",
+   "property": "md.comp.icon-button.selected.hovered.icon.color",
+   "aspect": "colour",
+   "case": "filled/m/toggle selected/hover",
+   "probe": {
+    "part": "probe:probe/icon-button/selected/hovered/icon/color",
+    "style": "fill"
+   },
+   "m3Token": "md.comp.icon-button.selected.hovered.icon.color",
+   "spec": {
+    "value": "OnPrimary",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.selected.hovered.icon.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0/0/0/0",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--filled",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--round",
+       "mtrl-icon-button--selected",
+       "mtrl-icon-button--toggle"
+      ]
+     },
+     {
+      "tag": "span",
+      "classes": [
+       "mtrl-icon",
+       "mtrl-icon-button__icon"
+      ]
+     },
+     {
+      "tag": "svg",
+      "classes": []
+     },
+     {
+      "tag": "path",
+      "classes": []
+     }
+    ],
+    "property": "fill",
+    "state": "hover",
+    "interaction": {
+     "path": "0/1/0/0",
+     "selector": ".mtrl-icon-button:hover"
     },
-    {
-      "key": "probe/icon-button/outlined/unselected/disabled/outline/color",
-      "property": "md.comp.icon-button.outlined.unselected.disabled.outline.color",
-      "aspect": "colour",
-      "case": "outlined/m/toggle unselected/disabled",
-      "probe": {
-        "part": "probe:probe/icon-button/outlined/unselected/disabled/outline/color",
-        "style": "borderTopColor"
-      },
-      "m3Token": "md.comp.icon-button.outlined.unselected.disabled.outline.color",
-      "spec": {
-        "value": "OutlineVariant",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.outlined.unselected.disabled.outline.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--disabled",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--outlined",
-              "mtrl-icon-button--round",
-              "mtrl-icon-button--toggle"
-            ]
-          }
-        ],
-        "property": "border-top-color",
-        "state": "disabled",
-        "bindingElement": "0/1/0/0",
-        "bindingProperty": "border-top-color"
-      }
+    "bindingElement": "0/1/0/0/0",
+    "bindingProperty": "color"
+   }
+  },
+  {
+   "key": "probe/icon-button/selected/focused/icon/color",
+   "property": "md.comp.icon-button.selected.focused.icon.color",
+   "aspect": "colour",
+   "case": "filled/m/toggle selected/focus-visible",
+   "probe": {
+    "part": "probe:probe/icon-button/selected/focused/icon/color",
+    "style": "fill"
+   },
+   "m3Token": "md.comp.icon-button.selected.focused.icon.color",
+   "spec": {
+    "value": "OnPrimary",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.selected.focused.icon.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0/0/0/0",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--filled",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--round",
+       "mtrl-icon-button--selected",
+       "mtrl-icon-button--toggle"
+      ]
+     },
+     {
+      "tag": "span",
+      "classes": [
+       "mtrl-icon",
+       "mtrl-icon-button__icon"
+      ]
+     },
+     {
+      "tag": "svg",
+      "classes": []
+     },
+     {
+      "tag": "path",
+      "classes": []
+     }
+    ],
+    "property": "fill",
+    "state": "focus-visible",
+    "interaction": {
+     "path": "0/1/0/0",
+     "selector": ".mtrl-icon-button:focus-visible"
     },
-    {
-      "key": "probe/icon-button/outlined/selected/disabled/container/color",
-      "property": "md.comp.icon-button.outlined.selected.disabled.container.color",
-      "aspect": "colour",
-      "case": "outlined/m/toggle selected/disabled",
-      "probe": {
-        "part": "probe:probe/icon-button/outlined/selected/disabled/container/color",
-        "style": "backgroundColor"
-      },
-      "m3Token": "md.comp.icon-button.outlined.selected.disabled.container.color",
-      "spec": {
-        "value": "OnSurface",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.outlined.selected.disabled.container.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--disabled",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--outlined",
-              "mtrl-icon-button--round",
-              "mtrl-icon-button--selected",
-              "mtrl-icon-button--toggle"
-            ]
-          }
-        ],
-        "property": "background-color",
-        "state": "disabled",
-        "bindingElement": "0/1/0/0",
-        "bindingProperty": "background-color"
-      }
+    "bindingElement": "0/1/0/0/0",
+    "bindingProperty": "color"
+   }
+  },
+  {
+   "key": "probe/icon-button/selected/focused/state-layer/color",
+   "property": "md.comp.icon-button.selected.focused.state-layer.color",
+   "aspect": "colour",
+   "case": "filled/m/toggle selected/focus-visible",
+   "probe": {
+    "part": "probe:probe/icon-button/selected/focused/state-layer/color",
+    "style": "backgroundColor"
+   },
+   "m3Token": "md.comp.icon-button.selected.focused.state-layer.color",
+   "spec": {
+    "value": "OnPrimary",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.selected.focused.state-layer.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0::before",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--filled",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--round",
+       "mtrl-icon-button--selected",
+       "mtrl-icon-button--toggle"
+      ]
+     }
+    ],
+    "property": "background-color",
+    "state": "focus-visible",
+    "interaction": {
+     "path": "0/1/0/0::before",
+     "selector": ":focus-visible"
     },
-    {
-      "key": "probe/icon-button/selected/hovered/icon/color",
-      "property": "md.comp.icon-button.selected.hovered.icon.color",
-      "aspect": "colour",
-      "case": "filled/m/toggle selected/hover",
-      "probe": {
-        "part": "probe:probe/icon-button/selected/hovered/icon/color",
-        "style": "fill"
-      },
-      "m3Token": "md.comp.icon-button.selected.hovered.icon.color",
-      "spec": {
-        "value": "OnPrimary",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.selected.hovered.icon.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0/0/0/0",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--filled",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--round",
-              "mtrl-icon-button--selected",
-              "mtrl-icon-button--toggle"
-            ]
-          },
-          {
-            "tag": "span",
-            "classes": [
-              "mtrl-icon",
-              "mtrl-icon-button__icon"
-            ]
-          },
-          {
-            "tag": "svg",
-            "classes": []
-          },
-          {
-            "tag": "path",
-            "classes": []
-          }
-        ],
-        "property": "fill",
-        "state": "hover",
-        "interaction": {
-          "path": "0/1/0/0",
-          "selector": ".mtrl-icon-button:hover"
-        },
-        "bindingElement": "0/1/0/0/0",
-        "bindingProperty": "color"
-      }
+    "bindingElement": "0/1/0/0::before",
+    "bindingProperty": "background-color"
+   }
+  },
+  {
+   "key": "probe/icon-button/filled/unselected/hovered/state-layer/color",
+   "property": "md.comp.icon-button.filled.unselected.hovered.state-layer.color",
+   "aspect": "colour",
+   "case": "filled/m/toggle unselected/hover",
+   "probe": {
+    "part": "probe:probe/icon-button/filled/unselected/hovered/state-layer/color",
+    "style": "backgroundColor"
+   },
+   "m3Token": "md.comp.icon-button.filled.unselected.hovered.state-layer.color",
+   "spec": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.filled.unselected.hovered.state-layer.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0::before",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--filled",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--round",
+       "mtrl-icon-button--toggle"
+      ]
+     }
+    ],
+    "property": "background-color",
+    "state": "hover",
+    "interaction": {
+     "path": "0/1/0/0::before",
+     "selector": ":hover"
     },
-    {
-      "key": "probe/icon-button/selected/focused/icon/color",
-      "property": "md.comp.icon-button.selected.focused.icon.color",
-      "aspect": "colour",
-      "case": "filled/m/toggle selected/focus-visible",
-      "probe": {
-        "part": "probe:probe/icon-button/selected/focused/icon/color",
-        "style": "fill"
-      },
-      "m3Token": "md.comp.icon-button.selected.focused.icon.color",
-      "spec": {
-        "value": "OnPrimary",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.selected.focused.icon.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0/0/0/0",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--filled",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--round",
-              "mtrl-icon-button--selected",
-              "mtrl-icon-button--toggle"
-            ]
-          },
-          {
-            "tag": "span",
-            "classes": [
-              "mtrl-icon",
-              "mtrl-icon-button__icon"
-            ]
-          },
-          {
-            "tag": "svg",
-            "classes": []
-          },
-          {
-            "tag": "path",
-            "classes": []
-          }
-        ],
-        "property": "fill",
-        "state": "focus-visible",
-        "interaction": {
-          "path": "0/1/0/0",
-          "selector": ".mtrl-icon-button:focus-visible"
-        },
-        "bindingElement": "0/1/0/0/0",
-        "bindingProperty": "color"
-      }
+    "bindingElement": "0/1/0/0::before",
+    "bindingProperty": "background-color"
+   }
+  },
+  {
+   "key": "probe/icon-button/filled/selected/hovered/state-layer/color",
+   "property": "md.comp.icon-button.filled.selected.hovered.state-layer.color",
+   "aspect": "colour",
+   "case": "filled/m/toggle selected/hover",
+   "probe": {
+    "part": "probe:probe/icon-button/filled/selected/hovered/state-layer/color",
+    "style": "backgroundColor"
+   },
+   "m3Token": "md.comp.icon-button.filled.selected.hovered.state-layer.color",
+   "spec": {
+    "value": "OnPrimary",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.filled.selected.hovered.state-layer.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0::before",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--filled",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--round",
+       "mtrl-icon-button--selected",
+       "mtrl-icon-button--toggle"
+      ]
+     }
+    ],
+    "property": "background-color",
+    "state": "hover",
+    "interaction": {
+     "path": "0/1/0/0::before",
+     "selector": ":hover"
     },
-    {
-      "key": "probe/icon-button/selected/focused/state-layer/color",
-      "property": "md.comp.icon-button.selected.focused.state-layer.color",
-      "aspect": "colour",
-      "case": "filled/m/toggle selected/focus-visible",
-      "probe": {
-        "part": "probe:probe/icon-button/selected/focused/state-layer/color",
-        "style": "backgroundColor"
-      },
-      "m3Token": "md.comp.icon-button.selected.focused.state-layer.color",
-      "spec": {
-        "value": "OnPrimary",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.selected.focused.state-layer.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0::before",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--filled",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--round",
-              "mtrl-icon-button--selected",
-              "mtrl-icon-button--toggle"
-            ]
-          }
-        ],
-        "property": "background-color",
-        "state": "focus-visible",
-        "interaction": {
-          "path": "0/1/0/0::before",
-          "selector": ":focus-visible"
-        },
-        "bindingElement": "0/1/0/0::before",
-        "bindingProperty": "background-color"
-      }
+    "bindingElement": "0/1/0/0::before",
+    "bindingProperty": "background-color"
+   }
+  },
+  {
+   "key": "probe/icon-button/filled/unselected/hovered/icon/color",
+   "property": "md.comp.icon-button.filled.unselected.hovered.icon.color",
+   "aspect": "colour",
+   "case": "filled/m/toggle unselected/hover",
+   "probe": {
+    "part": "probe:probe/icon-button/filled/unselected/hovered/icon/color",
+    "style": "fill"
+   },
+   "m3Token": "md.comp.icon-button.filled.unselected.hovered.icon.color",
+   "spec": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.filled.unselected.hovered.icon.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0/0/0/0",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--filled",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--round",
+       "mtrl-icon-button--toggle"
+      ]
+     },
+     {
+      "tag": "span",
+      "classes": [
+       "mtrl-icon",
+       "mtrl-icon-button__icon"
+      ]
+     },
+     {
+      "tag": "svg",
+      "classes": []
+     },
+     {
+      "tag": "path",
+      "classes": []
+     }
+    ],
+    "property": "fill",
+    "state": "hover",
+    "interaction": {
+     "path": "0/1/0/0",
+     "selector": ".mtrl-icon-button:hover"
     },
-    {
-      "key": "probe/icon-button/filled/unselected/hovered/state-layer/color",
-      "property": "md.comp.icon-button.filled.unselected.hovered.state-layer.color",
-      "aspect": "colour",
-      "case": "filled/m/toggle unselected/hover",
-      "probe": {
-        "part": "probe:probe/icon-button/filled/unselected/hovered/state-layer/color",
-        "style": "backgroundColor"
-      },
-      "m3Token": "md.comp.icon-button.filled.unselected.hovered.state-layer.color",
-      "spec": {
-        "value": "OnSurfaceVariant",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.filled.unselected.hovered.state-layer.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0::before",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--filled",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--round",
-              "mtrl-icon-button--toggle"
-            ]
-          }
-        ],
-        "property": "background-color",
-        "state": "hover",
-        "interaction": {
-          "path": "0/1/0/0::before",
-          "selector": ":hover"
-        },
-        "bindingElement": "0/1/0/0::before",
-        "bindingProperty": "background-color"
-      }
+    "bindingElement": "0/1/0/0/0",
+    "bindingProperty": "color"
+   }
+  },
+  {
+   "key": "probe/icon-button/filled/selected/hovered/icon/color",
+   "property": "md.comp.icon-button.filled.selected.hovered.icon.color",
+   "aspect": "colour",
+   "case": "filled/m/toggle selected/hover",
+   "probe": {
+    "part": "probe:probe/icon-button/filled/selected/hovered/icon/color",
+    "style": "fill"
+   },
+   "m3Token": "md.comp.icon-button.filled.selected.hovered.icon.color",
+   "spec": {
+    "value": "OnPrimary",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.filled.selected.hovered.icon.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0/0/0/0",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--filled",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--round",
+       "mtrl-icon-button--selected",
+       "mtrl-icon-button--toggle"
+      ]
+     },
+     {
+      "tag": "span",
+      "classes": [
+       "mtrl-icon",
+       "mtrl-icon-button__icon"
+      ]
+     },
+     {
+      "tag": "svg",
+      "classes": []
+     },
+     {
+      "tag": "path",
+      "classes": []
+     }
+    ],
+    "property": "fill",
+    "state": "hover",
+    "interaction": {
+     "path": "0/1/0/0",
+     "selector": ".mtrl-icon-button:hover"
     },
-    {
-      "key": "probe/icon-button/filled/selected/hovered/state-layer/color",
-      "property": "md.comp.icon-button.filled.selected.hovered.state-layer.color",
-      "aspect": "colour",
-      "case": "filled/m/toggle selected/hover",
-      "probe": {
-        "part": "probe:probe/icon-button/filled/selected/hovered/state-layer/color",
-        "style": "backgroundColor"
-      },
-      "m3Token": "md.comp.icon-button.filled.selected.hovered.state-layer.color",
-      "spec": {
-        "value": "OnPrimary",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.filled.selected.hovered.state-layer.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0::before",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--filled",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--round",
-              "mtrl-icon-button--selected",
-              "mtrl-icon-button--toggle"
-            ]
-          }
-        ],
-        "property": "background-color",
-        "state": "hover",
-        "interaction": {
-          "path": "0/1/0/0::before",
-          "selector": ":hover"
-        },
-        "bindingElement": "0/1/0/0::before",
-        "bindingProperty": "background-color"
-      }
+    "bindingElement": "0/1/0/0/0",
+    "bindingProperty": "color"
+   }
+  },
+  {
+   "key": "probe/icon-button/filled/unselected/focused/state-layer/color",
+   "property": "md.comp.icon-button.filled.unselected.focused.state-layer.color",
+   "aspect": "colour",
+   "case": "filled/m/toggle unselected/focus-visible",
+   "probe": {
+    "part": "probe:probe/icon-button/filled/unselected/focused/state-layer/color",
+    "style": "backgroundColor"
+   },
+   "m3Token": "md.comp.icon-button.filled.unselected.focused.state-layer.color",
+   "spec": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.filled.unselected.focused.state-layer.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0::before",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--filled",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--round",
+       "mtrl-icon-button--toggle"
+      ]
+     }
+    ],
+    "property": "background-color",
+    "state": "focus-visible",
+    "interaction": {
+     "path": "0/1/0/0::before",
+     "selector": ":focus-visible"
     },
-    {
-      "key": "probe/icon-button/filled/unselected/hovered/icon/color",
-      "property": "md.comp.icon-button.filled.unselected.hovered.icon.color",
-      "aspect": "colour",
-      "case": "filled/m/toggle unselected/hover",
-      "probe": {
-        "part": "probe:probe/icon-button/filled/unselected/hovered/icon/color",
-        "style": "fill"
-      },
-      "m3Token": "md.comp.icon-button.filled.unselected.hovered.icon.color",
-      "spec": {
-        "value": "OnSurfaceVariant",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.filled.unselected.hovered.icon.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0/0/0/0",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--filled",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--round",
-              "mtrl-icon-button--toggle"
-            ]
-          },
-          {
-            "tag": "span",
-            "classes": [
-              "mtrl-icon",
-              "mtrl-icon-button__icon"
-            ]
-          },
-          {
-            "tag": "svg",
-            "classes": []
-          },
-          {
-            "tag": "path",
-            "classes": []
-          }
-        ],
-        "property": "fill",
-        "state": "hover",
-        "interaction": {
-          "path": "0/1/0/0",
-          "selector": ".mtrl-icon-button:hover"
-        },
-        "bindingElement": "0/1/0/0/0",
-        "bindingProperty": "color"
-      }
+    "bindingElement": "0/1/0/0::before",
+    "bindingProperty": "background-color"
+   }
+  },
+  {
+   "key": "probe/icon-button/filled/selected/focused/state-layer/color",
+   "property": "md.comp.icon-button.filled.selected.focused.state-layer.color",
+   "aspect": "colour",
+   "case": "filled/m/toggle selected/focus-visible",
+   "probe": {
+    "part": "probe:probe/icon-button/filled/selected/focused/state-layer/color",
+    "style": "backgroundColor"
+   },
+   "m3Token": "md.comp.icon-button.filled.selected.focused.state-layer.color",
+   "spec": {
+    "value": "OnPrimary",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.filled.selected.focused.state-layer.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0::before",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--filled",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--round",
+       "mtrl-icon-button--selected",
+       "mtrl-icon-button--toggle"
+      ]
+     }
+    ],
+    "property": "background-color",
+    "state": "focus-visible",
+    "interaction": {
+     "path": "0/1/0/0::before",
+     "selector": ":focus-visible"
     },
-    {
-      "key": "probe/icon-button/filled/selected/hovered/icon/color",
-      "property": "md.comp.icon-button.filled.selected.hovered.icon.color",
-      "aspect": "colour",
-      "case": "filled/m/toggle selected/hover",
-      "probe": {
-        "part": "probe:probe/icon-button/filled/selected/hovered/icon/color",
-        "style": "fill"
-      },
-      "m3Token": "md.comp.icon-button.filled.selected.hovered.icon.color",
-      "spec": {
-        "value": "OnPrimary",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.filled.selected.hovered.icon.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0/0/0/0",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--filled",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--round",
-              "mtrl-icon-button--selected",
-              "mtrl-icon-button--toggle"
-            ]
-          },
-          {
-            "tag": "span",
-            "classes": [
-              "mtrl-icon",
-              "mtrl-icon-button__icon"
-            ]
-          },
-          {
-            "tag": "svg",
-            "classes": []
-          },
-          {
-            "tag": "path",
-            "classes": []
-          }
-        ],
-        "property": "fill",
-        "state": "hover",
-        "interaction": {
-          "path": "0/1/0/0",
-          "selector": ".mtrl-icon-button:hover"
-        },
-        "bindingElement": "0/1/0/0/0",
-        "bindingProperty": "color"
-      }
+    "bindingElement": "0/1/0/0::before",
+    "bindingProperty": "background-color"
+   }
+  },
+  {
+   "key": "probe/icon-button/filled/unselected/focused/icon/color",
+   "property": "md.comp.icon-button.filled.unselected.focused.icon.color",
+   "aspect": "colour",
+   "case": "filled/m/toggle unselected/focus-visible",
+   "probe": {
+    "part": "probe:probe/icon-button/filled/unselected/focused/icon/color",
+    "style": "fill"
+   },
+   "m3Token": "md.comp.icon-button.filled.unselected.focused.icon.color",
+   "spec": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.filled.unselected.focused.icon.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0/0/0/0",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--filled",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--round",
+       "mtrl-icon-button--toggle"
+      ]
+     },
+     {
+      "tag": "span",
+      "classes": [
+       "mtrl-icon",
+       "mtrl-icon-button__icon"
+      ]
+     },
+     {
+      "tag": "svg",
+      "classes": []
+     },
+     {
+      "tag": "path",
+      "classes": []
+     }
+    ],
+    "property": "fill",
+    "state": "focus-visible",
+    "interaction": {
+     "path": "0/1/0/0",
+     "selector": ".mtrl-icon-button:focus-visible"
     },
-    {
-      "key": "probe/icon-button/filled/unselected/focused/state-layer/color",
-      "property": "md.comp.icon-button.filled.unselected.focused.state-layer.color",
-      "aspect": "colour",
-      "case": "filled/m/toggle unselected/focus-visible",
-      "probe": {
-        "part": "probe:probe/icon-button/filled/unselected/focused/state-layer/color",
-        "style": "backgroundColor"
-      },
-      "m3Token": "md.comp.icon-button.filled.unselected.focused.state-layer.color",
-      "spec": {
-        "value": "OnSurfaceVariant",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.filled.unselected.focused.state-layer.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0::before",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--filled",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--round",
-              "mtrl-icon-button--toggle"
-            ]
-          }
-        ],
-        "property": "background-color",
-        "state": "focus-visible",
-        "interaction": {
-          "path": "0/1/0/0::before",
-          "selector": ":focus-visible"
-        },
-        "bindingElement": "0/1/0/0::before",
-        "bindingProperty": "background-color"
-      }
+    "bindingElement": "0/1/0/0/0",
+    "bindingProperty": "color"
+   }
+  },
+  {
+   "key": "probe/icon-button/filled/selected/focused/icon/color",
+   "property": "md.comp.icon-button.filled.selected.focused.icon.color",
+   "aspect": "colour",
+   "case": "filled/m/toggle selected/focus-visible",
+   "probe": {
+    "part": "probe:probe/icon-button/filled/selected/focused/icon/color",
+    "style": "fill"
+   },
+   "m3Token": "md.comp.icon-button.filled.selected.focused.icon.color",
+   "spec": {
+    "value": "OnPrimary",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.filled.selected.focused.icon.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0/0/0/0",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--filled",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--round",
+       "mtrl-icon-button--selected",
+       "mtrl-icon-button--toggle"
+      ]
+     },
+     {
+      "tag": "span",
+      "classes": [
+       "mtrl-icon",
+       "mtrl-icon-button__icon"
+      ]
+     },
+     {
+      "tag": "svg",
+      "classes": []
+     },
+     {
+      "tag": "path",
+      "classes": []
+     }
+    ],
+    "property": "fill",
+    "state": "focus-visible",
+    "interaction": {
+     "path": "0/1/0/0",
+     "selector": ".mtrl-icon-button:focus-visible"
     },
-    {
-      "key": "probe/icon-button/filled/selected/focused/state-layer/color",
-      "property": "md.comp.icon-button.filled.selected.focused.state-layer.color",
-      "aspect": "colour",
-      "case": "filled/m/toggle selected/focus-visible",
-      "probe": {
-        "part": "probe:probe/icon-button/filled/selected/focused/state-layer/color",
-        "style": "backgroundColor"
-      },
-      "m3Token": "md.comp.icon-button.filled.selected.focused.state-layer.color",
-      "spec": {
-        "value": "OnPrimary",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.filled.selected.focused.state-layer.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0::before",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--filled",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--round",
-              "mtrl-icon-button--selected",
-              "mtrl-icon-button--toggle"
-            ]
-          }
-        ],
-        "property": "background-color",
-        "state": "focus-visible",
-        "interaction": {
-          "path": "0/1/0/0::before",
-          "selector": ":focus-visible"
-        },
-        "bindingElement": "0/1/0/0::before",
-        "bindingProperty": "background-color"
-      }
+    "bindingElement": "0/1/0/0/0",
+    "bindingProperty": "color"
+   }
+  },
+  {
+   "key": "probe/icon-button/filled/pressed/state-layer/color",
+   "property": "md.comp.icon-button.filled.pressed.state-layer.color",
+   "aspect": "colour",
+   "case": "filled/m/pressed",
+   "probe": {
+    "part": "probe:probe/icon-button/filled/pressed/state-layer/color",
+    "style": "backgroundColor"
+   },
+   "m3Token": "md.comp.icon-button.filled.pressed.state-layer.color",
+   "spec": {
+    "value": "OnPrimary",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.filled.pressed.state-layer.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0::before",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--filled",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--round"
+      ]
+     }
+    ],
+    "property": "background-color",
+    "state": "pressed",
+    "interaction": {
+     "path": "0/1/0/0::before",
+     "selector": ":active"
     },
-    {
-      "key": "probe/icon-button/filled/unselected/focused/icon/color",
-      "property": "md.comp.icon-button.filled.unselected.focused.icon.color",
-      "aspect": "colour",
-      "case": "filled/m/toggle unselected/focus-visible",
-      "probe": {
-        "part": "probe:probe/icon-button/filled/unselected/focused/icon/color",
-        "style": "fill"
-      },
-      "m3Token": "md.comp.icon-button.filled.unselected.focused.icon.color",
-      "spec": {
-        "value": "OnSurfaceVariant",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.filled.unselected.focused.icon.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0/0/0/0",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--filled",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--round",
-              "mtrl-icon-button--toggle"
-            ]
-          },
-          {
-            "tag": "span",
-            "classes": [
-              "mtrl-icon",
-              "mtrl-icon-button__icon"
-            ]
-          },
-          {
-            "tag": "svg",
-            "classes": []
-          },
-          {
-            "tag": "path",
-            "classes": []
-          }
-        ],
-        "property": "fill",
-        "state": "focus-visible",
-        "interaction": {
-          "path": "0/1/0/0",
-          "selector": ".mtrl-icon-button:focus-visible"
-        },
-        "bindingElement": "0/1/0/0/0",
-        "bindingProperty": "color"
-      }
+    "bindingElement": "0/1/0/0::before",
+    "bindingProperty": "background-color"
+   }
+  },
+  {
+   "key": "probe/icon-button/filled/unselected/pressed/state-layer/color",
+   "property": "md.comp.icon-button.filled.unselected.pressed.state-layer.color",
+   "aspect": "colour",
+   "case": "filled/m/toggle unselected/pressed",
+   "probe": {
+    "part": "probe:probe/icon-button/filled/unselected/pressed/state-layer/color",
+    "style": "backgroundColor"
+   },
+   "m3Token": "md.comp.icon-button.filled.unselected.pressed.state-layer.color",
+   "spec": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.filled.unselected.pressed.state-layer.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0::before",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--filled",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--round",
+       "mtrl-icon-button--toggle"
+      ]
+     }
+    ],
+    "property": "background-color",
+    "state": "pressed",
+    "interaction": {
+     "path": "0/1/0/0::before",
+     "selector": ":active"
     },
-    {
-      "key": "probe/icon-button/filled/selected/focused/icon/color",
-      "property": "md.comp.icon-button.filled.selected.focused.icon.color",
-      "aspect": "colour",
-      "case": "filled/m/toggle selected/focus-visible",
-      "probe": {
-        "part": "probe:probe/icon-button/filled/selected/focused/icon/color",
-        "style": "fill"
-      },
-      "m3Token": "md.comp.icon-button.filled.selected.focused.icon.color",
-      "spec": {
-        "value": "OnPrimary",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.filled.selected.focused.icon.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0/0/0/0",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--filled",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--round",
-              "mtrl-icon-button--selected",
-              "mtrl-icon-button--toggle"
-            ]
-          },
-          {
-            "tag": "span",
-            "classes": [
-              "mtrl-icon",
-              "mtrl-icon-button__icon"
-            ]
-          },
-          {
-            "tag": "svg",
-            "classes": []
-          },
-          {
-            "tag": "path",
-            "classes": []
-          }
-        ],
-        "property": "fill",
-        "state": "focus-visible",
-        "interaction": {
-          "path": "0/1/0/0",
-          "selector": ".mtrl-icon-button:focus-visible"
-        },
-        "bindingElement": "0/1/0/0/0",
-        "bindingProperty": "color"
-      }
+    "bindingElement": "0/1/0/0::before",
+    "bindingProperty": "background-color"
+   }
+  },
+  {
+   "key": "probe/icon-button/filled/selected/pressed/state-layer/color",
+   "property": "md.comp.icon-button.filled.selected.pressed.state-layer.color",
+   "aspect": "colour",
+   "case": "filled/m/toggle selected/pressed",
+   "probe": {
+    "part": "probe:probe/icon-button/filled/selected/pressed/state-layer/color",
+    "style": "backgroundColor"
+   },
+   "m3Token": "md.comp.icon-button.filled.selected.pressed.state-layer.color",
+   "spec": {
+    "value": "OnPrimary",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.filled.selected.pressed.state-layer.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0::before",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--filled",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--round",
+       "mtrl-icon-button--selected",
+       "mtrl-icon-button--toggle"
+      ]
+     }
+    ],
+    "property": "background-color",
+    "state": "pressed",
+    "interaction": {
+     "path": "0/1/0/0::before",
+     "selector": ":active"
     },
-    {
-      "key": "probe/icon-button/filled/pressed/state-layer/color",
-      "property": "md.comp.icon-button.filled.pressed.state-layer.color",
-      "aspect": "colour",
-      "case": "filled/m/pressed",
-      "probe": {
-        "part": "probe:probe/icon-button/filled/pressed/state-layer/color",
-        "style": "backgroundColor"
-      },
-      "m3Token": "md.comp.icon-button.filled.pressed.state-layer.color",
-      "spec": {
-        "value": "OnPrimary",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.filled.pressed.state-layer.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0::before",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--filled",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--round"
-            ]
-          }
-        ],
-        "property": "background-color",
-        "state": "pressed",
-        "interaction": {
-          "path": "0/1/0/0::before",
-          "selector": ":active"
-        },
-        "bindingElement": "0/1/0/0::before",
-        "bindingProperty": "background-color"
-      }
+    "bindingElement": "0/1/0/0::before",
+    "bindingProperty": "background-color"
+   }
+  },
+  {
+   "key": "probe/icon-button/filled/unselected/pressed/icon/color",
+   "property": "md.comp.icon-button.filled.unselected.pressed.icon.color",
+   "aspect": "colour",
+   "case": "filled/m/toggle unselected/pressed",
+   "probe": {
+    "part": "probe:probe/icon-button/filled/unselected/pressed/icon/color",
+    "style": "fill"
+   },
+   "m3Token": "md.comp.icon-button.filled.unselected.pressed.icon.color",
+   "spec": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.filled.unselected.pressed.icon.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0/0/0/0",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--filled",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--round",
+       "mtrl-icon-button--toggle"
+      ]
+     },
+     {
+      "tag": "span",
+      "classes": [
+       "mtrl-icon",
+       "mtrl-icon-button__icon"
+      ]
+     },
+     {
+      "tag": "svg",
+      "classes": []
+     },
+     {
+      "tag": "path",
+      "classes": []
+     }
+    ],
+    "property": "fill",
+    "state": "pressed",
+    "interaction": {
+     "path": "0/1/0/0",
+     "selector": ".mtrl-icon-button:active"
     },
-    {
-      "key": "probe/icon-button/filled/unselected/pressed/state-layer/color",
-      "property": "md.comp.icon-button.filled.unselected.pressed.state-layer.color",
-      "aspect": "colour",
-      "case": "filled/m/toggle unselected/pressed",
-      "probe": {
-        "part": "probe:probe/icon-button/filled/unselected/pressed/state-layer/color",
-        "style": "backgroundColor"
-      },
-      "m3Token": "md.comp.icon-button.filled.unselected.pressed.state-layer.color",
-      "spec": {
-        "value": "OnSurfaceVariant",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.filled.unselected.pressed.state-layer.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0::before",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--filled",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--round",
-              "mtrl-icon-button--toggle"
-            ]
-          }
-        ],
-        "property": "background-color",
-        "state": "pressed",
-        "interaction": {
-          "path": "0/1/0/0::before",
-          "selector": ":active"
-        },
-        "bindingElement": "0/1/0/0::before",
-        "bindingProperty": "background-color"
-      }
+    "bindingElement": "0/1/0/0/0",
+    "bindingProperty": "color"
+   }
+  },
+  {
+   "key": "probe/icon-button/filled/selected/pressed/icon/color",
+   "property": "md.comp.icon-button.filled.selected.pressed.icon.color",
+   "aspect": "colour",
+   "case": "filled/m/toggle selected/pressed",
+   "probe": {
+    "part": "probe:probe/icon-button/filled/selected/pressed/icon/color",
+    "style": "fill"
+   },
+   "m3Token": "md.comp.icon-button.filled.selected.pressed.icon.color",
+   "spec": {
+    "value": "OnPrimary",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.filled.selected.pressed.icon.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0/0/0/0",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--filled",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--round",
+       "mtrl-icon-button--selected",
+       "mtrl-icon-button--toggle"
+      ]
+     },
+     {
+      "tag": "span",
+      "classes": [
+       "mtrl-icon",
+       "mtrl-icon-button__icon"
+      ]
+     },
+     {
+      "tag": "svg",
+      "classes": []
+     },
+     {
+      "tag": "path",
+      "classes": []
+     }
+    ],
+    "property": "fill",
+    "state": "pressed",
+    "interaction": {
+     "path": "0/1/0/0",
+     "selector": ".mtrl-icon-button:active"
     },
-    {
-      "key": "probe/icon-button/filled/selected/pressed/state-layer/color",
-      "property": "md.comp.icon-button.filled.selected.pressed.state-layer.color",
-      "aspect": "colour",
-      "case": "filled/m/toggle selected/pressed",
-      "probe": {
-        "part": "probe:probe/icon-button/filled/selected/pressed/state-layer/color",
-        "style": "backgroundColor"
-      },
-      "m3Token": "md.comp.icon-button.filled.selected.pressed.state-layer.color",
-      "spec": {
-        "value": "OnPrimary",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.filled.selected.pressed.state-layer.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0::before",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--filled",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--round",
-              "mtrl-icon-button--selected",
-              "mtrl-icon-button--toggle"
-            ]
-          }
-        ],
-        "property": "background-color",
-        "state": "pressed",
-        "interaction": {
-          "path": "0/1/0/0::before",
-          "selector": ":active"
-        },
-        "bindingElement": "0/1/0/0::before",
-        "bindingProperty": "background-color"
-      }
+    "bindingElement": "0/1/0/0/0",
+    "bindingProperty": "color"
+   }
+  },
+  {
+   "key": "probe/icon-button/selected/hovered/state-layer/color",
+   "property": "md.comp.icon-button.selected.hovered.state-layer.color",
+   "aspect": "colour",
+   "case": "filled/m/toggle selected/hover",
+   "probe": {
+    "part": "probe:probe/icon-button/selected/hovered/state-layer/color",
+    "style": "backgroundColor"
+   },
+   "m3Token": "md.comp.icon-button.selected.hovered.state-layer.color",
+   "spec": {
+    "value": "OnPrimary",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.selected.hovered.state-layer.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0::before",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--filled",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--round",
+       "mtrl-icon-button--selected",
+       "mtrl-icon-button--toggle"
+      ]
+     }
+    ],
+    "property": "background-color",
+    "state": "hover",
+    "interaction": {
+     "path": "0/1/0/0::before",
+     "selector": ":hover"
     },
-    {
-      "key": "probe/icon-button/filled/unselected/pressed/icon/color",
-      "property": "md.comp.icon-button.filled.unselected.pressed.icon.color",
-      "aspect": "colour",
-      "case": "filled/m/toggle unselected/pressed",
-      "probe": {
-        "part": "probe:probe/icon-button/filled/unselected/pressed/icon/color",
-        "style": "fill"
-      },
-      "m3Token": "md.comp.icon-button.filled.unselected.pressed.icon.color",
-      "spec": {
-        "value": "OnSurfaceVariant",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.filled.unselected.pressed.icon.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0/0/0/0",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--filled",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--round",
-              "mtrl-icon-button--toggle"
-            ]
-          },
-          {
-            "tag": "span",
-            "classes": [
-              "mtrl-icon",
-              "mtrl-icon-button__icon"
-            ]
-          },
-          {
-            "tag": "svg",
-            "classes": []
-          },
-          {
-            "tag": "path",
-            "classes": []
-          }
-        ],
-        "property": "fill",
-        "state": "pressed",
-        "interaction": {
-          "path": "0/1/0/0",
-          "selector": ".mtrl-icon-button:active"
-        },
-        "bindingElement": "0/1/0/0/0",
-        "bindingProperty": "color"
-      }
+    "bindingElement": "0/1/0/0::before",
+    "bindingProperty": "background-color"
+   }
+  },
+  {
+   "key": "probe/icon-button/pressed/state-layer/color",
+   "property": "md.comp.icon-button.pressed.state-layer.color",
+   "aspect": "colour",
+   "case": "filled/m/pressed",
+   "probe": {
+    "part": "probe:probe/icon-button/pressed/state-layer/color",
+    "style": "backgroundColor"
+   },
+   "m3Token": "md.comp.icon-button.pressed.state-layer.color",
+   "spec": {
+    "value": "OnPrimary",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.pressed.state-layer.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0::before",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--filled",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--round"
+      ]
+     }
+    ],
+    "property": "background-color",
+    "state": "pressed",
+    "interaction": {
+     "path": "0/1/0/0::before",
+     "selector": ":active"
     },
-    {
-      "key": "probe/icon-button/filled/selected/pressed/icon/color",
-      "property": "md.comp.icon-button.filled.selected.pressed.icon.color",
-      "aspect": "colour",
-      "case": "filled/m/toggle selected/pressed",
-      "probe": {
-        "part": "probe:probe/icon-button/filled/selected/pressed/icon/color",
-        "style": "fill"
-      },
-      "m3Token": "md.comp.icon-button.filled.selected.pressed.icon.color",
-      "spec": {
-        "value": "OnPrimary",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.filled.selected.pressed.icon.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0/0/0/0",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--filled",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--round",
-              "mtrl-icon-button--selected",
-              "mtrl-icon-button--toggle"
-            ]
-          },
-          {
-            "tag": "span",
-            "classes": [
-              "mtrl-icon",
-              "mtrl-icon-button__icon"
-            ]
-          },
-          {
-            "tag": "svg",
-            "classes": []
-          },
-          {
-            "tag": "path",
-            "classes": []
-          }
-        ],
-        "property": "fill",
-        "state": "pressed",
-        "interaction": {
-          "path": "0/1/0/0",
-          "selector": ".mtrl-icon-button:active"
-        },
-        "bindingElement": "0/1/0/0/0",
-        "bindingProperty": "color"
-      }
+    "bindingElement": "0/1/0/0::before",
+    "bindingProperty": "background-color"
+   }
+  },
+  {
+   "key": "probe/icon-button/selected/pressed/state-layer/color",
+   "property": "md.comp.icon-button.selected.pressed.state-layer.color",
+   "aspect": "colour",
+   "case": "filled/m/toggle selected/pressed",
+   "probe": {
+    "part": "probe:probe/icon-button/selected/pressed/state-layer/color",
+    "style": "backgroundColor"
+   },
+   "m3Token": "md.comp.icon-button.selected.pressed.state-layer.color",
+   "spec": {
+    "value": "OnPrimary",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.selected.pressed.state-layer.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0::before",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--filled",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--round",
+       "mtrl-icon-button--selected",
+       "mtrl-icon-button--toggle"
+      ]
+     }
+    ],
+    "property": "background-color",
+    "state": "pressed",
+    "interaction": {
+     "path": "0/1/0/0::before",
+     "selector": ":active"
     },
-    {
-      "key": "probe/icon-button/selected/hovered/state-layer/color",
-      "property": "md.comp.icon-button.selected.hovered.state-layer.color",
-      "aspect": "colour",
-      "case": "filled/m/toggle selected/hover",
-      "probe": {
-        "part": "probe:probe/icon-button/selected/hovered/state-layer/color",
-        "style": "backgroundColor"
-      },
-      "m3Token": "md.comp.icon-button.selected.hovered.state-layer.color",
-      "spec": {
-        "value": "OnPrimary",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.selected.hovered.state-layer.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0::before",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--filled",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--round",
-              "mtrl-icon-button--selected",
-              "mtrl-icon-button--toggle"
-            ]
-          }
-        ],
-        "property": "background-color",
-        "state": "hover",
-        "interaction": {
-          "path": "0/1/0/0::before",
-          "selector": ":hover"
-        },
-        "bindingElement": "0/1/0/0::before",
-        "bindingProperty": "background-color"
-      }
+    "bindingElement": "0/1/0/0::before",
+    "bindingProperty": "background-color"
+   }
+  },
+  {
+   "key": "probe/icon-button/selected/pressed/icon/color",
+   "property": "md.comp.icon-button.selected.pressed.icon.color",
+   "aspect": "colour",
+   "case": "filled/m/toggle selected/pressed",
+   "probe": {
+    "part": "probe:probe/icon-button/selected/pressed/icon/color",
+    "style": "fill"
+   },
+   "m3Token": "md.comp.icon-button.selected.pressed.icon.color",
+   "spec": {
+    "value": "OnPrimary",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.selected.pressed.icon.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0/0/0/0",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--filled",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--round",
+       "mtrl-icon-button--selected",
+       "mtrl-icon-button--toggle"
+      ]
+     },
+     {
+      "tag": "span",
+      "classes": [
+       "mtrl-icon",
+       "mtrl-icon-button__icon"
+      ]
+     },
+     {
+      "tag": "svg",
+      "classes": []
+     },
+     {
+      "tag": "path",
+      "classes": []
+     }
+    ],
+    "property": "fill",
+    "state": "pressed",
+    "interaction": {
+     "path": "0/1/0/0",
+     "selector": ".mtrl-icon-button:active"
     },
-    {
-      "key": "probe/icon-button/pressed/state-layer/color",
-      "property": "md.comp.icon-button.pressed.state-layer.color",
-      "aspect": "colour",
-      "case": "filled/m/pressed",
-      "probe": {
-        "part": "probe:probe/icon-button/pressed/state-layer/color",
-        "style": "backgroundColor"
-      },
-      "m3Token": "md.comp.icon-button.pressed.state-layer.color",
-      "spec": {
-        "value": "OnPrimary",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.pressed.state-layer.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0::before",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--filled",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--round"
-            ]
-          }
-        ],
-        "property": "background-color",
-        "state": "pressed",
-        "interaction": {
-          "path": "0/1/0/0::before",
-          "selector": ":active"
-        },
-        "bindingElement": "0/1/0/0::before",
-        "bindingProperty": "background-color"
-      }
+    "bindingElement": "0/1/0/0/0",
+    "bindingProperty": "color"
+   }
+  },
+  {
+   "key": "probe/icon-button/tonal/pressed/state-layer/color",
+   "property": "md.comp.icon-button.tonal.pressed.state-layer.color",
+   "aspect": "colour",
+   "case": "tonal/m/ordinary/pressed",
+   "probe": {
+    "part": "probe:probe/icon-button/tonal/pressed/state-layer/color",
+    "style": "backgroundColor"
+   },
+   "m3Token": "md.comp.icon-button.tonal.pressed.state-layer.color",
+   "spec": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.tonal.pressed.state-layer.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0::before",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--round",
+       "mtrl-icon-button--tonal"
+      ]
+     }
+    ],
+    "property": "background-color",
+    "state": "pressed",
+    "interaction": {
+     "path": "0/1/0/0::before",
+     "selector": ":active"
     },
-    {
-      "key": "probe/icon-button/selected/pressed/state-layer/color",
-      "property": "md.comp.icon-button.selected.pressed.state-layer.color",
-      "aspect": "colour",
-      "case": "filled/m/toggle selected/pressed",
-      "probe": {
-        "part": "probe:probe/icon-button/selected/pressed/state-layer/color",
-        "style": "backgroundColor"
-      },
-      "m3Token": "md.comp.icon-button.selected.pressed.state-layer.color",
-      "spec": {
-        "value": "OnPrimary",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.selected.pressed.state-layer.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0::before",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--filled",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--round",
-              "mtrl-icon-button--selected",
-              "mtrl-icon-button--toggle"
-            ]
-          }
-        ],
-        "property": "background-color",
-        "state": "pressed",
-        "interaction": {
-          "path": "0/1/0/0::before",
-          "selector": ":active"
-        },
-        "bindingElement": "0/1/0/0::before",
-        "bindingProperty": "background-color"
-      }
+    "bindingElement": "0/1/0/0::before",
+    "bindingProperty": "background-color"
+   }
+  },
+  {
+   "key": "probe/icon-button/tonal/focused/state-layer/color",
+   "property": "md.comp.icon-button.tonal.focused.state-layer.color",
+   "aspect": "colour",
+   "case": "tonal/m/ordinary/focus-visible",
+   "probe": {
+    "part": "probe:probe/icon-button/tonal/focused/state-layer/color",
+    "style": "backgroundColor"
+   },
+   "m3Token": "md.comp.icon-button.tonal.focused.state-layer.color",
+   "spec": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.tonal.focused.state-layer.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0::before",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--round",
+       "mtrl-icon-button--tonal"
+      ]
+     }
+    ],
+    "property": "background-color",
+    "state": "focus-visible",
+    "interaction": {
+     "path": "0/1/0/0::before",
+     "selector": ":focus-visible"
     },
-    {
-      "key": "probe/icon-button/selected/pressed/icon/color",
-      "property": "md.comp.icon-button.selected.pressed.icon.color",
-      "aspect": "colour",
-      "case": "filled/m/toggle selected/pressed",
-      "probe": {
-        "part": "probe:probe/icon-button/selected/pressed/icon/color",
-        "style": "fill"
-      },
-      "m3Token": "md.comp.icon-button.selected.pressed.icon.color",
-      "spec": {
-        "value": "OnPrimary",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.selected.pressed.icon.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0/0/0/0",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--filled",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--round",
-              "mtrl-icon-button--selected",
-              "mtrl-icon-button--toggle"
-            ]
-          },
-          {
-            "tag": "span",
-            "classes": [
-              "mtrl-icon",
-              "mtrl-icon-button__icon"
-            ]
-          },
-          {
-            "tag": "svg",
-            "classes": []
-          },
-          {
-            "tag": "path",
-            "classes": []
-          }
-        ],
-        "property": "fill",
-        "state": "pressed",
-        "interaction": {
-          "path": "0/1/0/0",
-          "selector": ".mtrl-icon-button:active"
-        },
-        "bindingElement": "0/1/0/0/0",
-        "bindingProperty": "color"
-      }
+    "bindingElement": "0/1/0/0::before",
+    "bindingProperty": "background-color"
+   }
+  },
+  {
+   "key": "probe/icon-button/tonal/hovered/state-layer/color",
+   "property": "md.comp.icon-button.tonal.hovered.state-layer.color",
+   "aspect": "colour",
+   "case": "tonal/m/ordinary/hover",
+   "probe": {
+    "part": "probe:probe/icon-button/tonal/hovered/state-layer/color",
+    "style": "backgroundColor"
+   },
+   "m3Token": "md.comp.icon-button.tonal.hovered.state-layer.color",
+   "spec": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.tonal.hovered.state-layer.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0::before",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--round",
+       "mtrl-icon-button--tonal"
+      ]
+     }
+    ],
+    "property": "background-color",
+    "state": "hover",
+    "interaction": {
+     "path": "0/1/0/0::before",
+     "selector": ":hover"
     },
-    {
-      "key": "probe/icon-button/tonal/pressed/state-layer/color",
-      "property": "md.comp.icon-button.tonal.pressed.state-layer.color",
-      "aspect": "colour",
-      "case": "tonal/m/ordinary/pressed",
-      "probe": {
-        "part": "probe:probe/icon-button/tonal/pressed/state-layer/color",
-        "style": "backgroundColor"
-      },
-      "m3Token": "md.comp.icon-button.tonal.pressed.state-layer.color",
-      "spec": {
-        "value": "OnSecondaryContainer",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.tonal.pressed.state-layer.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0::before",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--round",
-              "mtrl-icon-button--tonal"
-            ]
-          }
-        ],
-        "property": "background-color",
-        "state": "pressed",
-        "interaction": {
-          "path": "0/1/0/0::before",
-          "selector": ":active"
-        },
-        "bindingElement": "0/1/0/0::before",
-        "bindingProperty": "background-color"
-      }
+    "bindingElement": "0/1/0/0::before",
+    "bindingProperty": "background-color"
+   }
+  },
+  {
+   "key": "probe/icon-button/tonal/pressed/icon/color",
+   "property": "md.comp.icon-button.tonal.pressed.icon.color",
+   "aspect": "colour",
+   "case": "tonal/m/ordinary/pressed",
+   "probe": {
+    "part": "probe:probe/icon-button/tonal/pressed/icon/color",
+    "style": "fill"
+   },
+   "m3Token": "md.comp.icon-button.tonal.pressed.icon.color",
+   "spec": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.tonal.pressed.icon.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0/0/0/0",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--round",
+       "mtrl-icon-button--tonal"
+      ]
+     },
+     {
+      "tag": "span",
+      "classes": [
+       "mtrl-icon",
+       "mtrl-icon-button__icon"
+      ]
+     },
+     {
+      "tag": "svg",
+      "classes": []
+     },
+     {
+      "tag": "path",
+      "classes": []
+     }
+    ],
+    "property": "fill",
+    "state": "pressed",
+    "interaction": {
+     "path": "0/1/0/0",
+     "selector": ".mtrl-icon-button:active"
     },
-    {
-      "key": "probe/icon-button/tonal/focused/state-layer/color",
-      "property": "md.comp.icon-button.tonal.focused.state-layer.color",
-      "aspect": "colour",
-      "case": "tonal/m/ordinary/focus-visible",
-      "probe": {
-        "part": "probe:probe/icon-button/tonal/focused/state-layer/color",
-        "style": "backgroundColor"
-      },
-      "m3Token": "md.comp.icon-button.tonal.focused.state-layer.color",
-      "spec": {
-        "value": "OnSecondaryContainer",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.tonal.focused.state-layer.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0::before",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--round",
-              "mtrl-icon-button--tonal"
-            ]
-          }
-        ],
-        "property": "background-color",
-        "state": "focus-visible",
-        "interaction": {
-          "path": "0/1/0/0::before",
-          "selector": ":focus-visible"
-        },
-        "bindingElement": "0/1/0/0::before",
-        "bindingProperty": "background-color"
-      }
+    "bindingElement": "0/1/0/0/0",
+    "bindingProperty": "color"
+   }
+  },
+  {
+   "key": "probe/icon-button/tonal/focused/icon/color",
+   "property": "md.comp.icon-button.tonal.focused.icon.color",
+   "aspect": "colour",
+   "case": "tonal/m/ordinary/focus-visible",
+   "probe": {
+    "part": "probe:probe/icon-button/tonal/focused/icon/color",
+    "style": "fill"
+   },
+   "m3Token": "md.comp.icon-button.tonal.focused.icon.color",
+   "spec": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.tonal.focused.icon.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0/0/0/0",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--round",
+       "mtrl-icon-button--tonal"
+      ]
+     },
+     {
+      "tag": "span",
+      "classes": [
+       "mtrl-icon",
+       "mtrl-icon-button__icon"
+      ]
+     },
+     {
+      "tag": "svg",
+      "classes": []
+     },
+     {
+      "tag": "path",
+      "classes": []
+     }
+    ],
+    "property": "fill",
+    "state": "focus-visible",
+    "interaction": {
+     "path": "0/1/0/0",
+     "selector": ".mtrl-icon-button:focus-visible"
     },
-    {
-      "key": "probe/icon-button/tonal/hovered/state-layer/color",
-      "property": "md.comp.icon-button.tonal.hovered.state-layer.color",
-      "aspect": "colour",
-      "case": "tonal/m/ordinary/hover",
-      "probe": {
-        "part": "probe:probe/icon-button/tonal/hovered/state-layer/color",
-        "style": "backgroundColor"
-      },
-      "m3Token": "md.comp.icon-button.tonal.hovered.state-layer.color",
-      "spec": {
-        "value": "OnSecondaryContainer",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.tonal.hovered.state-layer.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0::before",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--round",
-              "mtrl-icon-button--tonal"
-            ]
-          }
-        ],
-        "property": "background-color",
-        "state": "hover",
-        "interaction": {
-          "path": "0/1/0/0::before",
-          "selector": ":hover"
-        },
-        "bindingElement": "0/1/0/0::before",
-        "bindingProperty": "background-color"
-      }
+    "bindingElement": "0/1/0/0/0",
+    "bindingProperty": "color"
+   }
+  },
+  {
+   "key": "probe/icon-button/tonal/hovered/icon/color",
+   "property": "md.comp.icon-button.tonal.hovered.icon.color",
+   "aspect": "colour",
+   "case": "tonal/m/ordinary/hover",
+   "probe": {
+    "part": "probe:probe/icon-button/tonal/hovered/icon/color",
+    "style": "fill"
+   },
+   "m3Token": "md.comp.icon-button.tonal.hovered.icon.color",
+   "spec": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.tonal.hovered.icon.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0/0/0/0",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--round",
+       "mtrl-icon-button--tonal"
+      ]
+     },
+     {
+      "tag": "span",
+      "classes": [
+       "mtrl-icon",
+       "mtrl-icon-button__icon"
+      ]
+     },
+     {
+      "tag": "svg",
+      "classes": []
+     },
+     {
+      "tag": "path",
+      "classes": []
+     }
+    ],
+    "property": "fill",
+    "state": "hover",
+    "interaction": {
+     "path": "0/1/0/0",
+     "selector": ".mtrl-icon-button:hover"
     },
-    {
-      "key": "probe/icon-button/tonal/pressed/icon/color",
-      "property": "md.comp.icon-button.tonal.pressed.icon.color",
-      "aspect": "colour",
-      "case": "tonal/m/ordinary/pressed",
-      "probe": {
-        "part": "probe:probe/icon-button/tonal/pressed/icon/color",
-        "style": "fill"
-      },
-      "m3Token": "md.comp.icon-button.tonal.pressed.icon.color",
-      "spec": {
-        "value": "OnSecondaryContainer",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.tonal.pressed.icon.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0/0/0/0",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--round",
-              "mtrl-icon-button--tonal"
-            ]
-          },
-          {
-            "tag": "span",
-            "classes": [
-              "mtrl-icon",
-              "mtrl-icon-button__icon"
-            ]
-          },
-          {
-            "tag": "svg",
-            "classes": []
-          },
-          {
-            "tag": "path",
-            "classes": []
-          }
-        ],
-        "property": "fill",
-        "state": "pressed",
-        "interaction": {
-          "path": "0/1/0/0",
-          "selector": ".mtrl-icon-button:active"
-        },
-        "bindingElement": "0/1/0/0/0",
-        "bindingProperty": "color"
-      }
+    "bindingElement": "0/1/0/0/0",
+    "bindingProperty": "color"
+   }
+  },
+  {
+   "key": "probe/icon-button/tonal/unselected/hovered/state-layer/color",
+   "property": "md.comp.icon-button.tonal.unselected.hovered.state-layer.color",
+   "aspect": "colour",
+   "case": "tonal/m/toggle unselected/hover",
+   "probe": {
+    "part": "probe:probe/icon-button/tonal/unselected/hovered/state-layer/color",
+    "style": "backgroundColor"
+   },
+   "m3Token": "md.comp.icon-button.tonal.unselected.hovered.state-layer.color",
+   "spec": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.tonal.unselected.hovered.state-layer.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0::before",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--round",
+       "mtrl-icon-button--toggle",
+       "mtrl-icon-button--tonal"
+      ]
+     }
+    ],
+    "property": "background-color",
+    "state": "hover",
+    "interaction": {
+     "path": "0/1/0/0::before",
+     "selector": ":hover"
     },
-    {
-      "key": "probe/icon-button/tonal/focused/icon/color",
-      "property": "md.comp.icon-button.tonal.focused.icon.color",
-      "aspect": "colour",
-      "case": "tonal/m/ordinary/focus-visible",
-      "probe": {
-        "part": "probe:probe/icon-button/tonal/focused/icon/color",
-        "style": "fill"
-      },
-      "m3Token": "md.comp.icon-button.tonal.focused.icon.color",
-      "spec": {
-        "value": "OnSecondaryContainer",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.tonal.focused.icon.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0/0/0/0",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--round",
-              "mtrl-icon-button--tonal"
-            ]
-          },
-          {
-            "tag": "span",
-            "classes": [
-              "mtrl-icon",
-              "mtrl-icon-button__icon"
-            ]
-          },
-          {
-            "tag": "svg",
-            "classes": []
-          },
-          {
-            "tag": "path",
-            "classes": []
-          }
-        ],
-        "property": "fill",
-        "state": "focus-visible",
-        "interaction": {
-          "path": "0/1/0/0",
-          "selector": ".mtrl-icon-button:focus-visible"
-        },
-        "bindingElement": "0/1/0/0/0",
-        "bindingProperty": "color"
-      }
+    "bindingElement": "0/1/0/0::before",
+    "bindingProperty": "background-color"
+   }
+  },
+  {
+   "key": "probe/icon-button/tonal/unselected/hovered/icon/color",
+   "property": "md.comp.icon-button.tonal.unselected.hovered.icon.color",
+   "aspect": "colour",
+   "case": "tonal/m/toggle unselected/hover",
+   "probe": {
+    "part": "probe:probe/icon-button/tonal/unselected/hovered/icon/color",
+    "style": "fill"
+   },
+   "m3Token": "md.comp.icon-button.tonal.unselected.hovered.icon.color",
+   "spec": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.tonal.unselected.hovered.icon.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0/0/0/0",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--round",
+       "mtrl-icon-button--toggle",
+       "mtrl-icon-button--tonal"
+      ]
+     },
+     {
+      "tag": "span",
+      "classes": [
+       "mtrl-icon",
+       "mtrl-icon-button__icon"
+      ]
+     },
+     {
+      "tag": "svg",
+      "classes": []
+     },
+     {
+      "tag": "path",
+      "classes": []
+     }
+    ],
+    "property": "fill",
+    "state": "hover",
+    "interaction": {
+     "path": "0/1/0/0",
+     "selector": ".mtrl-icon-button:hover"
     },
-    {
-      "key": "probe/icon-button/tonal/hovered/icon/color",
-      "property": "md.comp.icon-button.tonal.hovered.icon.color",
-      "aspect": "colour",
-      "case": "tonal/m/ordinary/hover",
-      "probe": {
-        "part": "probe:probe/icon-button/tonal/hovered/icon/color",
-        "style": "fill"
-      },
-      "m3Token": "md.comp.icon-button.tonal.hovered.icon.color",
-      "spec": {
-        "value": "OnSecondaryContainer",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.tonal.hovered.icon.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0/0/0/0",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--round",
-              "mtrl-icon-button--tonal"
-            ]
-          },
-          {
-            "tag": "span",
-            "classes": [
-              "mtrl-icon",
-              "mtrl-icon-button__icon"
-            ]
-          },
-          {
-            "tag": "svg",
-            "classes": []
-          },
-          {
-            "tag": "path",
-            "classes": []
-          }
-        ],
-        "property": "fill",
-        "state": "hover",
-        "interaction": {
-          "path": "0/1/0/0",
-          "selector": ".mtrl-icon-button:hover"
-        },
-        "bindingElement": "0/1/0/0/0",
-        "bindingProperty": "color"
-      }
+    "bindingElement": "0/1/0/0/0",
+    "bindingProperty": "color"
+   }
+  },
+  {
+   "key": "probe/icon-button/tonal/unselected/focused/state-layer/color",
+   "property": "md.comp.icon-button.tonal.unselected.focused.state-layer.color",
+   "aspect": "colour",
+   "case": "tonal/m/toggle unselected/focus-visible",
+   "probe": {
+    "part": "probe:probe/icon-button/tonal/unselected/focused/state-layer/color",
+    "style": "backgroundColor"
+   },
+   "m3Token": "md.comp.icon-button.tonal.unselected.focused.state-layer.color",
+   "spec": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.tonal.unselected.focused.state-layer.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0::before",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--round",
+       "mtrl-icon-button--toggle",
+       "mtrl-icon-button--tonal"
+      ]
+     }
+    ],
+    "property": "background-color",
+    "state": "focus-visible",
+    "interaction": {
+     "path": "0/1/0/0::before",
+     "selector": ":focus-visible"
     },
-    {
-      "key": "probe/icon-button/tonal/unselected/hovered/state-layer/color",
-      "property": "md.comp.icon-button.tonal.unselected.hovered.state-layer.color",
-      "aspect": "colour",
-      "case": "tonal/m/toggle unselected/hover",
-      "probe": {
-        "part": "probe:probe/icon-button/tonal/unselected/hovered/state-layer/color",
-        "style": "backgroundColor"
-      },
-      "m3Token": "md.comp.icon-button.tonal.unselected.hovered.state-layer.color",
-      "spec": {
-        "value": "OnSecondaryContainer",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.tonal.unselected.hovered.state-layer.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0::before",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--round",
-              "mtrl-icon-button--toggle",
-              "mtrl-icon-button--tonal"
-            ]
-          }
-        ],
-        "property": "background-color",
-        "state": "hover",
-        "interaction": {
-          "path": "0/1/0/0::before",
-          "selector": ":hover"
-        },
-        "bindingElement": "0/1/0/0::before",
-        "bindingProperty": "background-color"
-      }
+    "bindingElement": "0/1/0/0::before",
+    "bindingProperty": "background-color"
+   }
+  },
+  {
+   "key": "probe/icon-button/tonal/unselected/focused/icon/color",
+   "property": "md.comp.icon-button.tonal.unselected.focused.icon.color",
+   "aspect": "colour",
+   "case": "tonal/m/toggle unselected/focus-visible",
+   "probe": {
+    "part": "probe:probe/icon-button/tonal/unselected/focused/icon/color",
+    "style": "fill"
+   },
+   "m3Token": "md.comp.icon-button.tonal.unselected.focused.icon.color",
+   "spec": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.tonal.unselected.focused.icon.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0/0/0/0",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--round",
+       "mtrl-icon-button--toggle",
+       "mtrl-icon-button--tonal"
+      ]
+     },
+     {
+      "tag": "span",
+      "classes": [
+       "mtrl-icon",
+       "mtrl-icon-button__icon"
+      ]
+     },
+     {
+      "tag": "svg",
+      "classes": []
+     },
+     {
+      "tag": "path",
+      "classes": []
+     }
+    ],
+    "property": "fill",
+    "state": "focus-visible",
+    "interaction": {
+     "path": "0/1/0/0",
+     "selector": ".mtrl-icon-button:focus-visible"
     },
-    {
-      "key": "probe/icon-button/tonal/unselected/hovered/icon/color",
-      "property": "md.comp.icon-button.tonal.unselected.hovered.icon.color",
-      "aspect": "colour",
-      "case": "tonal/m/toggle unselected/hover",
-      "probe": {
-        "part": "probe:probe/icon-button/tonal/unselected/hovered/icon/color",
-        "style": "fill"
-      },
-      "m3Token": "md.comp.icon-button.tonal.unselected.hovered.icon.color",
-      "spec": {
-        "value": "OnSecondaryContainer",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.tonal.unselected.hovered.icon.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0/0/0/0",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--round",
-              "mtrl-icon-button--toggle",
-              "mtrl-icon-button--tonal"
-            ]
-          },
-          {
-            "tag": "span",
-            "classes": [
-              "mtrl-icon",
-              "mtrl-icon-button__icon"
-            ]
-          },
-          {
-            "tag": "svg",
-            "classes": []
-          },
-          {
-            "tag": "path",
-            "classes": []
-          }
-        ],
-        "property": "fill",
-        "state": "hover",
-        "interaction": {
-          "path": "0/1/0/0",
-          "selector": ".mtrl-icon-button:hover"
-        },
-        "bindingElement": "0/1/0/0/0",
-        "bindingProperty": "color"
-      }
+    "bindingElement": "0/1/0/0/0",
+    "bindingProperty": "color"
+   }
+  },
+  {
+   "key": "probe/icon-button/tonal/unselected/pressed/state-layer/color",
+   "property": "md.comp.icon-button.tonal.unselected.pressed.state-layer.color",
+   "aspect": "colour",
+   "case": "tonal/m/toggle unselected/pressed",
+   "probe": {
+    "part": "probe:probe/icon-button/tonal/unselected/pressed/state-layer/color",
+    "style": "backgroundColor"
+   },
+   "m3Token": "md.comp.icon-button.tonal.unselected.pressed.state-layer.color",
+   "spec": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.tonal.unselected.pressed.state-layer.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0::before",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--round",
+       "mtrl-icon-button--toggle",
+       "mtrl-icon-button--tonal"
+      ]
+     }
+    ],
+    "property": "background-color",
+    "state": "pressed",
+    "interaction": {
+     "path": "0/1/0/0::before",
+     "selector": ":active"
     },
-    {
-      "key": "probe/icon-button/tonal/unselected/focused/state-layer/color",
-      "property": "md.comp.icon-button.tonal.unselected.focused.state-layer.color",
-      "aspect": "colour",
-      "case": "tonal/m/toggle unselected/focus-visible",
-      "probe": {
-        "part": "probe:probe/icon-button/tonal/unselected/focused/state-layer/color",
-        "style": "backgroundColor"
-      },
-      "m3Token": "md.comp.icon-button.tonal.unselected.focused.state-layer.color",
-      "spec": {
-        "value": "OnSecondaryContainer",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.tonal.unselected.focused.state-layer.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0::before",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--round",
-              "mtrl-icon-button--toggle",
-              "mtrl-icon-button--tonal"
-            ]
-          }
-        ],
-        "property": "background-color",
-        "state": "focus-visible",
-        "interaction": {
-          "path": "0/1/0/0::before",
-          "selector": ":focus-visible"
-        },
-        "bindingElement": "0/1/0/0::before",
-        "bindingProperty": "background-color"
-      }
+    "bindingElement": "0/1/0/0::before",
+    "bindingProperty": "background-color"
+   }
+  },
+  {
+   "key": "probe/icon-button/tonal/unselected/pressed/icon/color",
+   "property": "md.comp.icon-button.tonal.unselected.pressed.icon.color",
+   "aspect": "colour",
+   "case": "tonal/m/toggle unselected/pressed",
+   "probe": {
+    "part": "probe:probe/icon-button/tonal/unselected/pressed/icon/color",
+    "style": "fill"
+   },
+   "m3Token": "md.comp.icon-button.tonal.unselected.pressed.icon.color",
+   "spec": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.tonal.unselected.pressed.icon.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0/0/0/0",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--round",
+       "mtrl-icon-button--toggle",
+       "mtrl-icon-button--tonal"
+      ]
+     },
+     {
+      "tag": "span",
+      "classes": [
+       "mtrl-icon",
+       "mtrl-icon-button__icon"
+      ]
+     },
+     {
+      "tag": "svg",
+      "classes": []
+     },
+     {
+      "tag": "path",
+      "classes": []
+     }
+    ],
+    "property": "fill",
+    "state": "pressed",
+    "interaction": {
+     "path": "0/1/0/0",
+     "selector": ".mtrl-icon-button:active"
     },
-    {
-      "key": "probe/icon-button/tonal/unselected/focused/icon/color",
-      "property": "md.comp.icon-button.tonal.unselected.focused.icon.color",
-      "aspect": "colour",
-      "case": "tonal/m/toggle unselected/focus-visible",
-      "probe": {
-        "part": "probe:probe/icon-button/tonal/unselected/focused/icon/color",
-        "style": "fill"
-      },
-      "m3Token": "md.comp.icon-button.tonal.unselected.focused.icon.color",
-      "spec": {
-        "value": "OnSecondaryContainer",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.tonal.unselected.focused.icon.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0/0/0/0",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--round",
-              "mtrl-icon-button--toggle",
-              "mtrl-icon-button--tonal"
-            ]
-          },
-          {
-            "tag": "span",
-            "classes": [
-              "mtrl-icon",
-              "mtrl-icon-button__icon"
-            ]
-          },
-          {
-            "tag": "svg",
-            "classes": []
-          },
-          {
-            "tag": "path",
-            "classes": []
-          }
-        ],
-        "property": "fill",
-        "state": "focus-visible",
-        "interaction": {
-          "path": "0/1/0/0",
-          "selector": ".mtrl-icon-button:focus-visible"
-        },
-        "bindingElement": "0/1/0/0/0",
-        "bindingProperty": "color"
-      }
+    "bindingElement": "0/1/0/0/0",
+    "bindingProperty": "color"
+   }
+  },
+  {
+   "key": "probe/icon-button/outlined/hovered/state-layer/color",
+   "property": "md.comp.icon-button.outlined.hovered.state-layer.color",
+   "aspect": "colour",
+   "case": "outlined/m/ordinary/hover",
+   "probe": {
+    "part": "probe:probe/icon-button/outlined/hovered/state-layer/color",
+    "style": "backgroundColor"
+   },
+   "m3Token": "md.comp.icon-button.outlined.hovered.state-layer.color",
+   "spec": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.outlined.hovered.state-layer.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0::before",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--outlined",
+       "mtrl-icon-button--round"
+      ]
+     }
+    ],
+    "property": "background-color",
+    "state": "hover",
+    "interaction": {
+     "path": "0/1/0/0::before",
+     "selector": ":hover"
     },
-    {
-      "key": "probe/icon-button/tonal/unselected/pressed/state-layer/color",
-      "property": "md.comp.icon-button.tonal.unselected.pressed.state-layer.color",
-      "aspect": "colour",
-      "case": "tonal/m/toggle unselected/pressed",
-      "probe": {
-        "part": "probe:probe/icon-button/tonal/unselected/pressed/state-layer/color",
-        "style": "backgroundColor"
-      },
-      "m3Token": "md.comp.icon-button.tonal.unselected.pressed.state-layer.color",
-      "spec": {
-        "value": "OnSecondaryContainer",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.tonal.unselected.pressed.state-layer.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0::before",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--round",
-              "mtrl-icon-button--toggle",
-              "mtrl-icon-button--tonal"
-            ]
-          }
-        ],
-        "property": "background-color",
-        "state": "pressed",
-        "interaction": {
-          "path": "0/1/0/0::before",
-          "selector": ":active"
-        },
-        "bindingElement": "0/1/0/0::before",
-        "bindingProperty": "background-color"
-      }
+    "bindingElement": "0/1/0/0::before",
+    "bindingProperty": "background-color"
+   }
+  },
+  {
+   "key": "probe/icon-button/outlined/focused/state-layer/color",
+   "property": "md.comp.icon-button.outlined.focused.state-layer.color",
+   "aspect": "colour",
+   "case": "outlined/m/ordinary/focus-visible",
+   "probe": {
+    "part": "probe:probe/icon-button/outlined/focused/state-layer/color",
+    "style": "backgroundColor"
+   },
+   "m3Token": "md.comp.icon-button.outlined.focused.state-layer.color",
+   "spec": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.outlined.focused.state-layer.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0::before",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--outlined",
+       "mtrl-icon-button--round"
+      ]
+     }
+    ],
+    "property": "background-color",
+    "state": "focus-visible",
+    "interaction": {
+     "path": "0/1/0/0::before",
+     "selector": ":focus-visible"
     },
-    {
-      "key": "probe/icon-button/tonal/unselected/pressed/icon/color",
-      "property": "md.comp.icon-button.tonal.unselected.pressed.icon.color",
-      "aspect": "colour",
-      "case": "tonal/m/toggle unselected/pressed",
-      "probe": {
-        "part": "probe:probe/icon-button/tonal/unselected/pressed/icon/color",
-        "style": "fill"
-      },
-      "m3Token": "md.comp.icon-button.tonal.unselected.pressed.icon.color",
-      "spec": {
-        "value": "OnSecondaryContainer",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.tonal.unselected.pressed.icon.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0/0/0/0",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--round",
-              "mtrl-icon-button--toggle",
-              "mtrl-icon-button--tonal"
-            ]
-          },
-          {
-            "tag": "span",
-            "classes": [
-              "mtrl-icon",
-              "mtrl-icon-button__icon"
-            ]
-          },
-          {
-            "tag": "svg",
-            "classes": []
-          },
-          {
-            "tag": "path",
-            "classes": []
-          }
-        ],
-        "property": "fill",
-        "state": "pressed",
-        "interaction": {
-          "path": "0/1/0/0",
-          "selector": ".mtrl-icon-button:active"
-        },
-        "bindingElement": "0/1/0/0/0",
-        "bindingProperty": "color"
-      }
+    "bindingElement": "0/1/0/0::before",
+    "bindingProperty": "background-color"
+   }
+  },
+  {
+   "key": "probe/icon-button/outlined/hovered/icon/color",
+   "property": "md.comp.icon-button.outlined.hovered.icon.color",
+   "aspect": "colour",
+   "case": "outlined/m/ordinary/hover",
+   "probe": {
+    "part": "probe:probe/icon-button/outlined/hovered/icon/color",
+    "style": "fill"
+   },
+   "m3Token": "md.comp.icon-button.outlined.hovered.icon.color",
+   "spec": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.outlined.hovered.icon.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0/0/0/0",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--outlined",
+       "mtrl-icon-button--round"
+      ]
+     },
+     {
+      "tag": "span",
+      "classes": [
+       "mtrl-icon",
+       "mtrl-icon-button__icon"
+      ]
+     },
+     {
+      "tag": "svg",
+      "classes": []
+     },
+     {
+      "tag": "path",
+      "classes": []
+     }
+    ],
+    "property": "fill",
+    "state": "hover",
+    "interaction": {
+     "path": "0/1/0/0",
+     "selector": ".mtrl-icon-button:hover"
     },
-    {
-      "key": "probe/icon-button/outlined/hovered/state-layer/color",
-      "property": "md.comp.icon-button.outlined.hovered.state-layer.color",
-      "aspect": "colour",
-      "case": "outlined/m/ordinary/hover",
-      "probe": {
-        "part": "probe:probe/icon-button/outlined/hovered/state-layer/color",
-        "style": "backgroundColor"
-      },
-      "m3Token": "md.comp.icon-button.outlined.hovered.state-layer.color",
-      "spec": {
-        "value": "OnSurfaceVariant",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.outlined.hovered.state-layer.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0::before",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--outlined",
-              "mtrl-icon-button--round"
-            ]
-          }
-        ],
-        "property": "background-color",
-        "state": "hover",
-        "interaction": {
-          "path": "0/1/0/0::before",
-          "selector": ":hover"
-        },
-        "bindingElement": "0/1/0/0::before",
-        "bindingProperty": "background-color"
-      }
+    "bindingElement": "0/1/0/0/0",
+    "bindingProperty": "color"
+   }
+  },
+  {
+   "key": "probe/icon-button/outlined/unselected/hovered/state-layer/color",
+   "property": "md.comp.icon-button.outlined.unselected.hovered.state-layer.color",
+   "aspect": "colour",
+   "case": "outlined/m/toggle unselected/hover",
+   "probe": {
+    "part": "probe:probe/icon-button/outlined/unselected/hovered/state-layer/color",
+    "style": "backgroundColor"
+   },
+   "m3Token": "md.comp.icon-button.outlined.unselected.hovered.state-layer.color",
+   "spec": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.outlined.unselected.hovered.state-layer.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0::before",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--outlined",
+       "mtrl-icon-button--round",
+       "mtrl-icon-button--toggle"
+      ]
+     }
+    ],
+    "property": "background-color",
+    "state": "hover",
+    "interaction": {
+     "path": "0/1/0/0::before",
+     "selector": ":hover"
     },
-    {
-      "key": "probe/icon-button/outlined/focused/state-layer/color",
-      "property": "md.comp.icon-button.outlined.focused.state-layer.color",
-      "aspect": "colour",
-      "case": "outlined/m/ordinary/focus-visible",
-      "probe": {
-        "part": "probe:probe/icon-button/outlined/focused/state-layer/color",
-        "style": "backgroundColor"
-      },
-      "m3Token": "md.comp.icon-button.outlined.focused.state-layer.color",
-      "spec": {
-        "value": "OnSurfaceVariant",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.outlined.focused.state-layer.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0::before",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--outlined",
-              "mtrl-icon-button--round"
-            ]
-          }
-        ],
-        "property": "background-color",
-        "state": "focus-visible",
-        "interaction": {
-          "path": "0/1/0/0::before",
-          "selector": ":focus-visible"
-        },
-        "bindingElement": "0/1/0/0::before",
-        "bindingProperty": "background-color"
-      }
+    "bindingElement": "0/1/0/0::before",
+    "bindingProperty": "background-color"
+   }
+  },
+  {
+   "key": "probe/icon-button/outlined/selected/hovered/state-layer/color",
+   "property": "md.comp.icon-button.outlined.selected.hovered.state-layer.color",
+   "aspect": "colour",
+   "case": "outlined/m/toggle selected/hover",
+   "probe": {
+    "part": "probe:probe/icon-button/outlined/selected/hovered/state-layer/color",
+    "style": "backgroundColor"
+   },
+   "m3Token": "md.comp.icon-button.outlined.selected.hovered.state-layer.color",
+   "spec": {
+    "value": "InverseOnSurface",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.outlined.selected.hovered.state-layer.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0::before",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--outlined",
+       "mtrl-icon-button--round",
+       "mtrl-icon-button--selected",
+       "mtrl-icon-button--toggle"
+      ]
+     }
+    ],
+    "property": "background-color",
+    "state": "hover",
+    "interaction": {
+     "path": "0/1/0/0::before",
+     "selector": ":hover"
     },
-    {
-      "key": "probe/icon-button/outlined/hovered/icon/color",
-      "property": "md.comp.icon-button.outlined.hovered.icon.color",
-      "aspect": "colour",
-      "case": "outlined/m/ordinary/hover",
-      "probe": {
-        "part": "probe:probe/icon-button/outlined/hovered/icon/color",
-        "style": "fill"
-      },
-      "m3Token": "md.comp.icon-button.outlined.hovered.icon.color",
-      "spec": {
-        "value": "OnSurfaceVariant",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.outlined.hovered.icon.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0/0/0/0",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--outlined",
-              "mtrl-icon-button--round"
-            ]
-          },
-          {
-            "tag": "span",
-            "classes": [
-              "mtrl-icon",
-              "mtrl-icon-button__icon"
-            ]
-          },
-          {
-            "tag": "svg",
-            "classes": []
-          },
-          {
-            "tag": "path",
-            "classes": []
-          }
-        ],
-        "property": "fill",
-        "state": "hover",
-        "interaction": {
-          "path": "0/1/0/0",
-          "selector": ".mtrl-icon-button:hover"
-        },
-        "bindingElement": "0/1/0/0/0",
-        "bindingProperty": "color"
-      }
+    "bindingElement": "0/1/0/0::before",
+    "bindingProperty": "background-color"
+   }
+  },
+  {
+   "key": "probe/icon-button/outlined/unselected/hovered/icon/color",
+   "property": "md.comp.icon-button.outlined.unselected.hovered.icon.color",
+   "aspect": "colour",
+   "case": "outlined/m/toggle unselected/hover",
+   "probe": {
+    "part": "probe:probe/icon-button/outlined/unselected/hovered/icon/color",
+    "style": "fill"
+   },
+   "m3Token": "md.comp.icon-button.outlined.unselected.hovered.icon.color",
+   "spec": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.outlined.unselected.hovered.icon.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0/0/0/0",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--outlined",
+       "mtrl-icon-button--round",
+       "mtrl-icon-button--toggle"
+      ]
+     },
+     {
+      "tag": "span",
+      "classes": [
+       "mtrl-icon",
+       "mtrl-icon-button__icon"
+      ]
+     },
+     {
+      "tag": "svg",
+      "classes": []
+     },
+     {
+      "tag": "path",
+      "classes": []
+     }
+    ],
+    "property": "fill",
+    "state": "hover",
+    "interaction": {
+     "path": "0/1/0/0",
+     "selector": ".mtrl-icon-button:hover"
     },
-    {
-      "key": "probe/icon-button/outlined/unselected/hovered/state-layer/color",
-      "property": "md.comp.icon-button.outlined.unselected.hovered.state-layer.color",
-      "aspect": "colour",
-      "case": "outlined/m/toggle unselected/hover",
-      "probe": {
-        "part": "probe:probe/icon-button/outlined/unselected/hovered/state-layer/color",
-        "style": "backgroundColor"
-      },
-      "m3Token": "md.comp.icon-button.outlined.unselected.hovered.state-layer.color",
-      "spec": {
-        "value": "OnSurfaceVariant",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.outlined.unselected.hovered.state-layer.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0::before",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--outlined",
-              "mtrl-icon-button--round",
-              "mtrl-icon-button--toggle"
-            ]
-          }
-        ],
-        "property": "background-color",
-        "state": "hover",
-        "interaction": {
-          "path": "0/1/0/0::before",
-          "selector": ":hover"
-        },
-        "bindingElement": "0/1/0/0::before",
-        "bindingProperty": "background-color"
-      }
+    "bindingElement": "0/1/0/0/0",
+    "bindingProperty": "color"
+   }
+  },
+  {
+   "key": "probe/icon-button/outlined/selected/hovered/icon/color",
+   "property": "md.comp.icon-button.outlined.selected.hovered.icon.color",
+   "aspect": "colour",
+   "case": "outlined/m/toggle selected/hover",
+   "probe": {
+    "part": "probe:probe/icon-button/outlined/selected/hovered/icon/color",
+    "style": "fill"
+   },
+   "m3Token": "md.comp.icon-button.outlined.selected.hovered.icon.color",
+   "spec": {
+    "value": "InverseOnSurface",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.outlined.selected.hovered.icon.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0/0/0/0",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--outlined",
+       "mtrl-icon-button--round",
+       "mtrl-icon-button--selected",
+       "mtrl-icon-button--toggle"
+      ]
+     },
+     {
+      "tag": "span",
+      "classes": [
+       "mtrl-icon",
+       "mtrl-icon-button__icon"
+      ]
+     },
+     {
+      "tag": "svg",
+      "classes": []
+     },
+     {
+      "tag": "path",
+      "classes": []
+     }
+    ],
+    "property": "fill",
+    "state": "hover",
+    "interaction": {
+     "path": "0/1/0/0",
+     "selector": ".mtrl-icon-button:hover"
     },
-    {
-      "key": "probe/icon-button/outlined/selected/hovered/state-layer/color",
-      "property": "md.comp.icon-button.outlined.selected.hovered.state-layer.color",
-      "aspect": "colour",
-      "case": "outlined/m/toggle selected/hover",
-      "probe": {
-        "part": "probe:probe/icon-button/outlined/selected/hovered/state-layer/color",
-        "style": "backgroundColor"
-      },
-      "m3Token": "md.comp.icon-button.outlined.selected.hovered.state-layer.color",
-      "spec": {
-        "value": "InverseOnSurface",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.outlined.selected.hovered.state-layer.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0::before",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--outlined",
-              "mtrl-icon-button--round",
-              "mtrl-icon-button--selected",
-              "mtrl-icon-button--toggle"
-            ]
-          }
-        ],
-        "property": "background-color",
-        "state": "hover",
-        "interaction": {
-          "path": "0/1/0/0::before",
-          "selector": ":hover"
-        },
-        "bindingElement": "0/1/0/0::before",
-        "bindingProperty": "background-color"
-      }
+    "bindingElement": "0/1/0/0/0",
+    "bindingProperty": "color"
+   }
+  },
+  {
+   "key": "probe/icon-button/outlined/focused/icon/color",
+   "property": "md.comp.icon-button.outlined.focused.icon.color",
+   "aspect": "colour",
+   "case": "outlined/m/ordinary/focus-visible",
+   "probe": {
+    "part": "probe:probe/icon-button/outlined/focused/icon/color",
+    "style": "fill"
+   },
+   "m3Token": "md.comp.icon-button.outlined.focused.icon.color",
+   "spec": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.outlined.focused.icon.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0/0/0/0",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--outlined",
+       "mtrl-icon-button--round"
+      ]
+     },
+     {
+      "tag": "span",
+      "classes": [
+       "mtrl-icon",
+       "mtrl-icon-button__icon"
+      ]
+     },
+     {
+      "tag": "svg",
+      "classes": []
+     },
+     {
+      "tag": "path",
+      "classes": []
+     }
+    ],
+    "property": "fill",
+    "state": "focus-visible",
+    "interaction": {
+     "path": "0/1/0/0",
+     "selector": ".mtrl-icon-button:focus-visible"
     },
-    {
-      "key": "probe/icon-button/outlined/unselected/hovered/icon/color",
-      "property": "md.comp.icon-button.outlined.unselected.hovered.icon.color",
-      "aspect": "colour",
-      "case": "outlined/m/toggle unselected/hover",
-      "probe": {
-        "part": "probe:probe/icon-button/outlined/unselected/hovered/icon/color",
-        "style": "fill"
-      },
-      "m3Token": "md.comp.icon-button.outlined.unselected.hovered.icon.color",
-      "spec": {
-        "value": "OnSurfaceVariant",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.outlined.unselected.hovered.icon.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0/0/0/0",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--outlined",
-              "mtrl-icon-button--round",
-              "mtrl-icon-button--toggle"
-            ]
-          },
-          {
-            "tag": "span",
-            "classes": [
-              "mtrl-icon",
-              "mtrl-icon-button__icon"
-            ]
-          },
-          {
-            "tag": "svg",
-            "classes": []
-          },
-          {
-            "tag": "path",
-            "classes": []
-          }
-        ],
-        "property": "fill",
-        "state": "hover",
-        "interaction": {
-          "path": "0/1/0/0",
-          "selector": ".mtrl-icon-button:hover"
-        },
-        "bindingElement": "0/1/0/0/0",
-        "bindingProperty": "color"
-      }
+    "bindingElement": "0/1/0/0/0",
+    "bindingProperty": "color"
+   }
+  },
+  {
+   "key": "probe/icon-button/outlined/unselected/focused/state-layer/color",
+   "property": "md.comp.icon-button.outlined.unselected.focused.state-layer.color",
+   "aspect": "colour",
+   "case": "outlined/m/toggle unselected/focus-visible",
+   "probe": {
+    "part": "probe:probe/icon-button/outlined/unselected/focused/state-layer/color",
+    "style": "backgroundColor"
+   },
+   "m3Token": "md.comp.icon-button.outlined.unselected.focused.state-layer.color",
+   "spec": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.outlined.unselected.focused.state-layer.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0::before",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--outlined",
+       "mtrl-icon-button--round",
+       "mtrl-icon-button--toggle"
+      ]
+     }
+    ],
+    "property": "background-color",
+    "state": "focus-visible",
+    "interaction": {
+     "path": "0/1/0/0::before",
+     "selector": ":focus-visible"
     },
-    {
-      "key": "probe/icon-button/outlined/selected/hovered/icon/color",
-      "property": "md.comp.icon-button.outlined.selected.hovered.icon.color",
-      "aspect": "colour",
-      "case": "outlined/m/toggle selected/hover",
-      "probe": {
-        "part": "probe:probe/icon-button/outlined/selected/hovered/icon/color",
-        "style": "fill"
-      },
-      "m3Token": "md.comp.icon-button.outlined.selected.hovered.icon.color",
-      "spec": {
-        "value": "InverseOnSurface",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.outlined.selected.hovered.icon.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0/0/0/0",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--outlined",
-              "mtrl-icon-button--round",
-              "mtrl-icon-button--selected",
-              "mtrl-icon-button--toggle"
-            ]
-          },
-          {
-            "tag": "span",
-            "classes": [
-              "mtrl-icon",
-              "mtrl-icon-button__icon"
-            ]
-          },
-          {
-            "tag": "svg",
-            "classes": []
-          },
-          {
-            "tag": "path",
-            "classes": []
-          }
-        ],
-        "property": "fill",
-        "state": "hover",
-        "interaction": {
-          "path": "0/1/0/0",
-          "selector": ".mtrl-icon-button:hover"
-        },
-        "bindingElement": "0/1/0/0/0",
-        "bindingProperty": "color"
-      }
+    "bindingElement": "0/1/0/0::before",
+    "bindingProperty": "background-color"
+   }
+  },
+  {
+   "key": "probe/icon-button/outlined/selected/focused/state-layer/color",
+   "property": "md.comp.icon-button.outlined.selected.focused.state-layer.color",
+   "aspect": "colour",
+   "case": "outlined/m/toggle selected/focus-visible",
+   "probe": {
+    "part": "probe:probe/icon-button/outlined/selected/focused/state-layer/color",
+    "style": "backgroundColor"
+   },
+   "m3Token": "md.comp.icon-button.outlined.selected.focused.state-layer.color",
+   "spec": {
+    "value": "InverseOnSurface",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.outlined.selected.focused.state-layer.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0::before",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--outlined",
+       "mtrl-icon-button--round",
+       "mtrl-icon-button--selected",
+       "mtrl-icon-button--toggle"
+      ]
+     }
+    ],
+    "property": "background-color",
+    "state": "focus-visible",
+    "interaction": {
+     "path": "0/1/0/0::before",
+     "selector": ":focus-visible"
     },
-    {
-      "key": "probe/icon-button/outlined/focused/icon/color",
-      "property": "md.comp.icon-button.outlined.focused.icon.color",
-      "aspect": "colour",
-      "case": "outlined/m/ordinary/focus-visible",
-      "probe": {
-        "part": "probe:probe/icon-button/outlined/focused/icon/color",
-        "style": "fill"
-      },
-      "m3Token": "md.comp.icon-button.outlined.focused.icon.color",
-      "spec": {
-        "value": "OnSurfaceVariant",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.outlined.focused.icon.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0/0/0/0",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--outlined",
-              "mtrl-icon-button--round"
-            ]
-          },
-          {
-            "tag": "span",
-            "classes": [
-              "mtrl-icon",
-              "mtrl-icon-button__icon"
-            ]
-          },
-          {
-            "tag": "svg",
-            "classes": []
-          },
-          {
-            "tag": "path",
-            "classes": []
-          }
-        ],
-        "property": "fill",
-        "state": "focus-visible",
-        "interaction": {
-          "path": "0/1/0/0",
-          "selector": ".mtrl-icon-button:focus-visible"
-        },
-        "bindingElement": "0/1/0/0/0",
-        "bindingProperty": "color"
-      }
+    "bindingElement": "0/1/0/0::before",
+    "bindingProperty": "background-color"
+   }
+  },
+  {
+   "key": "probe/icon-button/outlined/unselected/focused/icon/color",
+   "property": "md.comp.icon-button.outlined.unselected.focused.icon.color",
+   "aspect": "colour",
+   "case": "outlined/m/toggle unselected/focus-visible",
+   "probe": {
+    "part": "probe:probe/icon-button/outlined/unselected/focused/icon/color",
+    "style": "fill"
+   },
+   "m3Token": "md.comp.icon-button.outlined.unselected.focused.icon.color",
+   "spec": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.outlined.unselected.focused.icon.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0/0/0/0",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--outlined",
+       "mtrl-icon-button--round",
+       "mtrl-icon-button--toggle"
+      ]
+     },
+     {
+      "tag": "span",
+      "classes": [
+       "mtrl-icon",
+       "mtrl-icon-button__icon"
+      ]
+     },
+     {
+      "tag": "svg",
+      "classes": []
+     },
+     {
+      "tag": "path",
+      "classes": []
+     }
+    ],
+    "property": "fill",
+    "state": "focus-visible",
+    "interaction": {
+     "path": "0/1/0/0",
+     "selector": ".mtrl-icon-button:focus-visible"
     },
-    {
-      "key": "probe/icon-button/outlined/unselected/focused/state-layer/color",
-      "property": "md.comp.icon-button.outlined.unselected.focused.state-layer.color",
-      "aspect": "colour",
-      "case": "outlined/m/toggle unselected/focus-visible",
-      "probe": {
-        "part": "probe:probe/icon-button/outlined/unselected/focused/state-layer/color",
-        "style": "backgroundColor"
-      },
-      "m3Token": "md.comp.icon-button.outlined.unselected.focused.state-layer.color",
-      "spec": {
-        "value": "OnSurfaceVariant",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.outlined.unselected.focused.state-layer.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0::before",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--outlined",
-              "mtrl-icon-button--round",
-              "mtrl-icon-button--toggle"
-            ]
-          }
-        ],
-        "property": "background-color",
-        "state": "focus-visible",
-        "interaction": {
-          "path": "0/1/0/0::before",
-          "selector": ":focus-visible"
-        },
-        "bindingElement": "0/1/0/0::before",
-        "bindingProperty": "background-color"
-      }
+    "bindingElement": "0/1/0/0/0",
+    "bindingProperty": "color"
+   }
+  },
+  {
+   "key": "probe/icon-button/outlined/selected/focused/icon/color",
+   "property": "md.comp.icon-button.outlined.selected.focused.icon.color",
+   "aspect": "colour",
+   "case": "outlined/m/toggle selected/focus-visible",
+   "probe": {
+    "part": "probe:probe/icon-button/outlined/selected/focused/icon/color",
+    "style": "fill"
+   },
+   "m3Token": "md.comp.icon-button.outlined.selected.focused.icon.color",
+   "spec": {
+    "value": "InverseOnSurface",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.outlined.selected.focused.icon.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0/0/0/0",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--outlined",
+       "mtrl-icon-button--round",
+       "mtrl-icon-button--selected",
+       "mtrl-icon-button--toggle"
+      ]
+     },
+     {
+      "tag": "span",
+      "classes": [
+       "mtrl-icon",
+       "mtrl-icon-button__icon"
+      ]
+     },
+     {
+      "tag": "svg",
+      "classes": []
+     },
+     {
+      "tag": "path",
+      "classes": []
+     }
+    ],
+    "property": "fill",
+    "state": "focus-visible",
+    "interaction": {
+     "path": "0/1/0/0",
+     "selector": ".mtrl-icon-button:focus-visible"
     },
-    {
-      "key": "probe/icon-button/outlined/selected/focused/state-layer/color",
-      "property": "md.comp.icon-button.outlined.selected.focused.state-layer.color",
-      "aspect": "colour",
-      "case": "outlined/m/toggle selected/focus-visible",
-      "probe": {
-        "part": "probe:probe/icon-button/outlined/selected/focused/state-layer/color",
-        "style": "backgroundColor"
-      },
-      "m3Token": "md.comp.icon-button.outlined.selected.focused.state-layer.color",
-      "spec": {
-        "value": "InverseOnSurface",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.outlined.selected.focused.state-layer.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0::before",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--outlined",
-              "mtrl-icon-button--round",
-              "mtrl-icon-button--selected",
-              "mtrl-icon-button--toggle"
-            ]
-          }
-        ],
-        "property": "background-color",
-        "state": "focus-visible",
-        "interaction": {
-          "path": "0/1/0/0::before",
-          "selector": ":focus-visible"
-        },
-        "bindingElement": "0/1/0/0::before",
-        "bindingProperty": "background-color"
-      }
+    "bindingElement": "0/1/0/0/0",
+    "bindingProperty": "color"
+   }
+  },
+  {
+   "key": "probe/icon-button/outlined/pressed/state-layer/color",
+   "property": "md.comp.icon-button.outlined.pressed.state-layer.color",
+   "aspect": "colour",
+   "case": "outlined/m/ordinary/pressed",
+   "probe": {
+    "part": "probe:probe/icon-button/outlined/pressed/state-layer/color",
+    "style": "backgroundColor"
+   },
+   "m3Token": "md.comp.icon-button.outlined.pressed.state-layer.color",
+   "spec": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.outlined.pressed.state-layer.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0::before",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--outlined",
+       "mtrl-icon-button--round"
+      ]
+     }
+    ],
+    "property": "background-color",
+    "state": "pressed",
+    "interaction": {
+     "path": "0/1/0/0::before",
+     "selector": ":active"
     },
-    {
-      "key": "probe/icon-button/outlined/unselected/focused/icon/color",
-      "property": "md.comp.icon-button.outlined.unselected.focused.icon.color",
-      "aspect": "colour",
-      "case": "outlined/m/toggle unselected/focus-visible",
-      "probe": {
-        "part": "probe:probe/icon-button/outlined/unselected/focused/icon/color",
-        "style": "fill"
-      },
-      "m3Token": "md.comp.icon-button.outlined.unselected.focused.icon.color",
-      "spec": {
-        "value": "OnSurfaceVariant",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.outlined.unselected.focused.icon.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0/0/0/0",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--outlined",
-              "mtrl-icon-button--round",
-              "mtrl-icon-button--toggle"
-            ]
-          },
-          {
-            "tag": "span",
-            "classes": [
-              "mtrl-icon",
-              "mtrl-icon-button__icon"
-            ]
-          },
-          {
-            "tag": "svg",
-            "classes": []
-          },
-          {
-            "tag": "path",
-            "classes": []
-          }
-        ],
-        "property": "fill",
-        "state": "focus-visible",
-        "interaction": {
-          "path": "0/1/0/0",
-          "selector": ".mtrl-icon-button:focus-visible"
-        },
-        "bindingElement": "0/1/0/0/0",
-        "bindingProperty": "color"
-      }
+    "bindingElement": "0/1/0/0::before",
+    "bindingProperty": "background-color"
+   }
+  },
+  {
+   "key": "probe/icon-button/outlined/pressed/icon/color",
+   "property": "md.comp.icon-button.outlined.pressed.icon.color",
+   "aspect": "colour",
+   "case": "outlined/m/ordinary/pressed",
+   "probe": {
+    "part": "probe:probe/icon-button/outlined/pressed/icon/color",
+    "style": "fill"
+   },
+   "m3Token": "md.comp.icon-button.outlined.pressed.icon.color",
+   "spec": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.outlined.pressed.icon.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0/0/0/0",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--outlined",
+       "mtrl-icon-button--round"
+      ]
+     },
+     {
+      "tag": "span",
+      "classes": [
+       "mtrl-icon",
+       "mtrl-icon-button__icon"
+      ]
+     },
+     {
+      "tag": "svg",
+      "classes": []
+     },
+     {
+      "tag": "path",
+      "classes": []
+     }
+    ],
+    "property": "fill",
+    "state": "pressed",
+    "interaction": {
+     "path": "0/1/0/0",
+     "selector": ".mtrl-icon-button:active"
     },
-    {
-      "key": "probe/icon-button/outlined/selected/focused/icon/color",
-      "property": "md.comp.icon-button.outlined.selected.focused.icon.color",
-      "aspect": "colour",
-      "case": "outlined/m/toggle selected/focus-visible",
-      "probe": {
-        "part": "probe:probe/icon-button/outlined/selected/focused/icon/color",
-        "style": "fill"
-      },
-      "m3Token": "md.comp.icon-button.outlined.selected.focused.icon.color",
-      "spec": {
-        "value": "InverseOnSurface",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.outlined.selected.focused.icon.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0/0/0/0",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--outlined",
-              "mtrl-icon-button--round",
-              "mtrl-icon-button--selected",
-              "mtrl-icon-button--toggle"
-            ]
-          },
-          {
-            "tag": "span",
-            "classes": [
-              "mtrl-icon",
-              "mtrl-icon-button__icon"
-            ]
-          },
-          {
-            "tag": "svg",
-            "classes": []
-          },
-          {
-            "tag": "path",
-            "classes": []
-          }
-        ],
-        "property": "fill",
-        "state": "focus-visible",
-        "interaction": {
-          "path": "0/1/0/0",
-          "selector": ".mtrl-icon-button:focus-visible"
-        },
-        "bindingElement": "0/1/0/0/0",
-        "bindingProperty": "color"
-      }
+    "bindingElement": "0/1/0/0/0",
+    "bindingProperty": "color"
+   }
+  },
+  {
+   "key": "probe/icon-button/outlined/unselected/pressed/state-layer/color",
+   "property": "md.comp.icon-button.outlined.unselected.pressed.state-layer.color",
+   "aspect": "colour",
+   "case": "outlined/m/toggle unselected/pressed",
+   "probe": {
+    "part": "probe:probe/icon-button/outlined/unselected/pressed/state-layer/color",
+    "style": "backgroundColor"
+   },
+   "m3Token": "md.comp.icon-button.outlined.unselected.pressed.state-layer.color",
+   "spec": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.outlined.unselected.pressed.state-layer.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0::before",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--outlined",
+       "mtrl-icon-button--round",
+       "mtrl-icon-button--toggle"
+      ]
+     }
+    ],
+    "property": "background-color",
+    "state": "pressed",
+    "interaction": {
+     "path": "0/1/0/0::before",
+     "selector": ":active"
     },
-    {
-      "key": "probe/icon-button/outlined/pressed/state-layer/color",
-      "property": "md.comp.icon-button.outlined.pressed.state-layer.color",
-      "aspect": "colour",
-      "case": "outlined/m/ordinary/pressed",
-      "probe": {
-        "part": "probe:probe/icon-button/outlined/pressed/state-layer/color",
-        "style": "backgroundColor"
-      },
-      "m3Token": "md.comp.icon-button.outlined.pressed.state-layer.color",
-      "spec": {
-        "value": "OnSurfaceVariant",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.outlined.pressed.state-layer.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0::before",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--outlined",
-              "mtrl-icon-button--round"
-            ]
-          }
-        ],
-        "property": "background-color",
-        "state": "pressed",
-        "interaction": {
-          "path": "0/1/0/0::before",
-          "selector": ":active"
-        },
-        "bindingElement": "0/1/0/0::before",
-        "bindingProperty": "background-color"
-      }
+    "bindingElement": "0/1/0/0::before",
+    "bindingProperty": "background-color"
+   }
+  },
+  {
+   "key": "probe/icon-button/outlined/selected/pressed/state-layer/color",
+   "property": "md.comp.icon-button.outlined.selected.pressed.state-layer.color",
+   "aspect": "colour",
+   "case": "outlined/m/toggle selected/pressed",
+   "probe": {
+    "part": "probe:probe/icon-button/outlined/selected/pressed/state-layer/color",
+    "style": "backgroundColor"
+   },
+   "m3Token": "md.comp.icon-button.outlined.selected.pressed.state-layer.color",
+   "spec": {
+    "value": "InverseOnSurface",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.outlined.selected.pressed.state-layer.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0::before",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--outlined",
+       "mtrl-icon-button--round",
+       "mtrl-icon-button--selected",
+       "mtrl-icon-button--toggle"
+      ]
+     }
+    ],
+    "property": "background-color",
+    "state": "pressed",
+    "interaction": {
+     "path": "0/1/0/0::before",
+     "selector": ":active"
     },
-    {
-      "key": "probe/icon-button/outlined/pressed/icon/color",
-      "property": "md.comp.icon-button.outlined.pressed.icon.color",
-      "aspect": "colour",
-      "case": "outlined/m/ordinary/pressed",
-      "probe": {
-        "part": "probe:probe/icon-button/outlined/pressed/icon/color",
-        "style": "fill"
-      },
-      "m3Token": "md.comp.icon-button.outlined.pressed.icon.color",
-      "spec": {
-        "value": "OnSurfaceVariant",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.outlined.pressed.icon.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0/0/0/0",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--outlined",
-              "mtrl-icon-button--round"
-            ]
-          },
-          {
-            "tag": "span",
-            "classes": [
-              "mtrl-icon",
-              "mtrl-icon-button__icon"
-            ]
-          },
-          {
-            "tag": "svg",
-            "classes": []
-          },
-          {
-            "tag": "path",
-            "classes": []
-          }
-        ],
-        "property": "fill",
-        "state": "pressed",
-        "interaction": {
-          "path": "0/1/0/0",
-          "selector": ".mtrl-icon-button:active"
-        },
-        "bindingElement": "0/1/0/0/0",
-        "bindingProperty": "color"
-      }
+    "bindingElement": "0/1/0/0::before",
+    "bindingProperty": "background-color"
+   }
+  },
+  {
+   "key": "probe/icon-button/outlined/unselected/pressed/icon/color",
+   "property": "md.comp.icon-button.outlined.unselected.pressed.icon.color",
+   "aspect": "colour",
+   "case": "outlined/m/toggle unselected/pressed",
+   "probe": {
+    "part": "probe:probe/icon-button/outlined/unselected/pressed/icon/color",
+    "style": "fill"
+   },
+   "m3Token": "md.comp.icon-button.outlined.unselected.pressed.icon.color",
+   "spec": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.outlined.unselected.pressed.icon.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0/0/0/0",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--outlined",
+       "mtrl-icon-button--round",
+       "mtrl-icon-button--toggle"
+      ]
+     },
+     {
+      "tag": "span",
+      "classes": [
+       "mtrl-icon",
+       "mtrl-icon-button__icon"
+      ]
+     },
+     {
+      "tag": "svg",
+      "classes": []
+     },
+     {
+      "tag": "path",
+      "classes": []
+     }
+    ],
+    "property": "fill",
+    "state": "pressed",
+    "interaction": {
+     "path": "0/1/0/0",
+     "selector": ".mtrl-icon-button:active"
     },
-    {
-      "key": "probe/icon-button/outlined/unselected/pressed/state-layer/color",
-      "property": "md.comp.icon-button.outlined.unselected.pressed.state-layer.color",
-      "aspect": "colour",
-      "case": "outlined/m/toggle unselected/pressed",
-      "probe": {
-        "part": "probe:probe/icon-button/outlined/unselected/pressed/state-layer/color",
-        "style": "backgroundColor"
-      },
-      "m3Token": "md.comp.icon-button.outlined.unselected.pressed.state-layer.color",
-      "spec": {
-        "value": "OnSurfaceVariant",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.outlined.unselected.pressed.state-layer.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0::before",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--outlined",
-              "mtrl-icon-button--round",
-              "mtrl-icon-button--toggle"
-            ]
-          }
-        ],
-        "property": "background-color",
-        "state": "pressed",
-        "interaction": {
-          "path": "0/1/0/0::before",
-          "selector": ":active"
-        },
-        "bindingElement": "0/1/0/0::before",
-        "bindingProperty": "background-color"
-      }
+    "bindingElement": "0/1/0/0/0",
+    "bindingProperty": "color"
+   }
+  },
+  {
+   "key": "probe/icon-button/outlined/selected/pressed/icon/color",
+   "property": "md.comp.icon-button.outlined.selected.pressed.icon.color",
+   "aspect": "colour",
+   "case": "outlined/m/toggle selected/pressed",
+   "probe": {
+    "part": "probe:probe/icon-button/outlined/selected/pressed/icon/color",
+    "style": "fill"
+   },
+   "m3Token": "md.comp.icon-button.outlined.selected.pressed.icon.color",
+   "spec": {
+    "value": "InverseOnSurface",
+    "url": "https://m3.material.io/components/icon-buttons/specs",
+    "section": "Tokens & specs · md.comp.icon-button.outlined.selected.pressed.icon.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0/0/0/0",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-icon-button",
+       "mtrl-icon-button--m",
+       "mtrl-icon-button--outlined",
+       "mtrl-icon-button--round",
+       "mtrl-icon-button--selected",
+       "mtrl-icon-button--toggle"
+      ]
+     },
+     {
+      "tag": "span",
+      "classes": [
+       "mtrl-icon",
+       "mtrl-icon-button__icon"
+      ]
+     },
+     {
+      "tag": "svg",
+      "classes": []
+     },
+     {
+      "tag": "path",
+      "classes": []
+     }
+    ],
+    "property": "fill",
+    "state": "pressed",
+    "interaction": {
+     "path": "0/1/0/0",
+     "selector": ".mtrl-icon-button:active"
     },
-    {
-      "key": "probe/icon-button/outlined/selected/pressed/state-layer/color",
-      "property": "md.comp.icon-button.outlined.selected.pressed.state-layer.color",
-      "aspect": "colour",
-      "case": "outlined/m/toggle selected/pressed",
-      "probe": {
-        "part": "probe:probe/icon-button/outlined/selected/pressed/state-layer/color",
-        "style": "backgroundColor"
-      },
-      "m3Token": "md.comp.icon-button.outlined.selected.pressed.state-layer.color",
-      "spec": {
-        "value": "InverseOnSurface",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.outlined.selected.pressed.state-layer.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0::before",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--outlined",
-              "mtrl-icon-button--round",
-              "mtrl-icon-button--selected",
-              "mtrl-icon-button--toggle"
-            ]
-          }
-        ],
-        "property": "background-color",
-        "state": "pressed",
-        "interaction": {
-          "path": "0/1/0/0::before",
-          "selector": ":active"
-        },
-        "bindingElement": "0/1/0/0::before",
-        "bindingProperty": "background-color"
-      }
-    },
-    {
-      "key": "probe/icon-button/outlined/unselected/pressed/icon/color",
-      "property": "md.comp.icon-button.outlined.unselected.pressed.icon.color",
-      "aspect": "colour",
-      "case": "outlined/m/toggle unselected/pressed",
-      "probe": {
-        "part": "probe:probe/icon-button/outlined/unselected/pressed/icon/color",
-        "style": "fill"
-      },
-      "m3Token": "md.comp.icon-button.outlined.unselected.pressed.icon.color",
-      "spec": {
-        "value": "OnSurfaceVariant",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.outlined.unselected.pressed.icon.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0/0/0/0",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--outlined",
-              "mtrl-icon-button--round",
-              "mtrl-icon-button--toggle"
-            ]
-          },
-          {
-            "tag": "span",
-            "classes": [
-              "mtrl-icon",
-              "mtrl-icon-button__icon"
-            ]
-          },
-          {
-            "tag": "svg",
-            "classes": []
-          },
-          {
-            "tag": "path",
-            "classes": []
-          }
-        ],
-        "property": "fill",
-        "state": "pressed",
-        "interaction": {
-          "path": "0/1/0/0",
-          "selector": ".mtrl-icon-button:active"
-        },
-        "bindingElement": "0/1/0/0/0",
-        "bindingProperty": "color"
-      }
-    },
-    {
-      "key": "probe/icon-button/outlined/selected/pressed/icon/color",
-      "property": "md.comp.icon-button.outlined.selected.pressed.icon.color",
-      "aspect": "colour",
-      "case": "outlined/m/toggle selected/pressed",
-      "probe": {
-        "part": "probe:probe/icon-button/outlined/selected/pressed/icon/color",
-        "style": "fill"
-      },
-      "m3Token": "md.comp.icon-button.outlined.selected.pressed.icon.color",
-      "spec": {
-        "value": "InverseOnSurface",
-        "url": "https://m3.material.io/components/icon-buttons/specs",
-        "section": "md.comp.icon-button.outlined.selected.pressed.icon.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0/0/0/0",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-icon-button",
-              "mtrl-icon-button--m",
-              "mtrl-icon-button--outlined",
-              "mtrl-icon-button--round",
-              "mtrl-icon-button--selected",
-              "mtrl-icon-button--toggle"
-            ]
-          },
-          {
-            "tag": "span",
-            "classes": [
-              "mtrl-icon",
-              "mtrl-icon-button__icon"
-            ]
-          },
-          {
-            "tag": "svg",
-            "classes": []
-          },
-          {
-            "tag": "path",
-            "classes": []
-          }
-        ],
-        "property": "fill",
-        "state": "pressed",
-        "interaction": {
-          "path": "0/1/0/0",
-          "selector": ".mtrl-icon-button:active"
-        },
-        "bindingElement": "0/1/0/0/0",
-        "bindingProperty": "color"
-      }
-    }
-  ],
-  "switch": [
-    {
-      "key": "probe/switch/track/shape",
-      "property": "md.comp.switch.track.shape",
-      "aspect": "shape",
-      "case": "unselected/rest",
-      "probe": {
-        "part": "probe:probe/switch/track/shape",
-        "style": "borderTopLeftRadius"
-      },
-      "m3Token": "md.comp.switch.track.shape",
-      "spec": {
-        "value": "CornerFull",
-        "url": "https://m3.material.io/components/switch/specs",
-        "section": "md.comp.switch.track.shape",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0/0/2",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": [
-              "mtrl-switch"
-            ]
-          },
-          {
-            "tag": "div",
-            "classes": [
-              "mtrl-switch__container"
-            ]
-          },
-          {
-            "tag": "span",
-            "classes": [
-              "mtrl-switch__track"
-            ]
-          }
-        ],
-        "property": "border-top-left-radius",
-        "state": "rest",
-        "bindingElement": "0/1/0/0/0/2",
-        "bindingProperty": "border-top-left-radius"
-      }
-    }
-  ],
-  "tabs": [
-    {
-      "key": "probe/secondary-navigation-tab/focus/indicator/color",
-      "property": "md.comp.secondary-navigation-tab.focus.indicator.color",
-      "aspect": "colour",
-      "case": "secondary-stacked/light/ltr/unselected/focus/0",
-      "probe": {
-        "part": "probe:probe/secondary-navigation-tab/focus/indicator/color",
-        "style": "outlineColor"
-      },
-      "m3Token": "md.comp.secondary-navigation-tab.focus.indicator.color",
-      "spec": {
-        "value": "Secondary",
-        "url": "https://m3.material.io/components/tabs/specs",
-        "section": "md.comp.secondary-navigation-tab.focus.indicator.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0/0",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": [
-              "mtrl-tabs",
-              "mtrl-tabs--secondary"
-            ]
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-button",
-              "mtrl-button--icon",
-              "mtrl-button--round",
-              "mtrl-button--s",
-              "mtrl-button--text",
-              "mtrl-tab",
-              "mtrl-tab--icon-and-text"
-            ]
-          }
-        ],
-        "property": "outline-color",
-        "state": "focus",
-        "bindingElement": "0/1/0/0/0",
-        "bindingProperty": "outline-color"
-      }
-    },
-    {
-      "key": "probe/primary-navigation-tab/focus/indicator/color",
-      "property": "md.comp.primary-navigation-tab.focus.indicator.color",
-      "aspect": "colour",
-      "case": "primary-stacked/light/ltr/unselected/focus/0",
-      "probe": {
-        "part": "probe:probe/primary-navigation-tab/focus/indicator/color",
-        "style": "outlineColor"
-      },
-      "m3Token": "md.comp.primary-navigation-tab.focus.indicator.color",
-      "spec": {
-        "value": "Secondary",
-        "url": "https://m3.material.io/components/tabs/specs",
-        "section": "md.comp.primary-navigation-tab.focus.indicator.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0/0",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": [
-              "mtrl-tabs",
-              "mtrl-tabs--primary"
-            ]
-          },
-          {
-            "tag": "button",
-            "classes": [
-              "mtrl-button",
-              "mtrl-button--icon",
-              "mtrl-button--round",
-              "mtrl-button--s",
-              "mtrl-button--text",
-              "mtrl-tab",
-              "mtrl-tab--icon-and-text"
-            ]
-          }
-        ],
-        "property": "outline-color",
-        "state": "focus",
-        "bindingElement": "0/1/0/0/0",
-        "bindingProperty": "outline-color"
-      }
-    }
-  ],
-  "timepicker": [
-    {
-      "key": "probe/time-picker/time-selector/separator/color",
-      "property": "md.comp.time-picker.time-selector.separator.color",
-      "aspect": "colour",
-      "case": "dial/v3/fields/rest",
-      "probe": {
-        "part": "probe:probe/time-picker/time-selector/separator/color",
-        "style": "color"
-      },
-      "m3Token": "md.comp.time-picker.time-selector.separator.color",
-      "spec": {
-        "value": "OnSurface",
-        "url": "https://m3.material.io/components/time-pickers/specs",
-        "section": "md.comp.time-picker.time-selector.separator.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0/0/1/0/0/1",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": [
-              "mtrl-time-picker",
-              "mtrl-time-picker--open"
-            ]
-          },
-          {
-            "tag": "dialog",
-            "classes": [
-              "active",
-              "mtrl-time-picker__dialog",
-              "mtrl-time-picker__dialog--12h",
-              "mtrl-time-picker__dialog--dial",
-              "mtrl-time-picker__dialog--vertical"
-            ]
-          },
-          {
-            "tag": "div",
-            "classes": [
-              "mtrl-time-picker__content"
-            ]
-          },
-          {
-            "tag": "div",
-            "classes": [
-              "mtrl-time-picker__input-container"
-            ]
-          },
-          {
-            "tag": "div",
-            "classes": [
-              "mtrl-time-picker__selectors"
-            ]
-          },
-          {
-            "tag": "div",
-            "classes": [
-              "mtrl-time-picker__separator"
-            ]
-          }
-        ],
-        "property": "color",
-        "state": "rest",
-        "bindingElement": "0/1/0/0/0/1/0/0/1",
-        "bindingProperty": "color"
-      }
-    },
-    {
-      "key": "probe/time-input/time-input-field/separator/color",
-      "property": "md.comp.time-input.time-input-field.separator.color",
-      "aspect": "colour",
-      "case": "input/v3/fields/rest",
-      "probe": {
-        "part": "probe:probe/time-input/time-input-field/separator/color",
-        "style": "color"
-      },
-      "m3Token": "md.comp.time-input.time-input-field.separator.color",
-      "spec": {
-        "value": "OnSurface",
-        "url": "https://m3.material.io/components/time-pickers/specs",
-        "section": "md.comp.time-input.time-input-field.separator.color",
-        "read": "2026-12-06"
-      },
-      "boundPart": {
-        "path": "0/1/0/0/0/1/0/0/1",
-        "identity": [
-          {
-            "tag": "html",
-            "classes": []
-          },
-          {
-            "tag": "body",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": []
-          },
-          {
-            "tag": "div",
-            "classes": [
-              "mtrl-time-picker",
-              "mtrl-time-picker--open"
-            ]
-          },
-          {
-            "tag": "dialog",
-            "classes": [
-              "active",
-              "mtrl-time-picker__dialog",
-              "mtrl-time-picker__dialog--12h",
-              "mtrl-time-picker__dialog--input",
-              "mtrl-time-picker__dialog--vertical"
-            ]
-          },
-          {
-            "tag": "div",
-            "classes": [
-              "mtrl-time-picker__content"
-            ]
-          },
-          {
-            "tag": "div",
-            "classes": [
-              "mtrl-time-picker__input-container"
-            ]
-          },
-          {
-            "tag": "div",
-            "classes": [
-              "mtrl-time-picker__selectors"
-            ]
-          },
-          {
-            "tag": "div",
-            "classes": [
-              "mtrl-time-picker__separator"
-            ]
-          }
-        ],
-        "property": "color",
-        "state": "rest",
-        "bindingElement": "0/1/0/0/0/1/0/0/1",
-        "bindingProperty": "color"
-      }
-    }
-  ]
+    "bindingElement": "0/1/0/0/0",
+    "bindingProperty": "color"
+   }
+  }
+ ],
+ "switch": [
+  {
+   "key": "probe/switch/track/shape",
+   "property": "md.comp.switch.track.shape",
+   "aspect": "shape",
+   "case": "unselected/rest",
+   "probe": {
+    "part": "probe:probe/switch/track/shape",
+    "style": "borderTopLeftRadius"
+   },
+   "m3Token": "md.comp.switch.track.shape",
+   "spec": {
+    "value": "CornerFull",
+    "url": "https://m3.material.io/components/switch/specs",
+    "section": "Tokens & specs · md.comp.switch.track.shape",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0/0/2",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": [
+       "mtrl-switch"
+      ]
+     },
+     {
+      "tag": "div",
+      "classes": [
+       "mtrl-switch__container"
+      ]
+     },
+     {
+      "tag": "span",
+      "classes": [
+       "mtrl-switch__track"
+      ]
+     }
+    ],
+    "property": "border-top-left-radius",
+    "state": "rest",
+    "bindingElement": "0/1/0/0/0/2",
+    "bindingProperty": "border-top-left-radius"
+   }
+  }
+ ],
+ "tabs": [
+  {
+   "key": "probe/secondary-navigation-tab/focus/indicator/color",
+   "property": "md.comp.secondary-navigation-tab.focus.indicator.color",
+   "aspect": "colour",
+   "case": "secondary-stacked/light/ltr/unselected/focus/0",
+   "probe": {
+    "part": "probe:probe/secondary-navigation-tab/focus/indicator/color",
+    "style": "outlineColor"
+   },
+   "m3Token": "md.comp.secondary-navigation-tab.focus.indicator.color",
+   "spec": {
+    "value": "Secondary",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Tokens & specs · md.comp.secondary-navigation-tab.focus.indicator.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0/0",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": [
+       "mtrl-tabs",
+       "mtrl-tabs--secondary"
+      ]
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-button",
+       "mtrl-button--icon",
+       "mtrl-button--round",
+       "mtrl-button--s",
+       "mtrl-button--text",
+       "mtrl-tab",
+       "mtrl-tab--icon-and-text"
+      ]
+     }
+    ],
+    "property": "outline-color",
+    "state": "focus",
+    "bindingElement": "0/1/0/0/0",
+    "bindingProperty": "outline-color"
+   }
+  },
+  {
+   "key": "probe/primary-navigation-tab/focus/indicator/color",
+   "property": "md.comp.primary-navigation-tab.focus.indicator.color",
+   "aspect": "colour",
+   "case": "primary-stacked/light/ltr/unselected/focus/0",
+   "probe": {
+    "part": "probe:probe/primary-navigation-tab/focus/indicator/color",
+    "style": "outlineColor"
+   },
+   "m3Token": "md.comp.primary-navigation-tab.focus.indicator.color",
+   "spec": {
+    "value": "Secondary",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Tokens & specs · md.comp.primary-navigation-tab.focus.indicator.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0/0",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": [
+       "mtrl-tabs",
+       "mtrl-tabs--primary"
+      ]
+     },
+     {
+      "tag": "button",
+      "classes": [
+       "mtrl-button",
+       "mtrl-button--icon",
+       "mtrl-button--round",
+       "mtrl-button--s",
+       "mtrl-button--text",
+       "mtrl-tab",
+       "mtrl-tab--icon-and-text"
+      ]
+     }
+    ],
+    "property": "outline-color",
+    "state": "focus",
+    "bindingElement": "0/1/0/0/0",
+    "bindingProperty": "outline-color"
+   }
+  }
+ ],
+ "timepicker": [
+  {
+   "key": "probe/time-picker/time-selector/separator/color",
+   "property": "md.comp.time-picker.time-selector.separator.color",
+   "aspect": "colour",
+   "case": "dial/v3/fields/rest",
+   "probe": {
+    "part": "probe:probe/time-picker/time-selector/separator/color",
+    "style": "color"
+   },
+   "m3Token": "md.comp.time-picker.time-selector.separator.color",
+   "spec": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Tokens & specs · md.comp.time-picker.time-selector.separator.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0/0/1/0/0/1",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": [
+       "mtrl-time-picker",
+       "mtrl-time-picker--open"
+      ]
+     },
+     {
+      "tag": "dialog",
+      "classes": [
+       "active",
+       "mtrl-time-picker__dialog",
+       "mtrl-time-picker__dialog--12h",
+       "mtrl-time-picker__dialog--dial",
+       "mtrl-time-picker__dialog--vertical"
+      ]
+     },
+     {
+      "tag": "div",
+      "classes": [
+       "mtrl-time-picker__content"
+      ]
+     },
+     {
+      "tag": "div",
+      "classes": [
+       "mtrl-time-picker__input-container"
+      ]
+     },
+     {
+      "tag": "div",
+      "classes": [
+       "mtrl-time-picker__selectors"
+      ]
+     },
+     {
+      "tag": "div",
+      "classes": [
+       "mtrl-time-picker__separator"
+      ]
+     }
+    ],
+    "property": "color",
+    "state": "rest",
+    "bindingElement": "0/1/0/0/0/1/0/0/1",
+    "bindingProperty": "color"
+   }
+  },
+  {
+   "key": "probe/time-input/time-input-field/separator/color",
+   "property": "md.comp.time-input.time-input-field.separator.color",
+   "aspect": "colour",
+   "case": "input/v3/fields/rest",
+   "probe": {
+    "part": "probe:probe/time-input/time-input-field/separator/color",
+    "style": "color"
+   },
+   "m3Token": "md.comp.time-input.time-input-field.separator.color",
+   "spec": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Tokens & specs · md.comp.time-input.time-input-field.separator.color",
+    "read": "2026-12-06"
+   },
+   "boundPart": {
+    "path": "0/1/0/0/0/1/0/0/1",
+    "identity": [
+     {
+      "tag": "html",
+      "classes": []
+     },
+     {
+      "tag": "body",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": []
+     },
+     {
+      "tag": "div",
+      "classes": [
+       "mtrl-time-picker",
+       "mtrl-time-picker--open"
+      ]
+     },
+     {
+      "tag": "dialog",
+      "classes": [
+       "active",
+       "mtrl-time-picker__dialog",
+       "mtrl-time-picker__dialog--12h",
+       "mtrl-time-picker__dialog--input",
+       "mtrl-time-picker__dialog--vertical"
+      ]
+     },
+     {
+      "tag": "div",
+      "classes": [
+       "mtrl-time-picker__content"
+      ]
+     },
+     {
+      "tag": "div",
+      "classes": [
+       "mtrl-time-picker__input-container"
+      ]
+     },
+     {
+      "tag": "div",
+      "classes": [
+       "mtrl-time-picker__selectors"
+      ]
+     },
+     {
+      "tag": "div",
+      "classes": [
+       "mtrl-time-picker__separator"
+      ]
+     }
+    ],
+    "property": "color",
+    "state": "rest",
+    "bindingElement": "0/1/0/0/0/1/0/0/1",
+    "bindingProperty": "color"
+   }
+  }
+ ]
 }

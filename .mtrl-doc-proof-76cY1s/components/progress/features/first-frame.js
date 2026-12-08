@@ -1,0 +1,210 @@
+import { PREFIX } from "../../../core/config.js";
+import { PROGRESS_MEASUREMENTS, PROGRESS_WAVE } from "../constants.js";
+import { circularIndeterminateFrame, shapeWave, waveAmplitudeTarget } from "./motion.js";
+const varColor = (name, fallback) => `var(--${PREFIX}-${name}, ${fallback})`;
+const COLORS = {
+    indicator: varColor("sys-color-primary", "#6750A4"),
+    track: varColor("sys-color-secondary-container", "#E8DEF8"),
+    stop: varColor("sys-color-primary", "#6750A4"),
+    buffer: `color-mix(in srgb, ${varColor("sys-color-on-surface", "#1D1B20")} 17%, ${varColor("sys-color-secondary-container", "#E8DEF8")})`,
+};
+const setStyle = (element, declarations) => element.setAttribute("style", declarations);
+const pct = (fraction) => `${Math.round(fraction * 10000) / 100}%`;
+const SVG_NS = "http://www.w3.org/2000/svg";
+const circleElement = (doc, options) => {
+    const svg = doc.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("width", String(options.size));
+    svg.setAttribute("height", String(options.size));
+    svg.setAttribute("viewBox", `0 0 ${options.size} ${options.size}`);
+    svg.setAttribute("aria-hidden", "true");
+    const side = options.start !== undefined
+        ? `inset-inline-start:${options.start}`
+        : `inset-inline-end:${options.end}`;
+    setStyle(svg, `position:absolute;inset-block-start:${options.top}px;${side};pointer-events:none`);
+    const circle = doc.createElementNS(SVG_NS, "circle");
+    const radius = options.size / 2;
+    circle.setAttribute("cx", String(radius));
+    circle.setAttribute("cy", String(radius));
+    circle.setAttribute("r", String(radius));
+    circle.setAttribute("fill", options.fill);
+    svg.appendChild(circle);
+    return svg;
+};
+const capAt = (to, cap) => `clamp(0px, calc(${pct(to)} - ${cap}px), calc(100% - ${2 * cap}px))`;
+const appendFlatBar = (doc, root, bar) => {
+    const cap = bar.height / 2;
+    const end = capAt(bar.to, cap);
+    const body = doc.createElement("div");
+    setStyle(body, `position:absolute;inset-block-start:${bar.top}px;inset-inline-start:calc(${bar.left} + ${cap}px);` +
+        `width:calc(${end} - ${bar.left} - ${cap}px);height:${bar.height}px;background:${bar.background}`);
+    root.appendChild(body);
+    root.appendChild(circleElement(doc, { top: bar.top, size: bar.height, fill: bar.background, start: bar.left }));
+    root.appendChild(circleElement(doc, { top: bar.top, size: bar.height, fill: bar.background, start: end }));
+};
+const appendWaveBar = (doc, root, bar) => {
+    const end = `clamp(${2 * bar.cap}px, calc(${pct(bar.to)} + ${bar.cap}px), 100%)`;
+    const element = doc.createElement("div");
+    setStyle(element, `position:absolute;inset-block-start:${bar.top}px;inset-inline-start:${bar.left};` +
+        `width:calc(${end} - ${bar.left});height:${bar.height}px;background-color:${COLORS.indicator};` +
+        `--${PREFIX}-first-frame-wave-ltr:url("${bar.ltr}");--${PREFIX}-first-frame-wave-rtl:url("${bar.rtl}")`);
+    element.setAttribute("data-mtrl-first-frame-wave", "");
+    root.appendChild(element);
+};
+const container = (doc, declarations) => {
+    const element = doc.createElement("div");
+    element.setAttribute("data-mtrl-first-frame", "");
+    element.setAttribute("aria-hidden", "true");
+    setStyle(element, declarations);
+    return element;
+};
+const waveTile = (strokeWidth, height, amplitude, wavelength, mirrored) => {
+    const step = wavelength / Math.max(24, 4 * Math.ceil(wavelength / 4));
+    const points = [];
+    const overshoot = Math.max(2, Math.ceil(strokeWidth));
+    for (let along = -overshoot; along <= wavelength + overshoot + 1e-9; along += step) {
+        const x = mirrored ? wavelength - along : along;
+        const y = height / 2 + amplitude * shapeWave(Math.sin((2 * Math.PI * along) / wavelength), PROGRESS_WAVE.LINEAR.POWER);
+        points.push(`${points.length === 0 ? "M" : "L"}${x.toFixed(3)} ${y.toFixed(3)}`);
+    }
+    const path = `<path d="${points.join("")}" fill="none" stroke="#fff" stroke-width="${strokeWidth}"` +
+        ` stroke-linecap="round" stroke-linejoin="round"/>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${wavelength}" height="${height}" viewBox="0 0 ${wavelength} ${height}">${path}</svg>`;
+    return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+};
+export const linearFirstFrame = (doc, frame) => {
+    const root = container(doc, `position:absolute;inset-block-start:0;inset-inline:${PROGRESS_MEASUREMENTS.LINEAR.EDGE_INSET}px;` +
+        `height:${frame.height}px;pointer-events:none`);
+    const cap = frame.strokeWidth / 2;
+    const top = (frame.height - frame.strokeWidth) / 2;
+    const gapPx = PROGRESS_MEASUREMENTS.LINEAR.GAP + frame.strokeWidth;
+    const progress = Math.min(1, Math.max(0, frame.progress));
+    const trackLeft = `clamp(0px, calc(${pct(progress)} + min(${pct(progress)}, ${gapPx}px) - ${cap}px), calc(100% - ${2 * cap}px))`;
+    if (frame.indeterminate) {
+        appendFlatBar(doc, root, { left: trackLeft, to: 1, background: COLORS.track, top, height: frame.strokeWidth });
+        return root;
+    }
+    if (progress < 1) {
+        appendFlatBar(doc, root, { left: trackLeft, to: 1, background: COLORS.track, top, height: frame.strokeWidth });
+    }
+    if (frame.buffer > progress) {
+        appendFlatBar(doc, root, {
+            left: trackLeft,
+            to: Math.min(1, frame.buffer),
+            background: COLORS.buffer,
+            top,
+            height: frame.strokeWidth,
+        });
+    }
+    if (progress > 0) {
+        const amplitude = frame.wavy ? PROGRESS_WAVE.LINEAR.AMPLITUDE * waveAmplitudeTarget(progress) : 0;
+        if (amplitude > 0) {
+            appendWaveBar(doc, root, {
+                left: "0px",
+                to: progress,
+                cap,
+                top: 0,
+                height: frame.height,
+                ltr: waveTile(frame.strokeWidth, frame.height, amplitude, PROGRESS_WAVE.LINEAR.WAVELENGTH, false),
+                rtl: waveTile(frame.strokeWidth, frame.height, amplitude, PROGRESS_WAVE.LINEAR.WAVELENGTH, true),
+            });
+            const y = frame.height / 2 +
+                amplitude *
+                    shapeWave((Math.sin((2 * Math.PI * cap) / PROGRESS_WAVE.LINEAR.WAVELENGTH)), PROGRESS_WAVE.LINEAR.POWER);
+            root.appendChild(circleElement(doc, { top: y - cap, size: frame.strokeWidth, fill: COLORS.indicator, start: "0px" }));
+        }
+        else {
+            appendFlatBar(doc, root, { left: "0px", to: progress, background: COLORS.indicator, top, height: frame.strokeWidth });
+        }
+    }
+    if (frame.showStop) {
+        const size = Math.min(PROGRESS_MEASUREMENTS.LINEAR.STOP_INDICATOR, frame.height);
+        const offset = Math.min((frame.height - size) / 2, PROGRESS_MEASUREMENTS.LINEAR.STOP_TRAILING_SPACE);
+        root.appendChild(circleElement(doc, { top: (frame.height - size) / 2, size, fill: COLORS.stop, end: `${offset}px` }));
+    }
+    return root;
+};
+export { waveTile };
+const TWO_PI = Math.PI * 2;
+const START_ANGLE = -Math.PI / 2;
+const flatArc = (cx, cy, radius, from, sweep) => {
+    const x2 = cx + Math.cos(from + sweep) * radius;
+    const y2 = cy + Math.sin(from + sweep) * radius;
+    const large = sweep > Math.PI ? 1 : 0;
+    return `A${radius} ${radius} 0 ${large} 1 ${x2.toFixed(3)} ${y2.toFixed(3)}`;
+};
+const arcPath = (cx, cy, radius, from, sweep, wave) => {
+    if (sweep <= 0 || radius <= 0)
+        return "";
+    if (!wave || wave.amplitude <= 0) {
+        if (sweep >= TWO_PI - 1e-6) {
+            const x1 = cx + Math.cos(from) * radius;
+            const y1 = cy + Math.sin(from) * radius;
+            return `M${x1.toFixed(3)} ${y1.toFixed(3)}` +
+                flatArc(cx, cy, radius, from, Math.PI) +
+                flatArc(cx, cy, radius, from + Math.PI, Math.PI);
+        }
+        const x1 = cx + Math.cos(from) * radius;
+        const y1 = cy + Math.sin(from) * radius;
+        return `M${x1.toFixed(3)} ${y1.toFixed(3)}` + flatArc(cx, cy, radius, from, sweep);
+    }
+    const arcLength = sweep * radius;
+    const steps = Math.max(8, Math.ceil(arcLength / Math.max(1, wave.wavelength / 24)));
+    const points = [];
+    for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const angle = from + sweep * t;
+        const along = t * arcLength;
+        const r = radius + wave.amplitude * shapeWave(Math.sin((TWO_PI * along) / wave.wavelength), wave.power);
+        const x = cx + Math.cos(angle) * r;
+        const y = cy + Math.sin(angle) * r;
+        points.push(`${points.length === 0 ? "M" : "L"}${x.toFixed(3)} ${y.toFixed(3)}`);
+    }
+    return points.join("");
+};
+export const circularFirstFrame = (doc, frame) => {
+    const { size, strokeWidth } = frame;
+    const svg = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("data-mtrl-first-frame", "");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("width", String(size));
+    svg.setAttribute("height", String(size));
+    svg.setAttribute("viewBox", `0 0 ${size} ${size}`);
+    setStyle(svg, "position:absolute;inset-block-start:0;inset-inline-start:0;pointer-events:none");
+    const scale = size / PROGRESS_MEASUREMENTS.CIRCULAR.SIZE;
+    const progress = Math.min(1, Math.max(0, frame.progress));
+    const waveAmplitude = frame.wavy
+        ? PROGRESS_WAVE.CIRCULAR.AMPLITUDE * scale * (frame.indeterminate ? 1 : waveAmplitudeTarget(progress))
+        : 0;
+    const radius = size / 2 - strokeWidth / 2 - waveAmplitude;
+    const gapSweep = ((PROGRESS_MEASUREMENTS.CIRCULAR.GAP + strokeWidth) / (Math.PI * size)) * TWO_PI;
+    const wave = waveAmplitude > 0
+        ? { amplitude: waveAmplitude, wavelength: PROGRESS_WAVE.CIRCULAR.WAVELENGTH * scale, power: PROGRESS_WAVE.CIRCULAR.POWER }
+        : undefined;
+    const centre = size / 2;
+    const path = (d, color) => {
+        if (!d)
+            return;
+        const element = doc.createElementNS("http://www.w3.org/2000/svg", "path");
+        element.setAttribute("d", d);
+        element.setAttribute("fill", "none");
+        element.setAttribute("stroke", color);
+        element.setAttribute("stroke-width", String(strokeWidth));
+        element.setAttribute("stroke-linecap", "round");
+        element.setAttribute("stroke-linejoin", "round");
+        svg.appendChild(element);
+    };
+    if (frame.indeterminate) {
+        const { rotation, sweep } = circularIndeterminateFrame(0);
+        const start = (rotation * Math.PI) / 180;
+        const arcSweep = sweep * TWO_PI;
+        const gap = Math.min(arcSweep, gapSweep);
+        path(arcPath(centre, centre, radius, start + arcSweep + gap, TWO_PI - arcSweep - gap * 2), COLORS.track);
+        path(arcPath(centre, centre, radius, start, arcSweep, wave), COLORS.indicator);
+        return svg;
+    }
+    const sweep = progress * TWO_PI;
+    const gap = Math.min(sweep, gapSweep);
+    path(arcPath(centre, centre, radius, START_ANGLE + sweep + gap, TWO_PI - sweep - gap * 2), COLORS.track);
+    path(arcPath(centre, centre, radius, START_ANGLE, sweep, wave), COLORS.indicator);
+    return svg;
+};
