@@ -441,3 +441,105 @@ test("packs and smoke-tests a staged preview without changing the checkout versi
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test("skips the preview when the packed package equals the last next, publishes on a 1-byte shipped change, and fails on registry errors", async () => {
+  const compare = workflow.jobs["preview-verify"].steps.find(step => step.name === "Skip preview when the packed package is unchanged")!.run!;
+  const dir = await mkdtemp(join(tmpdir(), "next-prerelease-skip-"));
+  const repoScript = join(process.cwd(), "scripts/next-prerelease.ts");
+  try {
+    await mkdir(join(dir, "preview-artifacts"), { recursive: true });
+    await mkdir(join(dir, "scripts"), { recursive: true });
+    await writeFile(join(dir, "scripts/next-prerelease.ts"), await readFile(repoScript, "utf8"));
+
+    async function makeTgz(name: string, manifest: Record<string, unknown>, shippedBytes: string): Promise<{ path: string; integrity: string }> {
+      const stage = join(dir, `stage-${name}`);
+      await mkdir(join(stage, "package/dist"), { recursive: true });
+      await writeFile(join(stage, "package/package.json"), JSON.stringify(manifest, null, 2));
+      await writeFile(join(stage, "package/dist/index.js"), shippedBytes);
+      const tgzPath = join(dir, name);
+      const tar = Bun.spawnSync(["tar", "-czf", tgzPath, "-C", stage, "package"]);
+      expect(tar.exitCode).toBe(0);
+      const digest = Bun.spawnSync(["openssl", "dgst", "-sha512", "-binary", tgzPath]);
+      const integrity = `sha512-${Buffer.from(digest.stdout).toString("base64")}`;
+      return { path: tgzPath, integrity };
+    }
+
+    const prevNext = "3.18.0-next.1";
+    const prev = await makeTgz(
+      "registry-prev.tgz",
+      { name: "material", version: prevNext, materialPreviewSource: "a".repeat(40), exports: { ".": "./dist/index.js" } },
+      "export const x = 1;\n",
+    );
+    // Equal shipped content (only version & materialPreviewSource differ; simulates conformance/scripts/test-only change).
+    const equalLocal = await makeTgz(
+      `preview-artifacts/material-${version}.tgz`,
+      { name: "material", version, materialPreviewSource: sha, exports: { ".": "./dist/index.js" } },
+      "export const x = 1;\n",
+    );
+
+    const outPath = join(dir, "github-output");
+    const summaryPath = join(dir, "github-summary");
+    await writeFile(join(dir, "npm"), `#!/usr/bin/env bash
+if [ "$REGISTRY_FAIL" = "1" ]; then
+  echo "npm error code E503" >&2
+  exit 1
+fi
+printf '{"integrity":"%s","tarball":"https://registry.npmjs.org/material/-/material-%s.tgz"}\\n' "$PREV_INTEGRITY" "${prevNext}"
+`);
+    await writeFile(join(dir, "curl"), `#!/usr/bin/env bash
+out=""
+while [ "$#" -gt 0 ]; do
+  if [ "$1" = "-o" ]; then out="$2"; shift 2; else shift; fi
+done
+cp "${prev.path}" "$out"
+`);
+    await Promise.all(["npm", "curl"].map(name => chmod(join(dir, name), 0o755)));
+
+    const runCompare = async (packedIntegrity: string, registryFail = "0") => {
+      await writeFile(outPath, "");
+      await writeFile(summaryPath, "");
+      const packedArtifacts = JSON.stringify([{ version, integrity: packedIntegrity }]);
+      const res = Bun.spawnSync(["bash", "-eo", "pipefail", "-c", compare], {
+        cwd: dir,
+        env: {
+          ...process.env,
+          PATH: `${dir}:${process.env.PATH}`,
+          RUNNER_TEMP: dir,
+          GITHUB_OUTPUT: outPath,
+          GITHUB_STEP_SUMMARY: summaryPath,
+          EXPECTED_TAGS: JSON.stringify({ latest: "3.17.4", next: prevNext }),
+          PACKED_ARTIFACTS: packedArtifacts,
+          PREV_INTEGRITY: prev.integrity,
+          REGISTRY_FAIL: registryFail,
+        },
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      return { res, output: await readFile(outPath, "utf8"), summary: await readFile(summaryPath, "utf8") };
+    };
+
+    // 1. Equal package (and non-shipped file changes like conformance/, scripts/, test/) skips cleanly.
+    const skipped = await runCompare(equalLocal.integrity);
+    expect(skipped.res.exitCode).toBe(0);
+    expect(skipped.output.trim()).toBe("");
+    expect(skipped.res.stdout.toString()).toContain(`preview skipped: the packed package equals material@${prevNext} (${prev.integrity})`);
+    expect(skipped.summary).toContain(`preview skipped: the packed package equals material@${prevNext}`);
+
+    // 2. A 1-byte change in a shipped file publishes (emits artifacts).
+    const changedLocal = await makeTgz(
+      `preview-artifacts/material-${version}.tgz`,
+      { name: "material", version, materialPreviewSource: sha, exports: { ".": "./dist/index.js" } },
+      "export const x = 2;\n",
+    );
+    const published = await runCompare(changedLocal.integrity);
+    expect(published.res.exitCode).toBe(0);
+    expect(published.output).toContain(`artifacts=[{"version":"${version}","integrity":"${changedLocal.integrity}"}]`);
+
+    // 3. A registry read failure fails the run and never skips silently.
+    const failed = await runCompare(equalLocal.integrity, "1");
+    expect(failed.res.exitCode).not.toBe(0);
+    expect(failed.output.trim()).toBe("");
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
