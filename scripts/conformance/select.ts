@@ -47,7 +47,7 @@ const parts=[
   {name:"input-text",selector:input,document:true},
   part("indicator",field,"::before"),part("state-layer",field,"::before"),part("outline",".mtrl-select .mtrl-text-field__outline-leading"),
   part("outlineEnd",".mtrl-select .mtrl-text-field__outline-trailing"),
-  part("support",".mtrl-select .mtrl-text-field__supporting"),part("helper",".mtrl-select .mtrl-text-field__helper"),part("indicatorIcon",".mtrl-select .mtrl-text-field__trailing-icon svg"),
+  part("support",".mtrl-select .mtrl-text-field__supporting"),part("supporting-text",".mtrl-select .mtrl-text-field__supporting"),part("helper",".mtrl-select .mtrl-text-field__helper"),part("indicatorIcon",".mtrl-select .mtrl-text-field__trailing-icon svg"),
   part("trailing",".mtrl-select .mtrl-text-field__trailing-icon"),part("placeholder",input,"::placeholder"),
   part("popup",popup),part("option",option),part("layer",option,"::before"),part("optionIcon",option+" .mtrl-menu__item-icon"),
   part("optionText",option+" .mtrl-menu__item-text"),
@@ -77,5 +77,17 @@ for(const variant of ["filled","outlined"] as const){
   add("popup-rtl",{...base,popup:true,direction:"rtl"});
   add("popup-top",{...base,popup:true,top:true});
   add("popup-flip",{...base,popup:true,nearBottom:true,long:true});
+}
+// The option menu's own probe: a verified rest on the open popup, the option's
+// label-text part, and the menu's unpainted surface tint declared with evidence.
+for(const variant of ["filled","outlined"] as const){
+  cases.push({
+    id:`${variant}/probe/menu`, mount, scheme:"light",
+    config:{variant,direction:"ltr",state:"rest",popup:true,group:"menu-item"},
+    properties:[...fieldProperties,"webkitTextFillColor"],
+    parts:[...parts,part("label-text",option+" .mtrl-menu__item-text")],
+    stateProbe:{ target:{selector:popup,document:true} },
+    declaredGaps:[{ part:"surface-tint-layer", reason:"The select's option menu paints its surface without a separate tint layer.", disposition:"literal" }],
+  });
 }
 await runFieldFixture("select",cases,id=>["root","field","input","label","helper","indicatorIcon",...(id.includes("popup")?["popup","option","selected","disabledOption"]:[])]);
