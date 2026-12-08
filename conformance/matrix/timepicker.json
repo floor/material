@@ -6309,6 +6309,92 @@
         "issue": null
       },
       {
+        "id": "timepicker/probe/time-input/time-input-field/separator/color",
+        "property": "md.comp.time-input.time-input-field.separator.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.time-input.time-input-field.separator.color",
+        "case": "input/v3/fields/rest",
+        "element": "probe:probe/time-input/time-input-field/separator/color",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-input.time-input-field.separator.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/time-picker/time-selector/separator/color",
+        "property": "md.comp.time-picker.time-selector.separator.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.time-picker.time-selector.separator.color",
+        "case": "dial/v3/fields/rest",
+        "element": "probe:probe/time-picker/time-selector/separator/color",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-picker.time-selector.separator.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "timepicker/scroll-variant/scroll/rest",
         "property": "Scroll variant",
         "aspect": "other",
@@ -6962,7 +7048,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "8278c83efcb9b82d2d467441aef98219e99b999a2add74bcbb9be71597b00851",
-    "measurementHash": "400c08e880205a8dea3296a3920d4a0c185e5dd223a36648c7a20d52d9846fe6"
+    "inputHash": "bd4717460dc7b04c155a399996239091438e40169fe62f8bfc1f2628c4613ba9",
+    "measurementHash": "580da955cb6654556df4b2f822b56b32b01c71fb3171f05c061e91a53063e37f"
   }
 }

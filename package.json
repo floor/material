@@ -52,6 +52,14 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./styles/md2": {
+      "types": "./dist/styles/md2.d.ts",
+      "import": "./dist/styles/md2.js"
+    },
+    "./styles/md2.css": {
+      "types": "./dist/styles/md2.css.d.ts",
+      "default": "./dist/styles/md2.css"
+    },
     "./styles": {
       "types": "./dist/styles.d.ts",
       "default": "./dist/styles.css"
@@ -682,6 +690,7 @@
     "tooltip-zoom:check": "bun run scripts/check-tooltip-zoom.ts && bun run scripts/check-tooltip-zoom.ts --webkit",
     "zoom-shadow:check": "bun run scripts/check-zoom-shadow.ts",
     "drawer:check": "bun run scripts/check-drawer.ts && bun run scripts/check-drawer-dense-section-target.ts",
+    "drawer-focus:check": "bun run scripts/check-drawer-focus-offset.ts",
     "drawer-header:check": "bun run scripts/check-drawer-header.ts",
     "drawer-divider:check": "bun run scripts/check-drawer-divider.ts",
     "drawer-label-weight:check": "bun run scripts/check-drawer-label-weight.ts",
@@ -709,6 +718,8 @@
     "carousel-compare:check": "ENGINES=chromium,firefox,webkit bun run test/pages/components/carousel/engine-option/compare.ts",
     "carousel-reference:check": "bun run scripts/check-carousel-reference.ts",
     "carousel-layout-padding:check": "bun run scripts/check-carousel-layout-padding.ts",
+    "carousel-layout-padding-chromium:check": "bun run scripts/check-carousel-layout-padding.ts --engine=chromium",
+    "carousel-layout-padding-webkit:check": "bun run scripts/check-carousel-layout-padding.ts --engine=webkit",
     "split-button:check": "bun run scripts/check-split-button-on-demand.ts && bun run scripts/check-split-button-chevron.ts && bun run scripts/check-split-button-chevron-alignment.ts && bun run scripts/check-split-button-chevron-alignment.ts --webkit && bun run scripts/check-split-button-chevron-alignment.ts --firefox",
     "upgrade-control-focus:check": "bun run scripts/check-upgrade-control-focus.ts",
     "text-field-pressed-state:check": "bun run scripts/check-text-field-pressed-state.ts",
@@ -846,6 +857,7 @@
     "typescale-defaults:check": "bun run scripts/check-typescale-defaults.ts",
     "typescale-consumers:check": "bun run scripts/check-typescale-consumers.ts",
     "comparators:check": "bun run scripts/check-comparators.ts",
+    "md2:check": "bun run scripts/check-md2.ts",
     "button-profile:check": "bun run scripts/check-button-profile.ts && bun run scripts/check-button-density.ts",
     "search-input-focus:check": "bun run scripts/check-search-input-focus.ts",
     "search-pressed-state:check": "bun run scripts/check-search-pressed-state.ts && bun run scripts/check-search-pressed-state.ts --webkit",

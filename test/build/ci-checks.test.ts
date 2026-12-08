@@ -26,9 +26,18 @@ describe("the browser matrix", () => {
     expect(new Set(every).size).toBe(every.length);
   });
 
-  test("packs the full matrix into 24 shards with every group and engine", () => {
+  test("an explicit engine value must be one of the two, or the run is refused", () => {
+    for (const args of [["--engine"], ["--engine="], ["--engine=firefox"]]) {
+      const run = Bun.spawnSync([process.execPath, "run", "scripts/check-carousel-layout-padding.ts", ...args],
+        { stdout: "pipe", stderr: "pipe" });
+      expect(run.exitCode, args.join(" ")).not.toBe(0);
+      expect(run.stderr.toString()).toContain(args[0] === "--engine" ? "Use --engine=" : "Unknown --engine value");
+    }
+  });
+
+  test("packs the full matrix into 25 shards with every group and engine", () => {
     const shards = browserShards(GROUPS);
-    expect(shards).toHaveLength(24);
+    expect(shards).toHaveLength(25);
     expect(shards.find(shard => shard.group === "ssr-upgrade")).toEqual({
       group: "ssr-upgrade",
       browsers: "chromium webkit",
@@ -43,11 +52,13 @@ describe("the browser matrix", () => {
 
   test("keeps long carousel groups isolated and preserves their engine sets", () => {
     const shards = browserShards(GROUPS);
-    for (const name of ["carousel-behaviour-a", "carousel-behaviour-b", "carousel-behaviour-keys", "carousel-layout-padding"]) {
+    for (const name of ["carousel-behaviour-a", "carousel-behaviour-b", "carousel-behaviour-keys",
+      "carousel-layout-padding-chromium", "carousel-layout-padding-webkit"]) {
       expect(shards.find(shard => shard.group === name)?.groups).toEqual(GROUPS.filter(group => group.group === name));
     }
     expect(shards.find(shard => shard.group === "carousel-behaviour-keys")?.browsers).toBe("firefox webkit");
-    expect(shards.find(shard => shard.group === "carousel-layout-padding")?.browsers).toBe("chromium webkit");
+    expect(shards.find(shard => shard.group === "carousel-layout-padding-chromium")?.browsers).toBe("chromium");
+    expect(shards.find(shard => shard.group === "carousel-layout-padding-webkit")?.browsers).toBe("webkit");
     expect(shards.find(shard => shard.group === "host-03")?.browsers).toBe("chromium webkit");
   });
 
@@ -124,10 +135,10 @@ describe("the fast tier", () => {
   test("a change to one component runs its checks and the smoke set", () => {
     const result = pick(["src/components/carousel/engine/windowed.ts", ".changes/carousel.md", "scripts/fixtures/sass-config-baseline.json", "test/components/carousel/carousel.test.ts"]);
     expect(result.full).toBe(false);
-    expect(result.checks.sort()).toEqual(["carousel-behaviour-a:check", "carousel-behaviour-b:check", "carousel-behaviour-keys:check", "carousel-compare:check", "carousel-engine:check", "carousel-fluid-sweep-firefox:check", "carousel-fluid-sweep-webkit:check", "carousel-fluid-sweep:check", "carousel-iframe-drag:check", "carousel-layout-padding:check",
+    expect(result.checks.sort()).toEqual(["carousel-behaviour-a:check", "carousel-behaviour-b:check", "carousel-behaviour-keys:check", "carousel-compare:check", "carousel-engine:check", "carousel-fluid-sweep-firefox:check", "carousel-fluid-sweep-webkit:check", "carousel-fluid-sweep:check", "carousel-iframe-drag:check", "carousel-layout-padding-chromium:check", "carousel-layout-padding-webkit:check",
       "carousel-reference:check", "carousel:check", "consumer:check", "core:check", "zoom-shadow:check"]);
     expect(result.matrix.map((group) => group.group).sort()).toEqual(["carousel-behaviour-a", "carousel-behaviour-b", "carousel-behaviour-keys", "carousel-compare", "carousel-engine",
-      "carousel-fluid", "carousel-fluid-firefox", "carousel-fluid-webkit", "carousel-layout-padding", "carousel-reference", "components-a", "components-b", "zoom-shadow"]);
+      "carousel-fluid", "carousel-fluid-firefox", "carousel-fluid-webkit", "carousel-layout-padding-chromium", "carousel-layout-padding-webkit", "carousel-reference", "components-a", "components-b", "zoom-shadow"]);
     // A group keeps only its selected checks, in their order.
     expect(result.matrix.find((group) => group.group === "components-a")!.checks).toEqual(["core:check", "carousel:check"]);
     expect(result.matrix.find((group) => group.group === "carousel-behaviour-keys")).toMatchObject({
