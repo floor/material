@@ -15,7 +15,7 @@ const roles = ['error', 'on-error', 'error-container', 'on-error-container'];
 describe('theme error roles', () => {
   test('the themes were found', () => {
     expect(themes).toContain('baseline');
-    expect(themes.length).toBeGreaterThan(10);
+    expect(themes.length).toBe(9);
   });
 
   for (const theme of themes) {

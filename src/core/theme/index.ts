@@ -78,17 +78,7 @@ export type BuiltInThemeName =
   | "monochrome"
   | "rainbow"
   | "fruit-salad"
-  | "desert"
-  | "summer"
-  | "brownbeige"
-  | "sageivory"
-  | "tealcaramel"
-  | "highcontrast"
-  | "autumn"
-  | "forest"
-  | "ocean"
-  | "spring"
-  | "sunset";
+  | "highcontrast";
 
 /**
  * Every built-in theme's origin, keyed by theme name. The map and each record
@@ -105,16 +95,7 @@ export const THEME_ORIGINS = /*#__PURE__*/ Object.freeze({
   "monochrome": /*#__PURE__*/ Object.freeze({ kind: "generated", seed: BASELINE_SEED, variant: "monochrome", contrast: 0 }),
   "rainbow": /*#__PURE__*/ Object.freeze({ kind: "generated", seed: BASELINE_SEED, variant: "rainbow", contrast: 0 }),
   "fruit-salad": /*#__PURE__*/ Object.freeze({ kind: "generated", seed: BASELINE_SEED, variant: "fruit-salad", contrast: 0 }),
-  "desert": /*#__PURE__*/ Object.freeze({ kind: "generated", seed: "#9a7a3e", variant: "tonal-spot", contrast: 0, secondary: "#4a87c4" }),
-  "summer": /*#__PURE__*/ Object.freeze({ kind: "generated", seed: "#4196cb", variant: "tonal-spot", contrast: 0, secondary: "#f3c649" }),
-  "brownbeige": /*#__PURE__*/ Object.freeze({ kind: "generated", seed: "#3e2723", variant: "tonal-spot", contrast: 0, secondary: "#d7cdb7" }),
-  "sageivory": /*#__PURE__*/ Object.freeze({ kind: "generated", seed: "#7d8c73", variant: "tonal-spot", contrast: 0, secondary: "#f0ecd5" }),
-  "tealcaramel": /*#__PURE__*/ Object.freeze({ kind: "generated", seed: "#2b4d56", variant: "tonal-spot", contrast: 0, secondary: "#9a6433" }),
   "highcontrast": /*#__PURE__*/ Object.freeze({ kind: "generated", seed: BASELINE_SEED, variant: "tonal-spot", contrast: 1 }),
-  "autumn": /*#__PURE__*/ Object.freeze({ kind: "authored", seed: null, variant: null, contrast: null }),
-  "forest": /*#__PURE__*/ Object.freeze({ kind: "authored", seed: "#4b5d3a", variant: null, contrast: null }),
-  "ocean": /*#__PURE__*/ Object.freeze({ kind: "authored", seed: "#006c9c", variant: null, contrast: null }),
-  "spring": /*#__PURE__*/ Object.freeze({ kind: "authored", seed: "#76d275", variant: null, contrast: null }),
-  "sunset": /*#__PURE__*/ Object.freeze({ kind: "authored", seed: "#d35400", variant: null, contrast: null }),
+
 } as const satisfies Readonly<Record<BuiltInThemeName, ThemeOrigin>>);
 // end of theme origin metadata

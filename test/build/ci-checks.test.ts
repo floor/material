@@ -474,7 +474,7 @@ describe("push to next", () => {
     expect(runLookup("schedule", "refs/heads/main", sha)).toBe("Size: next explanation");
   });
 
-  test("reports growth as warnings only on pushes to next", () => {
+  test("reports growth as warnings only on pushes to next and nightly schedule", () => {
     const dir = mkdtempSync(join(tmpdir(), "ci-size-policy-"));
     const base = join(dir, "base");
     const head = join(dir, "head");
@@ -506,23 +506,28 @@ describe("push to next", () => {
         });
       };
 
-      for (const body of ["", "Size: explained growth"]) {
-        const result = run("push", "refs/heads/next", body);
-        expect(result.exitCode, result.stderr.toString()).toBe(0);
-        const warnings = result.stdout.toString().split("\n").filter(line => line.startsWith("::warning"));
-        expect(warnings).toHaveLength(2);
-        expect(warnings[0]).toContain("Packed grew by 3000 B");
-        expect(warnings[1]).toContain("Button gzip grew by 1400 B");
-        const report = readFileSync(join(head, "analysis", "size-report.md"), "utf8");
-        expect(report).toContain("| Packed | 1,000 B | 4,000 B | +3,000 B |");
-        expect(report).toContain("| Button gzip | 100 B | 1,500 B | +1,400 B |");
+      for (const [event, ref] of [
+        ["push", "refs/heads/next"],
+        ["schedule", "refs/heads/main"],
+        ["schedule", "refs/heads/next"],
+      ] as const) {
+        for (const body of ["", "Size: explained growth"]) {
+          const result = run(event, ref, body);
+          expect(result.exitCode, result.stderr.toString()).toBe(0);
+          const warnings = result.stdout.toString().split("\n").filter(line => line.startsWith("::warning"));
+          expect(warnings).toHaveLength(2);
+          expect(warnings[0]).toContain("Packed grew by 3000 B");
+          expect(warnings[1]).toContain("Button gzip grew by 1400 B");
+          const report = readFileSync(join(head, "analysis", "size-report.md"), "utf8");
+          expect(report).toContain("| Packed | 1,000 B | 4,000 B | +3,000 B |");
+          expect(report).toContain("| Button gzip | 100 B | 1,500 B | +1,400 B |");
+        }
       }
 
       for (const [event, ref] of [
         ["pull_request", "refs/pull/1/merge"],
         ["push", "refs/heads/main"],
         ["merge_group", "refs/heads/gh-readonly-queue/main/pr-1-deadbeef"],
-        ["schedule", "refs/heads/next"],
       ] as const) {
         const result = run(event, ref);
         expect(result.exitCode).toBe(1);
