@@ -270,6 +270,70 @@ esac
   }
 });
 
+test("the read-only follow-up backs off for at least five minutes while waiting for the next tag to read back", async () => {
+  const followup = workflow.jobs["preview-dist-tags"].steps.at(-1)!.run!;
+  const dir = await mkdtemp(join(tmpdir(), "next-prerelease-backoff-"));
+  const sleepsFile = join(dir, "sleeps.log");
+  const callsFile = join(dir, "calls.log");
+  try {
+    await writeFile(join(dir, "npm"), `#!/usr/bin/env bash
+case "$*" in
+  'view material dist-tags'*)
+    echo call >> "${callsFile}"
+    count=$(wc -l < "${callsFile}" | tr -d ' ')
+    if [ -n "$CATCHUP_AT" ] && [ "$count" -ge "$CATCHUP_AT" ]; then
+      printf '{"latest":"3.17.4","next":"%s"}\\n' "$VERSION"
+    else
+      printf '{"latest":"3.17.4","next":"3.17.4"}\\n'
+    fi
+    ;;
+  'view material@'*) printf '{"integrity":"%s","attestations":{"url":"https://registry.npmjs.org/-/npm/v1/attestations/material@%s"}}\\n' "$INTEGRITY" "$VERSION" ;;
+  'root -g') echo /npm ;;
+  *) exit 99 ;;
+esac
+`);
+    await writeFile(join(dir, "curl"), "#!/bin/sh\njq -n '{}'\n");
+    await writeFile(join(dir, "bun"), `#!/bin/sh
+[ "$1" = scripts/next-prerelease.ts ] && [ "$2" = provenance ] && echo verified
+`);
+    await writeFile(join(dir, "sleep"), `#!/bin/sh\necho "$1" >> "${sleepsFile}"\nexit 0\n`);
+    await Promise.all(["npm", "curl", "bun", "sleep"].map(name => chmod(join(dir, name), 0o755)));
+
+    const exhausted = Bun.spawnSync(["bash", "-eo", "pipefail", "-c", followup], {
+      cwd: dir,
+      env: {
+        ...process.env, PATH: `${dir}:${process.env.PATH}`, RUNNER_TEMP: dir, EXPECTED_TAGS: tags,
+        VERSION: version, GITHUB_SHA: sha, INTEGRITY: "sha512-test", CATCHUP_AT: "",
+      },
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    expect(exhausted.exitCode).not.toBe(0);
+    const sleeps = (await readFile(sleepsFile, "utf8")).trim().split("\n").map(Number);
+    const totalSeconds = sleeps.reduce((sum, s) => sum + s, 0);
+    expect(totalSeconds).toBeGreaterThanOrEqual(300);
+    for (let i = 1; i < sleeps.length; i += 1) {
+      expect(sleeps[i]!).toBeGreaterThanOrEqual(sleeps[i - 1]!);
+    }
+
+    await writeFile(sleepsFile, "");
+    await writeFile(callsFile, "");
+    const recovered = Bun.spawnSync(["bash", "-eo", "pipefail", "-c", followup], {
+      cwd: dir,
+      env: {
+        ...process.env, PATH: `${dir}:${process.env.PATH}`, RUNNER_TEMP: dir, EXPECTED_TAGS: tags,
+        VERSION: version, GITHUB_SHA: sha, INTEGRITY: "sha512-test", CATCHUP_AT: "12",
+      },
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    expect(recovered.exitCode).toBe(0);
+    expect(recovered.stdout.toString()).toContain("verified");
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
 test("packs and smoke-tests a staged preview without changing the checkout version", async () => {
   const pack = workflow.jobs["preview-verify"].steps.find(step => step.name === "Pack and smoke-test verified preview candidates")!.run!;
   const dir = await mkdtemp(join(tmpdir(), "next-prerelease-pack-"));
