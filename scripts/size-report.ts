@@ -37,9 +37,14 @@ async function main() {
   const revision = event.pull_request?.head.sha ?? GITHUB_SHA;
   const pushBody = Bun.file("analysis/size-push-pr-body.txt");
   const body = event.pull_request?.body ?? (await pushBody.exists() ? await pushBody.text() : "");
-  const nextPush = process.env.GITHUB_EVENT_NAME === "push" && process.env.GITHUB_REF === "refs/heads/next";
-  const warnings = nextPush ? growthOverThresholds(base.rows, head.rows) : [];
-  const failures = nextPush ? [] : sizeFailures(base.rows, head.rows, body);
+  // Direct pushes to next and the nightly schedule (which checks out next via
+  // nightly_next_revision) have no release PR body covering cumulative growth
+  // since the previous release; report growth as warnings instead of gating.
+  const warnOnly =
+    (process.env.GITHUB_EVENT_NAME === "push" && process.env.GITHUB_REF === "refs/heads/next") ||
+    process.env.GITHUB_EVENT_NAME === "schedule";
+  const warnings = warnOnly ? growthOverThresholds(base.rows, head.rows) : [];
+  const failures = warnOnly ? [] : sizeFailures(base.rows, head.rows, body);
   let releaseTableRows: ReturnType<typeof tableRowDiffs> = [];
   const signed = (bytes: number) => `${bytes > 0 ? "+" : ""}${bytes.toLocaleString("en-US")} B`;
   const packed = `${head.pack.package.size.toLocaleString("en-US")} B packed (${signed(head.pack.package.size - base.pack.package.size)} since ${MTRL_SIZE_TAG}).`;

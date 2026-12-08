@@ -8,23 +8,23 @@ import { THEME_ROLES } from '../src/core/theme';
 import { THEMES, handThemeSpec, rolesOf, schemeFor } from './generate-themes';
 
 export async function checkThemeContrast(page: Page): Promise<void> {
-  const desert = THEMES.find(theme => theme.name === 'desert')!;
+  const vibrant = THEMES.find(theme => theme.name === 'vibrant')!;
   const baseline = handThemeSpec('baseline', readFileSync('src/styles/themes/_baseline.scss', 'utf8'));
   for (const mode of ['light', 'dark'] as const) {
     const dark = mode === 'dark';
-    const expected = (contrast: number) => rolesOf(schemeFor({ ...desert, contrast }, dark)).primary;
+    const expected = (contrast: number) => rolesOf(schemeFor({ ...vibrant, contrast }, dark)).primary;
     for (const preference of ['no-preference', 'more'] as const) {
       await page.emulateMedia({ contrast: preference, colorScheme: mode });
       for (const level of ['high', 'medium', 'standard', null] as const) {
         const actual = await page.evaluate(({ mode, level }) => {
           const root = document.documentElement;
-          root.dataset.theme = 'desert'; root.dataset.themeMode = mode;
+          root.dataset.theme = 'vibrant'; root.dataset.themeMode = mode;
           if (level === null) delete root.dataset.themeContrast;
           else root.dataset.themeContrast = level;
           return getComputedStyle(root).getPropertyValue('--mtrl-sys-color-primary').trim();
         }, { mode, level });
         const contrast = level === 'high' || (level === null && preference === 'more') ? 1 : level === 'medium' ? 0.5 : 0;
-        assert.equal(actual, expected(contrast), `desert ${mode}, ${level}, prefers-contrast ${preference}`);
+        assert.equal(actual, expected(contrast), `vibrant ${mode}, ${level}, prefers-contrast ${preference}`);
       }
     }
     await page.emulateMedia({ contrast: 'more', colorScheme: mode });
@@ -97,7 +97,7 @@ export async function checkThemeContrast(page: Page): Promise<void> {
       const snapshot = async (level: string | null, nested = false) => page.evaluate(({ name, mode, level, nested }) => {
         const root = document.documentElement;
         const target = nested ? document.createElement('section') : root;
-        if (nested) { root.dataset.theme = 'desert'; root.dataset.themeContrast = 'high'; document.body.append(target); }
+        if (nested) { root.dataset.theme = 'vibrant'; root.dataset.themeContrast = 'high'; document.body.append(target); }
         target.dataset.theme = name; target.dataset.themeMode = mode;
         if (level === null) delete target.dataset.themeContrast;
         else target.dataset.themeContrast = level;

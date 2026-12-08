@@ -27,11 +27,11 @@ const options: sass.StringOptions<"sync"> = { loadPaths: ["src/styles"], style: 
 
 /** Both orders must behave identically; baseline last is the order that broke. */
 const ORDERS: Record<string, string> = {
-  "baseline first": '@use "themes/baseline";\n@use "themes/ocean";\n@use "themes/desert";',
-  "baseline last": '@use "themes/ocean";\n@use "themes/desert";\n@use "themes/baseline";',
+  "baseline first": '@use "themes/baseline";\n@use "themes/vibrant";\n@use "themes/expressive";',
+  "baseline last": '@use "themes/vibrant";\n@use "themes/expressive";\n@use "themes/baseline";',
 };
 
-const THEMES = ["ocean", "desert"] as const;
+const THEMES = ["vibrant", "expressive"] as const;
 
 const browser = await launchChromium();
 try {

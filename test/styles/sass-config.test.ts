@@ -74,7 +74,7 @@ describe("public configure-once Sass", () => {
     expect(css.includes("[data-theme-contrast=high]")).toBe(false);
     expect(css).toContain("prefers-contrast");
     expect(css).toContain("[dir=rtl]");
-    const selective = compile(`${configure} @use "themes/ocean"; @use "components/button";
+    const selective = compile(`${configure} @use "themes/vibrant"; @use "components/button";
       @use "elements/button" as preupgrade-button;`);
     expect(selective).toContain("x-button:not(:defined)");
     expect(selective.includes("[data-theme-contrast=medium]")).toBe(false);

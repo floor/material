@@ -127,7 +127,7 @@ try {
   const members = compileSource(`@use "sass:meta"; @use "material/src/styles/config";
     .probe { @each $name, $value in meta.module-variables("config") { --#{$name}: #{meta.inspect($value)}; } }`);
   assert.equal((members.match(/--[\w-]+:/g) ?? []).length, 5, "Only the five switches are public; maps are deferred");
-  const selective = compileSource(`${config} @use "material/src/styles/themes/ocean";
+  const selective = compileSource(`${config} @use "material/src/styles/themes/vibrant";
     @use "material/src/styles/components/button"; @use "material/src/styles/elements/button" as preupgrade-button; ${probe}`);
   assert(selective.includes("x-button:not(:defined)") && selective.includes("--type: true") && selective.includes("--spring: true"));
   assert(!selective.includes("[data-theme-contrast=medium]") && !selective.includes("[data-theme-contrast=high]"));
