@@ -1,8 +1,10 @@
 #!/usr/bin/env bun
 // scripts/check-drift-1071.ts
-// Reproduces #1071 on origin/next (2fa31cfd4):
-// Date picker modal day cells measure 48x48px against M3 / Compose
-// DatePickerModalTokens.kt DateContainerWidth/Height = 40.0.dp in Chromium and WebKit.
+// Checks #1071 on origin/next (2fa31cfd4):
+// Retains the 48x48px <button> box as the interactive hit-area reading, and
+// asserts the 40x40px painted container (::before) and state layer (::after)
+// separately against M3 md.comp.date-picker.modal.date.container.{width,height}
+// and md.comp.date-picker.modal.date.state-layer.{width,height} (40dp).
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { compileString } from "sass";
@@ -56,14 +58,34 @@ for (const [engine, launcher] of [["chromium", chromium], ["webkit", webkit]] as
     await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
 
     const m = await page.evaluate(() => {
-      const day = document.querySelector(".mtrl-datepicker__calendar[open] .mtrl-datepicker__days:not([inert]) [data-date]:not([disabled],[aria-current],.mtrl-datepicker__day--selected,.mtrl-datepicker__day--outside)")!.getBoundingClientRect();
+      const el = document.querySelector(".mtrl-datepicker__calendar[open] .mtrl-datepicker__days:not([inert]) [data-date]:not([disabled],[aria-current],.mtrl-datepicker__day--selected,.mtrl-datepicker__day--outside)")!;
+      const hit = el.getBoundingClientRect();
+      const before = getComputedStyle(el, "::before");
+      const after = getComputedStyle(el, "::after");
       const surface = document.querySelector(".mtrl-datepicker__calendar[open]")!.getBoundingClientRect();
-      return { dayWidth: Math.round(day.width), dayHeight: Math.round(day.height), modalHeight: Math.round(surface.height) };
+      return {
+        hitWidth: Math.round(hit.width),
+        hitHeight: Math.round(hit.height),
+        paintedWidth: before.width,
+        paintedHeight: before.height,
+        stateLayerWidth: after.width,
+        stateLayerHeight: after.height,
+        modalHeight: Math.round(surface.height),
+      };
     });
 
-    const line = `${engine}: modal day=${m.dayWidth}x${m.dayHeight}px (want 40x40px); [ref #1069 modalHeight=${m.modalHeight}px]`;
+    const line = `${engine}: modal day hit=${m.hitWidth}x${m.hitHeight}px (want >=48x48px), painted(::before)=${m.paintedWidth}x${m.paintedHeight} (want 40pxx40px), stateLayer(::after)=${m.stateLayerWidth}x${m.stateLayerHeight} (want 40pxx40px); [ref #1069 modalHeight=${m.modalHeight}px]`;
     console.log(line);
-    if (m.dayWidth !== 40 || m.dayHeight !== 40) failures.push(line);
+    if (
+      m.hitWidth < 48 ||
+      m.hitHeight < 48 ||
+      m.paintedWidth !== "40px" ||
+      m.paintedHeight !== "40px" ||
+      m.stateLayerWidth !== "40px" ||
+      m.stateLayerHeight !== "40px"
+    ) {
+      failures.push(line);
+    }
   } finally {
     await browser.close();
   }
