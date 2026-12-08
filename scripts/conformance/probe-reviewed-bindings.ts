@@ -6,7 +6,7 @@ import type { ReviewedProbeBinding } from "./probe-proof-bindings";
 import { probePaintProperty } from "./probe-resolver-bindings";
 import { loadComponentTables } from "./token-generator";
 
-export type PublishedRow = { id: string; m3Token?: string; m3Tokens?: readonly string[] };
+export type PublishedRow = { id: string; m3Token?: string; m3Tokens?: readonly string[]; status?: { spec?: string; compose?: string } };
 type Unavailable = { row: string; token?: string; reason: string; required: boolean };
 
 const references: Record<string, SpecReference & { token?: string }> = publishedSpecs;

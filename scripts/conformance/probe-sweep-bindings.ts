@@ -114,17 +114,25 @@ export function sweepComponent(
     }
 
     const { reviewed } = reviewedProbeBindings(component, published, targets, cases);
+    // A row the matrix records as spec drift publishes a declared role the
+    // implementation does not paint (OnSurface against Compose's
+    // OnSurfaceVariant). Its permutation lands on the painted role, so that
+    // control would fire on the recorded drift itself, not on a false binding;
+    // it is skipped only where the row does not bind under its own role, and
+    // the row stays protected by review in every other respect.
+    const driftTokens = new Set(published.filter(row => row.status?.spec === "drift")
+      .flatMap(row => [row.m3Token, ...(row.m3Tokens ?? [])]).filter(token => token !== undefined));
     for (const expected of reviewed) {
       const target = targetsByToken.get(expected.token);
       const captured = fixtures.get(expected.case);
       if (!target || !captured) continue;
+      const found = bindProbeTokens({ ...input, targets: [target], cases: [captured] })[0];
       const swapped = permutedByToken.get(expected.token);
-      if (swapped) {
+      if (swapped && !(found?.state !== "bound" && driftTokens.has(expected.token))) {
         reviewedPermutations++;
         const controlled = bindProbeTokens({ ...input, targets: [swapped], cases: [captured] })[0];
         if (controlled?.state === "bound") reviewedFalse.push(controlled);
       }
-      const found = bindProbeTokens({ ...input, targets: [target], cases: [captured] })[0];
       if (found?.state !== "bound") continue;
       const candidate = found.candidates[0]!;
       if (reviewedAddress(candidate) !== reviewedAddress(expected)) {
