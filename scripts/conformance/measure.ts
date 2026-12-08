@@ -49,6 +49,7 @@ import { THEME_ROLES } from "../../src/core/theme/tokens";
 import { matrixSeed, parseColour, type ThemePalettes } from "./matrix-colours";
 import { pascal, shapeOverrides, typographyRoles, type TypographyDetails } from "./matrix-metrics";
 import { createSnapshotCapture, type DeclaredProbeGap, type SnapshotCase } from "./probe-snapshot";
+import type { BoundPart, StockParts } from "./real-theme-parts";
 import { driveState, readState, stateProperties, type State, type StateProbe, type StateReading } from "./state-driver";
 export type { State } from "./state-driver";
 
@@ -73,6 +74,8 @@ export type ConformanceProperty = (typeof CONFORMANCE_PROPERTIES)[number];
 
 export type Part = {
   name: string;
+  /** Exact address proven by the probe sweep. */
+  bound?: BoundPart;
   /** A selector inside the mount root; `>>>` steps into a shadow root. */
   selector: string;
   /** A portalled part within the current browser document. */
@@ -332,6 +335,9 @@ export const createConformanceHarness = async (options: HarnessOptions): Promise
     const arg = process.argv.find(arg => arg.startsWith(flag));
     return new Set<string>(arg ? JSON.parse(arg.slice(flag.length)) : []);
   };
+  const boundPartsFile = process.env.MATERIAL_CONFORMANCE_STOCK_PARTS;
+  if (boundPartsFile && snapshotFile) throw new Error("Bound reads require the stock theme");
+  const boundParts: StockParts = boundPartsFile ? JSON.parse(readFileSync(boundPartsFile, "utf8")) : {};
   const themeCases = selectedCases("--theme-cases=");
   const metricCases = selectedCases("--metric-cases=");
   const requestedEngines = options.engines ?? [options.engine ?? "chromium"];
@@ -406,13 +412,18 @@ export const createConformanceHarness = async (options: HarnessOptions): Promise
       );
       if (testCase.before) await page.waitForTimeout(testCase.before);
       for (const key of testCase.keys ?? []) await page.keyboard.press(key);
-      const properties = [...new Set([...(testCase.properties ?? CONFORMANCE_PROPERTIES), ...stateProperties(testCase.stateProbe)])];
+      const addressedParts: Part[] = Object.entries(boundParts[testCase.id] ?? {}).map(([name, bound]) => ({
+        name, selector: "", bound,
+      }));
+      const partsToRead = [...testCase.parts, ...addressedParts];
+      const properties = [...new Set([...(testCase.properties ?? CONFORMANCE_PROPERTIES), ...stateProperties(testCase.stateProbe),
+        ...(addressedParts.length ? CONFORMANCE_PROPERTIES : []), ...addressedParts.map(part => part.bound!.property)])];
       // Settle running animations, including a colour transition that starts on
       // a later frame, then the scrollers and the measured parts. Indefinite
       // loading indicators redraw their canvas on every frame and are excluded
       // from the frame-to-frame bitmap stability poll.
       const readParts = (excludeIndefinite = false) => page.evaluate(
-        ({ parts, properties, excludeIndefinite }) => {
+        ({ parts, properties, excludeIndefinite, state }) => {
           const root = document.querySelector<HTMLElement>("#mount")!;
           // `a >>> b` enters a's shadow root for b, then b's for the next.
           const resolve = (selector: string, documentScope = false): HTMLElement | null => {
@@ -487,8 +498,32 @@ export const createConformanceHarness = async (options: HarnessOptions): Promise
             });
             return `${2 * Math.min(...halves)}px`;
           }
+          const addressed = (path: string, identity?: BoundPart["identity"]): Element | null => {
+            let scope: ParentNode = document;
+            let element: Element | null = null;
+            let index = 0;
+            for (const step of path.split("/")) {
+              if (step === "shadow") {
+                if (!element?.shadowRoot) return null;
+                scope = element.shadowRoot;
+                continue;
+              }
+              element = scope.children.item(Number(step));
+              if (!element) return null;
+              const expected = identity?.[index++];
+              if (expected && (element.localName !== expected.tag ||
+                  expected.classes.some(name => !element!.classList.contains(name)))) return null;
+              scope = element;
+            }
+            return element;
+          };
           for (const part of parts) {
-            const element = resolve(part.selector, part.document);
+            const proof = part.bound;
+            const [path, pseudo] = proof?.path.split("::") ?? [];
+            const interaction = proof?.interaction;
+            const entered = !proof || (proof.state === state &&
+              (!interaction || addressed(interaction.path)?.matches(interaction.selector)));
+            const element = !entered ? null : proof ? addressed(path!, proof.identity) : resolve(part.selector, part.document);
             if (!element) {
               result[part.name] = null;
               continue;
@@ -496,7 +531,17 @@ export const createConformanceHarness = async (options: HarnessOptions): Promise
             const rect = element.getBoundingClientRect();
             // A pseudo-element has no rect of its own through the DOM: its
             // inset is read as the style, and its box is the host's.
-            const computed = getComputedStyle(element, part.pseudo ?? undefined);
+            const computed = getComputedStyle(element, pseudo ? `::${pseudo}` : part.pseudo);
+            if (proof) {
+              const invisible = computed.display === "none" || computed.visibility !== "visible" ||
+                Number(computed.opacity) <= 0 || rect.width <= 0 || rect.height <= 0;
+              const absentPseudo = (pseudo === "before" || pseudo === "after") &&
+                (computed.content === "none" || computed.content === "normal");
+              if (invisible || absentPseudo || (pseudo === "placeholder" && !element.matches(":placeholder-shown"))) {
+                result[part.name] = null;
+                continue;
+              }
+            }
             const style: Record<string, string> = {};
             for (const property of properties) {
               style[property] = computed.getPropertyValue(property) || computed[property as keyof CSSStyleDeclaration]?.toString() || "";
@@ -531,7 +576,7 @@ export const createConformanceHarness = async (options: HarnessOptions): Promise
           }
           return result;
         },
-        { parts: testCase.parts, properties, excludeIndefinite },
+        { parts: partsToRead, properties, excludeIndefinite, state: testCase.state ?? "rest" },
       );
       let snapshot: SnapshotCase | undefined;
       const parts = await driveState(page, {

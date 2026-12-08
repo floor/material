@@ -50,6 +50,9 @@ export async function matrixFixtureInputs(root: string, reader: BindingReader): 
   return (await sourceFiles(root, "scripts/conformance")).filter(path => {
     // Generated bindings already bind each component's table output and pinned values.
     if (path.startsWith("scripts/conformance/token-tables/")) return false;
+    // The md3.io exporter reads the records; it is not a measurement input and must not
+    // rehash every page when its wording changes.
+    if (path.startsWith("scripts/conformance/md3io/")) return false;
     const name = posix.basename(path);
     return !fixtures.has(name) && !reportOnly.has(name) && !name.endsWith("-bindings.ts");
   });

@@ -6,31 +6,47 @@
 import { describe, expect, test } from "bun:test";
 import pins from "../../conformance/reference-pins.json";
 import compose from "../../conformance/compose-tokens-1.5.0.json";
-import { catalogueEntry, composeTypescaleValue, librarySetFor, m3Snapshot, resolveToken, supersededBy } from "../../scripts/conformance/reference-resolver";
+import {
+  catalogueEntry, composeTypescaleValue, librarySetFor, m3Snapshot,
+  resolveCatalogue, resolveReference, resolveToken, supersededBy,
+} from "../../scripts/conformance/reference-resolver";
 
 describe("the reference resolver keeps M3 first and labels Compose falls back", () => {
   test("an M3 colour resolves from the dated snapshot", () => {
-    const resolved = resolveToken("md.comp.nav-rail.item.inactive.hovered.state-layer.color");
+    const token = "md.comp.nav-rail.item.inactive.hovered.state-layer.color";
+    const resolved = resolveToken(token);
     expect(resolved.value).toBe("OnSecondaryContainer");
+    expect(resolved.reference).toBe("md.sys.color.on-secondary-container");
+    expect(resolved.role).toBe("on-secondary-container");
     expect(resolved.source.kind).toBe("m3");
     expect(resolved.set).toBe("md.comp.nav-rail");
-    expect(resolved.state).toBe("measured");
+    expect(resolved.state).toBe("not-yet-measured");
+    expect(resolveToken(token, { measured: new Set([token]) }).state).toBe("measured");
   });
 
   test("the expressive rail's inactive foreground is on-surface-variant", () => {
     expect(resolveToken("md.comp.nav-rail.item.inactive.icon.color").value).toBe("OnSurfaceVariant");
   });
 
-  test("a sparse M3 typescale leaf falls back to Compose, labelled", () => {
+  test("a pinned M3 value wins over Compose, including an explicit zero", () => {
     const small = resolveToken("md.comp.badge.large.label-text.tracking");
-    expect(small.value).toBe("0.5sp");
-    expect(small.source.kind).toBe("compose");
+    expect(small.value).toBe("0.1pt");
+    expect(small.source.kind).toBe("m3");
     expect(small.role).toBe("label-small");
     expect(small.property).toBe("tracking");
     const large = resolveToken("md.comp.suggestion-chip.label-text.tracking");
-    expect(large.value).toBe("0.1sp");
-    expect(large.source.kind).toBe("compose");
+    expect(large.value).toBe("0pt");
+    expect(large.source.kind).toBe("m3");
     expect(large.role).toBe("label-large");
+  });
+
+  test("a sparse M3 typescale leaf falls back to the labelled Compose pin", () => {
+    const resolved = resolveReference("md.sys.typescale.headline-medium.tracking");
+    expect(resolved.value).toBe("0.0sp");
+    expect(resolved.source).toEqual({ kind: "compose", version: compose.compose.version, commit: compose.compose.commit });
+    expect(resolveReference("md.sys.typescale.label-medium.weight.prominent")).toMatchObject({
+      value: "700", role: "label-medium", property: "weight.prominent",
+    });
   });
 
   test("the Compose weight values resolve through the typeface tokens", () => {
@@ -41,7 +57,8 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
   test("a superseded baseline set is not applicable, with its replacement", () => {
     const baseline = resolveToken("md.comp.navigation-rail.inactive.hover.state-layer.color");
     expect(baseline.state).toBe("not-applicable");
-    expect(baseline.reason).toContain("superseded by md.comp.nav-rail");
+    expect(baseline.inDenominator).toBe(false);
+    expect(baseline.replacement).toBe("md.comp.nav-rail");
     expect(supersededBy("md.comp.navigation-bar.container.color")).toBe("md.comp.nav-bar");
     expect(supersededBy("md.comp.nav-rail.item.icon.size")).toBeUndefined();
   });
@@ -49,6 +66,11 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
   test("the alias chain resolves shapes and elevations to their M3 roles", () => {
     expect(resolveToken("md.comp.badge.large.shape").value).toBe("CornerFull");
     expect(resolveToken("md.comp.app-bar.on-scroll.container.elevation").value).toBe("Level2");
+    expect(resolveReference("md.sys.state.hover.state-layer-opacity")).toMatchObject({
+      reference: "md.sys.state.hover.state-layer-opacity", role: "hover", property: "state-layer-opacity", value: "0.08",
+    });
+    expect(resolveReference("md.sys.typescale.unknown.size").value).toBeNull();
+    expect(resolveReference("Font").value).toBeNull();
   });
 
   test("the library set map names the Expressive set for the rail and the short bar", () => {
@@ -80,11 +102,70 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
     expect(snapshot.file).toBe(pins.pins.m3AllComponents.file);
     expect(snapshot.sha256).toBe(pins.pins.m3AllComponents.sha256);
     expect(snapshot.carbon).toBe((pins.pins.m3AllComponents as { carbon?: string }).carbon);
+    expect(snapshot.read).toBe(pins.pins.m3AllComponents.read);
     const resolved = resolveToken("md.comp.nav-rail.item.inactive.icon.color");
     expect(resolved.source.kind).toBe("m3");
     if (resolved.source.kind === "m3") {
       expect(resolved.source.snapshot).toBe(snapshot.file);
       expect(resolved.source.sha256).toBe(snapshot.sha256);
     }
+  });
+
+  test("the missing variants remain in the denominator and each shares one issue", () => {
+    const rows = resolveCatalogue();
+    const missing = rows.filter(row => row.state === "not-implemented");
+    const counts = new Map<number | undefined, typeof missing>();
+    for (const row of missing) {
+      const group = counts.get(row.issue) ?? [];
+      group.push(row);
+      counts.set(row.issue, group);
+    }
+    expect(rows).toHaveLength(4722);
+    expect(rows.filter(row => row.inDenominator)).toHaveLength(4599);
+    expect(rows.filter(row => row.state === "not-applicable")).toHaveLength(123);
+    expect(missing.every(row => row.inDenominator && row.reasonCode === "unimplemented-variant")).toBe(true);
+    expect([...counts].map(([issue, tokens]) => [issue, tokens.length]).sort()).toEqual([
+      [1125, 24], [1126, 33], [1134, 7], [1135, 17], [1136, 21], [981, 16],
+    ]);
+    for (const tokens of counts.values()) expect(new Set(tokens.map(row => row.issueKey)).size).toBe(1);
+    const available = resolveToken("md.comp.fab.primary.container.color");
+    expect(available.state).toBe("not-yet-measured");
+    expect(available.issue).toBeUndefined();
+  });
+
+  test("Menu API gaps, tint and grammar-review tokens keep their distinct dispositions", () => {
+    const menu = (token: string) => resolveToken(token, { cataloguePage: "menus" });
+    expect(menu("md.comp.menus.horizontal.container.shape")).toMatchObject({
+      state: "not-implemented", inDenominator: true, issue: 1134,
+    });
+    expect(menu("md.comp.menus.standard.disabled.icon-button.icon.color")).toMatchObject({
+      state: "not-implemented", inDenominator: true, issue: 1135,
+    });
+    expect(menu("md.comp.menu.list-item.with-trailing-icon.hover.icon.color")).toMatchObject({
+      state: "not-implemented", inDenominator: true, issue: 1136,
+    });
+    expect(menu("md.comp.menu.container.surface-tint-layer.color")).toMatchObject({
+      state: "not-measurable", inDenominator: true, reasonCode: "no-separate-tint-paint",
+    });
+    for (const token of [
+      "md.comp.menu.list-item.selected.with-leading-icon.trailing-icon.color",
+      "md.comp.menus.horizontal.icon-only.menu-item.selected.shape",
+      "md.comp.menus.standard.icon-button.container.color",
+      "md.comp.menu.list-item.with-trailing-icon.trailing-icon.size",
+    ]) {
+      const row = menu(token);
+      expect(row).toMatchObject({ state: "not-yet-measured", inDenominator: true });
+      expect(row.issue).toBeUndefined();
+    }
+  });
+
+  test("measurement evidence stays with its page when Button and Split button share a token", () => {
+    const token = "md.comp.button.filled.container.color";
+    const rows = resolveCatalogue(new Map([["buttons", new Set([token])]])).filter(row => row.token === token);
+    expect(rows.map(row => [row.cataloguePage, row.state])).toEqual([
+      ["buttons", "measured"], ["split-button", "not-yet-measured"],
+    ]);
+    expect(resolveToken("md.comp.scroll-field.selection.transition").reasonCode).toBe("motion");
+    expect(resolveToken("md.comp.unknown.example").inDenominator).toBe(false);
   });
 });
