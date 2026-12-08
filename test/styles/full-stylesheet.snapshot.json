@@ -2400,7 +2400,6 @@
     ".mtrl-top-app-bar:is(.mtrl-top-app-bar--medium-flexible,.mtrl-top-app-bar--large-flexible).mtrl-top-app-bar--large-flexible",
     ".mtrl-top-app-bar:is(.mtrl-top-app-bar--medium-flexible,.mtrl-top-app-bar--large-flexible).mtrl-top-app-bar--large-flexible .mtrl-top-app-bar__headline",
     ".mtrl-top-app-bar:is(.mtrl-top-app-bar--medium-flexible,.mtrl-top-app-bar--large-flexible).mtrl-top-app-bar--large-flexible .mtrl-top-app-bar__subtitle",
-    ".mtrl-top-app-bar:is(.mtrl-top-app-bar--medium-flexible,.mtrl-top-app-bar--large-flexible).mtrl-top-app-bar--scrolled",
     ".mtrl-top-app-bar:is(.mtrl-top-app-bar--medium-flexible,.mtrl-top-app-bar--large-flexible).mtrl-top-app-bar--scrolled.mtrl-top-app-bar--compressible",
     ".mtrl-top-app-bar:is(.mtrl-top-app-bar--medium-flexible,.mtrl-top-app-bar--large-flexible).mtrl-top-app-bar--scrolled.mtrl-top-app-bar--compressible .mtrl-top-app-bar__content",
     ".mtrl-top-app-bar:is(.mtrl-top-app-bar--medium-flexible,.mtrl-top-app-bar--large-flexible).mtrl-top-app-bar--scrolled.mtrl-top-app-bar--compressible .mtrl-top-app-bar__headline",
