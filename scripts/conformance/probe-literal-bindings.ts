@@ -8,7 +8,7 @@ type LiteralCss = {
   fallbackFor?: string;
   density?: { minimum: number; step: number; fallback: number };
 };
-type LiteralSidecar = SassSidecar & {
+export type LiteralSidecar = SassSidecar & {
   deliveries: Readonly<Record<string, {
     parts?: Readonly<Record<string, Readonly<Record<string, string>>>>;
     propertyParts?: Readonly<Record<string, Readonly<Record<string, Readonly<Record<string, string>>>>>>;
@@ -52,7 +52,12 @@ function literalLength(declaration: LiteralCss, style: Node["style"]): string | 
 }
 
 function stockPaint(node: Node, property: string, value: string): boolean {
+  if (/^(?:font-family|font-size|font-weight|line-height|letter-spacing)$/.test(property)) return Boolean(node.ownText.trim());
   if (/^-?(?:\d+|\d*\.\d+)px$/.test(value)) return true;
+  if (property === "box-shadow") return true;
+  if (property === "opacity") {
+    return Boolean(node.paint.background || node.paint.border?.length || node.paint.outline || node.ownText.trim() || node.svgCurrentColor?.length);
+  }
   if (property === "background-color") return node.paint.background === true;
   if (property === "color" || property === "-webkit-text-fill-color") {
     if (!node.ownText.trim() && (property !== "color" || !node.svgCurrentColor?.length)) return false;
