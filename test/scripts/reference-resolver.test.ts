@@ -125,7 +125,7 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
     expect(rows.filter(row => row.state === "not-applicable")).toHaveLength(123);
     expect(missing.every(row => row.inDenominator && row.reasonCode === "unimplemented-variant")).toBe(true);
     expect([...counts].map(([issue, tokens]) => [issue, tokens.length]).sort()).toEqual([
-      [1125, 24], [1126, 33], [1134, 7], [1135, 17], [1136, 21], [981, 16],
+      [1125, 24], [1126, 33], [1134, 20], [1135, 21], [1136, 28], [981, 16],
     ]);
     for (const tokens of counts.values()) expect(new Set(tokens.map(row => row.issueKey)).size).toBe(1);
     const available = resolveToken("md.comp.fab.primary.container.color");
@@ -147,16 +147,16 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
     expect(menu("md.comp.menu.container.surface-tint-layer.color")).toMatchObject({
       state: "not-measurable", inDenominator: true, reasonCode: "no-separate-tint-paint",
     });
-    for (const token of [
-      "md.comp.menu.list-item.selected.with-leading-icon.trailing-icon.color",
-      "md.comp.menus.horizontal.icon-only.menu-item.selected.shape",
-      "md.comp.menus.standard.icon-button.container.color",
-      "md.comp.menu.list-item.with-trailing-icon.trailing-icon.size",
-    ]) {
-      const row = menu(token);
-      expect(row).toMatchObject({ state: "not-yet-measured", inDenominator: true });
-      expect(row.issue).toBeUndefined();
+    for (const [token, issue] of [
+      ["md.comp.menus.horizontal.icon-only.menu-item.selected.shape", 1134],
+      ["md.comp.menus.standard.icon-button.container.color", 1135],
+      ["md.comp.menu.list-item.with-trailing-icon.trailing-icon.size", 1136],
+    ] as const) {
+      expect(menu(token)).toMatchObject({ state: "not-implemented", inDenominator: true, issue });
     }
+    const selectedMark = menu("md.comp.menu.list-item.selected.with-leading-icon.trailing-icon.color");
+    expect(selectedMark).toMatchObject({ state: "not-yet-measured", inDenominator: true });
+    expect(selectedMark.issue).toBeUndefined();
   });
 
   test("measurement evidence stays with its page when Button and Split button share a token", () => {
