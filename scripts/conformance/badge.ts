@@ -4,6 +4,7 @@ import { fieldProperties,part,runFieldFixture } from "./field-fixture";
 
 type Config = {
   variant:"small"|"large";
+  size?: "large";
   direction:"ltr"|"rtl";
   label?: string|number;
   max?:number;
@@ -38,8 +39,8 @@ const common=[
 const cases:Case[]=[];
 for (const variant of ["small","large"] as const) {
   const add=(id:string,config:Partial<Config>,scheme:"light"|"dark"="light",density=0)=>{
-    cases.push({id:`${variant}/${id}`,config:{variant,direction:"ltr",label:variant==="large"?5:undefined,...config} satisfies Config,
-      mount,scheme,density,parts:common,properties:[...fieldProperties,"boxSizing","transitionDuration"]});
+    cases.push({id:`${variant}/${id}`,config:{variant,direction:"ltr",...(variant==="large"?{size:"large",label:5}:{}),...config} satisfies Config,
+      mount,scheme,density,parts:variant==="large"?[...common, part("label", ".mtrl-badge")]:common,properties:[...fieldProperties,"boxSizing","transitionDuration"]});
   };
   for (const scheme of ["light","dark"] as const) {
     add(`base/${scheme}`,{},scheme);

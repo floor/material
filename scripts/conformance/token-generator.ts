@@ -39,6 +39,9 @@ const root = join(import.meta.dir, "../..");
 const componentName = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const tokenName = /^md\.comp\.[a-z0-9-]+(?:\.[a-z0-9-]+)+$/;
 const sizes: Readonly<Record<string, string>> = { xsmall: "xs", small: "s", medium: "m", large: "l", xlarge: "xl" };
+export function tokenSizeFor(size: string): string {
+  return Object.hasOwn(sizes, size) ? sizes[size]! : size;
+}
 const states: Readonly<Record<string, TokenState>> = {
   rest: "rest", hovered: "hover", hover: "hover", focused: "focus-visible", focus: "focus-visible",
   "focus-visible": "focus-visible", pressed: "pressed", dragged: "dragged", disabled: "disabled",
@@ -75,6 +78,14 @@ const catalogueIds: Readonly<Record<string, string>> = {
 const componentIdFor = (id: string) => Object.hasOwn(catalogueIds, id) ? catalogueIds[id]! : id;
 const selectToken = /^md\.comp\.(?:filled|outlined)-select\./;
 const bottomAppBarToken = /^md\.comp\.bottom-app-bar\./;
+/** Resolve a catalogue page and token to the fixture family used by the matrix. */
+export function tokenComponentFor(page: string, token: string): string {
+  const component = componentIdFor(page);
+  if (component === "text-field" && selectToken.test(token)) return "select";
+  if (component === "toolbar" && bottomAppBarToken.test(token)) return "bottom-app-bar";
+  return component;
+}
+
 let pinnedComponents: Map<string, Map<string, SpineToken>> | undefined;
 let pinnedValues: SystemValues["values"] | undefined;
 
@@ -100,12 +111,10 @@ function pinnedSpine(): Map<string, Map<string, SpineToken>> {
     if (sha256(data) !== expected) throw new Error(`M3 catalogue checksum mismatch: ${file}`);
     const { components: entries } = JSON.parse(data.toString("utf8")) as Spine;
     for (const [page, { tokens }] of Object.entries(entries)) {
-      const component = componentIdFor(page);
       for (const token of tokens) {
         if (token.deprecated) continue;
         // These export pages each contain two separate matrix component families.
-        const id = component === "text-field" && selectToken.test(token.token) ? "select"
-          : component === "toolbar" && bottomAppBarToken.test(token.token) ? "bottom-app-bar" : component;
+        const id = tokenComponentFor(page, token.token);
         const byId = components.get(id) ?? new Map<string, SpineToken>();
         if (!byId.has(token.token)) byId.set(token.token, token);
         components.set(id, byId);
@@ -208,7 +217,8 @@ const chipAttachments = {
   "with-trailing-icon": "with-trailing-icon", "with-avatar": "with-avatar",
 } as const;
 
-function parse(token: SpineToken): { match: TokenMatch; tail: string } | undefined {
+export function parseTokenGrammar(token: Pick<SpineToken, "token" | "set" | "stateGroup" | "toggle">):
+  { match: TokenMatch; tail: string } | undefined {
   if (!tokenName.test(token.token) || (token.set?.startsWith("md.comp.") && !token.token.startsWith(token.set + "."))) return;
   const [, , name, ...parts] = token.token.split(".");
   const rail = name === "nav-rail" || name === "navigation-rail";
@@ -294,7 +304,7 @@ function parse(token: SpineToken): { match: TokenMatch; tail: string } | undefin
     } else if (chip && name === "chips" && (part === "filter" || part === "input")) {
       match.group = `${part}-chip`;
     } else if (Object.hasOwn(sizes, part)) {
-      const size = sizes[part]!;
+      const size = tokenSizeFor(part);
       if (match.size && match.size !== size) return;
       match.size = size;
     } else if (Object.hasOwn(states, part)) {
@@ -434,12 +444,17 @@ function composeToken(token: SpineToken): string | undefined {
   });
 }
 
+export function tokenPropertyFor(component: string, tail: string, match: TokenMatch) {
+  const rules = component === "chips" ? CHIP_PROPERTY_TABLE : component === "radios" ? RADIO_PROPERTY_TABLE : undefined;
+  const direct = rules && Object.hasOwn(rules, tail) ? rules[tail]
+    : Object.hasOwn(PROPERTY_TABLE, tail) ? PROPERTY_TABLE[tail] : undefined;
+  return contextualPropertyFor(component, tail, match) ?? direct;
+}
+
 export function generateComponentRows(componentId: string, tables = loadComponentTables(componentId)): TokenGeneration {
   componentId = componentIdFor(componentId);
   const tokens = pinnedSpine().get(componentId);
   if (!tokens) throw new Error(`Unknown or unpinned M3 component ID: ${componentId}`);
-  const componentProperties = componentId === "chips" ? CHIP_PROPERTY_TABLE
-    : componentId === "radios" ? RADIO_PROPERTY_TABLE : undefined;
   const rows: GeneratedRow[] = [];
   const manual: Refusal[] = [];
   const notMeasurable: TokenGeneration["notMeasurable"] = [];
@@ -471,14 +486,12 @@ export function generateComponentRows(componentId: string, tables = loadComponen
     const addManual = (reason: string) => manual.push({ token, reason });
     const exception = tables?.manual?.find(rule => token === rule.suffix || token.endsWith("." + rule.suffix));
     if (exception) { addManual(exception.reason); continue; }
-    const parsed = parse(source);
+    const parsed = parseTokenGrammar(source);
     if (!parsed) { addManual("unrecognised or ambiguous token name"); continue; }
     const { tail, match } = parsed;
     const aliases = tables?.propertyAliases;
     const rule = aliases && Object.hasOwn(aliases, tail) ? aliases[tail]! : tail;
-    const direct = componentProperties && Object.hasOwn(componentProperties, rule) ? componentProperties[rule]
-      : Object.hasOwn(PROPERTY_TABLE, rule) ? PROPERTY_TABLE[rule] : undefined;
-    const property = contextualPropertyFor(componentId, rule, match) ?? direct;
+    const property = tokenPropertyFor(componentId, rule, match);
     if (!property) { addManual(`no property rule for "${tail}"`); continue; }
     if (!tables) { addManual("no component table"); continue; }
     const spec = tokenSpec(source);
