@@ -787,7 +787,14 @@ jobs:
       - name: Conformance matrix determinism (nightly)
         if: matrix.group == 'conformance-matrix' && github.event_name == 'schedule'
         timeout-minutes: 24
-        run: bun run matrix:determinism
+        shell: bash
+        run: |
+          runner=(bun)
+          if [ "$PLAYWRIGHT_CONTAINER" = true ]; then
+            cd "${BROWSER_CHECKOUT:?The determinism check needs the staged browser checkout}"
+            runner=(setpriv --reuid "$(stat -c %u /github/home)" --regid "$(stat -c %g /github/home)" --clear-groups bun)
+          fi
+          "${runner[@]}" run matrix:determinism
       - name: Collect container browser artifacts
         if: always() && env.BROWSER_CHECKOUT != ''
         run: |
@@ -802,7 +809,14 @@ jobs:
       - name: Conformance right-to-left edges (nightly)
         if: matrix.group == 'conformance-matrix' && github.event_name == 'schedule'
         timeout-minutes: 24
-        run: bun run conformance-rtl:check
+        shell: bash
+        run: |
+          runner=(bun)
+          if [ "$PLAYWRIGHT_CONTAINER" = true ]; then
+            cd "${BROWSER_CHECKOUT:?The RTL check needs the staged browser checkout}"
+            runner=(setpriv --reuid "$(stat -c %u /github/home)" --regid "$(stat -c %g /github/home)" --clear-groups bun)
+          fi
+          "${runner[@]}" run conformance-rtl:check
       - name: Conformance Firefox twin (nightly)
         id: firefox_twin
         if: always() && matrix.group == 'conformance-matrix' && github.event_name == 'schedule'
@@ -812,7 +826,12 @@ jobs:
           runner=(bun)
           if [ "$PLAYWRIGHT_CONTAINER" = true ]; then
             cd "${BROWSER_CHECKOUT:?The Firefox twin needs the staged browser checkout}"
-            runner=(setpriv --reuid "$(stat -c %u /github/home)" --regid "$(stat -c %g /github/home)" --clear-groups bun)
+            owner=$(stat -c %u /github/home)
+            group=$(stat -c %g /github/home)
+            as_owner=(setpriv --reuid "$owner" --regid "$group" --clear-groups)
+            ff_home=$("${as_owner[@]}" mktemp -d /tmp/firefox-home.XXXXXX)
+            trap 'rm -rf -- "$ff_home"' EXIT
+            runner=("${as_owner[@]}" env "HOME=$ff_home" "XDG_CONFIG_HOME=$ff_home/.config" "XDG_CACHE_HOME=$ff_home/.cache" bun)
           fi
           artifact=analysis/conformance-firefox.json
           rm -f -- "$artifact"
