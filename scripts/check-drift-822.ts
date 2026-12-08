@@ -1,13 +1,12 @@
 #!/usr/bin/env bun
 /**
- * Drift reproduction for #822:
- * Scroll time picker inactive rows beside the selected value are clipped
- * below M3's 48 dp minimum tap-target height
- * (https://m3.material.io/components/time-pickers/accessibility).
+ * Drift check for #822:
+ * Scroll time picker inactive rows beside the selected value must each have
+ * at least a 48 px tall tap target while preserving the visual field box
+ * (120 px dialog, 136 px inline) and row pitch (52 px dialog, 60 px inline).
  *
- * Run against built dist/:
- *   bun run scripts/check-drift-822.ts
- * Runs Chromium and WebKit.
+ * M3 source: https://m3.material.io/components/time-pickers/accessibility ("Targets").
+ * Tests dialog and inline modes in LTR and CSS-inherited RTL across Chromium and WebKit.
  */
 import assert from "node:assert/strict";
 import type { TimePickerComponent, TimePickerConfig } from "../src/components/timepicker/types";
@@ -24,58 +23,97 @@ for (const engine of ["chromium", "webkit"] as const) {
   const harness = await createConformanceHarness({ component: "timepicker", engine });
   try {
     const { page } = harness;
-    for (const mode of ["dialog", "inline"] as const) {
-      await page.evaluate((m) => {
-        const fixture = window as unknown as Fixture;
-        fixture.picker?.destroy();
-        fixture.picker = fixture.mtrl.createTimePicker({
-          type: "scroll",
-          inline: m === "inline",
-          value: "08:30",
-        });
-        document.querySelector("#mount")!.replaceChildren(fixture.picker.element);
-        if (m === "dialog") fixture.picker.open();
-      }, mode);
-      if (mode === "dialog") {
-        await page.evaluate(async () => {
-          const dialog = document.querySelector(".mtrl-time-picker__dialog");
-          if (dialog) {
-            await Promise.race([
-              Promise.allSettled(dialog.getAnimations({ subtree: true }).map((a) => a.finished)),
-              new Promise((r) => setTimeout(r, 600)),
-            ]);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    for (const dir of ["ltr", "rtl"] as const) {
+      for (const mode of ["dialog", "inline"] as const) {
+        const expectedField = mode === "dialog" ? 120 : 136;
+        const expectedPitch = mode === "dialog" ? 52 : 60;
+        await page.evaluate(({ d, m }) => {
+          document.documentElement.removeAttribute("dir");
+          document.documentElement.style.direction = d;
+          const fixture = window as unknown as Fixture;
+          fixture.picker?.destroy();
+          fixture.picker = fixture.mtrl.createTimePicker({
+            type: "scroll",
+            inline: m === "inline",
+            value: "08:30",
+          });
+          document.querySelector("#mount")!.replaceChildren(fixture.picker.element);
+          if (m === "dialog") fixture.picker.open();
+        }, { d: dir, m: mode });
+        if (mode === "dialog") {
+          await page.evaluate(async () => {
+            const dialog = document.querySelector(".mtrl-time-picker__dialog");
+            if (dialog) {
+              await Promise.race([
+                Promise.allSettled(dialog.getAnimations({ subtree: true }).map((a) => a.finished)),
+                new Promise((r) => setTimeout(r, 600)),
+              ]);
+            }
+          });
+        }
+        const metrics = await page.evaluate(() => {
+          const field = document.querySelector<HTMLElement>(".mtrl-time-picker__scroll-field.mtrl-time-picker__hours")!;
+          const selected = field.querySelector<HTMLElement>(".mtrl-time-picker__scroll-item[data-selected]")!;
+          const fRect = field.getBoundingClientRect();
+          const sRect = selected.getBoundingClientRect();
+          const cx = fRect.left + fRect.width / 2;
+          const hitsField = (y: number): boolean => {
+            const hit = document.elementFromPoint(cx, y);
+            return hit !== null && (hit === field || field.contains(hit));
+          };
+          let upper = 0;
+          for (let dy = 0.5; dy <= 64; dy += 1) {
+            if (hitsField(sRect.top - dy)) upper++;
+            else break;
           }
+          let lower = 0;
+          for (let dy = 0.5; dy <= 64; dy += 1) {
+            if (hitsField(sRect.bottom + dy)) lower++;
+            else break;
+          }
+          return {
+            cx,
+            fieldTop: fRect.top,
+            fieldBottom: fRect.bottom,
+            fieldHeight: Math.round(fRect.height * 100) / 100,
+            pitch: Math.round(sRect.height * 100) / 100,
+            upper,
+            lower,
+          };
         });
-      }
-      const reading = await page.evaluate(() => {
-        const field = document.querySelector<HTMLElement>(".mtrl-time-picker__scroll-field.mtrl-time-picker__hours")!;
-        const fieldRect = field.getBoundingClientRect();
-        const items = [...field.querySelectorAll<HTMLElement>(".mtrl-time-picker__scroll-item")];
-        const visibleHeights = items
-          .map((item) => {
-            const r = item.getBoundingClientRect();
-            const top = Math.max(r.top, fieldRect.top);
-            const bottom = Math.min(r.bottom, fieldRect.bottom);
-            return {
-              text: item.textContent?.trim() ?? "",
-              selected: item.getAttribute("aria-selected") === "true",
-              boxHeight: Math.round(r.height * 100) / 100,
-              visibleHeight: Math.round(Math.max(0, bottom - top) * 100) / 100,
-            };
-          })
-          .filter((row) => row.visibleHeight > 0);
-        return { fieldHeight: Math.round(fieldRect.height * 100) / 100, visibleHeights };
-      });
 
-      const inactive = reading.visibleHeights.filter((row) => !row.selected);
-      const minInactive = Math.min(...inactive.map((row) => row.visibleHeight));
-      console.log(
-        `${engine} scroll-${mode}: field=${reading.fieldHeight}px, inactive=${JSON.stringify(inactive)}`,
-      );
-      if (inactive.length < 2 || minInactive < 48) {
-        failures.push(
-          `${engine} scroll-${mode}: adjacent inactive row visible height is ${minInactive}px (expected >= 48px)`,
+        const label = `${engine} ${dir} scroll-${mode}`;
+        console.log(`${label}: field=${metrics.fieldHeight}px, pitch=${metrics.pitch}px, upper=${metrics.upper}px, lower=${metrics.lower}px`);
+        if (Math.abs(metrics.fieldHeight - expectedField) > 0.5) {
+          failures.push(`${label}: visual field height ${metrics.fieldHeight}px !== ${expectedField}px`);
+        }
+        if (Math.abs(metrics.pitch - expectedPitch) > 0.5) {
+          failures.push(`${label}: visual pitch ${metrics.pitch}px !== ${expectedPitch}px`);
+        }
+        if (metrics.upper < 48) {
+          failures.push(`${label}: upper inactive row hit target is ${metrics.upper}px (expected >= 48px)`);
+        }
+        if (metrics.lower < 48) {
+          failures.push(`${label}: lower inactive row hit target is ${metrics.lower}px (expected >= 48px)`);
+        }
+
+        // Verify real pointer clicks in the outer hit extensions step the value.
+        const ext = mode === "dialog" ? 12 : 8;
+        await page.mouse.click(metrics.cx, metrics.fieldTop - ext);
+        const afterUp = await page.evaluate(() =>
+          document.querySelector(".mtrl-time-picker__scroll-field.mtrl-time-picker__hours")?.getAttribute("aria-valuenow"),
         );
+        if (afterUp !== "7") {
+          failures.push(`${label}: tap at fieldTop-${ext}px gave hour=${afterUp}, expected 7`);
+        }
+        await page.mouse.click(metrics.cx, metrics.fieldBottom + ext);
+        const afterDown = await page.evaluate(() =>
+          document.querySelector(".mtrl-time-picker__scroll-field.mtrl-time-picker__hours")?.getAttribute("aria-valuenow"),
+        );
+        if (afterDown !== "8") {
+          failures.push(`${label}: tap at fieldBottom+${ext}px gave hour=${afterDown}, expected 8`);
+        }
       }
     }
   } finally {
@@ -83,5 +121,5 @@ for (const engine of ["chromium", "webkit"] as const) {
   }
 }
 
-assert.deepEqual(failures, [], `drift #822 reproduced:\n  ${failures.join("\n  ")}`);
-console.log("Scroll time picker inactive row target heights >= 48px in Chromium and WebKit.");
+assert.deepEqual(failures, [], `drift #822 check failed:\n  ${failures.join("\n  ")}`);
+console.log("Passed #822 scroll time picker inactive row targets (>= 48px) in Chromium and WebKit (LTR + CSS-RTL).");
