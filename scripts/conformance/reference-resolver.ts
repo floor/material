@@ -118,6 +118,22 @@ const missingVariants = [
     key: "menu/trailing-icon-slot",
     issue: 1136,
   },
+  {
+    pattern: /^md\.comp\.list\.list-item\.(?:selected\.dragged\.(?:container\.expressive\.shape|(?:leading-icon|trailing-icon|state-layer|label-text)\.color)|dragged\.(?:container\.expressive\.shape|(?:leading-icon\.icon|trailing-icon\.icon|state-layer|label-text)\.color))$/,
+    key: "list/drag",
+    issue: 1141,
+  },
+  {
+    pattern: /^md\.comp\.list\.reorder\.list-item\.(?:shape|(?:container|label-text|overline|supporting-text|trailing-supporting-text|leading-icon|trailing-icon|state-layer)\.color)$/,
+    key: "list/reorder",
+    issue: 1142,
+  },
+  {
+    pattern: /^md\.comp\.list\.reveal\.list-item\.(?:container\.(?:shape|color)|segmented\.container\.shape|icon-button\.(?:icon|(?:pressed|focused|hovered)\.state-layer)\.color)$/,
+    key: "list/reveal",
+    issue: 1143,
+  },
+  { pattern: /^md\.comp\.list\.expand\.container\.shape$/, key: "list/expand", issue: 1144 },
 ] as const;
 
 export function supersededBy(token: string): string | undefined {

@@ -120,7 +120,8 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
     expect(rows.filter(row => row.state === "not-applicable")).toHaveLength(123);
     expect(missing.every(row => row.inDenominator && row.reasonCode === "unimplemented-variant")).toBe(true);
     expect([...counts].map(([issue, tokens]) => [issue, tokens.length]).sort()).toEqual([
-      [1125, 24], [1126, 33], [1134, 7], [1135, 17], [1136, 21], [981, 16],
+      [1125, 24], [1126, 33], [1134, 7], [1135, 17], [1136, 21],
+      [1141, 10], [1142, 9], [1143, 7], [1144, 1], [981, 16],
     ]);
     for (const tokens of counts.values()) expect(new Set(tokens.map(row => row.issueKey)).size).toBe(1);
     const available = resolveToken("md.comp.fab.primary.container.color");
@@ -151,6 +152,22 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
       const row = menu(token);
       expect(row).toMatchObject({ state: "not-yet-measured", inDenominator: true });
       expect(row.issue).toBeUndefined();
+    }
+  });
+
+  test("List behaviour gaps keep their own issues without masking available parts", () => {
+    const list = (token: string) => resolveToken(`md.comp.list.${token}`, { cataloguePage: "lists" });
+    for (const [token, issue] of [
+      ["list-item.selected.dragged.container.expressive.shape", 1141],
+      ["reorder.list-item.trailing-supporting-text.color", 1142],
+      ["reveal.list-item.icon-button.focused.state-layer.color", 1143],
+      ["expand.container.shape", 1144],
+    ] as const) {
+      expect(list(token)).toMatchObject({ state: "not-implemented", inDenominator: true, issue });
+    }
+    for (const token of ["list-item.overline.weight", "list-item.disabled.state-layer.color",
+      "list-item.container.expressive.shape"]) {
+      expect(list(token)).toMatchObject({ state: "not-yet-measured", inDenominator: true });
     }
   });
 
