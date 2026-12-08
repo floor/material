@@ -173,6 +173,16 @@ const missingVariants = [
   { pattern: /^md\.comp\.nav-rail\.collapsed\.narrow\.container\.width$/, key: "navigation-rail/narrow", issue: 1162 },
   { pattern: /^md\.comp\.nav-rail\.item\.active-indicator\.trailing-space$/, key: "navigation-rail/content-width-indicator", issue: 1163 },
   { pattern: /^md\.comp\.list\.list-item\.disabled\.state-layer\.opacity$/, key: "list/disabled-state-layer", issue: 1164 },
+  {
+    pattern: /^md\.comp\.slider\.(?:disabled\.)?(?:stop-indicator\.color-selected|active\.stop-indicator\.container\.(?:color|opacity))$/,
+    key: "slider/active-stop-indicator",
+    issue: 1166,
+  },
+  {
+    pattern: /^md\.comp\.slider\.with-overlap\.handle\.outline\.(?:width|color)$/,
+    key: "slider/overlap-handle-outline",
+    issue: 1167,
+  },
 ] as const;
 
 export function supersededBy(token: string): string | undefined {
