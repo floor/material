@@ -421,4 +421,215 @@ describe("probe-snapshot cascade capture", () => {
     });
     expect(results[2]?.state).not.toBe("bound");
   });
+
+  test("negative control: pressed layer does not bind with only a hover receipt", () => {
+    const graph = new Map([
+      [
+        "0",
+        collectOwnCascade(
+          "0",
+          null,
+          [rule(":root", "theme", [{ name: "--mtrl-sys-color-on-primary", value: "#445566" }])],
+          undefined,
+          undefined,
+          sheets,
+        ),
+      ],
+      [
+        "0/0",
+        collectOwnCascade(
+          "0/0",
+          "0",
+          [rule(".mtrl-button--filled", "button", [{ name: "color", value: "var(--mtrl-sys-color-on-primary)" }])],
+          undefined,
+          undefined,
+          sheets,
+        ),
+      ],
+      [
+        "0/0/1",
+        collectOwnCascade(
+          "0/0/1",
+          "0/0",
+          [rule(".mtrl-ripple-wave", "ripple", [{ name: "background-color", value: "currentColor" }])],
+          undefined,
+          undefined,
+          sheets,
+        ),
+      ],
+    ]);
+    const cascades = resolveCascadeGraph(graph);
+    const cases = snapshotCases({
+      schema: 1,
+      component: "button",
+      engine: "chromium",
+      theme: { kind: "probe", source: null, css: [] },
+      caseCount: 1,
+      complete: true,
+      exit: 0,
+      cases: [{
+        id: "filled/m/pressed",
+        state: "pressed",
+        proof: {
+          status: "verified",
+          witnesses: [{ kind: "native", node: "0/0", selector: ".mtrl-button" }],
+          held: {
+            state: "pressed",
+            nodes: [
+              // Only :hover matched, NOT :active or .active:not(.fade-out).
+              { node: "0/0/1", classes: ["mtrl-ripple-wave"], matchedStateSelectors: [":hover"], paintsLayer: true },
+            ],
+          },
+        },
+        context: { config: { variant: "filled", size: "m" } },
+        nodes: [
+          {
+            id: "0/0",
+            parent: "0",
+            parts: ["root"],
+            selectors: [".mtrl-button--filled"],
+            style: { color: "rgb(68, 85, 102)" },
+            paint: { visible: true, opacity: 1, width: 100, height: 40, background: true },
+            ownText: "",
+            cascade: cascades.get("0/0"),
+          },
+          {
+            id: "0/0/1",
+            parent: "0/0",
+            parts: ["state-layer"],
+            selectors: [".mtrl-ripple-wave"],
+            style: { "background-color": "rgb(68, 85, 102)", opacity: "0.1" },
+            paint: { visible: true, opacity: 0.1, width: 100, height: 40, background: true },
+            ownText: "",
+            cascade: cascades.get("0/0/1"),
+          },
+        ],
+      }],
+    });
+
+    const [result] = bindProbeTokens({
+      roles: [{ id: "md.sys.color.on-primary", kind: "colour", markers: [{ value: "#445566", channel: "rgb" }] }],
+      cases,
+      sidecar: [{ selector: ".mtrl-button--filled", part: "container", property: "color", role: "md.sys.color.on-primary", channel: "rgb" }],
+      targets: [{
+        token: "md.comp.button.filled.pressed.state-layer.color",
+        component: "button",
+        role: "md.sys.color.on-primary",
+        part: "state-layer",
+        property: "background-color",
+        state: "pressed",
+        context: { variant: "filled", size: "m" },
+      }],
+    });
+    expect(result?.state).not.toBe("bound");
+  });
+
+  test("negative control: unused currentColor fallback does not bind when a defined literal has equal RGB", () => {
+    const graph = new Map([
+      [
+        "0",
+        collectOwnCascade(
+          "0",
+          null,
+          [rule(":root", "theme", [
+            { name: "--mtrl-sys-color-on-primary", value: "#445566" },
+            { name: "--literal-layer", value: "#445566" },
+          ])],
+          undefined,
+          undefined,
+          sheets,
+        ),
+      ],
+      [
+        "0/0",
+        collectOwnCascade(
+          "0/0",
+          "0",
+          [rule(".mtrl-button--filled", "button", [{ name: "color", value: "var(--mtrl-sys-color-on-primary)" }])],
+          undefined,
+          undefined,
+          sheets,
+        ),
+      ],
+      [
+        "0/0/1",
+        collectOwnCascade(
+          "0/0/1",
+          "0/0",
+          [rule(".mtrl-ripple-wave", "ripple", [{ name: "background-color", value: "var(--literal-layer, currentColor)" }])],
+          undefined,
+          undefined,
+          sheets,
+        ),
+      ],
+    ]);
+    const cascades = resolveCascadeGraph(graph);
+    expect(cascades.get("0/0/1")?.["background-color"]?.currentColor).toBeUndefined();
+
+    const cases = snapshotCases({
+      schema: 1,
+      component: "button",
+      engine: "chromium",
+      theme: { kind: "probe", source: null, css: [] },
+      caseCount: 1,
+      complete: true,
+      exit: 0,
+      cases: [{
+        id: "filled/m/pressed",
+        state: "pressed",
+        proof: {
+          status: "verified",
+          witnesses: [
+            { kind: "fixture", node: "0/0", selector: ".mtrl-button:active" },
+            { kind: "native", node: "0/0", selector: ".mtrl-button" },
+          ],
+          held: {
+            state: "pressed",
+            nodes: [
+              { node: "0/0/1", classes: ["mtrl-ripple-wave", "active"], matchedStateSelectors: [".active:not(.fade-out)"], paintsLayer: true },
+            ],
+          },
+        },
+        context: { config: { variant: "filled", size: "m" } },
+        nodes: [
+          {
+            id: "0/0",
+            parent: "0",
+            parts: ["root"],
+            selectors: [".mtrl-button--filled"],
+            style: { color: "rgb(68, 85, 102)" },
+            paint: { visible: true, opacity: 1, width: 100, height: 40, background: true },
+            ownText: "",
+            cascade: cascades.get("0/0"),
+          },
+          {
+            id: "0/0/1",
+            parent: "0/0",
+            parts: ["state-layer"],
+            selectors: [".mtrl-ripple-wave"],
+            style: { "background-color": "rgb(68, 85, 102)", opacity: "0.1" },
+            paint: { visible: true, opacity: 0.1, width: 100, height: 40, background: true },
+            ownText: "",
+            cascade: cascades.get("0/0/1"),
+          },
+        ],
+      }],
+    });
+
+    const [result] = bindProbeTokens({
+      roles: [{ id: "md.sys.color.on-primary", kind: "colour", markers: [{ value: "#445566", channel: "rgb" }] }],
+      cases,
+      sidecar: [{ selector: ".mtrl-button--filled", part: "container", property: "color", role: "md.sys.color.on-primary", channel: "rgb" }],
+      targets: [{
+        token: "md.comp.button.filled.pressed.state-layer.color",
+        component: "button",
+        role: "md.sys.color.on-primary",
+        part: "state-layer",
+        property: "background-color",
+        state: "pressed",
+        context: { variant: "filled", size: "m" },
+      }],
+    });
+    expect(result?.state).not.toBe("bound");
+  });
 });

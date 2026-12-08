@@ -347,9 +347,36 @@ export function resolveCascadeGraph(nodes: ReadonlyMap<string, RawNodeCascade>):
     value: string,
     visited: Set<string>,
     out: ResolvedCustomProperty[],
-  ): void => {
-    for (const { name, fallback } of extractVarCalls(value)) {
-      if (visited.has(name)) continue;
+  ): string => {
+    const lower = value.toLowerCase();
+    let effective = "";
+    let index = 0;
+    while (index < value.length) {
+      const start = lower.indexOf("var(", index);
+      if (start < 0) {
+        effective += value.slice(index);
+        break;
+      }
+      effective += value.slice(index, start);
+      let depth = 1;
+      let cursor = start + 4;
+      let comma = -1;
+      while (cursor < value.length && depth > 0) {
+        const ch = value[cursor];
+        if (ch === "(") depth++;
+        else if (ch === ")") depth--;
+        else if (ch === "," && depth === 1 && comma < 0) comma = cursor;
+        cursor++;
+      }
+      if (depth !== 0) {
+        effective += value.slice(start);
+        break;
+      }
+      const end = cursor - 1;
+      const name = (comma >= 0 ? value.slice(start + 4, comma) : value.slice(start + 4, end)).trim();
+      const fallback = comma >= 0 ? value.slice(comma + 1, end).trim() : undefined;
+      index = cursor;
+      if (!name.startsWith("--") || visited.has(name)) continue;
       const found = lookupCustom(evalNodeId, name);
       if (found) {
         out.push({
@@ -361,7 +388,7 @@ export function resolveCascadeGraph(nodes: ReadonlyMap<string, RawNodeCascade>):
           origin: found.origin,
           stylesheet: found.stylesheet,
         });
-        resolveVars(found.sourceNode, found, found.value, new Set([...visited, name]), out);
+        effective += resolveVars(found.sourceNode, found, found.value, new Set([...visited, name]), out);
       } else if (fallback !== undefined) {
         out.push({
           name,
@@ -372,7 +399,7 @@ export function resolveCascadeGraph(nodes: ReadonlyMap<string, RawNodeCascade>):
           origin: owner.origin,
           stylesheet: owner.stylesheet,
         });
-        resolveVars(evalNodeId, owner, fallback, new Set([...visited, name]), out);
+        effective += resolveVars(evalNodeId, owner, fallback, new Set([...visited, name]), out);
       } else {
         out.push({
           name,
@@ -385,9 +412,13 @@ export function resolveCascadeGraph(nodes: ReadonlyMap<string, RawNodeCascade>):
         });
       }
     }
+    return effective;
   };
 
-  const resolveProperty = (nodeId: string, property: string): Omit<CascadeDeclaration, "currentColor"> | undefined => {
+  const resolveProperty = (
+    nodeId: string,
+    property: string,
+  ): { decl: Omit<CascadeDeclaration, "currentColor">; effective: string } | undefined => {
     let cursor: string | null = nodeId;
     let inherited = false;
     while (cursor !== null) {
@@ -401,17 +432,20 @@ export function resolveCascadeGraph(nodes: ReadonlyMap<string, RawNodeCascade>):
           continue;
         }
         const customProperties: ResolvedCustomProperty[] = [];
-        resolveVars(cursor, found, found.value, new Set(), customProperties);
+        const effective = resolveVars(cursor, found, found.value, new Set(), customProperties);
         return {
-          property,
-          value: found.value,
-          ...(found.important ? { important: true } : {}),
-          inherited,
-          sourceNode: found.sourceNode,
-          selector: found.selector,
-          origin: found.origin,
-          stylesheet: found.stylesheet,
-          customProperties,
+          effective,
+          decl: {
+            property,
+            value: found.value,
+            ...(found.important ? { important: true } : {}),
+            inherited,
+            sourceNode: found.sourceNode,
+            selector: found.selector,
+            origin: found.origin,
+            stylesheet: found.stylesheet,
+            customProperties,
+          },
         };
       }
       if (!INHERITED_PROPERTIES.has(property)) return undefined;
@@ -424,15 +458,14 @@ export function resolveCascadeGraph(nodes: ReadonlyMap<string, RawNodeCascade>):
   const result = new Map<string, CascadeMap>();
   for (const nodeId of nodes.keys()) {
     const map: CascadeMap = {};
-    const colorDecl = resolveProperty(nodeId, "color");
-    if (colorDecl) map.color = colorDecl;
+    const colorResolved = resolveProperty(nodeId, "color");
+    if (colorResolved) map.color = colorResolved.decl;
     for (const property of CASCADE_PROPERTIES) {
       if (property === "color") continue;
-      const decl = resolveProperty(nodeId, property);
-      if (!decl) continue;
-      const usesCurrentColor = /\bcurrentcolor\b/i.test(decl.value) ||
-        decl.customProperties.some(entry => entry.value !== null && /\bcurrentcolor\b/i.test(entry.value));
-      map[property] = usesCurrentColor && colorDecl ? { ...decl, currentColor: colorDecl } : decl;
+      const resolved = resolveProperty(nodeId, property);
+      if (!resolved) continue;
+      const usesCurrentColor = /\bcurrentcolor\b/i.test(resolved.effective);
+      map[property] = usesCurrentColor && colorResolved ? { ...resolved.decl, currentColor: colorResolved.decl } : resolved.decl;
     }
     result.set(nodeId, map);
   }

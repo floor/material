@@ -317,11 +317,19 @@ function inheritedSvgPaint(
 const selectorSet = (selector: string): Set<string> =>
   new Set(selector.split(", ").map(part => part.trim()).filter(Boolean));
 
+function heldSelectorMatchesState(selector: string, state: Exclude<State, "rest">): boolean {
+  if (state === "pressed" && selector === ".active:not(.fade-out)") return true;
+  return witnessesForState(selector, state);
+}
+
 function heldWitnessFor(fixture: ProbeCase, nodeId: string, state: State, requireLayer = false): ProbeStateWitness | undefined {
   if (state === "rest" || fixture.heldProof?.state !== state) return undefined;
   const entry = fixture.heldProof.nodes.find(node =>
-    node.node === nodeId && node.matchedStateSelectors.length > 0 && (!requireLayer || node.paintsLayer));
-  return entry ? { kind: "held", node: entry.node, selector: entry.matchedStateSelectors[0]! } : undefined;
+    node.node === nodeId &&
+    (!requireLayer || node.paintsLayer) &&
+    node.matchedStateSelectors.some(selector => heldSelectorMatchesState(selector, state)));
+  const selector = entry?.matchedStateSelectors.find(candidate => heldSelectorMatchesState(candidate, state));
+  return entry && selector ? { kind: "held", node: entry.node, selector } : undefined;
 }
 
 function inheritedColourCandidate(
