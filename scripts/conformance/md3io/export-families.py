@@ -10,30 +10,43 @@ idx=json.load(open(INDEX))
 slugs=[os.path.basename(f)[len("carbon-"):-len(".json")] for f in glob.glob(os.path.join(CACHE,"carbon-*.json"))]
 def norm(s): return re.sub(r"[^a-z0-9]+","-",s.lower()).strip("-")
 WT=os.environ.get("M3_MATRIX_WORKTREE", REPO)
+sys.path.insert(0, os.path.join(WT, "scripts/conformance/md3io"))
+from generator_guard import classify, generator_failure  # noqa: E402
 def token_classes():
-    """Three states must stay apart: measured rows, not-yet-measured (manual), not-measurable."""
-    cls={}
+    """Three states must stay apart: measured rows, not-yet-measured (manual), not-measurable.
+    A component whose generator fails fails the whole export: a quiet not-yet-measured would
+    still reconcile, so the sums cannot catch it."""
     try:
         ids=subprocess.run(["bun","scripts/conformance/token-generator.ts","--list"],cwd=WT,capture_output=True,text=True,check=True).stdout.split()
     except Exception as e:
-        print("token_classes: generator unavailable:", e)
-        return cls
-    for cid in ids:
-        try:
-            g=json.loads(subprocess.run(["bun","scripts/conformance/token-generator.ts",cid,"--json"],cwd=WT,capture_output=True,text=True,check=True).stdout)
-        except Exception as e:
-            print("token_classes:",cid,e); continue
-        for m in g.get("manual") or []:
-            cls[m["token"]]={"state":"not-yet-measured","reason":m.get("reason") or ""}
-        for m in g.get("notMeasurable") or []:
-            cls[m["token"]]={"state":"not-measurable","reason":m.get("reason") or ""}
-        for m in g.get("superseded") or []:
-            cls[m["token"]]={"state":"not-applicable","reason":m.get("reason") or "not applicable (superseded)"}
-        for r in g.get("rows") or []:
-            if r.get("m3Token"):
-                cls.setdefault(r["m3Token"],{"state":"measured-planned","reason":"","cid":cid,"key":r.get("key")})
-    return cls
+        print("token_classes: generator unavailable:", e, file=sys.stderr)
+        raise SystemExit(3)
+    fault=os.environ.get("M3_EXPORT_FAULT","")
+    def run(cid):
+        generator_failure(cid, fault)
+        done=subprocess.run(["bun","scripts/conformance/token-generator.ts",cid,"--json"],cwd=WT,capture_output=True,text=True)
+        if done.returncode != 0:
+            raise RuntimeError((done.stderr or done.stdout or "exit %d" % done.returncode).strip().splitlines()[-1])
+        return json.loads(done.stdout)
+    return classify(ids, run)
 TOKEN_CLASS=token_classes()
+
+def resolver_classes():
+    """The resolver's catalogue carries the not-implemented rows the generator does not: a token
+    whose variant or API the library lacks, with the single issue that tracks it."""
+    cls={}
+    script=('import { resolveCatalogue } from "./scripts/conformance/reference-resolver";'
+            'const rows = resolveCatalogue();'
+            'console.log(JSON.stringify(rows.filter(r => r.state === "not-implemented")'
+            '.map(r => ({ token: r.token, issue: r.issue }))));')
+    try:
+        out=subprocess.run(["bun","-e",script],cwd=WT,capture_output=True,text=True,check=True).stdout
+        for r in json.loads(out):
+            cls[r["token"]]={"issue":r.get("issue")}
+    except Exception as e:
+        print("resolver_classes: resolver unavailable:", e)
+    return cls
+NOT_IMPLEMENTED=resolver_classes()
 
 SLUG_ALIAS={"Floating action buttons (FABs)":"floating-action-button","Extended FAB":"extended-fab","FAB menu":"fab-menu",
  "Buttons":"buttons","Icon buttons":"icon-buttons","Button groups":"button-groups","Split buttons":"split-button","Segmented buttons":"segmented-buttons",
@@ -443,7 +456,7 @@ def build(display):
             if planned.get("cid") and planned.get("key"):
                 row=ROW_INDEX.get(planned["cid"]+"/"+planned["key"])
                 if row: used.add(id(row))
-        mval=mres=None; mstatus="no-value"; mreason=None; mstate=None
+        mval=mres=None; mstatus="no-value"; mreason=None; mstate=None; mise=None
         if not row and n in TOKEN_CLASS:
             mstate=TOKEN_CLASS[n]["state"]; mreason=TOKEN_CLASS[n].get("reason")
             if mstate=="measured-planned":
@@ -457,6 +470,10 @@ def build(display):
             if st=="drift" and row.get("candidate") is True: mstatus="drift-candidate"
         if n in TOKEN_CLASS and TOKEN_CLASS[n]["state"]=="not-applicable":
             mstatus=TOKEN_CLASS[n]["state"]; mreason=TOKEN_CLASS[n].get("reason"); mval=None; mres=None
+        if n in NOT_IMPLEMENTED:
+            mstatus="not-implemented"; mval=None; mres=None
+            mreason="the library does not implement this variant or API"
+            mise="floor/material#%s" % NOT_IMPLEMENTED[n]["issue"]
         fval=None; fstatus="no-value"
         if n in FL: fval=FL[n]; fstatus="has-value"
         elif n in FL_MAP: fval=FL_MAP[n].get("value"); fstatus=FL_MAP[n].get("status","has-value")
@@ -472,7 +489,7 @@ def build(display):
         out["tokens"].append({"key":n,"component":norm(slug),"set":setg,"stateGroup":state,"toggle":toggle,"kind":kind,
           "position":{"set":setg["name"],"orderInSet":t.get("orderInDisplayGroup"),"stateOrder":STATE_ORDER[state]},
           "value":value,"resolvedValue":mres,"colour":colour,"shape":shape,"page":page,"read":"2026-12-06",
-          "implementations":{"material":{"value":mval,"resolved":mres,"status":mstatus,"method":"measured",**({"reason":mreason} if mreason else {})},
+          "implementations":{"material":{"value":mval,"resolved":mres,"status":mstatus,"method":("declared" if mstatus=="not-implemented" else "measured"),**({"reason":mreason} if mreason else {}),**({"issue":mise} if mise else {})},
             "compose":{"value":cval,"status":cstatus,"method":"declared"},
             "flutter":{"value":fval,"status":fstatus,"method":"declared"}}})
     if mat:

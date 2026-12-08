@@ -16,10 +16,11 @@ type Config = {
   group?: "menu-item";
   scope?: "supporting" | "submenu" | "with-leading-icon";
   toggle?: true;
+  focusIndicator?: true;
 };
 
 const mount: Case["mount"] = (mtrl,host,data) => {
-  const {variant,color,direction,state,selected,grouped,compact,top,firstItemSupportingText} = data as Config;
+  const {variant,color,direction,state,selected,grouped,compact,top,firstItemSupportingText,focusIndicator} = data as Config;
   const page = window as Window & { conformanceMenu?:MenuComponent };
   page.conformanceMenu?.destroy();
   document.documentElement.dir = direction;
@@ -38,10 +39,18 @@ const mount: Case["mount"] = (mtrl,host,data) => {
     {id:"e",text:"Last",icon},
   ];
   const create=mtrl.createMenu as unknown as (config:MenuConfig)=>MenuComponent;
-  const menu=create({opener,variant,color,items,width:"240px",offset:8,dense:compact,openSubmenuOnHover:true,layer:top?"top":undefined});
+  // The focus driver Tabs into an already-open menu. Use its manual-open
+  // mode so the opener's own blur dismissal does not close it during entry.
+  const focusOptions = focusIndicator ? { manualOpen: true, closeOnEscape: false } : {};
+  const menu=create({opener,variant,color,items,width:"240px",offset:8,dense:compact,openSubmenuOnHover:true,layer:top?"top":undefined,...focusOptions});
   page.conformanceMenu=menu;
   if (selected) menu.setSelected("a");
-  if (state!=="focus") menu.open(undefined,"mouse");
+  if (focusIndicator) {
+    // The pointer-open path floats focus to the surface. Start the Tab
+    // drive at the opener instead, without focusing the measured item.
+    menu.element.addEventListener("focus", () => opener.focus(), { once: true });
+  }
+  if (state!=="focus" || focusIndicator) menu.open(undefined,"mouse");
 };
 
 const menu=".mtrl-menu:not(.mtrl-menu--submenu)";
@@ -102,7 +111,31 @@ const label = part("label-text", `${item} .mtrl-menu__item-text`);
 const supporting = part("supporting-text", `${item} .mtrl-menu__item-supporting`);
 const trailingText = part("trailing-supporting-text", `${item} .mtrl-menu__item-shortcut`);
 const submenuItem = ".mtrl-menu__item[data-id='d']";
+const focusedItem = `${item}:focus-visible`;
+for (const variant of ["baseline", "vertical"] as const) {
+  cases.push({
+    id: `probe-gap/${variant}/focus-indicator`,
+    mount,
+    config: { ...proofBase, variant, group: "menu-item", state: "focus", focusIndicator: true } satisfies Config,
+    state: "focus",
+    before: 300,
+    stateProbe: { target: { selector: item, document: true } },
+    parts: [...proofParts, part("container", focusedItem), part("verifiedState", focusedItem)],
+  });
+}
 cases.push(
+  {
+    id: "probe-gap/surface/rest",
+    mount,
+    config: proofBase,
+    before: 300,
+    parts: [part("interactionTarget", item), ...proofParts],
+    declaredGaps: [{
+      part: "surface-tint-layer",
+      reason: "The menu paints the surface-container fill on its root and applies a box shadow for elevation. It has no separate tint layer.",
+      disposition: "fixture-gap",
+    }],
+  },
   { id: "probe-gap/item/typography", mount, config: { ...proofBase, group: "menu-item", firstItemSupportingText: true },
     before: 300, parts: [part("interactionTarget", item), ...proofParts, label, trailingText] },
   { id: "probe-gap/item/supporting", mount, config: { ...proofBase, group: "menu-item", scope: "supporting", firstItemSupportingText: true },
@@ -119,4 +152,5 @@ await runFieldFixture("menu",cases,id=>["root","opener","item","icon","label",..
   ...(id === "probe-gap/item/typography" ? ["label-text", "trailing-supporting-text"] : []),
   ...(id === "probe-gap/item/supporting" ? ["supporting-text"] : []),
   ...(id === "probe-gap/submenu/rest" ? ["chevron"] : []),
+  ...(id.endsWith("/focus-indicator") ? ["container"] : []),
   ...(id === "probe-gap/item/selected-with-leading-icon" ? ["trailing-icon"] : [])]);
