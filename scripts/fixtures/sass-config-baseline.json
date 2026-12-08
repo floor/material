@@ -16,7 +16,7 @@
     "bun.lock": "0e8cd4ee8dd292b8ec93becb56332a54d8eb4d34c0dcd3fb1afc0590f78d0a96",
     "scripts/build.ts": "7f18322c11ed853dc30f4378bb8d0f6e4b8b5a47dc181151a7c42b68b5552001",
     "scripts/build-styles.ts": "d6f2aa2c24cd3a58d748d9b8af50afec1f0e74ca2fcd08bd11ad1922206ada9f",
-    "scripts/style-manifest.ts": "e6332b42ef86b66f37c0aa486b5f32c4460a0866d20472940d7301f65674a8e5",
+    "scripts/style-manifest.ts": "c2d6c347ee06be20458bea5714344c0282e703d95ea37f791b3b05a629675ec0",
     "scripts/button-style-profile.ts": "c4af25cc9327089aeb229dd0e260a452d97736376b99cd8ef8f7c575eb31fb9b",
     "scripts/optional-style-profiles.ts": "001b3cb27a2fa887b73962d06891e1dac67dfe16412a7a9fb4157f834937e5ec"
   },
