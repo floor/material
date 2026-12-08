@@ -83,12 +83,12 @@ for (const variant of ["plain","rich"] as const) {
             disposition: "literal" as const,
           },
           {
-            part: "action-label-text",
+            part: "action",
             reason: "Rich tooltip structured action slot is an untracked API gap (#1159).",
             disposition: "literal" as const,
           },
           {
-            part: "action-state-layer",
+            part: "action.state-layer",
             reason: "Rich tooltip structured action state layer depends on the action slot API gap (#1159).",
             disposition: "literal" as const,
           },
