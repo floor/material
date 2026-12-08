@@ -14,6 +14,7 @@ import { bindings, matrixRowId } from "./matrix-bindings";
 import { colourThemes, parseColour, readColourRoles, type ResolvedColours, type ThemePalettes } from "./matrix-colours";
 import { elevationRole, measureMetric, metricProbe, shadowColour, typographyRoleValue, typographyScalar } from "./matrix-metrics";
 import { matrixTokens } from "./matrix-reference";
+import type { StockParts } from "./real-theme-parts";
 import type { CaseResult, Engine, PartResult } from "./measure";
 import type { ComposeReference, FixtureBinding, Override, Probe, ReferenceDetails, RowBinding, SpecReference, Status } from "./matrix-types";
 
@@ -25,11 +26,12 @@ type MaterialValue = {
   resolved?: ReferenceDetails;
   resolvedEngines?: Partial<Record<Engine, ResolvedColours>>;
 };
-type FixtureReadings = { engine: Engine; measurements: Map<string, CaseResult> }[];
+export type FixtureReadings = { engine: Engine; measurements: Map<string, CaseResult> }[];
 type MatrixOptions = {
   engines?: Engine[];
   out?: string;
   components?: string[];
+  rowIds?: ReadonlySet<string>;
   readComponent?: (binding: FixtureBinding, entry: string, engines: readonly Engine[]) => Promise<FixtureReadings>;
 };
 const composeRelease = "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0";
@@ -89,7 +91,7 @@ function getPart(row: CaseResult, name: string, id: string): PartResult {
 
 const colourProbe = (row: RowBinding) =>
   (row.aspect === "colour" || (row.m3Token && row.aspect === "focus")) &&
-    "style" in row.probe && (row.probe.shadowColour || /(?:^color$|Color$)/.test(row.probe.style))
+    "style" in row.probe && (row.probe.shadowColour || /(?:^(?:color|fill|stroke|webkitTextFillColor)$|Color$)/.test(row.probe.style))
     ? row.probe : undefined;
 
 const outlineColourProbe = (row: RowBinding) =>
@@ -287,7 +289,7 @@ export function readProbe(cases: ReadonlyMap<string, CaseResult>, row: CaseResul
   return colorValue(value) ? roleFor(value) : cssValue(value);
 }
 
-export async function readFixture(entry: string, ids: string[], engine: Engine, themeCases: string[] = [], metricCases: string[] = []): Promise<Map<string, CaseResult>> {
+export async function readFixture(entry: string, ids: string[], engine: Engine, themeCases: string[] = [], metricCases: string[] = [], stockParts: StockParts = {}): Promise<Map<string, CaseResult>> {
   const command = [process.execPath, join(import.meta.dir, `${entry}.ts`), `--cases=${JSON.stringify(ids)}`];
   if (ids.length === 1 && ids[0] === "behavior") command.push("--matrix-behavior");
   if (engine === "webkit") command.push("--webkit");
@@ -296,12 +298,17 @@ export async function readFixture(entry: string, ids: string[], engine: Engine, 
   if (metricCases.length) command.push(`--metric-cases=${JSON.stringify(metricCases)}`);
   const temporary = mkdtempSync(join(tmpdir(), "material-conformance-"));
   const output = join(temporary, "fixture.json");
+  const partsFile = Object.keys(stockParts).length ? join(temporary, "stock-parts.json") : undefined;
   let result: { source: string; engine: string; rows: CaseResult[] };
   try {
+    if (partsFile) await Bun.write(partsFile, JSON.stringify(stockParts));
     const fd = openSync(output, "w");
     let child: ReturnType<typeof Bun.spawn>;
     try {
-      child = Bun.spawn(command, { cwd: root, stdout: fd, stderr: "inherit" });
+      child = Bun.spawn(command, {
+        cwd: root, stdout: fd, stderr: "inherit",
+        env: { ...process.env, MATERIAL_CONFORMANCE_STOCK_PARTS: partsFile ?? "" },
+      });
     } finally {
       closeSync(fd);
     }
@@ -350,7 +357,14 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
     throw new Error("The matrix needs at least one engine with no duplicates");
   }
   const requested = options.components;
-  const selected = requested === undefined ? bindings : bindings.filter(binding => requested.includes(binding.id));
+  const componentBindings = requested === undefined ? bindings : bindings.filter(binding => requested.includes(binding.id));
+  if (options.rowIds && options.out === undefined) throw new Error("Row selection requires a separate output file");
+  const selected = options.rowIds ? componentBindings.map(binding => ({
+    ...binding, rows: binding.rows.filter(row => options.rowIds!.has(matrixRowId(binding.id, row.key))),
+  })).filter(binding => binding.rows.length) : componentBindings;
+  if (options.rowIds && selected.reduce((count, binding) => count + binding.rows.length, 0) !== options.rowIds.size) {
+    throw new Error("Unknown matrix row in the selection");
+  }
   if (requested && (!selected.length || selected.length !== requested.length)) {
     throw new Error("Specify distinct matrix component IDs from the index");
   }
@@ -493,8 +507,12 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
       readings = await options.readComponent(binding, entry, activeEngines);
     } else {
       readings = [];
+      const boundParts: Record<string, Record<string, NonNullable<RowBinding["boundPart"]>>> = {};
+      for (const row of binding.rows) {
+        if (row.boundPart) (boundParts[row.case] ??= {})[row.probe.part] = row.boundPart;
+      }
       for (const engine of activeEngines) {
-        readings.push({ engine, measurements: await readFixture(entry, regular, engine, themeCases, metricCases) });
+        readings.push({ engine, measurements: await readFixture(entry, regular, engine, themeCases, metricCases, boundParts) });
       }
       if (cases.includes("behavior")) {
         for (const { engine, measurements } of readings) {

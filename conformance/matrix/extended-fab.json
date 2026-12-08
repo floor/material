@@ -6008,11 +6008,54 @@
         "note": "",
         "issue": null,
         "candidate": true
+      },
+      {
+        "id": "extended-fab/probe/extended-fab/surface/focus/indicator/color",
+        "property": "md.comp.extended-fab.surface.focus.indicator.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.extended-fab.surface.focus.indicator.color",
+        "case": "surface/small/focus-visible",
+        "element": "probe:probe/extended-fab/surface/focus/indicator/color",
+        "state": "focus-visible",
+        "density": 0,
+        "spec": {
+          "value": "Secondary",
+          "url": "https://m3.material.io/components/extended-fab/specs",
+          "section": "Tokens & specs · md.comp.extended-fab.surface.focus.indicator.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Secondary",
+          "engines": null,
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
       }
     ]
   },
   "provenance": {
-    "inputHash": "3a01fdb5e37e9ef58e2169a1819a18fba2bbec1fd52d3cdab37b65d14ea5fb1d",
-    "measurementHash": "e8a9ee0d7a0197c8eb242dda7a053d6004b16d6162547ddecc8edfb9f56fbac6"
+    "inputHash": "2d9fe54721edfeb0f9d7033fe35fc5db201cdfb3332a4abd6d97e31b9d9c8a47",
+    "measurementHash": "69eda44a19404ac5c4bde797cc078592f3ad492a4e42b3ab35d6aa05c7825c52"
   }
 }

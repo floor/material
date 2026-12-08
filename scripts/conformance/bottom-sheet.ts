@@ -41,7 +41,7 @@ const sheet = ".mtrl-bottom-sheet";
 const surface = ".mtrl-bottom-sheet__container";
 const handle = ".mtrl-bottom-sheet__handle";
 const parts = [
-  part("viewport", "#sheet-viewport"), part("surface", surface), part("root", sheet),
+  part("viewport", "#sheet-viewport"), part("surface", surface), part("surface-fill", surface), part("root", sheet),
   part("handle", handle), { ...part("handleInk", handle, "::before"), centeredPseudoBox: true },
   part("content", ".mtrl-bottom-sheet__content"), part("title", ".mtrl-bottom-sheet__title"),
   part("header", ".mtrl-bottom-sheet__header"), part("scrim", ".mtrl-bottom-sheet__scrim"),
