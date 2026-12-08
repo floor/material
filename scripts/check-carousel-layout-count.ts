@@ -99,7 +99,7 @@ try {
 
   await cdp.send("Tracing.start", { categories: "devtools.timeline" });
   await page.evaluate((count) => {
-    (window as Window & { __mountAll: (n: number) => void }).__mountAll(count);
+    (window as unknown as { __mountAll: (n: number) => void }).__mountAll(count);
     return new Promise<void>((resolve) => {
       requestAnimationFrame(() => {
         requestAnimationFrame(() => resolve());
@@ -110,7 +110,7 @@ try {
   await traceComplete;
 
   const verify = await page.evaluate(() =>
-    (window as Window & { __verifySized: () => { total: number; sized: number } }).__verifySized(),
+    (window as unknown as { __verifySized: () => { total: number; sized: number } }).__verifySized(),
   );
   const layouts = traceChunks.length;
   console.log(`carousel factory (${COUNT} instances): ${layouts} Layout event(s) (budget <= ${BUDGET}), sized=${verify.sized}/${verify.total}`);
