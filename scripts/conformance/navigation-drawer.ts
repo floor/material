@@ -75,7 +75,11 @@ for (const selected of [true, false]) {
       mount, state,
       // The public ripple opt-out paints a persistent state layer while held.
       config: { ...destination, selected, toggle: true, state, ripple: state !== "pressed" },
-      parts: [...destinationParts, { name: "verifiedState", selector: item + selector }],
+      parts: [
+        ...destinationParts,
+        { name: "interaction", selector: item + selector },
+        { name: "verifiedState", selector: item + selector },
+      ],
       stateProbe: {
         target: { selector: item }, selection,
         selectionMarker: { selector: item + (selected ? '[aria-current="page"]' : ":not([aria-current])") },
