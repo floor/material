@@ -27,7 +27,14 @@ function lockScroll(doc: Document): () => void {
   return () => { if (--lock.count === 0) { doc.body.style.overflow = lock.overflow; scrollLocks.delete(doc); } };
 }
 
-/** M3 calendar/input modes share a draft; modal acceptance is the commit boundary. */
+/**
+ * M3 calendar/input modes share a draft; modal acceptance is the commit boundary.
+ *
+ * Accepted deviation (#1069): the modal calendar keeps a 568dp height rather
+ * than M3's 524dp container-height token so every calendar day preserves M3's
+ * 48×48dp minimum interactive target across six week rows (120dp header + 56dp
+ * navigation + 48dp weekdays + 6×48dp weeks + 56dp footer = 568dp).
+ */
 /**
  * The value's type follows a literal selectionMode: `'range'` makes
  * it a pair, the default a date.
@@ -91,6 +98,7 @@ const createDatePicker = <M extends string = "single">(
   };
   dialog.classList.add(base.getClass(`datepicker--${modal ? "modal" : "docked"}`));
   if (state.variant === "fullscreen") dialog.classList.add(base.getClass("datepicker--fullscreen"));
+  if (state.inputMode) dialog.classList.add(base.getClass("datepicker--input"));
   dialog.setAttribute("aria-modal", String(modal));
   if (settings.animate) dialog.classList.add(base.getClass("datepicker--animate"));
   if (state.selectionMode === "range") dialog.classList.add(base.getClass("datepicker--range"));
@@ -184,6 +192,7 @@ const createDatePicker = <M extends string = "single">(
     clearRipples();
     ripple ??= createRipple();
     announcement ??= make("div", "sr-only", undefined, { "aria-live": "polite", "aria-atomic": "true" });
+    dialog.classList.toggle(base.getClass("datepicker--input"), state.inputMode);
     dialog.replaceChildren(renderCalendar(state), announcement);
     if (!rendered) {
       rendered = true;

@@ -1422,6 +1422,9 @@
       "read": "2026-12-06"
     }
   },
+  "datepicker/modal/container-height": {
+    "reason": "Accepted deviation: M3's 48dp minimum interactive target size for every calendar day (https://m3.material.io/components/date-pickers/accessibility) wins over the 524dp modal container height token. Six 48dp week rows plus the 120dp header, 56dp navigation row, 48dp weekday row and 56dp footer total 568dp, matching Compose DatePickerModalTokens.ContainerHeight."
+  },
   "dialog/body-actions-spacing/basic": {
     "reason": "The pinned default padding below the body is 24dp. Its precision-pointer variant uses 16dp.",
     "spec": {

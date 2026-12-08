@@ -93,6 +93,12 @@ $calendar-width: 360px;
   }
 
   &--modal { position: fixed; inset: 0; margin: auto; }
+  &--input:not(&--fullscreen) {
+    width: 328px;
+    min-height: 512px;
+    .#{$component}__content { min-height: 512px; }
+    .#{$component}__footer { margin-top: auto; }
+  }
   // Full screen (m3.material.io: recommended on compact screens; the range picker's
   // form): the whole viewport, no corners, level 0 (range-selection.container tokens).
   &--fullscreen {
@@ -123,6 +129,7 @@ $calendar-width: 360px;
     border-bottom: 1px solid t.color('outline-variant'); color: t.color('on-surface-variant');
   }
   &--range &__modal-header { min-height: 128px; }
+  &--range &__title { margin-bottom: 16px; }
   &--range &__headline { @include m.typography('title-large'); }
   &__title { @include m.typography('label-large'); margin-bottom: 20px; }
   &__headline { @include m.typography('headline-large'); overflow-wrap: anywhere; }
@@ -187,7 +194,9 @@ $calendar-width: 360px;
   }
   &--animate[open] { animation: #{$component}-appear v.motion('duration-short3') v.motion('easing-standard'); }
   @media (prefers-reduced-motion: reduce) { &--animate[open] { animation: none; } }
-  // No bottom padding: the modal is Compose's 568dp, the footer included.
+  // Accepted deviation (#1069): no bottom padding; the modal stays at 568dp
+  // (120 + 56 + 48 + 6×48 + 56, footer included) rather than M3's 524dp token
+  // because M3's 48dp minimum interactive targets win over the 524dp height.
   &__days { padding: 0 var(--#{$component}-grid-inset); }
   // The months' scroll-snapping track: one month per page, no visible scrollbar.
   // Swipe, trackpad and wheel paging are the browser's own.
@@ -233,19 +242,18 @@ $calendar-width: 360px;
     position: relative; isolation: isolate; width: 100%; height: 48px; padding: 0; border: 0;
     background: transparent; color: t.color('on-surface'); cursor: pointer;
     @include m.typography('body-large');
-    // ::before is the 40dp selection (fill, today's ring); ::after is the state layer
-    // above it. The press follows the Compose Surface content colour, with
-    // OnSurface on unselected days and OnPrimary on the selected day.
+    // ::before is the 40dp selection (fill, today's ring); ::after is the 40dp
+    // state layer above it. Hover, focus and press all share --day-layer
+    // (on-surface-variant on unselected days, on-primary on selected days).
     &::before, &::after { content: ''; position: absolute; z-index: -1; inset: 50% auto auto 50%; transform: translate(-50%, -50%); width: 40px; height: 40px; border-radius: 50%; box-sizing: border-box; }
     --#{$component}-day-layer: #{t.color('on-surface-variant')};
     &:hover:not(:disabled)::after { background: color-mix(in srgb, var(--#{$component}-day-layer) #{v.state('hover-state-layer-opacity') * 100%}, transparent); }
     &:focus-visible { outline: none; &::after { background: color-mix(in srgb, var(--#{$component}-day-layer) #{v.state('focus-state-layer-opacity') * 100%}, transparent); outline: 3px solid t.color('secondary'); outline-offset: 2px; } }
-    &:active:not(:disabled)::after { background: t.alpha('on-surface', v.state('pressed-state-layer-opacity')); }
+    &:active:not(:disabled)::after { background: color-mix(in srgb, var(--#{$component}-day-layer) #{v.state('pressed-state-layer-opacity') * 100%}, transparent); }
     &--outside { color: t.alpha('on-surface', 0.38); }
     &--today { color: t.color('primary'); &::before { border: 1px solid t.color('primary'); } }
     &--highlight { text-decoration: underline; }
     &--selected, &--selected:hover:not(:disabled) { color: t.color('on-primary'); --#{$component}-day-layer: #{t.color('on-primary')}; &::before { background: t.color('primary'); } }
-    &--selected:active:not(:disabled)::after { background: t.alpha('on-primary', v.state('pressed-state-layer-opacity')); }
     &:disabled { opacity: 0.38; cursor: default; }
   }
   &__months, &__years {
@@ -278,9 +286,9 @@ $calendar-width: 360px;
   }
   &--docked &__month, &--docked &__year {
     display: flex; align-items: center; gap: 16px; width: 100%; height: 48px; min-height: 48px; padding: 0 16px;
-    box-sizing: border-box; border-radius: 0;
+    box-sizing: border-box; border-radius: 0; color: t.color('on-surface');
     &::after { content: none; position: static; }
-    &[aria-pressed='true'] { color: t.color('on-surface'); background: t.color('surface-variant'); }
+    &[aria-pressed='true'] { background: t.color('surface-variant'); }
     &[aria-pressed='false']::after { content: ''; width: 24px; height: 24px; flex: 0 0 24px; order: -1; }
     &:focus-visible {
       // Inset the ring so the scrolling list cannot clip it on full-bleed rows.
