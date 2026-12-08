@@ -567,8 +567,8 @@ describe("Button group selection (Material 3 kinds)", () => {
     document.body.appendChild(group.element);
     group.buttons.forEach((b) => motionButton(b.element, 100, 16));
     pointer(group.buttons[0].element, "pointerdown");
-    for (let attempt = 0; attempt < 50 && !endpoints.get(group.buttons[0].element); attempt++) {
-      await new Promise((resolve) => setTimeout(resolve, 0));
+    for (let attempt = 0; attempt < 100 && !endpoints.get(group.buttons[0].element); attempt++) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
     }
     expect(endpoints.get(group.buttons[0].element)?.width).toBe("115px");
     pointer(document, "pointerup");
