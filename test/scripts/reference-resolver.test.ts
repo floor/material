@@ -114,7 +114,12 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
   test("the missing variants remain in the denominator and each shares one issue", () => {
     const rows = resolveCatalogue();
     const missing = rows.filter(row => row.state === "not-implemented");
-    const counts = Map.groupBy(missing, row => row.issue);
+    const counts = new Map<number | undefined, typeof missing>();
+    for (const row of missing) {
+      const group = counts.get(row.issue) ?? [];
+      group.push(row);
+      counts.set(row.issue, group);
+    }
     expect(rows).toHaveLength(4722);
     expect(rows.filter(row => row.inDenominator)).toHaveLength(4599);
     expect(rows.filter(row => row.state === "not-applicable")).toHaveLength(123);

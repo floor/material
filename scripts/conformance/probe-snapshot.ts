@@ -276,6 +276,7 @@ export function effectiveUsesCurrentColor(effective: string): boolean {
     } else if (w2 === undefined) {
       w2 = 100 - w1;
     }
+    if (w1 === undefined || w2 === undefined) return false;
     if (w1 <= 0 && w2 <= 0) return false;
     const cc1 = w1 > 0 && effectiveUsesCurrentColor(arm1.color);
     const cc2 = w2 > 0 && effectiveUsesCurrentColor(arm2.color);
