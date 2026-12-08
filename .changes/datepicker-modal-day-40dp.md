@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Datepicker**: The modal day container is 40dp, as the token table states; docked days stay 48dp. (#1071)
+**Date picker**: The modal day container is 40dp, as the token table states; docked days stay 48dp. (#1071)
