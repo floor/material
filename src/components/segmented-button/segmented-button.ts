@@ -77,9 +77,9 @@ const createSegmentedButton = (config: SegmentedButtonConfig = {}): SegmentedBut
       })
     );
     // Segments disabled in their own config stay disabled when the group is
-    // enabled again.
-    const ownDisabled = new Set(
-      segments.filter((_, index) => baseConfig.segments?.[index]?.disabled).map(segment => segment.value)
+    // enabled again. Keyed by segment instance so in-place value updates stay in sync.
+    const ownDisabled = new Set<Segment>(
+      segments.filter((_, index) => baseConfig.segments?.[index]?.disabled)
     );
 
     // Single selection always holds one segment: the first enabled one when
@@ -163,7 +163,7 @@ const createSegmentedButton = (config: SegmentedButtonConfig = {}): SegmentedBut
       enable() {
         component.element.classList.remove(`${prefix}-segmented-button--disabled`);
         segments.forEach(segment => {
-          if (!ownDisabled.has(segment.value)) segment.setDisabled(false);
+          if (!ownDisabled.has(segment)) segment.setDisabled(false);
         });
         return this;
       },
@@ -179,8 +179,11 @@ const createSegmentedButton = (config: SegmentedButtonConfig = {}): SegmentedBut
       },
 
       enableSegment(value) {
-        findSegmentByValue(value)?.setDisabled(false);
-        ownDisabled.delete(value);
+        const segment = findSegmentByValue(value);
+        if (segment) {
+          segment.setDisabled(false);
+          ownDisabled.delete(segment);
+        }
         return this;
       },
 
@@ -188,7 +191,7 @@ const createSegmentedButton = (config: SegmentedButtonConfig = {}): SegmentedBut
         const segment = findSegmentByValue(value);
         if (segment) {
           segment.setDisabled(true);
-          ownDisabled.add(value);
+          ownDisabled.add(segment);
         }
         return this;
       },

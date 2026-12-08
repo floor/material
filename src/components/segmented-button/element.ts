@@ -147,12 +147,11 @@ const applyAriaLabels = (c: SegmentedButtonComponent, items: Item[]): void => {
 };
 
 /**
- * Applies a change of the segments' `disabled` or `aria-label` in place, so
- * focus stays on the segment button. The factory has no API to change a
- * segment's text, icon or value, or to add, remove or reorder segments, so any
- * other change returns false and the element rebuilds, keeping the live
- * selection. A changed `selected` rebuilds too while the host has no `value`:
- * the default selection is read again while it is clean.
+ * Applies a change of the segments' `value`, `text` (when text presence is
+ * unchanged), `disabled` or `aria-label` in place, so focus stays on the
+ * segment button with no DOM rebuild. Structural changes (icon, checkmarkIcon,
+ * adding/removing text, segment count, or clean default `selected`) return
+ * false and rebuild, preserving the focused position.
  */
 const updateSegments = (host: ElementHost<SegmentedButtonComponent>, component: SegmentedButtonComponent): boolean => {
   const items = declaredSegments(host);
@@ -160,13 +159,30 @@ const updateSegments = (host: ElementHost<SegmentedButtonComponent>, component: 
   if (items.length !== previous.length || items.length !== component.segments.length) return false;
   for (const [index, item] of items.entries()) {
     const before = previous[index];
-    if (item.value !== before.value || item.text !== before.text || item.icon !== before.icon) return false;
+    if (Boolean(item.text) !== Boolean(before.text) || item.icon !== before.icon) return false;
     if (item.checkmarkIcon !== before.checkmarkIcon) return false;
     if (item.selected !== before.selected && !host.hasAttribute("value")) return false;
   }
+  const focused = host.shadowRoot?.activeElement;
+  const focusedIndex = component.segments.findIndex(({ element }) => element === focused);
   applied.set(host, items);
+  for (const [index, item] of items.entries()) {
+    const segment = component.segments[index];
+    if (!segment) continue;
+    const button = segment.element as HTMLButtonElement;
+    if (button.value !== item.value) button.value = item.value;
+    if (item.text) {
+      const label = segment.element.querySelector<HTMLElement>("[class$='-segmented-button__text']");
+      if (label && label.textContent !== item.text) label.textContent = item.text;
+    }
+  }
   applyDisabled(host, component, items);
   applyAriaLabels(component, items);
+  if (focusedIndex >= 0 && component.segments[focusedIndex]?.isDisabled()) {
+    const next = component.segments.find((segment, at) => at > focusedIndex && !segment.isDisabled())
+      ?? component.segments.slice(0, focusedIndex).reverse().find((segment) => !segment.isDisabled());
+    next?.element.focus({ preventScroll: true });
+  }
   return true;
 };
 
