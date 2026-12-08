@@ -2,10 +2,10 @@ import type { SearchComponent, SearchConfig, SearchVariant } from "../../src/com
 import type { Case } from "./measure";
 import { fieldProperties,interaction,part,runFieldFixture,type ReadState } from "./field-fixture";
 
-type Data={variant:SearchVariant; view:"bar"|"docked"|"fullscreen"; direction:"ltr"|"rtl"; state:ReadState; avatar?:boolean; clickable?:boolean; empty?:boolean; noActions?:boolean; intrinsic?:boolean; dockedContent?:"short"|"tall"; blurOnRest?:boolean};
+type Data={searchVariant:SearchVariant; variant:"bar"|"view"; scope?:"avatar"|"fullscreen"; view:"bar"|"docked"|"fullscreen"; direction:"ltr"|"rtl"; state:ReadState; avatar?:boolean; clickable?:boolean; empty?:boolean; noActions?:boolean; intrinsic?:boolean; dockedContent?:"short"|"tall"; blurOnRest?:boolean};
 
 const mount:Case["mount"]=(mtrl,host,data)=>{
-  const {variant,view,direction,state,avatar,clickable,empty,noActions,intrinsic,dockedContent,blurOnRest}=data as Data;
+  const {searchVariant,view,direction,state,avatar,clickable,empty,noActions,intrinsic,dockedContent,blurOnRest}=data as Data;
   const page=window as Window & {conformanceSearch?:SearchComponent};
   page.conformanceSearch?.destroy();
   document.documentElement.dir=direction;
@@ -17,7 +17,7 @@ const mount:Case["mount"]=(mtrl,host,data)=>{
     : [{text:"Today",icon,supportingText:"Recent item",group:"Recent"},{text:"Saved",icon,group:"Recent"},{text:"All",icon,group:"Browse"}];
   const create=mtrl.createSearch as unknown as (config:SearchConfig)=>SearchComponent;
   const search=create({
-    variant,viewMode:view==="fullscreen"?"fullscreen":"docked",
+    variant:searchVariant,viewMode:view==="fullscreen"?"fullscreen":"docked",
     disabled:state==="disabled", expandOnFocus:false,collapseOnBlur:false, fullWidth:!intrinsic, placeholder:"Search records",
     value:empty?"":"Notes",showClearButton:!empty&&!noActions,
     leadingIcon:icon,trailingItems:noActions?[]:[{id:"profile",content:avatar?"<span>A</span>":icon,type:avatar?"avatar":"icon",ariaLabel:"Profile",...(avatar&&clickable?{onClick:()=>{}}:{})}],
@@ -109,15 +109,22 @@ const parts = [
 ];
 
 const cases:Case[]=[];
-for(const variant of ["contained","divided"] as const) {
-  const base:Data={variant,view:"bar",direction:"ltr",state:"rest",empty:true};
+for(const searchVariant of ["contained","divided"] as const) {
+  const base:Data={searchVariant,variant:"bar",view:"bar",direction:"ltr",state:"rest",empty:true};
   const add=(id:string,config:Data,scheme:"light"|"dark"="light",density=0)=>{
-    const fullConfig:Data = config.state === "rest" ? { ...config, blurOnRest: true } : config;
+    const probeVariant:Data["variant"] = config.view === "bar" ? "bar" : "view";
+    const probeScope:Data["scope"] = config.view === "fullscreen" ? "fullscreen" : config.avatar ? "avatar" : undefined;
+    const fullConfig:Data = {
+      ...config,
+      variant: probeVariant,
+      ...(probeScope ? { scope: probeScope } : {}),
+      ...(config.state === "rest" ? { blurOnRest: true } : {}),
+    };
     const restSettled = config.state === "rest" && config.view !== "bar"
       ? [part("verifiedState", `${search}[data-rest-focus-settled="true"] ${input}[aria-expanded="true"]`)]
       : interaction("verifiedState", input, config.state);
     cases.push({
-      id:`${variant}/${id}`,mount,config:fullConfig,scheme,density,properties:fieldProperties,before:config.view==="bar"?0:380,
+      id:`${searchVariant}/${id}`,mount,config:fullConfig,scheme,density,properties:fieldProperties,before:config.view==="bar"?0:380,
       state:config.state,focusTarget:config.state==="focus"?input:undefined,
       parts:[...parts,...restSettled],
       ...(config.state === "rest" ? {
@@ -143,15 +150,15 @@ for(const variant of ["contained","divided"] as const) {
   add("docked/light/hover",{...base,view:"docked",empty:false,state:"hover"});
   add("docked/light/focus",{...base,view:"docked",empty:false,state:"focus"});
   add("docked/light/pressed",{...base,view:"docked",empty:false,state:"pressed"});
-  if (variant === "contained") {
+  if (searchVariant === "contained") {
     for (const dockedContent of ["short", "tall"] as const) {
       add(`docked/light/${dockedContent}-content`, {...base, view:"docked", dockedContent});
       cases.at(-1)!.viewport = { width: 960, height: 600 };
     }
   }
-  if (variant === "contained") cases.push({
+  if (searchVariant === "contained") cases.push({
     id: "contained/bar/light/avatar-focus", mount,
-    config: {...base, avatar: true, clickable: true, state: "focus"},
+    config: {...base, scope: "avatar", avatar: true, clickable: true, state: "focus"},
     state: "focus", focusTarget: ".mtrl-search__avatar", properties: fieldProperties,
     parts: [...parts, part("verifiedState", ".mtrl-search__avatar:focus-visible")],
   });
