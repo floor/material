@@ -75,16 +75,16 @@
           }
         },
         "material": {
-          "value": "Level0",
+          "value": "Level2",
           "engines": null,
           "resolved": {
-            "elevation": "0dp",
-            "shadow": "none"
+            "elevation": "3dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 2px 6px 2px"
           }
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -873,19 +873,19 @@
           }
         },
         "material": {
-          "value": "OnSecondaryContainer",
+          "value": "Secondary",
           "engines": null,
           "resolved": {
-            "light": "#1D192B",
-            "dark": "#E8DEF8",
-            "seed": "#354B40"
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
           }
         },
         "status": {
-          "spec": "drift",
-          "compose": "match"
+          "spec": "match",
+          "compose": "drift"
         },
-        "note": "The released ShortNavigationBarItem sets the inline selected label to the active icon colour.",
+        "note": "Compose ShortNavigationBarItem sets the inline selected label to OnSecondaryContainer; Material follows M3 Secondary.",
         "issue": null
       },
       {
@@ -1483,20 +1483,19 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Level0",
+          "value": "Level2",
           "engines": null,
           "resolved": {
-            "elevation": "0dp",
-            "shadow": "none"
+            "elevation": "3dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 2px 6px 2px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "navigation-bar/m3/nav-bar/container/height",
@@ -2549,7 +2548,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "d13e4d0f85fdeea300f54d582e376d865752ce8927c8c44c76af0d46e01f4887",
-    "measurementHash": "e2458bff97119aafd832ea3dcbd78a249d582359004d5ded19cee4a7b0381ffd"
+    "inputHash": "a8fe1a2aea536c8a6b4aa9c4bbf6c99b2efad680fad71c681b3bcb540db1e3dd",
+    "measurementHash": "f5c2c1f8062b9662923b7befe09632141411a7ae6f4a8f7423b92c91ea9aa427"
   }
 }

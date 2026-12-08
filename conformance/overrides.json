@@ -2102,7 +2102,7 @@
     }
   },
   "navigation-bar/label-colour/horizontal/selected": {
-    "reason": "The released ShortNavigationBarItem sets the inline selected label to the active icon colour.",
+    "reason": "Compose ShortNavigationBarItem sets the inline selected label to OnSecondaryContainer; Material follows M3 Secondary.",
     "compose": {
       "value": "OnSecondaryContainer",
       "file": "ShortNavigationBar.kt",
