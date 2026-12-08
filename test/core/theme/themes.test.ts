@@ -148,7 +148,7 @@ describe("generated themes", () => {
     const index = readFileSync(`${THEMES_DIR}/_index.scss`, "utf8");
     expect(removed.filter((name) => files.includes(name) || themeStyles.includes(name) || standaloneThemes.includes(name) || index.includes(`"${name}"`))).toEqual([]);
     // The full stylesheet's themes, which md3.io's picker and the migration name
-    expect(themeStyles).toEqual(["baseline", "ocean", "desert", "forest", "sunset", "spring", "summer", "autumn", "brownbeige", "sageivory", "tealcaramel", "highcontrast"]);
+    expect(themeStyles).toEqual(["baseline", "highcontrast"]);
   });
 
   test("the variants are standalone; the full stylesheet's set is unchanged", () => {
