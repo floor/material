@@ -392,7 +392,7 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
         // From where it became a drag, or the field would leap by the slop.
         from += Math.sign(by) * slop;
         // It throws for a pointer that is gone.
-        try { element.setPointerCapture?.(down.pointerId); } catch { /* the drag goes on without it */ }
+        try { list.setPointerCapture?.(down.pointerId); } catch { /* the drag goes on without it */ }
         element.setAttribute("data-dragging", "");
       }
       for (const sample of event.getCoalescedEvents?.() ?? []) {
@@ -455,7 +455,7 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
       glide(target, decay > 60 && decay < 190 ? decay : undefined);
     };
     const session = startDragSession({
-      target: element,
+      target: list,
       pointerId: down.pointerId,
       pointerType: down.pointerType,
       capture: false,
