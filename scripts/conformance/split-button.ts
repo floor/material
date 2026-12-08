@@ -93,7 +93,11 @@ for (const state of ["hover", "focus", "pressed"] as const) {
       mount,
       config: { variant: "filled", size },
       focusTarget: state === "focus" ? leading : undefined,
-      parts: [...parts, { name: "verifiedState", selector: leading + stateSelectors[state] }],
+      parts: [
+        { name: "leading", selector: leading },
+        ...parts.filter(part => part.name !== "leading"),
+        { name: "verifiedState", selector: leading + stateSelectors[state] },
+      ],
     });
   }
 }
