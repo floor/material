@@ -195,6 +195,10 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
         }
 
         // Submenu indicator
+        // md.comp.menu.cascading-menu-indicator.icon.color = OnSurfaceVariant
+        // (m3.material.io/components/menus/specs; Compose ListTokens.kt:250
+        // ItemTrailingIconColor = OnSurfaceVariant, StandardMenuTokens.kt:184,
+        // VibrantMenuTokens.kt:152 via --mtrl-menu-supporting).
         &--submenu {
             &::after {
                 content: "";
@@ -208,7 +212,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
                     center / contain no-repeat;
                 -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M10 17l5-5-5-5v10z'/%3E%3C/svg%3E")
                     center / contain no-repeat;
-                background-color: currentColor;
+                background-color: var(--#{$prefix}-menu-supporting, #{t.color("on-surface-variant")});
                 opacity: 0.87;
             }
 
@@ -236,6 +240,10 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
             .#{$component}__item-supporting,
             .#{$component}__item-shortcut {
                 color: inherit;
+            }
+
+            &.#{$component}__item--submenu::after {
+                background-color: currentColor;
             }
 
             &:hover,
