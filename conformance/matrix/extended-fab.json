@@ -6021,7 +6021,7 @@
         "spec": {
           "value": "Secondary",
           "url": "https://m3.material.io/components/extended-fab/specs",
-          "section": "md.comp.extended-fab.surface.focus.indicator.color",
+          "section": "Tokens & specs · md.comp.extended-fab.surface.focus.indicator.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#625B71",
@@ -6055,7 +6055,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "41621b2553b185f9db0875b409a0e9b2f7dfda25197cceff96dbdd1754585c31",
-    "measurementHash": "dfa2f838f0e321b0635db5a9fe39a0cfd13ec938d8a0c1139a6758c0c459b312"
+    "inputHash": "79e3d956c2ca58cd6a8c1d37d612fa289a6d132ef831cdb25423c65c424daa44",
+    "measurementHash": "36a0bd05b1849dafeb7f2f6134677a6973fc4375766764737aee39e9703c2622"
   }
 }

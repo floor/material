@@ -6320,7 +6320,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "md.comp.time-input.time-input-field.separator.color",
+          "section": "Tokens & specs · md.comp.time-input.time-input-field.separator.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -6363,7 +6363,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "md.comp.time-picker.time-selector.separator.color",
+          "section": "Tokens & specs · md.comp.time-picker.time-selector.separator.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -7048,7 +7048,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "bd7ec56d416770b85af6718125c5576dace20a9fdd8ed97b7af2ee9d6e4cc796",
-    "measurementHash": "e3be3d5ac26f28db0cb78a55f6d2317a111f49d2dbf3cb2d202daff8f540be57"
+    "inputHash": "53984ceafda56f4d89d63f1dcb47a29f107c704c87212d3b84e7809fb6ce8e73",
+    "measurementHash": "40c20e7a7a131626ec6ca98f0718c3a6ffdd3a2b21924ed09c48db6e617b9b86"
   }
 }

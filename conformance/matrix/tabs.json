@@ -1988,7 +1988,7 @@
         "spec": {
           "value": "Secondary",
           "url": "https://m3.material.io/components/tabs/specs",
-          "section": "md.comp.primary-navigation-tab.focus.indicator.color",
+          "section": "Tokens & specs · md.comp.primary-navigation-tab.focus.indicator.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#625B71",
@@ -2031,7 +2031,7 @@
         "spec": {
           "value": "Secondary",
           "url": "https://m3.material.io/components/tabs/specs",
-          "section": "md.comp.secondary-navigation-tab.focus.indicator.color",
+          "section": "Tokens & specs · md.comp.secondary-navigation-tab.focus.indicator.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#625B71",
@@ -2065,7 +2065,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "270567fb5c10153e4934dd11f46bd6f18f901cab46abb493674c1bb3a6ef873b",
-    "measurementHash": "76a78b14b06058fe32b09f9e63b53150a5373eff92ed703483d5312da14a5eb9"
+    "inputHash": "03b5e8a97c846576a457acc3d19be338fdd30c011546c74dddee9998ee1036c1",
+    "measurementHash": "f60a6049e5a85c958b44b8b69e8879ae902ae3c3fa4315bf462398bbbb7abfee"
   }
 }

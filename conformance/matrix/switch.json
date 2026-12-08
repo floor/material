@@ -2140,7 +2140,7 @@
         "spec": {
           "value": "CornerFull",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "md.comp.switch.track.shape",
+          "section": "Tokens & specs · md.comp.switch.track.shape",
           "read": "2026-12-06"
         },
         "compose": {
@@ -2445,7 +2445,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "a773965e6c4172bf6158ef1f41c40df7021b4c5ab1bd4958255aee2b475bd68c",
-    "measurementHash": "84448f7c25f86386296d92421b9fce295e965a67f12c242f42ebfdf3997e3205"
+    "inputHash": "e5753cfb75eddf5c403e3c4d176b380f2c08784b28aa2dd6dcb9f7299adc94ce",
+    "measurementHash": "5c4e02a4cc672f3e4f19083193d7dcadc1f33c204c4b17d15d86188b25db3112"
   }
 }
