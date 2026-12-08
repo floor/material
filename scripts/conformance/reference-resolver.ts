@@ -118,6 +118,11 @@ const missingVariants = [
     key: "menu/trailing-icon-slot",
     issue: 1136,
   },
+  {
+    pattern: /^md\.comp\.slider\.(?:disabled\.)?(?:stop-indicator\.color-selected|active\.stop-indicator\.container\.(?:color|opacity))$/,
+    key: "slider/active-stop-indicator",
+    issue: 1166,
+  },
 ] as const;
 
 export function supersededBy(token: string): string | undefined {
