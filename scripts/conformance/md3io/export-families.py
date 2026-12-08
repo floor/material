@@ -336,7 +336,7 @@ def build(display):
             row_tokens[id(p)]=toks
             if sy: row_by_symbol.setdefault(sy,p)
         # Row-semantic bindings: rows whose id names the M3 part directly while
-        # their section/Compose citation cannot express it. Atlas, 2026-12-06:
+        # their section/Compose citation cannot express it. From the conformance lead, 2026-12-06:
         # reconcile measuredUnmappedRows against the active M3 set.
         SIZE={"xs":"xsmall","s":"small","m":"medium","l":"large","xl":"xlarge"}
         S="(xs|s|m|l|xl)"
