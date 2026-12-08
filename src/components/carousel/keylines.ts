@@ -363,7 +363,8 @@ export const cappedKeylines = (
   if (containerSize <= 0 || itemSize <= 0) return [];
   const large = Math.min(itemSize, containerSize);
   const largeCount = Math.max(1, Math.floor((containerSize + gap) / (large + gap)));
-  const remaining = Math.max(0, containerSize - largeCount * (large + gap));
+  // Full slots are separated by gaps: no gap follows the last one.
+  const remaining = Math.max(0, containerSize - (largeCount * large + (largeCount - 1) * gap));
   let medium = Math.max(remaining * 1.5, rules.anchorSize);
   if (medium > large * rules.mediumLargeThreshold) medium = Math.max(remaining * 1.2, rules.anchorSize);
   return fromArrangement(
