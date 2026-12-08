@@ -4907,6 +4907,2285 @@
         "issue": null
       },
       {
+        "id": "icon-button/probe/icon-button/filled/pressed/state-layer/color",
+        "property": "md.comp.icon-button.filled.pressed.state-layer.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.filled.pressed.state-layer.color",
+        "case": "filled/m/pressed",
+        "element": "probe:probe/icon-button/filled/pressed/state-layer/color",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimary",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.filled.pressed.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/filled/selected/focused/icon/color",
+        "property": "md.comp.icon-button.filled.selected.focused.icon.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.filled.selected.focused.icon.color",
+        "case": "filled/m/toggle selected/focus-visible",
+        "element": "probe:probe/icon-button/filled/selected/focused/icon/color",
+        "state": "focus-visible",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimary",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.filled.selected.focused.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/filled/selected/focused/state-layer/color",
+        "property": "md.comp.icon-button.filled.selected.focused.state-layer.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.filled.selected.focused.state-layer.color",
+        "case": "filled/m/toggle selected/focus-visible",
+        "element": "probe:probe/icon-button/filled/selected/focused/state-layer/color",
+        "state": "focus-visible",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimary",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.filled.selected.focused.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/filled/selected/hovered/icon/color",
+        "property": "md.comp.icon-button.filled.selected.hovered.icon.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.filled.selected.hovered.icon.color",
+        "case": "filled/m/toggle selected/hover",
+        "element": "probe:probe/icon-button/filled/selected/hovered/icon/color",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimary",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.filled.selected.hovered.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/filled/selected/hovered/state-layer/color",
+        "property": "md.comp.icon-button.filled.selected.hovered.state-layer.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.filled.selected.hovered.state-layer.color",
+        "case": "filled/m/toggle selected/hover",
+        "element": "probe:probe/icon-button/filled/selected/hovered/state-layer/color",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimary",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.filled.selected.hovered.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/filled/selected/pressed/icon/color",
+        "property": "md.comp.icon-button.filled.selected.pressed.icon.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.filled.selected.pressed.icon.color",
+        "case": "filled/m/toggle selected/pressed",
+        "element": "probe:probe/icon-button/filled/selected/pressed/icon/color",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimary",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.filled.selected.pressed.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/filled/selected/pressed/state-layer/color",
+        "property": "md.comp.icon-button.filled.selected.pressed.state-layer.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.filled.selected.pressed.state-layer.color",
+        "case": "filled/m/toggle selected/pressed",
+        "element": "probe:probe/icon-button/filled/selected/pressed/state-layer/color",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimary",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.filled.selected.pressed.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/filled/unselected/focused/icon/color",
+        "property": "md.comp.icon-button.filled.unselected.focused.icon.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.filled.unselected.focused.icon.color",
+        "case": "filled/m/toggle unselected/focus-visible",
+        "element": "probe:probe/icon-button/filled/unselected/focused/icon/color",
+        "state": "focus-visible",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.filled.unselected.focused.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/filled/unselected/focused/state-layer/color",
+        "property": "md.comp.icon-button.filled.unselected.focused.state-layer.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.filled.unselected.focused.state-layer.color",
+        "case": "filled/m/toggle unselected/focus-visible",
+        "element": "probe:probe/icon-button/filled/unselected/focused/state-layer/color",
+        "state": "focus-visible",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.filled.unselected.focused.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/filled/unselected/hovered/icon/color",
+        "property": "md.comp.icon-button.filled.unselected.hovered.icon.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.filled.unselected.hovered.icon.color",
+        "case": "filled/m/toggle unselected/hover",
+        "element": "probe:probe/icon-button/filled/unselected/hovered/icon/color",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.filled.unselected.hovered.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/filled/unselected/hovered/state-layer/color",
+        "property": "md.comp.icon-button.filled.unselected.hovered.state-layer.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.filled.unselected.hovered.state-layer.color",
+        "case": "filled/m/toggle unselected/hover",
+        "element": "probe:probe/icon-button/filled/unselected/hovered/state-layer/color",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.filled.unselected.hovered.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/filled/unselected/pressed/icon/color",
+        "property": "md.comp.icon-button.filled.unselected.pressed.icon.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.filled.unselected.pressed.icon.color",
+        "case": "filled/m/toggle unselected/pressed",
+        "element": "probe:probe/icon-button/filled/unselected/pressed/icon/color",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.filled.unselected.pressed.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/filled/unselected/pressed/state-layer/color",
+        "property": "md.comp.icon-button.filled.unselected.pressed.state-layer.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.filled.unselected.pressed.state-layer.color",
+        "case": "filled/m/toggle unselected/pressed",
+        "element": "probe:probe/icon-button/filled/unselected/pressed/state-layer/color",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.filled.unselected.pressed.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/focus/indicator/color",
+        "property": "md.comp.icon-button.focus.indicator.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.focus.indicator.color",
+        "case": "filled/m/focus",
+        "element": "probe:probe/icon-button/focus/indicator/color",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Secondary",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.focus.indicator.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Secondary",
+          "engines": null,
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/outlined/focused/icon/color",
+        "property": "md.comp.icon-button.outlined.focused.icon.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.outlined.focused.icon.color",
+        "case": "outlined/m/ordinary/focus-visible",
+        "element": "probe:probe/icon-button/outlined/focused/icon/color",
+        "state": "focus-visible",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.outlined.focused.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/outlined/focused/state-layer/color",
+        "property": "md.comp.icon-button.outlined.focused.state-layer.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.outlined.focused.state-layer.color",
+        "case": "outlined/m/ordinary/focus-visible",
+        "element": "probe:probe/icon-button/outlined/focused/state-layer/color",
+        "state": "focus-visible",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.outlined.focused.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/outlined/hovered/icon/color",
+        "property": "md.comp.icon-button.outlined.hovered.icon.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.outlined.hovered.icon.color",
+        "case": "outlined/m/ordinary/hover",
+        "element": "probe:probe/icon-button/outlined/hovered/icon/color",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.outlined.hovered.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/outlined/hovered/state-layer/color",
+        "property": "md.comp.icon-button.outlined.hovered.state-layer.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.outlined.hovered.state-layer.color",
+        "case": "outlined/m/ordinary/hover",
+        "element": "probe:probe/icon-button/outlined/hovered/state-layer/color",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.outlined.hovered.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/outlined/pressed/icon/color",
+        "property": "md.comp.icon-button.outlined.pressed.icon.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.outlined.pressed.icon.color",
+        "case": "outlined/m/ordinary/pressed",
+        "element": "probe:probe/icon-button/outlined/pressed/icon/color",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.outlined.pressed.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/outlined/pressed/state-layer/color",
+        "property": "md.comp.icon-button.outlined.pressed.state-layer.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.outlined.pressed.state-layer.color",
+        "case": "outlined/m/ordinary/pressed",
+        "element": "probe:probe/icon-button/outlined/pressed/state-layer/color",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.outlined.pressed.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/outlined/selected/disabled/container/color",
+        "property": "md.comp.icon-button.outlined.selected.disabled.container.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.outlined.selected.disabled.container.color",
+        "case": "outlined/m/toggle selected/disabled",
+        "element": "probe:probe/icon-button/outlined/selected/disabled/container/color",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.outlined.selected.disabled.container.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/outlined/selected/focused/icon/color",
+        "property": "md.comp.icon-button.outlined.selected.focused.icon.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.outlined.selected.focused.icon.color",
+        "case": "outlined/m/toggle selected/focus-visible",
+        "element": "probe:probe/icon-button/outlined/selected/focused/icon/color",
+        "state": "focus-visible",
+        "density": 0,
+        "spec": {
+          "value": "InverseOnSurface",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.outlined.selected.focused.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "InverseOnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/outlined/selected/focused/state-layer/color",
+        "property": "md.comp.icon-button.outlined.selected.focused.state-layer.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.outlined.selected.focused.state-layer.color",
+        "case": "outlined/m/toggle selected/focus-visible",
+        "element": "probe:probe/icon-button/outlined/selected/focused/state-layer/color",
+        "state": "focus-visible",
+        "density": 0,
+        "spec": {
+          "value": "InverseOnSurface",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.outlined.selected.focused.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "InverseOnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/outlined/selected/hovered/icon/color",
+        "property": "md.comp.icon-button.outlined.selected.hovered.icon.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.outlined.selected.hovered.icon.color",
+        "case": "outlined/m/toggle selected/hover",
+        "element": "probe:probe/icon-button/outlined/selected/hovered/icon/color",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "InverseOnSurface",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.outlined.selected.hovered.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "InverseOnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/outlined/selected/hovered/state-layer/color",
+        "property": "md.comp.icon-button.outlined.selected.hovered.state-layer.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.outlined.selected.hovered.state-layer.color",
+        "case": "outlined/m/toggle selected/hover",
+        "element": "probe:probe/icon-button/outlined/selected/hovered/state-layer/color",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "InverseOnSurface",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.outlined.selected.hovered.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "InverseOnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/outlined/selected/pressed/icon/color",
+        "property": "md.comp.icon-button.outlined.selected.pressed.icon.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.outlined.selected.pressed.icon.color",
+        "case": "outlined/m/toggle selected/pressed",
+        "element": "probe:probe/icon-button/outlined/selected/pressed/icon/color",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "InverseOnSurface",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.outlined.selected.pressed.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "InverseOnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/outlined/selected/pressed/state-layer/color",
+        "property": "md.comp.icon-button.outlined.selected.pressed.state-layer.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.outlined.selected.pressed.state-layer.color",
+        "case": "outlined/m/toggle selected/pressed",
+        "element": "probe:probe/icon-button/outlined/selected/pressed/state-layer/color",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "InverseOnSurface",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.outlined.selected.pressed.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "InverseOnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/outlined/unselected/disabled/outline/color",
+        "property": "md.comp.icon-button.outlined.unselected.disabled.outline.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.outlined.unselected.disabled.outline.color",
+        "case": "outlined/m/toggle unselected/disabled",
+        "element": "probe:probe/icon-button/outlined/unselected/disabled/outline/color",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "OutlineVariant",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.outlined.unselected.disabled.outline.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OutlineVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/outlined/unselected/focused/icon/color",
+        "property": "md.comp.icon-button.outlined.unselected.focused.icon.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.outlined.unselected.focused.icon.color",
+        "case": "outlined/m/toggle unselected/focus-visible",
+        "element": "probe:probe/icon-button/outlined/unselected/focused/icon/color",
+        "state": "focus-visible",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.outlined.unselected.focused.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/outlined/unselected/focused/state-layer/color",
+        "property": "md.comp.icon-button.outlined.unselected.focused.state-layer.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.outlined.unselected.focused.state-layer.color",
+        "case": "outlined/m/toggle unselected/focus-visible",
+        "element": "probe:probe/icon-button/outlined/unselected/focused/state-layer/color",
+        "state": "focus-visible",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.outlined.unselected.focused.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/outlined/unselected/hovered/icon/color",
+        "property": "md.comp.icon-button.outlined.unselected.hovered.icon.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.outlined.unselected.hovered.icon.color",
+        "case": "outlined/m/toggle unselected/hover",
+        "element": "probe:probe/icon-button/outlined/unselected/hovered/icon/color",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.outlined.unselected.hovered.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/outlined/unselected/hovered/state-layer/color",
+        "property": "md.comp.icon-button.outlined.unselected.hovered.state-layer.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.outlined.unselected.hovered.state-layer.color",
+        "case": "outlined/m/toggle unselected/hover",
+        "element": "probe:probe/icon-button/outlined/unselected/hovered/state-layer/color",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.outlined.unselected.hovered.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/outlined/unselected/pressed/icon/color",
+        "property": "md.comp.icon-button.outlined.unselected.pressed.icon.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.outlined.unselected.pressed.icon.color",
+        "case": "outlined/m/toggle unselected/pressed",
+        "element": "probe:probe/icon-button/outlined/unselected/pressed/icon/color",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.outlined.unselected.pressed.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/outlined/unselected/pressed/state-layer/color",
+        "property": "md.comp.icon-button.outlined.unselected.pressed.state-layer.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.outlined.unselected.pressed.state-layer.color",
+        "case": "outlined/m/toggle unselected/pressed",
+        "element": "probe:probe/icon-button/outlined/unselected/pressed/state-layer/color",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.outlined.unselected.pressed.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/pressed/state-layer/color",
+        "property": "md.comp.icon-button.pressed.state-layer.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.pressed.state-layer.color",
+        "case": "filled/m/pressed",
+        "element": "probe:probe/icon-button/pressed/state-layer/color",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimary",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.pressed.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/selected/focused/icon/color",
+        "property": "md.comp.icon-button.selected.focused.icon.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.selected.focused.icon.color",
+        "case": "filled/m/toggle selected/focus-visible",
+        "element": "probe:probe/icon-button/selected/focused/icon/color",
+        "state": "focus-visible",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimary",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.selected.focused.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/selected/focused/state-layer/color",
+        "property": "md.comp.icon-button.selected.focused.state-layer.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.selected.focused.state-layer.color",
+        "case": "filled/m/toggle selected/focus-visible",
+        "element": "probe:probe/icon-button/selected/focused/state-layer/color",
+        "state": "focus-visible",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimary",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.selected.focused.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/selected/hovered/icon/color",
+        "property": "md.comp.icon-button.selected.hovered.icon.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.selected.hovered.icon.color",
+        "case": "filled/m/toggle selected/hover",
+        "element": "probe:probe/icon-button/selected/hovered/icon/color",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimary",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.selected.hovered.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/selected/hovered/state-layer/color",
+        "property": "md.comp.icon-button.selected.hovered.state-layer.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.selected.hovered.state-layer.color",
+        "case": "filled/m/toggle selected/hover",
+        "element": "probe:probe/icon-button/selected/hovered/state-layer/color",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimary",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.selected.hovered.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/selected/pressed/icon/color",
+        "property": "md.comp.icon-button.selected.pressed.icon.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.selected.pressed.icon.color",
+        "case": "filled/m/toggle selected/pressed",
+        "element": "probe:probe/icon-button/selected/pressed/icon/color",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimary",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.selected.pressed.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/selected/pressed/state-layer/color",
+        "property": "md.comp.icon-button.selected.pressed.state-layer.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.selected.pressed.state-layer.color",
+        "case": "filled/m/toggle selected/pressed",
+        "element": "probe:probe/icon-button/selected/pressed/state-layer/color",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimary",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.selected.pressed.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/tonal/focused/icon/color",
+        "property": "md.comp.icon-button.tonal.focused.icon.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.tonal.focused.icon.color",
+        "case": "tonal/m/ordinary/focus-visible",
+        "element": "probe:probe/icon-button/tonal/focused/icon/color",
+        "state": "focus-visible",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.tonal.focused.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/tonal/focused/state-layer/color",
+        "property": "md.comp.icon-button.tonal.focused.state-layer.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.tonal.focused.state-layer.color",
+        "case": "tonal/m/ordinary/focus-visible",
+        "element": "probe:probe/icon-button/tonal/focused/state-layer/color",
+        "state": "focus-visible",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.tonal.focused.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/tonal/hovered/icon/color",
+        "property": "md.comp.icon-button.tonal.hovered.icon.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.tonal.hovered.icon.color",
+        "case": "tonal/m/ordinary/hover",
+        "element": "probe:probe/icon-button/tonal/hovered/icon/color",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.tonal.hovered.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/tonal/hovered/state-layer/color",
+        "property": "md.comp.icon-button.tonal.hovered.state-layer.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.tonal.hovered.state-layer.color",
+        "case": "tonal/m/ordinary/hover",
+        "element": "probe:probe/icon-button/tonal/hovered/state-layer/color",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.tonal.hovered.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/tonal/pressed/icon/color",
+        "property": "md.comp.icon-button.tonal.pressed.icon.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.tonal.pressed.icon.color",
+        "case": "tonal/m/ordinary/pressed",
+        "element": "probe:probe/icon-button/tonal/pressed/icon/color",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.tonal.pressed.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/tonal/pressed/state-layer/color",
+        "property": "md.comp.icon-button.tonal.pressed.state-layer.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.tonal.pressed.state-layer.color",
+        "case": "tonal/m/ordinary/pressed",
+        "element": "probe:probe/icon-button/tonal/pressed/state-layer/color",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.tonal.pressed.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/tonal/unselected/focused/icon/color",
+        "property": "md.comp.icon-button.tonal.unselected.focused.icon.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.tonal.unselected.focused.icon.color",
+        "case": "tonal/m/toggle unselected/focus-visible",
+        "element": "probe:probe/icon-button/tonal/unselected/focused/icon/color",
+        "state": "focus-visible",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.tonal.unselected.focused.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/tonal/unselected/focused/state-layer/color",
+        "property": "md.comp.icon-button.tonal.unselected.focused.state-layer.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.tonal.unselected.focused.state-layer.color",
+        "case": "tonal/m/toggle unselected/focus-visible",
+        "element": "probe:probe/icon-button/tonal/unselected/focused/state-layer/color",
+        "state": "focus-visible",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.tonal.unselected.focused.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/tonal/unselected/hovered/icon/color",
+        "property": "md.comp.icon-button.tonal.unselected.hovered.icon.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.tonal.unselected.hovered.icon.color",
+        "case": "tonal/m/toggle unselected/hover",
+        "element": "probe:probe/icon-button/tonal/unselected/hovered/icon/color",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.tonal.unselected.hovered.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/tonal/unselected/hovered/state-layer/color",
+        "property": "md.comp.icon-button.tonal.unselected.hovered.state-layer.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.tonal.unselected.hovered.state-layer.color",
+        "case": "tonal/m/toggle unselected/hover",
+        "element": "probe:probe/icon-button/tonal/unselected/hovered/state-layer/color",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.tonal.unselected.hovered.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/tonal/unselected/pressed/icon/color",
+        "property": "md.comp.icon-button.tonal.unselected.pressed.icon.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.tonal.unselected.pressed.icon.color",
+        "case": "tonal/m/toggle unselected/pressed",
+        "element": "probe:probe/icon-button/tonal/unselected/pressed/icon/color",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.tonal.unselected.pressed.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/probe/icon-button/tonal/unselected/pressed/state-layer/color",
+        "property": "md.comp.icon-button.tonal.unselected.pressed.state-layer.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.tonal.unselected.pressed.state-layer.color",
+        "case": "tonal/m/toggle unselected/pressed",
+        "element": "probe:probe/icon-button/tonal/unselected/pressed/state-layer/color",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.tonal.unselected.pressed.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "icon-button/trailing-space/l/default",
         "property": "Trailing space",
         "aspect": "spacing",
@@ -5374,7 +7653,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "ba20d69a0923bf8e65bdb900a989033fa8079a29ddb9f851f2d4a078821d42c6",
-    "measurementHash": "3d371340a9aeb88db321da91b2ef22145dd7eee2f1ab185b7be729ab84e6be56"
+    "inputHash": "86e899ff482601fd2b7c5563bbbc326aa40d8a75e6ab5ab1916053ace639c0d7",
+    "measurementHash": "37c855b33243173843e8802740c23b5d64bce730d5f0132e16b2a65407886d15"
   }
 }
