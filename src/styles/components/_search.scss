@@ -31,6 +31,12 @@ $view-fullscreen-header-height: 72px;
 $icon-size: 24px;
 $avatar-size: 30px;
 
+// M3 Expressive contained search horizontal margins:
+// SearchBarTokens.ContainedLeadingMargin / ContainedTrailingMargin = Space300 (24dp);
+// SearchViewTokens.ContainedLeadingMargin / ContainedTrailingMargin = Space150 (12dp).
+$contained-bar-margin: v.spacing("6");
+$contained-view-margin: v.spacing("3");
+
 $transition-duration: 200ms;
 $transition-easing: cubic-bezier(0.2, 0, 0, 1);
 
@@ -200,7 +206,7 @@ $transition-easing: cubic-bezier(0.2, 0, 0, 1);
 @mixin contained-fullscreen {
     .#{$component}__surface {
         box-sizing: border-box;
-        padding: 12px;
+        padding: $contained-view-margin;
         background-color: t.color("surface-container-low");
     }
 
@@ -217,6 +223,20 @@ $transition-easing: cubic-bezier(0.2, 0, 0, 1);
         // when a compact window opens the docked search full screen.
         min-height: 0;
         max-height: none;
+    }
+}
+
+.#{$component}--contained {
+    .#{$component}__surface {
+        padding-inline: $contained-bar-margin;
+        transition: padding-inline v.motion("spring-fast-spatial-duration") v.motion("spring-fast-spatial-easing");
+    }
+
+    &:focus-within,
+    &.#{$component}--view {
+        .#{$component}__surface {
+            padding-inline: $contained-view-margin;
+        }
     }
 }
 
@@ -266,6 +286,10 @@ $transition-easing: cubic-bezier(0.2, 0, 0, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .#{$component}--contained .#{$component}__surface {
+        transition: none;
+    }
+
     .#{$component}--view .#{$component}__content {
         animation: none;
     }
