@@ -109,9 +109,9 @@ const tintGap = [{
 }];
 
 const restTargetFor = (variant: Config["variant"], view: Config["view"]): string => {
-  if (variant === "modal-input") return `${calendar} input[data-entry='start']`;
-  if (view === "year") return selectedYear;
-  if (view === "month") return within("month[aria-pressed='true']");
+  if (variant === "modal-input") return within("headline");
+  if (view === "year") return unselectedYear;
+  if (view === "month") return within("month[aria-pressed='false']");
   return unselected;
 };
 
@@ -176,7 +176,7 @@ for (const [variant, modes, views] of [
       scope: "range-selection", mountVariant: "fullscreen", target: rangeMiddleButton,
     });
     add("year-selection/rest", "single", "year", "light", "ltr", 0, "rest", {
-      scope: "year-selection", target: selectedYear,
+      scope: "year-selection", target: unselectedYear,
     });
     for (const state of ["hover", "focus", "pressed"] as const) {
       add(`range-selection/${state}`, "range", "day", "light", "ltr", 0, state, {
