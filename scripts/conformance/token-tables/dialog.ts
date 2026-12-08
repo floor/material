@@ -8,9 +8,11 @@ const tables: ComponentTables = {
     "subhead.size": "title", "subhead.line-height": "title", "subhead.tracking": "title",
     action: "action", divider: "divider",
     "action.state-layer": "action.state-layer",
+    "pressed.action.state-layer": "action.state-layer",
     header: "header", "header.headline": "title", "header.icon": "closeIcon",
     "action-bar": "footer", "action-bar.label-text": "action",
     "action-bar.state-layer": "action-bar.state-layer",
+    "pressed.action-bar.state-layer": "action-bar.state-layer",
   },
   cases: [
     { match: { variant: "basic" }, fixtureCase: "900/medium/light/basic-geometry" },
