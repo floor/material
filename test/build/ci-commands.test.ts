@@ -280,7 +280,7 @@ describe("CI (.github/workflows/ci.yml)", () => {
       expect(step?.["timeout-minutes"]).toBe(24);
       expect(step?.["continue-on-error"]).toBeUndefined();
     }
-    const nightlyRtl = workflow.jobs.browser.steps.find(step => step.run === "bun run conformance-rtl:check");
+    const nightlyRtl = browser.steps.find(step => commandsOf(browser, step).includes("conformance-rtl:check"));
     expect(nightlyRtl?.if).toBe("matrix.group == 'conformance-matrix' && github.event_name == 'schedule'");
     expect(nightlyRtl?.["timeout-minutes"]).toBe(24);
     expect(nightlyRtl?.["continue-on-error"]).toBeUndefined();
