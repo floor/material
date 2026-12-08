@@ -104,6 +104,12 @@ export function sweepComponent(
 
     for (const { id, row } of inventory) {
       if (!row) continue;
+      if (row.boundPart) {
+        protectedAddresses.set(reviewedAddress({
+          case: row.case, element: row.boundPart.bindingElement, property: row.boundPart.bindingProperty,
+        }), id);
+        continue;
+      }
       const property = probePaintProperty(row.probe);
       if (!property) continue;
       for (const node of fixtures.get(row.case)?.elements ?? []) {

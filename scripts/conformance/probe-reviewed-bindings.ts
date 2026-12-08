@@ -55,9 +55,10 @@ export function reviewedProbeBindings(
       unavailable.push({ row: id, required: !row, reason: row ? "No pinned token citation or approved alias" : "No matrix row binding" });
       continue;
     }
-    const property = probePaintProperty(row.probe);
+    const property = row.boundPart?.bindingProperty ?? probePaintProperty(row.probe);
     const fixture = fixtureCases.get(row.case);
-    const elements = fixture?.elements.filter(element => element.partNames.includes(row.probe.part)) ?? [];
+    const elements = fixture?.elements.filter(element => row.boundPart
+      ? element.id === row.boundPart.bindingElement : element.partNames.includes(row.probe.part)) ?? [];
     for (const token of tokens) {
       if (!targetsInComponent.has(token)) {
         unavailable.push({ row: id, token, required: false, reason: "Token uses the literal or excluded path" });
