@@ -690,6 +690,7 @@
     "tooltip-zoom:check": "bun run scripts/check-tooltip-zoom.ts && bun run scripts/check-tooltip-zoom.ts --webkit",
     "zoom-shadow:check": "bun run scripts/check-zoom-shadow.ts",
     "drawer:check": "bun run scripts/check-drawer.ts && bun run scripts/check-drawer-dense-section-target.ts",
+    "drawer-focus:check": "bun run scripts/check-drawer-focus-offset.ts",
     "drawer-header:check": "bun run scripts/check-drawer-header.ts",
     "drawer-divider:check": "bun run scripts/check-drawer-divider.ts",
     "drawer-label-weight:check": "bun run scripts/check-drawer-label-weight.ts",
