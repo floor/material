@@ -183,6 +183,13 @@ function selectorPart(selector: string): string | undefined {
   const classes = prefix?.split(".").filter(value => value.startsWith("mtrl-")) ?? [];
   const blocks = new Set(classes.map(value => value.replace(/^mtrl-/, "").split(/__|--/)[0]));
   const parts = new Set(classes.flatMap(value => /__(.+?)(?:--|$)/.exec(value)?.[1] ?? []));
+  const snackbarControl = classes.includes("mtrl-button") && classes.includes("mtrl-snackbar__action") ? "action"
+    : classes.includes("mtrl-icon-button") && classes.includes("mtrl-snackbar__close") ? "icon" : undefined;
+  if (snackbarControl) {
+    if (!terminal.includes("::")) return snackbarControl;
+    if (terminal.endsWith("::before")) return `${snackbarControl}.state-layer`;
+    return;
+  }
   if (terminal.includes("::")) {
     if (terminal === ".mtrl-text-field__field::before" && /^\.mtrl-text-field--filled(?=[. :])/.test(selector)) return "active-indicator";
     // Button and Icon Button use ::before for the interaction layer.
@@ -192,6 +199,7 @@ function selectorPart(selector: string): string | undefined {
   }
   if (parts.size === 1) {
     const part = [...parts][0]!;
+    if (part === "text" && classes.includes("mtrl-snackbar__text")) return "supporting-text";
     if (part === "label" || part === "text") return "label-text";
     if (part === "input") return "input-text";
     return part;

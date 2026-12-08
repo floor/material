@@ -31,6 +31,19 @@ describe("Sass paint sidecar", () => {
     expect(sheetDigests.button!.normal).not.toBe(sheetDigests.button!.traced);
   });
 
+  test("names Snackbar text and its own control layer without renaming shared button layers", () => {
+    const selectors = [
+      ".mtrl-snackbar__text",
+      ".mtrl-snackbar .mtrl-button.mtrl-snackbar__action:hover::before",
+      ".mtrl-snackbar .mtrl-icon-button.mtrl-snackbar__close:focus-visible::before",
+      ".mtrl-icon-button:focus-visible::before",
+    ];
+    const sheet = indexSassPaint(selectors.map(selector =>
+      `${selector} { color: var(--mtrl-sys-color-inverse-on-surface); }`).join("\n"));
+    expect(selectors.map(selector => sheet[selector]?.color?.[0]?.part))
+      .toEqual(["supporting-text", "action.state-layer", "icon.state-layer", "state-layer"]);
+  });
+
   test("retains selector-list arms and separate hue and alpha witnesses", () => {
     const selector = '.mtrl-button:is([data-style="a+b,c"], .other) > .mtrl-button__text';
     const sheet = indexSassPaint(`
