@@ -27,7 +27,7 @@ $shape: '--#{base.$prefix}-button-shape';
 //   swaps round and square like a standalone button; a pressed button
 //   widens by 15% (set from the component)
 // - connected: 2dp between buttons; round outer corners, square inner
-//   corners (4/8/8/16/20dp by size), pressed inner corners 4/4/4/12/16dp
+//   corners (8/8/8/16/20dp by size), pressed inner corners 4/4/4/12/16dp
 //   by size; a selected button becomes a full pill
 //
 // The component sets --#{base.$prefix}-button-group-height, --#{base.$prefix}-button-group-icon,
@@ -178,6 +178,8 @@ $shape: '--#{base.$prefix}-button-shape';
   // Connected groups: corner shapes per position
   // ---------------------------------------------------------------------------
   &--connected {
+    --#{base.$prefix}-button-group-rest-outer-corner: var(--#{base.$prefix}-button-group-radius);
+
     > .#{$button},
     > .#{$icon-button} {
       #{$shape}: var(--#{base.$prefix}-button-group-inner-corner);
@@ -186,38 +188,44 @@ $shape: '--#{base.$prefix}-button-shape';
     }
 
     > .#{$component}__button--first {
-      #{$shape}: var(--#{base.$prefix}-button-group-radius) var(--#{base.$prefix}-button-group-inner-corner) var(--#{base.$prefix}-button-group-inner-corner) var(--#{base.$prefix}-button-group-radius);
+      #{$shape}: var(--#{base.$prefix}-button-group-rest-outer-corner) var(--#{base.$prefix}-button-group-inner-corner) var(--#{base.$prefix}-button-group-inner-corner) var(--#{base.$prefix}-button-group-rest-outer-corner);
       #{$shape}-pressed: var(--#{base.$prefix}-button-group-radius) var(--#{base.$prefix}-button-group-pressed-corner) var(--#{base.$prefix}-button-group-pressed-corner) var(--#{base.$prefix}-button-group-radius);
     }
 
     > .#{$component}__button--last {
-      #{$shape}: var(--#{base.$prefix}-button-group-inner-corner) var(--#{base.$prefix}-button-group-radius) var(--#{base.$prefix}-button-group-radius) var(--#{base.$prefix}-button-group-inner-corner);
+      #{$shape}: var(--#{base.$prefix}-button-group-inner-corner) var(--#{base.$prefix}-button-group-rest-outer-corner) var(--#{base.$prefix}-button-group-rest-outer-corner) var(--#{base.$prefix}-button-group-inner-corner);
       #{$shape}-pressed: var(--#{base.$prefix}-button-group-pressed-corner) var(--#{base.$prefix}-button-group-radius) var(--#{base.$prefix}-button-group-radius) var(--#{base.$prefix}-button-group-pressed-corner);
     }
 
     > .#{$component}__button--single {
-      #{$shape}: var(--#{base.$prefix}-button-group-radius);
+      #{$shape}: var(--#{base.$prefix}-button-group-rest-outer-corner);
       #{$shape}-pressed: var(--#{base.$prefix}-button-group-radius);
     }
 
     &.#{$component}--vertical {
       > .#{$component}__button--first {
-        #{$shape}: var(--#{base.$prefix}-button-group-radius) var(--#{base.$prefix}-button-group-radius) var(--#{base.$prefix}-button-group-inner-corner) var(--#{base.$prefix}-button-group-inner-corner);
+        #{$shape}: var(--#{base.$prefix}-button-group-rest-outer-corner) var(--#{base.$prefix}-button-group-rest-outer-corner) var(--#{base.$prefix}-button-group-inner-corner) var(--#{base.$prefix}-button-group-inner-corner);
         #{$shape}-pressed: var(--#{base.$prefix}-button-group-radius) var(--#{base.$prefix}-button-group-radius) var(--#{base.$prefix}-button-group-pressed-corner) var(--#{base.$prefix}-button-group-pressed-corner);
       }
 
       > .#{$component}__button--last {
-        #{$shape}: var(--#{base.$prefix}-button-group-inner-corner) var(--#{base.$prefix}-button-group-inner-corner) var(--#{base.$prefix}-button-group-radius) var(--#{base.$prefix}-button-group-radius);
+        #{$shape}: var(--#{base.$prefix}-button-group-inner-corner) var(--#{base.$prefix}-button-group-inner-corner) var(--#{base.$prefix}-button-group-rest-outer-corner) var(--#{base.$prefix}-button-group-rest-outer-corner);
         #{$shape}-pressed: var(--#{base.$prefix}-button-group-pressed-corner) var(--#{base.$prefix}-button-group-pressed-corner) var(--#{base.$prefix}-button-group-radius) var(--#{base.$prefix}-button-group-radius);
       }
     }
 
-    // Square connected groups: the outer corners take the inner corner size
     &.#{$component}--square {
+      --#{base.$prefix}-button-group-rest-outer-corner: var(--#{base.$prefix}-button-group-inner-corner);
+
+      // The XS resting inner token is 8dp. The square silhouette's
+      // exposed corners retain the 4dp radius from the measurements.
+      &.#{$component}--size-xs {
+        --#{base.$prefix}-button-group-rest-outer-corner: #{v.shape('extra-small')};
+      }
+
       > .#{$component}__button--first,
       > .#{$component}__button--last,
       > .#{$component}__button--single {
-        #{$shape}: var(--#{base.$prefix}-button-group-inner-corner);
         #{$shape}-pressed: var(--#{base.$prefix}-button-group-pressed-corner);
       }
     }

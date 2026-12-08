@@ -1,7 +1,7 @@
 // src/components/search/features/suggestions.ts
 
-import { SearchStructure, SearchSuggestion } from "../types";
-import { SEARCH_CLASSES, SEARCH_KEYS, SEARCH_ICONS } from "../constants";
+import { SearchConfig, SearchStructure, SearchSuggestion } from "../types";
+import { SEARCH_CLASSES, SEARCH_DEFAULTS, SEARCH_KEYS, SEARCH_ICONS } from "../constants";
 import { createElement } from "../../../core/dom/create";
 import { decorativeIconsOn } from "../../../core/compose/features/icon-opt-in";
 import type { EventCallback } from "../../../core/state/emitter";
@@ -40,7 +40,7 @@ interface SuggestionsHost {
 }
 
 export const withSuggestions =
-  () =>
+  (config: Pick<SearchConfig, "noSuggestionsText">) =>
   // Generic, so the accumulated pipeline type survives to the features after
   // this one. A concrete parameter type would erase it — the defect fixed in
   // text field's withDensity (#109).
@@ -186,14 +186,14 @@ export const withSuggestions =
     // The list is drawn anew with nothing highlighted.
     highlightedIndex = -1;
     component.structure?.input.removeAttribute("aria-activedescendant");
-    // The count is announced as it changes, while the list shows. Zero is
-    // "No suggestions", and only a change is written: assigning the same text
-    // makes a polite region speak again.
+    // Write only changed text so a second keystroke with the same result
+    // leaves the live region alone.
     const status = component.structure?.status;
     const count = suggestions.length;
     if (status) {
+      const emptyText = query ? config.noSuggestionsText ?? SEARCH_DEFAULTS.NO_SUGGESTIONS_TEXT : "";
       const next = component.states?.isExpanded()
-        ? (count === 0 ? "No suggestions" : `${count} suggestion${count === 1 ? "" : "s"}`)
+        ? (count === 0 ? emptyText : `${count} suggestion${count === 1 ? "" : "s"}`)
         : "";
       if (status.textContent !== next) status.textContent = next;
     }

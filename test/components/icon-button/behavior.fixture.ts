@@ -239,3 +239,80 @@ test('a default button carries the round class so the selected morph applies to 
   button.select();
   expect(button.element.matches(`.${root}--selected.${root}--round`)).toBe(true);
 });
+
+const tooltip = () => document.querySelector<HTMLElement>('.mtrl-tooltip');
+const enter = (button: ReturnType<typeof createIconButton>) =>
+  button.element.dispatchEvent(new dom.window.MouseEvent('mouseenter'));
+
+const waitForTooltip = async () => {
+  const deadline = Date.now() + 1_000;
+  while (!tooltip() && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 10));
+  const result = tooltip();
+  expect(result, 'An opted-in button should create its tooltip on hover').not.toBeNull();
+  return result!;
+};
+
+test('omitted, false and blank-label tooltips stay absent after a trigger', async () => {
+  for (const button of [make(), make({ tooltip: false }), make({ tooltip: true, ariaLabel: '  ' })]) {
+    enter(button);
+    button.element.focus();
+  }
+  await new Promise(resolve => setTimeout(resolve, 50));
+  expect(tooltip()).toBeNull();
+});
+
+test('opt-in lazily uses the current name and preserves authored descriptions', async () => {
+  const button = make({ tooltip: true });
+  button.element.setAttribute('aria-describedby', 'hint');
+  expect(tooltip()).toBeNull();
+  enter(button);
+  button.setAriaLabel('  Save  ');
+  const tip = await waitForTooltip();
+  expect(tip.textContent).toBe('Save');
+  expect(button.element.getAttribute('aria-describedby')).toBe('hint');
+  expect(tip.hasAttribute('aria-live')).toBe(false);
+  button.setAriaLabel('Bookmark');
+  expect(tip.textContent).toBe('Bookmark');
+  button.setAriaLabel(' ');
+  expect(tooltip()).toBeNull();
+  button.setAriaLabel('Favorite again');
+  enter(button);
+  expect((await waitForTooltip()).textContent).toBe('Favorite again');
+});
+
+test('destroy removes a loaded tooltip and releases its listeners', async () => {
+  const prototype = dom.window.EventTarget.prototype;
+  const add = prototype.addEventListener;
+  const remove = prototype.removeEventListener;
+  const tracked = new Map<EventListenerOrEventListenerObject, EventTarget>();
+  let button: ReturnType<typeof createIconButton> | undefined;
+  const watch = (target: EventTarget, name: string) =>
+    (target === document && ['keydown', 'pointerup', 'pointercancel', 'pointermove'].includes(name)) ||
+    (target instanceof HTMLButtonElement && ['mouseenter', 'mouseleave', 'blur'].includes(name));
+  try {
+    prototype.addEventListener = function (this: EventTarget, name, listener, options) {
+      if (listener && watch(this, name)) tracked.set(listener, this);
+      add.call(this, name, listener, options);
+    };
+    prototype.removeEventListener = function (this: EventTarget, name, listener, options) {
+      if (listener && watch(this, name)) tracked.delete(listener);
+      remove.call(this, name, listener, options);
+    };
+    button = make({ tooltip: true });
+    enter(button);
+    await waitForTooltip();
+    expect(tracked.size).toBeGreaterThan(0);
+    button.destroy();
+    expect(tooltip()).toBeNull();
+    expect(tracked.size).toBe(0);
+    const fresh = make({ tooltip: true });
+    enter(fresh);
+    fresh.destroy();
+    await new Promise(resolve => setTimeout(resolve, 50));
+    expect(tooltip()).toBeNull();
+  } finally {
+    button?.destroy();
+    prototype.addEventListener = add;
+    prototype.removeEventListener = remove;
+  }
+});

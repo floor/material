@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import { CONFORMANCE_PROPERTIES, createConformanceHarness, fixtureEngine, selectFixtureCases, type Case, type Part } from "./measure";
 import type { DialogComponent, DialogConfig } from "../../src/components/dialog/types";
 
-type Fixture = { size: "small" | "medium" | "large" | "fullscreen"; wrap: boolean; closeButton?: boolean; divider?: boolean };
+type Fixture = { size: "small" | "medium" | "large" | "fullscreen"; wrap: boolean; closeButton?: boolean; divider?: boolean; subhead?: boolean; icon?: boolean; scrolled?: boolean };
+
+const ICON = '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M4 4h16v16H4z"/></svg>';
 
 const mount: Case["mount"] = (mtrl, host, data) => {
-  const { size, wrap, closeButton, divider = true } = data as Fixture;
+  const { size, wrap, closeButton, divider = true, subhead, icon, scrolled } = data as Fixture;
   const win = window as Window & { conformanceDialog?: DialogComponent };
   win.conformanceDialog?.destroy();
   Object.assign(host.style, { display: "block", width: "100vw", height: "100vh" });
@@ -13,8 +15,10 @@ const mount: Case["mount"] = (mtrl, host, data) => {
   const create = mtrl.createDialog as unknown as (config: DialogConfig) => DialogComponent;
   const dialog = create({
     size, title: "Discard changes?",
-    content: wrap ? "The changes on this page will be discarded. ".repeat(18) : "The changes on this page will be discarded.",
+    content: wrap || scrolled ? "The changes on this page will be discarded. ".repeat(18) : "The changes on this page will be discarded.",
     divider,
+    ...(subhead ? { subtitle: "This action cannot be undone" } : {}),
+    ...(icon ? { icon: ICON } : {}),
     ...(closeButton ? { closeButton: true } : {}),
     buttons: [{ text: "Cancel", variant: "text" }, { text: "Discard", variant: "text" }],
   });
@@ -34,6 +38,7 @@ const parts = [
   { name: "dialog", selector: ".mtrl-dialog" },
   { name: "header", selector: ".mtrl-dialog__header" },
   { name: "title", selector: ".mtrl-dialog__header-title" },
+  { name: "subhead", selector: ".mtrl-dialog__header-subtitle" },
   { name: "body", selector: ".mtrl-dialog__content" },
   { name: "footer", selector: ".mtrl-dialog__footer" },
   { name: "divider", selector: ".mtrl-dialog__footer-divider" },
@@ -65,7 +70,27 @@ const closeFocus = {
   properties,
   parts: [...parts, { name: "verifiedClose", document: true, selector: ".mtrl-dialog__header button:focus-visible" }],
 };
-const cases = selectFixtureCases([closeFocus, ...basicGeometry, ...widths.flatMap(width => {
+// The M3 subhead and full-screen header cases: a subheaded basic dialog,
+// and a full-screen dialog whose close-led header and action footer carry
+// the full-screen set's header and action-bar tokens. The with-icon icon
+// and the on-scroll elevation have no counterpart to mount (api gaps).
+const subheadCase = {
+  width: 900,
+  id: "900/medium/light/subhead",
+  mount, scheme: "light" as const, state: "rest" as const, before: 600,
+  config: { size: "medium" as const, wrap: false, subhead: true },
+  properties, parts,
+};
+const fullscreenHeaderCase = {
+  width: 360,
+  id: "360/fullscreen/light/header",
+  mount, scheme: "light" as const, state: "rest" as const, before: 600,
+  config: { size: "fullscreen" as const, wrap: true, closeButton: true, subhead: true },
+  properties, parts,
+};
+const subheadCases = new Set([subheadCase.id, fullscreenHeaderCase.id]);
+
+const cases = selectFixtureCases([closeFocus, subheadCase, fullscreenHeaderCase, ...basicGeometry, ...widths.flatMap(width => {
   const sizes = width === 360
     ? (["small", "large", "fullscreen", "medium"] as const)
     : (["small", "medium", "large", "fullscreen"] as const);
@@ -98,6 +123,11 @@ try {
   }
   for (const row of rows) {
     assert.ok(row.parts.dialog && row.parts.title && row.parts.body && row.parts.action, `${row.id}: ${Object.entries(row.parts).filter(([, part]) => !part).map(([name]) => name).join(", ")}`);
+    if (subheadCases.has(row.id)) {
+      const { subhead, title, body } = row.parts;
+      assert.ok(subhead && subhead.rect.y > title.rect.y && subhead.rect.y < body.rect.y,
+        `${row.id}: expected a separate header subtitle between the title and supporting text`);
+    }
     if (row.state !== "rest") assert.ok(row.parts.verifiedAction || row.parts.verifiedClose, row.id);
   }
   await harness.page.setViewportSize({ width: 360, height: 600 });

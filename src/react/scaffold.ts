@@ -43,7 +43,7 @@ export const Scaffold: MComponent<Spec, ScaffoldElement> = React.forwardRef<Scaf
         dangerouslySetInnerHTML: { __html: writer.root(attributes) },
       });
     }
-    const rules = scaffoldPageRules(prefix);
+    const rules = scaffoldPageRules(prefix, props.paneBars);
     const pageStyle = isBrowser ? React.createElement("style", null, rules)
       : React.createElement("style", { dangerouslySetInnerHTML: { __html: rules } });
     return React.createElement(Base, { ...props, ref }, template, pageStyle, props.children);

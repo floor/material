@@ -111,6 +111,24 @@ describe('slider handle', () => {
     slider.setValue(60);
     expect(handle.getAttribute('aria-valuetext')).toBe('60%');
   });
+
+  test('announces discrete stop names through aria-valuetext via valueFormatter', async () => {
+    const stops: Record<number, string> = { 0: 'Off', 50: 'Mid', 100: 'Full' };
+    const slider = await mount({
+      min: 0,
+      max: 100,
+      step: 50,
+      value: 0,
+      ticks: true,
+      valueFormatter: (v) => stops[v] ?? String(v),
+    });
+    const [handle] = handles(slider);
+    for (const [value, label] of [[0, 'Off'], [50, 'Mid'], [100, 'Full']] as const) {
+      slider.setValue(value);
+      expect(handle.getAttribute('aria-valuetext')).toBe(label);
+      expect(slider.element.querySelector('.mtrl-slider__value')?.textContent).toBe(label);
+    }
+  });
 });
 
 describe('slider value', () => {
