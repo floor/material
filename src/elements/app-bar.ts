@@ -179,7 +179,9 @@ export const createBarSpec = (name: string) => ({
   slots: ["leading", "trailing", "image"] as const,
   create: (config) => create(config as TopAppBarConfig),
   styles: ["top-app-bar"],
-  hostStyles: ":host{display:block}",
+  // The surface determines whether the bar is in flow. A block host would
+  // occupy a grid cell even when the surface is positioned absolutely.
+  hostStyles: ":host{display:contents}",
   attributes: {
     type: { type: "string", config: "type", update: (c, v) => void c.setType((v ?? "small") as TopAppBarType) },
     headline: {

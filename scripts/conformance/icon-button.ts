@@ -14,11 +14,10 @@
  */
 import { assertFixture, createConformanceHarness, fixtureEngine, selectFixtureCases, type Case } from "./measure";
 
+import type { StateProbe } from "./state-driver";
+
 const SIZES = ["xs", "s", "m", "l", "xl"] as const;
 const VARIANTS = ["filled", "tonal", "outlined", "standard"] as const;
-
-/** The star the icon cases draw: a 1em glyph that scales with the icon box. */
-const ICON = `<svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true"><path fill="currentColor" d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>`;
 
 const parts = [
   { name: "root", selector: ".mtrl-icon-button" },
@@ -43,23 +42,21 @@ type MountOptions = {
   disabled?: boolean;
 };
 
-/**
- * One mount for every case, taking its options as the case's data: the icon
- * rides on the module namespace, and a closure cannot cross into the page.
- */
+// The harness serializes this mount into each browser page, including each theme.
 const mount = (mtrl: Record<string, (...args: never[]) => unknown>, host: HTMLElement, config?: unknown) => {
   const options = (config ?? {}) as MountOptions;
   const create = mtrl.createIconButton as unknown as (settings: Record<string, unknown>) => { element: HTMLElement };
   // Only the keys a case sets reach the factory: a key present with an
   // undefined value is not the same call (it can drop a default class).
-  const settings: Record<string, unknown> = { icon: mtrl.__icon, ariaLabel: "Button" };
+  const icon = `<svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true"><path fill="currentColor" d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>`;
+  const settings: Record<string, unknown> = { icon, ariaLabel: "Button" };
   for (const key of ["variant", "size", "shape", "width"] as const) {
     if (options[key] !== undefined) settings[key] = options[key];
   }
   if (options.toggle) {
     settings.toggle = true;
     settings.selected = options.selected === true;
-    settings.selectedIcon = mtrl.__icon;
+    settings.selectedIcon = icon;
   }
   if (options.disabled) settings.disabled = true;
   const button = create(settings);
@@ -134,6 +131,17 @@ for (const size of SIZES) {
   });
 }
 
+// A selected square toggle uses the round shape at rest.
+for (const size of SIZES) {
+  cases.push({
+    id: `filled/${size}/square toggle selected`,
+    mount,
+    config: { variant: "filled", size, shape: "square", toggle: true, selected: true },
+    parts,
+    properties,
+  });
+}
+
 // States on the filled button, and the state layer's opacities.
 for (const state of ["hover", "focus", "pressed"] as const) {
   cases.push({ id: `filled/m/${state}`, state, mount, config: { variant: "filled", size: "m" }, parts, properties });
@@ -146,6 +154,39 @@ cases.push({
   parts: [{ name: "root", selector: ".mtrl-icon-button" }, { name: "icon", selector: ".mtrl-icon-button__icon" }, { name: "ripple wave", selector: ".mtrl-ripple-wave" }],
   properties: ["opacity", "backgroundColor", "width", "height"],
 });
+
+// The colour tokens distinguish the ordinary button from both toggle states.
+const target = { selector: ".mtrl-icon-button" };
+const ripple = { name: "ripple wave", selector: ".mtrl-icon-button .mtrl-ripple-wave" };
+function addStateCase(variant: string, state: "hover" | "focus-visible" | "pressed" | "disabled", selected?: boolean) {
+  const selection = selected === undefined ? undefined : selected ? "selected" : "unselected";
+  const config = {
+    variant, size: "m", ...(selection && { toggle: true, selected }),
+    ...(state === "disabled" && { disabled: true }),
+  };
+  const stateProbe: StateProbe = {
+    target, selection,
+    ...(state === "pressed" && { marker: { selector: ripple.selector }, layer: { part: ripple.name } }),
+    ...((state === "hover" || state === "focus-visible") && { layer: { part: "state layer" } }),
+  };
+  const coordinates = selection ? `toggle ${selection}/${state}` : `ordinary/${state}`;
+  cases.push({
+    id: `${variant}/m/${coordinates}`, mount, config, state, stateProbe, properties,
+    parts: state === "pressed" ? [...parts, ripple] : parts,
+  });
+}
+for (const variant of VARIANTS) {
+  for (const selected of [false, true]) {
+    for (const state of ["hover", "focus-visible", "pressed"] as const) addStateCase(variant, state, selected);
+  }
+  if (variant !== "filled") {
+    addStateCase(variant, "hover");
+    if (variant !== "standard") addStateCase(variant, "focus-visible");
+    addStateCase(variant, "pressed");
+  }
+}
+addStateCase("outlined", "disabled", false);
+addStateCase("outlined", "disabled", true);
 
 // Disabled, per variant.
 for (const variant of VARIANTS) {
@@ -190,9 +231,6 @@ const chosen = selectFixtureCases(cases);
 const engine = fixtureEngine();
 
 const harness = await createConformanceHarness({ component: "icon-button", engine });
-await harness.page.evaluate((svg) => {
-  (window as unknown as { mtrl: Record<string, unknown> }).mtrl.__icon = svg;
-}, ICON);
 try {
   const rows = await harness.measure(chosen);
   // Self-asserting fixture: every row found its root and its icon.

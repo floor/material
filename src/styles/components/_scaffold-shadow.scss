@@ -1,0 +1,2 @@
+// The shadow hosts adopt scaffold geometry without the light-DOM preview.
+@forward "scaffold" with ($page-preview: false);

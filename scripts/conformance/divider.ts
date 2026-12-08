@@ -34,10 +34,11 @@ const cases: Case[] = (["full-width", "inset", "middle-inset"] as const).flatMap
   ),
 );
 
+const chosen = selectFixtureCases(cases);
 const engine = fixtureEngine();
 const harness = await createConformanceHarness({ component: "divider", engine });
 try {
-  const rows = await harness.measure(selectFixtureCases(cases));
+  const rows = await harness.measure(chosen);
   for (const row of rows) assert.ok(row.parts.divider && row.parts.fixture, row.id);
   console.log(JSON.stringify({ source: harness.source, engine, rows }, null, 2));
 } finally {

@@ -4624,12 +4624,37 @@
       "status": "public"
     },
     {
+      "name": "ScaffoldPaneBarEdge",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldPaneBarSlot",
+      "kind": "type",
+      "status": "public"
+    },
+    {
       "name": "ScaffoldPaneRequest",
       "kind": "type",
       "status": "public"
     },
     {
+      "name": "ScaffoldPaneResizeDetail",
+      "kind": "type",
+      "status": "public"
+    },
+    {
       "name": "ScaffoldRegion",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldResizeMode",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldResizeToggle",
       "kind": "type",
       "status": "public"
     },
@@ -4640,6 +4665,11 @@
     },
     {
       "name": "ScaffoldSize",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldSnapAnchor",
       "kind": "type",
       "status": "public"
     }
@@ -4676,6 +4706,11 @@
       "status": "public"
     },
     {
+      "name": "ScaffoldPaneResizeEvent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
       "name": "ScaffoldSizeChangeEvent",
       "kind": "type",
       "status": "public"
@@ -4692,6 +4727,48 @@
     },
     {
       "name": "ScaffoldTreeOptions",
+      "kind": "type",
+      "status": "public"
+    }
+  ],
+  "scaffold/navigation": [
+    {
+      "name": "AdaptiveNavigationComponent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "AdaptiveNavigationConfig",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "AdaptiveNavigationEvents",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "createAdaptiveNavigation",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "default",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "resolveNavigationMode",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldNavigationExpandAt",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldNavigationMode",
       "kind": "type",
       "status": "public"
     }

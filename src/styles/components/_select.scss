@@ -86,6 +86,14 @@ $menu: "#{base.$prefix}-menu";
         max-width: initial;
     }
 
+    // The same cap on the menu itself. The measurement clone is appended
+    // away from the sibling slot, and it copies the menu's classes.
+    @at-root .#{$menu}--select {
+        max-height: 20rem;
+        overflow-y: auto;
+        max-width: initial;
+    }
+
     // The outlined autocomplete label keeps its enabled tone on hover.
     &.#{$field}--outlined:hover:not(.#{$field}--focused):not(.#{$field}--disabled):not(.#{$field}--error):not(:has(.#{$field}__input:disabled)) {
         .#{$field}__label {
@@ -105,7 +113,7 @@ $menu: "#{base.$prefix}-menu";
 .#{$component}__menu > .#{base.$prefix}-menu__list {
     > .#{base.$prefix}-menu__item,
     > .#{base.$prefix}-menu__group > ul > .#{base.$prefix}-menu__item {
-        min-height: 3rem;
+        min-height: calc(3rem - 4px * var(--#{base.$prefix}-menu-density-step, 0));
     }
 }
 

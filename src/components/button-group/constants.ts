@@ -84,12 +84,13 @@ export const BUTTON_GROUP_SIZES = {
  * Material 3 button group tokens per size (dp): container height, button
  * icon size, standard between-space, connected inner corner and its shape
  * scale step, and the pressed inner corner.
- * https://m3.material.io/components/button-groups/specs read 2026-11-29.
+ * https://m3.material.io/components/button-groups/specs read 2026-12-06.
+ * The XS resting inner corner uses the published Small corner token.
  * Compose publishes the pressed corner for the small size only
  * (ConnectedButtonGroupSmallTokens.PressedInnerCornerCornerSize).
  */
 export const BUTTON_GROUP_SIZE_TOKENS = {
-  xs: { height: 32, icon: 20, standardGap: 18, connectedCorner: 4, connectedStep: "extra-small", pressedCorner: 4, pressedStep: "extra-small" },
+  xs: { height: 32, icon: 20, standardGap: 18, connectedCorner: 8, connectedStep: "small", pressedCorner: 4, pressedStep: "extra-small" },
   s: { height: 40, icon: 20, standardGap: 12, connectedCorner: 8, connectedStep: "small", pressedCorner: 4, pressedStep: "extra-small" },
   m: { height: 56, icon: 24, standardGap: 8, connectedCorner: 8, connectedStep: "small", pressedCorner: 4, pressedStep: "extra-small" },
   l: { height: 96, icon: 32, standardGap: 8, connectedCorner: 16, connectedStep: "large", pressedCorner: 12, pressedStep: "medium" },

@@ -44,6 +44,71 @@ scenario(section(main, "Variants & sizes"), {
   ).join(" / "),
 });
 
+const restButtons = [];
+scenario(section(main, "Variants & sizes"), {
+  title: "Round corners and end padding at rest",
+  lookFor: "Move the pointer away and compare the five filled sizes.",
+  expected: "Each button has round ends. The end padding follows its size.",
+  mount: (body) => {
+    const row = Object.assign(document.createElement("div"), { className: "tp-row" });
+    for (const size of ["xs", "s", "m", "l", "xl"]) {
+      const { element } = createButton({ size, variant: "filled", text: size.toUpperCase() });
+      restButtons.push({ size, element });
+      row.append(element);
+    }
+    body.append(row);
+  },
+  measure: () => restButtons.map(({ size, element }) => {
+    const style = getComputedStyle(element);
+    return `${size.toUpperCase()} · ${style.borderTopLeftRadius} radius · ${style.paddingInlineEnd} end padding`;
+  }).join(" / "),
+});
+
+const outlinedButtons = [];
+scenario(section(main, "Variants & sizes"), {
+  title: "Outlined button stroke by size",
+  lookFor: "Compare the outlines with the pointer away from the buttons.",
+  expected: "The reading shows the stroke width for each size from XS to XL.",
+  mount: (body) => {
+    const row = Object.assign(document.createElement("div"), { className: "tp-row" });
+    for (const size of ["xs", "s", "m", "l", "xl"]) {
+      const { element } = createButton({ size, variant: "outlined", text: size.toUpperCase() });
+      outlinedButtons.push({ size, element });
+      row.append(element);
+    }
+    body.append(row);
+  },
+  measure: () => outlinedButtons.map(({ size, element }) =>
+    `${size.toUpperCase()} · ${getComputedStyle(element).borderTopWidth}`,
+  ).join(" / "),
+});
+
+const restingToggles = [];
+scenario(section(main, "States"), {
+  title: "Toggle paint at rest",
+  lookFor: "Move the pointer away and compare the selected and unselected pair for each variant.",
+  expected: "Each pair shows the container, label, and icon colours for its resting selection state.",
+  mount: (body) => {
+    const icon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 11h14v2H5z"/></svg>';
+    for (const variant of ["filled", "elevated", "tonal", "outlined"]) {
+      const row = Object.assign(document.createElement("div"), { className: "tp-row" });
+      for (const selected of [false, true]) {
+        const { element } = createButton({ variant, size: "m", toggle: true, selected, icon,
+          text: `${variant} ${selected ? "selected" : "unselected"}` });
+        restingToggles.push(element);
+        row.append(element);
+      }
+      body.append(row);
+    }
+  },
+  measure: () => restingToggles.map(button => {
+    const surface = getComputedStyle(button);
+    const label = getComputedStyle(button.querySelector(".mtrl-button__text"));
+    const icon = getComputedStyle(button.querySelector(".mtrl-button__icon"));
+    return `${button.textContent.trim()} · ${surface.backgroundColor} container · ${label.color} label · ${icon.color} icon`;
+  }).join(" / "),
+});
+
 const policy = { seen: [], buttons: [] };
 scenario(section(main, "States"), {
   title: "Icon markup and the HTML policy",
@@ -71,7 +136,7 @@ let toggle;
 scenario(section(main, "States"), {
   title: "Selected small square toggle",
   lookFor: "select the button, then move the pointer away",
-  expected: "the resting selected corner is 12 px",
+  expected: "the resting selected corner is 20 px",
   mount: (body) => {
     toggle = createButton({ size: "s", shape: "square", toggle: true, selected: true, text: "Save" });
     body.append(toggle.element);

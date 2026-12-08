@@ -24,7 +24,10 @@ g.cancelAnimationFrame = () => {};
 g.ResizeObserver = class { observe() {} disconnect() {} unobserve() {} };
 
 import createTextField from "../../../src/components/text-field";
+import { withCounter } from "../../../src/components/text-field/features/counter";
 import * as rowHelpers from "../../../src/components/text-field/features/field";
+import { createBase, withElement } from "../../../src/core/compose/component";
+import { withLifecycle } from "../../../src/core/compose/features/lifecycle";
 
 const ICON = '<svg viewBox="0 0 24 24"><path d="M0 0h24v24H0z"/></svg>';
 const mount = (config: Record<string, unknown> = {}) => {
@@ -54,7 +57,7 @@ describe("text field anatomy", () => {
     const field = mount({ variant: "outlined", leadingIcon: ICON, trailingIcon: ICON, prefixText: "$", supportingText: "Help" });
     expect(names(field.element)).toEqual(["field", "supporting"]);
     expect(field.field.className).toBe("mtrl-text-field__field");
-    expect(names(field.field)).toEqual(["label", "input", "outline", "leading-icon", "trailing-icon", "prefix"]);
+    expect(names(field.field)).toEqual(["sizer", "label", "input", "outline", "leading-icon", "trailing-icon", "prefix"]);
     expect(names(field.element.querySelector(".mtrl-text-field__supporting")!)).toEqual(["helper"]);
   });
 
@@ -166,6 +169,48 @@ describe("text field character counter", () => {
     expect(counter(mount())).toBeNull();
   });
 
+  test("the counter reserves one draw at construction and formats its ID on first use", () => {
+    const component = withLifecycle()(withElement()(createBase({})));
+    const input = document.createElement("input");
+    const toString = Number.prototype.toString;
+    const random = Math.random;
+    const counts: number[] = [];
+    let draws = 0;
+    let formats = 0;
+    let firstId: string | undefined;
+    let lastId: string | undefined;
+    try {
+      Math.random = () => {
+        draws++;
+        return 0.123456789;
+      };
+      Number.prototype.toString = function (radix?: number) {
+        if (radix === 36 && this.valueOf() === 0.123456789) formats++;
+        return toString.call(this, radix);
+      };
+      const stage = withCounter({})({ ...component, input });
+      counts.push(formats);
+      input.maxLength = 8;
+      stage.updateCounter();
+      counts.push(formats);
+      firstId = counter(stage)?.id;
+      input.removeAttribute("maxlength");
+      stage.updateCounter();
+      input.maxLength = 10;
+      stage.updateCounter();
+      counts.push(formats);
+      lastId = counter(stage)?.id;
+    } finally {
+      Number.prototype.toString = toString;
+      Math.random = random;
+      component.lifecycle.destroy();
+    }
+    expect(draws).toBe(1);
+    expect(counts).toEqual([0, 1, 1]);
+    expect(firstId).toBe("mtrl-text-field-counter-4fzzzxj");
+    expect(lastId).toBe(firstId);
+  });
+
   test("shows count/max at the end of the row, after the helper", () => {
     const field = mount({ maxLength: 20, value: "Ada", supportingText: "Help" });
     expect(names(field.element.querySelector(".mtrl-text-field__supporting")!)).toEqual(["helper", "counter"]);
@@ -201,6 +246,32 @@ describe("text field character counter", () => {
     expect(counter(field)).toBeNull();
     expect(field.input.hasAttribute("aria-describedby")).toBe(false);
     expect(names(field.element)).toEqual(["field"]);
+  });
+
+  test("direct maxlength removal clears the original counter token even after an ID edit", async () => {
+    const field = mount({ supportingText: "Help" });
+    const helperId = field.supportingTextElement!.id;
+    try {
+      field.input.setAttribute("aria-describedby", `outside ${helperId}`);
+      field.input.setAttribute("maxlength", "8");
+      await settleAttributes();
+      const first = counter(field)!;
+      const id = first.id;
+      expect(field.input.getAttribute("aria-describedby")).toBe(`outside ${helperId} ${id}`);
+      first.id = "changed";
+      field.input.removeAttribute("maxlength");
+      await settleAttributes();
+      expect(counter(field)).toBeNull();
+      expect(field.input.getAttribute("aria-describedby")).toBe(`outside ${helperId}`);
+      field.input.setAttribute("maxlength", "10");
+      await settleAttributes();
+      expect(counter(field)).not.toBe(first);
+      expect(counter(field)?.id).toBe(id);
+      expect(counter(field)?.textContent).toBe("0/10");
+      expect(field.input.getAttribute("aria-describedby")).toBe(`outside ${helperId} ${id}`);
+    } finally {
+      field.destroy();
+    }
   });
 
   test("error is the field's: the counter only follows the root class", () => {

@@ -50,14 +50,19 @@ export const withCounter =
     const PREFIX = config.prefix || "mtrl";
     const NAME = config.componentName || "text-field";
     const root = component.element;
-    const rowClass = `${PREFIX}-${NAME}__supporting`;
-    const id = `${PREFIX}-${NAME}-counter-${Math.random().toString(36).slice(2, 9)}`;
+    let rowClass = "";
+    // Reserve the draw in construction order and format the ID when needed.
+    let id: number | string = Math.random();
     let counter: HTMLElement | null = null;
 
     const update = (): void => {
       const max = maxLengthOf(input);
       if (max > 0) {
         if (!counter) {
+          if (typeof id === "number") {
+            rowClass = `${PREFIX}-${NAME}__supporting`;
+            id = `${PREFIX}-${NAME}-counter-${id.toString(36).slice(2, 9)}`;
+          }
           counter = document.createElement("div");
           counter.className = `${PREFIX}-${NAME}__counter`;
           counter.id = id;
@@ -69,7 +74,7 @@ export const withCounter =
         counter.remove();
         counter = null;
         releaseSupportingRow(root, rowClass);
-        removeIdRef(input, "aria-describedby", id);
+        if (typeof id === "string") removeIdRef(input, "aria-describedby", id);
       }
     };
 
