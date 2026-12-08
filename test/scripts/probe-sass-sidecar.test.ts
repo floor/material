@@ -304,3 +304,30 @@ describe("Sass paint sidecar", () => {
     }
   });
 });
+
+test("uses the authored part vocabulary and scopes compound selectors to their owners", () => {
+  const cases: Record<string, string | undefined> = {
+    ".mtrl-switch__thumb": "handle",
+    ".mtrl-switch__track": "track",
+    ".mtrl-switch__track::after": "state-layer",
+    ".mtrl-switch__track::before": undefined,
+    ".mtrl-switch__thumb-icon svg": "icon",
+    ".mtrl-switch__thumb-icon + svg": undefined,
+    ".mtrl-select__layer": "state-layer",
+    ".mtrl-toolbar__text": "label-text",
+    ".mtrl-toolbar__label": "label-text",
+    ".mtrl-search__suggestion-supporting": "supporting-text",
+    ".mtrl-timepicker__dial-number": "clock-dial.label-text",
+    ".mtrl-top-app-bar--search .mtrl-search__container": "search.container",
+    ".mtrl-top-app-bar input[type=search]": "search.input-text",
+    ".mtrl-top-app-bar .mtrl-search__label": "search.label-text",
+    ".mtrl-toolbar__fab": "fab",
+    ".mtrl-toolbar__fab > .mtrl-fab": "fab.container",
+    ".mtrl-toolbar__fab > .mtrl-fab .mtrl-fab__icon svg": "fab.icon",
+    ".mtrl-toolbar__fab + .mtrl-fab": "container",
+    ".mtrl-toolbar:has(.mtrl-toolbar__fab) .mtrl-fab": "container",
+  };
+  const sheet = indexSassPaint(Object.keys(cases).map(selector =>
+    `${selector} { color: var(--mtrl-sys-color-on-surface); }`).join("\n"));
+  expect(Object.fromEntries(Object.keys(cases).map(selector => [selector, sheet[selector]?.color?.[0]?.part]))).toEqual(cases);
+});

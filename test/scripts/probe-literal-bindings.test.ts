@@ -97,3 +97,22 @@ test("Snackbar pressed opacity requires a held wave inside the matching control"
   const released = { ...pressed, proof: { ...pressed.proof, held: undefined } };
   expect(readProbeLiterals({ ...stock, cases: [released] }, delivery, [opacity])[0]?.state).toBe("review");
 });
+
+test("a compound literal joins the exact leaf to an authored owning slot", () => {
+  const slot = ".mtrl-toolbar__fab";
+  const fab = ".mtrl-fab";
+  const leaf = { ...node, id: "0/1/0", parent: "0/1", parts: ["fab"], selectors: [fab], style: { width: "56px" } };
+  const host = { ...node, id: "0/1", selectors: [slot] };
+  const stock: ProbeSnapshot = { ...snapshot, component: "toolbar", theme: { ...snapshot.theme, kind: "control" },
+    cases: [{ ...fixture, nodes: [host, leaf] }] };
+  const delivery = { ...sidecar, deliveries: { "styles.css": {
+    ...sidecar.deliveries["styles.css"], parts: { toolbar: { [slot]: "fab" }, fab: { [fab]: "container" } },
+  } } };
+  const width = { ...target, fixturePart: "fab", grammarPart: "fab.container", property: "width" };
+  expect(readProbeLiterals(stock, delivery, [width])[0]).toMatchObject({
+    state: "read", reading: { element: leaf.id, selectors: [slot, fab], value: "56px" },
+  });
+  const unrelated = { ...stock, cases: [{ ...fixture, nodes: [{ ...host, id: "0/2" }, leaf] }] };
+  expect(readProbeLiterals(unrelated, delivery, [width])[0]?.state).toBe("review");
+  expect(readProbeLiterals(stock, delivery, [{ ...width, grammarPart: "fab.icon" }])[0]?.state).toBe("review");
+});
