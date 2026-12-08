@@ -1,5 +1,11 @@
 #!/usr/bin/env bun
-/** Check the carousel layout padding on the factory, element and SSR upgrade paths. */
+/**
+ * Check the carousel layout padding on the factory, element and SSR upgrade paths.
+ *
+ * The full run reads both engines and takes about nine minutes, above the CI
+ * job limit, so CI shards it one engine per job with `--engine=chromium` and
+ * `--engine=webkit`. The union of the two shards is the whole check.
+ */
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { chromium, webkit, type Browser, type Page } from "playwright";
@@ -7,6 +13,15 @@ import { compileString } from "sass";
 import type { CarouselComponent, CarouselVariant } from "../src/components/carousel/types";
 import { registerStyles } from "../src/elements/styles";
 import { renderElement } from "../src/ssr/render-element";
+
+// A bare `--engine` or `--engine=` must never fall back to both engines: a
+// caller that meant to shard would silently run the whole check again.
+if (process.argv.includes("--engine")) throw new Error("Use --engine=chromium or --engine=webkit");
+const asked = process.argv.find(arg => arg.startsWith("--engine="))?.slice("--engine=".length);
+if (asked !== undefined && asked !== "chromium" && asked !== "webkit") {
+  throw new Error(`Unknown --engine value ${JSON.stringify(asked)}; use chromium or webkit`);
+}
+const engines: readonly ("chromium" | "webkit")[] = asked === undefined ? ["chromium", "webkit"] : [asked];
 
 type Spec = {
   lead: number;
@@ -299,9 +314,9 @@ const checkFluidReducedMotionEnd = async (browser: Browser, engine: string): Pro
 };
 
 const failures: string[] = [];
-for (const [engine, launcher] of [["chromium", chromium], ["webkit", webkit]] as const) {
+for (const engine of engines) {
   if (engine === "webkit" && process.argv.includes("--skip-missing-webkit")) continue;
-  const browser = await launcher.launch();
+  const browser = await (engine === "chromium" ? chromium : webkit).launch();
   try {
     for (const motion of ["no-preference", "reduce"] as const) failures.push(...await run(browser, engine, motion));
     failures.push(...await checkReducedMotionBands(browser, engine));
