@@ -14,9 +14,10 @@ type NavigationFixture = {
   mount: Case["mount"];
   item: string;
   variants: Record<string, { config: object; parts: Part[]; geometryOnly?: boolean }>;
+  additionalCases?: readonly Case[];
 };
 
-export async function measureNavigation({ component, variants, mount, item }: NavigationFixture) {
+export async function measureNavigation({ component, variants, mount, item, additionalCases = [] }: NavigationFixture) {
   const engine = fixtureEngine();
   const cases: Case[] = [];
   for (const [variant, { config, parts, geometryOnly }] of Object.entries(variants)) {
@@ -52,7 +53,7 @@ export async function measureNavigation({ component, variants, mount, item }: Na
       add(scheme, "ltr", false, "disabled");
     }
   }
-  const wanted = selectFixtureCases(cases);
+  const wanted = selectFixtureCases([...cases, ...additionalCases]);
   const harness = await createConformanceHarness({ component, engine });
   const errors: string[] = [];
   harness.page.on("pageerror", error => errors.push(error.message));
