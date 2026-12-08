@@ -119,11 +119,39 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
     expect(rows.filter(row => row.inDenominator)).toHaveLength(4599);
     expect(rows.filter(row => row.state === "not-applicable")).toHaveLength(123);
     expect(missing.every(row => row.inDenominator && row.reasonCode === "unimplemented-variant")).toBe(true);
-    expect([...counts].map(([issue, tokens]) => [issue, tokens.length]).sort()).toEqual([[1125, 24], [1126, 33], [981, 16]]);
+    expect([...counts].map(([issue, tokens]) => [issue, tokens.length]).sort()).toEqual([
+      [1125, 24], [1126, 33], [1134, 7], [1135, 17], [1136, 21], [981, 16],
+    ]);
     for (const tokens of counts.values()) expect(new Set(tokens.map(row => row.issueKey)).size).toBe(1);
     const available = resolveToken("md.comp.fab.primary.container.color");
     expect(available.state).toBe("not-yet-measured");
     expect(available.issue).toBeUndefined();
+  });
+
+  test("Menu API gaps, tint and grammar-review tokens keep their distinct dispositions", () => {
+    const menu = (token: string) => resolveToken(token, { cataloguePage: "menus" });
+    expect(menu("md.comp.menus.horizontal.container.shape")).toMatchObject({
+      state: "not-implemented", inDenominator: true, issue: 1134,
+    });
+    expect(menu("md.comp.menus.standard.disabled.icon-button.icon.color")).toMatchObject({
+      state: "not-implemented", inDenominator: true, issue: 1135,
+    });
+    expect(menu("md.comp.menu.list-item.with-trailing-icon.hover.icon.color")).toMatchObject({
+      state: "not-implemented", inDenominator: true, issue: 1136,
+    });
+    expect(menu("md.comp.menu.container.surface-tint-layer.color")).toMatchObject({
+      state: "not-measurable", inDenominator: true, reasonCode: "no-separate-tint-paint",
+    });
+    for (const token of [
+      "md.comp.menu.list-item.selected.with-leading-icon.trailing-icon.color",
+      "md.comp.menus.horizontal.icon-only.menu-item.selected.shape",
+      "md.comp.menus.standard.icon-button.container.color",
+      "md.comp.menu.list-item.with-trailing-icon.trailing-icon.size",
+    ]) {
+      const row = menu(token);
+      expect(row).toMatchObject({ state: "not-yet-measured", inDenominator: true });
+      expect(row.issue).toBeUndefined();
+    }
   });
 
   test("measurement evidence stays with its page when Button and Split button share a token", () => {
