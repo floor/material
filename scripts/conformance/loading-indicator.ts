@@ -19,6 +19,7 @@ const mount:Case["mount"]=(mtrl,host,data)=>{
 const root=".mtrl-loading-indicator";
 const parts=[
   part("root",root),{...part("canvas",root+" canvas"),bitmap:true},
+  part("active-indicator",root+" canvas"),
   part("progressbar",root+"[role='progressbar'][aria-label='Loading results']"),
   part("value",root+"[aria-valuenow]"),
 ];
