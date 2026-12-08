@@ -2070,7 +2070,7 @@
     }
   },
   "navigation-bar/indicator-trailing-space/horizontal/selected": {
-    "reason": "The website shows 20 dp on the active pill trailing edge. The reference choice is pending.",
+    "reason": "The token table specifies md.sys.measurement.space200 (16 dp) and Compose paints 16 dp; only the Measurements diagram annotates 20 dp. The token table is normative for tokens, so the row is a match.",
     "compose": {
       "value": "16dp",
       "file": "NavigationBarHorizontalItemTokens.kt",
@@ -2079,10 +2079,10 @@
       "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationBarHorizontalItemTokens.kt#L30"
     },
     "spec": {
-      "value": "20dp",
+      "value": "16dp",
       "url": "https://m3.material.io/components/navigation-bar/specs",
       "section": "Horizontal navigation bar",
-      "read": "2026-11-26"
+      "read": "2026-12-08"
     }
   },
   "navigation-bar/item-width/horizontal/medium-width": {

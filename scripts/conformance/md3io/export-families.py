@@ -87,6 +87,20 @@ ROW_INDEX={}
 for _rec in MAT.values():
     for _p in ((_rec.get("component") or {}).get("properties") or []):
         if _p.get("id"): ROW_INDEX[_p["id"]]=_p
+# A token can be measured in another component's record (a select token inside text-field.json,
+# for one). The family-local lookup below stays first; this index lets a token read the rows any
+# record carries, so a real measurement is not reported as not-yet-measured.
+GLOBAL_ROWS={}
+for _rec in MAT.values():
+    for _p in ((_rec.get("component") or {}).get("properties") or []):
+        _toks=set()
+        _sec=(_p.get("spec") or {}).get("section") or ""
+        _m=re.search(r"(md\.[A-Za-z0-9_.\-]+)$", _sec)
+        if _m: _toks.add(_m.group(1))
+        _st=(_p.get("spec") or {}).get("token")
+        if _st: _toks.add(_st)
+        for _a in (_p.get("m3Tokens") or []): _toks.add(_a)
+        for _t in _toks: GLOBAL_ROWS.setdefault(_t,[]).append(_p)
 MATRIX_ALIAS={"floating-action-button":"fab","icon-buttons":"icon-button","segmented-buttons":"segmented-button","button-groups":"button-group","cards":"card","toolbars":"toolbar","app-bars":"app-bar","bottom-sheets":"bottom-sheet","side-sheets":"side-sheet","date-pickers":"datepicker","time-pickers":"timepicker","progress-indicators":"progress","radio-button":"radio","text-fields":"text-field"}
 def matrix_for(slug):
     name=MATRIX_ALIAS.get(slug,slug)
@@ -452,6 +466,8 @@ def build(display):
             if n in toks:
                 pp=next((candidate for candidate in mat["component"]["properties"] if id(candidate)==rid),None)
                 if pp: token_rows.append(pp); used.add(rid)
+        for _extra in GLOBAL_ROWS.get(n,[]):
+            if _extra not in token_rows: token_rows.append(_extra)
         if token_rows:
             # A token can be measured in more than one case. Take the worst verdict across its
             # rows - a differing row must never be hidden behind a matching one - and show the
