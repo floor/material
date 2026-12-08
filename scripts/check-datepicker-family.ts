@@ -29,7 +29,7 @@ const bundle = await Bun.build({
         path: resolve(repoRoot, "datepicker-family-entry.ts"),
       }));
       build.onLoad({ filter: /datepicker-family-entry\.ts$/ }, () => ({
-        contents: `import createDatePicker from ${at("src/components/datepicker/index.ts")}; (window as any).createDatePicker = createDatePicker;`,
+        contents: `import createDatePicker from ${at("src/components/datepicker/index.ts")}; (window as unknown as { createDatePicker: typeof createDatePicker }).createDatePicker = createDatePicker;`,
         loader: "ts",
       }));
     },
@@ -37,6 +37,10 @@ const bundle = await Bun.build({
 });
 assert(bundle.success, String(bundle.logs));
 const js = await bundle.outputs[0]!.text();
+
+type FixtureWindow = Window & {
+  createDatePicker: (config: Record<string, unknown>) => { element: HTMLElement; open(): void };
+};
 
 const failures: string[] = [];
 let checks = 0;
@@ -66,7 +70,7 @@ for (const [engine, launcher] of [["chromium", chromium], ["webkit", webkit]] as
         await page.evaluate((v) => {
           const mount = document.getElementById("mount")!;
           mount.replaceChildren();
-          const picker = (window as any).createDatePicker({
+          const picker = (window as unknown as FixtureWindow).createDatePicker({
             variant: v, selectionMode: "single", initialView: "day",
             value: new Date(2026, 5, 10), locale: "en-US", animate: false,
           });
@@ -128,7 +132,7 @@ for (const [engine, launcher] of [["chromium", chromium], ["webkit", webkit]] as
       await page.evaluate(() => {
         const mount = document.getElementById("mount")!;
         mount.replaceChildren();
-        const picker = (window as any).createDatePicker({
+        const picker = (window as unknown as FixtureWindow).createDatePicker({
           variant: "modal-input", selectionMode: "single", initialView: "day",
           value: new Date(2026, 5, 10), locale: "en-US", animate: false,
         });
@@ -163,7 +167,7 @@ for (const [engine, launcher] of [["chromium", chromium], ["webkit", webkit]] as
       await page.evaluate(() => {
         const mount = document.getElementById("mount")!;
         mount.replaceChildren();
-        const picker = (window as any).createDatePicker({
+        const picker = (window as unknown as FixtureWindow).createDatePicker({
           variant: "modal", selectionMode: "range", initialView: "day",
           value: [new Date(2026, 5, 10), new Date(2026, 5, 16)], locale: "en-US", animate: false,
         });
@@ -179,7 +183,7 @@ for (const [engine, launcher] of [["chromium", chromium], ["webkit", webkit]] as
         await page.evaluate((v) => {
           const mount = document.getElementById("mount")!;
           mount.replaceChildren();
-          const picker = (window as any).createDatePicker({
+          const picker = (window as unknown as FixtureWindow).createDatePicker({
             variant: "docked", selectionMode: "single", initialView: v,
             value: new Date(2026, 5, 10), locale: "en-US", animate: false,
           });
