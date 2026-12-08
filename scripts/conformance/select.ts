@@ -42,7 +42,10 @@ const parts=[
   // The floated label keeps its computed font metrics and scales with a
   // transform, so its font metrics read in the painted size.
   {name:"label",selector:".mtrl-select .mtrl-text-field__label",document:true,applyScaleTo:["fontSize","lineHeight"]},
-  part("indicator",field,"::before"),part("outline",".mtrl-select .mtrl-text-field__outline-leading"),
+  // The grammar parts the label-text and input-text tokens name.
+  {name:"label-text",selector:".mtrl-select .mtrl-text-field__label",document:true,applyScaleTo:["fontSize","lineHeight"]},
+  {name:"input-text",selector:input,document:true},
+  part("indicator",field,"::before"),part("state-layer",field,"::before"),part("outline",".mtrl-select .mtrl-text-field__outline-leading"),
   part("outlineEnd",".mtrl-select .mtrl-text-field__outline-trailing"),
   part("support",".mtrl-select .mtrl-text-field__supporting"),part("helper",".mtrl-select .mtrl-text-field__helper"),part("indicatorIcon",".mtrl-select .mtrl-text-field__trailing-icon svg"),
   part("trailing",".mtrl-select .mtrl-text-field__trailing-icon"),part("placeholder",input,"::placeholder"),
