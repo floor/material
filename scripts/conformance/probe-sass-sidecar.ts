@@ -207,6 +207,7 @@ function componentPart(compound: string): string | undefined {
         terminal.endsWith("::after")) return "state-layer";
     if (classes.includes("mtrl-carousel__item") && parts.size === 1 && blocks.size === 1 &&
         terminal.endsWith("::before")) return "state-layer";
+    if (/^\.mtrl-slider__handle(?=[:.-]).*::before$/.test(terminal)) return "handle";
     if (terminal === ".mtrl-text-field__field::before" && /^\.mtrl-text-field--filled(?=[. :])/.test(selector)) return "active-indicator";
     if (/^\.mtrl-list__action(?=[:.])[^ ]*::before$/.test(terminal) || terminal === ".mtrl-drawer__active-indicator::after") {
       return "state-layer";
