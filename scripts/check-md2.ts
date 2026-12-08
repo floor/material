@@ -101,13 +101,15 @@ try {
   } });
 
   try {
+    const { port } = server;
+    assert(port !== undefined, "The fixture server must bind a TCP port");
     const engines = process.argv.includes("--webkit") ? [webkit]
       : process.argv.includes("--chromium") ? [chromium]
       : [chromium, webkit];
     for (const engine of engines) {
       const browser = await engine.launch();
       try {
-        await checkBrowser(browser, server.port);
+        await checkBrowser(browser, port);
       } finally {
         await browser.close();
       }
