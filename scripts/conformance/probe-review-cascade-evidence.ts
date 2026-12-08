@@ -20,7 +20,7 @@ interface Candidate {
   interaction?: { node: string; selector: string };
   inheritance?: { ancestor: string; paintedElement: string; partSelector: string };
 }
-interface ReviewRow { token: string; state: string; reason: string; candidates: readonly Candidate[]; }
+interface ReviewRow { token: string; reason: string; candidates: readonly Candidate[]; publishedRows?: unknown; }
 
 const { values } = parseArgs({
   options: {
@@ -78,10 +78,10 @@ const evidenceOf = (node: Node | undefined, property: string): Declaration | und
 
 const out = [];
 for (const row of report.review) {
-  if (row.state !== "review") continue;
   const owners = (tokenOwners.get(row.token) ?? []).map(owner => `${owner.id} (${owner.spec})`);
   const entry: Record<string, unknown> = {
     token: row.token, cause: row.reason, publishedRowsCitingToken: owners,
+    reportedPublishedRows: row.publishedRows ?? null,
     candidates: row.candidates.map(candidate => {
       const fixture = cases.get(candidate.case);
       const node = fixture?.nodes.find(item => item.id === candidate.element)
