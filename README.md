@@ -101,7 +101,9 @@ If your in-flow layout styles or measures the host box itself, also set `display
 
 ### Motion themes
 
-Import `material/styles/motion-standard` or `material/styles/motion-snappy` and set `data-mtrl-motion` to `standard` or `snappy` on a theme container. The theme applies to descendants, including the contents of component shadow roots.
+For Standard motion, import `material/styles/motion-standard` and set `data-mtrl-motion="standard"` on a theme container.
+For Snappy motion, import `material/styles/motion-snappy` and set `data-mtrl-motion="snappy"` on the container.
+Both presets apply to descendants, including the contents of component shadow roots.
 
 Use `applyMotionTheme` from `material/core/motion` for custom values. Supply damping, stiffness, duration in milliseconds, and easing together for each spring you override.
 
