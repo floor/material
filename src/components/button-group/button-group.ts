@@ -282,7 +282,7 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
         for (const anim of prev) anim.cancel();
         fallbackAnims = next;
         const done = () => { if (fallbackAnims === next) clearFallback(); };
-        if (next[0]?.finished) void next[0].finished.then(done, done);
+        if (typeof next[0]?.finished?.then === 'function') void next[0].finished.then(done, done);
         else done();
       };
       component.element.ownerDocument.addEventListener('pointerup', releaseFallback);
