@@ -410,11 +410,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "-3px",
+          "value": "2px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
@@ -475,7 +475,7 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Ripple.kt#L360"
         },
         "material": {
-          "value": "3px solid Secondary at -3px",
+          "value": "3px solid Secondary at 2px",
           "engines": null,
           "resolved": {
             "light": "#625B71",
@@ -746,7 +746,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "5ad3235b949e40013f747db49175d0a3a125e6a87c4cff97d33115e49bb78d61",
-    "measurementHash": "3cf686b3c7b0c3a782d1f88bbc513c31c48dc5b8c7e5ca88328abfef78250bca"
+    "inputHash": "9e73c2cd44894ecd431d8567dc224e38b211322fd7d377ef2cb6bb27c4a0159f",
+    "measurementHash": "e7ab8626b1690404dd2deabd7382df8c0eb5c6c7dd17915fba75fbf18ba7b097"
   }
 }

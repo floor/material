@@ -2625,21 +2625,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnPrimaryContainer",
+          "value": "Primary",
           "engines": null,
           "resolved": {
-            "light": "#21005D",
-            "dark": "#EADDFF",
-            "seed": "#005138"
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "timepicker/m3/time-input/time-input-field/focus/outline/width",
@@ -2665,16 +2664,15 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "0px",
+          "value": "2px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "timepicker/m3/time-input/time-input-field/hover/label-text/color",
@@ -7048,7 +7046,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "bd4717460dc7b04c155a399996239091438e40169fe62f8bfc1f2628c4613ba9",
-    "measurementHash": "580da955cb6654556df4b2f822b56b32b01c71fb3171f05c061e91a53063e37f"
+    "inputHash": "dac4b74eeb931518a6c72785da533a0602453869a97e5be9572ac282640c3193",
+    "measurementHash": "02852a58c66a18d462e344e32fff04b9a211240bc2ac52093778626087a9dbac"
   }
 }

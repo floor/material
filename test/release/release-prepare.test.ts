@@ -137,6 +137,50 @@ test.each(["prepare", "dry run"])("an empty conformance reference refuses releas
   }
 });
 
+describe("release:prepare with a declared stable release", () => {
+  for (const { caseName, tagged, changelogHasRelease, expectedError } of [
+    { caseName: "accepts a declared version with no changelog section", tagged: "1.0.0" },
+    { caseName: "rejects a declared version with an existing section", tagged: "1.0.0", changelogHasRelease: true,
+      expectedError: "CHANGELOG.md already has a section for 1.1.0" },
+    { caseName: "rejects a declared version equal to the latest stable tag", tagged: "1.1.0",
+      expectedError: "must be newer than the latest stable tag v1.1.0" },
+    { caseName: "rejects a declared version older than the latest stable tag", tagged: "1.10.0",
+      expectedError: "must be newer than the latest stable tag v1.10.0" },
+  ]) {
+    test(caseName, async () => {
+      const root = await fixture();
+      try {
+        const manifest = join(root, "package.json");
+        await writeFile(manifest, JSON.stringify({ name: "fixture", version: "1.1.0" }));
+        const matrixFile = join(root, "conformance/matrix.json");
+        const matrix = JSON.parse(await readFile(matrixFile, "utf8"));
+        await writeFile(matrixFile, JSON.stringify({ ...matrix, material: "1.1.0" }));
+        await git(root, "tag", `v${tagged}`);
+        await git(root, "tag", "v1.20.0-next.0");
+        if (changelogHasRelease) {
+          const changelogFile = join(root, "CHANGELOG.md");
+          const text = await readFile(changelogFile, "utf8");
+          await writeFile(changelogFile, text.replace("## [1.0.0]", "## [1.1.0] - 2026-01-02\n\nReleased.\n\n## [1.0.0]"));
+        }
+        const child = spawnPrepare(root, ["--version", "1.1.0", "--dry-run"]);
+        const [stdout, stderr, status] = await Promise.all([
+          new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited,
+        ]);
+        if (expectedError) {
+          expect(status).toBe(1);
+          expect(stderr).toContain(expectedError);
+        } else {
+          expect(status).toBe(0);
+          expect(stderr).toBe("");
+          expect(stdout).toContain("CHANGELOG.md: a 1.1.0 section");
+        }
+      } finally {
+        await rm(root, { recursive: true, force: true });
+      }
+    });
+  }
+});
+
 describe("release:prepare dry run", () => {
   test("a recent successful scheduled run keeps the plan quiet and writes nothing", async () => {
     const root = await fixture();

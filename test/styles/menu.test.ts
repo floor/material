@@ -55,6 +55,15 @@ describe('menu stylesheet', () => {
     expect(value('.mtrl-menu__item-icon', 'margin-inline-end')).toBe('12px');
   });
 
+  test('the submenu chevron uses on-surface-variant by default and dims with disabled items', () => {
+    // md.comp.menu.cascading-menu-indicator.icon.color = OnSurfaceVariant
+    // (m3.material.io/components/menus/specs; Compose ListTokens.kt:250).
+    expect(value('.mtrl-menu__item--submenu::after', 'background-color')).toBe(
+      'var(--mtrl-menu-supporting, var(--mtrl-sys-color-on-surface-variant))',
+    );
+    expect(value('.mtrl-menu__item--disabled.mtrl-menu__item--submenu::after', 'background-color')).toBe('currentColor');
+  });
+
   test('a selected item takes the secondary-container roles and keeps its check', () => {
     expect(value('.mtrl-menu__item--selected', 'background-color')).toBe('var(--mtrl-sys-color-secondary-container)');
     expect(value('.mtrl-menu__item--selected', 'color')).toBe('var(--mtrl-sys-color-on-secondary-container)');
