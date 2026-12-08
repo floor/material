@@ -1979,10 +1979,10 @@
     }
   },
   "menu/group-padding/segmented/rest": {
-    "reason": "Reference conflict resolved with no change under rule 1 because the measured value matches the pinned Compose design token."
+    "reason": "Material follows M3 md.comp.menus.group.padding (2dp); Compose SegmentedMenuTokens.GroupPadding uses 4.0dp."
   },
   "menu/inactive-container-radius/segmented/inactive": {
-    "reason": "The project owner's 2026-12-03 decision retains the 16 dp parent corner while a submenu is open. The Material spec and the pinned Compose InactiveContainerShape use CornerSmall."
+    "reason": "Accepted deviation (owner decision 2026-12-03, commit 74971ccd7): retains the 16 dp parent corner while a submenu is open. The Material spec (md.comp.menus.inactive.container.shape) and Compose InactiveContainerShape use CornerSmall (8 dp)."
   },
   "menu/item-height/baseline/rest": {
     "reason": "The baseline table gives a 48 dp item height. Compose uses the pinned value as the minimum item height.",
@@ -2025,7 +2025,7 @@
     }
   },
   "menu/label-typography/segmented/rest": {
-    "reason": "Reference conflict resolved with no change under rule 1 because the measured value matches the pinned Compose design token."
+    "reason": "Material follows M3 md.comp.menus.menu-item.label-text.font (LabelLarge); Compose SegmentedMenuTokens.ItemLabelTextFont uses BodyLarge."
   },
   "menu/leading-icon-size/baseline/rest": {
     "reason": "The baseline table gives a 24 dp icon. Menu.kt:2177 uses the shared token as the minimum slot width, while this fixture measures the SVG glyph width.",
@@ -2048,10 +2048,10 @@
     }
   },
   "menu/supporting-typography/segmented/rest": {
-    "reason": "Reference conflict resolved with no change under rule 1 because the measured value matches the pinned Compose design token."
+    "reason": "Material follows M3 md.comp.menus.menu-item.supporting-text.font (BodySmall); Compose SegmentedMenuTokens.ItemSupportingTextFont uses BodyMedium."
   },
   "menu/trailing-typography/segmented/rest": {
-    "reason": "Reference conflict resolved with no change under rule 1 because the measured value matches the pinned Compose design token."
+    "reason": "Material follows M3 md.comp.menus.menu-item.trailing-supporting-text.font (LabelLarge); Compose SegmentedMenuTokens.ItemTrailingSupportingTextFont uses LabelSmall."
   },
   "navigation-bar/focus-ring/horizontal/focus": {
     "reason": "The website's visible ring stays. WCAG 2.4.7 Focus Visible: \"Any keyboard operable user interface has a mode of operation where the keyboard focus indicator is visible.\" WCAG 1.4.11 Non-text Contrast: \"The visual presentation of the following have a contrast ratio of at least 3:1 against adjacent color(s):\" User Interface Components: \"Visual information required to identify user interface components and states, except for inactive components or where the appearance of the component is determined by the user agent and not modified by the author.\" Measured: the 3 px Secondary ring at a 2 px offset (3 px at -3 px on the sheet handle and the list row) is 6.13:1 against Surface in light, 10.91:1 in dark and 6.18:1 in the seed theme; for illustration, Secondary at 10% over Surface composites to 1.15:1, 1.21:1 and 1.15:1; the pinned Ripple.kt uses each component's LocalContentColor, so a component's own layer contrast is not computed here. Resolved by the accessibility clause; no component change.",

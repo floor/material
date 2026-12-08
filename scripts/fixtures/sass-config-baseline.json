@@ -21,11 +21,11 @@
     "scripts/optional-style-profiles.ts": "001b3cb27a2fa887b73962d06891e1dac67dfe16412a7a9fb4157f834937e5ec"
   },
   "contrastSplit": {
-    "sha256": "fe8f05634bab22c93c2aaacde41610187067b13dc29c356680c525a42c216ca4",
-    "length": 467897
+    "sha256": "1fc73ddf63c095babd2d3ad3ad600bbf1c20d77d46873dab24d1b38e3cd0ca5b",
+    "length": 468145
   },
   "sources": {
-    "main": "93ea55abc1cab38724a1979acbea011b74ae89dd86f9898bb3e4aad53c218122",
+    "main": "f44682ef428b11752da0ff552a0dc17697dc0112124bf80716e9048d61add9bd",
     "themes": "05323b604889d1c7bdc7c03459e5ff641ed2a79557fc4c5c70c51d2458f7a8bf",
     "elements": "d2626fefe867505341990b5f8a37eee4d323316d60571462934109764d6f6934",
     "themes/neutral": "e9a059d9e3f7d9aec8fb7432907fd6873384a919265270736023a4e0909fe84d",
@@ -531,7 +531,7 @@
     "elements/css/list.js": "844b4e9caa3332a0ed4226ad84f2b2db52acd8b7aa74ce070b768c7dad35662e",
     "elements/css/loading-indicator.css": "6b9a88d2af9fde8e10723c1073f9cd4b934b7dcd346f5ae328418292d70d10d9",
     "elements/css/loading-indicator.js": "f422f7291e9531d6928280ee63c0af33a073e2fd8c171037690453d783cd57d6",
-    "elements/css/menu.css": "af6246bd8c1f2764c2ee90d4e0dd5784d11ad89c3182febdf56dc7a0b57c9c85",
+    "elements/css/menu.css": "b4eb4ed89ae4b5b46dda653ff569c5ad8d77f820075ac81f8a135b10cecae4e5",
     "elements/css/menu.js": "5c8c3d5f569e742e9116b73730fd946a25f0f6f5ff145cc57446628e3bbebc66",
     "elements/css/navigation-bar.css": "465c599e0fb61761c44ed99bb2c3e57162022cc801ff0864da52b1ee676f154b",
     "elements/css/navigation-bar.js": "6994e954568432f10f9ca223ebfb84a7714105ba88bebf3c8e67c11e0eca69e9",
@@ -644,7 +644,7 @@
     "elements/slider.js": "7d2a5953f98b3f99775324f3e96daab50f0ad31bdcf1ea0030afdc0d1ad5371e",
     "elements/snackbar.js": "4f23d9b14a18cde44f486100ceb6a34feae3e1ef9413f6cb84e58874ed0e7b60",
     "elements/split-button.js": "e3c0c75c309bed510e3f905e9e14998b59555d0e579c24da70713d401b49a694",
-    "elements/styles.js": "dbedd64107e1c02bd39fea5cf17a7feff20437eca413d4a6ee9ba8ccf9638165",
+    "elements/styles.js": "961e57cba68808d343a8fb66a9b5663963e985c02c7d81e12072b6830128aaef",
     "elements/switch.js": "6ee1632259ff17a491d481542f6b8e6c478ab334c2106354d590a6cac9f751c0",
     "elements/tabs.js": "c769e9f6771651f5a3ee137115ac68c9a55ab37cefa5bd9902b24c92ed9a26f2",
     "elements/text-field.js": "d0278bd180454b4b5c530183d518647713cde59659503c3e2a297cb7d19c5f68",
@@ -769,7 +769,7 @@
     "ssr/solid.js": "65137f0a07f819f8066ac665d70bbb4fb027f9440453eb94bf36145ecc31b33e",
     "ssr/svelte.js": "1f741a58b9fd0c26d1517fe07382845644626c796d6e2e420f2687cc5c263ef2",
     "ssr/vue.js": "82545059c3d1184b4ec6fca9f0aa8369df8829c0132864793fef1f8a2df257c5",
-    "styles.css": "805f9b353d487a8c77c371ab3dcc26161f324f7e4fa4ddfd8bb44e091aee764a",
+    "styles.css": "5d2bb209a73cc5c6d8a5bf6e80656a046bbbef438ac18b7ea6860017f53030e2",
     "styles/badge.css": "be52dc9de18a3afbcb5d1004cbe52db5befa9c3cb3585e008aa090952e456c71",
     "styles/badge.js": "79dcf8253d668161aecd89b5569468f8a215fce90c85b0431fe0acad512b84a7",
     "styles/base-elements.css": "29815804190414dd559b36fc74db0204003d859e9c90633d498af64913144ad2",
@@ -822,7 +822,7 @@
     "styles/loading-indicator.js": "e5c047efdd6b313342e4aa88a4999c318afa773b800bedf9d689ecdf4ab7afde",
     "styles/md2.css": "0c4e8fa1559e7b5e5eb7774b38134321fc5275d0156227722a1ddbd6044121a9",
     "styles/md2.js": "121bd221b41d0905f9e3d051b855de2f317bccaebaadf55fd1e055fc7354a68d",
-    "styles/menu.css": "6d12242874174f5abf71925d4c5e085b7e42caa14a2c2562ffadbc9fb034c0ba",
+    "styles/menu.css": "9bdbe629619f5f734951dd2b3f522e66abf0b364c0c2fa9894932470fa93b6ed",
     "styles/menu.js": "1584d79a9903c98830914fc9b2dfc964a289e359b2128142a60ace94118afdb4",
     "styles/navigation-bar.css": "8b3c4bb203da8b82c8f961fa52e7ea621dc65b1e0b0dd8a9304992fe59be690f",
     "styles/navigation-bar.js": "b5875beb48b6935f0563a4cae3ccd6f4af54e9e8b973da0e727791c3fe231c0e",
