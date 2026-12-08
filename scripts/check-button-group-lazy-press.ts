@@ -163,13 +163,17 @@ const mountGroups = (page: Page, zoom: number) => page.evaluate(
   { labels: LABELS, zoom },
 );
 
-const pointer = (page: Page, scene: "base" | "lazy", phase: "pointerdown" | "pointerup") => page.evaluate(
-  ({ id, phase }) => {
-    const group = document.getElementById(`${id}-group`)!;
-    const button = group.querySelectorAll("button")[1]!;
-    button.dispatchEvent(new PointerEvent(phase, { button: 0, pointerId: 7, bubbles: true, cancelable: true, isPrimary: true }));
+// Both groups take the pointer in the same task: a task boundary can fall on
+// a different rendering frame and put one side a frame behind the other.
+const pointer = (page: Page, phase: "pointerdown" | "pointerup") => page.evaluate(
+  ({ phase }) => {
+    for (const id of ["base-scene", "lazy-scene"]) {
+      const group = document.getElementById(`${id}-group`)!;
+      const button = group.querySelectorAll("button")[1]!;
+      button.dispatchEvent(new PointerEvent(phase, { button: 0, pointerId: 7, bubbles: true, cancelable: true, isPrimary: true }));
+    }
   },
-  { id: `${scene}-scene`, phase },
+  { phase },
 );
 
 const frames = async (page: Page): Promise<Frame[]> => page.evaluate(async () => {
@@ -234,11 +238,9 @@ const scenarioWarm = async (page: Page, zoom: number, reduced: boolean, caseName
   await page.emulateMedia({ reducedMotion: reduced ? "reduce" : "no-preference" });
   await mountGroups(page, zoom);
   await warmTheChunk(page);
-  await pointer(page, "base", "pointerdown");
-  await pointer(page, "lazy", "pointerdown");
+  await pointer(page, "pointerdown");
   await page.waitForTimeout(250);
-  await pointer(page, "base", "pointerup");
-  await pointer(page, "lazy", "pointerup");
+  await pointer(page, "pointerup");
   await page.waitForTimeout(700);
   const recorded = await frames(page);
   const moved = recorded.some(frame => Math.abs(frame.base[2]! - recorded[0]!.base[2]!) > 1);
@@ -252,13 +254,11 @@ const scenarioHeldToMidPress = async (page: Page, zoom: number, reduced: boolean
   holdGate();
   await mountGroups(page, zoom);
   await page.waitForTimeout(50);
-  await pointer(page, "base", "pointerdown");
-  await pointer(page, "lazy", "pointerdown");
+  await pointer(page, "pointerdown");
   await page.waitForTimeout(80);
   openGate();
   await page.waitForTimeout(170);
-  await pointer(page, "base", "pointerup");
-  await pointer(page, "lazy", "pointerup");
+  await pointer(page, "pointerup");
   await page.waitForTimeout(700);
   const recorded = await frames(page);
   const neutral = recorded[0]!.lazy;
@@ -283,11 +283,9 @@ const scenarioReleasedWhileHeld = async (page: Page, zoom: number, reduced: bool
   holdGate();
   await mountGroups(page, zoom);
   await page.waitForTimeout(50);
-  await pointer(page, "base", "pointerdown");
-  await pointer(page, "lazy", "pointerdown");
+  await pointer(page, "pointerdown");
   await page.waitForTimeout(250);
-  await pointer(page, "base", "pointerup");
-  await pointer(page, "lazy", "pointerup");
+  await pointer(page, "pointerup");
   await page.waitForTimeout(150);
   openGate();
   await page.waitForTimeout(700);
