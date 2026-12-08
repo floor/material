@@ -2,7 +2,7 @@ import type { SassPartWitness, SassWitness } from "./probe-bindings";
 import type { WitnessBuild } from "./probe-component-proof-bindings";
 import type { ProbeSnapshot, ProbeStylesheet } from "./probe-snapshot-bindings";
 
-type TraceRow = Pick<SassWitness, "role" | "channel"> & { part?: string; guards?: readonly unknown[]; fallbackFor?: string };
+type TraceRow = Pick<SassWitness, "role" | "channel"> & { part?: string; guards?: readonly unknown[] };
 type TraceSelectors = Readonly<Record<string, Readonly<Record<string, readonly TraceRow[]>>>>;
 
 export type SassSidecar = {
@@ -40,8 +40,8 @@ export function sassWitnesses(snapshot: ProbeSnapshot, sidecar: SassSidecar, ser
     for (const selectors of Object.values(delivery.sheets)) {
       for (const [selector, properties] of Object.entries(selectors)) {
         for (const [property, rows] of Object.entries(properties)) {
-          for (const { role, channel, part, guards, fallbackFor } of rows) {
-            if (part && !guards?.length) witnesses.push({ selector, property, role, channel, part, ...(fallbackFor && { fallbackFor }) });
+          for (const { role, channel, part, guards } of rows) {
+            if (part && !guards?.length) witnesses.push({ selector, property, role, channel, part });
           }
         }
       }

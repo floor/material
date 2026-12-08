@@ -11,8 +11,6 @@ export type SassPaint = {
   channel: "css" | "rgb" | "alpha";
   part?: string;
   guards?: readonly string[];
-  /** The component property this role is the authored fallback of. */
-  fallbackFor?: string;
 };
 export type SheetRoles = Record<string, Record<string, SassPaint[]>>;
 export type SheetParts = Record<string, string>;
@@ -100,24 +98,6 @@ function directRole(value: string, locals: ReadonlyMap<string, string | undefine
   return undefined;
 }
 
-/**
- * A colour declaration that falls back to a role for a component property. The
- * binder uses it only where the capture proves the fallback branch was taken.
- */
-function fallbackRole(
-  value: string,
-  locals: ReadonlyMap<string, string | undefined>,
-): { role: string; fallbackFor: string } | undefined {
-  const call = /^var\((.*)\)$/s.exec(value);
-  if (!call) return;
-  const [name, fallback, ...extra] = list.comma(call[1]!);
-  if (!name || !fallback || extra.length) return;
-  const property = name.trim();
-  if (!/^--[\w-]+$/.test(property) || systemVariable(property)) return;
-  const role = directRole(fallback.trim(), locals);
-  return role?.startsWith("md.sys.color.") ? { role, fallbackFor: property } : undefined;
-}
-
 function localVariables(rule: Rule) {
   const locals = new Map<string, string | undefined>();
   for (const node of rule.nodes) {
@@ -151,11 +131,9 @@ function rolesFor(property: string, value: string, locals: ReadonlyMap<string, s
   if (colourProperties.test(property)) {
     const mix = colourMix(value);
     const role = directRole(mix?.colour ?? value, locals);
-    const fallback = role ? undefined : fallbackRole(mix?.colour ?? value, locals);
     const state = mix && statePercent.get(String(Number(mix.percent)));
     return [
       ...(role?.startsWith("md.sys.color.") ? [{ role, channel: "rgb" as const }] : []),
-      ...(fallback ? [{ ...fallback, channel: "rgb" as const }] : []),
       ...(state ? [{ role: stateRole(state), channel: "alpha" as const }] : []),
     ];
   }
@@ -250,7 +228,7 @@ export function indexSassPaint(css: string): SheetRoles {
           for (const role of roles) {
             const item = { ...role, ...(part && { part }), ...(guards.length ? { guards } : {}) };
             if (!evidence.some(row => row.role === item.role && row.channel === item.channel &&
-              row.fallbackFor === item.fallbackFor && JSON.stringify(row.guards) === JSON.stringify(item.guards))) evidence.push(item);
+              JSON.stringify(row.guards) === JSON.stringify(item.guards))) evidence.push(item);
           }
         }
       }
@@ -267,8 +245,8 @@ export function sassSelectorWitnesses(sidecar: Pick<SassRoleSidecar, "sheets">, 
     if (!sheet) throw new Error(`Missing Sass sidecar sheet: ${name}`);
     for (const [selector, properties] of Object.entries(sheet)) {
       for (const [property, paints] of Object.entries(properties)) {
-        for (const { role, channel, part, guards, fallbackFor } of paints) {
-          if (part && !guards?.length && !fallbackFor) witnesses.push({ selector, property, role, channel, part });
+        for (const { role, channel, part, guards } of paints) {
+          if (part && !guards?.length) witnesses.push({ selector, property, role, channel, part });
         }
       }
     }
