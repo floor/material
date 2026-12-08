@@ -4,10 +4,15 @@ import { fieldProperties, interaction, part, runFieldFixture, type ReadState } f
 
 type Config = {
   variant: "docked" | "modal" | "modal-input" | "fullscreen";
+  mountVariant?: "docked" | "modal" | "modal-input" | "fullscreen";
   mode: "single" | "range";
   view: "day" | "month" | "year";
   direction: "ltr" | "rtl";
   animate?: boolean;
+  scope?: "range-selection" | "year-selection";
+  toggle?: true;
+  selected?: boolean;
+  focusSelector?: string;
 };
 
 const mount: Case["mount"] = (mtrl, host, data) => {
@@ -26,7 +31,7 @@ const mount: Case["mount"] = (mtrl, host, data) => {
   const end = new Date(year, month, saturday + 2);
   const create = mtrl.createDatePicker as unknown as (settings: DatePickerConfig) => DatePickerComponent;
   const picker = create({
-    variant: config.variant,
+    variant: config.mountVariant ?? config.variant,
     selectionMode: config.mode,
     initialView: config.view,
     value: config.mode === "range" ? [start, end] : start,
@@ -39,6 +44,16 @@ const mount: Case["mount"] = (mtrl, host, data) => {
   host.append(picker.element);
   page.measuredDatepicker = picker;
   picker.open();
+  if (config.focusSelector) {
+    const dialog = host.querySelector(".mtrl-datepicker__calendar[open]");
+    const target = dialog?.querySelector<HTMLElement>(config.focusSelector);
+    if (dialog && target) {
+      for (const cell of dialog.querySelectorAll<HTMLElement>("[data-date][tabindex='0'], [data-year][tabindex='0'], [data-month][tabindex='0']")) {
+        cell.tabIndex = -1;
+      }
+      target.tabIndex = 0;
+    }
+  }
 };
 
 const calendar = ".mtrl-datepicker__calendar[open]";
@@ -118,8 +133,135 @@ cases.push({
   before: 280,
 });
 
+// Probe residual cases: verified focus/hover/pressed, selection toggles,
+// range-selection/year-selection scopes, and surface-tint-layer no-paint gaps.
+const surfaceTintGap = [{
+  part: "surface-tint-layer",
+  reason: "The date picker calendar paints surface-container-high directly on its dialog surface with no separate tint layer.",
+  disposition: "fixture-gap" as const,
+}];
+for (const variant of ["docked", "modal", "modal-input"] as const) {
+  cases.push({
+    id: `probe-gap/${variant}/surface/rest`,
+    mount,
+    config: { variant, mode: "single", view: "day", direction: "ltr" } satisfies Config,
+    parts: [part("container", calendar), ...parts],
+    properties,
+    before: 280,
+    declaredGaps: surfaceTintGap,
+  });
+}
+
+const probeStates = ["rest", "hover", "focus", "pressed"] as const;
+const addProbeCase = (
+  id: string,
+  config: Config,
+  state: typeof probeStates[number],
+  targetSelector: string,
+  extraParts: Case["parts"] = [],
+) => {
+  const relFocus = targetSelector.startsWith(`${calendar} `) ? targetSelector.slice(calendar.length + 1) : targetSelector;
+  const fullConfig: Config = state === "focus" ? { ...config, focusSelector: relFocus } : config;
+  const markers = state === "rest" ? [] : interaction("verifiedState", targetSelector, state);
+  cases.push({
+    id,
+    mount,
+    config: fullConfig,
+    state,
+    parts: [part("stateTarget", targetSelector), ...parts, ...extraParts, ...markers],
+    properties,
+    before: 280,
+    ...(state !== "rest" ? { stateProbe: { target: { selector: targetSelector } } } : {}),
+  });
+};
+
+// 1. Modal range-selection scope (fullscreen range picker with month subhead + in-range days).
+const rangeDay = `${rangeMiddle} button`;
+for (const state of probeStates) {
+  addProbeCase(
+    `probe-gap/modal/range-selection/${state}`,
+    { variant: "modal", mountVariant: "fullscreen", mode: "range", view: "day", direction: "ltr", scope: "range-selection" },
+    state,
+    rangeDay,
+  );
+}
+
+// 2. Modal year-selection scope (unscoped + selected/unselected toggle).
+const yearBtn = within("year[aria-pressed='false']");
+const selectedYearBtn = within("year[aria-pressed='true']");
+for (const state of probeStates) {
+  addProbeCase(
+    `probe-gap/modal/year-selection/${state}`,
+    { variant: "modal", mode: "single", view: "year", direction: "ltr", scope: "year-selection" },
+    state,
+    yearBtn,
+  );
+  addProbeCase(
+    `probe-gap/modal/year-selection/selected/${state}`,
+    { variant: "modal", mode: "single", view: "year", direction: "ltr", scope: "year-selection", toggle: true, selected: true },
+    state,
+    selectedYearBtn,
+  );
+  addProbeCase(
+    `probe-gap/modal/year-selection/unselected/${state}`,
+    { variant: "modal", mode: "single", view: "year", direction: "ltr", scope: "year-selection", toggle: true, selected: false },
+    state,
+    yearBtn,
+  );
+}
+
+// 3. Modal & Docked day states (verified focus + selected/unselected toggle).
+const selectedDay = `${day}.mtrl-datepicker__day--selected`;
+const todayDay = `${day}[aria-current='date']`;
+for (const variant of ["modal", "docked"] as const) {
+  addProbeCase(
+    `probe-gap/${variant}/day/focus`,
+    { variant, mode: "single", view: "day", direction: "ltr" },
+    "focus",
+    todayDay,
+  );
+  for (const state of probeStates) {
+    addProbeCase(
+      `probe-gap/${variant}/day/selected/${state}`,
+      { variant, mode: "single", view: "day", direction: "ltr", toggle: true, selected: true },
+      state,
+      selectedDay,
+    );
+    addProbeCase(
+      `probe-gap/${variant}/day/unselected/${state}`,
+      { variant, mode: "single", view: "day", direction: "ltr", toggle: true, selected: false },
+      state,
+      unselected,
+    );
+  }
+}
+
+// 4. Docked menu list-item (year menu view: focus + selected toggle).
+addProbeCase(
+  "probe-gap/docked/menu/focus",
+  { variant: "docked", mode: "single", view: "year", direction: "ltr" },
+  "focus",
+  yearBtn,
+);
+for (const state of probeStates) {
+  addProbeCase(
+    `probe-gap/docked/menu/selected/${state}`,
+    { variant: "docked", mode: "single", view: "year", direction: "ltr", toggle: true, selected: true },
+    state,
+    selectedYearBtn,
+  );
+}
+
 await runFieldFixture("datepicker", cases, id => {
   const needed = ["surface", "externalInput"];
+  if (id.startsWith("probe-gap/")) {
+    if (id.includes("/modal-input/")) return [...needed, "header", "dateInput", "fieldLabel", "confirm", "cancel"];
+    if (id.includes("/range-selection/")) return [...needed, "header", "close", "save", "list", "subhead", "rangeCell", "rangeLabel"];
+    if (id.includes("/year-selection/") || id.includes("/menu/")) {
+      return [...needed, "year", "selectedYear", "selectedYearInk", ...(id.includes("/docked/") ? ["yearLeadingIcon"] : [])];
+    }
+    return [...needed, "weekday", "selected", "selectedInk", "day", "previous", "next"];
+  }
   if (id.startsWith("modal-input")) return [...needed, "header", "dateInput", "fieldLabel", "confirm", "cancel"];
   if (id.includes("/year/")) return [...needed, "year", "selectedYear", "selectedYearInk", ...(id.startsWith("docked") ? ["yearLeadingIcon"] : [])];
   if (id.includes("/month/")) return [...needed, "selectedMonth", ...(id.startsWith("docked") ? ["monthItem"] : [])];
