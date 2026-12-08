@@ -191,7 +191,6 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
   "carousel-iframe-drag:check": ["carousel", "timepicker"],
   "carousel-compare:check": ["carousel"],
   "carousel-reference:check": ["carousel"],
-  "carousel-layout-padding:check": ["carousel"],
   "carousel-layout-padding-chromium:check": ["carousel"],
   "carousel-layout-padding-webkit:check": ["carousel"],
   "carousel-fluid-sweep:check": ["carousel"],

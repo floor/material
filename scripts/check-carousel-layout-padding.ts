@@ -14,6 +14,15 @@ import type { CarouselComponent, CarouselVariant } from "../src/components/carou
 import { registerStyles } from "../src/elements/styles";
 import { renderElement } from "../src/ssr/render-element";
 
+// A bare `--engine` or `--engine=` must never fall back to both engines: a
+// caller that meant to shard would silently run the whole check again.
+if (process.argv.includes("--engine")) throw new Error("Use --engine=chromium or --engine=webkit");
+const asked = process.argv.find(arg => arg.startsWith("--engine="))?.slice("--engine=".length);
+if (asked !== undefined && asked !== "chromium" && asked !== "webkit") {
+  throw new Error(`Unknown --engine value ${JSON.stringify(asked)}; use chromium or webkit`);
+}
+const engines: readonly ("chromium" | "webkit")[] = asked === undefined ? ["chromium", "webkit"] : [asked];
+
 type Spec = {
   lead: number;
   trail: number;
@@ -305,9 +314,6 @@ const checkFluidReducedMotionEnd = async (browser: Browser, engine: string): Pro
 };
 
 const failures: string[] = [];
-const asked = process.argv.find(arg => arg.startsWith("--engine="))?.split("=")[1];
-const engines = asked ? [asked] : ["chromium", "webkit"];
-for (const engine of engines) assert(engine === "chromium" || engine === "webkit", `Unknown engine ${engine}`);
 for (const engine of engines) {
   if (engine === "webkit" && process.argv.includes("--skip-missing-webkit")) continue;
   const browser = await (engine === "chromium" ? chromium : webkit).launch();
