@@ -16,7 +16,7 @@
         "spec": {
           "value": "OnPrimary",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 Switch \u00b7 Switch selected handle color",
+          "section": "Tokens & specs · Switch · Switch selected handle color",
           "read": "2026-11-26",
           "resolved": {
             "light": "#FFFFFF",
@@ -65,7 +65,7 @@
         "spec": {
           "value": "Outline",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 Switch \u00b7 Switch unselected handle color",
+          "section": "Tokens & specs · Switch · Switch unselected handle color",
           "read": "2026-11-26",
           "resolved": {
             "light": "#79747E",
@@ -114,7 +114,7 @@
         "spec": {
           "value": "CornerFull",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 Switch \u00b7 Switch handle shape",
+          "section": "Tokens & specs · Switch · Switch handle shape",
           "read": "2026-11-26",
           "resolved": {
             "radius": "circle (CornerFull)"
@@ -154,7 +154,7 @@
         "spec": {
           "value": "CornerFull",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 Switch \u00b7 Switch handle shape",
+          "section": "Tokens & specs · Switch · Switch handle shape",
           "read": "2026-11-26",
           "resolved": {
             "radius": "circle (CornerFull)"
@@ -197,7 +197,7 @@
         "spec": {
           "value": "24dp",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 Switch \u00b7 Switch selected handle height",
+          "section": "Tokens & specs · Switch · Switch selected handle height",
           "read": "2026-11-26"
         },
         "compose": {
@@ -231,7 +231,7 @@
         "spec": {
           "value": "16dp",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 Switch \u00b7 Switch unselected handle height",
+          "section": "Tokens & specs · Switch · Switch unselected handle height",
           "read": "2026-11-26"
         },
         "compose": {
@@ -265,7 +265,7 @@
         "spec": {
           "value": "16dp",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 Switch \u00b7 Switch unselected handle width",
+          "section": "Tokens & specs · Switch · Switch unselected handle width",
           "read": "2026-11-26"
         },
         "compose": {
@@ -298,7 +298,7 @@
         "spec": {
           "value": "1",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 md.comp.switch.disabled.selected.handle.opacity",
+          "section": "Tokens & specs · md.comp.switch.disabled.selected.handle.opacity",
           "read": "2026-12-06"
         },
         "compose": {
@@ -331,7 +331,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 md.comp.switch.disabled.selected.icon.color",
+          "section": "Tokens & specs · md.comp.switch.disabled.selected.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -374,7 +374,7 @@
         "spec": {
           "value": "0.38",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 md.comp.switch.disabled.selected.icon.opacity",
+          "section": "Tokens & specs · md.comp.switch.disabled.selected.icon.opacity",
           "read": "2026-12-06"
         },
         "compose": {
@@ -407,7 +407,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 md.comp.switch.disabled.selected.track.color",
+          "section": "Tokens & specs · md.comp.switch.disabled.selected.track.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -450,7 +450,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 md.comp.switch.disabled.unselected.handle.color",
+          "section": "Tokens & specs · md.comp.switch.disabled.unselected.handle.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -493,7 +493,7 @@
         "spec": {
           "value": "0.38",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 md.comp.switch.disabled.unselected.handle.opacity",
+          "section": "Tokens & specs · md.comp.switch.disabled.unselected.handle.opacity",
           "read": "2026-12-06"
         },
         "compose": {
@@ -526,7 +526,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 md.comp.switch.disabled.unselected.track.outline.color",
+          "section": "Tokens & specs · md.comp.switch.disabled.unselected.track.outline.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -569,7 +569,7 @@
         "spec": {
           "value": "Secondary",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 md.comp.switch.focus.indicator.color",
+          "section": "Tokens & specs · md.comp.switch.focus.indicator.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#625B71",
@@ -612,7 +612,7 @@
         "spec": {
           "value": "2dp",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 md.comp.switch.focus.indicator.offset",
+          "section": "Tokens & specs · md.comp.switch.focus.indicator.offset",
           "read": "2026-12-06"
         },
         "compose": {
@@ -645,7 +645,7 @@
         "spec": {
           "value": "3dp",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 md.comp.switch.focus.indicator.thickness",
+          "section": "Tokens & specs · md.comp.switch.focus.indicator.thickness",
           "read": "2026-12-06"
         },
         "compose": {
@@ -678,7 +678,7 @@
         "spec": {
           "value": "PrimaryContainer",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 md.comp.switch.selected.focus.handle.color",
+          "section": "Tokens & specs · md.comp.switch.selected.focus.handle.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#EADDFF",
@@ -721,7 +721,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 md.comp.switch.selected.focus.icon.color",
+          "section": "Tokens & specs · md.comp.switch.selected.focus.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
@@ -765,7 +765,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 md.comp.switch.selected.focus.state-layer.color",
+          "section": "Tokens & specs · md.comp.switch.selected.focus.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
@@ -808,7 +808,7 @@
         "spec": {
           "value": "0.1",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 md.comp.switch.selected.focus.state-layer.opacity",
+          "section": "Tokens & specs · md.comp.switch.selected.focus.state-layer.opacity",
           "read": "2026-12-06"
         },
         "compose": {
@@ -841,7 +841,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 md.comp.switch.selected.focus.track.color",
+          "section": "Tokens & specs · md.comp.switch.selected.focus.track.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
@@ -884,7 +884,7 @@
         "spec": {
           "value": "PrimaryContainer",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 md.comp.switch.selected.hover.handle.color",
+          "section": "Tokens & specs · md.comp.switch.selected.hover.handle.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#EADDFF",
@@ -927,7 +927,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 md.comp.switch.selected.hover.icon.color",
+          "section": "Tokens & specs · md.comp.switch.selected.hover.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
@@ -971,7 +971,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 md.comp.switch.selected.hover.state-layer.color",
+          "section": "Tokens & specs · md.comp.switch.selected.hover.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
@@ -1014,7 +1014,7 @@
         "spec": {
           "value": "0.08",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 md.comp.switch.selected.hover.state-layer.opacity",
+          "section": "Tokens & specs · md.comp.switch.selected.hover.state-layer.opacity",
           "read": "2026-12-06"
         },
         "compose": {
@@ -1047,7 +1047,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 md.comp.switch.selected.hover.track.color",
+          "section": "Tokens & specs · md.comp.switch.selected.hover.track.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
@@ -1090,7 +1090,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 md.comp.switch.selected.icon.color",
+          "section": "Tokens & specs · md.comp.switch.selected.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
@@ -1134,7 +1134,7 @@
         "spec": {
           "value": "16dp",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 md.comp.switch.selected.icon.size",
+          "section": "Tokens & specs · md.comp.switch.selected.icon.size",
           "read": "2026-12-06"
         },
         "compose": {
@@ -1167,7 +1167,7 @@
         "spec": {
           "value": "PrimaryContainer",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 md.comp.switch.selected.pressed.handle.color",
+          "section": "Tokens & specs · md.comp.switch.selected.pressed.handle.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#EADDFF",
@@ -1210,7 +1210,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 md.comp.switch.selected.pressed.icon.color",
+          "section": "Tokens & specs · md.comp.switch.selected.pressed.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
@@ -1254,7 +1254,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 md.comp.switch.selected.pressed.state-layer.color",
+          "section": "Tokens & specs · md.comp.switch.selected.pressed.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
@@ -1297,7 +1297,7 @@
         "spec": {
           "value": "0.1",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 md.comp.switch.selected.pressed.state-layer.opacity",
+          "section": "Tokens & specs · md.comp.switch.selected.pressed.state-layer.opacity",
           "read": "2026-12-06"
         },
         "compose": {
@@ -1330,7 +1330,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 md.comp.switch.selected.pressed.track.color",
+          "section": "Tokens & specs · md.comp.switch.selected.pressed.track.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
@@ -1373,7 +1373,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 md.comp.switch.unselected.focus.handle.color",
+          "section": "Tokens & specs · md.comp.switch.unselected.focus.handle.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -1416,7 +1416,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 md.comp.switch.unselected.focus.state-layer.color",
+          "section": "Tokens & specs · md.comp.switch.unselected.focus.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -1459,7 +1459,7 @@
         "spec": {
           "value": "0.1",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 md.comp.switch.unselected.focus.state-layer.opacity",
+          "section": "Tokens & specs · md.comp.switch.unselected.focus.state-layer.opacity",
           "read": "2026-12-06"
         },
         "compose": {
@@ -1492,7 +1492,7 @@
         "spec": {
           "value": "SurfaceContainerHighest",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 md.comp.switch.unselected.focus.track.color",
+          "section": "Tokens & specs · md.comp.switch.unselected.focus.track.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#E6E0E9",
@@ -1535,7 +1535,7 @@
         "spec": {
           "value": "Outline",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 md.comp.switch.unselected.focus.track.outline.color",
+          "section": "Tokens & specs · md.comp.switch.unselected.focus.track.outline.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#79747E",
@@ -1578,7 +1578,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 md.comp.switch.unselected.hover.handle.color",
+          "section": "Tokens & specs · md.comp.switch.unselected.hover.handle.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -1621,7 +1621,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 md.comp.switch.unselected.hover.state-layer.color",
+          "section": "Tokens & specs · md.comp.switch.unselected.hover.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -1664,7 +1664,7 @@
         "spec": {
           "value": "0.08",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 md.comp.switch.unselected.hover.state-layer.opacity",
+          "section": "Tokens & specs · md.comp.switch.unselected.hover.state-layer.opacity",
           "read": "2026-12-06"
         },
         "compose": {
@@ -1697,7 +1697,7 @@
         "spec": {
           "value": "SurfaceContainerHighest",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 md.comp.switch.unselected.hover.track.color",
+          "section": "Tokens & specs · md.comp.switch.unselected.hover.track.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#E6E0E9",
@@ -1740,7 +1740,7 @@
         "spec": {
           "value": "Outline",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 md.comp.switch.unselected.hover.track.outline.color",
+          "section": "Tokens & specs · md.comp.switch.unselected.hover.track.outline.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#79747E",
@@ -1783,7 +1783,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 md.comp.switch.unselected.pressed.handle.color",
+          "section": "Tokens & specs · md.comp.switch.unselected.pressed.handle.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -1826,7 +1826,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 md.comp.switch.unselected.pressed.state-layer.color",
+          "section": "Tokens & specs · md.comp.switch.unselected.pressed.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -1869,7 +1869,7 @@
         "spec": {
           "value": "0.1",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 md.comp.switch.unselected.pressed.state-layer.opacity",
+          "section": "Tokens & specs · md.comp.switch.unselected.pressed.state-layer.opacity",
           "read": "2026-12-06"
         },
         "compose": {
@@ -1902,7 +1902,7 @@
         "spec": {
           "value": "SurfaceContainerHighest",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 md.comp.switch.unselected.pressed.track.color",
+          "section": "Tokens & specs · md.comp.switch.unselected.pressed.track.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#E6E0E9",
@@ -1945,7 +1945,7 @@
         "spec": {
           "value": "Outline",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 md.comp.switch.unselected.pressed.track.outline.color",
+          "section": "Tokens & specs · md.comp.switch.unselected.pressed.track.outline.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#79747E",
@@ -1988,7 +1988,7 @@
         "spec": {
           "value": "SurfaceContainerHighest",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 md.comp.switch.unselected.track.color",
+          "section": "Tokens & specs · md.comp.switch.unselected.track.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#E6E0E9",
@@ -2031,7 +2031,7 @@
         "spec": {
           "value": "Outline",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 md.comp.switch.unselected.track.outline.color",
+          "section": "Tokens & specs · md.comp.switch.unselected.track.outline.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#79747E",
@@ -2074,7 +2074,7 @@
         "spec": {
           "value": "24dp",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 md.comp.switch.with-icon.handle.height",
+          "section": "Tokens & specs · md.comp.switch.with-icon.handle.height",
           "read": "2026-12-06"
         },
         "compose": {
@@ -2107,7 +2107,7 @@
         "spec": {
           "value": "24dp",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 md.comp.switch.with-icon.handle.width",
+          "section": "Tokens & specs · md.comp.switch.with-icon.handle.width",
           "read": "2026-12-06"
         },
         "compose": {
@@ -2140,7 +2140,7 @@
         "spec": {
           "value": "CornerFull",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 md.comp.switch.track.shape",
+          "section": "Tokens & specs · md.comp.switch.track.shape",
           "read": "2026-12-06"
         },
         "compose": {
@@ -2176,7 +2176,7 @@
         "spec": {
           "value": "Surface",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 Switch \u00b7 Switch disabled selected handle color",
+          "section": "Tokens & specs · Switch · Switch disabled selected handle color",
           "read": "2026-11-26",
           "resolved": {
             "light": "#FEF7FF",
@@ -2224,7 +2224,7 @@
         "spec": {
           "value": "24dp",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 Switch \u00b7 Switch selected handle width",
+          "section": "Tokens & specs · Switch · Switch selected handle width",
           "read": "2026-11-26"
         },
         "compose": {
@@ -2257,7 +2257,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 Switch \u00b7 Switch selected track color",
+          "section": "Tokens & specs · Switch · Switch selected track color",
           "read": "2026-11-26",
           "resolved": {
             "light": "#6750A4",
@@ -2306,7 +2306,7 @@
         "spec": {
           "value": "SurfaceContainerHighest",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 Switch \u00b7 Switch disabled unselected track color",
+          "section": "Tokens & specs · Switch · Switch disabled unselected track color",
           "read": "2026-11-26",
           "resolved": {
             "light": "#E6E0E9",
@@ -2354,7 +2354,7 @@
         "spec": {
           "value": "32dp",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 Switch \u00b7 Switch track height",
+          "section": "Tokens & specs · Switch · Switch track height",
           "read": "2026-11-26"
         },
         "compose": {
@@ -2388,7 +2388,7 @@
         "spec": {
           "value": "0.12",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 Switch \u00b7 Disabled track opacity",
+          "section": "Tokens & specs · Switch · Disabled track opacity",
           "read": "2026-11-26"
         },
         "compose": {
@@ -2421,7 +2421,7 @@
         "spec": {
           "value": "52dp",
           "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs \u00b7 Switch \u00b7 Switch track width",
+          "section": "Tokens & specs · Switch · Switch track width",
           "read": "2026-11-26"
         },
         "compose": {
@@ -2445,7 +2445,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "a773965e6c4172bf6158ef1f41c40df7021b4c5ab1bd4958255aee2b475bd68c",
-    "measurementHash": "84448f7c25f86386296d92421b9fce295e965a67f12c242f42ebfdf3997e3205"
+    "inputHash": "8ea802d001effec1df7c789f1cf33e50a1988fb7027b7a3d686ff369e4780646",
+    "measurementHash": "600d663eea675104e73c1788bbb6875589db487b145e706dc0ee5a71e07c8d7b"
   }
 }

@@ -338,7 +338,7 @@
         "spec": {
           "value": "96dp",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Large \u00b7 Icon button large container height",
+          "section": "Tokens & specs · Icon button - Size - Large · Icon button large container height",
           "read": "2026-11-26"
         },
         "compose": {
@@ -372,7 +372,7 @@
         "spec": {
           "value": "56dp",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Medium \u00b7 Icon button medium container height",
+          "section": "Tokens & specs · Icon button - Size - Medium · Icon button medium container height",
           "read": "2026-11-26"
         },
         "compose": {
@@ -407,7 +407,7 @@
         "spec": {
           "value": "40dp",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Small \u00b7 Icon button small container height",
+          "section": "Tokens & specs · Icon button - Size - Small · Icon button small container height",
           "read": "2026-11-26"
         },
         "compose": {
@@ -441,7 +441,7 @@
         "spec": {
           "value": "136dp",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Xlarge \u00b7 Icon button xlarge container height",
+          "section": "Tokens & specs · Icon button - Size - Xlarge · Icon button xlarge container height",
           "read": "2026-11-26"
         },
         "compose": {
@@ -475,7 +475,7 @@
         "spec": {
           "value": "32dp",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Xsmall \u00b7 Icon button xsmall container height",
+          "section": "Tokens & specs · Icon button - Size - Xsmall · Icon button xsmall container height",
           "read": "2026-11-26"
         },
         "compose": {
@@ -925,7 +925,7 @@
         "spec": {
           "value": "CornerExtraLarge",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Large \u00b7 Icon button large selected container shape round",
+          "section": "Tokens & specs · Icon button - Size - Large · Icon button large selected container shape round",
           "read": "2026-12-06",
           "resolved": {
             "radius": "28dp"
@@ -968,7 +968,7 @@
         "spec": {
           "value": "CornerLarge",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Medium \u00b7 Icon button medium selected container shape round",
+          "section": "Tokens & specs · Icon button - Size - Medium · Icon button medium selected container shape round",
           "read": "2026-12-06",
           "resolved": {
             "radius": "16dp"
@@ -1012,7 +1012,7 @@
         "spec": {
           "value": "CornerMedium",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Small \u00b7 Icon button small selected container shape round",
+          "section": "Tokens & specs · Icon button - Size - Small · Icon button small selected container shape round",
           "read": "2026-12-06",
           "resolved": {
             "radius": "12dp"
@@ -1055,7 +1055,7 @@
         "spec": {
           "value": "CornerExtraLarge",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Xlarge \u00b7 Icon button xlarge selected container shape round",
+          "section": "Tokens & specs · Icon button - Size - Xlarge · Icon button xlarge selected container shape round",
           "read": "2026-12-06",
           "resolved": {
             "radius": "28dp"
@@ -1098,7 +1098,7 @@
         "spec": {
           "value": "CornerMedium",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Xsmall \u00b7 Icon button xsmall selected container shape round",
+          "section": "Tokens & specs · Icon button - Size - Xsmall · Icon button xsmall selected container shape round",
           "read": "2026-12-06",
           "resolved": {
             "radius": "12dp"
@@ -1141,7 +1141,7 @@
         "spec": {
           "value": "CornerFull",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Large \u00b7 Icon button large selected container shape square",
+          "section": "Tokens & specs · Icon button - Size - Large · Icon button large selected container shape square",
           "read": "2026-12-06",
           "resolved": {
             "radius": "circle (CornerFull)"
@@ -1184,7 +1184,7 @@
         "spec": {
           "value": "CornerFull",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Medium \u00b7 Icon button medium selected container shape square",
+          "section": "Tokens & specs · Icon button - Size - Medium · Icon button medium selected container shape square",
           "read": "2026-12-06",
           "resolved": {
             "radius": "circle (CornerFull)"
@@ -1228,7 +1228,7 @@
         "spec": {
           "value": "CornerFull",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Small \u00b7 Icon button small selected container shape square",
+          "section": "Tokens & specs · Icon button - Size - Small · Icon button small selected container shape square",
           "read": "2026-12-06",
           "resolved": {
             "radius": "circle (CornerFull)"
@@ -1271,7 +1271,7 @@
         "spec": {
           "value": "CornerFull",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Xlarge \u00b7 Icon button xlarge selected container shape square",
+          "section": "Tokens & specs · Icon button - Size - Xlarge · Icon button xlarge selected container shape square",
           "read": "2026-12-06",
           "resolved": {
             "radius": "circle (CornerFull)"
@@ -1314,7 +1314,7 @@
         "spec": {
           "value": "CornerFull",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Xsmall \u00b7 Icon button xsmall selected container shape square",
+          "section": "Tokens & specs · Icon button - Size - Xsmall · Icon button xsmall selected container shape square",
           "read": "2026-12-06",
           "resolved": {
             "radius": "circle (CornerFull)"
@@ -2357,7 +2357,7 @@
         "spec": {
           "value": "32dp",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Large \u00b7 Icon button large icon size",
+          "section": "Tokens & specs · Icon button - Size - Large · Icon button large icon size",
           "read": "2026-12-06"
         },
         "compose": {
@@ -2391,7 +2391,7 @@
         "spec": {
           "value": "24dp",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Medium \u00b7 Icon button medium icon size",
+          "section": "Tokens & specs · Icon button - Size - Medium · Icon button medium icon size",
           "read": "2026-12-06"
         },
         "compose": {
@@ -2426,7 +2426,7 @@
         "spec": {
           "value": "24dp",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Small \u00b7 Icon button small icon size",
+          "section": "Tokens & specs · Icon button - Size - Small · Icon button small icon size",
           "read": "2026-11-26"
         },
         "compose": {
@@ -2460,7 +2460,7 @@
         "spec": {
           "value": "40dp",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Xlarge \u00b7 Icon button xlarge icon size",
+          "section": "Tokens & specs · Icon button - Size - Xlarge · Icon button xlarge icon size",
           "read": "2026-12-06"
         },
         "compose": {
@@ -2494,7 +2494,7 @@
         "spec": {
           "value": "20dp",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Xsmall \u00b7 Icon button xsmall icon size",
+          "section": "Tokens & specs · Icon button - Size - Xsmall · Icon button xsmall icon size",
           "read": "2026-12-06"
         },
         "compose": {
@@ -2525,7 +2525,7 @@
         "spec": {
           "value": "32dp",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Large \u00b7 Icon button large default leading space",
+          "section": "Tokens & specs · Icon button - Size - Large · Icon button large default leading space",
           "read": "2026-12-06"
         },
         "compose": {
@@ -2556,7 +2556,7 @@
         "spec": {
           "value": "16dp",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Large \u00b7 Icon button large narrow leading space",
+          "section": "Tokens & specs · Icon button - Size - Large · Icon button large narrow leading space",
           "read": "2026-12-06"
         },
         "compose": {
@@ -2587,7 +2587,7 @@
         "spec": {
           "value": "48dp",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Large \u00b7 Icon button large wide leading space",
+          "section": "Tokens & specs · Icon button - Size - Large · Icon button large wide leading space",
           "read": "2026-12-06"
         },
         "compose": {
@@ -2618,7 +2618,7 @@
         "spec": {
           "value": "16dp",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Medium \u00b7 Icon button medium default leading space",
+          "section": "Tokens & specs · Icon button - Size - Medium · Icon button medium default leading space",
           "read": "2026-12-06"
         },
         "compose": {
@@ -2649,7 +2649,7 @@
         "spec": {
           "value": "12dp",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Medium \u00b7 Icon button medium narrow leading space",
+          "section": "Tokens & specs · Icon button - Size - Medium · Icon button medium narrow leading space",
           "read": "2026-12-06"
         },
         "compose": {
@@ -2680,7 +2680,7 @@
         "spec": {
           "value": "24dp",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Medium \u00b7 Icon button medium wide leading space",
+          "section": "Tokens & specs · Icon button - Size - Medium · Icon button medium wide leading space",
           "read": "2026-12-06"
         },
         "compose": {
@@ -2711,7 +2711,7 @@
         "spec": {
           "value": "8dp",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Small \u00b7 Icon button small default leading space",
+          "section": "Tokens & specs · Icon button - Size - Small · Icon button small default leading space",
           "read": "2026-12-06"
         },
         "compose": {
@@ -2742,7 +2742,7 @@
         "spec": {
           "value": "4dp",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Small \u00b7 Icon button small narrow leading space",
+          "section": "Tokens & specs · Icon button - Size - Small · Icon button small narrow leading space",
           "read": "2026-12-06"
         },
         "compose": {
@@ -2773,7 +2773,7 @@
         "spec": {
           "value": "14dp",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Small \u00b7 Icon button small wide leading space",
+          "section": "Tokens & specs · Icon button - Size - Small · Icon button small wide leading space",
           "read": "2026-12-06"
         },
         "compose": {
@@ -2804,7 +2804,7 @@
         "spec": {
           "value": "48dp",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Xlarge \u00b7 Icon button xlarge default leading space",
+          "section": "Tokens & specs · Icon button - Size - Xlarge · Icon button xlarge default leading space",
           "read": "2026-12-06"
         },
         "compose": {
@@ -2835,7 +2835,7 @@
         "spec": {
           "value": "32dp",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Xlarge \u00b7 Icon button xlarge narrow leading space",
+          "section": "Tokens & specs · Icon button - Size - Xlarge · Icon button xlarge narrow leading space",
           "read": "2026-12-06"
         },
         "compose": {
@@ -2866,7 +2866,7 @@
         "spec": {
           "value": "72dp",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Xlarge \u00b7 Icon button xlarge wide leading space",
+          "section": "Tokens & specs · Icon button - Size - Xlarge · Icon button xlarge wide leading space",
           "read": "2026-12-06"
         },
         "compose": {
@@ -2897,7 +2897,7 @@
         "spec": {
           "value": "6dp",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Xsmall \u00b7 Icon button xsmall default leading space",
+          "section": "Tokens & specs · Icon button - Size - Xsmall · Icon button xsmall default leading space",
           "read": "2026-12-06"
         },
         "compose": {
@@ -2928,7 +2928,7 @@
         "spec": {
           "value": "4dp",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Xsmall \u00b7 Icon button xsmall narrow leading space",
+          "section": "Tokens & specs · Icon button - Size - Xsmall · Icon button xsmall narrow leading space",
           "read": "2026-12-06"
         },
         "compose": {
@@ -2959,7 +2959,7 @@
         "spec": {
           "value": "10dp",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Xsmall \u00b7 Icon button xsmall wide leading space",
+          "section": "Tokens & specs · Icon button - Size - Xsmall · Icon button xsmall wide leading space",
           "read": "2026-12-06"
         },
         "compose": {
@@ -2992,7 +2992,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.container.color",
+          "section": "Tokens & specs · md.comp.icon-button.container.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
@@ -3035,7 +3035,7 @@
         "spec": {
           "value": "8dp",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.default.leading-space",
+          "section": "Tokens & specs · md.comp.icon-button.default.leading-space",
           "read": "2026-12-06"
         },
         "compose": {
@@ -3068,7 +3068,7 @@
         "spec": {
           "value": "8dp",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.default.trailing-space",
+          "section": "Tokens & specs · md.comp.icon-button.default.trailing-space",
           "read": "2026-12-06"
         },
         "compose": {
@@ -3102,7 +3102,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.filled.disabled.container.color",
+          "section": "Tokens & specs · md.comp.icon-button.filled.disabled.container.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -3151,7 +3151,7 @@
         "spec": {
           "value": "0.1",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.filled.disabled.container.opacity",
+          "section": "Tokens & specs · md.comp.icon-button.filled.disabled.container.opacity",
           "read": "2026-12-06"
         },
         "compose": {
@@ -3185,7 +3185,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.filled.disabled.icon.color",
+          "section": "Tokens & specs · md.comp.icon-button.filled.disabled.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -3234,7 +3234,7 @@
         "spec": {
           "value": "0.38",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.filled.disabled.icon.opacity",
+          "section": "Tokens & specs · md.comp.icon-button.filled.disabled.icon.opacity",
           "read": "2026-12-06"
         },
         "compose": {
@@ -3268,7 +3268,7 @@
         "spec": {
           "value": "OnPrimary",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.filled.focused.icon.color",
+          "section": "Tokens & specs · md.comp.icon-button.filled.focused.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -3317,7 +3317,7 @@
         "spec": {
           "value": "OnPrimary",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.filled.focused.state-layer.color",
+          "section": "Tokens & specs · md.comp.icon-button.filled.focused.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -3361,7 +3361,7 @@
         "spec": {
           "value": "0.1",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.filled.focused.state-layer.opacity",
+          "section": "Tokens & specs · md.comp.icon-button.filled.focused.state-layer.opacity",
           "read": "2026-12-06"
         },
         "compose": {
@@ -3395,7 +3395,7 @@
         "spec": {
           "value": "OnPrimary",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.filled.hovered.icon.color",
+          "section": "Tokens & specs · md.comp.icon-button.filled.hovered.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -3444,7 +3444,7 @@
         "spec": {
           "value": "OnPrimary",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.filled.hovered.state-layer.color",
+          "section": "Tokens & specs · md.comp.icon-button.filled.hovered.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -3488,7 +3488,7 @@
         "spec": {
           "value": "0.08",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.filled.hovered.state-layer.opacity",
+          "section": "Tokens & specs · md.comp.icon-button.filled.hovered.state-layer.opacity",
           "read": "2026-12-06"
         },
         "compose": {
@@ -3522,7 +3522,7 @@
         "spec": {
           "value": "OnPrimary",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.filled.pressed.icon.color",
+          "section": "Tokens & specs · md.comp.icon-button.filled.pressed.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -3570,7 +3570,7 @@
         "spec": {
           "value": "OnPrimary",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.icon.color",
+          "section": "Tokens & specs · md.comp.icon-button.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -3618,7 +3618,7 @@
         "spec": {
           "value": "CornerLarge",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.large.pressed.container.shape",
+          "section": "Tokens & specs · md.comp.icon-button.large.pressed.container.shape",
           "read": "2026-12-06"
         },
         "compose": {
@@ -3657,7 +3657,7 @@
         "spec": {
           "value": "CornerMedium",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.medium.pressed.container.shape",
+          "section": "Tokens & specs · md.comp.icon-button.medium.pressed.container.shape",
           "read": "2026-12-06"
         },
         "compose": {
@@ -3696,7 +3696,7 @@
         "spec": {
           "value": "4dp",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.narrow.leading-space",
+          "section": "Tokens & specs · md.comp.icon-button.narrow.leading-space",
           "read": "2026-12-06"
         },
         "compose": {
@@ -3729,7 +3729,7 @@
         "spec": {
           "value": "4dp",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.narrow.trailing-space",
+          "section": "Tokens & specs · md.comp.icon-button.narrow.trailing-space",
           "read": "2026-12-06"
         },
         "compose": {
@@ -3763,7 +3763,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.outlined.disabled.icon.color",
+          "section": "Tokens & specs · md.comp.icon-button.outlined.disabled.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -3812,7 +3812,7 @@
         "spec": {
           "value": "0.38",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.outlined.disabled.icon.opacity",
+          "section": "Tokens & specs · md.comp.icon-button.outlined.disabled.icon.opacity",
           "read": "2026-12-06"
         },
         "compose": {
@@ -3846,7 +3846,7 @@
         "spec": {
           "value": "OutlineVariant",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.outlined.disabled.outline.color",
+          "section": "Tokens & specs · md.comp.icon-button.outlined.disabled.outline.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#CAC4D0",
@@ -3894,7 +3894,7 @@
         "spec": {
           "value": "CornerSmall",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.pressed.container.shape",
+          "section": "Tokens & specs · md.comp.icon-button.pressed.container.shape",
           "read": "2026-12-06"
         },
         "compose": {
@@ -3930,7 +3930,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.selected.container.color",
+          "section": "Tokens & specs · md.comp.icon-button.selected.container.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
@@ -3973,7 +3973,7 @@
         "spec": {
           "value": "OnPrimary",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.selected.icon.color",
+          "section": "Tokens & specs · md.comp.icon-button.selected.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -4021,7 +4021,7 @@
         "spec": {
           "value": "CornerSmall",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.small.pressed.container.shape",
+          "section": "Tokens & specs · md.comp.icon-button.small.pressed.container.shape",
           "read": "2026-12-06"
         },
         "compose": {
@@ -4061,7 +4061,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.standard.disabled.icon.color",
+          "section": "Tokens & specs · md.comp.icon-button.standard.disabled.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -4110,7 +4110,7 @@
         "spec": {
           "value": "0.38",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.standard.disabled.icon.opacity",
+          "section": "Tokens & specs · md.comp.icon-button.standard.disabled.icon.opacity",
           "read": "2026-12-06"
         },
         "compose": {
@@ -4144,7 +4144,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.standard.focused.icon.color",
+          "section": "Tokens & specs · md.comp.icon-button.standard.focused.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -4193,7 +4193,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.standard.focused.state-layer.color",
+          "section": "Tokens & specs · md.comp.icon-button.standard.focused.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -4237,7 +4237,7 @@
         "spec": {
           "value": "0.1",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.standard.focused.state-layer.opacity",
+          "section": "Tokens & specs · md.comp.icon-button.standard.focused.state-layer.opacity",
           "read": "2026-12-06"
         },
         "compose": {
@@ -4271,7 +4271,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.tonal.disabled.container.color",
+          "section": "Tokens & specs · md.comp.icon-button.tonal.disabled.container.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -4320,7 +4320,7 @@
         "spec": {
           "value": "0.1",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.tonal.disabled.container.opacity",
+          "section": "Tokens & specs · md.comp.icon-button.tonal.disabled.container.opacity",
           "read": "2026-12-06"
         },
         "compose": {
@@ -4354,7 +4354,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.tonal.disabled.icon.color",
+          "section": "Tokens & specs · md.comp.icon-button.tonal.disabled.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -4403,7 +4403,7 @@
         "spec": {
           "value": "0.38",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.tonal.disabled.icon.opacity",
+          "section": "Tokens & specs · md.comp.icon-button.tonal.disabled.icon.opacity",
           "read": "2026-12-06"
         },
         "compose": {
@@ -4436,7 +4436,7 @@
         "spec": {
           "value": "SurfaceContainer",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.unselected.container.color",
+          "section": "Tokens & specs · md.comp.icon-button.unselected.container.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#F3EDF7",
@@ -4479,7 +4479,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.unselected.icon.color",
+          "section": "Tokens & specs · md.comp.icon-button.unselected.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -4527,7 +4527,7 @@
         "spec": {
           "value": "14dp",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.wide.leading-space",
+          "section": "Tokens & specs · md.comp.icon-button.wide.leading-space",
           "read": "2026-12-06"
         },
         "compose": {
@@ -4560,7 +4560,7 @@
         "spec": {
           "value": "14dp",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.wide.trailing-space",
+          "section": "Tokens & specs · md.comp.icon-button.wide.trailing-space",
           "read": "2026-12-06"
         },
         "compose": {
@@ -4593,7 +4593,7 @@
         "spec": {
           "value": "CornerLarge",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.xlarge.pressed.container.shape",
+          "section": "Tokens & specs · md.comp.icon-button.xlarge.pressed.container.shape",
           "read": "2026-12-06"
         },
         "compose": {
@@ -4632,7 +4632,7 @@
         "spec": {
           "value": "CornerSmall",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.xsmall.pressed.container.shape",
+          "section": "Tokens & specs · md.comp.icon-button.xsmall.pressed.container.shape",
           "read": "2026-12-06"
         },
         "compose": {
@@ -4761,7 +4761,7 @@
         "spec": {
           "value": "2dp",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Large \u00b7 Icon button large outline width",
+          "section": "Tokens & specs · Icon button - Size - Large · Icon button large outline width",
           "read": "2026-12-06"
         },
         "compose": {
@@ -4792,7 +4792,7 @@
         "spec": {
           "value": "1dp",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Medium \u00b7 Icon button medium outline width",
+          "section": "Tokens & specs · Icon button - Size - Medium · Icon button medium outline width",
           "read": "2026-12-06"
         },
         "compose": {
@@ -4823,7 +4823,7 @@
         "spec": {
           "value": "1dp",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Small \u00b7 Icon button small outline width",
+          "section": "Tokens & specs · Icon button - Size - Small · Icon button small outline width",
           "read": "2026-12-06"
         },
         "compose": {
@@ -4854,7 +4854,7 @@
         "spec": {
           "value": "3dp",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Xlarge \u00b7 Icon button xlarge outline width",
+          "section": "Tokens & specs · Icon button - Size - Xlarge · Icon button xlarge outline width",
           "read": "2026-12-06"
         },
         "compose": {
@@ -4885,7 +4885,7 @@
         "spec": {
           "value": "1dp",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Xsmall \u00b7 Icon button xsmall outline width",
+          "section": "Tokens & specs · Icon button - Size - Xsmall · Icon button xsmall outline width",
           "read": "2026-12-06"
         },
         "compose": {
@@ -4918,7 +4918,7 @@
         "spec": {
           "value": "OnPrimary",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.filled.pressed.state-layer.color",
+          "section": "Tokens & specs · md.comp.icon-button.filled.pressed.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -4961,7 +4961,7 @@
         "spec": {
           "value": "OnPrimary",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.filled.selected.focused.icon.color",
+          "section": "Tokens & specs · md.comp.icon-button.filled.selected.focused.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -5004,7 +5004,7 @@
         "spec": {
           "value": "OnPrimary",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.filled.selected.focused.state-layer.color",
+          "section": "Tokens & specs · md.comp.icon-button.filled.selected.focused.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -5047,7 +5047,7 @@
         "spec": {
           "value": "OnPrimary",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.filled.selected.hovered.icon.color",
+          "section": "Tokens & specs · md.comp.icon-button.filled.selected.hovered.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -5090,7 +5090,7 @@
         "spec": {
           "value": "OnPrimary",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.filled.selected.hovered.state-layer.color",
+          "section": "Tokens & specs · md.comp.icon-button.filled.selected.hovered.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -5133,7 +5133,7 @@
         "spec": {
           "value": "OnPrimary",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.filled.selected.pressed.icon.color",
+          "section": "Tokens & specs · md.comp.icon-button.filled.selected.pressed.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -5176,7 +5176,7 @@
         "spec": {
           "value": "OnPrimary",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.filled.selected.pressed.state-layer.color",
+          "section": "Tokens & specs · md.comp.icon-button.filled.selected.pressed.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -5219,7 +5219,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.filled.unselected.focused.icon.color",
+          "section": "Tokens & specs · md.comp.icon-button.filled.unselected.focused.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -5262,7 +5262,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.filled.unselected.focused.state-layer.color",
+          "section": "Tokens & specs · md.comp.icon-button.filled.unselected.focused.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -5305,7 +5305,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.filled.unselected.hovered.icon.color",
+          "section": "Tokens & specs · md.comp.icon-button.filled.unselected.hovered.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -5348,7 +5348,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.filled.unselected.hovered.state-layer.color",
+          "section": "Tokens & specs · md.comp.icon-button.filled.unselected.hovered.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -5391,7 +5391,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.filled.unselected.pressed.icon.color",
+          "section": "Tokens & specs · md.comp.icon-button.filled.unselected.pressed.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -5434,7 +5434,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.filled.unselected.pressed.state-layer.color",
+          "section": "Tokens & specs · md.comp.icon-button.filled.unselected.pressed.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -5477,7 +5477,7 @@
         "spec": {
           "value": "Secondary",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.focus.indicator.color",
+          "section": "Tokens & specs · md.comp.icon-button.focus.indicator.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#625B71",
@@ -5520,7 +5520,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.outlined.focused.icon.color",
+          "section": "Tokens & specs · md.comp.icon-button.outlined.focused.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -5563,7 +5563,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.outlined.focused.state-layer.color",
+          "section": "Tokens & specs · md.comp.icon-button.outlined.focused.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -5606,7 +5606,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.outlined.hovered.icon.color",
+          "section": "Tokens & specs · md.comp.icon-button.outlined.hovered.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -5649,7 +5649,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.outlined.hovered.state-layer.color",
+          "section": "Tokens & specs · md.comp.icon-button.outlined.hovered.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -5692,7 +5692,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.outlined.pressed.icon.color",
+          "section": "Tokens & specs · md.comp.icon-button.outlined.pressed.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -5735,7 +5735,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.outlined.pressed.state-layer.color",
+          "section": "Tokens & specs · md.comp.icon-button.outlined.pressed.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -5778,7 +5778,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.outlined.selected.disabled.container.color",
+          "section": "Tokens & specs · md.comp.icon-button.outlined.selected.disabled.container.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -5821,7 +5821,7 @@
         "spec": {
           "value": "InverseOnSurface",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.outlined.selected.focused.icon.color",
+          "section": "Tokens & specs · md.comp.icon-button.outlined.selected.focused.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#F5EFF7",
@@ -5864,7 +5864,7 @@
         "spec": {
           "value": "InverseOnSurface",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.outlined.selected.focused.state-layer.color",
+          "section": "Tokens & specs · md.comp.icon-button.outlined.selected.focused.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#F5EFF7",
@@ -5907,7 +5907,7 @@
         "spec": {
           "value": "InverseOnSurface",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.outlined.selected.hovered.icon.color",
+          "section": "Tokens & specs · md.comp.icon-button.outlined.selected.hovered.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#F5EFF7",
@@ -5950,7 +5950,7 @@
         "spec": {
           "value": "InverseOnSurface",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.outlined.selected.hovered.state-layer.color",
+          "section": "Tokens & specs · md.comp.icon-button.outlined.selected.hovered.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#F5EFF7",
@@ -5993,7 +5993,7 @@
         "spec": {
           "value": "InverseOnSurface",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.outlined.selected.pressed.icon.color",
+          "section": "Tokens & specs · md.comp.icon-button.outlined.selected.pressed.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#F5EFF7",
@@ -6036,7 +6036,7 @@
         "spec": {
           "value": "InverseOnSurface",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.outlined.selected.pressed.state-layer.color",
+          "section": "Tokens & specs · md.comp.icon-button.outlined.selected.pressed.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#F5EFF7",
@@ -6079,7 +6079,7 @@
         "spec": {
           "value": "OutlineVariant",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.outlined.unselected.disabled.outline.color",
+          "section": "Tokens & specs · md.comp.icon-button.outlined.unselected.disabled.outline.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#CAC4D0",
@@ -6122,7 +6122,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.outlined.unselected.focused.icon.color",
+          "section": "Tokens & specs · md.comp.icon-button.outlined.unselected.focused.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -6165,7 +6165,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.outlined.unselected.focused.state-layer.color",
+          "section": "Tokens & specs · md.comp.icon-button.outlined.unselected.focused.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -6208,7 +6208,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.outlined.unselected.hovered.icon.color",
+          "section": "Tokens & specs · md.comp.icon-button.outlined.unselected.hovered.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -6251,7 +6251,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.outlined.unselected.hovered.state-layer.color",
+          "section": "Tokens & specs · md.comp.icon-button.outlined.unselected.hovered.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -6294,7 +6294,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.outlined.unselected.pressed.icon.color",
+          "section": "Tokens & specs · md.comp.icon-button.outlined.unselected.pressed.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -6337,7 +6337,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.outlined.unselected.pressed.state-layer.color",
+          "section": "Tokens & specs · md.comp.icon-button.outlined.unselected.pressed.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -6380,7 +6380,7 @@
         "spec": {
           "value": "OnPrimary",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.pressed.state-layer.color",
+          "section": "Tokens & specs · md.comp.icon-button.pressed.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -6423,7 +6423,7 @@
         "spec": {
           "value": "OnPrimary",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.selected.focused.icon.color",
+          "section": "Tokens & specs · md.comp.icon-button.selected.focused.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -6466,7 +6466,7 @@
         "spec": {
           "value": "OnPrimary",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.selected.focused.state-layer.color",
+          "section": "Tokens & specs · md.comp.icon-button.selected.focused.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -6509,7 +6509,7 @@
         "spec": {
           "value": "OnPrimary",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.selected.hovered.icon.color",
+          "section": "Tokens & specs · md.comp.icon-button.selected.hovered.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -6552,7 +6552,7 @@
         "spec": {
           "value": "OnPrimary",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.selected.hovered.state-layer.color",
+          "section": "Tokens & specs · md.comp.icon-button.selected.hovered.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -6595,7 +6595,7 @@
         "spec": {
           "value": "OnPrimary",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.selected.pressed.icon.color",
+          "section": "Tokens & specs · md.comp.icon-button.selected.pressed.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -6638,7 +6638,7 @@
         "spec": {
           "value": "OnPrimary",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.selected.pressed.state-layer.color",
+          "section": "Tokens & specs · md.comp.icon-button.selected.pressed.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -6681,7 +6681,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.tonal.focused.icon.color",
+          "section": "Tokens & specs · md.comp.icon-button.tonal.focused.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -6724,7 +6724,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.tonal.focused.state-layer.color",
+          "section": "Tokens & specs · md.comp.icon-button.tonal.focused.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -6767,7 +6767,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.tonal.hovered.icon.color",
+          "section": "Tokens & specs · md.comp.icon-button.tonal.hovered.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -6810,7 +6810,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.tonal.hovered.state-layer.color",
+          "section": "Tokens & specs · md.comp.icon-button.tonal.hovered.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -6853,7 +6853,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.tonal.pressed.icon.color",
+          "section": "Tokens & specs · md.comp.icon-button.tonal.pressed.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -6896,7 +6896,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.tonal.pressed.state-layer.color",
+          "section": "Tokens & specs · md.comp.icon-button.tonal.pressed.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -6939,7 +6939,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.tonal.unselected.focused.icon.color",
+          "section": "Tokens & specs · md.comp.icon-button.tonal.unselected.focused.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -6982,7 +6982,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.tonal.unselected.focused.state-layer.color",
+          "section": "Tokens & specs · md.comp.icon-button.tonal.unselected.focused.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -7025,7 +7025,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.tonal.unselected.hovered.icon.color",
+          "section": "Tokens & specs · md.comp.icon-button.tonal.unselected.hovered.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -7068,7 +7068,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.tonal.unselected.hovered.state-layer.color",
+          "section": "Tokens & specs · md.comp.icon-button.tonal.unselected.hovered.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -7111,7 +7111,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.tonal.unselected.pressed.icon.color",
+          "section": "Tokens & specs · md.comp.icon-button.tonal.unselected.pressed.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -7154,7 +7154,7 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 md.comp.icon-button.tonal.unselected.pressed.state-layer.color",
+          "section": "Tokens & specs · md.comp.icon-button.tonal.unselected.pressed.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
@@ -7195,7 +7195,7 @@
         "spec": {
           "value": "32dp",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Large \u00b7 Icon button large default trailing space",
+          "section": "Tokens & specs · Icon button - Size - Large · Icon button large default trailing space",
           "read": "2026-12-06"
         },
         "compose": {
@@ -7226,7 +7226,7 @@
         "spec": {
           "value": "16dp",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Large \u00b7 Icon button large narrow trailing space",
+          "section": "Tokens & specs · Icon button - Size - Large · Icon button large narrow trailing space",
           "read": "2026-12-06"
         },
         "compose": {
@@ -7257,7 +7257,7 @@
         "spec": {
           "value": "48dp",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Large \u00b7 Icon button large wide trailing space",
+          "section": "Tokens & specs · Icon button - Size - Large · Icon button large wide trailing space",
           "read": "2026-12-06"
         },
         "compose": {
@@ -7288,7 +7288,7 @@
         "spec": {
           "value": "16dp",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Medium \u00b7 Icon button medium default trailing space",
+          "section": "Tokens & specs · Icon button - Size - Medium · Icon button medium default trailing space",
           "read": "2026-12-06"
         },
         "compose": {
@@ -7319,7 +7319,7 @@
         "spec": {
           "value": "12dp",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Medium \u00b7 Icon button medium narrow trailing space",
+          "section": "Tokens & specs · Icon button - Size - Medium · Icon button medium narrow trailing space",
           "read": "2026-12-06"
         },
         "compose": {
@@ -7350,7 +7350,7 @@
         "spec": {
           "value": "24dp",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Medium \u00b7 Icon button medium wide trailing space",
+          "section": "Tokens & specs · Icon button - Size - Medium · Icon button medium wide trailing space",
           "read": "2026-12-06"
         },
         "compose": {
@@ -7381,7 +7381,7 @@
         "spec": {
           "value": "8dp",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Small \u00b7 Icon button small default trailing space",
+          "section": "Tokens & specs · Icon button - Size - Small · Icon button small default trailing space",
           "read": "2026-12-06"
         },
         "compose": {
@@ -7412,7 +7412,7 @@
         "spec": {
           "value": "4dp",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Small \u00b7 Icon button small narrow trailing space",
+          "section": "Tokens & specs · Icon button - Size - Small · Icon button small narrow trailing space",
           "read": "2026-12-06"
         },
         "compose": {
@@ -7443,7 +7443,7 @@
         "spec": {
           "value": "14dp",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Small \u00b7 Icon button small wide trailing space",
+          "section": "Tokens & specs · Icon button - Size - Small · Icon button small wide trailing space",
           "read": "2026-12-06"
         },
         "compose": {
@@ -7474,7 +7474,7 @@
         "spec": {
           "value": "48dp",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Xlarge \u00b7 Icon button xlarge default trailing space",
+          "section": "Tokens & specs · Icon button - Size - Xlarge · Icon button xlarge default trailing space",
           "read": "2026-12-06"
         },
         "compose": {
@@ -7505,7 +7505,7 @@
         "spec": {
           "value": "32dp",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Xlarge \u00b7 Icon button xlarge narrow trailing space",
+          "section": "Tokens & specs · Icon button - Size - Xlarge · Icon button xlarge narrow trailing space",
           "read": "2026-12-06"
         },
         "compose": {
@@ -7536,7 +7536,7 @@
         "spec": {
           "value": "72dp",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Xlarge \u00b7 Icon button xlarge wide trailing space",
+          "section": "Tokens & specs · Icon button - Size - Xlarge · Icon button xlarge wide trailing space",
           "read": "2026-12-06"
         },
         "compose": {
@@ -7567,7 +7567,7 @@
         "spec": {
           "value": "6dp",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Xsmall \u00b7 Icon button xsmall default trailing space",
+          "section": "Tokens & specs · Icon button - Size - Xsmall · Icon button xsmall default trailing space",
           "read": "2026-12-06"
         },
         "compose": {
@@ -7598,7 +7598,7 @@
         "spec": {
           "value": "4dp",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Xsmall \u00b7 Icon button xsmall narrow trailing space",
+          "section": "Tokens & specs · Icon button - Size - Xsmall · Icon button xsmall narrow trailing space",
           "read": "2026-12-06"
         },
         "compose": {
@@ -7629,7 +7629,7 @@
         "spec": {
           "value": "10dp",
           "url": "https://m3.material.io/components/icon-buttons/specs",
-          "section": "Tokens & specs \u00b7 Icon button - Size - Xsmall \u00b7 Icon button xsmall wide trailing space",
+          "section": "Tokens & specs · Icon button - Size - Xsmall · Icon button xsmall wide trailing space",
           "read": "2026-12-06"
         },
         "compose": {
@@ -7653,7 +7653,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "8c61c20e4f5bd9b024bb46313314a5a551e11ff702a28ba7a0dcb50308b97650",
-    "measurementHash": "51c8164c3e0cabdf1e6944935d2ae8aa81f614212112d1d619ef8aaaf7b20641"
+    "inputHash": "2d9b55b9d926e4e54a66f642b49270150766562ccb651cff4df141c7410db42f",
+    "measurementHash": "6ec9bfaae2d5269692f21eefd81b613d13628400f4d08903ec3e741b61b171bd"
   }
 }

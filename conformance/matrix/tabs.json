@@ -13,7 +13,7 @@
         "spec": {
           "value": "Surface",
           "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs \u00b7 Tabs - Primary navigation \u00b7 Primary navigation tab container color",
+          "section": "Tokens & specs · Tabs - Primary navigation · Primary navigation tab container color",
           "read": "2026-11-26",
           "resolved": {
             "light": "#FEF7FF",
@@ -62,7 +62,7 @@
         "spec": {
           "value": "Surface",
           "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs \u00b7 Tabs - Secondary navigation \u00b7 Secondary navigation tab container color",
+          "section": "Tokens & specs · Tabs - Secondary navigation · Secondary navigation tab container color",
           "read": "2026-11-26",
           "resolved": {
             "light": "#FEF7FF",
@@ -204,7 +204,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs \u00b7 Tabs - Primary navigation \u00b7 Primary navigation tab active indicator color",
+          "section": "Tokens & specs · Tabs - Primary navigation · Primary navigation tab active indicator color",
           "read": "2026-11-26",
           "resolved": {
             "light": "#6750A4",
@@ -250,7 +250,7 @@
         "spec": {
           "value": "3dp",
           "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs \u00b7 Tabs - Primary navigation \u00b7 Primary navigation tab active indicator height",
+          "section": "Tokens & specs · Tabs - Primary navigation · Primary navigation tab active indicator height",
           "read": "2026-11-26"
         },
         "compose": {
@@ -281,7 +281,7 @@
         "spec": {
           "value": "20pt",
           "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs \u00b7 Tabs - Primary navigation \u00b7 Primary navigation tab with label text line height",
+          "section": "Tokens & specs · Tabs - Primary navigation · Primary navigation tab with label text line height",
           "read": "2026-11-28"
         },
         "compose": {
@@ -321,7 +321,7 @@
         "spec": {
           "value": "20pt",
           "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs \u00b7 Tabs - Secondary navigation \u00b7 Secondary navigation tab label text line height",
+          "section": "Tokens & specs · Tabs - Secondary navigation · Secondary navigation tab label text line height",
           "read": "2026-11-28"
         },
         "compose": {
@@ -361,7 +361,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs \u00b7 md.comp.primary-navigation-tab.active.focus.state-layer.color",
+          "section": "Tokens & specs · md.comp.primary-navigation-tab.active.focus.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
@@ -405,7 +405,7 @@
         "spec": {
           "value": "0.1",
           "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs \u00b7 md.comp.primary-navigation-tab.active.focus.state-layer.opacity",
+          "section": "Tokens & specs · md.comp.primary-navigation-tab.active.focus.state-layer.opacity",
           "read": "2026-12-06"
         },
         "compose": {
@@ -439,7 +439,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs \u00b7 md.comp.primary-navigation-tab.active.hover.state-layer.color",
+          "section": "Tokens & specs · md.comp.primary-navigation-tab.active.hover.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
@@ -483,7 +483,7 @@
         "spec": {
           "value": "0.08",
           "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs \u00b7 md.comp.primary-navigation-tab.active.hover.state-layer.opacity",
+          "section": "Tokens & specs · md.comp.primary-navigation-tab.active.hover.state-layer.opacity",
           "read": "2026-12-06"
         },
         "compose": {
@@ -517,7 +517,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs \u00b7 md.comp.primary-navigation-tab.active.pressed.state-layer.color",
+          "section": "Tokens & specs · md.comp.primary-navigation-tab.active.pressed.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
@@ -561,7 +561,7 @@
         "spec": {
           "value": "0.1",
           "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs \u00b7 md.comp.primary-navigation-tab.active.pressed.state-layer.opacity",
+          "section": "Tokens & specs · md.comp.primary-navigation-tab.active.pressed.state-layer.opacity",
           "read": "2026-12-06"
         },
         "compose": {
@@ -595,7 +595,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs \u00b7 md.comp.primary-navigation-tab.inactive.focus.state-layer.color",
+          "section": "Tokens & specs · md.comp.primary-navigation-tab.inactive.focus.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -639,7 +639,7 @@
         "spec": {
           "value": "0.1",
           "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs \u00b7 md.comp.primary-navigation-tab.inactive.focus.state-layer.opacity",
+          "section": "Tokens & specs · md.comp.primary-navigation-tab.inactive.focus.state-layer.opacity",
           "read": "2026-12-06"
         },
         "compose": {
@@ -673,7 +673,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs \u00b7 md.comp.primary-navigation-tab.inactive.hover.state-layer.color",
+          "section": "Tokens & specs · md.comp.primary-navigation-tab.inactive.hover.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -717,7 +717,7 @@
         "spec": {
           "value": "0.08",
           "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs \u00b7 md.comp.primary-navigation-tab.inactive.hover.state-layer.opacity",
+          "section": "Tokens & specs · md.comp.primary-navigation-tab.inactive.hover.state-layer.opacity",
           "read": "2026-12-06"
         },
         "compose": {
@@ -751,7 +751,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs \u00b7 md.comp.primary-navigation-tab.inactive.pressed.state-layer.color",
+          "section": "Tokens & specs · md.comp.primary-navigation-tab.inactive.pressed.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
@@ -795,7 +795,7 @@
         "spec": {
           "value": "0.1",
           "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs \u00b7 md.comp.primary-navigation-tab.inactive.pressed.state-layer.opacity",
+          "section": "Tokens & specs · md.comp.primary-navigation-tab.inactive.pressed.state-layer.opacity",
           "read": "2026-12-06"
         },
         "compose": {
@@ -829,7 +829,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs \u00b7 md.comp.primary-navigation-tab.with-icon.active.focus.icon.color",
+          "section": "Tokens & specs · md.comp.primary-navigation-tab.with-icon.active.focus.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
@@ -873,7 +873,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs \u00b7 md.comp.primary-navigation-tab.with-icon.active.hover.icon.color",
+          "section": "Tokens & specs · md.comp.primary-navigation-tab.with-icon.active.hover.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
@@ -917,7 +917,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs \u00b7 md.comp.primary-navigation-tab.with-icon.active.icon.color",
+          "section": "Tokens & specs · md.comp.primary-navigation-tab.with-icon.active.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
@@ -961,7 +961,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs \u00b7 md.comp.primary-navigation-tab.with-icon.active.pressed.icon.color",
+          "section": "Tokens & specs · md.comp.primary-navigation-tab.with-icon.active.pressed.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
@@ -1005,7 +1005,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs \u00b7 md.comp.primary-navigation-tab.with-icon.inactive.focus.icon.color",
+          "section": "Tokens & specs · md.comp.primary-navigation-tab.with-icon.inactive.focus.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -1049,7 +1049,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs \u00b7 md.comp.primary-navigation-tab.with-icon.inactive.hover.icon.color",
+          "section": "Tokens & specs · md.comp.primary-navigation-tab.with-icon.inactive.hover.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -1093,7 +1093,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs \u00b7 md.comp.primary-navigation-tab.with-icon.inactive.icon.color",
+          "section": "Tokens & specs · md.comp.primary-navigation-tab.with-icon.inactive.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -1137,7 +1137,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs \u00b7 md.comp.primary-navigation-tab.with-icon.inactive.pressed.icon.color",
+          "section": "Tokens & specs · md.comp.primary-navigation-tab.with-icon.inactive.pressed.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -1181,7 +1181,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs \u00b7 md.comp.primary-navigation-tab.with-label-text.active.focus.label-text.color",
+          "section": "Tokens & specs · md.comp.primary-navigation-tab.with-label-text.active.focus.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
@@ -1225,7 +1225,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs \u00b7 md.comp.primary-navigation-tab.with-label-text.active.hover.label-text.color",
+          "section": "Tokens & specs · md.comp.primary-navigation-tab.with-label-text.active.hover.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
@@ -1269,7 +1269,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs \u00b7 md.comp.primary-navigation-tab.with-label-text.active.label-text.color",
+          "section": "Tokens & specs · md.comp.primary-navigation-tab.with-label-text.active.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
@@ -1313,7 +1313,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs \u00b7 md.comp.primary-navigation-tab.with-label-text.active.pressed.label-text.color",
+          "section": "Tokens & specs · md.comp.primary-navigation-tab.with-label-text.active.pressed.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
@@ -1357,7 +1357,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs \u00b7 md.comp.primary-navigation-tab.with-label-text.inactive.focus.label-text.color",
+          "section": "Tokens & specs · md.comp.primary-navigation-tab.with-label-text.inactive.focus.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -1401,7 +1401,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs \u00b7 md.comp.primary-navigation-tab.with-label-text.inactive.hover.label-text.color",
+          "section": "Tokens & specs · md.comp.primary-navigation-tab.with-label-text.inactive.hover.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -1445,7 +1445,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs \u00b7 md.comp.primary-navigation-tab.with-label-text.inactive.label-text.color",
+          "section": "Tokens & specs · md.comp.primary-navigation-tab.with-label-text.inactive.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -1489,7 +1489,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs \u00b7 md.comp.primary-navigation-tab.with-label-text.inactive.pressed.label-text.color",
+          "section": "Tokens & specs · md.comp.primary-navigation-tab.with-label-text.inactive.pressed.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -1533,7 +1533,7 @@
         "spec": {
           "value": "20.0sp",
           "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs \u00b7 md.comp.primary-navigation-tab.with-label-text.label-text.line-height",
+          "section": "Tokens & specs · md.comp.primary-navigation-tab.with-label-text.label-text.line-height",
           "read": "2026-12-06"
         },
         "compose": {
@@ -1573,7 +1573,7 @@
         "spec": {
           "value": "14sp",
           "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs \u00b7 md.comp.primary-navigation-tab.with-label-text.label-text.size",
+          "section": "Tokens & specs · md.comp.primary-navigation-tab.with-label-text.label-text.size",
           "read": "2026-12-06"
         },
         "compose": {
@@ -1613,7 +1613,7 @@
         "spec": {
           "value": "0.1sp",
           "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs \u00b7 md.comp.primary-navigation-tab.with-label-text.label-text.tracking",
+          "section": "Tokens & specs · md.comp.primary-navigation-tab.with-label-text.label-text.tracking",
           "read": "2026-12-06"
         },
         "compose": {
@@ -1653,7 +1653,7 @@
         "spec": {
           "value": "500",
           "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs \u00b7 md.comp.primary-navigation-tab.with-label-text.label-text.weight",
+          "section": "Tokens & specs · md.comp.primary-navigation-tab.with-label-text.label-text.weight",
           "read": "2026-12-06"
         },
         "compose": {
@@ -1693,7 +1693,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs \u00b7 md.comp.secondary-navigation-tab.active.label-text.color",
+          "section": "Tokens & specs · md.comp.secondary-navigation-tab.active.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -1737,7 +1737,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs \u00b7 md.comp.secondary-navigation-tab.inactive.label-text.color",
+          "section": "Tokens & specs · md.comp.secondary-navigation-tab.inactive.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -1781,7 +1781,7 @@
         "spec": {
           "value": "14sp",
           "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs \u00b7 md.comp.secondary-navigation-tab.label-text.size",
+          "section": "Tokens & specs · md.comp.secondary-navigation-tab.label-text.size",
           "read": "2026-12-06"
         },
         "compose": {
@@ -1821,7 +1821,7 @@
         "spec": {
           "value": "0.1sp",
           "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs \u00b7 md.comp.secondary-navigation-tab.label-text.tracking",
+          "section": "Tokens & specs · md.comp.secondary-navigation-tab.label-text.tracking",
           "read": "2026-12-06"
         },
         "compose": {
@@ -1861,7 +1861,7 @@
         "spec": {
           "value": "500",
           "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs \u00b7 md.comp.secondary-navigation-tab.label-text.weight",
+          "section": "Tokens & specs · md.comp.secondary-navigation-tab.label-text.weight",
           "read": "2026-12-06"
         },
         "compose": {
@@ -1901,7 +1901,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs \u00b7 md.comp.secondary-navigation-tab.with-icon.active.icon.color",
+          "section": "Tokens & specs · md.comp.secondary-navigation-tab.with-icon.active.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -1945,7 +1945,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs \u00b7 md.comp.secondary-navigation-tab.with-icon.inactive.icon.color",
+          "section": "Tokens & specs · md.comp.secondary-navigation-tab.with-icon.inactive.icon.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -1988,7 +1988,7 @@
         "spec": {
           "value": "Secondary",
           "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs \u00b7 md.comp.primary-navigation-tab.focus.indicator.color",
+          "section": "Tokens & specs · md.comp.primary-navigation-tab.focus.indicator.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#625B71",
@@ -2031,7 +2031,7 @@
         "spec": {
           "value": "Secondary",
           "url": "https://m3.material.io/components/tabs/specs",
-          "section": "Tokens & specs \u00b7 md.comp.secondary-navigation-tab.focus.indicator.color",
+          "section": "Tokens & specs · md.comp.secondary-navigation-tab.focus.indicator.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#625B71",
@@ -2065,7 +2065,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "270567fb5c10153e4934dd11f46bd6f18f901cab46abb493674c1bb3a6ef873b",
-    "measurementHash": "76a78b14b06058fe32b09f9e63b53150a5373eff92ed703483d5312da14a5eb9"
+    "inputHash": "e9199b78ab6feb059236fac8f3247c115c2f100df789e56add054cac10fa3b6b",
+    "measurementHash": "97559603987a4ad11c47dd56bf171510ac3d6b486084d7778c8c63d47d0e9007"
   }
 }

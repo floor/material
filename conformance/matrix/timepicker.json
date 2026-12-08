@@ -5,7 +5,7 @@
     "properties": [
       {
         "id": "timepicker/centre-colour/dial",
-        "property": "Dial centre tone \u00b7 md.comp.time-picker.clock-dial.selector.center.container.color",
+        "property": "Dial centre tone · md.comp.time-picker.clock-dial.selector.center.container.color",
         "aspect": "colour",
         "variant": "dial",
         "state": "rest",
@@ -51,7 +51,7 @@
       },
       {
         "id": "timepicker/centre-shape/dial",
-        "property": "Dial centre shape \u00b7 md.comp.time-picker.clock-dial.selector.center.container.shape",
+        "property": "Dial centre shape · md.comp.time-picker.clock-dial.selector.center.container.shape",
         "aspect": "shape",
         "variant": "dial",
         "state": "rest",
@@ -91,7 +91,7 @@
       },
       {
         "id": "timepicker/container-elevation/dial",
-        "property": "Container elevation \u00b7 md.comp.time-picker.container.elevation",
+        "property": "Container elevation · md.comp.time-picker.container.elevation",
         "aspect": "elevation",
         "variant": "dial",
         "state": "rest",
@@ -132,7 +132,7 @@
       },
       {
         "id": "timepicker/container-elevation/input",
-        "property": "Container elevation \u00b7 md.comp.time-input.container.elevation",
+        "property": "Container elevation · md.comp.time-input.container.elevation",
         "aspect": "elevation",
         "variant": "input",
         "state": "rest",
@@ -173,7 +173,7 @@
       },
       {
         "id": "timepicker/dial-centre-size",
-        "property": "Dial centre diameter \u00b7 md.comp.time-picker.clock-dial.selector.center.container.size",
+        "property": "Dial centre diameter · md.comp.time-picker.clock-dial.selector.center.container.size",
         "aspect": "size",
         "m3Tokens": [
           "md.comp.time-picker.clock-dial.selector.center.container.size"
@@ -207,7 +207,7 @@
       },
       {
         "id": "timepicker/dial-colour",
-        "property": "Dial tone \u00b7 md.comp.time-picker.clock-dial.color",
+        "property": "Dial tone · md.comp.time-picker.clock-dial.color",
         "aspect": "colour",
         "variant": "dial",
         "state": "rest",
@@ -253,7 +253,7 @@
       },
       {
         "id": "timepicker/dial-diameter",
-        "property": "Dial diameter \u00b7 md.comp.time-picker.clock-dial.container.size",
+        "property": "Dial diameter · md.comp.time-picker.clock-dial.container.size",
         "aspect": "size",
         "m3Tokens": [
           "md.comp.time-picker.clock-dial.container.size"
@@ -263,7 +263,7 @@
         "spec": {
           "value": "256dp",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 Time picker - Dial \u00b7 Time picker clock dial container size",
+          "section": "Tokens & specs · Time picker - Dial · Time picker clock dial container size",
           "read": "2026-11-26"
         },
         "compose": {
@@ -286,7 +286,7 @@
       },
       {
         "id": "timepicker/dial-handle-size",
-        "property": "Dial handle diameter \u00b7 md.comp.time-picker.clock-dial.selector.handle.container.size",
+        "property": "Dial handle diameter · md.comp.time-picker.clock-dial.selector.handle.container.size",
         "aspect": "size",
         "m3Tokens": [
           "md.comp.time-picker.clock-dial.selector.handle.container.size"
@@ -320,7 +320,7 @@
       },
       {
         "id": "timepicker/dial-label-font",
-        "property": "Dial number \u00b7 md.comp.time-picker.clock-dial.label-text.font",
+        "property": "Dial number · md.comp.time-picker.clock-dial.label-text.font",
         "aspect": "typography",
         "variant": "dial",
         "state": "rest",
@@ -369,7 +369,7 @@
       },
       {
         "id": "timepicker/dial-selected-colour",
-        "property": "Selected dial number \u00b7 md.comp.time-picker.clock-dial.selected.label-text.color",
+        "property": "Selected dial number · md.comp.time-picker.clock-dial.selected.label-text.color",
         "aspect": "colour",
         "variant": "dial",
         "state": "rest",
@@ -415,7 +415,7 @@
       },
       {
         "id": "timepicker/dial-shape",
-        "property": "Dial shape \u00b7 md.comp.time-picker.clock-dial.shape",
+        "property": "Dial shape · md.comp.time-picker.clock-dial.shape",
         "aspect": "shape",
         "variant": "dial",
         "state": "rest",
@@ -455,7 +455,7 @@
       },
       {
         "id": "timepicker/dial-track-width",
-        "property": "Dial track width \u00b7 md.comp.time-picker.clock-dial.selector.track.container.width",
+        "property": "Dial track width · md.comp.time-picker.clock-dial.selector.track.container.width",
         "aspect": "size",
         "m3Tokens": [
           "md.comp.time-picker.clock-dial.selector.track.container.width"
@@ -489,7 +489,7 @@
       },
       {
         "id": "timepicker/dial-unselected-colour",
-        "property": "Unselected dial number \u00b7 md.comp.time-picker.clock-dial.unselected.label-text.color",
+        "property": "Unselected dial number · md.comp.time-picker.clock-dial.unselected.label-text.color",
         "aspect": "colour",
         "variant": "dial",
         "state": "rest",
@@ -566,7 +566,7 @@
       },
       {
         "id": "timepicker/dialog-colour/dial",
-        "property": "Dialog tone \u00b7 md.comp.time-picker.container.color",
+        "property": "Dialog tone · md.comp.time-picker.container.color",
         "aspect": "colour",
         "m3Tokens": [
           "md.comp.time-picker.container.color"
@@ -577,7 +577,7 @@
         "spec": {
           "value": "SurfaceContainerHigh",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 Time picker - Dial \u00b7 Time picker container color",
+          "section": "Tokens & specs · Time picker - Dial · Time picker container color",
           "read": "2026-11-26",
           "resolved": {
             "light": "#ECE6F0",
@@ -615,7 +615,7 @@
       },
       {
         "id": "timepicker/dialog-colour/input",
-        "property": "Dialog tone \u00b7 md.comp.time-input.container.color",
+        "property": "Dialog tone · md.comp.time-input.container.color",
         "aspect": "colour",
         "variant": "input",
         "state": "rest",
@@ -692,7 +692,7 @@
       },
       {
         "id": "timepicker/dialog-corner/dial",
-        "property": "Dialog corner \u00b7 md.comp.time-picker.container.shape",
+        "property": "Dialog corner · md.comp.time-picker.container.shape",
         "aspect": "shape",
         "m3Tokens": [
           "md.comp.time-picker.container.shape"
@@ -703,7 +703,7 @@
         "spec": {
           "value": "CornerExtraLarge",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 Time picker - Dial \u00b7 Time picker container shape",
+          "section": "Tokens & specs · Time picker - Dial · Time picker container shape",
           "read": "2026-11-26",
           "resolved": {
             "radius": "28dp"
@@ -735,7 +735,7 @@
       },
       {
         "id": "timepicker/dialog-corner/input",
-        "property": "Dialog corner \u00b7 md.comp.time-input.container.shape",
+        "property": "Dialog corner · md.comp.time-input.container.shape",
         "aspect": "shape",
         "m3Tokens": [
           "md.comp.time-input.container.shape"
@@ -746,7 +746,7 @@
         "spec": {
           "value": "CornerExtraLarge",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 Time picker - Input \u00b7 Time input container shape",
+          "section": "Tokens & specs · Time picker - Input · Time input container shape",
           "read": "2026-11-26",
           "resolved": {
             "radius": "28dp"
@@ -809,7 +809,7 @@
       },
       {
         "id": "timepicker/field-colour/input",
-        "property": "Time field tone \u00b7 md.comp.time-input.time-input-field.container.color",
+        "property": "Time field tone · md.comp.time-input.time-input-field.container.color",
         "aspect": "colour",
         "variant": "input",
         "state": "rest",
@@ -855,7 +855,7 @@
       },
       {
         "id": "timepicker/field-colour/input/focus",
-        "property": "Focused time field tone \u00b7 md.comp.time-input.time-input-field.focus.container.color",
+        "property": "Focused time field tone · md.comp.time-input.time-input-field.focus.container.color",
         "aspect": "colour",
         "variant": "input",
         "state": "focus",
@@ -901,7 +901,7 @@
       },
       {
         "id": "timepicker/field-font/input",
-        "property": "Time field label \u00b7 md.comp.time-input.time-input-field.label-text.font",
+        "property": "Time field label · md.comp.time-input.time-input-field.label-text.font",
         "aspect": "typography",
         "variant": "input",
         "state": "rest",
@@ -950,7 +950,7 @@
       },
       {
         "id": "timepicker/field-label-colour/input",
-        "property": "Time field label \u00b7 md.comp.time-input.time-input-field.label-text.color",
+        "property": "Time field label · md.comp.time-input.time-input-field.label-text.color",
         "aspect": "colour",
         "variant": "input",
         "state": "rest",
@@ -996,7 +996,7 @@
       },
       {
         "id": "timepicker/field-label-colour/input/focus",
-        "property": "Focused time field label \u00b7 md.comp.time-input.time-input-field.focus.label-text.color",
+        "property": "Focused time field label · md.comp.time-input.time-input-field.focus.label-text.color",
         "aspect": "colour",
         "variant": "input",
         "state": "focus",
@@ -1042,7 +1042,7 @@
       },
       {
         "id": "timepicker/field-label-colour/input/hover",
-        "property": "Hovered time field label \u00b7 md.comp.time-input.time-input-field.hover.label-text.color",
+        "property": "Hovered time field label · md.comp.time-input.time-input-field.hover.label-text.color",
         "aspect": "colour",
         "variant": "input",
         "state": "hover",
@@ -1088,7 +1088,7 @@
       },
       {
         "id": "timepicker/field-shape/input",
-        "property": "Time field shape \u00b7 md.comp.time-input.time-input-field.container.shape",
+        "property": "Time field shape · md.comp.time-input.time-input-field.container.shape",
         "aspect": "shape",
         "variant": "input",
         "state": "rest",
@@ -1128,7 +1128,7 @@
       },
       {
         "id": "timepicker/focus-colour/input",
-        "property": "Focus indicator tone \u00b7 md.comp.time-input.focus.indicator.color",
+        "property": "Focus indicator tone · md.comp.time-input.focus.indicator.color",
         "aspect": "colour",
         "variant": "input",
         "state": "focus",
@@ -1187,7 +1187,7 @@
         "spec": {
           "value": "3dp solid Secondary at 2dp",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 Focused \u00b7 Time pickers focused indicator outline offset",
+          "section": "Tokens & specs · Focused · Time pickers focused indicator outline offset",
           "read": "2026-11-28"
         },
         "compose": {
@@ -1215,7 +1215,7 @@
       },
       {
         "id": "timepicker/handle-colour/dial",
-        "property": "Dial handle tone \u00b7 md.comp.time-picker.clock-dial.selector.handle.container.color",
+        "property": "Dial handle tone · md.comp.time-picker.clock-dial.selector.handle.container.color",
         "aspect": "colour",
         "variant": "dial",
         "state": "rest",
@@ -1261,7 +1261,7 @@
       },
       {
         "id": "timepicker/handle-shape/dial",
-        "property": "Dial handle shape \u00b7 md.comp.time-picker.clock-dial.selector.handle.container.shape",
+        "property": "Dial handle shape · md.comp.time-picker.clock-dial.selector.handle.container.shape",
         "aspect": "shape",
         "variant": "dial",
         "state": "rest",
@@ -1301,7 +1301,7 @@
       },
       {
         "id": "timepicker/headline-colour/dial",
-        "property": "Headline tone \u00b7 md.comp.time-picker.headline.color",
+        "property": "Headline tone · md.comp.time-picker.headline.color",
         "aspect": "colour",
         "variant": "dial",
         "state": "rest",
@@ -1347,7 +1347,7 @@
       },
       {
         "id": "timepicker/headline-colour/input",
-        "property": "Headline tone \u00b7 md.comp.time-input.headline.color",
+        "property": "Headline tone · md.comp.time-input.headline.color",
         "aspect": "colour",
         "variant": "input",
         "state": "rest",
@@ -1393,7 +1393,7 @@
       },
       {
         "id": "timepicker/headline-font/dial",
-        "property": "Headline \u00b7 md.comp.time-picker.headline.font",
+        "property": "Headline · md.comp.time-picker.headline.font",
         "aspect": "typography",
         "variant": "dial",
         "state": "rest",
@@ -1442,7 +1442,7 @@
       },
       {
         "id": "timepicker/headline-font/input",
-        "property": "Headline \u00b7 md.comp.time-input.headline.font",
+        "property": "Headline · md.comp.time-input.headline.font",
         "aspect": "typography",
         "variant": "input",
         "state": "rest",
@@ -1491,7 +1491,7 @@
       },
       {
         "id": "timepicker/hours-label-colour/dial",
-        "property": "Selected time field label \u00b7 md.comp.time-picker.time-selector.selected.label-text.color",
+        "property": "Selected time field label · md.comp.time-picker.time-selector.selected.label-text.color",
         "aspect": "colour",
         "variant": "dial",
         "state": "rest",
@@ -1537,7 +1537,7 @@
       },
       {
         "id": "timepicker/hours-label-colour/dial/focus",
-        "property": "Focused selected time field label \u00b7 md.comp.time-picker.time-selector.selected.focus.label-text.color",
+        "property": "Focused selected time field label · md.comp.time-picker.time-selector.selected.focus.label-text.color",
         "aspect": "colour",
         "variant": "dial",
         "state": "focus",
@@ -1583,7 +1583,7 @@
       },
       {
         "id": "timepicker/hours-label-colour/dial/hover",
-        "property": "Hovered selected time field label \u00b7 md.comp.time-picker.time-selector.selected.hover.label-text.color",
+        "property": "Hovered selected time field label · md.comp.time-picker.time-selector.selected.hover.label-text.color",
         "aspect": "colour",
         "variant": "dial",
         "state": "hover",
@@ -1629,7 +1629,7 @@
       },
       {
         "id": "timepicker/hours-label-colour/dial/pressed",
-        "property": "Pressed selected time field label \u00b7 md.comp.time-picker.time-selector.selected.pressed.label-text.color",
+        "property": "Pressed selected time field label · md.comp.time-picker.time-selector.selected.pressed.label-text.color",
         "aspect": "colour",
         "variant": "dial",
         "state": "pressed",
@@ -1717,7 +1717,7 @@
         "spec": {
           "value": "16.0sp",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-input.headline.line-height",
+          "section": "Tokens & specs · md.comp.time-input.headline.line-height",
           "read": "2026-12-06"
         },
         "compose": {
@@ -1757,7 +1757,7 @@
         "spec": {
           "value": "12sp",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-input.headline.size",
+          "section": "Tokens & specs · md.comp.time-input.headline.size",
           "read": "2026-12-06"
         },
         "compose": {
@@ -1797,7 +1797,7 @@
         "spec": {
           "value": "0.5sp",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-input.headline.tracking",
+          "section": "Tokens & specs · md.comp.time-input.headline.tracking",
           "read": "2026-12-06"
         },
         "compose": {
@@ -1837,7 +1837,7 @@
         "spec": {
           "value": "500",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-input.headline.weight",
+          "section": "Tokens & specs · md.comp.time-input.headline.weight",
           "read": "2026-12-06"
         },
         "compose": {
@@ -1877,7 +1877,7 @@
         "spec": {
           "value": "24.0sp",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-input.period-selector.label-text.line-height",
+          "section": "Tokens & specs · md.comp.time-input.period-selector.label-text.line-height",
           "read": "2026-12-06"
         },
         "compose": {
@@ -1917,7 +1917,7 @@
         "spec": {
           "value": "16sp",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-input.period-selector.label-text.size",
+          "section": "Tokens & specs · md.comp.time-input.period-selector.label-text.size",
           "read": "2026-12-06"
         },
         "compose": {
@@ -1957,7 +1957,7 @@
         "spec": {
           "value": "0.15px",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-input.period-selector.label-text.tracking",
+          "section": "Tokens & specs · md.comp.time-input.period-selector.label-text.tracking",
           "read": "2026-12-06"
         },
         "compose": {
@@ -1997,7 +1997,7 @@
         "spec": {
           "value": "500",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-input.period-selector.label-text.weight",
+          "section": "Tokens & specs · md.comp.time-input.period-selector.label-text.weight",
           "read": "2026-12-06"
         },
         "compose": {
@@ -2037,7 +2037,7 @@
         "spec": {
           "value": "TertiaryContainer",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-input.period-selector.selected.container.color",
+          "section": "Tokens & specs · md.comp.time-input.period-selector.selected.container.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFD8E4",
@@ -2081,7 +2081,7 @@
         "spec": {
           "value": "OnTertiaryContainer",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-input.period-selector.selected.focus.label-text.color",
+          "section": "Tokens & specs · md.comp.time-input.period-selector.selected.focus.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#31111D",
@@ -2125,7 +2125,7 @@
         "spec": {
           "value": "OnTertiaryContainer",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-input.period-selector.selected.hover.label-text.color",
+          "section": "Tokens & specs · md.comp.time-input.period-selector.selected.hover.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#31111D",
@@ -2169,7 +2169,7 @@
         "spec": {
           "value": "OnTertiaryContainer",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-input.period-selector.selected.label-text.color",
+          "section": "Tokens & specs · md.comp.time-input.period-selector.selected.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#31111D",
@@ -2213,7 +2213,7 @@
         "spec": {
           "value": "OnTertiaryContainer",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-input.period-selector.selected.pressed.label-text.color",
+          "section": "Tokens & specs · md.comp.time-input.period-selector.selected.pressed.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#31111D",
@@ -2257,7 +2257,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-input.period-selector.unselected.focus.label-text.color",
+          "section": "Tokens & specs · md.comp.time-input.period-selector.unselected.focus.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -2301,7 +2301,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-input.period-selector.unselected.hover.label-text.color",
+          "section": "Tokens & specs · md.comp.time-input.period-selector.unselected.hover.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -2345,7 +2345,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-input.period-selector.unselected.hover.state-layer.color",
+          "section": "Tokens & specs · md.comp.time-input.period-selector.unselected.hover.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -2389,7 +2389,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-input.period-selector.unselected.label-text.color",
+          "section": "Tokens & specs · md.comp.time-input.period-selector.unselected.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -2433,7 +2433,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-input.period-selector.unselected.pressed.label-text.color",
+          "section": "Tokens & specs · md.comp.time-input.period-selector.unselected.pressed.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -2477,7 +2477,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-input.period-selector.unselected.pressed.state-layer.color",
+          "section": "Tokens & specs · md.comp.time-input.period-selector.unselected.pressed.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -2521,7 +2521,7 @@
         "spec": {
           "value": "PrimaryContainer",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-input.time-input-field.focus.container.color",
+          "section": "Tokens & specs · md.comp.time-input.time-input-field.focus.container.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#EADDFF",
@@ -2565,7 +2565,7 @@
         "spec": {
           "value": "OnPrimaryContainer",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-input.time-input-field.focus.label-text.color",
+          "section": "Tokens & specs · md.comp.time-input.time-input-field.focus.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#21005D",
@@ -2609,7 +2609,7 @@
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-input.time-input-field.focus.outline.color",
+          "section": "Tokens & specs · md.comp.time-input.time-input-field.focus.outline.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
@@ -2654,7 +2654,7 @@
         "spec": {
           "value": "2dp",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-input.time-input-field.focus.outline.width",
+          "section": "Tokens & specs · md.comp.time-input.time-input-field.focus.outline.width",
           "read": "2026-12-06"
         },
         "compose": {
@@ -2689,7 +2689,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-input.time-input-field.hover.label-text.color",
+          "section": "Tokens & specs · md.comp.time-input.time-input-field.hover.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -2734,7 +2734,7 @@
         "spec": {
           "value": "52.0sp",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-input.time-input-field.label-text.line-height",
+          "section": "Tokens & specs · md.comp.time-input.time-input-field.label-text.line-height",
           "read": "2026-12-06"
         },
         "compose": {
@@ -2774,7 +2774,7 @@
         "spec": {
           "value": "45sp",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-input.time-input-field.label-text.size",
+          "section": "Tokens & specs · md.comp.time-input.time-input-field.label-text.size",
           "read": "2026-12-06"
         },
         "compose": {
@@ -2814,7 +2814,7 @@
         "spec": {
           "value": "0.0sp",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-input.time-input-field.label-text.tracking",
+          "section": "Tokens & specs · md.comp.time-input.time-input-field.label-text.tracking",
           "read": "2026-12-06"
         },
         "compose": {
@@ -2854,7 +2854,7 @@
         "spec": {
           "value": "400",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-input.time-input-field.label-text.weight",
+          "section": "Tokens & specs · md.comp.time-input.time-input-field.label-text.weight",
           "read": "2026-12-06"
         },
         "compose": {
@@ -2894,7 +2894,7 @@
         "spec": {
           "value": "16.0sp",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-input.time-input-field.supporting-text.line-height",
+          "section": "Tokens & specs · md.comp.time-input.time-input-field.supporting-text.line-height",
           "read": "2026-12-06"
         },
         "compose": {
@@ -2934,7 +2934,7 @@
         "spec": {
           "value": "12sp",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-input.time-input-field.supporting-text.size",
+          "section": "Tokens & specs · md.comp.time-input.time-input-field.supporting-text.size",
           "read": "2026-12-06"
         },
         "compose": {
@@ -2974,7 +2974,7 @@
         "spec": {
           "value": "0.4sp",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-input.time-input-field.supporting-text.tracking",
+          "section": "Tokens & specs · md.comp.time-input.time-input-field.supporting-text.tracking",
           "read": "2026-12-06"
         },
         "compose": {
@@ -3014,7 +3014,7 @@
         "spec": {
           "value": "400",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-input.time-input-field.supporting-text.weight",
+          "section": "Tokens & specs · md.comp.time-input.time-input-field.supporting-text.weight",
           "read": "2026-12-06"
         },
         "compose": {
@@ -3054,7 +3054,7 @@
         "spec": {
           "value": "24.0sp",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-picker.clock-dial.label-text.line-height",
+          "section": "Tokens & specs · md.comp.time-picker.clock-dial.label-text.line-height",
           "read": "2026-12-06"
         },
         "compose": {
@@ -3094,7 +3094,7 @@
         "spec": {
           "value": "16sp",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-picker.clock-dial.label-text.size",
+          "section": "Tokens & specs · md.comp.time-picker.clock-dial.label-text.size",
           "read": "2026-12-06"
         },
         "compose": {
@@ -3134,7 +3134,7 @@
         "spec": {
           "value": "0.5sp",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-picker.clock-dial.label-text.tracking",
+          "section": "Tokens & specs · md.comp.time-picker.clock-dial.label-text.tracking",
           "read": "2026-12-06"
         },
         "compose": {
@@ -3174,7 +3174,7 @@
         "spec": {
           "value": "400",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-picker.clock-dial.label-text.weight",
+          "section": "Tokens & specs · md.comp.time-picker.clock-dial.label-text.weight",
           "read": "2026-12-06"
         },
         "compose": {
@@ -3214,7 +3214,7 @@
         "spec": {
           "value": "OnPrimary",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-picker.clock-dial.selected.label-text.color",
+          "section": "Tokens & specs · md.comp.time-picker.clock-dial.selected.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
@@ -3258,7 +3258,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-picker.clock-dial.unselected.label-text.color",
+          "section": "Tokens & specs · md.comp.time-picker.clock-dial.unselected.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -3302,7 +3302,7 @@
         "spec": {
           "value": "16.0sp",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-picker.headline.line-height",
+          "section": "Tokens & specs · md.comp.time-picker.headline.line-height",
           "read": "2026-12-06"
         },
         "compose": {
@@ -3342,7 +3342,7 @@
         "spec": {
           "value": "12sp",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-picker.headline.size",
+          "section": "Tokens & specs · md.comp.time-picker.headline.size",
           "read": "2026-12-06"
         },
         "compose": {
@@ -3382,7 +3382,7 @@
         "spec": {
           "value": "0.5sp",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-picker.headline.tracking",
+          "section": "Tokens & specs · md.comp.time-picker.headline.tracking",
           "read": "2026-12-06"
         },
         "compose": {
@@ -3422,7 +3422,7 @@
         "spec": {
           "value": "500",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-picker.headline.weight",
+          "section": "Tokens & specs · md.comp.time-picker.headline.weight",
           "read": "2026-12-06"
         },
         "compose": {
@@ -3462,7 +3462,7 @@
         "spec": {
           "value": "24.0sp",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-picker.period-selector.label-text.line-height",
+          "section": "Tokens & specs · md.comp.time-picker.period-selector.label-text.line-height",
           "read": "2026-12-06"
         },
         "compose": {
@@ -3502,7 +3502,7 @@
         "spec": {
           "value": "16sp",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-picker.period-selector.label-text.size",
+          "section": "Tokens & specs · md.comp.time-picker.period-selector.label-text.size",
           "read": "2026-12-06"
         },
         "compose": {
@@ -3542,7 +3542,7 @@
         "spec": {
           "value": "500",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-picker.period-selector.label-text.weight",
+          "section": "Tokens & specs · md.comp.time-picker.period-selector.label-text.weight",
           "read": "2026-12-06"
         },
         "compose": {
@@ -3582,7 +3582,7 @@
         "spec": {
           "value": "TertiaryContainer",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-picker.period-selector.selected.container.color",
+          "section": "Tokens & specs · md.comp.time-picker.period-selector.selected.container.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#FFD8E4",
@@ -3626,7 +3626,7 @@
         "spec": {
           "value": "OnTertiaryContainer",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-picker.period-selector.selected.focus.label-text.color",
+          "section": "Tokens & specs · md.comp.time-picker.period-selector.selected.focus.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#31111D",
@@ -3670,7 +3670,7 @@
         "spec": {
           "value": "OnTertiaryContainer",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-picker.period-selector.selected.hover.label-text.color",
+          "section": "Tokens & specs · md.comp.time-picker.period-selector.selected.hover.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#31111D",
@@ -3714,7 +3714,7 @@
         "spec": {
           "value": "OnTertiaryContainer",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-picker.period-selector.selected.label-text.color",
+          "section": "Tokens & specs · md.comp.time-picker.period-selector.selected.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#31111D",
@@ -3758,7 +3758,7 @@
         "spec": {
           "value": "OnTertiaryContainer",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-picker.period-selector.selected.pressed.label-text.color",
+          "section": "Tokens & specs · md.comp.time-picker.period-selector.selected.pressed.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#31111D",
@@ -3802,7 +3802,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-picker.period-selector.unselected.focus.label-text.color",
+          "section": "Tokens & specs · md.comp.time-picker.period-selector.unselected.focus.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -3846,7 +3846,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-picker.period-selector.unselected.hover.label-text.color",
+          "section": "Tokens & specs · md.comp.time-picker.period-selector.unselected.hover.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -3890,7 +3890,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-picker.period-selector.unselected.hover.state-layer.color",
+          "section": "Tokens & specs · md.comp.time-picker.period-selector.unselected.hover.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -3934,7 +3934,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-picker.period-selector.unselected.label-text.color",
+          "section": "Tokens & specs · md.comp.time-picker.period-selector.unselected.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -3978,7 +3978,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-picker.period-selector.unselected.pressed.label-text.color",
+          "section": "Tokens & specs · md.comp.time-picker.period-selector.unselected.pressed.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -4022,7 +4022,7 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-picker.period-selector.unselected.pressed.state-layer.color",
+          "section": "Tokens & specs · md.comp.time-picker.period-selector.unselected.pressed.state-layer.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
@@ -4066,7 +4066,7 @@
         "spec": {
           "value": "64.0sp",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-picker.time-selector.label-text.line-height",
+          "section": "Tokens & specs · md.comp.time-picker.time-selector.label-text.line-height",
           "read": "2026-12-06"
         },
         "compose": {
@@ -4106,7 +4106,7 @@
         "spec": {
           "value": "57sp",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-picker.time-selector.label-text.size",
+          "section": "Tokens & specs · md.comp.time-picker.time-selector.label-text.size",
           "read": "2026-12-06"
         },
         "compose": {
@@ -4146,7 +4146,7 @@
         "spec": {
           "value": "-0.25px",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-picker.time-selector.label-text.tracking",
+          "section": "Tokens & specs · md.comp.time-picker.time-selector.label-text.tracking",
           "read": "2026-12-06"
         },
         "compose": {
@@ -4186,7 +4186,7 @@
         "spec": {
           "value": "400",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-picker.time-selector.label-text.weight",
+          "section": "Tokens & specs · md.comp.time-picker.time-selector.label-text.weight",
           "read": "2026-12-06"
         },
         "compose": {
@@ -4226,7 +4226,7 @@
         "spec": {
           "value": "PrimaryContainer",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-picker.time-selector.selected.container.color",
+          "section": "Tokens & specs · md.comp.time-picker.time-selector.selected.container.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#EADDFF",
@@ -4271,7 +4271,7 @@
         "spec": {
           "value": "OnPrimaryContainer",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-picker.time-selector.selected.focus.label-text.color",
+          "section": "Tokens & specs · md.comp.time-picker.time-selector.selected.focus.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#21005D",
@@ -4315,7 +4315,7 @@
         "spec": {
           "value": "OnPrimaryContainer",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-picker.time-selector.selected.hover.label-text.color",
+          "section": "Tokens & specs · md.comp.time-picker.time-selector.selected.hover.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#21005D",
@@ -4359,7 +4359,7 @@
         "spec": {
           "value": "OnPrimaryContainer",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-picker.time-selector.selected.label-text.color",
+          "section": "Tokens & specs · md.comp.time-picker.time-selector.selected.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#21005D",
@@ -4403,7 +4403,7 @@
         "spec": {
           "value": "OnPrimaryContainer",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-picker.time-selector.selected.pressed.label-text.color",
+          "section": "Tokens & specs · md.comp.time-picker.time-selector.selected.pressed.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#21005D",
@@ -4447,7 +4447,7 @@
         "spec": {
           "value": "SurfaceContainerHighest",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-picker.time-selector.unselected.container.color",
+          "section": "Tokens & specs · md.comp.time-picker.time-selector.unselected.container.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#E6E0E9",
@@ -4491,7 +4491,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-picker.time-selector.unselected.focus.label-text.color",
+          "section": "Tokens & specs · md.comp.time-picker.time-selector.unselected.focus.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -4535,7 +4535,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-picker.time-selector.unselected.hover.label-text.color",
+          "section": "Tokens & specs · md.comp.time-picker.time-selector.unselected.hover.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -4579,7 +4579,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-picker.time-selector.unselected.label-text.color",
+          "section": "Tokens & specs · md.comp.time-picker.time-selector.unselected.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -4623,7 +4623,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-picker.time-selector.unselected.pressed.label-text.color",
+          "section": "Tokens & specs · md.comp.time-picker.time-selector.unselected.pressed.label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -4667,7 +4667,7 @@
         "spec": {
           "value": "120dp",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-pickers.scroll-field.container.height",
+          "section": "Tokens & specs · md.comp.time-pickers.scroll-field.container.height",
           "read": "2026-12-06"
         },
         "compose": {
@@ -4701,7 +4701,7 @@
         "spec": {
           "value": "100dp",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-pickers.scroll-field.container.width",
+          "section": "Tokens & specs · md.comp.time-pickers.scroll-field.container.width",
           "read": "2026-12-06"
         },
         "compose": {
@@ -4735,7 +4735,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-pickers.separator.color",
+          "section": "Tokens & specs · md.comp.time-pickers.separator.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -4779,7 +4779,7 @@
         "spec": {
           "value": "16dp",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-pickers.separator.width",
+          "section": "Tokens & specs · md.comp.time-pickers.separator.width",
           "read": "2026-12-06"
         },
         "compose": {
@@ -4802,7 +4802,7 @@
       },
       {
         "id": "timepicker/minutes-colour/dial",
-        "property": "Unselected time field tone \u00b7 md.comp.time-picker.time-selector.unselected.container.color",
+        "property": "Unselected time field tone · md.comp.time-picker.time-selector.unselected.container.color",
         "aspect": "colour",
         "variant": "dial",
         "state": "rest",
@@ -4848,7 +4848,7 @@
       },
       {
         "id": "timepicker/minutes-label-colour/dial",
-        "property": "Unselected time field label \u00b7 md.comp.time-picker.time-selector.unselected.label-text.color",
+        "property": "Unselected time field label · md.comp.time-picker.time-selector.unselected.label-text.color",
         "aspect": "colour",
         "variant": "dial",
         "state": "rest",
@@ -4894,7 +4894,7 @@
       },
       {
         "id": "timepicker/minutes-label-colour/dial/hover",
-        "property": "Hovered unselected time field label \u00b7 md.comp.time-picker.time-selector.unselected.hover.label-text.color",
+        "property": "Hovered unselected time field label · md.comp.time-picker.time-selector.unselected.hover.label-text.color",
         "aspect": "colour",
         "variant": "dial",
         "state": "hover",
@@ -4940,7 +4940,7 @@
       },
       {
         "id": "timepicker/minutes-label-colour/dial/pressed",
-        "property": "Pressed unselected time field label \u00b7 md.comp.time-picker.time-selector.unselected.pressed.label-text.color",
+        "property": "Pressed unselected time field label · md.comp.time-picker.time-selector.unselected.pressed.label-text.color",
         "aspect": "colour",
         "variant": "dial",
         "state": "pressed",
@@ -4986,7 +4986,7 @@
       },
       {
         "id": "timepicker/period-font/dial",
-        "property": "Period label \u00b7 md.comp.time-picker.period-selector.label-text.font",
+        "property": "Period label · md.comp.time-picker.period-selector.label-text.font",
         "aspect": "typography",
         "variant": "dial",
         "state": "rest",
@@ -5035,7 +5035,7 @@
       },
       {
         "id": "timepicker/period-font/input",
-        "property": "Period label \u00b7 md.comp.time-input.period-selector.label-text.font",
+        "property": "Period label · md.comp.time-input.period-selector.label-text.font",
         "aspect": "typography",
         "variant": "input",
         "state": "rest",
@@ -5084,7 +5084,7 @@
       },
       {
         "id": "timepicker/period-height/dial-horizontal",
-        "property": "Period height \u00b7 md.comp.time-picker.period-selector.horizontal.container.height",
+        "property": "Period height · md.comp.time-picker.period-selector.horizontal.container.height",
         "aspect": "size",
         "m3Tokens": [
           "md.comp.time-picker.period-selector.horizontal.container.height"
@@ -5118,7 +5118,7 @@
       },
       {
         "id": "timepicker/period-height/dial-vertical",
-        "property": "Period height \u00b7 md.comp.time-picker.period-selector.vertical.container.height",
+        "property": "Period height · md.comp.time-picker.period-selector.vertical.container.height",
         "aspect": "size",
         "m3Tokens": [
           "md.comp.time-picker.period-selector.vertical.container.height"
@@ -5152,7 +5152,7 @@
       },
       {
         "id": "timepicker/period-height/input",
-        "property": "Period height \u00b7 md.comp.time-input.period-selector.container.height",
+        "property": "Period height · md.comp.time-input.period-selector.container.height",
         "aspect": "size",
         "m3Tokens": [
           "md.comp.time-input.period-selector.container.height"
@@ -5186,7 +5186,7 @@
       },
       {
         "id": "timepicker/period-outline-colour/dial",
-        "property": "Period outline tone \u00b7 md.comp.time-picker.period-selector.outline.color",
+        "property": "Period outline tone · md.comp.time-picker.period-selector.outline.color",
         "aspect": "colour",
         "variant": "dial",
         "state": "rest",
@@ -5232,7 +5232,7 @@
       },
       {
         "id": "timepicker/period-outline-colour/input",
-        "property": "Period outline tone \u00b7 md.comp.time-input.period-selector.outline.color",
+        "property": "Period outline tone · md.comp.time-input.period-selector.outline.color",
         "aspect": "colour",
         "variant": "input",
         "state": "rest",
@@ -5278,7 +5278,7 @@
       },
       {
         "id": "timepicker/period-outline-width/dial",
-        "property": "Period outline width \u00b7 md.comp.time-picker.period-selector.outline.width",
+        "property": "Period outline width · md.comp.time-picker.period-selector.outline.width",
         "aspect": "size",
         "variant": "dial",
         "state": "rest",
@@ -5309,7 +5309,7 @@
       },
       {
         "id": "timepicker/period-outline-width/input",
-        "property": "Period outline width \u00b7 md.comp.time-input.period-selector.outline.width",
+        "property": "Period outline width · md.comp.time-input.period-selector.outline.width",
         "aspect": "size",
         "variant": "input",
         "state": "rest",
@@ -5340,7 +5340,7 @@
       },
       {
         "id": "timepicker/period-selected-colour/dial",
-        "property": "Selected period tone \u00b7 md.comp.time-picker.period-selector.selected.container.color",
+        "property": "Selected period tone · md.comp.time-picker.period-selector.selected.container.color",
         "aspect": "colour",
         "variant": "dial",
         "state": "rest",
@@ -5386,7 +5386,7 @@
       },
       {
         "id": "timepicker/period-selected-colour/input",
-        "property": "Selected period tone \u00b7 md.comp.time-input.period-selector.selected.container.color",
+        "property": "Selected period tone · md.comp.time-input.period-selector.selected.container.color",
         "aspect": "colour",
         "variant": "input",
         "state": "rest",
@@ -5432,7 +5432,7 @@
       },
       {
         "id": "timepicker/period-selected-label/dial",
-        "property": "Selected period label \u00b7 md.comp.time-picker.period-selector.selected.label-text.color",
+        "property": "Selected period label · md.comp.time-picker.period-selector.selected.label-text.color",
         "aspect": "colour",
         "variant": "dial",
         "state": "rest",
@@ -5478,7 +5478,7 @@
       },
       {
         "id": "timepicker/period-selected-label/dial/focus",
-        "property": "Focused selected period label \u00b7 md.comp.time-picker.period-selector.selected.focus.label-text.color",
+        "property": "Focused selected period label · md.comp.time-picker.period-selector.selected.focus.label-text.color",
         "aspect": "colour",
         "variant": "dial",
         "state": "focus",
@@ -5524,7 +5524,7 @@
       },
       {
         "id": "timepicker/period-selected-label/dial/hover",
-        "property": "Hovered selected period label \u00b7 md.comp.time-picker.period-selector.selected.hover.label-text.color",
+        "property": "Hovered selected period label · md.comp.time-picker.period-selector.selected.hover.label-text.color",
         "aspect": "colour",
         "variant": "dial",
         "state": "hover",
@@ -5570,7 +5570,7 @@
       },
       {
         "id": "timepicker/period-selected-label/dial/pressed",
-        "property": "Pressed selected period label \u00b7 md.comp.time-picker.period-selector.selected.pressed.label-text.color",
+        "property": "Pressed selected period label · md.comp.time-picker.period-selector.selected.pressed.label-text.color",
         "aspect": "colour",
         "variant": "dial",
         "state": "pressed",
@@ -5616,7 +5616,7 @@
       },
       {
         "id": "timepicker/period-selected-label/input",
-        "property": "Selected period label \u00b7 md.comp.time-input.period-selector.selected.label-text.color",
+        "property": "Selected period label · md.comp.time-input.period-selector.selected.label-text.color",
         "aspect": "colour",
         "variant": "input",
         "state": "rest",
@@ -5662,7 +5662,7 @@
       },
       {
         "id": "timepicker/period-selected-label/input/focus",
-        "property": "Focused selected period label \u00b7 md.comp.time-input.period-selector.selected.focus.label-text.color",
+        "property": "Focused selected period label · md.comp.time-input.period-selector.selected.focus.label-text.color",
         "aspect": "colour",
         "variant": "input",
         "state": "focus",
@@ -5708,7 +5708,7 @@
       },
       {
         "id": "timepicker/period-selected-label/input/hover",
-        "property": "Hovered selected period label \u00b7 md.comp.time-input.period-selector.selected.hover.label-text.color",
+        "property": "Hovered selected period label · md.comp.time-input.period-selector.selected.hover.label-text.color",
         "aspect": "colour",
         "variant": "input",
         "state": "hover",
@@ -5754,7 +5754,7 @@
       },
       {
         "id": "timepicker/period-selected-label/input/pressed",
-        "property": "Pressed selected period label \u00b7 md.comp.time-input.period-selector.selected.pressed.label-text.color",
+        "property": "Pressed selected period label · md.comp.time-input.period-selector.selected.pressed.label-text.color",
         "aspect": "colour",
         "variant": "input",
         "state": "pressed",
@@ -5800,7 +5800,7 @@
       },
       {
         "id": "timepicker/period-shape/dial",
-        "property": "Period shape \u00b7 md.comp.time-picker.period-selector.container.shape",
+        "property": "Period shape · md.comp.time-picker.period-selector.container.shape",
         "aspect": "shape",
         "variant": "dial",
         "state": "rest",
@@ -5840,7 +5840,7 @@
       },
       {
         "id": "timepicker/period-shape/input",
-        "property": "Period shape \u00b7 md.comp.time-input.period-selector.container.shape",
+        "property": "Period shape · md.comp.time-input.period-selector.container.shape",
         "aspect": "shape",
         "variant": "input",
         "state": "rest",
@@ -5880,7 +5880,7 @@
       },
       {
         "id": "timepicker/period-tracking/dial",
-        "property": "Period label tracking \u00b7 md.comp.time-picker.period-selector.label-text.tracking",
+        "property": "Period label tracking · md.comp.time-picker.period-selector.label-text.tracking",
         "aspect": "typography",
         "m3Tokens": [
           "md.comp.time-picker.period-selector.label-text.tracking"
@@ -5891,7 +5891,7 @@
         "spec": {
           "value": "TitleMedium",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 Time picker - Dial \u00b7 Time picker period selector label text tracking",
+          "section": "Tokens & specs · Time picker - Dial · Time picker period selector label text tracking",
           "read": "2026-11-26",
           "resolved": {
             "size": "16pt",
@@ -5932,7 +5932,7 @@
       },
       {
         "id": "timepicker/period-unselected-label/dial",
-        "property": "Unselected period label \u00b7 md.comp.time-picker.period-selector.unselected.label-text.color",
+        "property": "Unselected period label · md.comp.time-picker.period-selector.unselected.label-text.color",
         "aspect": "colour",
         "variant": "dial",
         "state": "rest",
@@ -5978,7 +5978,7 @@
       },
       {
         "id": "timepicker/period-unselected-label/dial/hover",
-        "property": "Hovered unselected period label \u00b7 md.comp.time-picker.period-selector.unselected.hover.label-text.color",
+        "property": "Hovered unselected period label · md.comp.time-picker.period-selector.unselected.hover.label-text.color",
         "aspect": "colour",
         "variant": "dial",
         "state": "hover",
@@ -6024,7 +6024,7 @@
       },
       {
         "id": "timepicker/period-unselected-label/dial/pressed",
-        "property": "Pressed unselected period label \u00b7 md.comp.time-picker.period-selector.unselected.pressed.label-text.color",
+        "property": "Pressed unselected period label · md.comp.time-picker.period-selector.unselected.pressed.label-text.color",
         "aspect": "colour",
         "variant": "dial",
         "state": "pressed",
@@ -6070,7 +6070,7 @@
       },
       {
         "id": "timepicker/period-unselected-label/input",
-        "property": "Unselected period label \u00b7 md.comp.time-input.period-selector.unselected.label-text.color",
+        "property": "Unselected period label · md.comp.time-input.period-selector.unselected.label-text.color",
         "aspect": "colour",
         "variant": "input",
         "state": "rest",
@@ -6116,7 +6116,7 @@
       },
       {
         "id": "timepicker/period-unselected-label/input/hover",
-        "property": "Hovered unselected period label \u00b7 md.comp.time-input.period-selector.unselected.hover.label-text.color",
+        "property": "Hovered unselected period label · md.comp.time-input.period-selector.unselected.hover.label-text.color",
         "aspect": "colour",
         "variant": "input",
         "state": "hover",
@@ -6162,7 +6162,7 @@
       },
       {
         "id": "timepicker/period-unselected-label/input/pressed",
-        "property": "Pressed unselected period label \u00b7 md.comp.time-input.period-selector.unselected.pressed.label-text.color",
+        "property": "Pressed unselected period label · md.comp.time-input.period-selector.unselected.pressed.label-text.color",
         "aspect": "colour",
         "variant": "input",
         "state": "pressed",
@@ -6208,7 +6208,7 @@
       },
       {
         "id": "timepicker/period-width/dial-horizontal",
-        "property": "Period width \u00b7 md.comp.time-picker.period-selector.horizontal.container.width",
+        "property": "Period width · md.comp.time-picker.period-selector.horizontal.container.width",
         "aspect": "size",
         "m3Tokens": [
           "md.comp.time-picker.period-selector.horizontal.container.width"
@@ -6242,7 +6242,7 @@
       },
       {
         "id": "timepicker/period-width/dial-vertical",
-        "property": "Period width \u00b7 md.comp.time-picker.period-selector.vertical.container.width",
+        "property": "Period width · md.comp.time-picker.period-selector.vertical.container.width",
         "aspect": "size",
         "m3Tokens": [
           "md.comp.time-picker.period-selector.vertical.container.width"
@@ -6276,7 +6276,7 @@
       },
       {
         "id": "timepicker/period-width/input",
-        "property": "Period width \u00b7 md.comp.time-input.period-selector.container.width",
+        "property": "Period width · md.comp.time-input.period-selector.container.width",
         "aspect": "size",
         "m3Tokens": [
           "md.comp.time-input.period-selector.container.width"
@@ -6320,7 +6320,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-input.time-input-field.separator.color",
+          "section": "Tokens & specs · md.comp.time-input.time-input-field.separator.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -6363,7 +6363,7 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/time-pickers/specs",
-          "section": "Tokens & specs \u00b7 md.comp.time-picker.time-selector.separator.color",
+          "section": "Tokens & specs · md.comp.time-picker.time-selector.separator.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
@@ -6427,7 +6427,7 @@
       },
       {
         "id": "timepicker/selector-font/dial",
-        "property": "Time selector \u00b7 md.comp.time-picker.time-selector.label-text.font",
+        "property": "Time selector · md.comp.time-picker.time-selector.label-text.font",
         "aspect": "typography",
         "variant": "dial",
         "state": "rest",
@@ -6476,7 +6476,7 @@
       },
       {
         "id": "timepicker/separator-colour/dial",
-        "property": "Separator tone \u00b7 md.comp.time-picker.time-selector.separator.color",
+        "property": "Separator tone · md.comp.time-picker.time-selector.separator.color",
         "aspect": "colour",
         "variant": "dial",
         "state": "rest",
@@ -6522,7 +6522,7 @@
       },
       {
         "id": "timepicker/separator-colour/input",
-        "property": "Separator tone \u00b7 md.comp.time-input.time-input-field.separator.color",
+        "property": "Separator tone · md.comp.time-input.time-input-field.separator.color",
         "aspect": "colour",
         "variant": "input",
         "state": "rest",
@@ -6568,7 +6568,7 @@
       },
       {
         "id": "timepicker/separator-font/dial",
-        "property": "Separator \u00b7 md.comp.time-picker.time-selector.separator.font",
+        "property": "Separator · md.comp.time-picker.time-selector.separator.font",
         "aspect": "typography",
         "variant": "dial",
         "state": "rest",
@@ -6617,7 +6617,7 @@
       },
       {
         "id": "timepicker/separator-font/input",
-        "property": "Separator \u00b7 md.comp.time-input.time-input-field.separator.font",
+        "property": "Separator · md.comp.time-input.time-input-field.separator.font",
         "aspect": "typography",
         "variant": "input",
         "state": "rest",
@@ -6666,7 +6666,7 @@
       },
       {
         "id": "timepicker/separator-width",
-        "property": "Separator width \u00b7 md.comp.time-pickers.separator.width",
+        "property": "Separator width · md.comp.time-pickers.separator.width",
         "aspect": "size",
         "state": "rest",
         "density": 0,
@@ -6696,7 +6696,7 @@
       },
       {
         "id": "timepicker/supporting-colour/input",
-        "property": "Supporting text tone \u00b7 md.comp.time-input.time-input-field.supporting-text.color",
+        "property": "Supporting text tone · md.comp.time-input.time-input-field.supporting-text.color",
         "aspect": "colour",
         "variant": "input",
         "state": "rest",
@@ -6742,7 +6742,7 @@
       },
       {
         "id": "timepicker/supporting-font/input",
-        "property": "Supporting text \u00b7 md.comp.time-input.time-input-field.supporting-text.font",
+        "property": "Supporting text · md.comp.time-input.time-input-field.supporting-text.font",
         "aspect": "typography",
         "variant": "input",
         "state": "rest",
@@ -6791,7 +6791,7 @@
       },
       {
         "id": "timepicker/time-field-height/input",
-        "property": "Time field height \u00b7 md.comp.time-input.time-input-field.container.height",
+        "property": "Time field height · md.comp.time-input.time-input-field.container.height",
         "aspect": "size",
         "m3Tokens": [
           "md.comp.time-input.time-input-field.container.height"
@@ -6825,7 +6825,7 @@
       },
       {
         "id": "timepicker/time-field-width/input",
-        "property": "Time field width \u00b7 md.comp.time-input.time-input-field.container.width",
+        "property": "Time field width · md.comp.time-input.time-input-field.container.width",
         "aspect": "size",
         "m3Tokens": [
           "md.comp.time-input.time-input-field.container.width"
@@ -6859,7 +6859,7 @@
       },
       {
         "id": "timepicker/time-selector-height/dial-vertical",
-        "property": "Time selector height \u00b7 md.comp.time-picker.time-selector.container.height",
+        "property": "Time selector height · md.comp.time-picker.time-selector.container.height",
         "aspect": "size",
         "m3Tokens": [
           "md.comp.time-picker.time-selector.container.height"
@@ -6893,7 +6893,7 @@
       },
       {
         "id": "timepicker/time-selector-shape/dial",
-        "property": "Time selector shape \u00b7 md.comp.time-picker.time-selector.container.shape",
+        "property": "Time selector shape · md.comp.time-picker.time-selector.container.shape",
         "aspect": "shape",
         "variant": "dial",
         "state": "rest",
@@ -6933,7 +6933,7 @@
       },
       {
         "id": "timepicker/time-selector-width/dial-vertical",
-        "property": "Time selector width \u00b7 md.comp.time-picker.time-selector.container.width",
+        "property": "Time selector width · md.comp.time-picker.time-selector.container.width",
         "aspect": "size",
         "m3Tokens": [
           "md.comp.time-picker.time-selector.container.width"
@@ -6967,7 +6967,7 @@
       },
       {
         "id": "timepicker/time-selector-width/dial-vertical-24h",
-        "property": "Time selector width \u00b7 md.comp.time-picker.time-selector.24h-vertical.container.width",
+        "property": "Time selector width · md.comp.time-picker.time-selector.24h-vertical.container.width",
         "aspect": "size",
         "m3Tokens": [
           "md.comp.time-picker.time-selector.24h-vertical.container.width"
@@ -7001,7 +7001,7 @@
       },
       {
         "id": "timepicker/track-colour/dial",
-        "property": "Dial track tone \u00b7 md.comp.time-picker.clock-dial.selector.track.container.color",
+        "property": "Dial track tone · md.comp.time-picker.clock-dial.selector.track.container.color",
         "aspect": "colour",
         "variant": "dial",
         "state": "rest",
@@ -7048,7 +7048,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "bd7ec56d416770b85af6718125c5576dace20a9fdd8ed97b7af2ee9d6e4cc796",
-    "measurementHash": "e3be3d5ac26f28db0cb78a55f6d2317a111f49d2dbf3cb2d202daff8f540be57"
+    "inputHash": "6b25c70898b31708356f112b8152a4f8a5d79c289c07fdf1ad2f4945068504c8",
+    "measurementHash": "73b046d65e1a665cac887de77a6fe490d5c3c6801468b71ecbbbb31d670778eb"
   }
 }
