@@ -696,6 +696,7 @@
     "drawer-label-weight:check": "bun run scripts/check-drawer-label-weight.ts",
     "drawer-headline:check": "bun run scripts/check-drawer-headline.ts",
     "bottom-sheet:check": "bun run scripts/check-bottom-sheet-drag.ts",
+    "bottom-sheet-focus:check": "bun run scripts/check-bottom-sheet-focus.ts",
     "sheet-closed-focus:check": "bun run scripts/check-sheet-closed-focus.ts",
     "side-sheet-pressed-state:check": "bun run scripts/check-side-sheet-pressed-state.ts",
     "bottom-sheet-top-inset:check": "bun run scripts/check-bottom-sheet-top-inset.ts",
