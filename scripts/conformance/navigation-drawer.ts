@@ -1,5 +1,5 @@
 import type { DrawerConfig, DrawerComponent } from "../../src/components/drawer/types";
-import type { Case, Part } from "./measure";
+import { CONFORMANCE_PROPERTIES, type Case, type Part } from "./measure";
 import { measureNavigation, type NavigationCase } from "./navigation-fixture";
 
 type Config = NavigationCase & Pick<DrawerConfig, "variant" | "dense" | "position" | "ripple">;
@@ -61,6 +61,7 @@ const destinationParts: Part[] = [
   { name: "large-badge-label", selector: `${item} .mtrl-drawer__item-badge` },
 ];
 const destination = { variant: "standard", scheme: "light", direction: "ltr", disabled: false } as const;
+const destinationProperties = [...CONFORMANCE_PROPERTIES, "fill"];
 const destinationCases: Case[] = [];
 for (const selected of [true, false]) {
   const selection = selected ? "selected" : "unselected";
@@ -75,6 +76,7 @@ for (const selected of [true, false]) {
       mount, state,
       // The public ripple opt-out paints a persistent state layer while held.
       config: { ...destination, selected, toggle: true, state, ripple: state !== "pressed" },
+      properties: destinationProperties,
       parts: [
         ...destinationParts,
         { name: "interaction", selector: item + selector },
@@ -91,6 +93,7 @@ destinationCases.push({
   id: "probe-gap/surface-and-badge/rest",
   mount,
   config: { ...destination, selected: false, state: "rest" },
+  properties: destinationProperties,
   parts: [{ name: "interactionTarget", selector: item }, ...destinationParts],
   stateProbe: { target: { selector: item } },
   declaredGaps: [{
