@@ -213,6 +213,14 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
       pressMotion?.cancel();
     };
     if (kind === 'standard' && expandedRatio > 0) {
+      if (typeof window !== 'undefined' && component.element.ownerDocument.defaultView &&
+          currentOrientation === 'horizontal' && !pressMotionFactory) {
+        queueMicrotask(() => {
+          if (!destroyed && currentOrientation === 'horizontal' && !pressMotionFactory) {
+            void loadPressMotion();
+          }
+        });
+      }
       component.element.addEventListener('pointerenter', () => {
         if (!destroyed && currentOrientation === 'horizontal' && !pressMotionFactory) {
           void loadPressMotion();
