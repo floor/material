@@ -558,6 +558,23 @@ describe("Button group selection (Material 3 kinds)", () => {
     { value: "islands", icon: "<svg></svg>", ariaLabel: "Islands" },
   ];
 
+  // Press-motion loads lazily now, so a cold first press settles
+  // asynchronously. Warm it once here: the exact-width tests below press
+  // synchronously, as they did under the static import. The held cold press
+  // itself is measured frame by frame by check-button-group-lazy-press.ts.
+  it("a cold first press still reaches press-motion once the chunk settles", async () => {
+    const group = createButtonGroup({ buttons: [{ text: "A" }, { text: "B" }] });
+    document.body.appendChild(group.element);
+    group.buttons.forEach((b) => motionButton(b.element, 100, 16));
+    pointer(group.buttons[0].element, "pointerdown");
+    for (let attempt = 0; attempt < 50 && !endpoints.get(group.buttons[0].element); attempt++) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+    expect(endpoints.get(group.buttons[0].element)?.width).toBe("115px");
+    pointer(document, "pointerup");
+    group.destroy();
+  });
+
   it("renders icon-only items as icon buttons with aria-pressed", () => {
     const group = createButtonGroup({ kind: "connected", selection: "single", buttons: items });
     expect(group.element.getAttribute("data-kind")).toBe("connected");
