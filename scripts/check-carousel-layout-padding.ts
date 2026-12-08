@@ -1,5 +1,11 @@
 #!/usr/bin/env bun
-/** Check the carousel layout padding on the factory, element and SSR upgrade paths. */
+/**
+ * Check the carousel layout padding on the factory, element and SSR upgrade paths.
+ *
+ * The full run reads both engines and takes about nine minutes, above the CI
+ * job limit, so CI shards it one engine per job with `--engine=chromium` and
+ * `--engine=webkit`. The union of the two shards is the whole check.
+ */
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { chromium, webkit, type Browser, type Page } from "playwright";
@@ -299,9 +305,12 @@ const checkFluidReducedMotionEnd = async (browser: Browser, engine: string): Pro
 };
 
 const failures: string[] = [];
-for (const [engine, launcher] of [["chromium", chromium], ["webkit", webkit]] as const) {
+const asked = process.argv.find(arg => arg.startsWith("--engine="))?.split("=")[1];
+const engines = asked ? [asked] : ["chromium", "webkit"];
+for (const engine of engines) assert(engine === "chromium" || engine === "webkit", `Unknown engine ${engine}`);
+for (const engine of engines) {
   if (engine === "webkit" && process.argv.includes("--skip-missing-webkit")) continue;
-  const browser = await launcher.launch();
+  const browser = await (engine === "chromium" ? chromium : webkit).launch();
   try {
     for (const motion of ["no-preference", "reduce"] as const) failures.push(...await run(browser, engine, motion));
     failures.push(...await checkReducedMotionBands(browser, engine));
