@@ -5,7 +5,7 @@ Material Design 3 for the web. Custom elements, React, Vue, Svelte, Solid and pl
 **[Docs and live playgrounds](https://md3.io)** · **[Conformance](https://md3.io/specs/)** · **[Charter](https://github.com/floor/material/blob/main/CHARTER.md)** · **[Review process](https://github.com/floor/material/blob/main/REVIEW.md)**
 
 [![npm version](https://img.shields.io/npm/v/material.svg)](https://www.npmjs.com/package/material)
-[![CI](https://github.com/floor/material/actions/workflows/ci.yml/badge.svg)](https://github.com/floor/material/actions/workflows/ci.yml)
+[![CI](https://github.com/floor/material/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/floor/material/actions/workflows/ci.yml)
 [![license](https://img.shields.io/npm/l/material.svg?cacheSeconds=86400)](https://github.com/floor/material/blob/main/LICENSE)
 
 ## Install
@@ -98,6 +98,10 @@ If your in-flow layout styles or measures the host box itself, also set `display
   the scaffold inside part of a page.
 - [Navigation drawer links and sections](https://md3.io/components/navigation-drawer/develop/#links-and-expandable-sections)
   shows destinations and expandable groups.
+
+### Optional Material Design 2 look
+
+Import `material/styles/md2` after `material/styles/base`. Set `data-style="md2"` on the page or a subtree to style Button, Text Field, Card, Switch and Top App Bar factories. Set the attribute on each custom-element host that uses the look. The optional module adopts its sheet into those hosts’ shadow roots and exports `applyMd2(host)` for explicit adoption.
 
 ## Components
 

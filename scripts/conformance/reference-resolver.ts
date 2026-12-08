@@ -1,110 +1,208 @@
-// reference-resolver.ts — one reference resolver for the conformance mechanism v2.
-//
-// Every M3 token resolves here to its value, its set and its state:
-//   - the value comes from M3's own token data (the pinned dated snapshot); where
-//     M3 gives none (the sparse typescale leaves) the Compose value is used and
-//     labelled as Compose's, never silently;
-//   - the set follows the library variant, so a set M3 marks superseded is never
-//     bound when a replacement exists;
-//   - the state is measured, not-yet-measured (manual), not-measurable (with a
-//     reason from a closed list), or not-applicable (superseded by <set>).
-//
-// The generator and the md3.io export read this module. Unit tests pin the values
-// settled by hand and fail when the snapshot moves without a re-read.
-
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import compose from "../../conformance/compose-tokens-1.5.0.json";
 import pins from "../../conformance/reference-pins.json";
-import reference from "../../conformance/reference.json";
 
 const root = join(import.meta.dir, "../..");
 
-export type ResolutionState = "measured" | "not-yet-measured" | "not-measurable" | "not-applicable";
+export type ResolutionState = "measured" | "not-yet-measured" | "not-measurable" | "not-applicable" | "not-implemented";
+type NotMeasurableReason = "motion" | "haptics" | "android-only" | "behaviour" | "no-separate-tint-paint";
+export type ResolutionReason = NotMeasurableReason | "missing-measurement" | "unknown-token" |
+  "deprecated" | "superseded" | "unimplemented-variant";
 export type ValueSource =
-  | { kind: "m3"; snapshot: string; carbon?: string; date: string; sha256: string }
+  | { kind: "m3"; snapshot: string; date: string; sha256: string; carbon?: string }
   | { kind: "compose"; version: string; commit: string };
-export type Resolution = {
-  token: string;
-  /** The resolved value; null when M3 and Compose both give none. */
+export type ExpectedValue = {
   value: string | null;
   source: ValueSource;
-  /** The M3 token set the token belongs to (its namespace). */
-  set: string;
-  /** The typescale role and property when the value is a typescale scalar. */
+  /** Canonical pinned reference, when the token is not a literal. */
+  reference?: string;
   role?: string;
   property?: string;
+};
+export type Resolution = ExpectedValue & {
+  token: string;
+  /** Catalogue page key, needed when more than one component shares a token ID. */
+  cataloguePage?: string;
+  set: string;
+  setLabel?: string;
+  url?: string;
   state: ResolutionState;
+  inDenominator: boolean;
+  reasonCode?: ResolutionReason;
   reason?: string;
+  issue?: number;
+  issueKey?: string;
+  replacement?: string;
+};
+export type ResolutionContext = {
+  cataloguePage?: string;
+  /** Published or verified measurement evidence for this catalogue page. */
+  measured?: ReadonlySet<string>;
 };
 
-type SystemValues = { values: Record<string, { value?: string }> };
-type Catalogue = { components: Record<string, { tokens: Array<{ token: string; value?: string | null }> }> };
+type Pin = { file: string; sha256: string; read: string; carbon?: string };
+type TokenEntry = {
+  token: string;
+  value?: string | null;
+  set?: string | null;
+  page?: string;
+  read?: string;
+  stateGroup?: string;
+  toggle?: string;
+  kind?: string;
+  deprecated?: boolean;
+};
+type Catalogue = { components: Record<string, { tokens: TokenEntry[] }> };
+type CatalogueEntry = TokenEntry & { cataloguePage: string };
+type SystemValues = { values: Record<string, { value: string }> };
 
 const m3Pin = pins.pins.m3AllComponents;
 const systemPin = pins.pins.m3SystemValues;
+let systemValues: SystemValues["values"] | undefined;
+let entries: CatalogueEntry[] | undefined;
+let byToken: Map<string, CatalogueEntry[]> | undefined;
 
-let systemValues: Record<string, { value?: string }> | undefined;
-let catalogue: Catalogue | undefined;
-
-function systemValue(token: string): string | undefined {
-  if (!systemValues) {
-    const data = readFileSync(join(root, systemPin.file));
-    const digest = createHash("sha256").update(data).digest("hex");
-    if (digest !== systemPin.sha256) throw new Error(`M3 system-value snapshot changed: ${systemPin.file}`);
-    systemValues = (JSON.parse(data.toString("utf8")) as SystemValues).values;
-  }
-  return systemValues[token]?.value;
+function readPin<T>({ file, sha256 }: Pin): T {
+  const data = readFileSync(join(root, file));
+  if (createHash("sha256").update(data).digest("hex") !== sha256) throw new Error(`M3 snapshot changed: ${file}`);
+  return JSON.parse(data.toString("utf8")) as T;
 }
 
-export function catalogueEntry(token: string): { value?: string | null } | undefined {
-  if (!catalogue) {
-    const data = readFileSync(join(root, m3Pin.file));
-    const digest = createHash("sha256").update(data).digest("hex");
-    if (digest !== m3Pin.sha256) throw new Error(`M3 catalogue snapshot changed: ${m3Pin.file}`);
-    catalogue = JSON.parse(data.toString("utf8")) as Catalogue;
-  }
-  for (const component of Object.values(catalogue.components)) {
-    const entry = component.tokens.find(candidate => candidate.token === token);
-    if (entry) return entry;
-  }
+function catalogueEntries(): CatalogueEntry[] {
+  return entries ??= Object.entries(readPin<Catalogue>(m3Pin).components).flatMap(([cataloguePage, component]) =>
+    component.tokens.map(entry => ({ ...entry, cataloguePage })),
+  );
 }
 
-/** The M3 snapshot the values come from; the export records it once per run. */
-export function m3Snapshot(): { file: string; sha256: string; carbon?: string; read: string } {
-  // The dated page snapshot carries its dsdb carbon id; the all-components catalogue is
-  // read from the exports and has none, so the field stays absent rather than invented.
-  const carbon = (m3Pin as { carbon?: string }).carbon;
-  return { file: m3Pin.file, sha256: m3Pin.sha256, ...(carbon ? { carbon } : {}), read: m3Pin.read };
+export function catalogueEntry(token: string, cataloguePage?: string): CatalogueEntry | undefined {
+  if (!byToken) {
+    byToken = new Map();
+    for (const entry of catalogueEntries()) {
+      const matches = byToken.get(entry.token) ?? [];
+      matches.push(entry);
+      byToken.set(entry.token, matches);
+    }
+  }
+  const matches = byToken.get(token);
+  return cataloguePage ? matches?.find(entry => entry.cataloguePage === cataloguePage) : matches?.[0];
 }
 
-// A set M3 marks superseded by the one the library implements is never bound.
+/** The M3 snapshot the export records once per run. */
+export function m3Snapshot(): Pin {
+  const { file, sha256, read, carbon } = m3Pin as Pin;
+  return { file, sha256, read, ...(carbon ? { carbon } : {}) };
+}
+
 const superseded: ReadonlyArray<{ prefix: string; replacement: string }> = [
   { prefix: "md.comp.navigation-rail.", replacement: "md.comp.nav-rail" },
   { prefix: "md.comp.navigation-bar.", replacement: "md.comp.nav-bar" },
 ];
+const missingVariants = [
+  { pattern: /^md\.comp\.fab\.branded\./, key: "fab/branded", issue: 1125 },
+  { pattern: /^md\.comp\.extended-fab\.branded\./, key: "extended-fab/branded", issue: 1126 },
+  { pattern: /^md\.comp\.full-screen-dialog\.header\.action\./, key: "dialog/fullscreen-header-action", issue: 981 },
+  {
+    pattern: /^md\.comp\.menus\.horizontal\./,
+    key: "menu/horizontal",
+    issue: 1134,
+  },
+  {
+    pattern: /^md\.comp\.menus\.(?:[\w-]+\.)*icon-button\./,
+    key: "menu/owned-icon-button",
+    issue: 1135,
+  },
+  {
+    pattern: /^(?:md\.comp\.menus\.(?:[\w-]+\.)*menu-item\.(?:[\w-]+\.)*trailing-icon\.|md\.comp\.menu\.list-item\.with-trailing-icon\.)/,
+    key: "menu/trailing-icon-slot",
+    issue: 1136,
+  },
+  {
+    pattern: /^md\.comp\.carousel-item\.container\.surface-tint-layer\.color$/,
+    key: "carousel/item-surface-tint",
+    issue: 1145,
+  },
+  {
+    pattern: /^md\.comp\.carousel-item\.(?:hover|focus|pressed)\.state-layer\.(?:color|opacity)$/,
+    key: "carousel/item-state-layer",
+    issue: 1146,
+  },
+  {
+    pattern: /^md\.comp\.carousel-item\.disabled\.container\.(?:color|elevation|opacity)$/,
+    key: "carousel/disabled-item",
+    issue: 1147,
+  },
+  {
+    pattern: /^md\.comp\.carousel-item\.with-outline\.(?:(?:disabled\.)?outline\.opacity|(?:(?:disabled|pressed|focus|hover)\.)?outline\.color|outline\.width)$/,
+    key: "carousel/outlined-item",
+    issue: 1148,
+  },
+  {
+    pattern: /^md\.comp\.bottom-app-bar\.container\.surface-tint-layer\.color$/,
+    key: "bottom-app-bar/surface-tint",
+    issue: 1149,
+  },
+  {
+    pattern: /^md\.comp\.loading-indicator\.container\.color$/,
+    key: "loading-indicator/default-container-paint",
+    issue: 1150,
+  },
+  {
+    pattern: /^md\.comp\.sheet\.bottom\.docked\.container\.surface-tint-layer\.color$/,
+    key: "bottom-sheet/docked-surface-tint",
+    issue: 1151,
+  },
+  {
+    pattern: /^md\.comp\.list\.list-item\.(?:selected\.dragged\.(?:state-layer\.opacity|container\.expressive\.shape|(?:leading-icon|trailing-icon|state-layer|label-text)\.color)|dragged\.(?:state-layer\.opacity|container\.(?:elevation|expressive\.shape)|(?:leading-icon\.icon|trailing-icon\.icon|state-layer|label-text)\.color))$/,
+    key: "list/drag",
+    issue: 1141,
+  },
+  {
+    pattern: /^md\.comp\.list\.reorder\.list-item\.(?:shape|(?:container|label-text|overline|supporting-text|trailing-supporting-text|leading-icon|trailing-icon|state-layer|drop-zone)\.color|shadow-color|state-layer\.opacity)$/,
+    key: "list/reorder",
+    issue: 1142,
+  },
+  {
+    pattern: /^md\.comp\.list\.reveal\.list-item\.(?:container\.(?:shape|color)|segmented\.container\.shape|icon-button\.(?:icon\.color|(?:pressed|focused|hovered)\.state-layer\.color|(?:action\.)?container\.shape|container\.color)|action\.icon-button\.(?:icon\.color|container\.color|(?:pressed|focused|hovered)\.state-layer\.color))$/,
+    key: "list/reveal",
+    issue: 1143,
+  },
+  { pattern: /^md\.comp\.list\.expand\.(?:container\.shape|trailing-icon\.shape|expanded\.list-item\.(?:segmented\.container\.color|container\.color)|(?:expanded|collapsed)\.list-item\.trailing-icon\.(?:container|icon)\.color)$/, key: "list/expand", issue: 1144 },
+  { pattern: /^md\.comp\.navigation-drawer\.bottom\.container\.shape$/, key: "navigation-drawer/bottom", issue: 1161 },
+  { pattern: /^md\.comp\.nav-rail\.collapsed\.narrow\.container\.width$/, key: "navigation-rail/narrow", issue: 1162 },
+  { pattern: /^md\.comp\.nav-rail\.item\.active-indicator\.trailing-space$/, key: "navigation-rail/content-width-indicator", issue: 1163 },
+  { pattern: /^md\.comp\.list\.list-item\.disabled\.state-layer\.opacity$/, key: "list/disabled-state-layer", issue: 1164 },
+  {
+    pattern: /^md\.comp\.slider\.(?:disabled\.)?(?:stop-indicator\.color-selected|active\.stop-indicator\.container\.(?:color|opacity))$/,
+    key: "slider/active-stop-indicator",
+    issue: 1166,
+  },
+  {
+    pattern: /^md\.comp\.slider\.with-overlap\.handle\.outline\.(?:width|color)$/,
+    key: "slider/overlap-handle-outline",
+    issue: 1167,
+  },  { pattern: /^md\.comp\.fab\.surface\./, key: "fab/surface", issue: 1154 },
+  { pattern: /^md\.comp\.(?:elevated|filled|outlined)-card\.icon\.color$/, key: "card/icon", issue: 1155 },
+  { pattern: /^md\.comp\.(?:outlined|filled)-select\.text-field\.(?:error\.)?(?:hover\.|focus\.|disabled\.)?leading-icon\.(?:color|opacity|size)$/, key: "select/leading-icon", issue: 1168 },
+
+] as const;
 
 export function supersededBy(token: string): string | undefined {
   return superseded.find(entry => token.startsWith(entry.prefix))?.replacement;
 }
 
-/** The set a token belongs to: its namespace, e.g. md.comp.nav-rail for the expressive rail. */
 export function tokenSet(token: string): string {
-  const match = /^(md\.comp\.[a-z0-9-]+)\./.exec(token);
-  return match?.[1] ?? token;
+  return /^(md\.comp\.[a-z0-9-]+)\./.exec(token)?.[1] ?? token;
 }
 
-// The M3 set each library component implements. The rail and the short
-// navigation bar are Expressive; their baseline namespaces are superseded.
 const librarySets: Readonly<Record<string, string>> = {
   "navigation-rail": "md.comp.nav-rail",
   "navigation-bar": "md.comp.nav-bar",
 };
 
-/** The M3 set the library implements for a component, where it differs from every set on the page. */
 export function librarySetFor(componentId: string): string | undefined {
-  return librarySets[componentId];
+  return Object.hasOwn(librarySets, componentId) ? librarySets[componentId] : undefined;
 }
 
 const typescaleSymbols = {
@@ -115,69 +213,116 @@ const weightValues: Readonly<Record<string, string>> = {
 };
 const pascal = (value: string) => value.split("-").map(part => part.charAt(0).toUpperCase() + part.slice(1)).join("");
 
-/** Compose's value for a typescale property; the caller labels it when M3 gives none. */
+/** Compose supplies a typescale scalar only when the M3 pin has no value. */
 export function composeTypescaleValue(reference: string): string | undefined {
   const match = /^md\.sys\.typescale\.([a-z0-9-]+)\.(font|line-height|size|weight|tracking)$/.exec(reference);
   if (!match) return;
   const symbol = `${pascal(match[1]!)}${typescaleSymbols[match[2] as keyof typeof typescaleSymbols]}`;
-  const entry = (compose.files["TypeScaleTokens.kt"] as unknown as Record<string, { value?: string }> | undefined)?.[symbol];
-  const reading = entry?.value;
+  const reading = (compose.files["TypeScaleTokens.kt"] as Record<string, { value?: string }>)[symbol]?.value;
   if (!reading) return;
   const weight = /^TypefaceTokens\.(Weight\w+)$/.exec(reading)?.[1];
-  if (weight) return weightValues[`Weight${weight}`] ?? weightValues[weight];
+  if (weight) return weightValues[weight];
   if (reading.startsWith("TypefaceTokens.")) return;
   return reading.replace(/\.(sp|dp|pt|px)$/, "$1");
 }
 
-function m3Source(): ValueSource {
-  const carbon = (m3Pin as { carbon?: string }).carbon;
-  return { kind: "m3", snapshot: m3Pin.file, ...(carbon ? { carbon } : {}), date: m3Pin.read, sha256: m3Pin.sha256 };
+function m3Source(pin: Pin): ValueSource {
+  return { kind: "m3", snapshot: pin.file, date: pin.read, sha256: pin.sha256, ...(pin.carbon && { carbon: pin.carbon }) };
 }
 
-function composeSource(): ValueSource {
-  const pin = (reference as { reference: { compose: { version: string; commit: string } } }).reference.compose;
-  return { kind: "compose", version: pin.version, commit: pin.commit };
+const alias = /^md\.(?:sys|ref)\./;
+const placeholders = /^(?:font|line-?height|size|weight|tracking|type)$/i;
+
+function systemReading(reference: string): string | undefined {
+  systemValues ??= readPin<SystemValues>(systemPin).values;
+  const visited = new Set([reference]);
+  let value = systemValues[reference]?.value;
+  while (value && alias.test(value)) {
+    if (visited.has(value)) throw new Error(`Cyclic M3 system alias: ${[...visited, value].join(" -> ")}`);
+    visited.add(value);
+    value = systemValues[value]?.value;
+  }
+  return value;
 }
 
-/** Resolve one M3 token. */
-export function resolveToken(token: string): Resolution {
+/** Resolve a pin value without confusing its expected value with evidence of a measurement. */
+export function resolveReference(raw: string | null): ExpectedValue {
+  const source = m3Source(m3Pin);
+  if (!raw || placeholders.test(raw.trim())) return { value: null, source };
+  if (!alias.test(raw)) return { value: raw, source };
+
+  const reference = raw;
+  const type = /^md\.sys\.typescale\.((?:emphasized\.)?[a-z0-9-]+)(?:\.(.+))?$/.exec(reference);
+  const colour = /^md\.sys\.color\.([a-z0-9-]+)$/.exec(reference)?.[1];
+  const corner = /^md\.sys\.shape\.corner(?:-value)?\.([a-z0-9-]+)(?:\.(.+))?$/.exec(reference);
+  const level = /^md\.sys\.elevation\.(level[0-5])$/.exec(reference)?.[1];
+  const state = /^md\.sys\.state\.([a-z-]+)\.(.+)$/.exec(reference);
+  const role = type?.[1] ?? colour ?? corner?.[1] ?? level ?? state?.[1];
+  const property = type?.[2] ?? corner?.[2] ?? state?.[2];
+  const coordinates = { reference, ...(role && { role }), ...(property && { property }) };
+  const pinned = systemReading(reference);
+  if (pinned !== undefined) return { ...coordinates, value: pinned, source: m3Source(systemPin) };
+  const fallback = type?.[2] ? composeTypescaleValue(reference) : undefined;
+  if (fallback !== undefined) {
+    const { version, commit } = compose.compose;
+    return { ...coordinates, value: fallback, source: { kind: "compose", version, commit } };
+  }
+  const value = colour ? pascal(colour) : corner ? `Corner${pascal(corner[1]!)}`
+    : level ? pascal(level) : type && !property ? pascal(type[1]!.replaceAll(".", "-")) : null;
+  return { ...coordinates, value, source };
+}
+
+const measurementLimits: Record<NotMeasurableReason, string> = {
+  motion: "The token describes motion, outside the static matrix measurement.",
+  haptics: "A browser style measurement cannot establish haptic feedback.",
+  "android-only": "The token describes an Android-only feature.",
+  behaviour: "The token describes behaviour, outside the style measurement.",
+  "no-separate-tint-paint": "The baseline Menu paints its surface directly without a separate tint layer.",
+};
+
+function cannotMeasure(entry: TokenEntry): NotMeasurableReason | undefined {
+  if (entry.token === "md.comp.menu.container.surface-tint-layer.color") return "no-separate-tint-paint";
+  const parts = entry.token.split(".");
+  if (parts.some(part => /^(?:motion|duration|easing|spring|damping|dampening|stiffness)$/.test(part)) ||
+    entry.value?.startsWith("md.sys.motion.")) return "motion";
+  if (parts.some(part => /^(?:haptic|haptics|vibration)$/.test(part))) return "haptics";
+  if (parts.some(part => /^(?:android|android-only)$/.test(part))) return "android-only";
+  if (parts.some(part => /^(?:behaviour|behavior)$/.test(part))) return "behaviour";
+}
+
+function resolveEntry(entry: CatalogueEntry, measured: boolean): Resolution {
+  const { token, cataloguePage, page } = entry;
+  const set = tokenSet(token);
+  const value = resolveReference(entry.value ?? null);
+  const base = { ...value, token, cataloguePage, set, ...(entry.set && { setLabel: entry.set }), url: page, inDenominator: true };
   const replacement = supersededBy(token);
-  const set = replacement ?? tokenSet(token);
-  if (replacement) {
-    return {
-      token, value: catalogueEntry(token)?.value ?? null, source: m3Source(), set,
-      state: "not-applicable", reason: `not applicable (superseded by ${replacement})`,
-    };
-  }
-  const catalogued = catalogueEntry(token)?.value ?? undefined;
-  if (catalogued?.startsWith("md.sys.typescale.")) {
-    const role = /^md\.sys\.typescale\.([a-z0-9-]+)\./.exec(catalogued)?.[1];
-    const property = catalogued.split(".").pop();
-    // M3's design-system database carries only sparse, contextual typescale
-    // leaves, so the full pinned Compose typescale is the value of record here
-    // and the value is labelled as Compose's.
-    const fromCompose = composeTypescaleValue(catalogued);
-    if (fromCompose !== undefined) {
-      return { token, value: fromCompose, source: composeSource(), set, role, property, state: "measured" };
-    }
-    return { token, value: systemValue(catalogued) ?? null, source: m3Source(), set, role, property, state: "measured" };
-  }
-  if (catalogued?.startsWith("md.sys.shape.corner.")) {
-    const role = catalogued.slice("md.sys.shape.corner.".length);
-    return { token, value: `Corner${pascal(role)}`, source: m3Source(), set, state: "measured" };
-  }
-  if (catalogued?.startsWith("md.sys.elevation.")) {
-    const role = catalogued.slice("md.sys.elevation.".length);
-    return { token, value: pascal(role), source: m3Source(), set, state: "measured" };
-  }
-  if (catalogued?.startsWith("md.sys.color.")) {
-    // A colour resolves to its M3 role; the palette supplies the pixels.
-    return { token, value: pascal(catalogued.slice("md.sys.color.".length)), source: m3Source(), set, state: "measured" };
-  }
-  if (catalogued?.startsWith("md.sys.")) {
-    const fromM3 = systemValue(catalogued);
-    if (fromM3 !== undefined) return { token, value: fromM3, source: m3Source(), set, state: "measured" };
-    return { token, value: catalogued, source: m3Source(), set, state: "measured" };
-  }
-  return { token, value: catalogued ?? null, source: m3Source(), set, state: "measured" };
+  if (entry.deprecated || replacement) return {
+    ...base, state: "not-applicable", inDenominator: false,
+    reasonCode: replacement ? "superseded" : "deprecated",
+    reason: replacement ? `Superseded by ${replacement}` : "Deprecated in the M3 catalogue",
+    ...(replacement && { replacement }),
+  };
+  const variant = missingVariants.find(gap => gap.pattern.test(token));
+  if (variant) return {
+    ...base, state: "not-implemented", reasonCode: "unimplemented-variant",
+    reason: "The current M3 variant is missing from the library", issue: variant.issue, issueKey: variant.key,
+  };
+  const reasonCode = cannotMeasure(entry);
+  if (reasonCode) return { ...base, state: "not-measurable", reasonCode, reason: measurementLimits[reasonCode] };
+  return measured ? { ...base, state: "measured" }
+    : { ...base, state: "not-yet-measured", reasonCode: "missing-measurement" };
+}
+
+export function resolveToken(token: string, { cataloguePage, measured }: ResolutionContext = {}): Resolution {
+  const entry = catalogueEntry(token, cataloguePage);
+  if (entry) return resolveEntry(entry, measured?.has(token) ?? false);
+  return {
+    ...resolveReference(null), token, cataloguePage, set: tokenSet(token), state: "not-yet-measured",
+    inDenominator: false, reasonCode: "unknown-token", reason: "Token is absent from the pinned catalogue",
+  };
+}
+
+/** Resolve every page entry, preserving borrowed tokens in both components' denominators. */
+export function resolveCatalogue(measuredByPage: ReadonlyMap<string, ReadonlySet<string>> = new Map()): Resolution[] {
+  return catalogueEntries().map(entry => resolveEntry(entry, measuredByPage.get(entry.cataloguePage)?.has(entry.token) ?? false));
 }

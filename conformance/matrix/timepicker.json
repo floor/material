@@ -2625,21 +2625,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnPrimaryContainer",
+          "value": "Primary",
           "engines": null,
           "resolved": {
-            "light": "#21005D",
-            "dark": "#EADDFF",
-            "seed": "#005138"
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "timepicker/m3/time-input/time-input-field/focus/outline/width",
@@ -2665,16 +2664,15 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "0px",
+          "value": "2px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "timepicker/m3/time-input/time-input-field/hover/label-text/color",
@@ -6309,6 +6307,92 @@
         "issue": null
       },
       {
+        "id": "timepicker/probe/time-input/time-input-field/separator/color",
+        "property": "md.comp.time-input.time-input-field.separator.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.time-input.time-input-field.separator.color",
+        "case": "input/v3/fields/rest",
+        "element": "probe:probe/time-input/time-input-field/separator/color",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-input.time-input-field.separator.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/time-picker/time-selector/separator/color",
+        "property": "md.comp.time-picker.time-selector.separator.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.time-picker.time-selector.separator.color",
+        "case": "dial/v3/fields/rest",
+        "element": "probe:probe/time-picker/time-selector/separator/color",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-picker.time-selector.separator.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "timepicker/scroll-variant/scroll/rest",
         "property": "Scroll variant",
         "aspect": "other",
@@ -6962,7 +7046,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "8278c83efcb9b82d2d467441aef98219e99b999a2add74bcbb9be71597b00851",
-    "measurementHash": "400c08e880205a8dea3296a3920d4a0c185e5dd223a36648c7a20d52d9846fe6"
+    "inputHash": "f839a1e15a5383d3835d1481f1c7cbb1600049013d3fbce75ad47f717ff7beb7",
+    "measurementHash": "c55dc170252c9c330e5410cd2915550c40c387c2dd3ff0d909a5fef47783d9e0"
   }
 }

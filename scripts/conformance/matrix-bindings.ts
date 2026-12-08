@@ -1,3 +1,4 @@
+import measuredProbeBindings from "../../conformance/probe-measurement-bindings.json";
 import { bottomSheetCoverageSpecs } from "./bottom-sheet-bindings";
 import { chipCoverageSpecs } from "./chips-coverage";
 import { datePickerCoverageSpecs } from "./datepicker-bindings";
@@ -36,9 +37,10 @@ const spec = ([key, property, aspect, fixtureCase, probe, token, variant, m3Toke
 const exactSectionCitations = new Set(["select", "text-field", "list", "menu"]);
 
 function fixture(fixtureName: string, name: string, specs: Spec[], id = fixtureName): FixtureBinding {
+  const additional = (measuredProbeBindings as Record<string, RowBinding[]>)[id] ?? [];
   const approved = specs.map(spec);
   const tables = loadComponentTables(id);
-  if (!tables) return { fixture: fixtureName, id, name, rows: approved };
+  if (!tables) return { fixture: fixtureName, id, name, rows: [...approved, ...additional] };
   const existing = new Set(approved.map(row => matrixRowId(id, row.key)));
   const references = publishedSpecs as Record<string, SpecReference & { token?: string }>;
   const tokens = [...existing].flatMap(row => {
@@ -63,7 +65,9 @@ function fixture(fixtureName: string, name: string, specs: Spec[], id = fixtureN
     const aliases = [...new Set(aliasTokens.get(row.key) ?? [])];
     return aliases.length ? { ...row, m3Tokens: aliases } : row;
   });
-  return { fixture: fixtureName, id, name, rows: appendGeneratedRows(withAliases, generateComponentRows(id, tables).rows, tokens) };
+  return { fixture: fixtureName, id, name, rows: [...appendGeneratedRows(withAliases, generateComponentRows(id, tables).rows, tokens),
+    ...additional,
+  ] };
 }
 
 const buttonSizes = [

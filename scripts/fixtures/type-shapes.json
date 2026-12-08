@@ -131,25 +131,15 @@
   "BuiltInThemeName": {
     "kind": "union",
     "members": [
-      "\"autumn\"",
       "\"baseline\"",
-      "\"brownbeige\"",
       "\"content\"",
-      "\"desert\"",
       "\"expressive\"",
       "\"fidelity\"",
-      "\"forest\"",
       "\"fruit-salad\"",
       "\"highcontrast\"",
       "\"monochrome\"",
       "\"neutral\"",
-      "\"ocean\"",
       "\"rainbow\"",
-      "\"sageivory\"",
-      "\"spring\"",
-      "\"summer\"",
-      "\"sunset\"",
-      "\"tealcaramel\"",
       "\"vibrant\""
     ]
   },

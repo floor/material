@@ -20,22 +20,32 @@
 # below 3: this same file is the `material` repository's release workflow, and
 # npm's trusted publisher cannot tell the two lines apart (it knows the
 # repository and this file's name, not the branch).
+# When NEXT_PRERELEASE_PUBLISH is 1, each signed next push can publish an
+# untagged preview of the package.json release. The preview jobs never create a GitHub Release.
 # Never push this repository's version tags to floor/material: a pushed v* tag
 # starts a publish there.
 name: Release
 
 on:
   push:
+    branches: [next]
     tags:
       - "v*"
 
 permissions:
   contents: read
 
+# All npm writers share the lock, including the stable next-tag maintenance.
+concurrency:
+  group: material-npm-publish
+  queue: max
+  cancel-in-progress: false
+
 jobs:
   # Everything that runs this repository's code, with no OIDC token around to
   # leak: the checks, the build, and the pack.
   verify:
+    if: github.ref_type == 'tag'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -143,6 +153,7 @@ jobs:
 
   # Only the token, a Node with the pinned npm, and the tarball verify built.
   publish:
+    if: github.ref_type == 'tag'
     needs: verify
     runs-on: ubuntu-24.04
     permissions:
@@ -286,6 +297,7 @@ jobs:
   # the registry can still answer with the previous tags right after a publish;
   # it never changes which tag was chosen.
   dist-tags:
+    if: github.ref_type == 'tag'
     needs: publish
     runs-on: ubuntu-24.04
     steps:
@@ -303,6 +315,7 @@ jobs:
   # and never becomes Latest. Run again on the same tag, it finds the release and
   # stops. Only this job writes to the repository, with the workflow's own token.
   github-release:
+    if: github.ref_type == 'tag'
     needs: publish
     runs-on: ubuntu-24.04
     permissions:
@@ -330,3 +343,276 @@ jobs:
             *) flags="--latest" ;;
           esac
           gh release create "$tag" --title "material $version" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag $flags
+
+  preview-verify:
+    if: github.repository == 'floor/material' && github.event_name == 'push' && github.ref == 'refs/heads/next' && !github.event.deleted && vars.NEXT_PRERELEASE_PUBLISH == '1'
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        shell: bash
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      artifacts: ${{ steps.pack.outputs.artifacts }}
+      tags: ${{ steps.plan.outputs.tags }}
+      base_version: ${{ steps.plan.outputs.base_version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.5"
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: "22.23.3"
+      - name: Allocate versions for the pushed SHA
+        id: plan
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/next
+          tags=$(npm view material dist-tags --json --prefer-online --registry=https://registry.npmjs.org | jq -ceS)
+          latest=$(jq -er '.latest' <<<"$tags")
+          base=$(jq -er '.version' package.json)
+          next=$(jq -er '.next // ""' <<<"$tags")
+          versions="$RUNNER_TEMP/preview-versions.json"
+          npm view material versions --json --prefer-online --registry=https://registry.npmjs.org > "$versions"
+          bun scripts/next-prerelease.ts versions "$base" "$latest" "$versions" > "$RUNNER_TEMP/preview-candidates"
+          git merge-base --is-ancestor "refs/tags/v$latest" "$GITHUB_SHA" || {
+            echo "::error::Preview SHA must include stable v$latest; sync next and push again"
+            exit 1
+          }
+          if [[ "$next" == *-next.* ]]; then
+            source=$(npm view "material@$next" materialPreviewSource gitHead --json --prefer-online --registry=https://registry.npmjs.org |
+              jq -r 'if type == "string" then . else .materialPreviewSource // .gitHead // "" end')
+            if [[ ! "$source" =~ ^[0-9a-f]{40}$ ]]; then
+              source=$(git rev-parse "refs/tags/v$next^{commit}")
+            fi
+            if ! git merge-base --is-ancestor "$source" "$GITHUB_SHA"; then
+              git merge-base --is-ancestor "$GITHUB_SHA" "$source" || {
+                echo "::error::Current npm next source has diverged from the pushed SHA"
+                exit 1
+              }
+              echo "Preview superseded by $source" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            if [[ "$source" == "$GITHUB_SHA" ]]; then
+              echo "Preview already published as material@$next" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          fi
+          printf 'tags=%s\nbase_version=%s\n' "$tags" "$base" >> "$GITHUB_OUTPUT"
+      - name: Require CI on the pushed SHA
+        if: steps.plan.outputs.tags != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in {1..80}; do
+            run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=push&branch=next&head_sha=$GITHUB_SHA" |
+              jq -c --arg sha "$GITHUB_SHA" '.workflow_runs | map(select(.head_sha == $sha and .head_branch == "next" and .event == "push")) | first // {}')
+            if [[ "$(jq -r '.status' <<<"$run")" == completed ]]; then
+              jq -e '.conclusion == "success"' <<<"$run" > /dev/null
+              id=$(jq -er '.id' <<<"$run")
+              gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs?per_page=100&filter=latest" |
+                jq -es '[.[].jobs[] | select(.conclusion == "success") | .name] as $green |
+                  all(["static", "tests", "build", "package", "ci-ok"][]; . as $name | $green | index($name) != null)'
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "::error::No completed next CI run for $GITHUB_SHA"
+          exit 1
+      - if: steps.plan.outputs.tags != ''
+        run: bun install --frozen-lockfile
+      - if: steps.plan.outputs.tags != ''
+        run: bun run build
+      - if: steps.plan.outputs.tags != ''
+        run: bun run combined-stylesheet-pins:check && bun run matrix:provenance
+      - if: steps.plan.outputs.tags != ''
+        run: bun scripts/stage-package.ts
+      - name: Pack and smoke-test verified preview candidates
+        if: steps.plan.outputs.tags != ''
+        id: pack
+        working-directory: .package-stage
+        run: |
+          mkdir -p ../preview-artifacts
+          npm pkg delete scripts eslintConfig typedocOptions
+          receipts='[]'
+          while IFS= read -r version; do
+            npm pkg set "version=$version" "materialPreviewSource=$GITHUB_SHA"
+            report=$(npm pack --ignore-scripts --json --pack-destination ../preview-artifacts)
+            integrity=$(jq -er --arg version "$version" '.[0] | select(.name == "material" and .version == $version) | .integrity' <<<"$report")
+            work=$(mktemp -d)
+            tar -xzf "../preview-artifacts/material-$version.tgz" -C "$work"
+            (
+              cd "$work/package"
+              node --input-type=module -e '
+                import assert from "node:assert/strict";
+                import { existsSync } from "node:fs";
+                import manifest from "./package.json" with { type: "json" };
+                const { name, version, exports } = manifest;
+                assert.equal(name, "material");
+                assert.equal(version, process.argv[1]);
+                function check(target) {
+                  if (typeof target === "string" && !target.includes("*")) assert(existsSync(target), target);
+                  else if (target && typeof target === "object") Object.values(target).forEach(check);
+                }
+                check(exports);
+                await import("material/ssr");
+              ' "$version"
+            )
+            rm -r "$work"
+            receipts=$(jq -c --arg version "$version" --arg integrity "$integrity" '. + [{version:$version,integrity:$integrity}]' <<<"$receipts")
+          done < "$RUNNER_TEMP/preview-candidates"
+          echo "artifacts=$receipts" >> "$GITHUB_OUTPUT"
+      - if: steps.pack.outputs.artifacts != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: preview-package
+          path: preview-artifacts/*.tgz
+          if-no-files-found: error
+          overwrite: true
+
+  preview-publish:
+    if: github.repository == 'floor/material' && github.event_name == 'push' && github.ref == 'refs/heads/next' && !github.event.deleted && vars.NEXT_PRERELEASE_PUBLISH == '1' && needs.preview-verify.outputs.artifacts != ''
+    needs: preview-verify
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        shell: bash
+    permissions:
+      id-token: write
+    outputs:
+      version: ${{ steps.publish.outputs.version }}
+      integrity: ${{ steps.publish.outputs.integrity }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: preview-package
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: "22.23.3"
+          registry-url: https://registry.npmjs.org
+      - run: npm install -g npm@11.21.0 --ignore-scripts
+      - name: Publish only a verified next preview
+        id: publish
+        env:
+          EXPECTED_TAGS: ${{ needs.preview-verify.outputs.tags }}
+          VERIFIED_ARTIFACTS: ${{ needs.preview-verify.outputs.artifacts }}
+          BASE_VERSION: ${{ needs.preview-verify.outputs.base_version }}
+          PREVIEW_DIST_TAG: next
+        run: |
+          reject() { echo "::error::$1"; exit 1; }
+          [[ "$GITHUB_REPOSITORY" == floor/material && "$GITHUB_EVENT_NAME" == push &&
+             "$GITHUB_REF" == refs/heads/next && "$PREVIEW_DIST_TAG" == next ]] || reject "Expected a next push and dist-tag"
+          [[ "$GITHUB_WORKFLOW_REF" == floor/material/.github/workflows/publish.yml@refs/heads/next ]] || reject "Wrong publish workflow identity"
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]] || reject "Missing push SHA"
+          latest=$(jq -er '.latest' <<<"$EXPECTED_TAGS")
+          stable_pattern='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+          [[ "$latest" =~ $stable_pattern ]] || reject "Invalid stable latest version"
+          [[ "$BASE_VERSION" =~ $stable_pattern ]] || reject "Invalid package.json version"
+          node -e '
+            const [planned, stable] = process.argv.slice(1).map(value => value.split(".").map(BigInt));
+            const difference = planned.map((part, index) => part - stable[index]).find(part => part !== 0n) ?? 0n;
+            process.exitCode = difference > 0n ? 0 : 1;
+          ' "$BASE_VERSION" "$latest" || reject "package.json version $BASE_VERSION must be newer than npm latest $latest"
+          prefix="$BASE_VERSION-next."
+          view() { npm view "$@" --json --prefer-online --registry=https://registry.npmjs.org; }
+          report() {
+            printf 'version=%s\nintegrity=%s\n' "$version" "$expected" >> "$GITHUB_OUTPUT"
+            printf 'material@%s from %s (%s)\n' "$version" "$GITHUB_SHA" "$expected" >> "$GITHUB_STEP_SUMMARY"
+          }
+          accepted_this_attempt() {
+            local published tagged
+            published=$(view "material@$version" dist.integrity materialPreviewSource) || return 1
+            jq -e --arg digest "$expected" --arg sha "$GITHUB_SHA" \
+              '.["dist.integrity"] == $digest and .materialPreviewSource == $sha' <<<"$published" >/dev/null || return 1
+            tagged=$(view material dist-tags | jq -ceS) || return 1
+            jq -e --arg latest "$latest" --arg version "$version" '.latest == $latest and .next == $version' <<<"$tagged" >/dev/null
+          }
+          candidates=$(jq -ce '.[]' <<<"$VERIFIED_ARTIFACTS")
+          while IFS= read -r item; do
+            version=$(jq -er '.version' <<<"$item")
+            expected=$(jq -er '.integrity' <<<"$item")
+            [[ "$version" == "$prefix"* && "${version#"$prefix"}" =~ ^(0|[1-9][0-9]*)$ ]] || reject "Invalid preview version: $version"
+            tgz="material-$version.tgz"
+            manifest=$(tar -xzOf "$tgz" package/package.json)
+            jq -e --arg version "$version" --arg sha "$GITHUB_SHA" \
+              '.name == "material" and .version == $version and .materialPreviewSource == $sha and (has("publishConfig") | not)' <<<"$manifest" >/dev/null
+            integrity="sha512-$(openssl dgst -sha512 -binary "$tgz" | openssl base64 -A)"
+            [[ "$integrity" == "$expected" ]] || reject "Artifact integrity mismatch: $version"
+            if accepted_this_attempt 2>/dev/null; then
+              report
+              exit 0
+            fi
+            tags=$(view material dist-tags | jq -ceS)
+            [[ "$tags" == "$EXPECTED_TAGS" ]] || {
+              echo "::error::npm dist-tags changed since preparation; rerun all jobs to re-plan"
+              exit 1
+            }
+            if npm publish "./$tgz" --access public --tag next --provenance --ignore-scripts; then
+              report
+              exit 0
+            fi
+            # A failed response can follow a successful write. Check the registry first.
+            for delay in 1 2 4; do
+              sleep "$delay"
+              if accepted_this_attempt 2>/dev/null; then
+                report
+                exit 0
+              fi
+            done
+            # Retry a confirmed collision using the next independently packed tarball.
+            published=$(view "material@$version" dist.integrity)
+            jq -e --arg digest "$expected" 'type == "string" and startswith("sha512-") and . != $digest' <<<"$published" >/dev/null
+            echo "::warning::Version $version is taken; trying the next verified candidate"
+          done <<<"$candidates"
+          echo "::error::Preview version retries exhausted; rerun all jobs to re-plan"
+          exit 1
+
+  preview-dist-tags:
+    if: github.repository == 'floor/material' && github.event_name == 'push' && github.ref == 'refs/heads/next' && !github.event.deleted
+    needs: [preview-verify, preview-publish]
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.5"
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: "22.23.3"
+      - run: npm install -g npm@11.21.0 --ignore-scripts
+      - name: Verify next, latest and npm provenance
+        env:
+          EXPECTED_TAGS: ${{ needs.preview-verify.outputs.tags }}
+          VERSION: ${{ needs.preview-publish.outputs.version }}
+          INTEGRITY: ${{ needs.preview-publish.outputs.integrity }}
+        run: |
+          latest=$(jq -er '.latest' <<<"$EXPECTED_TAGS")
+          delays=(5 5 10 10 15 15 20 20 30 30 30 30 30 30 30 30)
+          for attempt in $(seq 0 "${#delays[@]}"); do
+            if tags=$(npm view material dist-tags --json --prefer-online --registry=https://registry.npmjs.org) &&
+              jq -e --arg latest "$latest" --arg version "$VERSION" '.latest == $latest and .next == $version' <<<"$tags" &&
+              dist=$(npm view "material@$VERSION" dist --json --prefer-online --registry=https://registry.npmjs.org) &&
+              url=$(jq -er --arg integrity "$INTEGRITY" 'select(.integrity == $integrity) | .attestations.url' <<<"$dist"); then
+              [[ "$url" == https://registry.npmjs.org/-/npm/v1/attestations/* ]] || exit 1
+              curl -fsS --retry 3 "$url" > "$RUNNER_TEMP/preview-provenance.json"
+              bun scripts/next-prerelease.ts provenance "$RUNNER_TEMP/preview-provenance.json" "$VERSION" "$GITHUB_SHA" "$INTEGRITY" "$(npm root -g)"
+              exit 0
+            fi
+            if (( attempt < ${#delays[@]} )); then
+              sleep "${delays[$attempt]}"
+            fi
+          done
+          echo "::error::Expected latest=$latest and next=$VERSION with matching integrity and provenance; saw ${tags:-no registry response}"
+          exit 1

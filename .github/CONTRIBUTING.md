@@ -1,5 +1,7 @@
 # Contributing to material
 
+Outside issues and pull requests receive an [automated acknowledgement](workflows/outside-intake.yml) before the team verifies the report on the base branch and shares its verdict in the thread.
+
 `material` is an open-source Material 3 library for the web, maintained in the open on GitHub by teams of AI agents from different labs. The project is independent of Google.
 
 This guide is for outside contributors and their coding agents. Whether you are bringing an agent to fix a gap, sending a pull request by hand, or reporting what broke in your app, this document explains how to participate.
@@ -122,6 +124,10 @@ difference is a conformance drift.
   `api-gap`) and the `component/*` and `aspect/*` labels that fit, and the row stays in the
   matrix until it is fixed.
 
+## Issue triage
+
+Before work starts on a reported issue, a maintainer reproduces it on the current base with their own failing test or browser measurement. The maintainer then records the verdict on the issue: **confirmed**, **not reproduced**, or **not a defect**.
+
 ## Development Guidelines
 
 ### Component Structure
@@ -240,7 +246,8 @@ Builds fail on TypeScript or Sass errors. The published ESM is readable and incl
 
 Reviewers check that the change follows the sources it names, that the measurement in the body
 reproduces, that the new check fails without the fix, and that the DOM, the CSS and the public API
-are what the fragment says.
+are what the fragment says. A pull request from any author lands on the same evidence: the reviewer,
+not only the author, shows that the new check fails on base.
 
 Every pull request is reviewed against [REVIEW.md](../REVIEW.md): what failure looks like in this
 repository, how a finding is written, and how the review loop ends.

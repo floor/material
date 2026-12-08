@@ -44,7 +44,7 @@ document.body.append(table);
 
 // Theme-coloured probes: the check flips their mode and contrast attributes
 // and reads the tokens the shipped stylesheets compute.
-for (const name of ["baseline", "desert", "highcontrast", "ocean"]) {
+for (const name of ["baseline", "expressive", "highcontrast", "vibrant"]) {
   const probe = document.createElement("div");
   probe.id = `probe-${name}`;
   probe.dataset.theme = name;

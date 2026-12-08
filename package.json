@@ -1,6 +1,6 @@
 {
   "name": "material",
-  "version": "3.17.4",
+  "version": "3.18.0",
   "description": "Material Design 3 components for the web: plain JavaScript, web components, and React, Vue, Svelte and Solid components. TypeScript, zero dependencies.",
   "author": "floor",
   "license": "MIT",
@@ -51,6 +51,14 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./styles/md2": {
+      "types": "./dist/styles/md2.d.ts",
+      "import": "./dist/styles/md2.js"
+    },
+    "./styles/md2.css": {
+      "types": "./dist/styles/md2.css.d.ts",
+      "default": "./dist/styles/md2.css"
     },
     "./styles": {
       "types": "./dist/styles.d.ts",
@@ -673,7 +681,7 @@
     "ssr-comments:check": "bun run scripts/check-ssr-comments.ts",
     "tabs:check": "bun run scripts/check-tabs.ts && bun run scripts/check-a11y-name-role-b.ts",
     "tabs-scrollable:check": "bun run scripts/check-tabs-scrollable.ts",
-    "timepicker-scroll:check": "bun run scripts/check-timepicker-scroll.ts && bun run scripts/check-timepicker-throw.ts && bun run scripts/check-timepicker-capture-loss.ts && bun run scripts/check-timepicker-scroll-bounds.ts",
+    "timepicker-scroll:check": "bun run scripts/check-timepicker-scroll.ts && bun run scripts/check-timepicker-throw.ts && bun run scripts/check-timepicker-capture-loss.ts && bun run scripts/check-timepicker-scroll-bounds.ts && bun run scripts/check-drift-822.ts",
     "tabs-fixed-row:check": "bun run scripts/check-tabs-fixed-row.ts",
     "slider:check": "bun run scripts/check-slider.ts && bun run scripts/check-slider.ts --webkit && bun run scripts/check-slider-ticks.ts && bun run scripts/check-slider-ticks.ts --webkit && bun run scripts/check-slider-click-sync.ts && bun run scripts/check-slider-pressed-gap.ts && bun run scripts/check-slider-value-indicator.ts",
     "tooltip:check": "bun run scripts/check-tooltip.ts && bun run scripts/check-tooltip-badge-conformance.ts && bun run scripts/check-tooltip-caret.ts && bun run scripts/check-tooltip-caret.ts --webkit && bun run scripts/check-tooltip-conformance.ts",
@@ -682,11 +690,13 @@
     "tooltip-zoom:check": "bun run scripts/check-tooltip-zoom.ts && bun run scripts/check-tooltip-zoom.ts --webkit",
     "zoom-shadow:check": "bun run scripts/check-zoom-shadow.ts",
     "drawer:check": "bun run scripts/check-drawer.ts && bun run scripts/check-drawer-dense-section-target.ts",
+    "drawer-focus:check": "bun run scripts/check-drawer-focus-offset.ts",
     "drawer-header:check": "bun run scripts/check-drawer-header.ts",
     "drawer-divider:check": "bun run scripts/check-drawer-divider.ts",
     "drawer-label-weight:check": "bun run scripts/check-drawer-label-weight.ts",
     "drawer-headline:check": "bun run scripts/check-drawer-headline.ts",
     "bottom-sheet:check": "bun run scripts/check-bottom-sheet-drag.ts",
+    "bottom-sheet-focus:check": "bun run scripts/check-bottom-sheet-focus.ts",
     "sheet-closed-focus:check": "bun run scripts/check-sheet-closed-focus.ts",
     "side-sheet-pressed-state:check": "bun run scripts/check-side-sheet-pressed-state.ts",
     "bottom-sheet-top-inset:check": "bun run scripts/check-bottom-sheet-top-inset.ts",
@@ -794,6 +804,7 @@
     "timepicker-inline-targets:check": "bun run scripts/check-timepicker-inline-targets.ts",
     "timepicker-keyboard:check": "bun run scripts/check-timepicker-keyboard.ts",
     "timepicker-element-motion:check": "bun run scripts/check-timepicker-element-motion.ts && bun run scripts/check-timepicker-dial-focus.ts",
+    "timepicker-input-focus-border:check": "bun run scripts/check-timepicker-input-focus-border.ts && bun run scripts/check-timepicker-input-focus-border.ts --webkit && bun run scripts/check-timepicker-input-focus-border.ts --firefox",
     "timepicker-dial-targets:check": "bun run scripts/check-timepicker-dial-targets.ts",
     "core:check": "bun run scripts/check-core.ts && bun run scripts/check-direction-late-mount.ts && bun run scripts/check-keyboard-focus.ts && bun run scripts/check-timepicker-transitions.ts && bun run scripts/check-timepicker-seconds-width.ts && bun run scripts/check-icon-button-shape-default.ts",
     "a11y-svg:check": "bun run scripts/check-a11y-svg-f.ts",
@@ -847,6 +858,7 @@
     "typescale-defaults:check": "bun run scripts/check-typescale-defaults.ts",
     "typescale-consumers:check": "bun run scripts/check-typescale-consumers.ts",
     "comparators:check": "bun run scripts/check-comparators.ts",
+    "md2:check": "bun run scripts/check-md2.ts",
     "button-profile:check": "bun run scripts/check-button-profile.ts && bun run scripts/check-button-density.ts",
     "search-input-focus:check": "bun run scripts/check-search-input-focus.ts",
     "search-pressed-state:check": "bun run scripts/check-search-pressed-state.ts && bun run scripts/check-search-pressed-state.ts --webkit",
@@ -856,6 +868,7 @@
     "datepicker-menu-buttons:check": "bun run scripts/check-datepicker-menu-buttons.ts",
     "datepicker-pressed-state:check": "bun run scripts/check-datepicker-pressed-state.ts",
     "search-trailing-space:check": "bun run scripts/check-search-trailing-space.ts",
+    "search-focus-margins:check": "bun run scripts/check-search-focus-margins.ts",
     "surface-tint-role:check": "bun run scripts/check-surface-tint-role.ts",
     "icon-button-tooltip:check": "bun run scripts/check-icon-button-tooltip.ts",
     "carousel-fluid-sweep:check": "bun run scripts/check-carousel-fluid-sweep.ts --engine=chromium",
