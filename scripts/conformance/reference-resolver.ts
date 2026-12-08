@@ -123,6 +123,11 @@ const missingVariants = [
     key: "slider/active-stop-indicator",
     issue: 1166,
   },
+  {
+    pattern: /^md\.comp\.slider\.with-overlap\.handle\.outline\.(?:width|color)$/,
+    key: "slider/overlap-handle-outline",
+    issue: 1167,
+  },
 ] as const;
 
 export function supersededBy(token: string): string | undefined {
