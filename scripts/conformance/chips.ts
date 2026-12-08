@@ -128,6 +128,18 @@ for (const extra of chipExtraCases) {
   });
 }
 
+// Target the real interactive button (.mtrl-chip__action) for focus and
+// disabled witnesses so every focus/disabled case carries a verified proof.
+for (const entry of cases) {
+  const hasVerified = entry.parts.some(part => part.name === "verifiedState");
+  if (entry.state === "focus" && !entry.focusTarget) {
+    entry.focusTarget = ".mtrl-chip__action";
+    if (!hasVerified) entry.parts = [...entry.parts, { name: "verifiedState", selector: ".mtrl-chip__action:focus-visible" }];
+  } else if (entry.state === "disabled" && !hasVerified) {
+    entry.parts = [...entry.parts, { name: "verifiedState", selector: ".mtrl-chip__action:disabled" }];
+  }
+}
+
 const chosen = selectFixtureCases(cases);
 const engine = fixtureEngine();
 
