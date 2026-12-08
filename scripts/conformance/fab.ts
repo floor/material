@@ -53,6 +53,10 @@ for (const size of SIZES) {
   cases.push({ id: `size/${size}/rest`, mount, config: { size }, parts, properties });
 }
 
+// The M3 small FAB is the library's default size; the case names it "small"
+// so the probe reads the token's `s` size context.
+cases.push({ id: "size/small/rest", mount, config: { size: "small" }, parts, properties });
+
 // The six colour styles, light and dark.
 for (const variant of VARIANTS) {
   cases.push({ id: `${variant}/default/rest`, mount, config: { variant }, parts, properties });
