@@ -1,5 +1,6 @@
 import { parseColour } from "./matrix-colours";
 import { cssProperty, type ProbeCase } from "./probe-bindings";
+import { composedProbePart, probePartName as partName } from "./probe-part-vocabulary";
 import { sassWitnesses, type SassSidecar } from "./probe-sass-bindings";
 import { snapshotCases, type ProbeSnapshot } from "./probe-snapshot-bindings";
 
@@ -8,7 +9,7 @@ type LiteralCss = {
   fallbackFor?: string;
   density?: { minimum: number; step: number; fallback: number };
 };
-type LiteralSidecar = SassSidecar & {
+export type LiteralSidecar = SassSidecar & {
   deliveries: Readonly<Record<string, {
     parts?: Readonly<Record<string, Readonly<Record<string, string>>>>;
     propertyParts?: Readonly<Record<string, Readonly<Record<string, Readonly<Record<string, string>>>>>>;
@@ -39,8 +40,6 @@ export type LiteralResult = Omit<LiteralTarget, "state"> & { caseState: ProbeCas
 );
 
 type Node = ProbeSnapshot["cases"][number]["nodes"][number];
-const partName = (part: string) => part.trim().toLowerCase().replace(/\s+/g, "-")
-  .replace(/^label$/, "label-text").replace(/^supporting$/, "supporting-text");
 
 function literalLength(declaration: LiteralCss, style: Node["style"]): string | undefined {
   if (declaration.fallbackFor && style[declaration.fallbackFor]?.trim()) return;
@@ -52,9 +51,11 @@ function literalLength(declaration: LiteralCss, style: Node["style"]): string | 
 }
 
 function stockPaint(node: Node, property: string, value: string): boolean {
-  if (/^-?(?:\d+|\d*\.\d+)px$/.test(value)) return true;
+  if (/^-?(?:\d+|\d*\.\d+)px$/.test(value) || property === "box-shadow") return true;
+  if (/^(?:font-family|font-weight|line-height|letter-spacing)$/.test(property)) return Boolean(node.ownText.trim());
   if (property === "background-color") return node.paint.background === true;
-  if (property === "opacity") return node.paint.background === true && Number(value) > 0 && Number(value) <= 1;
+  if (property === "opacity") return Number(value) >= 0 && Number(value) <= 1 &&
+    Boolean(node.paint.background || node.paint.border?.length || node.paint.outline || node.ownText.trim() || node.svgCurrentColor?.length);
   if (property === "fill" || property === "stroke") {
     if (!node.svgCurrentColor?.includes(property)) return false;
     try { return parseColour(value).opacity > 0; }
@@ -108,6 +109,15 @@ export function readProbeLiterals(
         Object.hasOwn(index, selector) && partName(index[selector]!) === name);
     });
     let selectors = matchingSelectors(node, grammarPart);
+    const compound = composedProbePart(snapshot.component, grammarPart);
+    if (!selectors.length && compound) {
+      // The exact authored selectors identify the leaf and its owning slot.
+      // DOM ancestry joins them when the stock leaf rule has no slot prefix.
+      const leaf = matchingSelectors(node, compound.base).filter(selector => compound.childSelector.test(selector));
+      const host = fixture.nodes.find(ancestor => node.id.startsWith(ancestor.id + "/") &&
+        matchingSelectors(ancestor, compound.hostPart).includes(compound.hostSelector));
+      if (leaf.length && host) selectors = [compound.hostSelector, ...leaf];
+    }
     const snackbarControl = snapshot.component === "snackbar" && /^(action|icon)\.state-layer$/.exec(grammarPart)?.[1];
     if (!selectors.length && snackbarControl && ["background-color", "opacity"].includes(property)) {
       // The control owns the part name. The shared button pseudo or the held
