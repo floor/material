@@ -80,7 +80,7 @@ for (const state of ["rest", "hover", "focus", "pressed", "disabled"] as const) 
     declaredGaps: [{
       part: "icon",
       reason: "The unselected checkbox does not paint a check glyph.",
-      disposition: "fixture-gap",
+      disposition: "literal",
     }],
   });
 }
