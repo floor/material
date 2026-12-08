@@ -307,10 +307,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "CornerMedium",
+          "value": "CornerExtraSmall",
           "url": "https://m3.material.io/components/tooltips/specs",
           "section": "Tokens & specs · Tooltip - Plain · Plain tooltip container shape",
-          "read": "2026-11-26",
+          "read": "2026-12-08",
           "resolved": {
             "radius": "12dp"
           }
@@ -1066,10 +1066,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "8dp",
+          "value": "4dp",
           "url": "https://m3.material.io/components/tooltips/specs",
           "section": "Plain tooltip measurements",
-          "read": "2026-12-01"
+          "read": "2026-12-08"
         },
         "compose": {
           "value": "4dp",
@@ -1083,10 +1083,10 @@
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "match"
         },
-        "note": "The plain tooltip measurements give 8 dp padding. Compose applies 4 dp to each vertical edge.",
+        "note": "The Mobile and Desktop measurement tables give 4 dp top and bottom; the earlier read took a horizontal 8 dp prose cell. Compose paints 4 dp, so the row is a match.",
         "issue": null
       },
       {
@@ -1216,7 +1216,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "b53628e82b72a503d0523817d5c5ca2ee4b7888d9b099f4293bc4820c0187641",
-    "measurementHash": "9d2daa6fdfceff369ff9e3652e7c51f1008f3d078ebd7418ef1b801bab988597"
+    "inputHash": "1c65d6fe1fd5cafd9a689ab98b7b72dd7f35d4b272a5c9758d58308f2bd4c53c",
+    "measurementHash": "01a1d6801d24bf8a07b201dfc66beb6b8a2a32792b728f8fd3214bb39e4a481f"
   }
 }
