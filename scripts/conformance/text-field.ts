@@ -105,6 +105,7 @@ for (const variant of ["filled","outlined"] as const) {
 }
 const popup = ".mtrl-menu:not(.mtrl-menu--submenu)";
 const suggestion = `${popup} .mtrl-menu__item[data-id="suggestion"]`;
+const paintProperties = [...fieldProperties, "backgroundImage", "content"];
 for (const variant of ["filled", "outlined"] as const) {
   const base: Data = { variant, direction: "ltr", state: "rest" };
   const namedFieldParts = [
@@ -145,6 +146,34 @@ for (const variant of ["filled", "outlined"] as const) {
         },
       });
     }
+  }
+  cases.push({
+    id: `${variant}/probe/popup-tint/rest`, mount, config: { ...base, scope: "popup" },
+    properties: paintProperties,
+    parts: [
+      part("input", input), part("popup", popup), part("container", popup),
+      part("popupBefore", popup, "::before"), part("popupAfter", popup, "::after"),
+    ],
+    stateProbe: { target: { selector: input }, marker: { selector: popup, document: true } },
+    declaredGaps: [{
+      part: "surface-tint-layer",
+      reason: "The suggestion menu paints its surface fill and elevation directly, with no separate tint layer.",
+      disposition: "fixture-gap",
+    }],
+  });
+  if (variant === "outlined") {
+    for (const error of [false, true]) cases.push({
+      id: `outlined/probe/hover-paint/${error ? "error" : "normal"}`, mount, state: "hover",
+      config: { ...base, state: "hover", error },
+      properties: paintProperties,
+      parts: [...namedFieldParts, part("fieldAfter", field, "::after"), ...interaction("verifiedState", input, "hover")],
+      stateProbe: { target: { selector: input } },
+      declaredGaps: [{
+        part: "state-layer",
+        reason: "The outlined field keeps a transparent input and paints hover through outline and label colours. It draws no hover state layer.",
+        disposition: "fixture-gap",
+      }],
+    });
   }
 }
 
