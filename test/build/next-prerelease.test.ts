@@ -334,6 +334,79 @@ esac
   }
 });
 
+test("the read-only follow-up retries a late attestation (404 then 200), fails if it never arrives, and never retries a provenance mismatch", async () => {
+  const followup = workflow.jobs["preview-dist-tags"].steps.at(-1)!.run!;
+  const dir = await mkdtemp(join(tmpdir(), "next-prerelease-attestation-"));
+  const curlCallsFile = join(dir, "curl-calls.log");
+  const bunCallsFile = join(dir, "bun-calls.log");
+  try {
+    await writeFile(join(dir, "npm"), `#!/usr/bin/env bash
+case "$*" in
+  'view material dist-tags'*) printf '{"latest":"3.17.4","next":"%s"}\\n' "$VERSION" ;;
+  'view material@'*) printf '{"integrity":"%s","attestations":{"url":"https://registry.npmjs.org/-/npm/v1/attestations/material@%s"}}\\n' "$INTEGRITY" "$VERSION" ;;
+  'root -g') echo /npm ;;
+  *) exit 99 ;;
+esac
+`);
+    await writeFile(join(dir, "curl"), `#!/usr/bin/env bash
+echo call >> "${curlCallsFile}"
+count=$(wc -l < "${curlCallsFile}" | tr -d ' ')
+if [ -n "$ATTESTATION_AT" ] && [ "$count" -ge "$ATTESTATION_AT" ]; then
+  jq -n '{}'
+else
+  echo "curl: (22) The requested URL returned error: 404" >&2
+  exit 22
+fi
+`);
+    await writeFile(join(dir, "bun"), `#!/usr/bin/env bash
+echo call >> "${bunCallsFile}"
+if [ "$PROVENANCE_OK" = "1" ]; then
+  [ "$1" = scripts/next-prerelease.ts ] && [ "$2" = provenance ] && echo verified
+else
+  echo "provenance mismatch" >&2
+  exit 1
+fi
+`);
+    await writeFile(join(dir, "sleep"), "#!/bin/sh\nexit 0\n");
+    await Promise.all(["npm", "curl", "bun", "sleep"].map(name => chmod(join(dir, name), 0o755)));
+
+    const run = async (attestationAt: string, provenanceOk: string) => {
+      await writeFile(curlCallsFile, "");
+      await writeFile(bunCallsFile, "");
+      return Bun.spawnSync(["bash", "-eo", "pipefail", "-c", followup], {
+        cwd: dir,
+        env: {
+          ...process.env, PATH: `${dir}:${process.env.PATH}`, RUNNER_TEMP: dir, EXPECTED_TAGS: tags,
+          VERSION: version, GITHUB_SHA: sha, INTEGRITY: "sha512-test",
+          ATTESTATION_AT: attestationAt, PROVENANCE_OK: provenanceOk,
+        },
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+    };
+
+    // Late attestation (404 twice, then 200 on attempt 3) passes.
+    const late = await run("3", "1");
+    expect(late.exitCode).toBe(0);
+    expect(late.stdout.toString()).toContain("verified");
+    expect((await readFile(curlCallsFile, "utf8")).trim().split("\n")).toHaveLength(3);
+
+    // Attestation that never arrives fails after exhausting the loop.
+    const missing = await run("", "1");
+    expect(missing.exitCode).not.toBe(0);
+    expect(missing.stdout.toString()).toContain("Expected latest=3.17.4");
+    expect((await readFile(bunCallsFile, "utf8")).trim()).toBe("");
+
+    // Provenance mismatch fails immediately without retrying.
+    const mismatch = await run("1", "0");
+    expect(mismatch.exitCode).not.toBe(0);
+    expect((await readFile(bunCallsFile, "utf8")).trim().split("\n")).toHaveLength(1);
+    expect((await readFile(curlCallsFile, "utf8")).trim().split("\n")).toHaveLength(1);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
 test("packs and smoke-tests a staged preview without changing the checkout version", async () => {
   const pack = workflow.jobs["preview-verify"].steps.find(step => step.name === "Pack and smoke-test verified preview candidates")!.run!;
   const dir = await mkdtemp(join(tmpdir(), "next-prerelease-pack-"));
