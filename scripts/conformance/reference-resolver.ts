@@ -118,6 +118,41 @@ const missingVariants = [
     key: "menu/trailing-icon-slot",
     issue: 1136,
   },
+  {
+    pattern: /^md\.comp\.carousel-item\.container\.surface-tint-layer\.color$/,
+    key: "carousel/item-surface-tint",
+    issue: 1145,
+  },
+  {
+    pattern: /^md\.comp\.carousel-item\.(?:hover|focus|pressed)\.state-layer\.(?:color|opacity)$/,
+    key: "carousel/item-state-layer",
+    issue: 1146,
+  },
+  {
+    pattern: /^md\.comp\.carousel-item\.disabled\.container\.(?:color|elevation|opacity)$/,
+    key: "carousel/disabled-item",
+    issue: 1147,
+  },
+  {
+    pattern: /^md\.comp\.carousel-item\.with-outline\.(?:(?:disabled\.)?outline\.opacity|(?:(?:disabled|pressed|focus|hover)\.)?outline\.color|outline\.width)$/,
+    key: "carousel/outlined-item",
+    issue: 1148,
+  },
+  {
+    pattern: /^md\.comp\.bottom-app-bar\.container\.surface-tint-layer\.color$/,
+    key: "bottom-app-bar/surface-tint",
+    issue: 1149,
+  },
+  {
+    pattern: /^md\.comp\.loading-indicator\.container\.color$/,
+    key: "loading-indicator/default-container-paint",
+    issue: 1150,
+  },
+  {
+    pattern: /^md\.comp\.sheet\.bottom\.docked\.container\.surface-tint-layer\.color$/,
+    key: "bottom-sheet/docked-surface-tint",
+    issue: 1151,
+  },
 ] as const;
 
 export function supersededBy(token: string): string | undefined {
