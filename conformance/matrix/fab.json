@@ -4393,11 +4393,47 @@
         },
         "note": "",
         "issue": null
+      },
+      {
+        "id": "fab/probe/fab/container/shape",
+        "property": "md.comp.fab.container.shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.fab.container.shape",
+        "case": "size/default/rest",
+        "element": "probe:probe/fab/container/shape",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerLarge",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "md.comp.fab.container.shape",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "16px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
       }
     ]
   },
   "provenance": {
-    "inputHash": "1e3e83e5864a73a2cd05bda6833ce67d696278e6fcb7c92329f86bdddf558af7",
-    "measurementHash": "f9b5ca0c10726a656352ba3691e52e2546dc6c9a906821b1e660080f164ec5b3"
+    "inputHash": "bc867ffa31a10758772591ef44f581e67a8b469b1abb7d36f16a7d0eee341cb4",
+    "measurementHash": "a3ad423731aa3db41f073c729feee05ab4bfddd37863ed351ebfbab17ea85beb"
   }
 }

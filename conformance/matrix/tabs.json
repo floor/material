@@ -1975,11 +1975,97 @@
         },
         "note": "",
         "issue": null
+      },
+      {
+        "id": "tabs/probe/primary-navigation-tab/focus/indicator/color",
+        "property": "md.comp.primary-navigation-tab.focus.indicator.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.primary-navigation-tab.focus.indicator.color",
+        "case": "primary-stacked/light/ltr/unselected/focus/0",
+        "element": "probe:probe/primary-navigation-tab/focus/indicator/color",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Secondary",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "md.comp.primary-navigation-tab.focus.indicator.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Secondary",
+          "engines": null,
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tabs/probe/secondary-navigation-tab/focus/indicator/color",
+        "property": "md.comp.secondary-navigation-tab.focus.indicator.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.secondary-navigation-tab.focus.indicator.color",
+        "case": "secondary-stacked/light/ltr/unselected/focus/0",
+        "element": "probe:probe/secondary-navigation-tab/focus/indicator/color",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Secondary",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "md.comp.secondary-navigation-tab.focus.indicator.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Secondary",
+          "engines": null,
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
       }
     ]
   },
   "provenance": {
-    "inputHash": "2c3c35fbb56b6d0f7b2b262f1e172b9d96dd46c4181db6207e407613949bf2e8",
-    "measurementHash": "2737331f2b895b62dac4b5831654758990109c3d204f6882c7a425d80a85eace"
+    "inputHash": "270567fb5c10153e4934dd11f46bd6f18f901cab46abb493674c1bb3a6ef873b",
+    "measurementHash": "76a78b14b06058fe32b09f9e63b53150a5373eff92ed703483d5312da14a5eb9"
   }
 }

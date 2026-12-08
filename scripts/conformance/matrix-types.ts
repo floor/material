@@ -1,3 +1,4 @@
+import type { BoundPart } from "./real-theme-parts";
 import type { ResolvedColours } from "./matrix-colours";
 import type { MetricDetails } from "./matrix-metrics";
 
@@ -53,6 +54,7 @@ export type RowBinding = {
   /** Tokens measured by this row where an approved row covers several M3 tokens. */
   m3Tokens?: readonly string[];
   spec?: SpecReference;
+  boundPart?: BoundPart;
 };
 
 export type FixtureBinding = {
