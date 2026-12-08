@@ -33,7 +33,6 @@ export interface Group {
 // Preserve the original group definitions and selector. Shards only change scheduling.
 const SHARDS: Readonly<Record<string, readonly string[]>> = {
   "components-a": ["components-a"],
-  "motion-runtime": ["motion-runtime"],
   "ssr-upgrade": ["ssr-upgrade"],
   // These existing carousel checks each take more than the merged-shard budget.
   "carousel-behaviour-keys": ["carousel-behaviour-keys"],
@@ -49,7 +48,7 @@ const SHARDS: Readonly<Record<string, readonly string[]>> = {
   "container-04": ["select-opening-keys", "slider", "listbox"],
   "container-01": ["forced-colors-edges", "form-control-state", "timepicker-scroll", "timepicker-dial-targets", "text-field-preupgrade"],
   "host-01": ["elements-a", "ssr-a", "button-profile"],
-  "host-02": ["elements-b", "styles", "divider-sheet-conformance", "md2"],
+  "host-02": ["elements-b", "styles", "divider-sheet-conformance", "md2", "motion-runtime"],
   "container-09": ["carousel-compare"],
   "conformance-matrix": ["conformance-matrix"],
   "container-08": ["navigation-rail", "zoom-shadow", "material-compat", "tabs-scrollable", "timepicker-element-motion", "tabs-fixed-row", "ripple-zoom", "settle-helper", "boolean-value-default", "forced-colors-buttons", "toolbar-collapse-label", "carousel-reference", "fab-menu-items", "search-trailing-space", "card-last-region", "progress-updates", "theme-documents", "list-drifts"],

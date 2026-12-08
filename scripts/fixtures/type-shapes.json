@@ -529,6 +529,16 @@
       "\"suggestion\""
     ]
   },
+  "CompatSpringKey": {
+    "kind": "union",
+    "members": [
+      "\"carousel-settle\"",
+      "\"carousel-wheel\"",
+      "\"fab-menu-stagger\"",
+      "\"loading-indicator-morph\"",
+      "\"timepicker-scroll\""
+    ]
+  },
   "Component.element": {
     "kind": "union",
     "members": [
@@ -1503,6 +1513,75 @@
     "members": [
       "\"baseline\"",
       "\"vertical\""
+    ]
+  },
+  "MotionDurationKey": {
+    "kind": "union",
+    "members": [
+      "\"extra-long1\"",
+      "\"extra-long2\"",
+      "\"extra-long3\"",
+      "\"extra-long4\"",
+      "\"long1\"",
+      "\"long2\"",
+      "\"long3\"",
+      "\"long4\"",
+      "\"medium1\"",
+      "\"medium2\"",
+      "\"medium3\"",
+      "\"medium4\"",
+      "\"short1\"",
+      "\"short2\"",
+      "\"short3\"",
+      "\"short4\""
+    ]
+  },
+  "MotionEasingKey": {
+    "kind": "union",
+    "members": [
+      "\"emphasized\"",
+      "\"emphasized-accelerate\"",
+      "\"emphasized-decelerate\"",
+      "\"legacy\"",
+      "\"legacy-accelerate\"",
+      "\"legacy-decelerate\"",
+      "\"linear\"",
+      "\"standard\"",
+      "\"standard-accelerate\"",
+      "\"standard-decelerate\""
+    ]
+  },
+  "MotionObservation.kind": {
+    "kind": "union",
+    "members": [
+      "\"spring\"",
+      "\"timed\""
+    ]
+  },
+  "MotionObservation.phase": {
+    "kind": "union",
+    "members": [
+      "\"cancel\"",
+      "\"finish\"",
+      "\"retarget\"",
+      "\"start\""
+    ]
+  },
+  "MotionSpringKey": {
+    "kind": "union",
+    "members": [
+      "\"default-effects\"",
+      "\"default-spatial\"",
+      "\"fast-effects\"",
+      "\"fast-spatial\"",
+      "\"slow-effects\"",
+      "\"slow-spatial\"",
+      "\"standard-default-effects\"",
+      "\"standard-default-spatial\"",
+      "\"standard-fast-effects\"",
+      "\"standard-fast-spatial\"",
+      "\"standard-slow-effects\"",
+      "\"standard-slow-spatial\""
     ]
   },
   "NavigationBarConfig.hideOnScroll": {
