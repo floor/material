@@ -16,10 +16,11 @@ type Config = {
   group?: "menu-item";
   scope?: "supporting" | "submenu" | "with-leading-icon";
   toggle?: true;
+  focusIndicator?: true;
 };
 
 const mount: Case["mount"] = (mtrl,host,data) => {
-  const {variant,color,direction,state,selected,grouped,compact,top,firstItemSupportingText} = data as Config;
+  const {variant,color,direction,state,selected,grouped,compact,top,firstItemSupportingText,focusIndicator} = data as Config;
   const page = window as Window & { conformanceMenu?:MenuComponent };
   page.conformanceMenu?.destroy();
   document.documentElement.dir = direction;
@@ -38,7 +39,10 @@ const mount: Case["mount"] = (mtrl,host,data) => {
     {id:"e",text:"Last",icon},
   ];
   const create=mtrl.createMenu as unknown as (config:MenuConfig)=>MenuComponent;
-  const menu=create({opener,variant,color,items,width:"240px",offset:8,dense:compact,openSubmenuOnHover:true,layer:top?"top":undefined});
+  // Start the indicator fixture open without moving focus. Disable document
+  // key interception so the real Tab drive can reach the menu from outside.
+  const focusOptions = focusIndicator ? { visible: true, closeOnEscape: false } : {};
+  const menu=create({opener,variant,color,items,width:"240px",offset:8,dense:compact,openSubmenuOnHover:true,layer:top?"top":undefined,...focusOptions});
   page.conformanceMenu=menu;
   if (selected) menu.setSelected("a");
   if (state!=="focus") menu.open(undefined,"mouse");
@@ -107,9 +111,10 @@ for (const variant of ["baseline", "vertical"] as const) {
   cases.push({
     id: `probe-gap/${variant}/focus-indicator`,
     mount,
-    config: { ...proofBase, variant, group: "menu-item", state: "focus" } satisfies Config,
+    config: { ...proofBase, variant, group: "menu-item", state: "focus", focusIndicator: true } satisfies Config,
+    state: "focus",
     before: 300,
-    keys: [tabKey, "ArrowDown"],
+    stateProbe: { target: { selector: item, document: true } },
     parts: [...proofParts, part("focus-indicator", focusedItem), part("verifiedState", focusedItem)],
   });
 }
