@@ -12,8 +12,9 @@ const paintStyles = [
 ];
 
 function compactNode(node: Node, properties: ReadonlySet<string>): Node {
-  const part = ({ id, parent, parts, selectors, style, paint, ownText, svgCurrentColor }: Node): Node => ({
+  const part = ({ id, parent, parts, selectors, style, paint, ownText, svgCurrentColor, cascade }: Node): Node => ({
     id, parent, parts, selectors, paint, ownText, svgCurrentColor,
+    ...(cascade && { cascade }),
     style: Object.fromEntries([...properties].flatMap(property => style[property] === undefined ? [] : [[property, style[property]]])),
   });
   return { ...part(node), pseudos: node.pseudos?.map(part) };
