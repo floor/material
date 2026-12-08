@@ -37,6 +37,8 @@ export interface LayoutOptions {
   size: number;
   count: number;
   reduced: boolean;
+  /** Fluid SSR keeps its existing opening geometry through upgrade. */
+  allowReducedPreviewCap?: boolean;
   /** Without ends, when there are slides enough for none to show twice */
   loop?: boolean;
 }
@@ -78,7 +80,7 @@ export interface Layout {
   place: (position: number) => (occurrence: number, out: Placement) => void;
 }
 
-const keylinesFor = ({ config, variant, gap, size, count, reduced }: LayoutOptions): KeylineList => {
+const keylinesFor = ({ config, variant, gap, size, count, reduced }: LayoutOptions, capPreview = false): KeylineList => {
   const rules: KeylineRules = {
     minSmallSize: config.minSmallItemWidth ?? CAROUSEL_DEFAULTS.MIN_SMALL_ITEM_WIDTH,
     maxSmallSize: config.maxSmallItemWidth ?? CAROUSEL_DEFAULTS.MAX_SMALL_ITEM_WIDTH,
@@ -88,7 +90,7 @@ const keylinesFor = ({ config, variant, gap, size, count, reduced }: LayoutOptio
   if (variant === CAROUSEL_VARIANTS.FULL_SCREEN) return fullScreenKeylines(size, gap, rules);
   const hero = variant.startsWith("hero");
   const preferred = config.itemWidth ?? CAROUSEL_DEFAULTS.ITEM_WIDTH;
-  if (reduced) return cappedKeylines(size, hero ? Math.min(config.itemWidth ?? size, size) : preferred, gap, rules);
+  if (reduced) return cappedKeylines(size, hero ? Math.min(config.itemWidth ?? size, size) : preferred, gap, rules, capPreview);
   return hero
     ? heroKeylines(size, config.itemWidth ?? null, gap, count, variant === CAROUSEL_VARIANTS.HERO_CENTER, rules)
     : multiBrowseKeylines(size, preferred, gap, count, rules);
@@ -208,9 +210,9 @@ const extent = (keylines: KeylineList, size: number): [lead: number, trail: numb
   ];
 };
 
-const contained = (options: LayoutOptions): Layout | null => {
+const contained = (options: LayoutOptions, keylines: KeylineList): Layout | null => {
   const { variant, gap, padding, size, count, loop } = options;
-  const strategy: Strategy = createStrategy(keylinesFor(options), size, gap, padding, padding);
+  const strategy: Strategy = createStrategy(keylines, size, gap, padding, padding);
   if (!strategy.valid) return null;
   const { itemSize, defaultKeylines } = strategy;
   const pitch = itemSize + strategy.gap;
@@ -263,8 +265,28 @@ const contained = (options: LayoutOptions): Layout | null => {
   };
 };
 
+const landsAtTrailingInset = (layout: Layout | null, { size, count, padding }: LayoutOptions): boolean => {
+  const end = layout?.stops.bounds?.[1];
+  if (!layout || !end || end <= 0) return false;
+  const last: Placement = { start: 0, inset: 0, fade: 1, offscreen: false };
+  layout.place(end)(count - 1, last);
+  const trail = size - (last.start + layout.itemSize - last.inset);
+  return !last.offscreen && Math.abs(trail - padding) <= 0.5;
+};
+
 /** Null while there is nothing to lay out: no slide, no size. */
 export const createLayout = (options: LayoutOptions): Layout | null => {
   if (options.size <= 0 || options.count === 0) return null;
-  return options.variant === CAROUSEL_VARIANTS.UNCONTAINED ? uncontained(options) : contained(options);
+  if (options.variant === CAROUSEL_VARIANTS.UNCONTAINED) return uncontained(options);
+  const keylines = keylinesFor(options);
+  const legacy = contained(options, keylines);
+  if (!options.reduced || options.allowReducedPreviewCap === false || options.variant !== CAROUSEL_VARIANTS.MULTI_BROWSE) return legacy;
+
+  const fullItem = Math.min(options.config.itemWidth ?? CAROUSEL_DEFAULTS.ITEM_WIDTH, options.size);
+  const oversizedPreview = keylines.some(keyline => !keyline.isAnchor && keyline.size > fullItem);
+  if (!oversizedPreview || !legacy?.stops.bounds?.[1] || landsAtTrailingInset(legacy, options)) return legacy;
+
+  const capped = contained(options, keylinesFor(options, true));
+  // Short strips may fit without scrolling. Keep their existing layout.
+  return landsAtTrailingInset(capped, options) ? capped : legacy;
 };

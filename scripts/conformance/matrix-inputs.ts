@@ -48,6 +48,8 @@ export async function matrixBuildInputs(read: (path: string) => Promise<Buffer |
 export async function matrixFixtureInputs(root: string, reader: BindingReader): Promise<string[]> {
   const fixtures = new Set(reader.bindings.map(binding => `${entries.get(binding.fixture) ?? binding.fixture}.ts`));
   return (await sourceFiles(root, "scripts/conformance")).filter(path => {
+    // Generated bindings already bind each component's table output and pinned values.
+    if (path.startsWith("scripts/conformance/token-tables/")) return false;
     const name = posix.basename(path);
     return !fixtures.has(name) && !reportOnly.has(name) && !name.endsWith("-bindings.ts");
   });

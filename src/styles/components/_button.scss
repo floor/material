@@ -172,6 +172,12 @@ $content-color: (
     opacity: f.get-state-opacity('pressed');
   }
 
+  // Give the held ripple the state layer as soon as the wave starts.
+  &:has(> .#{base.$prefix}-ripple > .#{base.$prefix}-ripple-wave.active:not(.fade-out))::before {
+    opacity: 0;
+    transition: none;
+  }
+
   // Icon
   &__icon {
     display: inline-flex;
@@ -462,8 +468,7 @@ $content-color: (
         border-color: transparent;
       }
 
-      // A round toggle takes its square token. A selected small square
-      // toggle takes CornerMedium (ButtonSmallTokens).
+      // Each selected toggle takes the opposite shape's size token.
       @each $size in $sizes {
         &.#{$component}--#{$size} {
           border-radius: var(--#{base.$prefix}-button-shape-selected, v.button('shape-square-#{$size}'));
@@ -471,10 +476,7 @@ $content-color: (
       }
 
       @each $size in $sizes {
-        $radius: v.shape('medium');
-        @if $size != s {
-          $radius: f.density(v.button('shape-round-#{$size}'), math.div(f.button-density-floor($size), 2), 2px);
-        }
+        $radius: f.density(v.button('shape-round-#{$size}'), math.div(f.button-density-floor($size), 2), 2px);
 
         &.#{$component}--square.#{$component}--#{$size} {
           border-radius: var(--#{base.$prefix}-button-shape-selected, #{$radius});

@@ -44,10 +44,11 @@ const cases: Case[] = variants.flatMap(variant =>
   }))),
 );
 
+const chosen = selectFixtureCases(cases);
 const engine = fixtureEngine();
 const harness = await createConformanceHarness({ component: "card", engine });
 try {
-  const rows = await harness.measure(selectFixtureCases(cases));
+  const rows = await harness.measure(chosen);
   for (const row of rows) {
     assert.ok(row.parts.card && row.parts.content, row.id);
     if (["hover", "pressed", "focus"].includes(row.state)) assert.ok(row.parts.activeState, row.id);

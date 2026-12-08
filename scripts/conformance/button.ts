@@ -63,7 +63,9 @@ const cases: Case[] = [];
 // Every variant at every size, at rest.
 for (const variant of VARIANTS) {
   for (const size of SIZES) {
-    cases.push({ id: `${variant}/${size}/rest`, mount, config: { variant, size }, parts });
+    // Declare the existing round default so the probe can distinguish it
+    // from the square fixture without changing the rendered button.
+    cases.push({ id: `${variant}/${size}/rest`, mount, config: { variant, size, shape: "round" }, parts });
   }
 }
 
@@ -101,7 +103,7 @@ for (const variant of VARIANTS) {
   }
 }
 
-// The press reads the ripple wave: `::before` keeps the hover opacity.
+// The held ripple wave paints the pressed state layer.
 cases.push({
   id: "filled/m/pressed (ripple wave)",
   state: "pressed",
@@ -162,6 +164,32 @@ for (const variant of toggleVariants) {
           parts: stateParts(state),
         });
       }
+    }
+  }
+}
+
+// The colour tokens share one case per variant, selection and interaction.
+// Keep the reviewed cases above, and name the painted parts for the probe.
+const probeRoot = ".mtrl-button";
+for (const variant of toggleVariants) {
+  for (const selected of [false, true]) {
+    const selection = selected ? "selected" : "unselected";
+    for (const state of ["rest", ...STATES] as const) {
+      if (state === "disabled" && variant !== "outlined") continue;
+      cases.push({
+        id: `probe/toggle/${variant}/${selection}/${state}`,
+        state,
+        mount,
+        config: { variant, size: "m", icon: ICON, toggle: true, selected, disabled: state === "disabled" },
+        parts: [
+          { name: "container", selector: probeRoot },
+          { name: "label-text", selector: `${probeRoot}__text` },
+          { name: "icon", selector: `${probeRoot}__icon` },
+          state === "pressed" ? { ...rippleWave, name: "state-layer" }
+            : { name: "state-layer", selector: probeRoot, pseudo: "::before" },
+        ],
+        stateProbe: { target: { selector: probeRoot }, selection },
+      });
     }
   }
 }

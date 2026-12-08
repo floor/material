@@ -1,0 +1,12 @@
+{
+  "version": "3.17.4",
+  "date": "2026-12-07",
+  "entries": [
+    {
+      "type": "Fixed",
+      "component": "Scaffold",
+      "summary": "Removed `var()` in `@container` and CSS `if()` so bundlers parse `scaffold.css` (custom `two-pane-min-width` uses 840 px until upgrade).",
+      "pr": 1099
+    }
+  ]
+}

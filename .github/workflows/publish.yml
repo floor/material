@@ -119,9 +119,7 @@ jobs:
       # npm packs the staging directory's manifest: drop what only the repository
       # uses. prepublishOnly goes with the scripts, which is why the build runs as
       # its own step above.
-      # The README it packs is the root README.md too: npm's page gets the short one,
-      # npm-readme.md, written over it in the staging copy only (nothing is
-      # committed, and no package script rewrites a working tree).
+      # The staging copy keeps the repository's README.md byte for byte.
       # scripts/package-fixture.ts runs this step's commands, read from this file by
       # the step's name, on its own staged copy for every packed check, and
       # size:check asserts the result: each pull request proves which manifest and
@@ -130,7 +128,6 @@ jobs:
         working-directory: .package-stage
         run: |
           npm pkg delete scripts eslintConfig typedocOptions
-          cp npm-readme.md README.md
 
       # Packed once, here, with the npm the Node 22 above ships; this exact file
       # is what publish uploads and npm gets.

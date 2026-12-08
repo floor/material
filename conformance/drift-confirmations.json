@@ -1,0 +1,4 @@
+{
+  "note": "Generated differences (rows with an m3Token) whose non-match a hand check confirmed real. Every other generated drift row is written with candidate: true until its id is listed here; a listed entry's issue is carried on the row. Empty after the navigation-rail binding moved to the M3 Expressive token sets.",
+  "confirmed": []
+}

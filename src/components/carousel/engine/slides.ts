@@ -320,6 +320,10 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
       const at = layout.place(position);
       for (const record of mounted) {
         at(record.occurrence, placement);
+        // Release a preview inset only while its style is still unwritten. A later
+        // draw keeps the anchor: the cached style rewrites the transform and leaves
+        // the old left in place, so clearing the anchor there would add the inset twice.
+        if (!record.told && sign > 0 && record.origin && Math.abs(placement.start - record.origin) <= 0.5) record.origin = 0;
         placeOne(record, layout, sign, pins.includes(record));
       }
       return changed;
