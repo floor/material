@@ -430,6 +430,84 @@
         "issue": null
       },
       {
+        "id": "dialog/m3/dialog/action/focus/state-layer/color",
+        "property": "Action state layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.dialog.action.focus.state-layer.color",
+        "case": "900/medium/light/focus",
+        "element": "action.state-layer",
+        "variant": "basic",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/dialogs/specs",
+          "section": "Tokens & specs · md.comp.dialog.action.focus.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "dialog/m3/dialog/action/focus/state-layer/opacity",
+        "property": "Action state layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.dialog.action.focus.state-layer.opacity",
+        "case": "900/medium/light/focus",
+        "element": "action.state-layer",
+        "variant": "basic",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/dialogs/specs",
+          "section": "Tokens & specs · md.comp.dialog.action.focus.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "dialog/m3/dialog/action/hover/label-text/color",
         "property": "Action label text color",
         "aspect": "colour",
@@ -472,6 +550,85 @@
         },
         "note": "",
         "issue": null
+      },
+      {
+        "id": "dialog/m3/dialog/action/hover/state-layer/color",
+        "property": "Action state layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.dialog.action.hover.state-layer.color",
+        "case": "900/medium/light/hover",
+        "element": "action.state-layer",
+        "variant": "basic",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/dialogs/specs",
+          "section": "Tokens & specs · md.comp.dialog.action.hover.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "dialog/m3/dialog/action/hover/state-layer/opacity",
+        "property": "Action state layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.dialog.action.hover.state-layer.opacity",
+        "case": "900/medium/light/hover",
+        "element": "action.state-layer",
+        "variant": "basic",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "0.08",
+          "url": "https://m3.material.io/components/dialogs/specs",
+          "section": "Tokens & specs · md.comp.dialog.action.hover.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "dialog/m3/dialog/action/label-text/color",
@@ -713,6 +870,84 @@
             "dark": "#D0BCFF",
             "seed": "#1F6A4E"
           }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "dialog/m3/dialog/action/pressed/state-layer/color",
+        "property": "Action state layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.dialog.action.pressed.state-layer.color",
+        "case": "900/medium/light/pressed",
+        "element": "action.state-layer",
+        "variant": "basic",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/dialogs/specs",
+          "section": "Tokens & specs · md.comp.dialog.action.pressed.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "dialog/m3/dialog/action/pressed/state-layer/opacity",
+        "property": "Action state layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.dialog.action.pressed.state-layer.opacity",
+        "case": "900/medium/light/pressed",
+        "element": "action.state-layer",
+        "variant": "basic",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/dialogs/specs",
+          "section": "Tokens & specs · md.comp.dialog.action.pressed.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
         },
         "status": {
           "spec": "match",
@@ -1495,6 +1730,250 @@
         "issue": null
       },
       {
+        "id": "dialog/m3/full-screen-dialog/action-bar/focus/label-text/color",
+        "property": "Action bar label text color",
+        "aspect": "colour",
+        "m3Token": "md.comp.full-screen-dialog.action-bar.focus.label-text.color",
+        "case": "360/fullscreen/light/focus",
+        "element": "action",
+        "variant": "fullscreen",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/dialogs/specs",
+          "section": "Tokens & specs · md.comp.full-screen-dialog.action-bar.focus.label-text.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "dialog/m3/full-screen-dialog/action-bar/focus/state-layer/color",
+        "property": "Action bar state layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.full-screen-dialog.action-bar.focus.state-layer.color",
+        "case": "360/fullscreen/light/focus",
+        "element": "action-bar.state-layer",
+        "variant": "fullscreen",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/dialogs/specs",
+          "section": "Tokens & specs · md.comp.full-screen-dialog.action-bar.focus.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "dialog/m3/full-screen-dialog/action-bar/focus/state-layer/opacity",
+        "property": "Action bar state layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.full-screen-dialog.action-bar.focus.state-layer.opacity",
+        "case": "360/fullscreen/light/focus",
+        "element": "action-bar.state-layer",
+        "variant": "fullscreen",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/dialogs/specs",
+          "section": "Tokens & specs · md.comp.full-screen-dialog.action-bar.focus.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "dialog/m3/full-screen-dialog/action-bar/hover/label-text/color",
+        "property": "Action bar label text color",
+        "aspect": "colour",
+        "m3Token": "md.comp.full-screen-dialog.action-bar.hover.label-text.color",
+        "case": "360/fullscreen/light/hover",
+        "element": "action",
+        "variant": "fullscreen",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/dialogs/specs",
+          "section": "Tokens & specs · md.comp.full-screen-dialog.action-bar.hover.label-text.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "dialog/m3/full-screen-dialog/action-bar/hover/state-layer/color",
+        "property": "Action bar state layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.full-screen-dialog.action-bar.hover.state-layer.color",
+        "case": "360/fullscreen/light/hover",
+        "element": "action-bar.state-layer",
+        "variant": "fullscreen",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/dialogs/specs",
+          "section": "Tokens & specs · md.comp.full-screen-dialog.action-bar.hover.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "dialog/m3/full-screen-dialog/action-bar/hover/state-layer/opacity",
+        "property": "Action bar state layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.full-screen-dialog.action-bar.hover.state-layer.opacity",
+        "case": "360/fullscreen/light/hover",
+        "element": "action-bar.state-layer",
+        "variant": "fullscreen",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "0.08",
+          "url": "https://m3.material.io/components/dialogs/specs",
+          "section": "Tokens & specs · md.comp.full-screen-dialog.action-bar.hover.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.08",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "dialog/m3/full-screen-dialog/action-bar/label-text/color",
         "property": "Action bar label text color",
         "aspect": "colour",
@@ -1696,6 +2175,128 @@
           "compose": "no-value"
         },
         "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "issue": null
+      },
+      {
+        "id": "dialog/m3/full-screen-dialog/action-bar/pressed/label-text/color",
+        "property": "Action bar label text color",
+        "aspect": "colour",
+        "m3Token": "md.comp.full-screen-dialog.action-bar.pressed.label-text.color",
+        "case": "360/fullscreen/light/pressed",
+        "element": "action",
+        "variant": "fullscreen",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/dialogs/specs",
+          "section": "Tokens & specs · md.comp.full-screen-dialog.action-bar.pressed.label-text.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "dialog/m3/full-screen-dialog/action-bar/pressed/state-layer/color",
+        "property": "Action bar state layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.full-screen-dialog.action-bar.pressed.state-layer.color",
+        "case": "360/fullscreen/light/pressed",
+        "element": "action-bar.state-layer",
+        "variant": "fullscreen",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/dialogs/specs",
+          "section": "Tokens & specs · md.comp.full-screen-dialog.action-bar.pressed.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "dialog/m3/full-screen-dialog/action-bar/pressed/state-layer/opacity",
+        "property": "Action bar state layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.full-screen-dialog.action-bar.pressed.state-layer.opacity",
+        "case": "360/fullscreen/light/pressed",
+        "element": "action-bar.state-layer",
+        "variant": "fullscreen",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/dialogs/specs",
+          "section": "Tokens & specs · md.comp.full-screen-dialog.action-bar.pressed.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
         "issue": null
       },
       {
@@ -2349,7 +2950,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "239c5bd6b3be0922535945997372885db9a041845798184d60b559c8418238ab",
-    "measurementHash": "4ae99d5ca55bc6afa10d56b25d014c00144a04ef3bad1b5f9e9fe4a8cce59d94"
+    "inputHash": "2bd0cc8cbd1b24bf82952bae772b60d044ce7eaacf2e4fe90711e0a38bea399b",
+    "measurementHash": "2b2d9b4d6e3dde718f56df33e6d51046e1f6568359eccfdcc86952723457b22b"
   }
 }
