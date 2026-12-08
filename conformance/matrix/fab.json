@@ -11,10 +11,13 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": null,
-          "url": "https://m3.material.io",
-          "section": "",
-          "read": "2026-11-26"
+          "value": "CornerExtraLarge",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · FAB - Size - Large · FAB large container shape",
+          "read": "2026-12-08",
+          "resolved": {
+            "radius": "28dp"
+          }
         },
         "compose": {
           "value": "CornerExtraLarge",
@@ -34,7 +37,7 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "match"
         },
         "note": "",
@@ -358,7 +361,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "d3c7c9b1c455d27793d74fb7dba04df95e1ae122edc2f3ff91a0806c7560b8f2",
-    "measurementHash": "93a5ac2fdaa2f523630520f6b03d7ac6ff0d1dd07e4253eb76cd51696c3bdc4b"
+    "inputHash": "ef414fabc267720a7c3952a858e4df44c87ddee8be86916f476961c11b356eec",
+    "measurementHash": "30d7ec4b4f5948199038f1cda75c1dec408d4203599929edfebdc7141f0f61f3"
   }
 }
