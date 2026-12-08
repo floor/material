@@ -2739,6 +2739,7 @@
     "--mtrl-slider-active-tick-opacity",
     "--mtrl-slider-inactive-opacity",
     "--mtrl-slider-inactive-track-color",
+    "--mtrl-slider-stop-color",
     "--mtrl-slider-tick-color",
     "--mtrl-slider-tick-opacity",
     "--mtrl-slider-track-color",
