@@ -4,6 +4,28 @@ This guide covers `mtrl` applications moving to `material` 3, checked against th
 
 Changes below took effect in **3.0.0**, unless another version is stated. Canonical names often existed alongside deprecated names in 0.10.x; material 3 removes the aliases. Search application code, templates, styles, saved theme settings, and generated markup.
 
+## Upgrading to 3.18.0
+
+### Themes
+
+**Themes.** The 10 custom colour themes (`autumn`, `brownbeige`, `desert`, `forest`, `ocean`, `sageivory`, `spring`, `summer`, `sunset`, `tealcaramel`) are removed because they are not part of Material 3. The Material 3 baseline and expressive colour themes stay.
+
+- **Exact migration (all 10 themes):** copy `themes/<name>.css` (and `themes/<name>-contrast.css` if used) from `material` `3.17.4` into your application and load it directly.
+- **Approximate runtime migration (9 themes):** call `applyScheme(createScheme('<seed>'))` from `material/theme`. `SchemeOptions` accepts `variant`, `mode`, and `contrast`, not a secondary colour, so the generated palette is close to — not identical to — the removed stylesheet. Four themes (`forest`, `ocean`, `spring`, `sunset`) were hand-authored, five (`brownbeige`, `desert`, `sageivory`, `summer`, `tealcaramel`) were generated with a secondary colour that `createScheme` cannot take, and `autumn` has no seed (copy from `3.17.4` only).
+
+| Removed theme | Exact copy (`material` 3.17.4) | Approximate `material/theme` seed | Notes |
+| --- | --- | --- | --- |
+| `autumn` | `themes/autumn.css`, `themes/autumn-contrast.css` | — | No seed; copy from 3.17.4 only |
+| `brownbeige` | `themes/brownbeige.css`, `themes/brownbeige-contrast.css` | `applyScheme(createScheme('#3e2723'))` | Generated with a secondary colour `createScheme` cannot take; close, not identical |
+| `desert` | `themes/desert.css`, `themes/desert-contrast.css` | `applyScheme(createScheme('#9a7a3e'))` | Generated with a secondary colour `createScheme` cannot take; close, not identical |
+| `forest` | `themes/forest.css`, `themes/forest-contrast.css` | `applyScheme(createScheme('#4b5d3a'))` | Hand-authored; close, not identical |
+| `ocean` | `themes/ocean.css`, `themes/ocean-contrast.css` | `applyScheme(createScheme('#006c9c'))` | Hand-authored; close, not identical |
+| `sageivory` | `themes/sageivory.css`, `themes/sageivory-contrast.css` | `applyScheme(createScheme('#7d8c73'))` | Generated with a secondary colour `createScheme` cannot take; close, not identical |
+| `spring` | `themes/spring.css`, `themes/spring-contrast.css` | `applyScheme(createScheme('#76d275'))` | Hand-authored; close, not identical |
+| `summer` | `themes/summer.css`, `themes/summer-contrast.css` | `applyScheme(createScheme('#4196cb'))` | Generated with a secondary colour `createScheme` cannot take; close, not identical |
+| `sunset` | `themes/sunset.css`, `themes/sunset-contrast.css` | `applyScheme(createScheme('#d35400'))` | Hand-authored; close, not identical |
+| `tealcaramel` | `themes/tealcaramel.css`, `themes/tealcaramel-contrast.css` | `applyScheme(createScheme('#2b4d56'))` | Generated with a secondary colour `createScheme` cannot take; close, not identical |
+
 ## Upgrading to 3.17.0
 
 ### Carousel

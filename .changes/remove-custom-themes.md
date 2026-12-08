@@ -1,3 +1,3 @@
 Section: Changed
 
-**Themes**: Removed 10 non-Material custom themes; migrate with applyScheme(createScheme(seed)) from material/theme (or 3.17.4 CSS for autumn). (#1181)
+**Themes**: The 10 custom colour themes (not part of Material 3) are removed; MIGRATING.md lists an exact 3.17.4 CSS copy and a seed for each. (#1181)
