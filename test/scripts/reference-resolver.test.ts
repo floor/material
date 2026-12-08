@@ -119,7 +119,9 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
     expect(rows.filter(row => row.inDenominator)).toHaveLength(4599);
     expect(rows.filter(row => row.state === "not-applicable")).toHaveLength(123);
     expect(missing.every(row => row.inDenominator && row.reasonCode === "unimplemented-variant")).toBe(true);
-    expect([...counts].map(([issue, tokens]) => [issue, tokens.length]).sort()).toEqual([[1125, 24], [1126, 33], [981, 16]]);
+    expect([...counts].map(([issue, tokens]) => [issue, tokens.length]).sort()).toEqual(
+      [[1125, 24], [1126, 33], [1154, 28], [1155, 3], [981, 16]],
+    );
     for (const tokens of counts.values()) expect(new Set(tokens.map(row => row.issueKey)).size).toBe(1);
     const available = resolveToken("md.comp.fab.primary.container.color");
     expect(available.state).toBe("not-yet-measured");

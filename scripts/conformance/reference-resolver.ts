@@ -103,6 +103,10 @@ const missingVariants = [
   { prefix: "md.comp.fab.branded.", key: "fab/branded", issue: 1125 },
   { prefix: "md.comp.extended-fab.branded.", key: "extended-fab/branded", issue: 1126 },
   { prefix: "md.comp.full-screen-dialog.header.action.", key: "dialog/fullscreen-header-action", issue: 981 },
+  { prefix: "md.comp.fab.surface.", key: "fab/surface", issue: 1154 },
+  { prefix: "md.comp.elevated-card.icon.color", key: "card/icon", issue: 1155 },
+  { prefix: "md.comp.filled-card.icon.color", key: "card/icon", issue: 1155 },
+  { prefix: "md.comp.outlined-card.icon.color", key: "card/icon", issue: 1155 },
 ] as const;
 
 export function supersededBy(token: string): string | undefined {
