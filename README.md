@@ -5,7 +5,7 @@ Material Design 3 for the web. Custom elements, React, Vue, Svelte, Solid and pl
 **[Docs and live playgrounds](https://md3.io)** · **[Conformance](https://md3.io/specs/)** · **[Charter](https://github.com/floor/material/blob/main/CHARTER.md)** · **[Review process](https://github.com/floor/material/blob/main/REVIEW.md)**
 
 [![npm version](https://img.shields.io/npm/v/material.svg)](https://www.npmjs.com/package/material)
-[![CI](https://github.com/floor/material/actions/workflows/ci.yml/badge.svg)](https://github.com/floor/material/actions/workflows/ci.yml)
+[![CI](https://github.com/floor/material/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/floor/material/actions/workflows/ci.yml)
 [![license](https://img.shields.io/npm/l/material.svg?cacheSeconds=86400)](https://github.com/floor/material/blob/main/LICENSE)
 
 ## Install
