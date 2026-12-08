@@ -394,10 +394,12 @@ function inheritedColourCandidate(
     if (!sameColour(ancestor, value)) return;
     const declarations = colourDeclarations(ancestor);
     if (!declarations.length) continue;
-    const sourceInteraction = interaction?.node === ancestor.id ? interaction : undefined;
-    // A verified interaction on the chain can qualify the child part, while an
-    // unqualified paint declaration still needs a witness on its exact source.
-    if (!witnessesForState(partSelector, target.state) && !interaction) return;
+    const held = heldWitnessFor(fixture, ancestor.id, target.state);
+    const sourceInteraction = interaction?.node === ancestor.id ? interaction : held;
+    // A verified interaction or a held receipt on the chain can qualify the
+    // child part, while an unqualified paint declaration still needs a witness
+    // on its exact source.
+    if (!witnessesForState(partSelector, target.state) && !interaction && !held) return;
     const scoped = paintWitnesses(declarations, target.state, sourceInteraction);
     if (!scoped.declarations.length || scoped.declarations.some(row => row.role !== role.id)) return;
     return {
@@ -506,7 +508,7 @@ export function bindProbeTokens(input: BinderInput): BindingResult[] {
             return true;
           });
           const scopedPart = property === "color" && partSelector &&
-            (inheritedPartSelector(element, grammarPart, target.state, parts) ?? (interaction ? partSelector : undefined));
+            (inheritedPartSelector(element, grammarPart, target.state, parts) ?? partSelector);
           if ((!roleMatches || !witnessed) && scopedPart) {
             const inherited = inheritedColourCandidate(fixture, element, target, role, scopedPart, dom, sidecar, interaction);
             if (inherited) {

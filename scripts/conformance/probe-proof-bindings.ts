@@ -2,7 +2,11 @@ import {
   bindProbeTokens, permuteProbeRoles, removeProbePart, type BinderInput, type BindingCandidate, type BindingResult,
 } from "./probe-bindings";
 
-export type ReviewedProbeBinding = Pick<BindingCandidate, "case" | "element" | "property"> & { token: string };
+export type ReviewedProbeBinding = Pick<BindingCandidate, "case" | "element" | "property"> & {
+  token: string;
+  /** The cited matrix row records the spec value as drift. */
+  drift?: boolean;
+};
 
 function bindReviewedCases(input: BinderInput, reviewed: readonly ReviewedProbeBinding[]) {
   const tokensByCase = new Map<string, Set<string>>();

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { expect, test } from "bun:test";
 import { sweepComponent } from "../../scripts/conformance/probe-sweep-bindings";
 
@@ -52,4 +53,38 @@ test("the streaming reader accepts the dumper's trailing commas and complete foo
   } finally {
     await rm(dir, { recursive: true });
   }
+});
+
+test("a drifting row keeps the swap control for another row citing the same token", () => {
+  const sha256 = "a".repeat(64);
+  const css = { file: "styles.css", sha256 };
+  const marker = "#123456";
+  const other = "#654321";
+  const selector = ".mtrl-select";
+  const token = "md.comp.filled-select.text-field.container.color";
+  const hexByRole = { "surface-container-highest": marker, "on-surface": other };
+  const colour = { hexByRole, sha256: createHash("sha256").update(JSON.stringify(hexByRole)).digest("hex") };
+  const shape = { valueByRole: {}, sha256: createHash("sha256").update(JSON.stringify({})).digest("hex") };
+  const snapshot = {
+    schema: 1 as const, component: "select", engine: "chromium" as const, complete: true, exit: 0, caseCount: 1,
+    theme: { kind: "probe" as const, source: "pin", css: [css], colour, shape },
+    cases: [{
+      id: "filled/light/rest", state: "rest" as const, proof: { status: "verified" as const }, context: { config: {} },
+      nodes: [{ id: "input", parts: ["input"], selectors: [selector], ownText: "", style: { "background-color": other },
+        paint: { width: 10, height: 10, visible: true, opacity: 1 } }],
+    }],
+  };
+  const sidecar = {
+    schema: 1 as const, sourceHash: "pin",
+    deliveries: { "styles.css": { sha256, sheets: { select: {
+      [selector]: { "background-color": [{ role: "md.sys.color.on-surface", channel: "rgb" as const, part: "container" }] },
+    } } } },
+  };
+  // Two cited rows name the same token; only the drifting one may skip its swap.
+  const published = [
+    { id: "select/active-indicator-colour/filled/rest", m3Token: token, status: { spec: "drift" } },
+    { id: "select/container-colour/filled/rest", m3Token: token },
+  ];
+  const run = sweepComponent("select", published, snapshot as never, undefined, sidecar as never, ["styles.css"]);
+  expect(run.permutation.reviewedAttempts).toBe(1);
 });

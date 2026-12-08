@@ -118,13 +118,19 @@ export function sweepComponent(
       const target = targetsByToken.get(expected.token);
       const captured = fixtures.get(expected.case);
       if (!target || !captured) continue;
+      const found = bindProbeTokens({ ...input, targets: [target], cases: [captured] })[0];
       const swapped = permutedByToken.get(expected.token);
-      if (swapped) {
+      // A cited row the matrix records as spec drift publishes a declared role
+      // the implementation does not paint (OnSurface against Compose's
+      // OnSurfaceVariant). Its permutation lands on the painted role, so that
+      // control would fire on the recorded drift itself, not on a false
+      // binding. The skip names that cited row only, and only while the row
+      // does not bind under its own declared role.
+      if (swapped && !(found?.state !== "bound" && expected.drift)) {
         reviewedPermutations++;
         const controlled = bindProbeTokens({ ...input, targets: [swapped], cases: [captured] })[0];
         if (controlled?.state === "bound") reviewedFalse.push(controlled);
       }
-      const found = bindProbeTokens({ ...input, targets: [target], cases: [captured] })[0];
       if (found?.state !== "bound") continue;
       const candidate = found.candidates[0]!;
       if (reviewedAddress(candidate) !== reviewedAddress(expected)) {
@@ -259,7 +265,7 @@ if (import.meta.main) {
     });
     const inputKey = createHash("sha256").update(JSON.stringify([
       runKey, file && [file.ino, file.size, file.mtimeMs, file.ctimeMs],
-      published.map(row => [row.id, row.m3Token, row.m3Tokens]),
+      published.map(row => [row.id, row.m3Token, row.m3Tokens, row.status?.spec ?? null]),
     ])).digest("hex");
     const previous = await report.exists() ? await report.json() as ReturnType<typeof sweepComponent> & {
       inputKey?: string;

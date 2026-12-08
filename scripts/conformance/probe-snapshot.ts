@@ -784,17 +784,19 @@ export async function createSnapshotCapture(page: Page) {
       const probe = fixture.stateProbe;
       if (probe) {
         for (const part of [probe.target, probe.marker, probe.selectionMarker]) if (part) addWitness("driver", part);
-      } else {
-        const marker = fixture.parts.find(part => part.name === "verifiedState");
-        if (marker) addWitness("fixture", marker);
-        const target = fixture.focusTarget ? { selector: fixture.focusTarget, document: true } : fixture.parts[0];
-        const node = target && resolvePart(target);
-        const selector = {
-          hover: ":hover", focus: ":focus-visible", "focus-visible": ":focus-visible",
-          pressed: ":active", disabled: ':disabled, [aria-disabled="true"]', rest: ":not(:hover,:active,:focus-visible)", dragged: "",
-        }[state];
-        if (target && selector && node?.matches(selector)) addWitness(state === "rest" ? "rest" : "native", target, node);
       }
+      // A case that declares its state selector records the fixture and native
+      // witnesses even beside a driver probe: the binder needs both, on the same
+      // node, to qualify invariant paint that a descendant inherits.
+      const marker = fixture.parts.find(part => part.name === "verifiedState");
+      if (marker) addWitness("fixture", marker);
+      const target = fixture.focusTarget ? { selector: fixture.focusTarget, document: true } : fixture.parts[0];
+      const node = target && resolvePart(target);
+      const selector = {
+        hover: ":hover", focus: ":focus-visible", "focus-visible": ":focus-visible",
+        pressed: ":active", disabled: ':disabled, [aria-disabled="true"]', rest: ":not(:hover,:active,:focus-visible)", dragged: "",
+      }[state];
+      if (target && selector && node?.matches(selector)) addWitness(state === "rest" ? "rest" : "native", target, node);
       const heldNodes: HeldNodeProof[] = [];
       if (state !== "rest") {
         const nodeById = new Map(nodes.map(node => [node.id, node]));

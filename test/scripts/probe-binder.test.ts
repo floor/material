@@ -349,6 +349,28 @@ test("qualifies inherited paint with a verified hold on its originating control"
   expect(bindProbeTokens({ ...probe, cases: [release] })[0]?.state).toBe("review");
 });
 
+test("qualifies an inherited disabled colour with a held receipt on its control", () => {
+  const control = { ...label, id: "button", partNames: ["container"], selectors: [".control"], ownText: false, styles: icon.styles };
+  const glyph = { ...icon, id: "glyph", parent: control.id, selectors: [".control__icon"] };
+  const held = { state: "disabled" as const, nodes: [
+    { node: control.id, classes: [], matchedStateSelectors: [":disabled"], paintsLayer: false },
+  ] };
+  const sidecar = [{ selector: ".control", property: "color", role: iconTarget.role!, part: "container" }];
+  const target = { ...iconTarget, state: "disabled" as const };
+  const fixture = { ...input.cases[0]!, state: "disabled" as const, elements: [control, glyph], heldProof: held };
+  const probe = { ...input, sidecar, targets: [target], cases: [fixture] };
+  expect(bindProbeTokens(probe)[0]).toMatchObject({
+    state: "bound",
+    candidates: [{ element: glyph.id, interaction: { node: control.id, selector: ":disabled" } }],
+  });
+  const unheld = { ...fixture, heldProof: undefined };
+  expect(bindProbeTokens({ ...probe, cases: [unheld] })[0]?.state).toBe("review");
+  const wrongAncestor = { ...fixture, heldProof: { state: "disabled" as const, nodes: [
+    { node: glyph.id, classes: [], matchedStateSelectors: [":disabled"], paintsLayer: false },
+  ] } };
+  expect(bindProbeTokens({ ...probe, cases: [wrongAncestor] })[0]?.state).toBe("review");
+});
+
 test("the snapshot keeps scrolled app bar paint outside the baseline context", () => {
   const cases = snapshotCases({
     schema: 1, component: "top-app-bar", engine: "chromium", complete: true, exit: 0, caseCount: 1,
