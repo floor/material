@@ -143,7 +143,9 @@ const menu: SelectRow[] = [
   ["option-height", "Top-layer popup option height", "size", "popup-top-layer", undefined, height("option"), "popup-top"],
   ["selected-option-colour", "Selected option container colour", "colour", "popup", undefined, colour("selected"), "light/popup"],
   ["option-label-colour", "Option label colour", "colour", "popup", undefined, css("optionText", "color"), "light/popup"],
-  ["option-label-typography", "Option label typography", "typography", "popup", undefined, css("optionText", "fontSize"), "light/popup"],
+  // LabelLarge and TitleSmall share identical (14px / 500 / 20px / 0.1px) metrics;
+  // probing fontWeight verifies the role directly while the m3/* rows check all 4 metrics.
+  ["option-label-typography", "Option label typography", "typography", "popup", undefined, css("optionText", "fontWeight"), "light/popup"],
   ["option-leading-icon-size", "Option leading icon size", "size", "popup", undefined, width("optionIcon"), "light/popup"],
   ["option-leading-icon-colour", "Option leading icon colour", "colour", "popup", undefined, css("optionIcon", "color"), "light/popup"],
   // The popup case populates the field: the label reads in its painted size,

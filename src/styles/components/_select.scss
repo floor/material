@@ -34,11 +34,11 @@ $menu: "#{base.$prefix}-menu";
     // Transition
     @include m.motion-transition(border-color, background-color, box-shadow);
 
-    // Ensure the text field input works with our select
+    // Ensure the text field input works with our select. Keep the text field's
+    // Primary / Error caret-color tokens (M3 Text field - Select).
     .#{base.$prefix}-text-field__input {
         cursor: pointer;
         pointer-events: none; // Let clicks pass through to the container
-        caret-color: transparent; // Hide text cursor since it's not editable
     }
 
     // Trailing icon (dropdown arrow)
@@ -94,10 +94,37 @@ $menu: "#{base.$prefix}-menu";
         max-width: initial;
     }
 
-    // The outlined autocomplete label keeps its enabled tone on hover.
-    &.#{$field}--outlined:hover:not(.#{$field}--focused):not(.#{$field}--disabled):not(.#{$field}--error):not(:has(.#{$field}__input:disabled)) {
+    // Focused trailing icon uses Primary (M3 Text field - Select; error keeps Error).
+    &.#{$field}--focused:not(.#{$field}--error):not(.#{$field}--disabled) .#{$field}__trailing-icon {
+        color: t.color("primary");
+    }
+
+    // Hovered label uses OnSurface on both filled and outlined select (M3 Text field - Select).
+    &:hover:not(.#{$field}--focused):not(.#{$field}--disabled):not(.#{$field}--error):not(:has(.#{$field}__input:disabled)) {
         .#{$field}__label {
-            color: t.color("on-surface-variant");
+            color: t.color("on-surface");
+        }
+    }
+
+    // Outlined select tokens (M3 Text field - Select, outlined):
+    // SurfaceContainerHighest container, 3dp focus outline, 16sp populated label line-height.
+    $floating-line-height: m.typography-value("body-small", "line-height", 16px);
+    &.#{$field}--outlined {
+        .#{$field}__field {
+            background-color: t.color("surface-container-highest");
+            border-radius: v.shape("extra-small");
+        }
+
+        &.#{$field}--focused {
+            --#{$field}-outline-width: 3px;
+        }
+
+        &:is(
+            :not(.#{$field}--empty),
+            .#{$field}--focused,
+            :has(.#{$field}__input:is(:not(:placeholder-shown), :autofill, :-webkit-autofill))
+        ) .#{$field}__label {
+            line-height: calc(#{$floating-line-height} / 0.75);
         }
     }
 }
@@ -108,12 +135,29 @@ $menu: "#{base.$prefix}-menu";
     @include m.shape("extra-small");
 }
 
-// The top layer mounts beside the field. The option minimum follows the
-// select popup in either layer, including grouped options.
+// Selected option uses SurfaceContainerHighest (M3 Text field - Select).
+.#{$component}__menu.#{$menu}:not(.#{$menu}--vibrant) {
+    --#{base.$prefix}-menu-selected-container: #{t.color("surface-container-highest")};
+    --#{base.$prefix}-menu-selected-label: #{t.color("on-surface")};
+}
+
+// The top layer mounts beside the field. Option height, LabelLarge typography
+// and 24dp leading icon follow M3 Text field - Select in either layer.
 .#{$component}__menu > .#{base.$prefix}-menu__list {
     > .#{base.$prefix}-menu__item,
     > .#{base.$prefix}-menu__group > ul > .#{base.$prefix}-menu__item {
+        @include m.typography("label-large");
         min-height: calc(3rem - 4px * var(--#{base.$prefix}-menu-density-step, 0));
+    }
+}
+
+.#{$component}__menu.#{$menu} .#{$menu}__item-icon {
+    width: 24px;
+    height: 24px;
+
+    svg {
+        width: 24px;
+        height: 24px;
     }
 }
 
