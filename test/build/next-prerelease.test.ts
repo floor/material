@@ -257,3 +257,38 @@ esac
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test("packs and smoke-tests a staged preview without changing the checkout version", async () => {
+  const pack = workflow.jobs["preview-verify"].steps.find(step => step.name === "Pack and smoke-test verified preview candidates")!.run!;
+  const dir = await mkdtemp(join(tmpdir(), "next-prerelease-pack-"));
+  const stage = join(dir, ".package-stage");
+  const file = join(dir, "package.json");
+  const manifest = JSON.stringify({
+    name: "material",
+    version: "3.17.4",
+    type: "module",
+    exports: { "./ssr": "./ssr.js" },
+    scripts: { prepare: "exit 97" },
+  });
+  try {
+    await mkdir(stage);
+    await writeFile(file, manifest);
+    await writeFile(join(stage, "package.json"), manifest);
+    await writeFile(join(stage, "ssr.js"), "export const renderElement = () => '';\n");
+    await writeFile(join(dir, "preview-candidates"), `${version}\n`);
+    const result = Bun.spawnSync(["bash", "-eo", "pipefail", "-c", pack], {
+      cwd: stage,
+      env: { ...process.env, RUNNER_TEMP: dir, GITHUB_SHA: sha, GITHUB_OUTPUT: join(dir, "out") },
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    expect(result.stderr.toString()).toBe("");
+    expect(result.exitCode).toBe(0);
+    expect(await readFile(file, "utf8")).toBe(manifest);
+    const archive = join(dir, "preview-artifacts", `material-${version}.tgz`);
+    const tar = Bun.spawnSync(["tar", "-xzOf", archive, "package/package.json"]);
+    expect(JSON.parse(tar.stdout.toString())).toMatchObject({ name: "material", version, materialPreviewSource: sha });
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});

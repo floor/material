@@ -450,7 +450,8 @@ jobs:
               node --input-type=module -e '
                 import assert from "node:assert/strict";
                 import { existsSync } from "node:fs";
-                import { name, version, exports } from "./package.json" with { type: "json" };
+                import manifest from "./package.json" with { type: "json" };
+                const { name, version, exports } = manifest;
                 assert.equal(name, "material");
                 assert.equal(version, process.argv[1]);
                 function check(target) {
