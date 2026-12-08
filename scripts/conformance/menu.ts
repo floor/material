@@ -115,7 +115,7 @@ for (const variant of ["baseline", "vertical"] as const) {
     state: "focus",
     before: 300,
     stateProbe: { target: { selector: item, document: true } },
-    parts: [...proofParts, part("focus-indicator", focusedItem), part("verifiedState", focusedItem)],
+    parts: [...proofParts, part("container", focusedItem), part("verifiedState", focusedItem)],
   });
 }
 cases.push(
@@ -147,5 +147,5 @@ await runFieldFixture("menu",cases,id=>["root","opener","item","icon","label",..
   ...(id === "probe-gap/item/typography" ? ["label-text", "trailing-supporting-text"] : []),
   ...(id === "probe-gap/item/supporting" ? ["supporting-text"] : []),
   ...(id === "probe-gap/submenu/rest" ? ["chevron"] : []),
-  ...(id.endsWith("/focus-indicator") ? ["focus-indicator"] : []),
+  ...(id.endsWith("/focus-indicator") ? ["container"] : []),
   ...(id === "probe-gap/item/selected-with-leading-icon" ? ["trailing-icon"] : [])]);
