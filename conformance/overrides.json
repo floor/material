@@ -1812,12 +1812,12 @@
   "reason": "Reference conflict resolved with no change under rule 1. The measured OutlineVariant matches the pinned Compose DividerTokens.Color and the website baseline colour diagram."
  },
  "list/divider-trailing-space/inset/rest": {
-  "reason": "The Compose list token sets the trailing inset to 16 dp. The website shows 24 dp for the baseline trailing inset.",
+  "reason": "The Compose list token sets the trailing inset to 16 dp. The website shows 24 dp for the baseline trailing inset. The List - Common token table gives 16 dp (md.sys.measurement.space200); the earlier read took the legacy baseline prose table (24 dp). Material paints 16 px and Compose 16 dp, so the row is a match.",
   "spec": {
-   "value": "24dp",
+   "value": "16dp",
    "url": "https://m3.material.io/components/lists/specs",
    "section": "Baseline list item measurements and padding",
-   "read": "2026-12-01"
+   "read": "2026-12-08"
   },
   "compose": {
    "value": "16dp",
@@ -1894,7 +1894,7 @@
   }
  },
  "list/trailing-space/three-line/rest": {
-  "reason": "The website baseline table gives a 24 dp trailing inset. The pinned Compose list item uses 16 dp.",
+  "reason": "The website baseline table gives a 24 dp trailing inset. The pinned Compose list item uses 16 dp. The List - Common token table gives 16 dp (md.sys.measurement.space200); the earlier read took the legacy baseline prose table (24 dp). Material paints 16 px and Compose 16 dp, so the row is a match.",
   "compose": {
    "value": "16dp",
    "file": "ListItem.kt",
@@ -1903,10 +1903,10 @@
    "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ListItem.kt#L1281"
   },
   "spec": {
-   "value": "24dp",
+   "value": "16dp",
    "url": "https://m3.material.io/components/lists/specs",
    "section": "Baseline list item measurements and padding",
-   "read": "2026-12-01"
+   "read": "2026-12-08"
   }
  },
  "list/vertical-padding/segmented-three-line/rest": {

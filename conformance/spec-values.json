@@ -9315,10 +9315,10 @@
   }
  },
  "tooltip/max-width/plain": {
-  "value": "444dp",
+  "value": "320dp",
   "url": "https://m3.material.io/components/tooltips/specs",
   "section": "Tokens & specs · Tooltip - Plain · Plain tooltip max width",
-  "read": "2026-11-26"
+  "read": "2026-12-08"
  },
  "tooltip/padding-horizontal/plain": {
   "value": "8dp",
