@@ -132,7 +132,7 @@
     "components/dialog/config.js": "4c7f41a9ce08abf370c1936f01f64fdd3f10eb09aea22d1db51bc2f0c91a8b2c",
     "components/dialog/constants.js": "d16383f2431c38833546cc5cd28337e7f53717a2e2935acd2c72ac988f41868c",
     "components/dialog/dialog.js": "313526dc6a49588adbb8bd6dfc66ff085ee040885272b64f5510aeee138c887b",
-    "components/dialog/features.js": "29ed4da616ac740eb9a1746f692cc69676fc978274f5add83a0e0ea9ee943a4c",
+    "components/dialog/features.js": "1f8a1c49ad3e133b85cf610d4cc4123ad860662e990a3864fadc7a544c81c5c0",
     "components/dialog/index.js": "3926ff1c37d02f0d6b6da07bb3f68d871bbe44378e88b6a1719feb0f17462f15",
     "components/divider/config.js": "ab23776fe9451ffe3cf2414342ce55f239ef48661592551cbf8a613c3b456ce4",
     "components/divider/constants.js": "a1b5465688e26ca4c472f1ccbe6c335e64be46f392aba08f883fbbb0a213262f",

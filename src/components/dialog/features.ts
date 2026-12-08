@@ -186,14 +186,12 @@ export const withStructure =
     addClass(component.element, `${component.getClass("dialog")}--${size}`);
   }
 
-  // Apply animation class
+  // Apply animation class (including default 'scale' so .mtrl-dialog--scale takes effect)
   const animation = config.animation || "scale";
-  if (animation !== "scale") {
-    addClass(
-      component.element,
-      `${component.getClass("dialog")}--${animation}`,
-    );
-  }
+  addClass(
+    component.element,
+    `${component.getClass("dialog")}--${animation}`,
+  );
 
   // Add header to dialog
   component.element.appendChild(header);
