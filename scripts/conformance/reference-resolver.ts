@@ -7,7 +7,7 @@ import pins from "../../conformance/reference-pins.json";
 const root = join(import.meta.dir, "../..");
 
 export type ResolutionState = "measured" | "not-yet-measured" | "not-measurable" | "not-applicable" | "not-implemented";
-type NotMeasurableReason = "motion" | "haptics" | "android-only" | "behaviour";
+type NotMeasurableReason = "motion" | "haptics" | "android-only" | "behaviour" | "no-separate-tint-paint";
 export type ResolutionReason = NotMeasurableReason | "missing-measurement" | "unknown-token" |
   "deprecated" | "superseded" | "unimplemented-variant";
 export type ValueSource =
@@ -100,9 +100,24 @@ const superseded: ReadonlyArray<{ prefix: string; replacement: string }> = [
   { prefix: "md.comp.navigation-bar.", replacement: "md.comp.nav-bar" },
 ];
 const missingVariants = [
-  { prefix: "md.comp.fab.branded.", key: "fab/branded", issue: 1125 },
-  { prefix: "md.comp.extended-fab.branded.", key: "extended-fab/branded", issue: 1126 },
-  { prefix: "md.comp.full-screen-dialog.header.action.", key: "dialog/fullscreen-header-action", issue: 981 },
+  { pattern: /^md\.comp\.fab\.branded\./, key: "fab/branded", issue: 1125 },
+  { pattern: /^md\.comp\.extended-fab\.branded\./, key: "extended-fab/branded", issue: 1126 },
+  { pattern: /^md\.comp\.full-screen-dialog\.header\.action\./, key: "dialog/fullscreen-header-action", issue: 981 },
+  {
+    pattern: /^md\.comp\.menus\.horizontal\.(?:container|menu-item\.(?:selected\.)?(?:focused|hovered|pressed))\.shape$/,
+    key: "menu/horizontal",
+    issue: 1134,
+  },
+  {
+    pattern: /^md\.comp\.menus\.(?:standard|vibrant)\.(?:disabled\.)?icon-button\.(?:selected\.)?(?:(?:disabled\.)?icon|(?:focused|hovered|pressed)\.state-layer)\.color$/,
+    key: "menu/owned-icon-button",
+    issue: 1135,
+  },
+  {
+    pattern: /^(?:md\.comp\.menus\.(?:standard|vibrant)\.menu-item\.(?:selected\.)?(?:(?:disabled|focused|hovered|pressed)\.)?trailing-icon|md\.comp\.menu\.list-item\.with-trailing-icon\.(?:(?:focus|hover|pressed)\.icon|(?:disabled\.)?trailing-icon))\.color$/,
+    key: "menu/trailing-icon-slot",
+    issue: 1136,
+  },
 ] as const;
 
 export function supersededBy(token: string): string | undefined {
@@ -194,9 +209,11 @@ const measurementLimits: Record<NotMeasurableReason, string> = {
   haptics: "A browser style measurement cannot establish haptic feedback.",
   "android-only": "The token describes an Android-only feature.",
   behaviour: "The token describes behaviour, outside the style measurement.",
+  "no-separate-tint-paint": "The baseline Menu paints its surface directly without a separate tint layer.",
 };
 
 function cannotMeasure(entry: TokenEntry): NotMeasurableReason | undefined {
+  if (entry.token === "md.comp.menu.container.surface-tint-layer.color") return "no-separate-tint-paint";
   const parts = entry.token.split(".");
   if (parts.some(part => /^(?:motion|duration|easing|spring|damping|dampening|stiffness)$/.test(part)) ||
     entry.value?.startsWith("md.sys.motion.")) return "motion";
@@ -217,7 +234,7 @@ function resolveEntry(entry: CatalogueEntry, measured: boolean): Resolution {
     reason: replacement ? `Superseded by ${replacement}` : "Deprecated in the M3 catalogue",
     ...(replacement && { replacement }),
   };
-  const variant = missingVariants.find(gap => token.startsWith(gap.prefix));
+  const variant = missingVariants.find(gap => gap.pattern.test(token));
   if (variant) return {
     ...base, state: "not-implemented", reasonCode: "unimplemented-variant",
     reason: "The current M3 variant is missing from the library", issue: variant.issue, issueKey: variant.key,
