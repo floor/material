@@ -322,8 +322,11 @@ try {
     { name: "select-css", code: "import 'material/styles/base'; import 'material/styles/select';" },
     { name: "slider-css", code: "import 'material/styles/base'; import 'material/styles/slider';" },
     { name: "full-css", code: "import 'material/styles';" },
-    { name: "md2-css", code: "import 'material/styles/md2.css';" },
   ];
+  // The release baseline may predate the optional look.
+  if (exportKeys.includes("./styles/md2.css")) {
+    fixtures.push({ name: "md2-css", code: "import 'material/styles/md2.css';" });
+  }
   for (const fixture of fixtures) {
     const entry = join(temporary, `${fixture.name}.ts`);
     await writeFile(entry, fixture.code);

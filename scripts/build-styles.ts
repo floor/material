@@ -47,7 +47,6 @@ export function optInElementStyleModule(name: string, css: string): string {
   return `import { registerStyles } from "../styles.js";\nregisterStyles({ ${JSON.stringify(name)}: ${JSON.stringify(css)} });\n`;
 }
 
-/** One pre-upgrade file: the banner and the rules in `@layer mtrl.preupgrade`. */
 /**
  * The MD2 look's module: the sheet as a string, the shadow adoption runtime,
  * and the document sheet import. A page that imports `material/styles/md2`
@@ -116,6 +115,7 @@ if (typeof document !== "undefined") {
 `;
 }
 
+/** One pre-upgrade file: the banner and the rules in `@layer mtrl.preupgrade`. */
 export function preupgradeStylesheet(rules: string, banner: string): string {
   return `${banner}\n${preupgradeSheet(rules)}\n`;
 }
