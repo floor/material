@@ -570,7 +570,7 @@ describe("Button group selection (Material 3 kinds)", () => {
     for (let attempt = 0; attempt < 100 && !endpoints.get(group.buttons[0].element); attempt++) {
       await new Promise((resolve) => setTimeout(resolve, 10));
     }
-    expect(endpoints.get(group.buttons[0].element)?.width).toBe("115px");
+    expect(endpoint(group.buttons[0].element)?.width).toBe("115px");
     pointer(document, "pointerup");
     group.destroy();
   });
