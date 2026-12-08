@@ -975,11 +975,7 @@
         "ContainerShape"
       ]
     },
-    "FabLargeTokens.kt": {
-      "unmeasured": [
-        "ContainerShape"
-      ]
-    },
+    "FabLargeTokens.kt": {},
     "FabMediumTokens.kt": {},
     "FabPrimaryContainerTokens.kt": {
       "unmeasured": [

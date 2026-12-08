@@ -4,6 +4,43 @@
     "name": "FAB",
     "properties": [
       {
+        "id": "fab/container-corner/large/rest",
+        "property": "Large FAB container corner shape",
+        "aspect": "shape",
+        "variant": "large",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": null,
+          "url": "https://m3.material.io",
+          "section": "",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "CornerExtraLarge",
+          "file": "FabLargeTokens.kt",
+          "symbol": "ContainerShape",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FabLargeTokens.kt#L27",
+          "resolved": {
+            "radius": "28.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerExtraLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "28px"
+          }
+        },
+        "status": {
+          "spec": "no-value",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "fab/container-height/default",
         "property": "Container height",
         "aspect": "size",
@@ -321,7 +358,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "5f723ce675a3b4ddd3062e0ce007caf7c2c63c6560de9c49067dfdfe73892d82",
-    "measurementHash": "ecc742925064d4133f527a8b8a253b2b0174f6254312c190d15e5c7a74dc8c71"
+    "inputHash": "d3c7c9b1c455d27793d74fb7dba04df95e1ae122edc2f3ff91a0806c7560b8f2",
+    "measurementHash": "93a5ac2fdaa2f523630520f6b03d7ac6ff0d1dd07e4253eb76cd51696c3bdc4b"
   }
 }

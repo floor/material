@@ -272,6 +272,7 @@ export const bindings: FixtureBinding[] = [
   fixture("fab", "FAB", [
     ["focus-ring/default/focus", "Keyboard focus indicator", "focus", "primary-container/default/focus", outline("root")],
     ...fabGeometry,
+    ["container-corner/large/rest", "Large FAB container corner shape", "shape", "size/large/rest", corner("root"), "FabLargeTokens.ContainerShape", "large"],
   ]),
   fixture("fab-menu", "FAB menu", [
     ["button-height", "Close button height", "size", "primary/open", height("fab"), "FabMenuBaselineTokens.CloseButtonContainerHeight"],
