@@ -3378,10 +3378,6 @@
    "symbol": "PlainTooltipVerticalPadding",
    "line": 1454,
    "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L1454-L1455"
-  },
-  "spec": {
-   "value": "4dp",
-   "read": "2026-12-08"
   }
  },
  "tooltip/persistent/rich/click-triggered": {

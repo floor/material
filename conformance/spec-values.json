@@ -9333,10 +9333,10 @@
   "read": "2026-12-01"
  },
  "tooltip/padding-vertical/plain": {
-  "value": "8dp",
+  "value": "4dp",
   "url": "https://m3.material.io/components/tooltips/specs",
   "section": "Plain tooltip measurements",
-  "read": "2026-12-01"
+  "read": "2026-12-08"
  },
  "chips/label-colour/assist/rest": {
   "value": "OnSurface",
