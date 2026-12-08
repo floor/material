@@ -8,6 +8,7 @@ type Config = {
   state: ReadState;
   direction: "ltr" | "rtl";
   value: number;
+  label?: string;
   topToBottom?: boolean;
 };
 
@@ -21,6 +22,7 @@ const mount: Case["mount"] = (mtrl, host, data) => {
   const slider = create({
     size: config.size, value: config.value,
     range: config.variant === "range", secondValue: config.variant === "range" ? 76 : undefined,
+    label: config.label,
     centered: config.variant === "centered", disabled: config.state === "disabled",
     min: config.variant === "centered" ? -100 : undefined,
     orientation: config.variant === "vertical" ? "vertical" : "horizontal",
@@ -46,15 +48,20 @@ const parts = [
   { ...part("paintedHandle", handle, "::before"), centeredPseudoBox: true },
   part("secondHandle", root+"__handle[data-handle-index='1']"),
   part("dot", root+"__dot:not([hidden])"), part("ticks", root+"__ticks:not([hidden],.mtrl-slider__ticks--active)"),
-  part("activeTicks", root+"__ticks--active:not([hidden])"), part("insetIcon", root+"__inset-icon svg"),
+  part("activeTicks", root+"__ticks--active:not([hidden])"),
+  part("tickStroke", `${root}__ticks:not([hidden],.mtrl-slider__ticks--active) svg path`),
+  part("activeTickStroke", `${root}__ticks--active:not([hidden]) svg path`),
+  part("insetIcon", root+"__inset-icon svg"),
   part("insetWrapper", root+"__inset-icon"), part("bubble", root+"__value--visible"),
+  part("externalLabel", `${root}__label`),
   part("hiddenBubble", `${root}__value:not(${root}__value--visible)`),
   part("sliderRole", `${handle}[role='slider'][aria-valuenow]`),
 ];
 const properties = [...fieldProperties, "backgroundImage", "backgroundSize", "backgroundPosition", "maskImage",
-  "maskSize", "top", "left", "right", "bottom", "scale", "transitionDuration", "transitionProperty", "clipPath",
+  "maskSize", "strokeWidth", "strokeLinecap", "top", "left", "right", "bottom", "scale", "transitionDuration", "transitionProperty", "clipPath",
 ];
 const cases: Case[] = [];
+const overlapCase = "xs/range-overlap/light";
 for (const size of ["XS","S","M","L","XL"] as const) {
   const add = (id:string, change:Partial<Config>, scheme:"light"|"dark"="light", density=0) => {
     const config:Config={size,variant:"standard",direction:"ltr",value:40,state:"rest",...change};
@@ -81,6 +88,10 @@ for (const size of ["XS","S","M","L","XL"] as const) {
       add(`discrete-disabled/${scheme}`,{variant:"discrete",state:"disabled"},scheme);
     }
   }
+  if (size === "XS") {
+    add("label/light", { label: "Volume" });
+    add("range-overlap/light", { variant: "range", value: 76 });
+  }
   add("min",{value:0});
   add("max",{value:100});
   add("rtl",{direction:"rtl"});
@@ -94,6 +105,7 @@ for (const size of ["XS","S","M","L","XL"] as const) {
 }
 await runFieldFixture("slider",cases,id=>[
   "root","sizeVariant","container","track","handle","handleInk","sliderRole",
-  ...(id.endsWith("/min") || id.endsWith("/max") ? [] : ["active","rest"]),
-  ...(id.endsWith("/range") ? ["secondHandle"] : []),
+  ...(id.endsWith("/min") || id.endsWith("/max") ? [] : id === overlapCase ? ["rest"] : ["active","rest"]),
+  ...(id.endsWith("/range") || id === overlapCase ? ["secondHandle"] : []),
+  ...(id === "xs/label/light" ? ["externalLabel"] : []),
 ]);
