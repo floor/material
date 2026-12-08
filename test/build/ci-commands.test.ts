@@ -1,6 +1,6 @@
 // test/build/ci-commands.test.ts
 import { describe, expect, test } from "bun:test";
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { browserShards, GROUPS } from "../../scripts/ci-checks";
@@ -344,7 +344,7 @@ describe("CI (.github/workflows/ci.yml)", () => {
   test("gates ci-ok on every other job, and a skipped job still passes", () => {
     const gate = workflow.jobs["ci-ok"];
     const check = workflow.jobs.check;
-    const jobs = Object.keys(workflow.jobs).filter(name => name !== "ci-ok" && name !== "check").sort();
+    const jobs = Object.keys(workflow.jobs).filter(name => name !== "ci-ok" && name !== "check" && name !== "nightly-issue").sort();
     expect([gate.needs].flat().sort()).toEqual(jobs);
     expect(gate.if).toBe("always()");
     const body = gate.steps.map(step => step.run ?? "").join("\n");
@@ -354,6 +354,113 @@ describe("CI (.github/workflows/ci.yml)", () => {
     expect(check.if).toBe("always()");
     const mirror = check.steps.map(step => step.run ?? "").join("\n");
     expect(mirror).toContain("[ '${{ needs.ci-ok.result }}' = success ]");
+  });
+
+  test("opens, updates idempotently, and closes a single 'nightly red' issue on scheduled runs", async () => {
+    const job = workflow.jobs["nightly-issue"];
+    expect(job).toBeDefined();
+    expect(job.if).toBe("always() && github.event_name == 'schedule' && github.repository == 'floor/material'");
+    expect([job.needs].flat()).toEqual(["ci-ok", "changes"]);
+    expect(job.permissions).toEqual({ actions: "read", issues: "write" });
+    expect(job.steps.every(step => !step.uses)).toBe(true);
+    const script = job.steps[0]!.run!;
+
+    const dir = await mkdtemp(join(tmpdir(), "nightly-issue-"));
+    const logFile = join(dir, "gh.log");
+    try {
+      await writeFile(join(dir, "gh"), `#!/usr/bin/env bash
+set -euo pipefail
+if [ "$1" = api ]; then
+  shift
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --paginate) shift ;;
+      *) url="$1"; shift ;;
+    esac
+  done
+  case "$url" in
+    *"/issues?"*) printf '%s\\n' "$MOCK_ISSUES" ;;
+    *"/jobs?"*) printf '%s\\n' "$MOCK_JOBS" ;;
+    *) exit 99 ;;
+  esac
+  exit 0
+fi
+printf '%s\\n' "$*" >> "${logFile}"
+`);
+      await chmod(join(dir, "gh"), 0o755);
+
+      const sha = "0123456789abcdef0123456789abcdef01234567";
+      const runUrl = "https://github.com/floor/material/actions/runs/999";
+      const runStep = async (ciResult: string, issues: unknown[], jobs: unknown[]) => {
+        await writeFile(logFile, "");
+        const res = Bun.spawnSync(["bash", "-eo", "pipefail", "-c", script], {
+          cwd: dir,
+          env: {
+            ...process.env,
+            PATH: `${dir}:${process.env.PATH}`,
+            GITHUB_REPOSITORY: "floor/material",
+            GITHUB_RUN_ID: "999",
+            CI_RESULT: ciResult,
+            NIGHTLY_NEXT_REVISION: sha,
+            RUN_URL: runUrl,
+            MOCK_ISSUES: JSON.stringify(issues),
+            MOCK_JOBS: JSON.stringify({ jobs }),
+          },
+          stdout: "pipe",
+          stderr: "pipe",
+        });
+        return { res, log: (await readFile(logFile, "utf8")).trim() };
+      };
+
+      // 1. Red run with no open issue -> creates one 'nightly red' issue with failing jobs, run URL, and SHA.
+      const opened = await runStep(
+        "failure",
+        [{ number: 12, title: "other", pull_request: null }],
+        [
+          { name: "package", conclusion: "failure" },
+          { name: "browser (host-02)", conclusion: "timed_out" },
+          { name: "static", conclusion: "success" },
+          { name: "ci-ok", conclusion: "failure" },
+        ],
+      );
+      expect(opened.res.exitCode).toBe(0);
+      expect(opened.log).toContain("issue create --title nightly red --body");
+      expect(opened.log).toContain(runUrl);
+      expect(opened.log).toContain(sha);
+      expect(opened.log).toContain("`package` (failure)");
+      expect(opened.log).toContain("`browser (host-02)` (timed_out)");
+      expect(opened.log).not.toContain("`static`");
+
+      // 2. Second red run with existing open issue #42 -> edits #42 idempotently (no duplicate create).
+      const updated = await runStep(
+        "failure",
+        [{ number: 42, title: "nightly red", pull_request: null }],
+        [{ name: "tests", conclusion: "failure" }],
+      );
+      expect(updated.res.exitCode).toBe(0);
+      expect(updated.log).toContain("issue edit 42 --body");
+      expect(updated.log).not.toContain("issue create");
+      expect(updated.log).toContain("`tests` (failure)");
+
+      // 3. Next green run with open issue #42 -> comments with run URL + SHA and closes #42.
+      const closed = await runStep(
+        "success",
+        [{ number: 42, title: "nightly red", pull_request: null }],
+        [],
+      );
+      expect(closed.res.exitCode).toBe(0);
+      expect(closed.log).toContain("issue comment 42 --body");
+      expect(closed.log).toContain(runUrl);
+      expect(closed.log).toContain(sha);
+      expect(closed.log).toContain("issue close 42");
+
+      // 4. Green run with no open issue -> no-op.
+      const noop = await runStep("success", [], []);
+      expect(noop.res.exitCode).toBe(0);
+      expect(noop.log).toBe("");
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 
   test("classifies a pull request before skipping browser jobs and comparators", () => {
