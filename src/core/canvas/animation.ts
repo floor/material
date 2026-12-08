@@ -44,7 +44,12 @@ export const easeOutCubic = (t: number): number => {
 /**
  * Standard Material Design animation durations
  */
-export const ANIMATION_DURATIONS = {
+export const ANIMATION_DURATIONS: {
+  SHORT: number;
+  MEDIUM: number;
+  LONG: number;
+  EXTRA_LONG: number;
+} = {
   SHORT: MOTION_DURATIONS.short2,
   MEDIUM: COMPAT_DURATIONS["canvas-medium"],
   LONG: COMPAT_DURATIONS["canvas-long"],
