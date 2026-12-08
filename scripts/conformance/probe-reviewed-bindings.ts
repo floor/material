@@ -46,6 +46,7 @@ export function reviewedProbeBindings(
   const targetsInComponent = new Set(targets.filter(target => target.component === component).map(target => target.token));
   const fixtureCases = new Map(cases.filter(fixture => fixture.component === component && fixture.entered)
     .map(fixture => [fixture.id, fixture]));
+  const driftRows = new Set(published.filter(row => row.status?.spec === "drift").map(row => row.id));
   const reviewed: ReviewedProbeBinding[] = [];
   const unavailable: Unavailable[] = [];
 
@@ -65,7 +66,7 @@ export function reviewedProbeBindings(
           ? "Reviewed fixture case is absent or unverified" : "Reviewed part does not identify a unique element";
         unavailable.push({ row: id, token, required: true, reason });
       } else {
-        reviewed.push({ token, case: row.case, element: elements[0]!.id, property });
+        reviewed.push({ token, case: row.case, element: elements[0]!.id, property, ...(driftRows.has(id) && { drift: true }) });
       }
     }
   }
