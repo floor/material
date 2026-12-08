@@ -30,7 +30,7 @@ const mount: Case["mount"] = (mtrl, host, data) => {
 
 const root = ".mtrl-bottom-app-bar";
 const parts = [
-  part("stage", "#mount"), part("root", root), part("actions", root+"__actions"), part("fabWrap", root+"__fab-container"),
+  part("stage", "#mount"), part("root", root), part("surface", root), part("actions", root+"__actions"), part("fabWrap", root+"__fab-container"),
   part("action", "[data-fixture-part='Search']"), part("second", "[data-fixture-part='Settings']"),
   part("last", "[data-fixture-part='More']"), part("icon", "[data-fixture-part='Search'] svg"),
   part("actionTarget", "[data-fixture-part='Search']", "::after"),
@@ -44,7 +44,8 @@ const tabKey = fixtureEngine() === "webkit" ? "Alt+Tab" : "Tab";
 for (const [label,fab] of [["plain",undefined],["end","end"],["center","center"]] as const) {
   const add = (id: string, options: Partial<Config>, scheme: "light" | "dark" = "light", density = 0) => {
     cases.push({ id: `${label}/${id}`, config: { direction: "ltr", fab, ...options } satisfies Config,
-      mount, parts, properties, scheme, density, keys: options.hidden ? [tabKey] : undefined });
+      mount, parts, properties, scheme, density, keys: options.hidden ? [tabKey] : undefined,
+    });
   };
   for (const scheme of ["light", "dark"] as const) add(`base/${scheme}`, {}, scheme);
   add("rtl", { direction: "rtl" });
