@@ -354,7 +354,7 @@ jobs:
       contents: read
       actions: read
     outputs:
-      artifacts: ${{ steps.pack.outputs.artifacts }}
+      artifacts: ${{ steps.compare.outputs.artifacts }}
       tags: ${{ steps.plan.outputs.tags }}
       base_version: ${{ steps.plan.outputs.base_version }}
     steps:
@@ -468,7 +468,43 @@ jobs:
             receipts=$(jq -c --arg version "$version" --arg integrity "$integrity" '. + [{version:$version,integrity:$integrity}]' <<<"$receipts")
           done < "$RUNNER_TEMP/preview-candidates"
           echo "artifacts=$receipts" >> "$GITHUB_OUTPUT"
-      - if: steps.pack.outputs.artifacts != ''
+      - name: Skip preview when the packed package is unchanged
+        if: steps.pack.outputs.artifacts != ''
+        id: compare
+        env:
+          EXPECTED_TAGS: ${{ steps.plan.outputs.tags }}
+          PACKED_ARTIFACTS: ${{ steps.pack.outputs.artifacts }}
+        run: |
+          next=$(jq -er '.next // ""' <<<"$EXPECTED_TAGS")
+          if [[ "$next" == *-next.* ]]; then
+            dist=$(npm view "material@$next" dist --json --prefer-online --registry=https://registry.npmjs.org)
+            last_integrity=$(jq -er '.integrity' <<<"$dist")
+            tarball=$(jq -er '.tarball' <<<"$dist")
+            [[ "$tarball" == https://registry.npmjs.org/material/-/material-*.tgz ]] || exit 1
+            first_version=$(jq -er '.[0].version' <<<"$PACKED_ARTIFACTS")
+            first_integrity=$(jq -er '.[0].integrity' <<<"$PACKED_ARTIFACTS")
+            if [[ "$first_integrity" == "$last_integrity" ]]; then
+              notice="preview skipped: the packed package equals material@$next ($last_integrity)"
+              echo "$notice"
+              echo "$notice" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            prev_tgz="$RUNNER_TEMP/prev-next.tgz"
+            curl -fsS --retry 3 "$tarball" -o "$prev_tgz"
+            downloaded_integrity="sha512-$(openssl dgst -sha512 -binary "$prev_tgz" | openssl base64 -A)"
+            [[ "$downloaded_integrity" == "$last_integrity" ]] || {
+              echo "::error::Integrity mismatch for downloaded material@$next tarball"
+              exit 1
+            }
+            if bun scripts/next-prerelease.ts equal "preview-artifacts/material-$first_version.tgz" "$prev_tgz"; then
+              notice="preview skipped: the packed package equals material@$next ($last_integrity)"
+              echo "$notice"
+              echo "$notice" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          fi
+          echo "artifacts=$PACKED_ARTIFACTS" >> "$GITHUB_OUTPUT"
+      - if: steps.compare.outputs.artifacts != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: preview-package
