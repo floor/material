@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Button**: Interactive components now expose live touch coordinates, active flag, and target on their returned state, clearing on touch end or destroy. (#761)
+**Button**: Interactive components now keep live touch coordinates, active flag, and target on their returned state, clearing on end or destroy. (#761)
