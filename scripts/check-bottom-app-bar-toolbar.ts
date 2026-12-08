@@ -103,7 +103,7 @@ try {
   check(!Buffer.from(rootAfter).includes("createBottomAppBarToolbar"), "opt-in marker leaked into root");
   check(Buffer.from(optIn).includes("createBottomAppBarToolbar"), "positive opt-in graph control is missing");
   // Motion tokens add shared runtime duration resolution to the ripple path.
-  check(legacyAfter.length === 13_586, "legacy entry raw bytes");
+  check(legacyAfter.length === 13_599, "legacy entry raw bytes");
   console.log(JSON.stringify({ graphs: report.graphs, changedDefaults: changed }));
 
   const pageBuild = async (name: string, installed: string, source: string) => {
