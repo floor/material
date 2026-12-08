@@ -112,6 +112,7 @@ for (const compat of [false, true]) {
 cases.push({ id: "assist/icon/rest", mount, config: { kind: "assist", icon: true }, parts });
 cases.push({ id: "filter/icon/selected/rest", mount, config: { kind: "filter", icon: true, selected: true }, parts });
 cases.push({ id: "filter/icon/rest", mount, config: { kind: "filter", icon: true }, parts });
+cases.push({ id: "filter/icon/disabled", state: "disabled", mount, config: { kind: "filter", icon: true, disabled: true }, parts });
 cases.push({ id: "filter/icons/rest", mount, config: { kind: "filter", icon: true, trailing: true }, parts });
 cases.push({ id: "input/avatar/rest", mount, config: { kind: "input", avatar: true }, parts });
 cases.push({ id: "input/icon/rest", mount, config: { kind: "input", icon: true }, parts });
@@ -128,15 +129,30 @@ for (const extra of chipExtraCases) {
   });
 }
 
-// Target the real interactive button (.mtrl-chip__action) for focus and
-// disabled witnesses so every focus/disabled case carries a verified proof.
+// Target the real interactive element for every non-rest state so every
+// hover/focus/pressed/disabled/dragged case carries a verifiedState witness.
 for (const entry of cases) {
   const hasVerified = entry.parts.some(part => part.name === "verifiedState");
-  if (entry.state === "focus" && !entry.focusTarget) {
-    entry.focusTarget = ".mtrl-chip__action";
-    if (!hasVerified) entry.parts = [...entry.parts, { name: "verifiedState", selector: ".mtrl-chip__action:focus-visible" }];
+  const isDragged = Boolean((entry.config as MountOptions | undefined)?.dragged);
+  if (entry.state === "focus") {
+    const focusSel = entry.focusTarget ?? ".mtrl-chip__action";
+    entry.focusTarget = focusSel;
+    if (!hasVerified) entry.parts = [...entry.parts, { name: "verifiedState", selector: `${focusSel}:focus-visible` }];
   } else if (entry.state === "disabled" && !hasVerified) {
     entry.parts = [...entry.parts, { name: "verifiedState", selector: ".mtrl-chip__action:disabled" }];
+  } else if (entry.state === "hover" && !hasVerified) {
+    entry.parts = [...entry.parts, { name: "verifiedState", selector: ".mtrl-chip:hover" }];
+  } else if (entry.state === "pressed" && !hasVerified) {
+    entry.parts = [...entry.parts, { name: "verifiedState", selector: ".mtrl-chip:active" }];
+  } else if (isDragged && !hasVerified) {
+    entry.parts = [...entry.parts, { name: "verifiedState", selector: ".mtrl-chip.mtrl-chip--dragged" }];
+  }
+  if (!entry.state && !isDragged && !entry.declaredGaps) {
+    entry.declaredGaps = [{
+      part: "surface-tint-layer",
+      reason: "The chip paints its tonal surface directly without a separate surface-tint layer.",
+      disposition: "literal",
+    }];
   }
 }
 
