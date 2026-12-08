@@ -59,10 +59,11 @@ const cases: Case[] = [];
 for (const variant of ["standard", "modal"] as const) {
   const config: Config = { variant, position: "end", direction: "ltr" };
   const add = (id: string, options: Config, scheme: "light" | "dark" = "light", density = 0, state: ReadState = "rest") => {
+    const stateTarget = options.noClose ? `${prefix}container` : close;
     cases.push({
       id: `${variant}/${id}`, mount, config: options, properties, scheme, density, state,
-      before: 480, focusTarget: state === "focus" ? close : undefined,
-      parts: [part("stateTarget", close), ...parts, ...interaction("verifiedState", close, state)],
+      before: 480, focusTarget: state === "focus" ? stateTarget : undefined,
+      parts: [part("stateTarget", stateTarget), ...parts, ...interaction("verifiedState", stateTarget, state)],
     });
   };
   for (const scheme of ["light", "dark"] as const) {
