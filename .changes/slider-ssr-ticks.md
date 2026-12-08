@@ -1,3 +1,3 @@
 Section: Fixed
 
-Discrete sliders now render their tick dots in server-rendered markup before upgrade, using a normalised SVG viewBox with `non-scaling-stroke` so tick count and positions match without a measured layout width (#975).
+**Slider**: Discrete ticks render before upgrade in a normalised SVG viewBox with non-scaling-stroke, so count and position need no measured width. (#975)

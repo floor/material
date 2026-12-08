@@ -2,7 +2,21 @@ import type { MenuComponent, MenuConfig, MenuContent } from "../../src/component
 import { fixtureEngine, type Case } from "./measure";
 import { fieldProperties, interaction, part, runFieldFixture, type ReadState } from "./field-fixture";
 
-type Config = { variant: "baseline" | "vertical"; color:"standard"|"vibrant"; direction:"ltr"|"rtl"; state:ReadState; selected?:boolean; grouped?:boolean; compact?:boolean; top?:boolean; submenu?:boolean; firstItemSupportingText?:boolean };
+type Config = {
+  variant: "baseline" | "vertical";
+  color: "standard" | "vibrant";
+  direction: "ltr" | "rtl";
+  state: ReadState;
+  selected?: boolean;
+  grouped?: boolean;
+  compact?: boolean;
+  top?: boolean;
+  submenu?: boolean;
+  firstItemSupportingText?: boolean;
+  group?: "menu-item";
+  scope?: "supporting" | "submenu" | "with-leading-icon";
+  toggle?: true;
+};
 
 const mount: Case["mount"] = (mtrl,host,data) => {
   const {variant,color,direction,state,selected,grouped,compact,top,firstItemSupportingText} = data as Config;
@@ -34,7 +48,7 @@ const menu=".mtrl-menu:not(.mtrl-menu--submenu)";
 const item=".mtrl-menu__item[data-id='a']";
 const parts = [
   part("item",item),part("root",menu),part("opener","#menu-opener"),part("childMenu",".mtrl-menu--submenu"),
-  part("layer",item,"::before"),part("trailingCheck",item,"::after"),part("selectedMark",`${item} .mtrl-menu__item-checkmark`),
+  part("layer",item,"::before"),part("pressedLayer",`${item} > .mtrl-ripple > .mtrl-ripple-wave`),part("trailingCheck",item,"::after"),part("selectedMark",`${item} .mtrl-menu__item-checkmark`),
   part("icon",`${item} .mtrl-menu__item-icon`),part("label",`${item} .mtrl-menu__item-text`),
   part("iconSvg",`${item} .mtrl-menu__item-icon svg`),part("itemSupport",`${item} .mtrl-menu__item-supporting`),
   part("shortcut",`${item} .mtrl-menu__item-shortcut`),
@@ -80,4 +94,29 @@ for (const [name,variant,color,grouped] of [
   add("top-layer",{...base,top:true});
   if(variant==="vertical") add("submenu-active",{...base,state:"hover",submenu:true});
 }
-await runFieldFixture("menu",cases,id=>["root","opener","item","icon","label",...(id.startsWith("segmented")?["group"]:["divider"]),...(id.endsWith("submenu-active")?["childMenu"]:[])]);
+const proofBase: Config = { variant: "baseline", color: "standard", direction: "ltr", state: "rest" };
+const proofParts = [part("root", menu), part("opener", "#menu-opener"), part("item", item),
+  part("icon", `${item} .mtrl-menu__item-icon`), part("label", `${item} .mtrl-menu__item-text`),
+  part("divider", ".mtrl-menu__divider")];
+const label = part("label-text", `${item} .mtrl-menu__item-text`);
+const supporting = part("supporting-text", `${item} .mtrl-menu__item-supporting`);
+const trailingText = part("trailing-supporting-text", `${item} .mtrl-menu__item-shortcut`);
+const submenuItem = ".mtrl-menu__item[data-id='d']";
+cases.push(
+  { id: "probe-gap/item/typography", mount, config: { ...proofBase, group: "menu-item", firstItemSupportingText: true },
+    before: 300, parts: [part("interactionTarget", item), ...proofParts, label, trailingText] },
+  { id: "probe-gap/item/supporting", mount, config: { ...proofBase, group: "menu-item", scope: "supporting", firstItemSupportingText: true },
+    before: 300, parts: [part("interactionTarget", item), ...proofParts, supporting] },
+  { id: "probe-gap/submenu/rest", mount, config: { ...proofBase, scope: "submenu" },
+    before: 300, parts: [part("interactionTarget", submenuItem), ...proofParts, part("chevron", submenuItem, "::after")] },
+  { id: "probe-gap/item/selected-with-leading-icon", mount,
+    config: { ...proofBase, group: "menu-item", scope: "with-leading-icon", selected: true, toggle: true },
+    before: 300, stateProbe: { target: { selector: item, document: true }, selection: "selected",
+      selectionMarker: { selector: `${item}.mtrl-menu__item--selected`, document: true } },
+    parts: [...proofParts, part("trailing-icon", item, "::after")] },
+);
+await runFieldFixture("menu",cases,id=>["root","opener","item","icon","label",...(id.startsWith("segmented")?["group"]:["divider"]),...(id.endsWith("submenu-active")?["childMenu"]:[]),
+  ...(id === "probe-gap/item/typography" ? ["label-text", "trailing-supporting-text"] : []),
+  ...(id === "probe-gap/item/supporting" ? ["supporting-text"] : []),
+  ...(id === "probe-gap/submenu/rest" ? ["chevron"] : []),
+  ...(id === "probe-gap/item/selected-with-leading-icon" ? ["trailing-icon"] : [])]);

@@ -90,6 +90,10 @@ for (const shape of ["round", "square"] as const) {
   }
 }
 
+// A connected group of one round size s button: the group's container shape,
+// a full corner on all four sides of its only item.
+cases.push({ id: "connected/round/s/single", mount, config: { kind: "connected", size: "s", shape: "round", count: 1 }, parts, properties });
+
 // A connected group selects: the selected button becomes a pill (50 % corner).
 for (const shape of ["round", "square"] as const) {
   for (const size of SIZES) {

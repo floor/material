@@ -17,7 +17,7 @@ const parts = [
   { name: "icon", selector: ".mtrl-checkbox__icon" },
   { name: "icon svg", selector: ".mtrl-checkbox__icon svg" },
   { name: "input", selector: ".mtrl-checkbox__input" },
-  { name: "state layer", selector: ".mtrl-checkbox__icon", pseudo: "::before" as const },
+  { name: "state layer", selector: ".mtrl-checkbox__icon", pseudo: "::before" as const, centeredPseudoBox: true },
 ];
 
 const targetParts = parts.map(part => part.name === "root"
@@ -57,10 +57,39 @@ for (const density of [0, -1, -2, -3]) {
 }
 
 // Error styling, if the config takes it (rows land only when the class applies).
+// M3 lists an error flavour of every interaction state, so the hover, focus and
+// pressed error cases are measured beside the rest case.
 for (const checked of [false, true]) {
   const name = checked ? "selected" : "unselected";
   cases.push({ id: `${name}/error/rest`, mount, config: { checked, error: true }, parts });
+  for (const state of ["hover", "focus", "pressed"] as const) {
+    cases.push({ id: `${name}/error/${state}`, state, mount, config: { checked, error: true }, parts });
+  }
 }
+
+// Read the actual check glyph separately from its outline box. In the unchecked
+// state the shipped SVG remains in the DOM but is collapsed to scale(0).
+const glyphParts = parts.map(part => part.name === "icon" ? { ...part, name: "box" }
+  : part.name === "icon svg" ? { ...part, name: "icon" } : part);
+for (const state of ["rest", "hover", "focus", "pressed", "disabled"] as const) {
+  cases.push({
+    id: `probe/glyph/unselected/${state}`, mount, state,
+    config: { checked: false, toggle: true, selected: false, disabled: state === "disabled" },
+    parts: glyphParts,
+    stateProbe: { target: { selector: ".mtrl-checkbox__input" }, selection: "unselected" },
+    declaredGaps: [{
+      part: "icon",
+      reason: "The unselected checkbox does not paint a check glyph.",
+      disposition: "fixture-gap",
+    }],
+  });
+}
+cases.push({
+  id: "probe/glyph/selected/disabled", mount, state: "disabled",
+  config: { checked: true, toggle: true, selected: true, disabled: true },
+  parts: glyphParts,
+  stateProbe: { target: { selector: ".mtrl-checkbox__input" }, selection: "selected" },
+});
 
 const chosen = selectFixtureCases(cases);
 const engine = fixtureEngine();

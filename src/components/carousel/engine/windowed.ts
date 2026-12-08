@@ -29,9 +29,10 @@ const NOTCH_GLIDE = 0.3;
 /** The spring of the `wheel` option, as in native scrolling (rad/s) */
 const WHEEL_RATE = 12;
 
-export type InitialCarouselRender =
+export type InitialCarouselRender = { authoredSize?: number } & (
   | { size: number; elements?: never; style?: never }
-  | { elements: readonly HTMLElement[]; style?: HTMLStyleElement; size?: never };
+  | { elements: readonly HTMLElement[]; style?: HTMLStyleElement; size?: never }
+);
 
 const SERVER_WINDOW = 18;
 
@@ -185,7 +186,8 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
     size = previewSize ?? (vertical ? scroller.clientHeight : scroller.clientWidth);
     const { records } = slides;
     const count = records.length;
-    layout = createLayout({ config, variant, gap, padding, size, count, reduced: reduced(), loop: config.loop });
+    layout = createLayout({ config, variant, gap, padding, size, count, reduced: reduced(),
+      allowReducedPreviewCap: !initial || initial.authoredSize === size, loop: config.loop });
     rows = records.slice();
     // A slide stays selected wherever it moves.
     const before = index;
@@ -534,11 +536,12 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
     // The preview stylesheet is server-only, installed on the SSR bridge.
     const alternate = variant === CAROUSEL_VARIANTS.UNCONTAINED ? null
       : createLayout({ config, variant, gap, padding, size: previewSize,
-        count: slides.records.length, reduced: true, loop: config.loop });
+        count: slides.records.length, reduced: true, allowReducedPreviewCap: initial?.authoredSize === previewSize, loop: config.loop });
     const preview = (globalThis as unknown as Record<symbol, { carousel?: { preview?: (
       alternate: Layout | null, records: SlideRecord[], index: number, vertical: boolean, configuredPrefix: string | undefined,
+      authoredSize: number | undefined,
     ) => HTMLStyleElement | null } } | undefined>)[Symbol.for("mtrl.ssr")]
-      ?.carousel?.preview?.(alternate, slides.records, index, vertical, config.prefix);
+      ?.carousel?.preview?.(alternate, slides.records, index, vertical, config.prefix, initial?.authoredSize);
     if (preview) element.append(preview);
   }
 
