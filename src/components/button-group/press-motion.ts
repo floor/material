@@ -98,6 +98,7 @@ export function createPressMotion(group: HTMLElement, buttons: HTMLElement[], pr
     (animation.effect as KeyframeEffect | null)?.getKeyframes().some(keyframe =>
       Object.keys(keyframe).some(property => geometry.test(property)))));
   const start = (from: Displacement[], pressed: number | undefined, since?: number) => {
+    console.log("DBG start", pressed, since);
     const style = view!.getComputedStyle(group);
     const to = targets(neutral, pressed, ratio, style.direction === "rtl");
     const reduced = view!.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -148,6 +149,7 @@ export function createPressMotion(group: HTMLElement, buttons: HTMLElement[], pr
   // content or its layout ends the gesture's transfer and lets CSS lay it out.
   const begin = () => {
     neutral = measure();
+    console.log("DBG begin neutral", JSON.stringify(neutral));
     if (neutral.some(box => !box.width)) return false;
     // Record the resting group and parent widths before adding the pressing
     // class: an equal-width group switches from inline-grid to inline-flex
@@ -186,6 +188,7 @@ export function createPressMotion(group: HTMLElement, buttons: HTMLElement[], pr
   };
   return {
     press(index: number, event: PointerEvent, since?: number) {
+      console.log("DBG press", index, event.button, group.isConnected, typeof buttons[index]?.animate, String(view));
       if (!view || event.button !== 0 || !group.isConnected || typeof buttons[index].animate !== "function") return;
       if (appOwnsGeometry()) { cancel(); return; }
       if (!motion && !begin()) return;
