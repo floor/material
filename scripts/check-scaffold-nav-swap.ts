@@ -32,6 +32,7 @@ if (!namedEngine) {
     const args = ["bun", "run", "scripts/check-scaffold-nav-swap.ts", `--engine=${engine}`];
     if (namedRow) args.push(`--row=${namedRow}`);
     if (reportAll) args.push("--report-all");
+    if (process.argv.includes("--without-recipe")) args.push("--without-recipe");
     const run = Bun.spawnSync(args, { cwd: root, stdio: ["ignore", "inherit", "inherit"] });
     if (run.exitCode !== 0) process.exit(run.exitCode ?? 1);
   }
@@ -95,7 +96,9 @@ const ITEMS = [
   { id: "saved", label: "Saved", icon: "<span>S</span>" },
 ];
 
-const wrapHtml = (direction: Direction, body: string): string => {
+const wrapHtml = (direction: Direction, body: string, sheets = {
+  preupgrade: navPreupgradeCss, scaffold: scaffoldCss, bar: navBarCss, rail: navRailCss, recipe: "",
+}): string => {
   const htmlDir = direction === "dir-rtl" ? ' dir="rtl"' : "";
   const wrapStyle = direction === "css-rtl" ? "direction:rtl;" : "";
   return `<!doctype html><html${htmlDir}><head><meta charset="utf-8"><style>
@@ -103,7 +106,7 @@ const wrapHtml = (direction: Direction, body: string): string => {
     html,body{margin:0;padding:0;height:100%}
     #host{${wrapStyle}height:560px}
     .pane{height:100%;padding:8px}
-  </style><style id="pre-css">${navPreupgradeCss}</style><style id="sc-css">${scaffoldCss}</style><style id="nb-css">${navBarCss}</style><style id="nr-css">${navRailCss}</style></head><body><div id="host">${body}</div><script src="/bundle.js"></script></body></html>`;
+  </style><style id="pre-css">${sheets.preupgrade}</style><style id="sc-css">${sheets.scaffold}</style><style id="nb-css">${sheets.bar}</style><style id="nr-css">${sheets.rail}</style><style>${sheets.recipe}</style></head><body><div id="host">${body}</div><script src="/bundle.js"></script></body></html>`;
 };
 
 const server = Bun.serve({
@@ -156,18 +159,18 @@ const runRow = async (rowId: string, fn: () => Promise<void>): Promise<void> => 
   }
 };
 
-const declaredNavItems = (tag: "m-navigation-bar-item" | "m-navigation-rail-item"): string =>
+const declaredNavItems = (tag: "m-navigation-bar-item" | "m-navigation-rail-item", labelled = false): string =>
   ITEMS.map((item) =>
-    `<${tag} value="${item.id}" icon="${item.icon.replace(/"/g, "&quot;")}"${item.badge !== undefined ? ` badge="${item.badge}"` : ""}>${item.label}</${tag}>`,
+    `<${tag} value="${item.id}"${labelled ? ` label="${item.label}"` : ""} icon="${item.icon.replace(/"/g, "&quot;")}"${item.badge !== undefined ? ` badge="${item.badge}"` : ""}>${item.label}</${tag}>`,
   ).join("");
 
-const navMarkup = (layout: "list-detail" | "split-pane", navigationAttr = ' navigation="auto"'): string => {
+const navMarkup = (layout: "list-detail" | "split-pane", navigationAttr = ' navigation="auto"', labelled = false): string => {
   const [p1, p2] = layout === "list-detail" ? ["list", "detail"] : ["primary", "secondary"];
   return `<m-scaffold layout="${layout}"${navigationAttr}>
-    <m-navigation-rail slot="leading" value="inbox">${declaredNavItems("m-navigation-rail-item")}</m-navigation-rail>
+    <m-navigation-rail slot="leading" value="inbox">${declaredNavItems("m-navigation-rail-item", labelled)}</m-navigation-rail>
     <div slot="${p1}" class="pane">Pane 1</div>
     <div slot="${p2}" class="pane">Pane 2</div>
-    <m-navigation-bar slot="bottom" value="inbox">${declaredNavItems("m-navigation-bar-item")}</m-navigation-bar>
+    <m-navigation-bar slot="bottom" value="inbox">${declaredNavItems("m-navigation-bar-item", labelled)}</m-navigation-bar>
   </m-scaffold>`;
 };
 
@@ -715,6 +718,71 @@ try {
   });
 
   const widthAttrs = ' two-pane-min-width="780" fixed-pane-width="340"';
+  await runRow("handwritten-custom-width-recipe", async () => {
+    const guide = await Bun.file(resolve(root, "src/components/scaffold/README.md")).text();
+    const recipe = guide.match(/```css\n([\s\S]+?)\n```/)?.[1];
+    assert(recipe, "The scaffold guide contains the literal CSS recipe");
+    const dist = (path: string) => Bun.file(resolve(root, "dist", path)).text();
+    const preupgrade = await dist("elements/preupgrade.css");
+    const scaffold = await dist("styles/scaffold.css");
+    const shadowStyles = Object.fromEntries(await Promise.all(
+      ["scaffold", "navigation-bar", "navigation-rail"].map(async (name) =>
+        [name, await dist(`elements/css/${name}.css`)] as const),
+    ));
+
+    for (const dir of ["ltr", "css-rtl"] as const) {
+      for (const width of [780, 839]) {
+        const fixture = navMarkup("list-detail", ' navigation="auto"' + widthAttrs, true);
+        const html = wrapHtml(dir, fixture, {
+          preupgrade, scaffold, bar: "", rail: "",
+          recipe: process.argv.includes("--without-recipe") ? "" : recipe,
+        });
+        await loadPage(page, html, width);
+        const { before, firstFrame, settled } = await page.evaluate(async (styles) => {
+          const measure = () => Object.fromEntries(["list", "detail", "bottom", "leading"].map((slot) => {
+            const element = document.querySelector<HTMLElement>(`[slot="${slot}"]`)!;
+            if (element.getClientRects().length === 0) return [slot, null];
+            const { x, y, width, height } = element.getBoundingClientRect();
+            return [slot, [x, y, width, height]];
+          }));
+          const frame = () => new Promise<ReturnType<typeof measure>>((done, reject) => {
+            const timeout = setTimeout(() => reject(new Error("No animation frame within two seconds")), 2000);
+            requestAnimationFrame(() => { clearTimeout(timeout); done(measure()); });
+          });
+          const before = await frame();
+          const test = (window as unknown as {
+            __navSwapTest: {
+              registerStyles: (s: Record<string, string>) => void;
+              defineNavigationBar: () => void;
+              defineNavigationRail: () => void;
+              defineScaffold: () => void;
+            };
+          }).__navSwapTest;
+          test.registerStyles(styles);
+          test.defineNavigationBar();
+          test.defineNavigationRail();
+          test.defineScaffold();
+          const firstFrame = await frame();
+          await frame();
+          return { before, firstFrame, settled: await frame() };
+        }, shadowStyles);
+        const context = `${engineName} ${dir} @ ${width}px`;
+        for (const [phase, boxes] of Object.entries({ before, firstFrame, settled })) {
+          assert.equal(boxes.leading, null, `${context} ${phase}: rail should be hidden`);
+          for (const slot of ["list", "detail", "bottom"] as const) {
+            const box = boxes[slot];
+            const expected = settled[slot];
+            assert(box && expected && box[2]! > 0 && box[3]! > 0, `${context} ${phase}: ${slot} should have a painted box`);
+            assert(box.every((value, i) => Math.abs(value - expected[i]!) <= TOL),
+              `${context} ${phase}: ${slot} [${box}] differs from settled [${expected}]`);
+          }
+        }
+        assert.equal(settled.list![2], 340, `${context}: fixed list width`);
+        console.log(`Scaffold recipe ${context}: pane and bar geometry match before, on the first frame and settled`);
+      }
+    }
+  });
+
   const readDeclaredNav = () => page.evaluate(() => {
     const bar = document.querySelector<HTMLElement>("m-navigation-bar")!;
     const rail = document.querySelector<HTMLElement>("m-navigation-rail")!;
