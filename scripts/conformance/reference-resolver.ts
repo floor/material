@@ -95,6 +95,15 @@ export function m3Snapshot(): Pin {
   return { file, sha256, read, ...(carbon ? { carbon } : {}) };
 }
 
+/** Tokens M3 itself marks deprecated but the pinned snapshot does not flag; each names its
+ * replacement and the page it was read on. They leave the denominator like not-applicable. */
+const deprecatedTokens = new Map<string, { replacement: string; url: string; read: string }>([
+  ["md.comp.list.divider.color", {
+    replacement: "md.comp.divider.color",
+    url: "https://m3.material.io/components/lists/specs",
+    read: "2026-11-19",
+  }],
+]);
 const superseded: ReadonlyArray<{ prefix: string; replacement: string }> = [
   { prefix: "md.comp.navigation-rail.", replacement: "md.comp.nav-rail" },
   { prefix: "md.comp.navigation-bar.", replacement: "md.comp.nav-bar" },
@@ -296,11 +305,14 @@ function resolveEntry(entry: CatalogueEntry, measured: boolean): Resolution {
   const value = resolveReference(entry.value ?? null);
   const base = { ...value, token, cataloguePage, set, ...(entry.set && { setLabel: entry.set }), url: page, inDenominator: true };
   const replacement = supersededBy(token);
-  if (entry.deprecated || replacement) return {
+  const declared = deprecatedTokens.get(token);
+  if (entry.deprecated || replacement || declared) return {
     ...base, state: "not-applicable", inDenominator: false,
-    reasonCode: replacement ? "superseded" : "deprecated",
-    reason: replacement ? `Superseded by ${replacement}` : "Deprecated in the M3 catalogue",
-    ...(replacement && { replacement }),
+    reasonCode: replacement || declared?.replacement ? "superseded" : "deprecated",
+    reason: replacement ? `Superseded by ${replacement}`
+      : declared ? `Deprecated in M3 in favour of ${declared.replacement} (${declared.url}, read ${declared.read})`
+      : "Deprecated in the M3 catalogue",
+    ...((replacement ?? declared?.replacement) && { replacement: replacement ?? declared!.replacement }),
   };
   const variant = missingVariants.find(gap => gap.pattern.test(token));
   if (variant) return {

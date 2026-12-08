@@ -121,8 +121,8 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
       counts.set(row.issue, group);
     }
     expect(rows).toHaveLength(4722);
-    expect(rows.filter(row => row.inDenominator)).toHaveLength(4599);
-    expect(rows.filter(row => row.state === "not-applicable")).toHaveLength(123);
+    expect(rows.filter(row => row.inDenominator)).toHaveLength(4598);
+    expect(rows.filter(row => row.state === "not-applicable")).toHaveLength(124);
     expect(missing.every(row => row.inDenominator && row.reasonCode === "unimplemented-variant")).toBe(true);
     expect([...counts].map(([issue, tokens]) => [issue, tokens.length]).sort()).toEqual([
       [1125, 24], [1126, 33], [1134, 20], [1135, 21], [1136, 28],
@@ -134,6 +134,16 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
     const available = resolveToken("md.comp.fab.primary.container.color");
     expect(available.state).toBe("not-yet-measured");
     expect(available.issue).toBeUndefined();
+  });
+
+  test("a deprecated token leaves the denominator and names its replacement", () => {
+    const row = resolveToken("md.comp.list.divider.color");
+    expect(row.state).toBe("not-applicable");
+    expect(row.inDenominator).toBe(false);
+    expect(row.reasonCode).toBe("superseded");
+    expect(row.replacement).toBe("md.comp.divider.color");
+    expect(row.reason).toContain("https://m3.material.io/components/lists/specs");
+    expect(row.reason).toContain("2026-11-19");
   });
 
   test("Menu API gaps, tint and grammar-review tokens keep their distinct dispositions", () => {
