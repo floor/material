@@ -207,6 +207,88 @@ const makeStylesheet = (
   };
 };
 
+const splitTopLevelCommas = (input: string): string[] => {
+  const parts: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < input.length; i++) {
+    const ch = input[i];
+    if (ch === "(") depth++;
+    else if (ch === ")") depth--;
+    else if (ch === "," && depth === 0) {
+      parts.push(input.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  parts.push(input.slice(start).trim());
+  return parts;
+};
+
+const isTransparentColor = (value: string): boolean => {
+  const trimmed = value.trim().toLowerCase();
+  if (trimmed === "transparent") return true;
+  const slash = /\/\s*([\d.]+)(%)?\s*\)$/.exec(trimmed);
+  if (slash) return Number(slash[1]) === 0;
+  const rgba = /^(?:rgba|hsla)\([^,]+,[^,]+,[^,]+,\s*([\d.]+)\s*\)$/.exec(trimmed);
+  return rgba !== null && Number(rgba[1]) === 0;
+};
+
+const parseMixArm = (arm: string): { color: string; weight?: number } => {
+  const trimmed = arm.trim();
+  const trailing = /^(.*\S)\s+([\d.]+)%$/.exec(trimmed);
+  if (trailing) return { color: trailing[1]!.trim(), weight: Number(trailing[2]) };
+  const leading = /^([\d.]+)%\s+(\S.*)$/.exec(trimmed);
+  if (leading) return { color: leading[2]!.trim(), weight: Number(leading[1]) };
+  return { color: trimmed };
+};
+
+/**
+ * True only when `currentColor` contributes a non-zero weight to the effective
+ * colour value without being blended against another opaque colour.
+ */
+export function effectiveUsesCurrentColor(effective: string): boolean {
+  const trimmed = effective.trim();
+  if (!trimmed) return false;
+  const lower = trimmed.toLowerCase();
+  if (lower === "currentcolor") return true;
+  const mixStart = lower.indexOf("color-mix(");
+  if (mixStart >= 0) {
+    let depth = 1;
+    let cursor = mixStart + 10;
+    while (cursor < trimmed.length && depth > 0) {
+      const ch = trimmed[cursor];
+      if (ch === "(") depth++;
+      else if (ch === ")") depth--;
+      cursor++;
+    }
+    if (depth !== 0) return false;
+    const args = splitTopLevelCommas(trimmed.slice(mixStart + 10, cursor - 1));
+    if (args.length !== 3) return false;
+    const arm1 = parseMixArm(args[1]!);
+    const arm2 = parseMixArm(args[2]!);
+    let w1 = arm1.weight;
+    let w2 = arm2.weight;
+    if (w1 === undefined && w2 === undefined) {
+      w1 = 50;
+      w2 = 50;
+    } else if (w1 === undefined) {
+      w1 = 100 - w2!;
+    } else if (w2 === undefined) {
+      w2 = 100 - w1;
+    }
+    if (w1 <= 0 && w2 <= 0) return false;
+    const cc1 = w1 > 0 && effectiveUsesCurrentColor(arm1.color);
+    const cc2 = w2 > 0 && effectiveUsesCurrentColor(arm2.color);
+    if (!cc1 && !cc2) return false;
+    if (cc1 && cc2) return true;
+    const otherColor = cc1 ? arm2.color : arm1.color;
+    const otherWeight = cc1 ? w2 : w1;
+    return otherWeight <= 0 || isTransparentColor(otherColor);
+  }
+  const stripped = lower.replace(/"(?:\\.|[^"])*"|'(?:\\.|[^'])*'|url\([^)]*\)/g, "");
+  return /\bcurrentcolor\b/.test(stripped);
+}
+
 /** Parse top-level `var(--name[, fallback])` calls from a CSS value string. */
 export function extractVarCalls(value: string): Array<{ name: string; fallback?: string }> {
   const calls: Array<{ name: string; fallback?: string }> = [];
@@ -464,7 +546,7 @@ export function resolveCascadeGraph(nodes: ReadonlyMap<string, RawNodeCascade>):
       if (property === "color") continue;
       const resolved = resolveProperty(nodeId, property);
       if (!resolved) continue;
-      const usesCurrentColor = /\bcurrentcolor\b/i.test(resolved.effective);
+      const usesCurrentColor = effectiveUsesCurrentColor(resolved.effective);
       map[property] = usesCurrentColor && colorResolved ? { ...resolved.decl, currentColor: colorResolved.decl } : resolved.decl;
     }
     result.set(nodeId, map);
@@ -720,7 +802,7 @@ export async function createSnapshotCapture(page: Page) {
           [":focus-visible", el => el.matches(":focus-visible")],
           [":active", el => el.matches(":active")],
           [":disabled", el => el.matches(':disabled, [aria-disabled="true"]')],
-          [".active:not(.fade-out)", el => el.classList.contains("active") && !el.classList.contains("fade-out")],
+          [".mtrl-ripple-wave.active:not(.fade-out)", el => el.classList.contains("mtrl-ripple-wave") && el.classList.contains("active") && !el.classList.contains("fade-out")],
         ];
         for (const [element, nodeId] of ids.entries()) {
           if (!host.contains(element)) continue;

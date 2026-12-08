@@ -324,7 +324,7 @@ describe("probe-snapshot cascade capture", () => {
             state: "pressed",
             nodes: [
               { node: "0/0", classes: ["mtrl-button", "mtrl-button--filled"], matchedStateSelectors: [":active"], paintsLayer: true },
-              { node: "0/0/1", classes: ["mtrl-ripple-wave", "active"], matchedStateSelectors: [".active:not(.fade-out)"], paintsLayer: true },
+              { node: "0/0/1", classes: ["mtrl-ripple-wave", "active"], matchedStateSelectors: [".mtrl-ripple-wave.active:not(.fade-out)"], paintsLayer: true },
             ],
           },
         },
@@ -417,7 +417,7 @@ describe("probe-snapshot cascade capture", () => {
     expect(results[1]?.candidates[0]?.element).toBe("0/0/1");
     expect(results[1]?.candidates[0]?.interaction).toEqual({
       node: "0/0/1",
-      selector: ".active:not(.fade-out)",
+      selector: ".mtrl-ripple-wave.active:not(.fade-out)",
     });
     expect(results[2]?.state).not.toBe("bound");
   });
@@ -631,5 +631,171 @@ describe("probe-snapshot cascade capture", () => {
       }],
     });
     expect(result?.state).not.toBe("bound");
+  });
+
+  test("negative control: generic active class without pressed receipt does not bind a pressed layer", () => {
+    const graph = new Map([
+      [
+        "0",
+        collectOwnCascade(
+          "0",
+          null,
+          [rule(":root", "theme", [{ name: "--mtrl-sys-color-on-primary", value: "#445566" }])],
+          undefined,
+          undefined,
+          sheets,
+        ),
+      ],
+      [
+        "0/0",
+        collectOwnCascade(
+          "0/0",
+          "0",
+          [rule(".mtrl-button--filled", "button", [{ name: "color", value: "var(--mtrl-sys-color-on-primary)" }])],
+          undefined,
+          undefined,
+          sheets,
+        ),
+      ],
+      [
+        "0/0/1",
+        collectOwnCascade(
+          "0/0/1",
+          "0/0",
+          [rule(".layer.active", "button", [{ name: "background-color", value: "currentColor" }])],
+          undefined,
+          undefined,
+          sheets,
+        ),
+      ],
+    ]);
+    const cascades = resolveCascadeGraph(graph);
+    const cases = snapshotCases({
+      schema: 1,
+      component: "button",
+      engine: "chromium",
+      theme: { kind: "probe", source: null, css: [] },
+      caseCount: 1,
+      complete: true,
+      exit: 0,
+      cases: [{
+        id: "filled/m/pressed",
+        state: "pressed",
+        proof: {
+          status: "verified",
+          witnesses: [{ kind: "rest", node: "0/0", selector: ".mtrl-button" }],
+          held: {
+            state: "pressed",
+            nodes: [
+              // Generic "active" class with no pressed receipt on the control.
+              { node: "0/0/1", classes: ["layer", "active"], matchedStateSelectors: [".active:not(.fade-out)"], paintsLayer: true },
+            ],
+          },
+        },
+        context: { config: { variant: "filled", size: "m" } },
+        nodes: [
+          {
+            id: "0/0",
+            parent: "0",
+            parts: ["root"],
+            selectors: [".mtrl-button--filled"],
+            style: { color: "rgb(68, 85, 102)" },
+            paint: { visible: true, opacity: 1, width: 100, height: 40, background: true },
+            ownText: "",
+            cascade: cascades.get("0/0"),
+          },
+          {
+            id: "0/0/1",
+            parent: "0/0",
+            parts: ["state-layer"],
+            selectors: [".layer.active"],
+            style: { "background-color": "rgb(68, 85, 102)", opacity: "0.1" },
+            paint: { visible: true, opacity: 0.1, width: 100, height: 40, background: true },
+            ownText: "",
+            cascade: cascades.get("0/0/1"),
+          },
+        ],
+      }],
+    });
+
+    const [result] = bindProbeTokens({
+      roles: [{ id: "md.sys.color.on-primary", kind: "colour", markers: [{ value: "#445566", channel: "rgb" }] }],
+      cases,
+      sidecar: [{ selector: ".mtrl-button--filled", part: "container", property: "color", role: "md.sys.color.on-primary", channel: "rgb" }],
+      targets: [{
+        token: "md.comp.button.filled.pressed.state-layer.color",
+        component: "button",
+        role: "md.sys.color.on-primary",
+        part: "state-layer",
+        property: "background-color",
+        state: "pressed",
+        context: { variant: "filled", size: "m" },
+      }],
+    });
+    expect(result?.state).not.toBe("bound");
+  });
+
+  test("negative control: zero-weight or mixed color-mix(currentColor) does not witness currentColor", () => {
+    const graph = new Map([
+      [
+        "0",
+        collectOwnCascade(
+          "0",
+          null,
+          [rule(":root", "theme", [{ name: "--mtrl-sys-color-on-primary", value: "#445566" }])],
+          undefined,
+          undefined,
+          sheets,
+        ),
+      ],
+      [
+        "0/0",
+        collectOwnCascade(
+          "0/0",
+          "0",
+          [rule(".mtrl-button--filled", "button", [{ name: "color", value: "var(--mtrl-sys-color-on-primary)" }])],
+          undefined,
+          undefined,
+          sheets,
+        ),
+      ],
+      [
+        "0/0/1",
+        collectOwnCascade(
+          "0/0/1",
+          "0/0",
+          [rule(".zero-explicit", "button", [{ name: "background-color", value: "color-mix(in srgb, currentColor 0%, #445566)" }])],
+          undefined,
+          undefined,
+          sheets,
+        ),
+      ],
+      [
+        "0/0/2",
+        collectOwnCascade(
+          "0/0/2",
+          "0/0",
+          [rule(".zero-implicit", "button", [{ name: "background-color", value: "color-mix(in srgb, currentColor, #445566 100%)" }])],
+          undefined,
+          undefined,
+          sheets,
+        ),
+      ],
+      [
+        "0/0/3",
+        collectOwnCascade(
+          "0/0/3",
+          "0/0",
+          [rule(".alpha-mix", "button", [{ name: "background-color", value: "color-mix(in srgb, currentColor 10%, transparent)" }])],
+          undefined,
+          undefined,
+          sheets,
+        ),
+      ],
+    ]);
+    const cascades = resolveCascadeGraph(graph);
+    expect(cascades.get("0/0/1")?.["background-color"]?.currentColor).toBeUndefined();
+    expect(cascades.get("0/0/2")?.["background-color"]?.currentColor).toBeUndefined();
+    expect(cascades.get("0/0/3")?.["background-color"]?.currentColor?.sourceNode).toBe("0/0");
   });
 });

@@ -317,18 +317,34 @@ function inheritedSvgPaint(
 const selectorSet = (selector: string): Set<string> =>
   new Set(selector.split(", ").map(part => part.trim()).filter(Boolean));
 
-function heldSelectorMatchesState(selector: string, state: Exclude<State, "rest">): boolean {
-  if (state === "pressed" && selector === ".active:not(.fade-out)") return true;
+function heldSelectorMatchesState(
+  entry: HeldNodeProof,
+  selector: string,
+  state: Exclude<State, "rest">,
+  pathInteraction?: ProbeStateWitness,
+): boolean {
+  if (state === "pressed" && selector === ".mtrl-ripple-wave.active:not(.fade-out)") {
+    return Boolean(pathInteraction) &&
+      entry.classes.includes("mtrl-ripple-wave") &&
+      entry.classes.includes("active") &&
+      !entry.classes.includes("fade-out");
+  }
   return witnessesForState(selector, state);
 }
 
-function heldWitnessFor(fixture: ProbeCase, nodeId: string, state: State, requireLayer = false): ProbeStateWitness | undefined {
+function heldWitnessFor(
+  fixture: ProbeCase,
+  nodeId: string,
+  state: State,
+  requireLayer = false,
+  pathInteraction?: ProbeStateWitness,
+): ProbeStateWitness | undefined {
   if (state === "rest" || fixture.heldProof?.state !== state) return undefined;
   const entry = fixture.heldProof.nodes.find(node =>
     node.node === nodeId &&
     (!requireLayer || node.paintsLayer) &&
-    node.matchedStateSelectors.some(selector => heldSelectorMatchesState(selector, state)));
-  const selector = entry?.matchedStateSelectors.find(candidate => heldSelectorMatchesState(candidate, state));
+    node.matchedStateSelectors.some(selector => heldSelectorMatchesState(node, selector, state, pathInteraction)));
+  const selector = entry?.matchedStateSelectors.find(candidate => heldSelectorMatchesState(entry, candidate, state, pathInteraction));
   return entry && selector ? { kind: "held", node: entry.node, selector } : undefined;
 }
 
@@ -459,7 +475,7 @@ export function bindProbeTokens(input: BinderInput): BindingResult[] {
               const winners = selectorSet(cascadeDecl.selector);
               propertyEvidence = propertyEvidence.filter(row => winners.has(row.selector));
             }
-            const ownHeld = heldWitnessFor(fixture, element.id, target.state, key === "background-color" || key === "opacity");
+            const ownHeld = heldWitnessFor(fixture, element.id, target.state, key === "background-color" || key === "opacity", interaction);
             let paint = paintWitnesses(
               propertyEvidence,
               target.state,
