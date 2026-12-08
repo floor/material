@@ -60,7 +60,7 @@ for (const variant of ["standard","modal"] as const) {
         declaredGaps: [{
           part: "surface-tint-layer",
           reason: "The docked sheet paints its surface directly without a separate tint layer.",
-          disposition: "fixture-gap",
+          disposition: "literal",
         }],
       }),
     });
