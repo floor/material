@@ -21,11 +21,11 @@
     "scripts/optional-style-profiles.ts": "001b3cb27a2fa887b73962d06891e1dac67dfe16412a7a9fb4157f834937e5ec"
   },
   "contrastSplit": {
-    "sha256": "f043a8f1e12c8e0a0f9c4050992b7fd7afe02020908b4509f598947846cff411",
-    "length": 468039
+    "sha256": "df813f639facec3bf2c60bb8bbccf02e073f78e0f90f0bc67180d1a120066697",
+    "length": 468114
   },
   "sources": {
-    "main": "3b22c39fe918412207cb7fe21100842712416a49fc67d3951d93b69e677aea98",
+    "main": "ca8c4451106881721cb4474e036dc025e0a7c79b0fbe453e86aff1029e53ef5f",
     "themes": "05323b604889d1c7bdc7c03459e5ff641ed2a79557fc4c5c70c51d2458f7a8bf",
     "elements": "d2626fefe867505341990b5f8a37eee4d323316d60571462934109764d6f6934",
     "themes/neutral": "e9a059d9e3f7d9aec8fb7432907fd6873384a919265270736023a4e0909fe84d",
@@ -459,7 +459,7 @@
     "elements/css/badge.js": "37d7a6ad5600603e0e57c51b9c476b50fba83d2344e092c6e93b763a84f5053e",
     "elements/css/bottom-app-bar.css": "96aa017f9cc4c544b7fcc2d8d67d57be2a3af2bed9bb516878b5fcea753b12aa",
     "elements/css/bottom-app-bar.js": "5749c8c374bbdd8c7212ff5e6b89f6a04da539c8d3096d4f1c67326673cbd3dd",
-    "elements/css/bottom-sheet.css": "0d312e071fcec7ed2df5ff318e0d3e34c8f3a7de3f7b2b62e7aba91c34b199b6",
+    "elements/css/bottom-sheet.css": "f5ad2b31be8c1119f5a5123dbd91d9b12b407317fda74f74e8f791626f8bfecd",
     "elements/css/bottom-sheet.js": "2f0c55b906c7b7fd9bc45deeb21e0cebf76448297b3a21e5457245f806c20763",
     "elements/css/button-group.css": "bf873e955ef3b2710316d8d6875e5abab532dd68450eb4051e8cf0837a0990a2",
     "elements/css/button-group.js": "c2495f6db815cecac748a2300115f91c20ba2c04e5a9ba728ed7fe9c4bcf271e",
@@ -644,7 +644,7 @@
     "elements/slider.js": "7d2a5953f98b3f99775324f3e96daab50f0ad31bdcf1ea0030afdc0d1ad5371e",
     "elements/snackbar.js": "4f23d9b14a18cde44f486100ceb6a34feae3e1ef9413f6cb84e58874ed0e7b60",
     "elements/split-button.js": "e3c0c75c309bed510e3f905e9e14998b59555d0e579c24da70713d401b49a694",
-    "elements/styles.js": "750172c5c6a8c306fbfedb0422f7d8a35884e23661d02ea3b37764372cdb45a8",
+    "elements/styles.js": "19601048bd69abb167803e1e875ccd910ffa33a4a3b36f20435c527f6ce969c5",
     "elements/switch.js": "6ee1632259ff17a491d481542f6b8e6c478ab334c2106354d590a6cac9f751c0",
     "elements/tabs.js": "c769e9f6771651f5a3ee137115ac68c9a55ab37cefa5bd9902b24c92ed9a26f2",
     "elements/text-field.js": "d0278bd180454b4b5c530183d518647713cde59659503c3e2a297cb7d19c5f68",
@@ -769,7 +769,7 @@
     "ssr/solid.js": "65137f0a07f819f8066ac665d70bbb4fb027f9440453eb94bf36145ecc31b33e",
     "ssr/svelte.js": "1f741a58b9fd0c26d1517fe07382845644626c796d6e2e420f2687cc5c263ef2",
     "ssr/vue.js": "82545059c3d1184b4ec6fca9f0aa8369df8829c0132864793fef1f8a2df257c5",
-    "styles.css": "f4e161603aaf5cb66ea4bd9b531faba51e32912ab99c85421c8a76ded9008b1e",
+    "styles.css": "d429566ab6c84ae31f241de8f58cc39d0d0baa6d71c299e2c684573061a561a9",
     "styles/badge.css": "be52dc9de18a3afbcb5d1004cbe52db5befa9c3cb3585e008aa090952e456c71",
     "styles/badge.js": "79dcf8253d668161aecd89b5569468f8a215fce90c85b0431fe0acad512b84a7",
     "styles/base-elements.css": "29815804190414dd559b36fc74db0204003d859e9c90633d498af64913144ad2",
@@ -782,7 +782,7 @@
     "styles/bottom-app-bar-toolbar.js": "de8795932ea8761ea1f4ea13b17c12c42b483563b348629ad737e72418884e0f",
     "styles/bottom-app-bar.css": "d05f0e76d746acfc892df97b2b9091c88fcf31ecd540cdbc1518a80dcfa8a62b",
     "styles/bottom-app-bar.js": "5a88a7a56fc2b290bc4eb426e31ad7b4edfb21a03f62c4f5d944c00c59849fca",
-    "styles/bottom-sheet.css": "5937ab27d3a7106f9fa5b38f32fbc3ae4c129332dab61a473cb68bd6de838eaa",
+    "styles/bottom-sheet.css": "2d1ffe2845c8dff481910a0d807d5bb600ae828e5afa6f905432691c7ab8da0a",
     "styles/bottom-sheet.js": "b7733ab60f6f8c32cd365497662e4bd7c7058d37521e7ddc001da8df951b9f21",
     "styles/button-group.css": "640baf667a3788df32b6ecb9ad4cc934cd6fd2c5172a334b1b6c35093e88ab1e",
     "styles/button-group.js": "7c2b15d4123e8a2c31343cb2538c7c796bfa11f2e0077f0a55128f7f87ad87a8",
