@@ -185,7 +185,11 @@ $container: "#{base.$prefix}-chips";
     &__checkmark { color: var(--#{base.$prefix}-chip-checkmark-color); }
     &__leading-icon svg, &__trailing-icon svg, &__checkmark svg, &__remove svg, &__trailing-action svg { width: 18px; height: 18px; }
     &--avatar &__leading-icon { width: 24px; height: 24px; border-radius: 50%; overflow: hidden; }
-    &--disabled.#{$component}--avatar &__leading-icon { opacity: 0.38; }
+    // The avatar is painted at 0.38 opacity; its colour stays opaque so the two do not multiply to 0.14.
+    &--disabled.#{$component}--avatar &__leading-icon {
+        opacity: 0.38;
+        --#{base.$prefix}-chip-leading-color: #{t.color("on-surface")};
+    }
     &--avatar &__leading-icon :is(svg, img) { width: 24px; height: 24px; object-fit: cover; }
 
     &--selected {
