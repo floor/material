@@ -599,7 +599,8 @@ jobs:
           INTEGRITY: ${{ needs.preview-publish.outputs.integrity }}
         run: |
           latest=$(jq -er '.latest' <<<"$EXPECTED_TAGS")
-          for attempt in {1..8}; do
+          delays=(5 5 10 10 15 15 20 20 30 30 30 30 30 30 30 30)
+          for attempt in $(seq 0 "${#delays[@]}"); do
             if tags=$(npm view material dist-tags --json --prefer-online --registry=https://registry.npmjs.org) &&
               jq -e --arg latest "$latest" --arg version "$VERSION" '.latest == $latest and .next == $version' <<<"$tags" &&
               dist=$(npm view "material@$VERSION" dist --json --prefer-online --registry=https://registry.npmjs.org) &&
@@ -609,7 +610,9 @@ jobs:
               bun scripts/next-prerelease.ts provenance "$RUNNER_TEMP/preview-provenance.json" "$VERSION" "$GITHUB_SHA" "$INTEGRITY" "$(npm root -g)"
               exit 0
             fi
-            sleep 5
+            if (( attempt < ${#delays[@]} )); then
+              sleep "${delays[$attempt]}"
+            fi
           done
           echo "::error::Expected latest=$latest and next=$VERSION with matching integrity and provenance; saw ${tags:-no registry response}"
           exit 1
