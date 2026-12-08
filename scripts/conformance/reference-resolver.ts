@@ -119,21 +119,21 @@ const missingVariants = [
     issue: 1136,
   },
   {
-    pattern: /^md\.comp\.list\.list-item\.(?:selected\.dragged\.(?:container\.expressive\.shape|(?:leading-icon|trailing-icon|state-layer|label-text)\.color)|dragged\.(?:container\.expressive\.shape|(?:leading-icon\.icon|trailing-icon\.icon|state-layer|label-text)\.color))$/,
+    pattern: /^md\.comp\.list\.list-item\.(?:selected\.dragged\.(?:state-layer\.opacity|container\.expressive\.shape|(?:leading-icon|trailing-icon|state-layer|label-text)\.color)|dragged\.(?:state-layer\.opacity|container\.(?:elevation|expressive\.shape)|(?:leading-icon\.icon|trailing-icon\.icon|state-layer|label-text)\.color))$/,
     key: "list/drag",
     issue: 1141,
   },
   {
-    pattern: /^md\.comp\.list\.reorder\.list-item\.(?:shape|(?:container|label-text|overline|supporting-text|trailing-supporting-text|leading-icon|trailing-icon|state-layer)\.color)$/,
+    pattern: /^md\.comp\.list\.reorder\.list-item\.(?:shape|(?:container|label-text|overline|supporting-text|trailing-supporting-text|leading-icon|trailing-icon|state-layer|drop-zone)\.color|shadow-color|state-layer\.opacity)$/,
     key: "list/reorder",
     issue: 1142,
   },
   {
-    pattern: /^md\.comp\.list\.reveal\.list-item\.(?:container\.(?:shape|color)|segmented\.container\.shape|icon-button\.(?:icon|(?:pressed|focused|hovered)\.state-layer)\.color)$/,
+    pattern: /^md\.comp\.list\.reveal\.list-item\.(?:container\.(?:shape|color)|segmented\.container\.shape|icon-button\.(?:icon\.color|(?:pressed|focused|hovered)\.state-layer\.color|(?:action\.)?container\.shape|container\.color)|action\.icon-button\.(?:icon\.color|container\.color|(?:pressed|focused|hovered)\.state-layer\.color))$/,
     key: "list/reveal",
     issue: 1143,
   },
-  { pattern: /^md\.comp\.list\.expand\.container\.shape$/, key: "list/expand", issue: 1144 },
+  { pattern: /^md\.comp\.list\.expand\.(?:container\.shape|trailing-icon\.shape|expanded\.list-item\.(?:segmented\.container\.color|container\.color)|(?:expanded|collapsed)\.list-item\.trailing-icon\.(?:container|icon)\.color)$/, key: "list/expand", issue: 1144 },
 ] as const;
 
 export function supersededBy(token: string): string | undefined {
