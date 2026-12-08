@@ -731,14 +731,19 @@ describe("Button group selection (Material 3 kinds)", () => {
     expect(group.element.style.getPropertyValue("--mtrl-button-group-height")).toBe("40px");
   });
 
-  const flushMotion = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+  const flushMotion = async (element?: HTMLElement) => {
+    for (let i = 0; i < 40; i++) {
+      if (element && endpoint(element)) return;
+      await new Promise<void>((resolve) => setTimeout(resolve, 5));
+    }
+  };
 
   it("a pressed button in a standard group widens by 15% and its neighbours narrow", async () => {
     const group = createButtonGroup({ buttons: [{ text: "A" }, { text: "B" }, { text: "C" }] });
     document.body.appendChild(group.element);
     group.buttons.forEach((b) => motionButton(b.element, 100, 16));
     pointer(group.buttons[1].element, "pointerdown");
-    await flushMotion();
+    await flushMotion(group.buttons[1].element);
     expect(endpoint(group.buttons[1].element)?.width).toBe("115px");
     expect(endpoint(group.buttons[0].element)?.width).toBe("92.5px");
     expect(endpoint(group.buttons[0].element)?.paddingRight).toBe("8.5px");
