@@ -37,12 +37,15 @@ def resolver_classes():
     cls={}
     script=('import { resolveCatalogue } from "./scripts/conformance/reference-resolver";'
             'const rows = resolveCatalogue();'
-            'console.log(JSON.stringify(rows.filter(r => r.state === "not-implemented")'
-            '.map(r => ({ token: r.token, issue: r.issue }))));')
+            'console.log(JSON.stringify(rows.filter(r => r.state === "not-implemented" ||'
+            ' (r.state === "not-applicable" && r.inDenominator === false))'
+            '.map(r => ({ token: r.token, state: r.state, issue: r.issue, reasonCode: r.reasonCode,'
+            ' replacement: r.replacement, reason: r.reason }))));')
     try:
         out=subprocess.run(["bun","-e",script],cwd=WT,capture_output=True,text=True,check=True).stdout
         for r in json.loads(out):
-            cls[r["token"]]={"issue":r.get("issue")}
+            cls[r["token"]]={"issue":r.get("issue"),"state":r.get("state"),"reasonCode":r.get("reasonCode"),
+                             "replacement":r.get("replacement"),"reason":r.get("reason")}
     except Exception as e:
         print("resolver_classes: resolver unavailable:", e)
     return cls
@@ -498,7 +501,11 @@ def build(display):
             if st=="drift" and row.get("candidate") is True: mstatus="drift-candidate"
         if n in TOKEN_CLASS and TOKEN_CLASS[n]["state"]=="not-applicable":
             mstatus=TOKEN_CLASS[n]["state"]; mreason=TOKEN_CLASS[n].get("reason"); mval=None; mres=None
-        if n in NOT_IMPLEMENTED:
+        if n in NOT_IMPLEMENTED and NOT_IMPLEMENTED[n].get("state")=="not-applicable":
+            mstatus="not-applicable"; mval=None; mres=None
+            mreason=NOT_IMPLEMENTED[n].get("reason") or "Deprecated in the M3 catalogue"
+            if NOT_IMPLEMENTED[n].get("replacement"): mise=None
+        elif n in NOT_IMPLEMENTED:
             mstatus="not-implemented"; mval=None; mres=None
             mreason="the library does not implement this variant or API"
             mise="floor/material#%s" % NOT_IMPLEMENTED[n]["issue"]
@@ -517,7 +524,7 @@ def build(display):
         out["tokens"].append({"key":n,"component":norm(slug),"set":setg,"stateGroup":state,"toggle":toggle,"kind":kind,
           "position":{"set":setg["name"],"orderInSet":t.get("orderInDisplayGroup"),"stateOrder":STATE_ORDER[state]},
           "value":value,"resolvedValue":mres,"colour":colour,"shape":shape,"page":page,"read":"2026-12-06",
-          "implementations":{"material":{"value":mval,"resolved":mres,"status":mstatus,"method":("declared" if mstatus=="not-implemented" else "measured"),**({"reason":mreason} if mreason else {}),**({"issue":mise} if mise else {})},
+          "implementations":{"material":{"value":mval,"resolved":mres,"status":mstatus,"method":("declared" if mstatus in ("not-implemented","not-applicable") else "measured"),**({"reason":mreason} if mreason else {}),**({"issue":mise} if mise else {})},
             "compose":{"value":cval,"status":cstatus,"method":"declared"},
             "flutter":{"value":fval,"status":fstatus,"method":"declared"}}})
     if mat:
