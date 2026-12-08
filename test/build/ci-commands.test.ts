@@ -42,7 +42,7 @@ const COMMANDS = [
   "timepicker-element-motion:check", "timepicker-dialog-targets:check", "timepicker-inline-targets:check", "timepicker-keyboard:check", "timepicker-scroll:check", "core:check", "a11y-svg:check", "readme-browser:check", "rtl:check", "switch-transition:check", "preupgrade:check", "tokens:check", "tokens:catalogue-browser:check", "contrast-emit:check", "theme-root-scope:check", "theme-runtime:check", "theme-roles:check", "surface-tint-role:check", "theme-origins:check", "spring-tokens:check", "base-lite:check", "base-elements:check", "typescale-consumers:check", "component-sheets:check", "density:check", "ssr:check:a", "ssr:check:b", "ssr-upgrade:check", "input-chip-selection:check", "chip-hit-target:check",
   "menu-visible-startup:check", "menu-dense-padding:check", "menu-submenu-state:check", "fab-list-escape:check", "upgrade-focus:check", "upgrade-focus-rest:check", "card-actions-gap:check", "button-group-pressed-corner:check",
   "button-selected-square:check", 
-  "button-group-coupled:check", "button-group-equal-width:check", "segmented-button-focus:check",
+  "button-group-coupled:check", "button-group-equal-width:check", "button-group-lazy-press:check", "segmented-button-focus:check",
   "forced-colors-buttons:check", "forced-colors-edges:check", "forced-colors-state:check", "text-field-pressed-state:check", "text-field-preupgrade:check", "checkbox-selected-outline:check", "card-vertical-actions:check", "drawer-headline:check", "toolbar-collapse-label:check", "toolbar-vibrant-selected-button:check", "tabs-fixed-row:check",
   "radio-pressed-state:check",
   "ripple-zoom:check", "progress-updates:check", "progress-context-retry:check", "ssr-progress-first-frame:check",

@@ -97,7 +97,7 @@ export function createPressMotion(group: HTMLElement, buttons: HTMLElement[], pr
     !motion?.animations.includes(animation) && (animation.pending || animation.playState === "running") &&
     (animation.effect as KeyframeEffect | null)?.getKeyframes().some(keyframe =>
       Object.keys(keyframe).some(property => geometry.test(property)))));
-  const start = (from: Displacement[], pressed: number | undefined) => {
+  const start = (from: Displacement[], pressed: number | undefined, since?: number) => {
     const style = view!.getComputedStyle(group);
     const to = targets(neutral, pressed, ratio, style.direction === "rtl");
     const reduced = view!.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -117,7 +117,10 @@ export function createPressMotion(group: HTMLElement, buttons: HTMLElement[], pr
     const stage: Motion = { from, to, animations, frame: 0 };
     motion = stage;
     if (reduced || duration === 0) return;
-    let started: number | undefined;
+    // A held cold press joins the timeline late: seed the clock with the
+    // gesture's own start so the first painted frame is already where a
+    // static import would be at that moment.
+    let started = Number.isFinite(since) ? since : undefined;
     const paint = (time: number) => {
       if (motion !== stage) return;
       stage.frame = 0;
@@ -125,7 +128,7 @@ export function createPressMotion(group: HTMLElement, buttons: HTMLElement[], pr
       started ??= time;
       // Some engines start separate effects on different frames. Give all
       // effects one elapsed time, beginning at the first rendering callback.
-      const elapsed = Math.min(time - started, duration);
+      const elapsed = Math.min(Math.max(time - started, 0), duration);
       for (const animation of animations) animation.currentTime = elapsed;
       if (elapsed < duration) stage.frame = view!.requestAnimationFrame(paint);
       else if (pressed === undefined) cancel();
@@ -182,13 +185,13 @@ export function createPressMotion(group: HTMLElement, buttons: HTMLElement[], pr
     return true;
   };
   return {
-    press(index: number, event: PointerEvent) {
+    press(index: number, event: PointerEvent, since?: number) {
       if (!view || event.button !== 0 || !group.isConnected || typeof buttons[index].animate !== "function") return;
       if (appOwnsGeometry()) { cancel(); return; }
       if (!motion && !begin()) return;
       pointers.delete(event.pointerId);
       pointers.set(event.pointerId, index);
-      start(shown(), index);
+      start(shown(), index, since);
     },
     cancel,
   };

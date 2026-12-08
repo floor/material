@@ -26,9 +26,9 @@ describe("the browser matrix", () => {
     expect(new Set(every).size).toBe(every.length);
   });
 
-  test("packs the full matrix into 23 shards with every group and engine", () => {
+  test("packs the full matrix into 24 shards with every group and engine", () => {
     const shards = browserShards(GROUPS);
-    expect(shards).toHaveLength(23);
+    expect(shards).toHaveLength(24);
     expect(shards.find(shard => shard.group === "ssr-upgrade")).toEqual({
       group: "ssr-upgrade",
       browsers: "chromium webkit",

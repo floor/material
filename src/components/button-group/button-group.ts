@@ -31,8 +31,7 @@ import {
 import {
   BUTTON_GROUP_DEFAULTS,
   BUTTON_GROUP_DENSITY,
-  BUTTON_GROUP_EXPANDED_RATIO,
-  BUTTON_GROUP_COMPRESSION_LIMIT
+  BUTTON_GROUP_EXPANDED_RATIO
 } from './constants';
 
 /**
@@ -192,104 +191,30 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
 
     const expandedRatio = baseConfig.expandedRatio ?? BUTTON_GROUP_EXPANDED_RATIO;
     let pressMotion: PressMotion | undefined;
+    let pressGeneration = 0;
     let destroyed = false;
-    let fallbackAnims: Animation[] = [];
-    let fallbackPointer: number | undefined;
-    let fallbackRelease: (() => void) | undefined;
-    const clearFallback = () => {
-      if (!fallbackAnims.length && fallbackPointer === undefined) return;
-      for (const anim of fallbackAnims) anim.cancel();
-      fallbackAnims = [];
-      fallbackPointer = undefined;
-      fallbackRelease = undefined;
-      component.element.ownerDocument.removeEventListener('pointerup', releaseFallback);
-      component.element.ownerDocument.removeEventListener('pointercancel', releaseFallback);
-      if (equalWidth) component.element.style.removeProperty('display');
+    // A press that arrives before the press-motion chunk does. There is no
+    // fallback animation: the press is held, and when the chunk lands the real
+    // motion joins the timeline a static import would have shown — started
+    // from the first rendering callback after the press — so every frame from
+    // arrival on, release included, is the static behaviour.
+    const pendingPointers = new Map<number, { index: number; event: PointerEvent; clock?: number }>();
+    const detachPending = () => {
+      component.element.ownerDocument.removeEventListener('pointerup', releasePending);
+      component.element.ownerDocument.removeEventListener('pointercancel', releasePending);
     };
-    const releaseFallback = (event: PointerEvent) => {
-      if (event.pointerId !== fallbackPointer) return;
-      const runRelease = fallbackRelease;
-      fallbackPointer = undefined;
-      fallbackRelease = undefined;
-      component.element.ownerDocument.removeEventListener('pointerup', releaseFallback);
-      component.element.ownerDocument.removeEventListener('pointercancel', releaseFallback);
-      runRelease?.();
+    const releasePending = (event: PointerEvent) => {
+      pendingPointers.delete(event.pointerId);
+      if (!pendingPointers.size) detachPending();
     };
-    const applyFallbackPress = (index: number, event: PointerEvent) => {
-      const view = component.element.ownerDocument.defaultView;
-      if (!view || !component.element.isConnected || typeof buttons[index]?.element.animate !== 'function') return;
-      const neutral = buttons.map(item => {
-        const el = item.element;
-        const style = view.getComputedStyle(el);
-        const width = el.getBoundingClientRect().width;
-        const icon = el.classList.contains(`${baseConfig.prefix}-icon-button`) ? el.querySelector('svg') : null;
-        const borders = parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth);
-        return {
-          width,
-          left: parseFloat(style.paddingLeft),
-          right: parseFloat(style.paddingRight),
-          iconRoom: icon ? Math.max(0, width - icon.getBoundingClientRect().width - borders) : 0,
-        };
-      });
-      if (neutral.some(box => !box.width)) return;
-      const style = view.getComputedStyle(component.element);
-      const rtl = style.direction === 'rtl';
-      const deltas = neutral.map(() => ({ width: 0, left: 0, right: 0 }));
-      const middle = index > 0 && index < neutral.length - 1;
-      const share = expandedRatio * neutral[index]!.width / (middle ? 2 : 1);
-      const transfer = (neighbor: number, side: 'left' | 'right') => {
-        const source = neutral[neighbor];
-        if (!source) return;
-        const padding = source[side];
-        const amount = Math.min(share, BUTTON_GROUP_COMPRESSION_LIMIT, padding || source.iconRoom);
-        deltas[neighbor]!.width -= amount;
-        if (padding) deltas[neighbor]![side] -= amount;
-        deltas[index]!.width += amount;
-      };
-      transfer(index - 1, rtl ? 'left' : 'right');
-      transfer(index + 1, rtl ? 'right' : 'left');
-      const keyframe = (i: number, scale: 0 | 1): Keyframe => {
-        const width = `${Math.max(0, neutral[i]!.width + deltas[i]!.width * scale)}px`;
-        return {
-          width,
-          minWidth: width,
-          maxWidth: width,
-          paddingLeft: `${Math.max(0, neutral[i]!.left + deltas[i]!.left * scale)}px`,
-          paddingRight: `${Math.max(0, neutral[i]!.right + deltas[i]!.right * scale)}px`,
-        };
-      };
-      const reduced = Boolean(view.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-      const durationOf = (phase: 'press' | 'release') => {
-        const raw = style.getPropertyValue(`--${baseConfig.prefix}-button-group-${phase}-duration`).trim();
-        return reduced ? 0 : Math.max(0, (parseFloat(raw) || 0) * (raw.endsWith('ms') ? 1 : 1000));
-      };
-      if (equalWidth) component.element.style.display = 'inline-flex';
-      const pressDuration = durationOf('press');
-      fallbackAnims = buttons.map((item, i) =>
-        item.element.animate([keyframe(i, 0), keyframe(i, 1)], { duration: pressDuration, easing: 'ease-out', fill: 'both' })
-      );
-      fallbackPointer = event.pointerId;
-      fallbackRelease = () => {
-        const releaseDuration = durationOf('release');
-        const prev = fallbackAnims;
-        if (!releaseDuration) {
-          clearFallback();
-          return;
-        }
-        const next = buttons.map((item, i) =>
-          item.element.animate([keyframe(i, 1), keyframe(i, 0)], { duration: releaseDuration, easing: 'ease-out', fill: 'both' })
-        );
-        for (const anim of prev) anim.cancel();
-        fallbackAnims = next;
-        const done = () => { if (fallbackAnims === next) clearFallback(); };
-        if (typeof next[0]?.finished?.then === 'function') void next[0].finished.then(done, done);
-        else done();
-      };
-      component.element.ownerDocument.addEventListener('pointerup', releaseFallback);
-      component.element.ownerDocument.addEventListener('pointercancel', releaseFallback);
+    const clearPending = () => {
+      if (!pendingPointers.size) return;
+      pendingPointers.clear();
+      detachPending();
     };
     const cancelPressMotion = () => {
-      clearFallback();
+      pressGeneration++;
+      clearPending();
       pressMotion?.cancel();
     };
     if (kind === 'standard' && expandedRatio > 0) {
@@ -385,14 +310,39 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
       button.element.addEventListener('pointerdown', (event) => {
         if (kind !== 'standard' || expandedRatio <= 0 || currentOrientation !== 'horizontal' ||
             button.disabled?.isDisabled() || event.button !== 0) return;
-        if (pressMotionFactory && !fallbackAnims.length) {
+        if (pressMotionFactory) {
           pressMotion ??= pressMotionFactory(component.element, buttons.map(item => item.element), baseConfig.prefix, expandedRatio);
           pressMotion.press(index, event);
           return;
         }
-        void loadPressMotion();
-        if (fallbackAnims.length) clearFallback();
-        applyFallbackPress(index, event);
+        if (!pendingPointers.size) {
+          component.element.ownerDocument.addEventListener('pointerup', releasePending);
+          component.element.ownerDocument.addEventListener('pointercancel', releasePending);
+        }
+        const held = { index, event, clock: undefined as number | undefined };
+        pendingPointers.set(event.pointerId, held);
+        // The frame a static import would have started the motion on: the
+        // first rendering callback after the press. Seeding the held press
+        // with it puts the late motion on the static timeline.
+        component.element.ownerDocument.defaultView?.requestAnimationFrame(time => {
+          if (held.clock === undefined) held.clock = time;
+        });
+        const generation = pressGeneration;
+        void loadPressMotion().then((create) => {
+          if (destroyed || generation !== pressGeneration || !component.element.isConnected ||
+              currentOrientation !== 'horizontal' || !pendingPointers.size) {
+            clearPending();
+            return;
+          }
+          const queued = [...pendingPointers.values()];
+          clearPending();
+          pressMotion ??= create(component.element, buttons.map(item => item.element), baseConfig.prefix, expandedRatio);
+          for (const entry of queued) {
+            if (!buttons[entry.index]?.disabled?.isDisabled()) {
+              pressMotion.press(entry.index, entry.event, entry.clock);
+            }
+          }
+        });
       });
       // The forwarder hands a { event, element, originalEvent } payload, not
       // the DOM event. This read the whole payload and stored it as
