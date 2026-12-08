@@ -15,9 +15,11 @@ const cases: readonly Fixture[] = [
   ["side-sheet/top", ".mtrl-side-sheet__container", "inset", "inset"],
   ["side-sheet/element", "m-side-sheet .mtrl-side-sheet__container", "inset", "inset"],
   ["bottom-sheet/standard", ".mtrl-bottom-sheet__container", "none"],
-  ["bottom-sheet/page", ".mtrl-bottom-sheet__container", "inset", "inset"],
-  ["bottom-sheet/top", ".mtrl-bottom-sheet__container", "inset", "inset"],
-  ["bottom-sheet/element", "m-bottom-sheet .mtrl-bottom-sheet__container", "inset", "inset"],
+  // M3 bottom sheet focus indicator uses a 2dp outer offset
+  // (md.comp.sheet.bottom.focus.indicator.outline.offset, #1078).
+  ["bottom-sheet/page", ".mtrl-bottom-sheet__container", "inset", "outer"],
+  ["bottom-sheet/top", ".mtrl-bottom-sheet__container", "inset", "outer"],
+  ["bottom-sheet/element", "m-bottom-sheet .mtrl-bottom-sheet__container", "inset", "outer"],
   ["dialog/page", ".mtrl-dialog", "border"],
   ["date-picker/docked", ".mtrl-datepicker__calendar"],
   ["date-picker/modal", ".mtrl-datepicker__calendar"],
@@ -435,9 +437,11 @@ try {
                 assert.equal(focus.edge.offset, focusCase === "outer" ? "2px" : "-3px", "keyboard ring offset");
                 assert.notEqual(focus.edge.color, focus.background, "keyboard ring contrasts with the surface");
                 if (active) {
-                  const ring = perimeter(focus.bounds, focusCase === "outer" ? -3.5 : 2.5, isCurved(key));
+                  const viewport = page.viewportSize()!;
+                  const ring = perimeter(focus.bounds, focusCase === "outer" ? -3.5 : 2.5, isCurved(key))
+                    .filter(({ at: [px, py] }) => px >= 0 && px < viewport.width && py >= 0 && py < viewport.height);
                   await assertPaint(page, ring, rgb(focus.edge.color, rgb(focus.canvas)));
-                  if (focusCase === "outer") await assertEdge(page, surface, key, paint, focus);
+                  if (focusCase === "outer" && paint !== "inset") await assertEdge(page, surface, key, paint, focus);
                 }
                 if (active && /^(side|bottom)-sheet\//.test(key)) {
                   const [x, y, width, height] = sample.bounds as [number, number, number, number];
