@@ -5,7 +5,7 @@ import { fieldProperties,part,runFieldFixture } from "./field-fixture";
 type Config = {
   variant:"small"|"large";
   /** The token's size axis; the component ignores it. */
-  size?: string;
+  size?: "large";
   direction:"ltr"|"rtl";
   label?: string|number;
   max?:number;
@@ -41,8 +41,11 @@ const common=[
 const cases:Case[]=[];
 for (const variant of ["small","large"] as const) {
   const add=(id:string,config:Partial<Config>,scheme:"light"|"dark"="light",density=0)=>{
-    cases.push({id:`${variant}/${id}`,config:{variant,direction:"ltr",...(variant==="large"&&{size:"large"}),label:variant==="large"?5:undefined,...config} satisfies Config,
-      mount,scheme,density,parts:common,properties:[...fieldProperties,"boxSizing","transitionDuration"],
+    cases.push({id:`${variant}/${id}`,config:{variant,direction:"ltr",...(variant==="large"?{size:"large",label:5}:{}),...config} satisfies Config,
+      mount,scheme,density,
+      // The upstream label part stays; label-text is the grammar part the tokens name.
+      parts:variant==="large"?[...common, part("label", ".mtrl-badge"), part("label-text", ".mtrl-badge")]:common,
+      properties:[...fieldProperties,"boxSizing","transitionDuration"],
       stateProbe:{target:{selector:"#badge-icon"}}});
   };
   for (const scheme of ["light","dark"] as const) {
