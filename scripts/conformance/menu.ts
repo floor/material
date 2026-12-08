@@ -129,7 +129,7 @@ cases.push(
     mount,
     config: proofBase,
     before: 300,
-    parts: proofParts,
+    parts: [part("interactionTarget", item), ...proofParts],
     declaredGaps: [{
       part: "surface-tint-layer",
       reason: "The menu paints the surface-container fill on its root and applies a box shadow for elevation. It has no separate tint layer.",
