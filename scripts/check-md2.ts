@@ -20,7 +20,6 @@ import { mkdir, mkdtemp, symlink, rm, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { build } from "vite";
 import { chromium, webkit, type Browser, type Page } from "playwright";
-import { settle } from "./browser-settle";
 import { createPackageFixture } from "./package-fixture";
 
 const fixture = await createPackageFixture();
@@ -124,18 +123,39 @@ try {
 }
 
 async function checkBrowser(browser: Browser, port: number): Promise<void> {
-  type Load = { direction?: "ltr" | "rtl"; scheme?: "light" | "dark"; width?: number };
-  const open = async (app: string, { direction = "ltr", scheme = "light", width = 1000 }: Load = {}): Promise<Page> => {
+  type Load = { direction?: "ltr" | "rtl"; scheme?: "light" | "dark"; width?: number; freeze?: boolean };
+  const freezeTransitions = async (page: Page): Promise<void> => {
+    await page.evaluate(() => {
+      const css = "*, *::before, *::after { transition: none !important; animation-duration: 0s !important; }";
+      const inject = (root: Document | ShadowRoot) => {
+        const tag = document.createElement("style");
+        tag.dataset.md2Freeze = "";
+        tag.textContent = css;
+        (root instanceof Document ? root.head : root).append(tag);
+      };
+      inject(document);
+      for (const el of document.querySelectorAll("*")) {
+        if (el.shadowRoot) inject(el.shadowRoot);
+      }
+      // Flush style recalc so any in-flight transitions snap immediately to their end state.
+      void document.body.offsetHeight;
+    });
+  };
+  const open = async (app: string, { direction = "ltr", scheme = "light", width = 1000, freeze = true }: Load = {}): Promise<Page> => {
     const page = await browser.newPage({ colorScheme: scheme, viewport: { width, height: 900 } });
     await page.goto(`http://127.0.0.1:${port}/${app}/index.html`);
     await page.waitForFunction(() => document.documentElement.dataset.fixtures === "ready", null, { timeout: 5_000 });
     if (direction === "rtl") await page.evaluate(() => { document.documentElement.dir = "rtl"; });
     await page.waitForFunction(() => document.documentElement.dir === "rtl" || document.documentElement.dir === "", null, { timeout: 5_000 });
-    // The look's transitions (the button's corner spring, the shadows) still
-    // run when the fixtures report ready; wait for finite animations to settle.
-    await settle(page);
+    if (freeze) await freezeTransitions(page);
     return page;
   };
+  const maxDurationSeconds = (raw: string): number =>
+    Math.max(0, ...raw.split(",").map((part) => {
+      const trimmed = part.trim();
+      if (trimmed.endsWith("ms")) return Number.parseFloat(trimmed) / 1000;
+      return Number.parseFloat(trimmed) || 0;
+    }));
   /** One element's computed style, by camelCase property. */
   const style = (page: Page, selector: string, ...properties: string[]) => page.evaluate(([target, names]) => {
     const element = document.querySelector(target as string);
@@ -154,7 +174,15 @@ async function checkBrowser(browser: Browser, port: number): Promise<void> {
 
   // --- With the sheet: the MD2 measures hold, light and dark, LTR and RTL. ---
   for (const scheme of ["light", "dark"] as const) {
-    const page = await open("md2", { scheme });
+    const checkTransitions = scheme === "light";
+    const page = await open("md2", { scheme, freeze: !checkTransitions });
+    if (checkTransitions) {
+      const raisedDur = (await style(page, "#b-elevated", "transitionDuration")).transitionDuration;
+      const barDur = (await style(page, "#bar", "transitionDuration")).transitionDuration;
+      check("light/raised button keeps a non-zero transition-duration", maxDurationSeconds(String(raisedDur)) > 0, raisedDur);
+      check("light/top app bar keeps a non-zero transition-duration", maxDurationSeconds(String(barDur)) > 0, barDur);
+      await freezeTransitions(page);
+    }
     const dark = scheme === "dark";
     const primary = dark ? "rgb(187, 134, 252)" : "rgb(98, 0, 238)";
     const onPrimary = dark ? "rgb(0, 0, 0)" : "rgb(255, 255, 255)";
@@ -186,15 +214,11 @@ async function checkBrowser(browser: Browser, port: number): Promise<void> {
     });
     await page.mouse.move(elevatedBox.x, elevatedBox.y);
     await page.mouse.down();
-    // The shadow transitions (the default's spring); settle before reading.
-    const pressed = (await settle(page, {
-      target: "#b-elevated",
-      read: () => page.evaluate(() => {
-        const button = document.querySelector("#b-elevated") as HTMLElement;
-        const computed = getComputedStyle(button);
-        return { shadow: computed.boxShadow, radius: computed.borderTopLeftRadius };
-      }),
-    }))!;
+    const pressed = await page.evaluate(() => {
+      const button = document.querySelector("#b-elevated") as HTMLElement;
+      const computed = getComputedStyle(button);
+      return { shadow: computed.boxShadow, radius: computed.borderTopLeftRadius };
+    });
     await page.mouse.up();
     check(`${scheme}/raised 8dp while pressed`, pressed.shadow.includes("0px 5px 5px -3px"), pressed.shadow);
     equal(`${scheme}/4px corners under press`, pixel(pressed.radius), 4);
@@ -225,10 +249,7 @@ async function checkBrowser(browser: Browser, port: number): Promise<void> {
     equal(`${scheme}/card surface`, elevatedCard.backgroundColor, surface);
     equal(`${scheme}/card flat at rest on a fine pointer`, elevatedCard.boxShadow, "none");
     await page.hover("#card-elevated");
-    const hoveredCard = (await settle(page, {
-      target: "#card-elevated",
-      read: () => style(page, "#card-elevated", "boxShadow"),
-    }))!;
+    const hoveredCard = await style(page, "#card-elevated", "boxShadow");
     check(`${scheme}/card lifts to 4dp on hover`, hoveredCard.boxShadow.includes("0px 2px 4px -1px"), hoveredCard.boxShadow);
     const outlinedCard = await style(page, "#card-outlined", "borderTopWidth", "boxShadow");
     equal(`${scheme}/outlined card stroke`, pixel(outlinedCard.borderTopWidth), 1);
@@ -262,10 +283,7 @@ async function checkBrowser(browser: Browser, port: number): Promise<void> {
     const prominent = await style(page, "#bar-medium", "height");
     equal(`${scheme}/prominent bar 128`, pixel(prominent.height), 128);
     await page.evaluate(() => document.querySelector("#bar")!.classList.add("mtrl-top-app-bar--scrolled"));
-    const scrolled = (await settle(page, {
-      target: "#bar",
-      read: () => style(page, "#bar", "boxShadow"),
-    }))!;
+    const scrolled = await style(page, "#bar", "boxShadow");
     check(`${scheme}/scrolled 4dp shadow`, scrolled.boxShadow.includes("0px 2px 4px -1px"), scrolled.boxShadow);
 
     await page.close();
