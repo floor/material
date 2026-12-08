@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { CONFORMANCE_PROPERTIES, createConformanceHarness, fixtureEngine, selectFixtureCases, type Case, type Part } from "./measure";
 import type { DialogComponent, DialogConfig } from "../../src/components/dialog/types";
 
-type Fixture = { size: "small" | "medium" | "large" | "fullscreen"; wrap: boolean; closeButton?: boolean; divider?: boolean; subhead?: boolean; icon?: boolean; scrolled?: boolean };
+type Fixture = { size: "small" | "medium" | "large" | "fullscreen"; wrap: boolean; closeButton?: boolean; divider?: boolean; subhead?: boolean; icon?: boolean; scrolled?: boolean; blurOnRest?: boolean };
 
 const ICON = '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M4 4h16v16H4z"/></svg>';
 
 const mount: Case["mount"] = (mtrl, host, data) => {
-  const { size, wrap, closeButton, divider = true, subhead, icon, scrolled } = data as Fixture;
+  const { size, wrap, closeButton, divider = true, subhead, icon, scrolled, blurOnRest } = data as Fixture;
   const win = window as Window & { conformanceDialog?: DialogComponent };
   win.conformanceDialog?.destroy();
   Object.assign(host.style, { display: "block", width: "100vw", height: "100vh" });
@@ -30,6 +30,61 @@ const mount: Case["mount"] = (mtrl, host, data) => {
   opener.focus();
   dialog.open();
   if (!dialog.isOpen() || !dialog.element.isConnected || dialog.element.inert) throw new Error("Dialog fixture did not open in the document");
+  if (blurOnRest) {
+    delete dialog.element.dataset.restFocusSettled;
+    const deepActive = (): Element | null => {
+      let el: Element | null = document.activeElement;
+      while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
+      return el;
+    };
+    const deadline = performance.now() + 2000;
+    let blurred = false;
+    let previous: Element | null | undefined;
+    let equalFrames = 0;
+    const fail = (message: string) => {
+      setTimeout(() => { throw new Error(message); }, 0);
+    };
+    const poll = () => {
+      if (!dialog.isOpen()) {
+        fail("Dialog closed before rest focus settled");
+        return;
+      }
+      const active = deepActive();
+      if (!blurred) {
+        if (active instanceof HTMLElement && dialog.element.contains(active)) {
+          active.blur();
+          blurred = true;
+          previous = undefined;
+          equalFrames = 0;
+        } else if (performance.now() >= deadline) {
+          fail("Dialog rest focus never landed inside dialog before deadline");
+          return;
+        }
+        requestAnimationFrame(poll);
+        return;
+      }
+      if (active instanceof Node && dialog.element.contains(active)) {
+        if (active instanceof HTMLElement) active.blur();
+        previous = undefined;
+        equalFrames = 0;
+      } else if (previous !== undefined && active === previous) {
+        equalFrames += 1;
+        if (equalFrames >= 2) {
+          dialog.element.dataset.restFocusSettled = "true";
+          return;
+        }
+      } else {
+        previous = active;
+        equalFrames = 1;
+      }
+      if (performance.now() >= deadline) {
+        fail("Dialog post-blur activeElement did not stabilize across two consecutive frames before deadline");
+        return;
+      }
+      requestAnimationFrame(poll);
+    };
+    requestAnimationFrame(poll);
+  }
 };
 
 const parts = [
@@ -50,6 +105,7 @@ const parts = [
 const action = parts[0]!.selector;
 const widths = [900, 360];
 const properties = [...CONFORMANCE_PROPERTIES, "maxHeight", "minWidth", "textAlign", "overflowY", "transitionDuration"];
+const restSettledPart: Part = { name: "verifiedState", document: true, selector: ".mtrl-dialog[data-rest-focus-settled='true']" };
 const basicGeometry = [900, 320].map(width => ({
   width,
   id: `${width}/medium/light/basic-geometry`,
@@ -57,9 +113,9 @@ const basicGeometry = [900, 320].map(width => ({
   scheme: "light" as const,
   state: "rest" as const,
   before: 600,
-  config: { size: "medium", wrap: false, divider: false },
+  config: { size: "medium", wrap: false, divider: false, blurOnRest: true },
   properties,
-  parts,
+  parts: [...parts, restSettledPart],
 }));
 const closeFocus = {
   width: 900,
@@ -68,7 +124,11 @@ const closeFocus = {
   config: { size: "medium", wrap: false, closeButton: true },
   focusTarget: ".mtrl-dialog__header button",
   properties,
-  parts: [...parts, { name: "verifiedClose", document: true, selector: ".mtrl-dialog__header button:focus-visible" }],
+  parts: [
+    ...parts,
+    { name: "verifiedClose", document: true, selector: ".mtrl-dialog__header button:focus-visible" },
+    { name: "verifiedState", document: true, selector: ".mtrl-dialog__header button:focus-visible" },
+  ],
 };
 // The M3 subhead and full-screen header cases: a subheaded basic dialog,
 // and a full-screen dialog whose close-led header and action footer carry
@@ -78,15 +138,15 @@ const subheadCase = {
   width: 900,
   id: "900/medium/light/subhead",
   mount, scheme: "light" as const, state: "rest" as const, before: 600,
-  config: { size: "medium" as const, wrap: false, subhead: true },
-  properties, parts,
+  config: { size: "medium" as const, wrap: false, subhead: true, blurOnRest: true },
+  properties, parts: [...parts, restSettledPart],
 };
 const fullscreenHeaderCase = {
   width: 360,
   id: "360/fullscreen/light/header",
   mount, scheme: "light" as const, state: "rest" as const, before: 600,
-  config: { size: "fullscreen" as const, wrap: true, closeButton: true, subhead: true },
-  properties, parts,
+  config: { size: "fullscreen" as const, wrap: true, closeButton: true, subhead: true, blurOnRest: true },
+  properties, parts: [...parts, restSettledPart],
 };
 const subheadCases = new Set([subheadCase.id, fullscreenHeaderCase.id]);
 
@@ -100,12 +160,15 @@ const cases = selectFixtureCases([closeFocus, subheadCase, fullscreenHeaderCase,
         .map(state => ({
           width,
           id: `${width}/${size}/${scheme}/${state}`,
-          mount, scheme, state, before: 600, config: { size, wrap: width === 360 },
-          focusTarget: action,
+          mount, scheme, state, before: 600, config: { size, wrap: width === 360, ...(state === "rest" ? { blurOnRest: true } : {}) },
+          focusTarget: state === "rest" ? undefined : action,
           properties,
           parts: [...parts, ...(state !== "rest"
-            ? [{ name: "verifiedAction", document: true, selector: `${action}:${state === "pressed" ? "active" : state === "focus" ? "focus-visible" : "hover"}` }]
-            : [])],
+            ? [
+                { name: "verifiedAction", document: true, selector: `${action}:${state === "pressed" ? "active" : state === "focus" ? "focus-visible" : "hover"}` },
+                { name: "verifiedState", document: true, selector: `${action}:${state === "pressed" ? "active" : state === "focus" ? "focus-visible" : "hover"}` },
+              ]
+            : [restSettledPart])],
         })),
     ),
   );
