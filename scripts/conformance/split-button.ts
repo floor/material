@@ -149,6 +149,35 @@ cases.push({
   properties: ["opacity", "backgroundColor", "width", "height"],
 });
 
+// Borrowed Button paint belongs to the leading half. Opening the trailing
+// menu does not select the leading action or change the Button token scope.
+for (const variant of VARIANTS) {
+  cases.push({
+    id: `borrowed-button/${variant}/pressed opacity`,
+    state: "pressed",
+    mount,
+    config: { variant, size: "m" },
+    focusTarget: leading,
+    stateProbe: { target: { selector: leading } },
+    parts: [
+      { name: "leading", selector: leading },
+      { name: "verifiedState", selector: `${leading}:active` },
+      { name: "ripple wave", selector: `${leading} .mtrl-ripple-wave` },
+    ],
+    properties: ["backgroundColor", "opacity"],
+  });
+}
+
+for (const variant of ["filled", "tonal", "elevated"] as const) {
+  cases.push({
+    id: `borrowed-button/${variant}/rest shadow`,
+    mount,
+    config: { variant, size: "m" },
+    parts: [{ name: "leading", selector: leading }],
+    properties: ["boxShadow"],
+  });
+}
+
 // The website specifies the closed chevron offset. Compose supplies the
 // opacity of the checked trailing layer over the unchanged container tone.
 for (const size of SIZES) {
