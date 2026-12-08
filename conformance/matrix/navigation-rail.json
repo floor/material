@@ -7,6 +7,9 @@
         "id": "navigation-rail/container-colour/collapsed",
         "property": "Container tone",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.nav-rail.collapsed.container.color"
+        ],
         "variant": "collapsed",
         "state": "rest",
         "density": 0,
@@ -53,6 +56,9 @@
         "id": "navigation-rail/container-colour/expanded",
         "property": "Container tone",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.nav-rail.expanded.container.color"
+        ],
         "variant": "expanded",
         "state": "rest",
         "density": 0,
@@ -94,6 +100,9 @@
         "id": "navigation-rail/container-colour/modal",
         "property": "Modal container tone",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.nav-rail.expanded.modal.container.color"
+        ],
         "variant": "modal",
         "state": "rest",
         "density": 0,
@@ -140,6 +149,9 @@
         "id": "navigation-rail/container-elevation/collapsed",
         "property": "Container elevation",
         "aspect": "elevation",
+        "m3Tokens": [
+          "md.comp.nav-rail.collapsed.container.elevation"
+        ],
         "variant": "collapsed",
         "state": "rest",
         "density": 0,
@@ -181,6 +193,9 @@
         "id": "navigation-rail/container-elevation/expanded",
         "property": "Container elevation",
         "aspect": "elevation",
+        "m3Tokens": [
+          "md.comp.nav-rail.expanded.container.elevation"
+        ],
         "variant": "expanded",
         "state": "rest",
         "density": 0,
@@ -222,6 +237,9 @@
         "id": "navigation-rail/container-elevation/modal",
         "property": "Modal container elevation",
         "aspect": "elevation",
+        "m3Tokens": [
+          "md.comp.nav-rail.expanded.modal.container.elevation"
+        ],
         "variant": "modal",
         "state": "rest",
         "density": 0,
@@ -263,6 +281,9 @@
         "id": "navigation-rail/container-shape/collapsed",
         "property": "Container corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.nav-rail.collapsed.container.shape"
+        ],
         "variant": "collapsed",
         "state": "rest",
         "density": 0,
@@ -303,6 +324,9 @@
         "id": "navigation-rail/container-shape/expanded",
         "property": "Container corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.nav-rail.expanded.container.shape"
+        ],
         "variant": "expanded",
         "state": "rest",
         "density": 0,
@@ -343,6 +367,9 @@
         "id": "navigation-rail/container-shape/modal-expanded/rest",
         "property": "Modal rail corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.nav-rail.expanded.modal.container.shape"
+        ],
         "variant": "modal",
         "state": "rest",
         "density": 0,
@@ -383,6 +410,9 @@
         "id": "navigation-rail/container-width/collapsed",
         "property": "Container width",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.nav-rail.collapsed.container.width"
+        ],
         "variant": "collapsed",
         "state": "rest",
         "density": 0,
@@ -414,6 +444,9 @@
         "id": "navigation-rail/container-width/expanded/maximum",
         "property": "Maximum expanded width",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.nav-rail.expanded.container.width.maximum"
+        ],
         "variant": "expanded",
         "state": "maximum",
         "density": 0,
@@ -445,6 +478,9 @@
         "id": "navigation-rail/container-width/expanded/minimum",
         "property": "Minimum expanded width",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.nav-rail.expanded.container.width.minimum"
+        ],
         "variant": "expanded",
         "state": "minimum",
         "density": 0,
@@ -476,6 +512,9 @@
         "id": "navigation-rail/header-space/collapsed",
         "property": "Header to first item gap",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.nav-rail.item.header-space-minimum"
+        ],
         "variant": "collapsed",
         "state": "rest",
         "density": 0,
@@ -507,6 +546,9 @@
         "id": "navigation-rail/icon-colour/collapsed/active",
         "property": "Active icon tone",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.nav-rail.item.active.icon.color"
+        ],
         "variant": "collapsed",
         "state": "active",
         "density": 0,
@@ -553,6 +595,9 @@
         "id": "navigation-rail/icon-colour/collapsed/inactive",
         "property": "Inactive icon tone",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.nav-rail.item.inactive.icon.color"
+        ],
         "variant": "collapsed",
         "state": "inactive",
         "density": 0,
@@ -691,6 +736,9 @@
         "id": "navigation-rail/icon-label-gap/collapsed",
         "property": "Indicator to label gap",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.nav-rail.item.vertical.icon-label-space"
+        ],
         "variant": "collapsed",
         "state": "rest",
         "density": 0,
@@ -722,6 +770,9 @@
         "id": "navigation-rail/icon-label-gap/expanded",
         "property": "Icon to label gap",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.nav-rail.item.horizontal.icon-label-space"
+        ],
         "variant": "expanded",
         "state": "rest",
         "density": 0,
@@ -753,6 +804,9 @@
         "id": "navigation-rail/icon-size/expanded",
         "property": "Icon size",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.nav-rail.item.icon.size"
+        ],
         "variant": "expanded",
         "state": "rest",
         "density": 0,
@@ -784,6 +838,9 @@
         "id": "navigation-rail/indicator-colour/collapsed",
         "property": "Active indicator tone",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.nav-rail.item.active.indicator.color"
+        ],
         "variant": "collapsed",
         "state": "rest",
         "density": 0,
@@ -876,6 +933,9 @@
         "id": "navigation-rail/indicator-full-width-leading-space/expanded",
         "property": "Full-width indicator leading padding",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.nav-rail.item.horizontal.full-width.leading-space"
+        ],
         "variant": "expanded",
         "state": "rest",
         "density": 0,
@@ -907,6 +967,9 @@
         "id": "navigation-rail/indicator-full-width-trailing-space/expanded",
         "property": "Full-width indicator trailing padding",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.nav-rail.item.horizontal.full-width.trailing-space"
+        ],
         "variant": "expanded",
         "state": "rest",
         "density": 0,
@@ -938,6 +1001,9 @@
         "id": "navigation-rail/indicator-height/collapsed",
         "property": "Active indicator height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.nav-rail.item.vertical.active-indicator.height"
+        ],
         "variant": "collapsed",
         "state": "rest",
         "density": 0,
@@ -969,6 +1035,9 @@
         "id": "navigation-rail/indicator-height/expanded",
         "property": "Active indicator height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.nav-rail.item.horizontal.active-indicator.height"
+        ],
         "variant": "expanded",
         "state": "rest",
         "density": 0,
@@ -1000,6 +1069,9 @@
         "id": "navigation-rail/indicator-icon-label-gap/collapsed",
         "property": "Icon to label gap",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.nav-rail.item.active-indicator.icon-label-space"
+        ],
         "variant": "collapsed",
         "state": "rest",
         "density": 0,
@@ -1031,6 +1103,9 @@
         "id": "navigation-rail/indicator-icon-leading-space/collapsed",
         "property": "Icon inset from indicator start",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.nav-rail.item.vertical.leading-space"
+        ],
         "variant": "collapsed",
         "state": "rest",
         "density": 0,
@@ -1062,6 +1137,9 @@
         "id": "navigation-rail/indicator-icon-trailing-space/collapsed",
         "property": "Icon inset from indicator end",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.nav-rail.item.vertical.trailing-space"
+        ],
         "variant": "collapsed",
         "state": "rest",
         "density": 0,
@@ -1093,6 +1171,9 @@
         "id": "navigation-rail/indicator-leading-space/expanded",
         "property": "Indicator leading padding",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.nav-rail.item.active-indicator.leading-space"
+        ],
         "variant": "expanded",
         "state": "rest",
         "density": 0,
@@ -1124,6 +1205,9 @@
         "id": "navigation-rail/indicator-shape/collapsed",
         "property": "Active indicator corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.nav-rail.item.active-indicator.shape"
+        ],
         "variant": "collapsed",
         "state": "rest",
         "density": 0,
@@ -1164,6 +1248,9 @@
         "id": "navigation-rail/indicator-width/collapsed",
         "property": "Active indicator width",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.nav-rail.item.vertical.active-indicator.width"
+        ],
         "variant": "collapsed",
         "state": "rest",
         "density": 0,
@@ -1195,6 +1282,9 @@
         "id": "navigation-rail/item-bottom-space/collapsed",
         "property": "Space below the label",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.nav-rail.item.container.vertical-space"
+        ],
         "variant": "collapsed",
         "state": "rest",
         "density": 0,
@@ -1226,6 +1316,9 @@
         "id": "navigation-rail/item-gap/collapsed",
         "property": "Gap between items",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.nav-rail.collapsed.item.vertical-space"
+        ],
         "variant": "collapsed",
         "state": "rest",
         "density": 0,
@@ -1257,6 +1350,9 @@
         "id": "navigation-rail/item-gap/expanded",
         "property": "Gap between items",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.nav-rail.expanded.between-item-space"
+        ],
         "variant": "expanded",
         "state": "rest",
         "density": 0,
@@ -1288,6 +1384,9 @@
         "id": "navigation-rail/item-height/collapsed",
         "property": "Item height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.nav-rail.item.container.height"
+        ],
         "variant": "collapsed",
         "state": "rest",
         "density": 0,
@@ -1319,6 +1418,9 @@
         "id": "navigation-rail/item-height/expanded",
         "property": "Item height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.nav-rail.item.short.container.height"
+        ],
         "variant": "expanded",
         "state": "rest",
         "density": 0,
@@ -1381,6 +1483,9 @@
         "id": "navigation-rail/item-shape/collapsed",
         "property": "Item corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.nav-rail.item.container.shape"
+        ],
         "variant": "collapsed",
         "state": "rest",
         "density": 0,
@@ -1421,6 +1526,9 @@
         "id": "navigation-rail/label-colour/collapsed/active",
         "property": "Active label tone",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.nav-rail.item.active.label-text.color"
+        ],
         "variant": "collapsed",
         "state": "active",
         "density": 0,
@@ -1467,6 +1575,9 @@
         "id": "navigation-rail/label-colour/collapsed/inactive",
         "property": "Inactive label tone",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.nav-rail.item.inactive.label-text.color"
+        ],
         "variant": "collapsed",
         "state": "inactive",
         "density": 0,
@@ -1559,6 +1670,9 @@
         "id": "navigation-rail/label-type/collapsed",
         "property": "Label typography",
         "aspect": "typography",
+        "m3Tokens": [
+          "md.comp.nav-rail.item.vertical.label-text.font"
+        ],
         "variant": "collapsed",
         "state": "rest",
         "density": 0,
@@ -1608,6 +1722,9 @@
         "id": "navigation-rail/label-type/expanded",
         "property": "Label typography",
         "aspect": "typography",
+        "m3Tokens": [
+          "md.comp.nav-rail.item.horizontal.label-text.font"
+        ],
         "variant": "expanded",
         "state": "rest",
         "density": 0,
@@ -1688,6 +1805,9 @@
         "id": "navigation-rail/state-layer-colour/collapsed/active/focus",
         "property": "Active focus layer tone",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.nav-rail.item.active.focused.state-layer.color"
+        ],
         "variant": "collapsed",
         "state": "focus",
         "density": 0,
@@ -1734,6 +1854,9 @@
         "id": "navigation-rail/state-layer-colour/collapsed/active/hover",
         "property": "Active hover layer tone",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.nav-rail.item.active.hovered.state-layer.color"
+        ],
         "variant": "collapsed",
         "state": "hover",
         "density": 0,
@@ -1780,6 +1903,9 @@
         "id": "navigation-rail/state-layer-colour/collapsed/active/pressed",
         "property": "Active pressed layer tone",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.nav-rail.item.active.pressed.state-layer.color"
+        ],
         "variant": "collapsed",
         "state": "pressed",
         "density": 0,
@@ -1826,6 +1952,9 @@
         "id": "navigation-rail/state-layer-colour/collapsed/inactive/focus",
         "property": "Inactive focus layer tone",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.nav-rail.item.inactive.focused.state-layer.color"
+        ],
         "variant": "collapsed",
         "state": "focus",
         "density": 0,
@@ -1872,6 +2001,9 @@
         "id": "navigation-rail/state-layer-colour/collapsed/inactive/hover",
         "property": "Inactive hover layer tone",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.nav-rail.item.inactive.hovered.state-layer.color"
+        ],
         "variant": "collapsed",
         "state": "hover",
         "density": 0,
@@ -1918,6 +2050,9 @@
         "id": "navigation-rail/state-layer-colour/collapsed/inactive/pressed",
         "property": "Inactive pressed layer tone",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.nav-rail.item.inactive.pressed.state-layer.color"
+        ],
         "variant": "collapsed",
         "state": "pressed",
         "density": 0,
@@ -2240,6 +2375,9 @@
         "id": "navigation-rail/state-layer-opacity/collapsed/active/focus",
         "property": "Active focus layer opacity",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.nav-rail.item.active.focused.state-layer.opacity"
+        ],
         "variant": "collapsed",
         "state": "focus",
         "density": 0,
@@ -2271,6 +2409,9 @@
         "id": "navigation-rail/state-layer-opacity/collapsed/active/hover",
         "property": "Active hover layer opacity",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.nav-rail.item.active.hovered.state-layer.opacity"
+        ],
         "variant": "collapsed",
         "state": "hover",
         "density": 0,
@@ -2302,6 +2443,9 @@
         "id": "navigation-rail/state-layer-opacity/collapsed/active/pressed",
         "property": "Active pressed layer opacity",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.nav-rail.item.active.pressed.state-layer.opacity"
+        ],
         "variant": "collapsed",
         "state": "pressed",
         "density": 0,
@@ -2426,6 +2570,9 @@
         "id": "navigation-rail/top-space/collapsed",
         "property": "Rail top padding",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.nav-rail.collapsed.top-space"
+        ],
         "variant": "collapsed",
         "state": "rest",
         "density": 0,
@@ -2457,6 +2604,9 @@
         "id": "navigation-rail/top-space/expanded",
         "property": "Rail top padding",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.nav-rail.expanded.top-space"
+        ],
         "variant": "expanded",
         "state": "rest",
         "density": 0,
@@ -2487,7 +2637,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "b70e8cfbcd496535aaef9f618131dd1299171f0b39dac3d83483c462d4f0eadd",
-    "measurementHash": "58a5064c80b7c40cf92750bf0814b5964f78d13a546fda9556d2ef63ee150c1f"
+    "inputHash": "9b72ae466d351075a3b68c920fa6c92f363fc848c2ee2dccf38e733624962530",
+    "measurementHash": "0cb15cb7cd92311b4e8b26bda40d8b2a57d49a788a2b5f83cc7b5c50dd2836a8"
   }
 }

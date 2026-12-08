@@ -277,7 +277,7 @@
     }
   },
   "button/corner/square-s/selected": {
-    "reason": "The pinned Compose selected-square token takes precedence for the small toggle.",
+    "reason": "The selected Small square follows the Material 3 round shape. The pinned Compose token resolves to 12 dp.",
     "compose": {
       "value": "CornerMedium",
       "file": "ButtonSmallTokens.kt",
@@ -582,16 +582,6 @@
   },
   "button/square-corner/baseline/rest": {
     "reason": "The baseline token is compared at the default Small size. This is separate from the expressive size-specific token comparison."
-  },
-  "button-group/selected-inner/connected/round/s": {
-    "reason": "The Compose token is declared as a float in percentage points.",
-    "compose": {
-      "value": "50%",
-      "file": "ConnectedButtonGroupSmallTokens.kt",
-      "symbol": "SelectedInnerCornerCornerSizePercent",
-      "line": 36,
-      "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ConnectedButtonGroupSmallTokens.kt#L36"
-    }
   },
   "card/corner/elevated": {
     "spec": {

@@ -10,6 +10,8 @@ type Config = {
   noLeading?: boolean;
   keepHeight?: boolean;
   subtitle?: string;
+  size?: "s" | "m" | "l";
+  scope?: "with-subtitle";
   compat?: boolean;
   compatCss?: string;
   expressive?: "medium-flexible" | "large-flexible" | "subtitle" | "search";
@@ -86,7 +88,7 @@ for (const type of ["small","center","medium","large"] as const) {
   }
   if (type === "small") {
     for (const expressive of ["medium-flexible", "large-flexible", "subtitle", "search"] as const) {
-      add(expressive, { expressive });
+      add(expressive, { expressive, ...(expressive === "subtitle" && { scope: "with-subtitle" }) });
     }
   }
   add("rtl", { direction: "rtl" });
@@ -111,7 +113,19 @@ for (const [type, scrolled] of [["medium-flexible", true], ["large-flexible", fa
     mount, parts, properties,
   });
 }
-await runFieldFixture("top-app-bar", cases, id => [
+// Exercise the native sizes with the subtitle option. Keep the real subtitle
+// selector so the capture records its absence on a non-flexible layout.
+for (const [type, size] of [["small", "s"], ["medium", "m"], ["large", "l"]] as const) {
+  cases.push({
+    id: `probe/${type}/native-subtitle`,
+    config: { type, size, scope: "with-subtitle", direction: "ltr", subtitle: "Details" } satisfies Config,
+    mount, parts, properties, stateProbe: { target: { selector: root + "__headline" } },
+  });
+}
+// Some layouts omit the first optional part. The title exists in every
+// fixture and supplies a stable rest witness to the probe.
+const restWitness = { target: { selector: root + "__headline" } };
+await runFieldFixture("top-app-bar", cases.map(entry => ({ ...entry, stateProbe: restWitness })), id => [
   "root", "title", "trailing", "trailingIcon", "lastTrailing",
   ...(id.includes("no-leading") ? [] : ["leading", "leadingIcon"]),
 ], true);

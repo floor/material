@@ -1496,6 +1496,105 @@
         "issue": null
       },
       {
+        "id": "slider/m3/slider/large/icon/size",
+        "property": "Icon size",
+        "aspect": "size",
+        "m3Token": "md.comp.slider.large.icon.size",
+        "case": "l/rest/light",
+        "element": "insetIcon",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "24dp",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Tokens & specs · md.comp.slider.large.icon.size",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "24px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "slider/m3/slider/medium/icon/size",
+        "property": "Icon size",
+        "aspect": "size",
+        "m3Token": "md.comp.slider.medium.icon.size",
+        "case": "m/rest/light",
+        "element": "insetIcon",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "24dp",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Tokens & specs · md.comp.slider.medium.icon.size",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "24px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "slider/m3/slider/xlarge/icon/size",
+        "property": "Icon size",
+        "aspect": "size",
+        "m3Token": "md.comp.slider.xlarge.icon.size",
+        "case": "xl/rest/light",
+        "element": "insetIcon",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "32dp",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Tokens & specs · md.comp.slider.xlarge.icon.size",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "32px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "slider/pressed-active-colour/xs",
         "property": "Pressed active track colour · md.comp.slider.pressed.active.track.color",
         "aspect": "colour",
@@ -2036,7 +2135,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "08b3f50a8901add5a66ed827af28245ae598f480cef50773c49fb00450b06687",
-    "measurementHash": "1c5c998bb028bf053ef8b145ee497ca2bdb8866c2113154b114f152349692d58"
+    "inputHash": "0fee17cab291cd28d5466093c1d94f00d4f719f0dd728bc4de11f7645e350417",
+    "measurementHash": "f7b3d004fe8711d8576170421db183170e2081bbc160281342deaeafb1309d8a"
   }
 }

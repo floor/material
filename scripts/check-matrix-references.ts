@@ -15,10 +15,11 @@ import { readMatrix } from "./conformance/matrix-store";
 
 import reference from "../conformance/reference.json";
 import { matrixTokens } from "./conformance/matrix-reference";
+import { generatedTokenSpec } from "./conformance/token-generator";
 
 type Spec = { value: string | null; url: string; section: string; read: string };
 type Compose = { value: string | null; file: string | null; symbol: string | null; line: number | null; url: string; resolved?: { radius?: string } };
-type Row = { id: string; aspect: string; spec: Spec; compose: Compose; status: { spec: string; compose: string }; issue: string | null };
+type Row = { id: string; m3Token?: string; aspect: string; spec: Spec; compose: Compose; status: { spec: string; compose: string }; issue: string | null };
 type Matrix = { components: { id: string; properties: Row[] }[] };
 
 const root = resolve(import.meta.dir, "..");
@@ -141,7 +142,7 @@ export type ReferenceCoverage = { token: number; tokenValues: number; shapeRadii
 
 type SpecCitation = Matrix["components"][number]["properties"][number]["spec"];
 
-function specCitationProblems(id: string, spec: SpecCitation, pages: Record<string, string[]>): ReferenceProblem[] {
+function specCitationProblems(id: string, spec: SpecCitation, pages: Record<string, string[]>, m3Token?: string): ReferenceProblem[] {
   const problems: ReferenceProblem[] = [];
   const slug = componentUrl.exec(spec.url)?.[1];
   if (slug && !componentSlugs.has(slug)) {
@@ -150,10 +151,19 @@ function specCitationProblems(id: string, spec: SpecCitation, pages: Record<stri
     problems.push({ row: id, problem: `spec.url is not a canonical m3.material.io URL: ${spec.url}` });
   }
   if (!spec.section.trim()) problems.push({ row: id, problem: "spec.section is empty" });
-  const accepted = pages[spec.url];
-  if (!accepted) problems.push({ row: id, problem: `spec.url has no canonical section index: ${spec.url}` });
-  else if (!accepted.includes(spec.section.trim())) {
-    problems.push({ row: id, problem: `spec.section is not on the canonical page: ${JSON.stringify(spec.section)}` });
+  if (m3Token) {
+    const component = id.split("/")[0]!;
+    const expected = generatedTokenSpec(component, m3Token);
+    if (!expected || expected.value !== spec.value || expected.url !== spec.url ||
+        expected.section !== spec.section || expected.read !== spec.read) {
+      problems.push({ row: id, problem: `spec citation does not match the pinned M3 token ${m3Token}` });
+    }
+  } else {
+    const accepted = pages[spec.url];
+    if (!accepted) problems.push({ row: id, problem: `spec.url has no canonical section index: ${spec.url}` });
+    else if (!accepted.includes(spec.section.trim())) {
+      problems.push({ row: id, problem: `spec.section is not on the canonical page: ${JSON.stringify(spec.section)}` });
+    }
   }
   if (!isCalendarDate(spec.read)) problems.push({ row: id, problem: `spec.read is not a real YYYY-MM-DD date: ${spec.read}` });
   return problems;
@@ -168,10 +178,10 @@ export async function runReferencePlants(components?: readonly string[]): Promis
   const selected = matrix.components.filter(component => !components || components.includes(component.id));
   for (const component of selected) {
     const row = component.properties[0]!;
-    if (specCitationProblems(row.id, row.spec, pages).length) throw new Error(`${row.id}: clean reference plant failed`);
+    if (specCitationProblems(row.id, row.spec, pages, row.m3Token).length) throw new Error(`${row.id}: clean reference plant failed`);
     const changed = { ...row.spec, section: `${row.spec.section} (invalid plant)` };
-    const problems = specCitationProblems(row.id, changed, pages);
-    if (!problems.some(problem => problem.problem.includes("not on the canonical page"))) {
+    const problems = specCitationProblems(row.id, changed, pages, row.m3Token);
+    if (!problems.some(problem => problem.problem.includes(row.m3Token ? "does not match the pinned M3 token" : "not on the canonical page"))) {
       throw new Error(`${row.id}: bad section plant escaped the reference verifier`);
     }
   }
@@ -196,7 +206,7 @@ export async function checkMatrixReferences(components?: readonly string[]): Pro
   };
 
   for (const row of rows) {
-    problems.push(...specCitationProblems(row.id, row.spec, sections.pages));
+    problems.push(...specCitationProblems(row.id, row.spec, sections.pages, row.m3Token));
     const { file, symbol, line, value, url } = row.compose;
     if (!file) {
       // A cleared citation must clear its value too: a kept value with no source is unsourced.

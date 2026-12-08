@@ -1,6 +1,6 @@
 import type { CaseResult, PartResult } from "./measure";
-import { colourThemes } from "./matrix-colours";
-import type { RowBinding } from "./matrix-types";
+import { colourThemes, parseColour } from "./matrix-colours";
+import type { CornerProperty, RowBinding } from "./matrix-types";
 
 export type TypographyDetails = {
   size: string;
@@ -9,7 +9,9 @@ export type TypographyDetails = {
   tracking: string;
 };
 export type MetricDetails = { radius: string } | { elevation: string; shadow?: string } | TypographyDetails;
-type MetricProbe = { part: string; kind: "shape" | "typography" | "elevation"; style: string };
+type MetricProbe = {
+  part: string; kind: "shape" | "typography" | "elevation"; style: string; corners?: readonly CornerProperty[];
+};
 
 export const typographyRoles = [
   "display-large", "display-medium", "display-small",
@@ -41,6 +43,30 @@ export function typeMetrics(style: Record<string, string>): TypographyDetails {
   };
 }
 
+/** M3 expresses individual type dimensions in pt or sp; the web matrix compares CSS px. */
+export function typographyScalar(style: string, value: string | null): number | undefined {
+  const reading = value?.trim();
+  if (style === "fontWeight") {
+    if (reading === "normal") return 400;
+    if (reading === "bold") return 700;
+    return reading && /^\d+(?:\.\d+)?$/.test(reading) ? Number(reading) : undefined;
+  }
+  if (style !== "fontSize" && style !== "lineHeight" && style !== "letterSpacing") return;
+  if (style === "letterSpacing" && (reading === "normal" || reading === "0")) return 0;
+  const length = /^([+-]?\d+(?:\.\d+)?)\s*(?:px|pt|dp|sp)$/.exec(reading ?? "");
+  if (length) return Number(length[1]);
+}
+
+const typographyDimensions = {
+  fontSize: "size", fontWeight: "weight", lineHeight: "lineHeight", letterSpacing: "tracking",
+} as const;
+
+export function typographyRoleValue(style: string, roleTypography: TypographyDetails | undefined): string | undefined {
+  if (Object.hasOwn(typographyDimensions, style)) {
+    return roleTypography?.[typographyDimensions[style as keyof typeof typographyDimensions]];
+  }
+}
+
 export function identifyTypography(readings: TypographyDetails[], nominal: Record<string, TypographyDetails>): string | null {
   const props = ["size", "weight", "lineHeight", "tracking"] as const;
   const matches = Object.keys(nominal).filter(role => readings.every(reading =>
@@ -70,10 +96,28 @@ const isDockedGuard = (layer: string): boolean => {
   return [x, y, blur, spread].every(Number.isFinite) && blur === 0 && spread === 0 && (x !== 0) !== (y !== 0);
 };
 
+const shadowPaint = /(?:rgba?\([^)]*\)|color\(srgb[^)]*\))/g;
+
+/** Use a single RGB paint for the outer elevation layers. Alpha can differ by layer. */
+export function shadowColour(value: string): string | null {
+  const colours = new Set<string>();
+  for (const layer of value.split(/,(?![^()]*\))/)) {
+    const geometry = layer.replace(shadowPaint, "").trim().replace(/\s+/g, " ");
+    if (geometry.split(" ").includes("inset") || isDockedGuard(geometry)) continue;
+    const paint = layer.match(shadowPaint);
+    if (paint?.length !== 1) return null;
+    const { hex, opacity } = parseColour(paint[0]!);
+    if (opacity > 0) colours.add(hex);
+  }
+  return colours.size === 1 ? colours.values().next().value! : null;
+}
+
 export function elevationRole(value: string): ElevationLevel | null {
-  const geometry = value.replace(/(?:rgba?\([^)]*\)|color\(srgb[^)]*\))/g, "")
-    .split(",").map(layer => layer.trim().replace(/\s+/g, " ")).filter(layer => !isDockedGuard(layer)).join(", ");
-  if (geometry === "none" || geometry === "0dp") return "Level0";
+  const layers = value.replace(shadowPaint, "")
+    .split(",").map(layer => layer.trim().replace(/\s+/g, " "));
+  const elevation = layers.filter(layer => !isDockedGuard(layer));
+  const geometry = elevation.join(", ");
+  if (!elevation.length || geometry === "none" || geometry === "0dp") return "Level0";
   if (/^Level ?[0-5]$/.test(value)) return value.replace(" ", "") as ElevationLevel;
   return Object.hasOwn(elevationShadows, geometry) ? elevationShadows[geometry]! : null;
 }
@@ -85,11 +129,11 @@ export function metricProbe(row: RowBinding): MetricProbe | undefined {
   if (row.aspect === "elevation") return { part: probe.part, style: "boxShadow", kind: "elevation" };
 }
 
-const corners = ["borderTopLeftRadius", "borderTopRightRadius", "borderBottomRightRadius", "borderBottomLeftRadius"];
+const corners = ["borderTopLeftRadius", "borderTopRightRadius", "borderBottomRightRadius", "borderBottomLeftRadius"] as const;
 
-function isFull(part: PartResult): boolean {
+function isFull(part: PartResult, measuredCorners: readonly CornerProperty[]): boolean {
   const half = Math.min(part.rect.width, part.rect.height) / 2;
-  return half > 0 && corners.every(corner => {
+  return half > 0 && measuredCorners.every(corner => {
     const radius = part.style[corner];
     return radius === "50%" || (radius?.endsWith("px") && Number.parseFloat(radius) >= half - 0.01);
   });
@@ -98,6 +142,7 @@ function isFull(part: PartResult): boolean {
 export function measureMetric(probe: MetricProbe, rows: readonly [CaseResult, ...CaseResult[]], raw: string, id: string): {
   role: string | null;
   resolved: MetricDetails;
+  roleTypography?: TypographyDetails;
 } {
   const get = (parts: CaseResult["parts"] | undefined): PartResult => {
     const part = parts?.[probe.part];
@@ -106,13 +151,15 @@ export function measureMetric(probe: MetricProbe, rows: readonly [CaseResult, ..
   };
   const variants = rows.flatMap(row => [...colourThemes.map(theme => get(row.themes?.[theme])), get(row.metrics?.compact)]);
   if (probe.kind === "shape") {
-    const signature = rows.map(row => get(row.metrics?.shapeProfile).style[probe.style]);
-    const sameRadius = variants.every(part => part.style[probe.style] === variants[0]!.style[probe.style]);
+    const properties = probe.corners ?? [probe.style];
+    const signature = rows.flatMap(row => properties.map(property => get(row.metrics?.shapeProfile).style[property]));
+    const radii = variants.flatMap(part => properties.map(property => part.style[property]));
+    const sameRadius = radii.every(radius => radius === radii[0]);
     const token = sameRadius ? shapeRoles.find(step =>
       signature.every(value => value === shapeOverrides[`--mtrl-sys-shape-corner-${step}`]),
     ) : undefined;
-    let role = token ? `Corner${pascal(token)}` : variants.every(isFull) ? "CornerFull" : null;
-    if ((role === "CornerExtraSmall" || role === "CornerExtraLarge") &&
+    let role = token ? `Corner${pascal(token)}` : variants.every(part => isFull(part, probe.corners ?? corners)) ? "CornerFull" : null;
+    if (!probe.corners && (role === "CornerExtraSmall" || role === "CornerExtraLarge") &&
         probe.style === "borderTopLeftRadius" && variants.every(part =>
       part.style.borderTopRightRadius === part.style.borderTopLeftRadius &&
       part.style.borderBottomLeftRadius === "0px" && part.style.borderBottomRightRadius === "0px",
@@ -121,9 +168,13 @@ export function measureMetric(probe: MetricProbe, rows: readonly [CaseResult, ..
   }
   if (probe.kind === "typography") {
     const nominal = rows[0].metrics!.typography;
-    const prominent = { ...nominal.LabelLarge!, weight: "700" };
-    const role = identifyTypography(variants.map(part => typeMetrics(part.style)), { ...nominal, LabelLargeProminent: prominent });
-    return { role, resolved: typeMetrics(variants[0]!.style) };
+    const roles: Record<string, TypographyDetails> = {
+      ...nominal,
+      LabelLargeProminent: { ...nominal.LabelLarge!, weight: "700" },
+      LabelMediumProminent: { ...nominal.LabelMedium!, weight: "700" },
+    };
+    const role = identifyTypography(variants.map(part => typeMetrics(part.style)), roles);
+    return { role, resolved: typeMetrics(variants[0]!.style), roleTypography: role === null ? undefined : roles[role] };
   }
   const found = variants.map(part => elevationRole(part.style.boxShadow ?? ""));
   const role = found.every(value => value === found[0]) ? (found[0] ?? null) : null;

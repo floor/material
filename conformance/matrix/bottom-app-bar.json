@@ -7,6 +7,9 @@
         "id": "bottom-app-bar/container-colour/no-fab/rest",
         "property": "Bottom app bar tone without FAB",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.bottom-app-bar.container.color"
+        ],
         "variant": "no-fab",
         "state": "rest",
         "density": 0,
@@ -84,6 +87,9 @@
         "id": "bottom-app-bar/container-height/end-fab/rest",
         "property": "Bar height with end FAB",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.bottom-app-bar.with-fab.container.height"
+        ],
         "variant": "end-fab",
         "state": "rest",
         "density": 0,
@@ -115,6 +121,9 @@
         "id": "bottom-app-bar/container-height/no-fab/rest",
         "property": "Bottom app bar height without FAB",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.bottom-app-bar.container.height"
+        ],
         "variant": "no-fab",
         "state": "rest",
         "density": 0,
@@ -172,11 +181,84 @@
         },
         "note": "Compose applies 4 dp end padding when there is no FAB. The diagram labels 16 dp beside the FAB and leaves the no-FAB end unspecified.",
         "issue": null
+      },
+      {
+        "id": "bottom-app-bar/m3/bottom-app-bar/container/elevation",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "m3Token": "md.comp.bottom-app-bar.container.elevation",
+        "case": "plain/base/light",
+        "element": "root",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Level2",
+          "url": "https://m3.material.io/components/toolbars/specs",
+          "section": "Tokens & specs · md.comp.bottom-app-bar.container.elevation",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Level2",
+          "engines": null,
+          "resolved": {
+            "elevation": "3dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 2px 6px 2px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "bottom-app-bar/m3/bottom-app-bar/container/shape",
+        "property": "Container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.bottom-app-bar.container.shape",
+        "case": "plain/base/light",
+        "element": "root",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerNone",
+          "url": "https://m3.material.io/components/toolbars/specs",
+          "section": "Tokens & specs · md.comp.bottom-app-bar.container.shape",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0px",
+          "engines": null,
+          "resolved": {
+            "radius": "0px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null
       }
     ]
   },
   "provenance": {
-    "inputHash": "38290268ec546c3f71f9bcaa5d2bb10f2abf9db29bd1e882665f83b566a78409",
-    "measurementHash": "7d5aceab5a8c1c66b3eac7c9f4130d2a7c94f6376973810e3b02c259b6806fb7"
+    "inputHash": "cd0ba5e99b55966444f894c57a4098befc22a7aec2943c8ead54cfbffb856570",
+    "measurementHash": "e06133317e1883d6c8015a106ab9ea3d732312d50fd3a78542a776e37b5b4bd7"
   }
 }

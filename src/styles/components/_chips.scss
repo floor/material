@@ -185,7 +185,11 @@ $container: "#{base.$prefix}-chips";
     &__checkmark { color: var(--#{base.$prefix}-chip-checkmark-color); }
     &__leading-icon svg, &__trailing-icon svg, &__checkmark svg, &__remove svg, &__trailing-action svg { width: 18px; height: 18px; }
     &--avatar &__leading-icon { width: 24px; height: 24px; border-radius: 50%; overflow: hidden; }
-    &--disabled.#{$component}--avatar &__leading-icon { opacity: 0.38; }
+    // The avatar is painted at 0.38 opacity; its colour stays opaque so the two do not multiply to 0.14.
+    &--disabled.#{$component}--avatar &__leading-icon {
+        opacity: 0.38;
+        --#{base.$prefix}-chip-leading-color: #{t.color("on-surface")};
+    }
     &--avatar &__leading-icon :is(svg, img) { width: 24px; height: 24px; object-fit: cover; }
 
     &--selected {
@@ -209,6 +213,10 @@ $container: "#{base.$prefix}-chips";
             --#{base.$prefix}-chip-leading-color: #{t.color("primary")};
             --#{base.$prefix}-chip-checkmark-color: #{t.color("primary")};
         }
+        // Compose UnselectedDraggedTrailingIconColor (InputChipTokens.kt line 106): primary.
+        &.#{$component}--dragged:not(.#{$component}--disabled):not(.#{$component}--selected) {
+            --#{base.$prefix}-chip-trailing-color: #{t.color("primary")};
+        }
     }
     &--elevated {
         outline-color: transparent;
@@ -223,7 +231,8 @@ $container: "#{base.$prefix}-chips";
     // A focused chip: a button inside it, or, in a chip set's grid, the cell itself.
     // --pointer-focus: a cell focused by a click, which draws no keyboard focus. The
     // chip sets it where the browser would still match :focus-visible.
-    &:is(:has(:focus-visible), :focus-visible):not(.#{$component}--disabled):not(.#{$component}--selected):not(.#{$component}--elevated):not(.#{$component}--pointer-focus) { outline-color: t.color("on-surface-variant"); }
+    // An assist chip has its own rule below: its outline is on-surface, and this one would win on specificity.
+    &:is(:has(:focus-visible), :focus-visible):not(.#{$component}--disabled):not(.#{$component}--selected):not(.#{$component}--elevated):not(.#{$component}--pointer-focus):not(.#{$component}--assist) { outline-color: t.color("on-surface-variant"); }
     &--assist:is(:has(:focus-visible), :focus-visible):not(.#{$component}--disabled):not(.#{$component}--elevated):not(.#{$component}--pointer-focus) { outline-color: t.color("on-surface"); }
     // A focused cell draws the focus ring itself: its outline is the chip's stroke, so
     // the ring is a ::before 2dp outside the chip, 3dp wide.

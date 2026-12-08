@@ -7,6 +7,9 @@
         "id": "bottom-sheet/container-colour/modal",
         "property": "Container tone",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.sheet.bottom.docked.container.color"
+        ],
         "variant": "modal",
         "state": "rest",
         "density": 0,
@@ -53,6 +56,9 @@
         "id": "bottom-sheet/container-elevation/modal",
         "property": "Modal container elevation",
         "aspect": "elevation",
+        "m3Tokens": [
+          "md.comp.sheet.bottom.docked.modal.container.elevation"
+        ],
         "variant": "modal",
         "state": "rest",
         "density": 0,
@@ -94,6 +100,9 @@
         "id": "bottom-sheet/container-elevation/standard",
         "property": "Standard container elevation",
         "aspect": "elevation",
+        "m3Tokens": [
+          "md.comp.sheet.bottom.docked.standard.container.elevation"
+        ],
         "variant": "standard",
         "state": "rest",
         "density": 0,
@@ -215,6 +224,9 @@
         "id": "bottom-sheet/drag-handle-colour/modal",
         "property": "Drag handle tone",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.sheet.bottom.docked.drag-handle.color"
+        ],
         "variant": "modal",
         "state": "rest",
         "density": 0,
@@ -261,6 +273,9 @@
         "id": "bottom-sheet/drag-handle-height/modal",
         "property": "Drag handle height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.sheet.bottom.docked.drag-handle.height"
+        ],
         "variant": "modal",
         "state": "rest",
         "density": 0,
@@ -292,6 +307,9 @@
         "id": "bottom-sheet/drag-handle-width/modal",
         "property": "Drag handle width",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.sheet.bottom.docked.drag-handle.width"
+        ],
         "variant": "modal",
         "state": "rest",
         "density": 0,
@@ -323,6 +341,9 @@
         "id": "bottom-sheet/focus-indicator-colour/modal",
         "property": "Focus indicator tone",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.sheet.bottom.focus.indicator.color"
+        ],
         "variant": "modal",
         "state": "focus",
         "density": 0,
@@ -369,6 +390,9 @@
         "id": "bottom-sheet/focus-indicator-offset/modal",
         "property": "Focus indicator outer offset",
         "aspect": "focus",
+        "m3Tokens": [
+          "md.comp.sheet.bottom.focus.indicator.outline.offset"
+        ],
         "variant": "modal",
         "state": "focus",
         "density": 0,
@@ -400,6 +424,9 @@
         "id": "bottom-sheet/focus-indicator-thickness/modal",
         "property": "Focus indicator thickness",
         "aspect": "focus",
+        "m3Tokens": [
+          "md.comp.sheet.bottom.focus.indicator.thickness"
+        ],
         "variant": "modal",
         "state": "focus",
         "density": 0,
@@ -461,6 +488,42 @@
           "compose": "drift"
         },
         "note": "The website's visible ring stays. WCAG 2.4.7 Focus Visible: \"Any keyboard operable user interface has a mode of operation where the keyboard focus indicator is visible.\" WCAG 1.4.11 Non-text Contrast: \"The visual presentation of the following have a contrast ratio of at least 3:1 against adjacent color(s):\" User Interface Components: \"Visual information required to identify user interface components and states, except for inactive components or where the appearance of the component is determined by the user agent and not modified by the author.\" Measured: the 3 px Secondary ring at a 2 px offset (3 px at -3 px on the sheet handle and the list row) is 6.13:1 against Surface in light, 10.91:1 in dark and 6.18:1 in the seed theme; for illustration, Secondary at 10% over Surface composites to 1.15:1, 1.21:1 and 1.15:1; the pinned Ripple.kt uses each component's LocalContentColor, so a component's own layer contrast is not computed here. Resolved by the accessibility clause; no component change.",
+        "issue": null
+      },
+      {
+        "id": "bottom-sheet/m3/sheet/bottom/docked/container/shape",
+        "property": "Container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.sheet.bottom.docked.container.shape",
+        "case": "modal/partial/light",
+        "element": "surface",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerExtraLarge",
+          "url": "https://m3.material.io/components/bottom-sheets/specs",
+          "section": "Tokens & specs · md.comp.sheet.bottom.docked.container.shape",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerExtraLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "28px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
         "issue": null
       },
       {
@@ -683,7 +746,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "704f1eb5a3a780816a83a287bfeef843a76cf4766c1d438e73181f2ef2f98beb",
-    "measurementHash": "ea454c015eb753d61796479b0838172117d8f0a6f3c060b1ba43f8e1957dbfd2"
+    "inputHash": "2c57f3f0e5524d36011498529b447d701fbbb01b8002d52b8f07111307026cbc",
+    "measurementHash": "459050a6a3b42ca5f8edf06975ff482bcf28f6808925e8b5915d939b03487d8d"
   }
 }

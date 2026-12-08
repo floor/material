@@ -64,6 +64,14 @@ for (const size of ["XS","S","M","L","XL"] as const) {
     cases.push({id:`${size.toLowerCase()}/${id}`,mount,config,scheme,density,properties,
       parts:[part("stateTarget",handle),part("sizeVariant",modifier),...parts,...check],before:120,
       state:config.state,focusTarget:config.state==="focus"?handle:undefined,
+      ...(size === "XS" && scheme === "light" &&
+        (config.state === "hover" || config.state === "focus" || config.state === "pressed") && {
+        declaredGaps: [{
+          part: "state-layer",
+          reason: "The slider paints the handle itself and has no independent interaction state layer.",
+          disposition: "fixture-gap",
+        }],
+      }),
     });
   };
   for (const scheme of ["light","dark"] as const) {

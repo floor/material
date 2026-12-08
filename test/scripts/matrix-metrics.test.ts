@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { elevationRole, identifyTypography } from "../../scripts/conformance/matrix-metrics";
+import { elevationRole, shadowColour, identifyTypography, measureMetric, typographyRoleValue, typographyScalar } from "../../scripts/conformance/matrix-metrics";
+import type { CaseResult } from "../../scripts/conformance/measure";
 
 const bodyMedium = { size: "14px", weight: "400", lineHeight: "20px", tracking: "0.25px" };
 const titleSmall = { size: "14px", weight: "500", lineHeight: "20px", tracking: "0.1px" };
@@ -27,8 +28,76 @@ test("canonical elevation geometry identifies levels three through five", () => 
 });
 
 test("a docked sheet's solid overshoot guard is not read as elevation geometry", () => {
+  expect(elevationRole("rgb(254, 247, 255) 32px 0px 0px 0px")).toBe("Level0");
+  expect(elevationRole("")).toBeNull();
   expect(elevationRole("rgb(247, 242, 250) 0px 32px 0px 0px, rgba(0, 0, 0, 0.2) 0px 1px 2px 0px, rgba(0, 0, 0, 0.14) 0px 1px 3px 1px"))
     .toBe("Level1");
   expect(elevationRole("rgb(247, 242, 250) 0px -32px 0px 0px, rgba(0, 0, 0, 0.2) 0px 1px 2px 0px, rgba(0, 0, 0, 0.14) 0px 1px 3px 1px"))
     .toBe("Level1");
+});
+
+
+test("outer shadow paint ignores per-layer alpha and the docked guard", () => {
+  const dark = "rgba(10, 20, 30, 0.3) 0px 1px 3px 0px";
+  const light = "color(srgb 0.0392 0.0784 0.1176 / 0.15) 0px 4px 8px 3px";
+  const guard = "rgb(255, 255, 255) 0px 12px 0px 0px";
+  expect(shadowColour(`${dark}, ${light}, ${guard}`)).toBe("#0A141E");
+  expect(shadowColour(`${dark}, rgba(50, 60, 70, 0.15) 0px 4px 8px 3px`)).toBeNull();
+  expect(shadowColour("none")).toBeNull();
+});
+
+
+test("scalar typography compares the CSS property without treating a typescale role as a length", () => {
+  expect(typographyScalar("letterSpacing", "-0.25pt")).toBe(typographyScalar("letterSpacing", "-0.25px"));
+  expect(typographyScalar("letterSpacing", "0pt")).toBe(typographyScalar("letterSpacing", "normal"));
+  expect(typographyScalar("fontSize", "14pt")).toBe(typographyScalar("fontSize", "14px"));
+  expect(typographyScalar("lineHeight", "20pt")).not.toBe(typographyScalar("lineHeight", "24px"));
+  expect(typographyScalar("fontWeight", "normal")).toBe(typographyScalar("fontWeight", "400"));
+  expect(typographyScalar("fontSize", "LabelSmall")).toBeUndefined();
+  expect(typographyScalar("fontFamily", "Google Sans")).toBeUndefined();
+});
+
+test("scalar comparison can read the identified typescale role and detect an unresolved role", () => {
+  const part = {
+    style: { fontSize: "11px", fontWeight: "500", lineHeight: "16px", letterSpacing: "0.1px" },
+    rect: { x: 0, y: 0, width: 10, height: 10 },
+  };
+  const parts = { label: part };
+  const nominal = { size: "11px", weight: "500", lineHeight: "16px", tracking: "0.1px" };
+  const row: CaseResult = {
+    id: "label", state: "rest", density: 0, zoom: 1, parts,
+    themes: { palettes: { light: {}, dark: {}, seed: {} }, light: parts, dark: parts, seed: parts },
+    metrics: { compact: parts, shapeProfile: parts, typography: { LabelSmall: nominal } },
+  };
+  const probe = { part: "label", kind: "typography", style: "letterSpacing" } as const;
+  const result = measureMetric(probe, [row], "0.1px", row.id);
+  expect(result).toMatchObject({ role: "LabelSmall", roleTypography: nominal });
+  expect(typographyRoleValue("letterSpacing", result.roleTypography)).toBe("0.1px");
+  const shifted = { label: { ...part, style: { ...part.style, letterSpacing: "0.2px" } } };
+  const mismatched = { ...row, themes: { ...row.themes!, dark: shifted } };
+  expect(measureMetric(probe, [row, mismatched], "0.1px", row.id)).toMatchObject({ role: null });
+  expect(measureMetric(probe, [row, mismatched], "0.1px", row.id).roleTypography).toBeUndefined();
+});
+
+test("the prominent label-medium weight resolves without losing the underlying type dimensions", () => {
+  const part = {
+    style: { fontSize: "12px", fontWeight: "700", lineHeight: "16px", letterSpacing: "0.5px" },
+    rect: { x: 0, y: 0, width: 10, height: 10 },
+  };
+  const parts = { label: part };
+  const nominal = { size: "12px", weight: "500", lineHeight: "16px", tracking: "0.5px" };
+  const row: CaseResult = {
+    id: "label", state: "rest", density: 0, zoom: 1, parts,
+    themes: { palettes: { light: {}, dark: {}, seed: {} }, light: parts, dark: parts, seed: parts },
+    metrics: { compact: parts, shapeProfile: parts, typography: { LabelMedium: nominal } },
+  };
+  const probe = { part: "label", kind: "typography", style: "fontWeight" } as const;
+  const result = measureMetric(probe, [row], "700", row.id);
+  expect(result).toMatchObject({
+    role: "LabelMediumProminent",
+    roleTypography: { ...nominal, weight: "700" },
+  });
+  const shifted = { label: { ...part, style: { ...part.style, fontWeight: "600" } } };
+  const mismatched = { ...row, themes: { ...row.themes!, dark: shifted } };
+  expect(measureMetric(probe, [row, mismatched], "700", row.id).role).toBeNull();
 });

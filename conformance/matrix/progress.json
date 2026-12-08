@@ -7,6 +7,9 @@
         "id": "progress/active-colour",
         "property": "Active indicator colour",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.progress-indicator.active-indicator.color"
+        ],
         "variant": "flat linear",
         "state": "rest",
         "density": 0,
@@ -53,6 +56,9 @@
         "id": "progress/active-shape",
         "property": "Active indicator shape",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.progress-indicator.active-indicator.shape"
+        ],
         "variant": "flat linear",
         "state": "rest",
         "density": 0,
@@ -87,6 +93,9 @@
         "id": "progress/active-thickness/circular",
         "property": "Active indicator thickness",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.progress-indicator.circular.active-indicator.thickness"
+        ],
         "variant": "flat circular",
         "state": "rest",
         "density": 0,
@@ -118,6 +127,9 @@
         "id": "progress/active-thickness/linear",
         "property": "Active indicator thickness",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.progress-indicator.linear.active-indicator.thickness"
+        ],
         "variant": "flat linear",
         "state": "rest",
         "density": 0,
@@ -149,6 +161,9 @@
         "id": "progress/height/circular",
         "property": "Indicator height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.progress-indicator.circular.size"
+        ],
         "variant": "flat circular",
         "state": "rest",
         "density": 0,
@@ -180,6 +195,9 @@
         "id": "progress/height/linear",
         "property": "Container height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.progress-indicator.linear.height"
+        ],
         "variant": "flat linear",
         "state": "rest",
         "density": 0,
@@ -211,6 +229,9 @@
         "id": "progress/stop-colour",
         "property": "Stop indicator colour",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.progress-indicator.stop-indicator.color"
+        ],
         "variant": "flat linear",
         "state": "rest",
         "density": 0,
@@ -257,6 +278,9 @@
         "id": "progress/stop-shape",
         "property": "Stop indicator shape",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.progress-indicator.stop-indicator.shape"
+        ],
         "variant": "flat linear",
         "state": "rest",
         "density": 0,
@@ -291,6 +315,9 @@
         "id": "progress/stop-size/linear",
         "property": "Stop indicator diameter",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.progress-indicator.linear.stop-indicator.size"
+        ],
         "variant": "flat linear",
         "state": "rest",
         "density": 0,
@@ -322,6 +349,9 @@
         "id": "progress/stop-trailing-space/linear",
         "property": "Stop indicator trailing space",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.progress-indicator.linear.stop-indicator.trailing-space"
+        ],
         "variant": "flat linear",
         "state": "rest",
         "density": 0,
@@ -384,6 +414,9 @@
         "id": "progress/track-colour",
         "property": "Track colour",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.progress-indicator.track.color"
+        ],
         "variant": "flat linear",
         "state": "rest",
         "density": 0,
@@ -430,6 +463,9 @@
         "id": "progress/track-gap/circular",
         "property": "Active indicator to track gap",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.progress-indicator.circular.track-active-indicator-space"
+        ],
         "variant": "flat circular",
         "state": "rest",
         "density": 0,
@@ -461,6 +497,9 @@
         "id": "progress/track-gap/linear",
         "property": "Active indicator to track gap",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.progress-indicator.linear.track-active-indicator-space"
+        ],
         "variant": "flat linear",
         "state": "rest",
         "density": 0,
@@ -492,6 +531,9 @@
         "id": "progress/track-shape",
         "property": "Track shape",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.progress-indicator.track.shape"
+        ],
         "variant": "flat linear",
         "state": "rest",
         "density": 0,
@@ -526,6 +568,9 @@
         "id": "progress/track-thickness/circular",
         "property": "Track thickness",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.progress-indicator.circular.track.thickness"
+        ],
         "variant": "flat circular",
         "state": "rest",
         "density": 0,
@@ -557,6 +602,9 @@
         "id": "progress/track-thickness/linear",
         "property": "Track thickness",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.progress-indicator.linear.track.thickness"
+        ],
         "variant": "flat linear",
         "state": "rest",
         "density": 0,
@@ -588,6 +636,9 @@
         "id": "progress/wave-amplitude/circular",
         "property": "Wave amplitude",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.progress-indicator.circular.active-indicator.wave.amplitude"
+        ],
         "variant": "wavy circular",
         "state": "rest",
         "density": 0,
@@ -619,6 +670,9 @@
         "id": "progress/wave-amplitude/linear",
         "property": "Wave amplitude",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.progress-indicator.linear.active-indicator.wave.amplitude"
+        ],
         "variant": "wavy linear",
         "state": "rest",
         "density": 0,
@@ -650,6 +704,9 @@
         "id": "progress/wave-height/linear",
         "property": "Wavy indicator height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.progress-indicator.linear.with-wave.height"
+        ],
         "variant": "wavy linear",
         "state": "rest",
         "density": 0,
@@ -681,6 +738,9 @@
         "id": "progress/wave-size/circular",
         "property": "Wavy indicator diameter",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.progress-indicator.circular.with-wave.size"
+        ],
         "variant": "wavy circular",
         "state": "rest",
         "density": 0,
@@ -712,6 +772,9 @@
         "id": "progress/wave-wavelength/circular",
         "property": "Wave wavelength",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.progress-indicator.circular.active-indicator.wave.wavelength"
+        ],
         "variant": "wavy circular",
         "state": "rest",
         "density": 0,
@@ -743,6 +806,9 @@
         "id": "progress/wave-wavelength/linear",
         "property": "Wave wavelength",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.progress-indicator.linear.active-indicator.wave.wavelength"
+        ],
         "variant": "wavy linear",
         "state": "rest",
         "density": 0,
@@ -774,6 +840,9 @@
         "id": "progress/wave-wavelength/linear/indeterminate",
         "property": "Wave wavelength",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.progress-indicator.linear.indeterminate.active-indicator.wave.wavelength"
+        ],
         "variant": "wavy linear",
         "state": "indeterminate",
         "density": 0,
@@ -835,7 +904,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "7dca107e75967b6aa3a063924f6166b5bbdee9fefb6204d0079aa5443a9c3048",
-    "measurementHash": "fd5c0e7f73448764b52e018766f8823f3d500b5bfd91808906196783dd49510b"
+    "inputHash": "4ec23d58c70f475b4b6b887fdc98ef570b0dd5c1cedb68b3d9c74dfb3ba72c13",
+    "measurementHash": "dbef4fb8c11a601103b2632ef470b579b3fe666c7457ba2af206dae6ed29b5e8"
   }
 }

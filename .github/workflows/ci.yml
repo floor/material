@@ -1,6 +1,6 @@
 # Runs CI for fork pull requests, same-repository release pull requests
 # (`release/*` head branch) and `full-ci`-labelled pull requests, pushes to
-# main, the merge queue, and the nightly. Ordinary same-repository pull
+# main and next, the merge queue, and the nightly. Ordinary same-repository pull
 # requests use local gates and skip CI. Without it a version tag publishes
 # whatever is on that commit having run nothing: `prepublishOnly` builds, so a
 # broken build fails the release, but the tests were never run in CI.
@@ -40,6 +40,7 @@ on:
   push:
     branches:
       - main
+      - next
   pull_request:
     types: [opened, synchronize, reopened, edited]
   # The merge queue: GitHub builds main plus the queued pull requests and asks
@@ -149,10 +150,10 @@ jobs:
             [ -n "$file" ] || continue
             counted=$((counted + 1))
             doc=false
-            # README.md and npm-readme.md are not docs: check-readme-browser.ts
-            # runs the fences they mark `example: run`.
+            # Treat README.md as a check input: check-readme-browser.ts
+            # runs its fences marked `example: run`.
             case "$file" in
-              README.md|npm-readme.md) ;;
+              README.md) ;;
               *.md|CHARTER.md|AGENTS.md|.github/ISSUE_TEMPLATE/*|docs/*) doc=true ;;
             esac
             hit_library=false
@@ -162,7 +163,7 @@ jobs:
             esac
             hit_checks=false
             case "$file" in
-              README.md|npm-readme.md|test/*|scripts/check-*|scripts/generate-adapters.ts|scripts/fixtures/*|scripts/conformance/*|scripts/comparators/*|.github/workflows/*|.github/actions/*)
+              README.md|test/*|scripts/check-*|scripts/generate-adapters.ts|scripts/fixtures/*|scripts/conformance/*|scripts/comparators/*|.github/workflows/*|.github/actions/*)
                 hit_checks=true ;;
             esac
             if [ "$hit_library" = true ]; then library=true; fi
@@ -203,6 +204,9 @@ jobs:
         id: select
         env:
           CI_CHANGED_FILES: ${{ runner.temp }}/changed-files.txt
+          # Event and ref let a push to next run the host-* browser groups only, leaving main unchanged.
+          CI_EVENT_NAME: ${{ github.event_name }}
+          CI_REF: ${{ github.ref }}
           # The switch: `1` turns the fast tier on. Unset, a pull request runs every check.
           CI_FAST_TIER: ${{ vars.CI_FAST_TIER }}
           # Only a pull request into the branch the merge queue protects takes the fast tier.
@@ -546,11 +550,14 @@ jobs:
             if [ "$GITHUB_EVENT_NAME" = schedule ]; then
               sha=$(git rev-parse HEAD)
               branch=next
+            elif [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/next ]; then
+              branch=next
             fi
             gh api "repos/$GITHUB_REPOSITORY/commits/$sha/pulls" |
               jq -r --arg sha "$sha" --arg branch "$branch" '[.[] | select(.merged_at != null and .merge_commit_sha == $sha and .base.ref == $branch) | .body // ""][0] // ""' \
               > analysis/size-push-pr-body.txt
           fi
+      # Direct pushes to next report growth as warnings. Other events still gate it.
       - name: Report and gate growth since the previous release
         env:
           MTRL_SIZE_BASE: .size-release-base

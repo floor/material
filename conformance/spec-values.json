@@ -2353,273 +2353,273 @@
   "checkbox/error-focus-state-layer-colour": {
     "value": "Error",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox error focus state layer color",
+    "section": "Tokens & specs · Checkbox · Checkbox error focus state layer color",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.error.focus.state-layer.color"
   },
   "checkbox/error-focus-state-layer-opacity": {
     "value": "0.10",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox error focus state layer opacity",
+    "section": "Tokens & specs · Checkbox · Checkbox error focus state layer opacity",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.error.focus.state-layer.opacity"
   },
   "checkbox/error-hover-state-layer-colour": {
     "value": "Error",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox error hover state layer color",
+    "section": "Tokens & specs · Checkbox · Checkbox error hover state layer color",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.error.hover.state-layer.color"
   },
   "checkbox/error-hover-state-layer-opacity": {
     "value": "0.08",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox error hover state layer opacity",
+    "section": "Tokens & specs · Checkbox · Checkbox error hover state layer opacity",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.error.hover.state-layer.opacity"
   },
   "checkbox/error-pressed-state-layer-colour": {
     "value": "Error",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox error pressed state layer color",
+    "section": "Tokens & specs · Checkbox · Checkbox error pressed state layer color",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.error.pressed.state-layer.color"
   },
   "checkbox/error-pressed-state-layer-opacity": {
     "value": "0.10",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox error pressed state layer opacity",
+    "section": "Tokens & specs · Checkbox · Checkbox error pressed state layer opacity",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.error.pressed.state-layer.opacity"
   },
   "checkbox/focus-indicator-colour/unselected/focus": {
     "value": "Secondary",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox focus indicator color",
+    "section": "Tokens & specs · Checkbox · Checkbox focus indicator color",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.focus.indicator.color"
   },
   "checkbox/focus-indicator-offset/default": {
     "value": "2dp",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox focus indicator offset",
+    "section": "Tokens & specs · Checkbox · Checkbox focus indicator offset",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.focus.indicator.outline.offset"
   },
   "checkbox/focus-indicator-thickness/default": {
     "value": "3dp",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox focus indicator thickness",
+    "section": "Tokens & specs · Checkbox · Checkbox focus indicator thickness",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.focus.indicator.thickness"
   },
   "checkbox/selected-disabled-container-colour": {
     "value": "OnSurface",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected disabled container color",
+    "section": "Tokens & specs · Checkbox · Checkbox selected disabled container color",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.selected.disabled.container.color"
   },
   "checkbox/selected-disabled-container-opacity": {
     "value": "0.38",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected disabled container opacity",
+    "section": "Tokens & specs · Checkbox · Checkbox selected disabled container opacity",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.selected.disabled.container.opacity"
   },
   "checkbox/selected-disabled-icon-colour": {
     "value": "Surface",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected disabled icon color",
+    "section": "Tokens & specs · Checkbox · Checkbox selected disabled icon color",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.selected.disabled.icon.color"
   },
   "checkbox/selected-disabled-outline-width": {
     "value": "0dp",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected disabled container outline width",
+    "section": "Tokens & specs · Checkbox · Checkbox selected disabled container outline width",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.selected.disabled.container.outline.width"
   },
   "checkbox/selected-error-container-colour": {
     "value": "Error",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected error container color",
+    "section": "Tokens & specs · Checkbox · Checkbox selected error container color",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.selected.error.container.color"
   },
   "checkbox/selected-error-focus-container-colour": {
     "value": "Error",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected error focus container color",
+    "section": "Tokens & specs · Checkbox · Checkbox selected error focus container color",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.selected.error.focus.container.color"
   },
   "checkbox/selected-error-focus-icon-colour": {
     "value": "OnError",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected error focus icon color",
+    "section": "Tokens & specs · Checkbox · Checkbox selected error focus icon color",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.selected.error.focus.icon.color"
   },
   "checkbox/selected-error-hover-container-colour": {
     "value": "Error",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected error hover container color",
+    "section": "Tokens & specs · Checkbox · Checkbox selected error hover container color",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.selected.error.hover.container.color"
   },
   "checkbox/selected-error-hover-icon-colour": {
     "value": "OnError",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected error hover icon color",
+    "section": "Tokens & specs · Checkbox · Checkbox selected error hover icon color",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.selected.error.hover.icon.color"
   },
   "checkbox/selected-error-icon-colour": {
     "value": "OnError",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected error icon color",
+    "section": "Tokens & specs · Checkbox · Checkbox selected error icon color",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.selected.error.icon.color"
   },
   "checkbox/selected-error-pressed-container-colour": {
     "value": "Error",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected error pressed container color",
+    "section": "Tokens & specs · Checkbox · Checkbox selected error pressed container color",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.selected.error.pressed.container.color"
   },
   "checkbox/selected-error-pressed-icon-colour": {
     "value": "OnError",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected error pressed icon color",
+    "section": "Tokens & specs · Checkbox · Checkbox selected error pressed icon color",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.selected.error.pressed.icon.color"
   },
   "checkbox/selected-focus-state-layer-colour": {
     "value": "Primary",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected focus state layer color",
+    "section": "Tokens & specs · Checkbox · Checkbox selected focus state layer color",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.selected.focus.state-layer.color"
   },
   "checkbox/selected-focus-container-colour": {
     "value": "Primary",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected focus container color",
+    "section": "Tokens & specs · Checkbox · Checkbox selected focus container color",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.selected.focus.container.color"
   },
   "checkbox/selected-focus-icon-colour": {
     "value": "OnPrimary",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected focus icon color",
+    "section": "Tokens & specs · Checkbox · Checkbox selected focus icon color",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.selected.focus.icon.color"
   },
   "checkbox/selected-focus-state-layer-opacity": {
     "value": "0.10",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected focus state layer opacity",
+    "section": "Tokens & specs · Checkbox · Checkbox selected focus state layer opacity",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.selected.focus.state-layer.opacity"
   },
   "checkbox/selected-focus-outline-width": {
     "value": "0dp",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected focus outline width",
+    "section": "Tokens & specs · Checkbox · Checkbox selected focus outline width",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.selected.focus.outline.width"
   },
   "checkbox/selected-hover-state-layer-colour": {
     "value": "Primary",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected hover state layer color",
+    "section": "Tokens & specs · Checkbox · Checkbox selected hover state layer color",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.selected.hover.state-layer.color"
   },
   "checkbox/selected-hover-container-colour": {
     "value": "Primary",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected hover container color",
+    "section": "Tokens & specs · Checkbox · Checkbox selected hover container color",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.selected.hover.container.color"
   },
   "checkbox/selected-hover-icon-colour": {
     "value": "OnPrimary",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected hover icon color",
+    "section": "Tokens & specs · Checkbox · Checkbox selected hover icon color",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.selected.hover.icon.color"
   },
   "checkbox/selected-hover-state-layer-opacity": {
     "value": "0.08",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected hover state layer opacity",
+    "section": "Tokens & specs · Checkbox · Checkbox selected hover state layer opacity",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.selected.hover.state-layer.opacity"
   },
   "checkbox/selected-hover-outline-width": {
     "value": "0dp",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected hover outline width",
+    "section": "Tokens & specs · Checkbox · Checkbox selected hover outline width",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.selected.hover.outline.width"
   },
   "checkbox/selected-icon-colour": {
     "value": "OnPrimary",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected icon color",
+    "section": "Tokens & specs · Checkbox · Checkbox selected icon color",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.selected.icon.color"
   },
   "checkbox/selected-outline-width": {
     "value": "0dp",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected outline width",
+    "section": "Tokens & specs · Checkbox · Checkbox selected outline width",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.selected.outline.width"
   },
   "checkbox/selected-pressed-state-layer-colour": {
     "value": "OnSurface",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected pressed state layer color",
+    "section": "Tokens & specs · Checkbox · Checkbox selected pressed state layer color",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.selected.pressed.state-layer.color"
   },
   "checkbox/selected-pressed-container-colour": {
     "value": "Primary",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected pressed container color",
+    "section": "Tokens & specs · Checkbox · Checkbox selected pressed container color",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.selected.pressed.container.color"
   },
   "checkbox/selected-pressed-icon-colour": {
     "value": "OnPrimary",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected pressed icon color",
+    "section": "Tokens & specs · Checkbox · Checkbox selected pressed icon color",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.selected.pressed.icon.color"
   },
   "checkbox/selected-pressed-state-layer-opacity": {
     "value": "0.10",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected pressed state layer opacity",
+    "section": "Tokens & specs · Checkbox · Checkbox selected pressed state layer opacity",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.selected.pressed.state-layer.opacity"
   },
   "checkbox/selected-pressed-outline-width": {
     "value": "0dp",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox selected pressed outline width",
+    "section": "Tokens & specs · Checkbox · Checkbox selected pressed outline width",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.selected.pressed.outline.width"
   },
   "checkbox/state-layer-shape/default": {
     "value": "CornerFull",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox state layer shape",
+    "section": "Tokens & specs · Checkbox · Checkbox state layer shape",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.state-layer.shape",
     "resolved": {
@@ -2629,147 +2629,147 @@
   "checkbox/unselected-disabled-container-opacity": {
     "value": "0.38",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected disabled container opacity",
+    "section": "Tokens & specs · Checkbox · Checkbox unselected disabled container opacity",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.unselected.disabled.container.opacity"
   },
   "checkbox/unselected-disabled-outline-colour": {
     "value": "OnSurface",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected disabled outline color",
+    "section": "Tokens & specs · Checkbox · Checkbox unselected disabled outline color",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.unselected.disabled.outline.color"
   },
   "checkbox/unselected-disabled-outline-width": {
     "value": "2dp",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected disabled outline width",
+    "section": "Tokens & specs · Checkbox · Checkbox unselected disabled outline width",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.unselected.disabled.outline.width"
   },
   "checkbox/unselected-error-focus-outline-colour": {
     "value": "Error",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected error focus outline color",
+    "section": "Tokens & specs · Checkbox · Checkbox unselected error focus outline color",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.unselected.error.focus.outline.color"
   },
   "checkbox/unselected-error-hover-outline-colour": {
     "value": "Error",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected error hover outline color",
+    "section": "Tokens & specs · Checkbox · Checkbox unselected error hover outline color",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.unselected.error.hover.outline.color"
   },
   "checkbox/unselected-error-outline-colour": {
     "value": "Error",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected error outline color",
+    "section": "Tokens & specs · Checkbox · Checkbox unselected error outline color",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.unselected.error.outline.color"
   },
   "checkbox/unselected-error-pressed-outline-colour": {
     "value": "Error",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected error pressed outline color",
+    "section": "Tokens & specs · Checkbox · Checkbox unselected error pressed outline color",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.unselected.error.pressed.outline.color"
   },
   "checkbox/unselected-focus-state-layer-colour": {
     "value": "OnSurface",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected focus state layer color",
+    "section": "Tokens & specs · Checkbox · Checkbox unselected focus state layer color",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.unselected.focus.state-layer.color"
   },
   "checkbox/unselected-focus-state-layer-opacity": {
     "value": "0.10",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected focus state layer opacity",
+    "section": "Tokens & specs · Checkbox · Checkbox unselected focus state layer opacity",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.unselected.focus.state-layer.opacity"
   },
   "checkbox/unselected-focus-outline-colour": {
     "value": "OnSurface",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected focus outline color",
+    "section": "Tokens & specs · Checkbox · Checkbox unselected focus outline color",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.unselected.focus.outline.color"
   },
   "checkbox/unselected-focus-outline-width": {
     "value": "2dp",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected focus outline width",
+    "section": "Tokens & specs · Checkbox · Checkbox unselected focus outline width",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.unselected.focus.outline.width"
   },
   "checkbox/unselected-hover-state-layer-colour": {
     "value": "OnSurface",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected hover state layer color",
+    "section": "Tokens & specs · Checkbox · Checkbox unselected hover state layer color",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.unselected.hover.state-layer.color"
   },
   "checkbox/unselected-hover-state-layer-opacity": {
     "value": "0.08",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected hover state layer opacity",
+    "section": "Tokens & specs · Checkbox · Checkbox unselected hover state layer opacity",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.unselected.hover.state-layer.opacity"
   },
   "checkbox/unselected-hover-outline-colour": {
     "value": "OnSurface",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected hover outline color",
+    "section": "Tokens & specs · Checkbox · Checkbox unselected hover outline color",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.unselected.hover.outline.color"
   },
   "checkbox/unselected-hover-outline-width": {
     "value": "2dp",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected hover outline width",
+    "section": "Tokens & specs · Checkbox · Checkbox unselected hover outline width",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.unselected.hover.outline.width"
   },
   "checkbox/unselected-outline-colour": {
     "value": "OnSurfaceVariant",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected outline color",
+    "section": "Tokens & specs · Checkbox · Checkbox unselected outline color",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.unselected.outline.color"
   },
   "checkbox/unselected-outline-width": {
     "value": "2dp",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected outline width",
+    "section": "Tokens & specs · Checkbox · Checkbox unselected outline width",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.unselected.outline.width"
   },
   "checkbox/unselected-pressed-state-layer-colour": {
     "value": "Primary",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected pressed state layer color",
+    "section": "Tokens & specs · Checkbox · Checkbox unselected pressed state layer color",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.unselected.pressed.state-layer.color"
   },
   "checkbox/unselected-pressed-state-layer-opacity": {
     "value": "0.10",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected pressed state layer opacity",
+    "section": "Tokens & specs · Checkbox · Checkbox unselected pressed state layer opacity",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.unselected.pressed.state-layer.opacity"
   },
   "checkbox/unselected-pressed-outline-colour": {
     "value": "OnSurface",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected pressed outline color",
+    "section": "Tokens & specs · Checkbox · Checkbox unselected pressed outline color",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.unselected.pressed.outline.color"
   },
   "checkbox/unselected-pressed-outline-width": {
     "value": "2dp",
     "url": "https://m3.material.io/components/checkbox/specs",
-    "section": "Tokens & specs \u00b7 Checkbox \u00b7 Checkbox unselected pressed outline width",
+    "section": "Tokens & specs · Checkbox · Checkbox unselected pressed outline width",
     "read": "2026-12-07",
     "token": "md.comp.checkbox.unselected.pressed.outline.width"
   },
@@ -5207,26 +5207,233 @@
   "navigation-bar/container-colour": {
     "value": "SurfaceContainer",
     "url": "https://m3.material.io/components/navigation-bar/specs",
-    "section": "Tokens & specs · Nav bar - Common · Nav bar container color",
-    "read": "2026-11-26"
+    "section": "Tokens & specs · Nav bar - Common · md.comp.nav-bar.container.color",
+    "read": "2026-12-07"
+  },
+  "navigation-bar/container-elevation": {
+    "value": "Level2",
+    "url": "https://m3.material.io/components/navigation-bar/specs",
+    "section": "Tokens & specs · Nav bar - Common · md.comp.nav-bar.container.elevation",
+    "read": "2026-12-07",
+    "resolved": {
+      "elevation": "3dp"
+    }
   },
   "navigation-bar/container-height/horizontal": {
     "value": "64dp",
     "url": "https://m3.material.io/components/navigation-bar/specs",
-    "section": "Tokens & specs · Nav bar - Common · Nav bar height",
-    "read": "2026-11-26"
+    "section": "Tokens & specs · Nav bar - Common · md.comp.nav-bar.container.height",
+    "read": "2026-12-07"
   },
   "navigation-bar/container-height/vertical": {
     "value": "64dp",
     "url": "https://m3.material.io/components/navigation-bar/specs",
-    "section": "Tokens & specs · Nav bar - Common · Nav bar height",
-    "read": "2026-11-26"
+    "section": "Tokens & specs · Nav bar - Common · md.comp.nav-bar.container.height",
+    "read": "2026-12-07"
+  },
+  "navigation-bar/container-padding-block-start/vertical": {
+    "value": "6dp",
+    "url": "https://m3.material.io/components/navigation-bar/specs",
+    "section": "Tokens & specs · Nav bar - Item - Vertical · md.comp.nav-bar.item.vertical.container.between-space",
+    "read": "2026-12-07"
+  },
+  "navigation-bar/container-shape": {
+    "value": "CornerNone",
+    "url": "https://m3.material.io/components/navigation-bar/specs",
+    "section": "Tokens & specs · Nav bar - Common · md.comp.nav-bar.container.shape",
+    "read": "2026-12-07",
+    "resolved": {
+      "radius": "0dp"
+    }
+  },
+  "navigation-bar/icon-colour/vertical/selected": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-bar/specs",
+    "section": "Tokens & specs · Nav bar - Common · md.comp.nav-bar.item.active.icon.color",
+    "read": "2026-12-07"
+  },
+  "navigation-bar/icon-colour/vertical/unselected": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/navigation-bar/specs",
+    "section": "Tokens & specs · Nav bar - Common · md.comp.nav-bar.item.inactive.icon.color",
+    "read": "2026-12-07"
+  },
+  "navigation-bar/icon-label-gap/horizontal": {
+    "value": "4dp",
+    "url": "https://m3.material.io/components/navigation-bar/specs",
+    "section": "Tokens & specs · Nav bar - Item - Horizontal · md.comp.nav-bar.item.horizontal.active-indicator.icon-label-space",
+    "read": "2026-12-07"
+  },
+  "navigation-bar/icon-size/horizontal": {
+    "value": "24dp",
+    "url": "https://m3.material.io/components/navigation-bar/specs",
+    "section": "Tokens & specs · Nav bar - Common · md.comp.nav-bar.item.icon.size",
+    "read": "2026-12-07"
+  },
+  "navigation-bar/icon-size/vertical": {
+    "value": "24dp",
+    "url": "https://m3.material.io/components/navigation-bar/specs",
+    "section": "Tokens & specs · Nav bar - Common · md.comp.nav-bar.item.icon.size",
+    "read": "2026-12-07"
+  },
+  "navigation-bar/indicator-colour": {
+    "value": "SecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-bar/specs",
+    "section": "Tokens & specs · Nav bar - Common · md.comp.nav-bar.item.active.indicator.color",
+    "read": "2026-12-07"
+  },
+  "navigation-bar/indicator-height/horizontal": {
+    "value": "40dp",
+    "url": "https://m3.material.io/components/navigation-bar/specs",
+    "section": "Tokens & specs · Nav bar - Item - Horizontal · md.comp.nav-bar.item.horizontal.active-indicator.height",
+    "read": "2026-12-07"
+  },
+  "navigation-bar/indicator-height/vertical": {
+    "value": "32dp",
+    "url": "https://m3.material.io/components/navigation-bar/specs",
+    "section": "Tokens & specs · Nav bar - Item - Vertical · md.comp.nav-bar.item.vertical.active-indicator.height",
+    "read": "2026-12-07"
+  },
+  "navigation-bar/indicator-label-gap/vertical": {
+    "value": "4dp",
+    "url": "https://m3.material.io/components/navigation-bar/specs",
+    "section": "Tokens & specs · Nav bar - Common · md.comp.nav-bar.item.active-indicator.icon-label-space",
+    "read": "2026-12-07"
+  },
+  "navigation-bar/indicator-label-spacing/vertical": {
+    "value": "4dp",
+    "url": "https://m3.material.io/components/navigation-bar/specs",
+    "section": "Tokens & specs · Nav bar - Item - Vertical · md.comp.nav-bar.item.vertical.active-indicator.icon-label-space",
+    "read": "2026-12-07"
+  },
+  "navigation-bar/indicator-leading-space/horizontal/selected": {
+    "value": "16dp",
+    "url": "https://m3.material.io/components/navigation-bar/specs",
+    "section": "Tokens & specs · Nav bar - Item - Horizontal · md.comp.nav-bar.item.horizontal.active-indicator.leading-space",
+    "read": "2026-12-07"
+  },
+  "navigation-bar/indicator-shape": {
+    "value": "CornerFull",
+    "url": "https://m3.material.io/components/navigation-bar/specs",
+    "section": "Tokens & specs · Nav bar - Common · md.comp.nav-bar.item.active-indicator.shape",
+    "read": "2026-12-07",
+    "resolved": {
+      "radius": "circle (CornerFull)"
+    }
+  },
+  "navigation-bar/indicator-trailing-space/horizontal/token": {
+    "value": "16dp",
+    "url": "https://m3.material.io/components/navigation-bar/specs",
+    "section": "Tokens & specs · Nav bar - Item - Horizontal · md.comp.nav-bar.item.horizontal.active-indicator.trailing-space",
+    "read": "2026-12-07"
+  },
+  "navigation-bar/indicator-width/vertical": {
+    "value": "56dp",
+    "url": "https://m3.material.io/components/navigation-bar/specs",
+    "section": "Tokens & specs · Nav bar - Item - Vertical · md.comp.nav-bar.item.vertical.active-indicator.width",
+    "read": "2026-12-07"
+  },
+  "navigation-bar/item-spacing/vertical": {
+    "value": "0dp",
+    "url": "https://m3.material.io/components/navigation-bar/specs",
+    "section": "Tokens & specs · Nav bar - Common · md.comp.nav-bar.item.between-space",
+    "read": "2026-12-07"
   },
   "navigation-bar/label-colour/horizontal/selected": {
     "value": "Secondary",
     "url": "https://m3.material.io/components/navigation-bar/specs",
-    "section": "Tokens & specs · Nav bar - Common · Nav bar item active label text color",
-    "read": "2026-11-26"
+    "section": "Tokens & specs · Nav bar - Common · md.comp.nav-bar.item.active.label-text.color",
+    "read": "2026-12-07"
+  },
+  "navigation-bar/label-colour/vertical/selected": {
+    "value": "Secondary",
+    "url": "https://m3.material.io/components/navigation-bar/specs",
+    "section": "Tokens & specs · Nav bar - Common · md.comp.nav-bar.item.active.label-text.color",
+    "read": "2026-12-07"
+  },
+  "navigation-bar/label-colour/vertical/unselected": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/navigation-bar/specs",
+    "section": "Tokens & specs · Nav bar - Common · md.comp.nav-bar.item.inactive.label-text.color",
+    "read": "2026-12-07"
+  },
+  "navigation-bar/label-type/horizontal": {
+    "value": "LabelMedium",
+    "url": "https://m3.material.io/components/navigation-bar/specs",
+    "section": "Tokens & specs · Nav bar - Item - Horizontal · md.comp.nav-bar.item.horizontal.label-text.font",
+    "read": "2026-12-07",
+    "resolved": {
+      "size": "12pt",
+      "weight": "500",
+      "lineHeight": "16pt",
+      "tracking": "0.5pt"
+    }
+  },
+  "navigation-bar/label-type/vertical": {
+    "value": "LabelMedium",
+    "url": "https://m3.material.io/components/navigation-bar/specs",
+    "section": "Tokens & specs · Nav bar - Item - Vertical · md.comp.nav-bar.item.vertical.label-text.font",
+    "read": "2026-12-07",
+    "resolved": {
+      "size": "12pt",
+      "weight": "500",
+      "lineHeight": "16pt",
+      "tracking": "0.5pt"
+    }
+  },
+  "navigation-bar/layer-colour/selected/focus": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-bar/specs",
+    "section": "Tokens & specs · Nav bar - Common · md.comp.nav-bar.item.active.focused.state-layer.color",
+    "read": "2026-12-07"
+  },
+  "navigation-bar/layer-colour/selected/hover": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-bar/specs",
+    "section": "Tokens & specs · Nav bar - Common · md.comp.nav-bar.item.active.hovered.state-layer.color",
+    "read": "2026-12-07"
+  },
+  "navigation-bar/layer-colour/selected/pressed": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-bar/specs",
+    "section": "Tokens & specs · Nav bar - Common · md.comp.nav-bar.item.active.pressed.state-layer.color",
+    "read": "2026-12-07"
+  },
+  "navigation-bar/layer-colour/unselected/focus": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-bar/specs",
+    "section": "Tokens & specs · Nav bar - Common · md.comp.nav-bar.item.inactive.focused.state-layer.color",
+    "read": "2026-12-07"
+  },
+  "navigation-bar/layer-colour/unselected/hover": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-bar/specs",
+    "section": "Tokens & specs · Nav bar - Common · md.comp.nav-bar.item.inactive.hovered.state-layer.color",
+    "read": "2026-12-07"
+  },
+  "navigation-bar/layer-colour/unselected/pressed": {
+    "value": "OnSecondaryContainer",
+    "url": "https://m3.material.io/components/navigation-bar/specs",
+    "section": "Tokens & specs · Nav bar - Common · md.comp.nav-bar.item.inactive.pressed.state-layer.color",
+    "read": "2026-12-07"
+  },
+  "navigation-bar/layer-opacity/selected/focus": {
+    "value": "0.1",
+    "url": "https://m3.material.io/components/navigation-bar/specs",
+    "section": "Tokens & specs · Nav bar - Common · md.comp.nav-bar.item.active.focused.state-layer.opacity",
+    "read": "2026-12-07"
+  },
+  "navigation-bar/layer-opacity/selected/hover": {
+    "value": "0.08",
+    "url": "https://m3.material.io/components/navigation-bar/specs",
+    "section": "Tokens & specs · Nav bar - Common · md.comp.nav-bar.item.active.hovered.state-layer.opacity",
+    "read": "2026-12-07"
+  },
+  "navigation-bar/layer-opacity/selected/pressed": {
+    "value": "0.1",
+    "url": "https://m3.material.io/components/navigation-bar/specs",
+    "section": "Tokens & specs · Nav bar - Common · md.comp.nav-bar.item.active.pressed.state-layer.opacity",
+    "read": "2026-12-07"
   },
   "navigation-drawer/indicator-colour": {
     "value": "SecondaryContainer",
@@ -8402,11 +8609,50 @@
     "section": "Outlined text field measurements · Padding between icons and text",
     "read": "2026-11-27"
   },
+  "timepicker/centre-colour/dial": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "timepicker/centre-shape/dial": {
+    "value": "CornerFull",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07",
+    "resolved": {
+      "radius": "circle (CornerFull)"
+    }
+  },
+  "timepicker/container-elevation/dial": {
+    "value": "Level3",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07",
+    "resolved": {
+      "elevation": "6dp"
+    }
+  },
+  "timepicker/container-elevation/input": {
+    "value": "Level3",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07",
+    "resolved": {
+      "elevation": "6dp"
+    }
+  },
   "timepicker/dial-centre-size": {
     "value": "8dp",
     "url": "https://m3.material.io/components/time-pickers/specs",
     "section": "Vertical dial time picker padding and size measurements",
     "read": "2026-12-02"
+  },
+  "timepicker/dial-colour": {
+    "value": "SurfaceContainerHighest",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
   },
   "timepicker/dial-diameter": {
     "value": "256dp",
@@ -8420,11 +8666,44 @@
     "section": "Vertical dial time picker padding and size measurements",
     "read": "2026-12-02"
   },
+  "timepicker/dial-label-font": {
+    "value": "BodyLarge",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07",
+    "resolved": {
+      "size": "16pt",
+      "weight": "400",
+      "lineHeight": "24pt",
+      "tracking": "0.5pt"
+    }
+  },
+  "timepicker/dial-selected-colour": {
+    "value": "OnPrimary",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "timepicker/dial-shape": {
+    "value": "CornerFull",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07",
+    "resolved": {
+      "radius": "circle (CornerFull)"
+    }
+  },
   "timepicker/dial-track-width": {
     "value": "2dp",
     "url": "https://m3.material.io/components/time-pickers/specs",
     "section": "Vertical dial time picker padding and size measurements",
     "read": "2026-12-02"
+  },
+  "timepicker/dial-unselected-colour": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
   },
   "timepicker/dialog-bottom-padding/dial-vertical": {
     "value": "24dp",
@@ -8437,6 +8716,12 @@
     "url": "https://m3.material.io/components/time-pickers/specs",
     "section": "Tokens & specs · Time picker - Dial · Time picker container color",
     "read": "2026-11-26"
+  },
+  "timepicker/dialog-colour/input": {
+    "value": "SurfaceContainerHigh",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
   },
   "timepicker/dialog-content-side-padding/input": {
     "value": "24dp",
@@ -8468,6 +8753,186 @@
     "section": "Vertical dial time picker padding and size measurements",
     "read": "2026-12-02"
   },
+  "timepicker/field-colour/input": {
+    "value": "SurfaceContainerHighest",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "timepicker/field-colour/input/focus": {
+    "value": "PrimaryContainer",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "timepicker/field-font/input": {
+    "value": "DisplayMedium",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07",
+    "resolved": {
+      "size": "45pt",
+      "weight": "400",
+      "lineHeight": "52pt",
+      "tracking": "0pt"
+    }
+  },
+  "timepicker/field-label-colour/input": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "timepicker/field-label-colour/input/focus": {
+    "value": "OnPrimaryContainer",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "timepicker/field-label-colour/input/hover": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "timepicker/field-shape/input": {
+    "value": "CornerSmall",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07",
+    "resolved": {
+      "radius": "8dp"
+    }
+  },
+  "timepicker/focus-colour/input": {
+    "value": "Secondary",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "timepicker/handle-colour/dial": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "timepicker/handle-shape/dial": {
+    "value": "CornerFull",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07",
+    "resolved": {
+      "radius": "circle (CornerFull)"
+    }
+  },
+  "timepicker/headline-colour/dial": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "timepicker/headline-colour/input": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "timepicker/headline-font/dial": {
+    "value": "LabelMedium",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07",
+    "resolved": {
+      "size": "12pt",
+      "weight": "500",
+      "lineHeight": "16pt",
+      "tracking": "0.5pt"
+    }
+  },
+  "timepicker/headline-font/input": {
+    "value": "LabelMedium",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07",
+    "resolved": {
+      "size": "12pt",
+      "weight": "500",
+      "lineHeight": "16pt",
+      "tracking": "0.5pt"
+    }
+  },
+  "timepicker/hours-label-colour/dial": {
+    "value": "OnPrimaryContainer",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "timepicker/hours-label-colour/dial/focus": {
+    "value": "OnPrimaryContainer",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "timepicker/hours-label-colour/dial/hover": {
+    "value": "OnPrimaryContainer",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "timepicker/hours-label-colour/dial/pressed": {
+    "value": "OnPrimaryContainer",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "timepicker/minutes-colour/dial": {
+    "value": "SurfaceContainerHighest",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "timepicker/minutes-label-colour/dial": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "timepicker/minutes-label-colour/dial/hover": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "timepicker/minutes-label-colour/dial/pressed": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "timepicker/period-font/dial": {
+    "value": "TitleMedium",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07",
+    "resolved": {
+      "size": "16pt",
+      "weight": "500",
+      "lineHeight": "24pt",
+      "tracking": "0.15pt"
+    }
+  },
+  "timepicker/period-font/input": {
+    "value": "TitleMedium",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07",
+    "resolved": {
+      "size": "16pt",
+      "weight": "500",
+      "lineHeight": "24pt",
+      "tracking": "0.15pt"
+    }
+  },
   "timepicker/period-height/dial-horizontal": {
     "value": "38dp",
     "url": "https://m3.material.io/components/time-pickers/specs",
@@ -8486,6 +8951,108 @@
     "section": "Time picker input padding and size measurements",
     "read": "2026-12-02"
   },
+  "timepicker/period-outline-colour/dial": {
+    "value": "Outline",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "timepicker/period-outline-colour/input": {
+    "value": "Outline",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "timepicker/period-outline-width/dial": {
+    "value": "1dp",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "timepicker/period-outline-width/input": {
+    "value": "1dp",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "timepicker/period-selected-colour/dial": {
+    "value": "TertiaryContainer",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "timepicker/period-selected-colour/input": {
+    "value": "TertiaryContainer",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "timepicker/period-selected-label/dial": {
+    "value": "OnTertiaryContainer",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "timepicker/period-selected-label/dial/focus": {
+    "value": "OnTertiaryContainer",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "timepicker/period-selected-label/dial/hover": {
+    "value": "OnTertiaryContainer",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "timepicker/period-selected-label/dial/pressed": {
+    "value": "OnTertiaryContainer",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "timepicker/period-selected-label/input": {
+    "value": "OnTertiaryContainer",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "timepicker/period-selected-label/input/focus": {
+    "value": "OnTertiaryContainer",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "timepicker/period-selected-label/input/hover": {
+    "value": "OnTertiaryContainer",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "timepicker/period-selected-label/input/pressed": {
+    "value": "OnTertiaryContainer",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "timepicker/period-shape/dial": {
+    "value": "CornerSmall",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07",
+    "resolved": {
+      "radius": "8dp"
+    }
+  },
+  "timepicker/period-shape/input": {
+    "value": "CornerSmall",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07",
+    "resolved": {
+      "radius": "8dp"
+    }
+  },
   "timepicker/period-tracking/dial": {
     "value": "TitleMedium",
     "url": "https://m3.material.io/components/time-pickers/specs",
@@ -8497,6 +9064,42 @@
       "lineHeight": "24pt",
       "tracking": "0.15pt"
     }
+  },
+  "timepicker/period-unselected-label/dial": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "timepicker/period-unselected-label/dial/hover": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "timepicker/period-unselected-label/dial/pressed": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "timepicker/period-unselected-label/input": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "timepicker/period-unselected-label/input/hover": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "timepicker/period-unselected-label/input/pressed": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
   },
   "timepicker/period-width/dial-horizontal": {
     "value": "216dp",
@@ -8516,6 +9119,78 @@
     "section": "Time picker input padding and size measurements",
     "read": "2026-12-02"
   },
+  "timepicker/selector-font/dial": {
+    "value": "DisplayLarge",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07",
+    "resolved": {
+      "size": "57pt",
+      "weight": "400",
+      "lineHeight": "64pt",
+      "tracking": "-0.25pt"
+    }
+  },
+  "timepicker/separator-colour/dial": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "timepicker/separator-colour/input": {
+    "value": "OnSurface",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "timepicker/separator-font/dial": {
+    "value": "DisplayLarge",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07",
+    "resolved": {
+      "size": "57pt",
+      "weight": "400",
+      "lineHeight": "64pt",
+      "tracking": "-0.25pt"
+    }
+  },
+  "timepicker/separator-font/input": {
+    "value": "DisplayLarge",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07",
+    "resolved": {
+      "size": "57pt",
+      "weight": "400",
+      "lineHeight": "64pt",
+      "tracking": "-0.25pt"
+    }
+  },
+  "timepicker/separator-width": {
+    "value": "16dp",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "timepicker/supporting-colour/input": {
+    "value": "OnSurfaceVariant",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
+  },
+  "timepicker/supporting-font/input": {
+    "value": "BodySmall",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07",
+    "resolved": {
+      "size": "12pt",
+      "weight": "400",
+      "lineHeight": "16pt",
+      "tracking": "0.4pt"
+    }
+  },
   "timepicker/time-field-height/input": {
     "value": "72dp",
     "url": "https://m3.material.io/components/time-pickers/specs",
@@ -8534,6 +9209,15 @@
     "section": "Vertical dial time picker padding and size measurements",
     "read": "2026-12-02"
   },
+  "timepicker/time-selector-shape/dial": {
+    "value": "CornerSmall",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07",
+    "resolved": {
+      "radius": "8dp"
+    }
+  },
   "timepicker/time-selector-width/dial-vertical": {
     "value": "96dp",
     "url": "https://m3.material.io/components/time-pickers/specs",
@@ -8545,6 +9229,12 @@
     "url": "https://m3.material.io/components/time-pickers/specs",
     "section": "Vertical dial time picker padding and size measurements",
     "read": "2026-12-02"
+  },
+  "timepicker/track-colour/dial": {
+    "value": "Primary",
+    "url": "https://m3.material.io/components/time-pickers/specs",
+    "section": "Measurements",
+    "read": "2026-12-07"
   },
   "toolbar/docked/height": {
     "value": "64dp",
@@ -11410,5 +12100,398 @@
     "section": "Tokens & specs · App bar - Common · App bar right padding",
     "read": "2026-12-07",
     "token": "md.comp.app-bar.trailing-space"
+  },
+  "split-button/gap/size-xs": {
+    "value": "2dp",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs · Split button · Xsmall · Xsmall between space",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.xsmall.between-space"
+  },
+  "split-button/gap/size-s": {
+    "value": "2dp",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs · Split button · Small · Small between space",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.small.between-space"
+  },
+  "split-button/gap/size-l": {
+    "value": "2dp",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs · Split button · Large · Large between space",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.large.between-space"
+  },
+  "split-button/gap/size-xl": {
+    "value": "2dp",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs · Split button · Xlarge · Xlarge between space",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.xlarge.between-space"
+  },
+  "split-button/leading-padding-start/size-xs": {
+    "value": "12dp",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs · Split button · Xsmall · Xsmall.Leading Button leading space",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.xsmall.leading-button.leading-space"
+  },
+  "split-button/leading-padding-start/size-s": {
+    "value": "16dp",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs · Split button · Small · Small.Leading Button leading space",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.small.leading-button.leading-space"
+  },
+  "split-button/leading-padding-start/size-m": {
+    "value": "24dp",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs · Split button · Medium · Medium.Leading Button leading space",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.medium.leading-button.leading-space"
+  },
+  "split-button/leading-padding-start/size-l": {
+    "value": "48dp",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs · Split button · Large · Large.Leading Button leading space",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.large.leading-button.leading-space"
+  },
+  "split-button/leading-padding-start/size-xl": {
+    "value": "64dp",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs · Split button · Xlarge · Xlarge.Leading Button leading space",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.xlarge.leading-button.leading-space"
+  },
+  "split-button/leading-padding-end/size-xs": {
+    "value": "10dp",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs · Split button · Xsmall · Xsmall.Leading Button trailing space",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.xsmall.leading-button.trailing-space"
+  },
+  "split-button/leading-padding-end/size-s": {
+    "value": "12dp",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs · Split button · Small · Small.Leading Button trailing space",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.small.leading-button.trailing-space"
+  },
+  "split-button/leading-padding-end/size-m": {
+    "value": "24dp",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs · Split button · Medium · Medium.Leading Button trailing space",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.medium.leading-button.trailing-space"
+  },
+  "split-button/leading-padding-end/size-l": {
+    "value": "48dp",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs · Split button · Large · Large.Leading Button trailing space",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.large.leading-button.trailing-space"
+  },
+  "split-button/leading-padding-end/size-xl": {
+    "value": "64dp",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs · Split button · Xlarge · Xlarge.Leading Button trailing space",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.xlarge.leading-button.trailing-space"
+  },
+  "split-button/trailing-padding-start/size-xs": {
+    "value": "13dp",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs · Split button · Xsmall · Xsmall.Trailing Button leading space",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.xsmall.trailing-button.leading-space"
+  },
+  "split-button/trailing-padding-start/size-s": {
+    "value": "13dp",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs · Split button · Small · Small.Trailing Button leading space",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.small.trailing-button.leading-space"
+  },
+  "split-button/trailing-padding-start/size-m": {
+    "value": "15dp",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs · Split button · Medium · Medium.Trailing Button leading space",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.medium.trailing-button.leading-space"
+  },
+  "split-button/trailing-padding-start/size-l": {
+    "value": "29dp",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs · Split button · Large · Large.Trailing Button leading space",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.large.trailing-button.leading-space"
+  },
+  "split-button/trailing-padding-start/size-xl": {
+    "value": "43dp",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs · Split button · Xlarge · Xlarge.Trailing Button leading space",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.xlarge.trailing-button.leading-space"
+  },
+  "split-button/trailing-padding-end/size-xs": {
+    "value": "13dp",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs · Split button · Xsmall · Xsmall.Trailing Button trailing space",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.xsmall.trailing-button.trailing-space"
+  },
+  "split-button/trailing-padding-end/size-s": {
+    "value": "13dp",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs · Split button · Small · Small.Trailing Button trailing space",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.small.trailing-button.trailing-space"
+  },
+  "split-button/trailing-padding-end/size-m": {
+    "value": "15dp",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs · Split button · Medium · Medium.Trailing Button trailing space",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.medium.trailing-button.trailing-space"
+  },
+  "split-button/trailing-padding-end/size-l": {
+    "value": "29dp",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs · Split button · Large · Large.Trailing Button trailing space",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.large.trailing-button.trailing-space"
+  },
+  "split-button/trailing-padding-end/size-xl": {
+    "value": "43dp",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs · Split button · Xlarge · Xlarge.Trailing Button trailing space",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.xlarge.trailing-button.trailing-space"
+  },
+  "split-button/trailing-icon/size-xs": {
+    "value": "22dp",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs · Split button · Xsmall · Xsmall.Trailing Button.Icon size",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.xsmall.trailing-button.icon.size"
+  },
+  "split-button/trailing-icon/size-s": {
+    "value": "22dp",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs · Split button · Small · Small.Trailing Button.Icon size",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.small.trailing-button.icon.size"
+  },
+  "split-button/trailing-icon/size-l": {
+    "value": "38dp",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs · Split button · Large · Large.Trailing Button.Icon size",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.large.trailing-button.icon.size"
+  },
+  "split-button/trailing-icon/size-xl": {
+    "value": "50dp",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs · Split button · Xlarge · Xlarge.Trailing Button.Icon size",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.xlarge.trailing-button.icon.size"
+  },
+  "split-button/outer-corner-size/size-xs": {
+    "value": "50%",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs · Split button · Xsmall · Xsmall.Outer Corner corner size",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.xsmall.outer-corner.corner-size"
+  },
+  "split-button/outer-corner/size-xs": {
+    "value": "50%",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs · Split button · Xsmall · Xsmall.Container shape",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.xsmall.container.shape"
+  },
+  "split-button/outer-corner/size-s": {
+    "value": "50%",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs · Split button · Small · Small.Container shape",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.small.container.shape"
+  },
+  "split-button/outer-corner/size-m": {
+    "value": "50%",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs · Split button · Medium · Medium.Container shape",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.medium.container.shape"
+  },
+  "split-button/outer-corner/size-l": {
+    "value": "50%",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs · Split button · Large · Large.Container shape",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.large.container.shape"
+  },
+  "split-button/outer-corner/size-xl": {
+    "value": "50%",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs · Split button · Xlarge · Xlarge.Container shape",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.xlarge.container.shape"
+  },
+  "split-button/inner-corner-hovered/size-xs": {
+    "value": "CornerSmall",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs · Split button · Xsmall · Xsmall.Inner Corner.Hovered corner size",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.xsmall.inner-corner.hovered.corner-size",
+    "resolved": {
+      "radius": "8dp"
+    }
+  },
+  "split-button/inner-corner-hovered/size-s": {
+    "value": "CornerMedium",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs · Split button · Small · Small.Inner Corner.Hovered corner size",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.small.inner-corner.hovered.corner-size",
+    "resolved": {
+      "radius": "12dp"
+    }
+  },
+  "split-button/inner-corner-hovered/size-m": {
+    "value": "CornerMedium",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs · Split button · Medium · Medium.Inner Corner.Hovered corner size",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.medium.inner-corner.hovered.corner-size",
+    "resolved": {
+      "radius": "12dp"
+    }
+  },
+  "split-button/inner-corner-hovered/size-l": {
+    "value": "CornerLargeIncreased",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs · Split button · Large · Large.Inner Corner.Hovered corner size",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.large.inner-corner.hovered.corner-size",
+    "resolved": {
+      "radius": "20dp"
+    }
+  },
+  "split-button/inner-corner-hovered/size-xl": {
+    "value": "CornerLargeIncreased",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs · Split button · Xlarge · Xlarge.Inner Corner.Hovered corner size",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.xlarge.inner-corner.hovered.corner-size",
+    "resolved": {
+      "radius": "20dp"
+    }
+  },
+  "split-button/inner-corner-pressed/size-xs": {
+    "value": "CornerSmall",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs · Split button · Xsmall · Xsmall.Inner Corner.Pressed corner size",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.xsmall.inner-corner.pressed.corner-size",
+    "resolved": {
+      "radius": "8dp"
+    }
+  },
+  "split-button/inner-corner-pressed/size-s": {
+    "value": "CornerMedium",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs · Split button · Small · Small.Inner Corner.Pressed corner size",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.small.inner-corner.pressed.corner-size",
+    "resolved": {
+      "radius": "12dp"
+    }
+  },
+  "split-button/inner-corner-pressed/size-m": {
+    "value": "CornerMedium",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs · Split button · Medium · Medium.Inner Corner.Pressed corner size",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.medium.inner-corner.pressed.corner-size",
+    "resolved": {
+      "radius": "12dp"
+    }
+  },
+  "split-button/inner-corner-pressed/size-l": {
+    "value": "CornerLargeIncreased",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs · Split button · Large · Large.Inner Corner.Pressed corner size",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.large.inner-corner.pressed.corner-size",
+    "resolved": {
+      "radius": "20dp"
+    }
+  },
+  "split-button/inner-corner-pressed/size-xl": {
+    "value": "CornerLargeIncreased",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs · Split button · Xlarge · Xlarge.Inner Corner.Pressed corner size",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.xlarge.inner-corner.pressed.corner-size",
+    "resolved": {
+      "radius": "20dp"
+    }
+  },
+  "split-button/trailing-selected-corner/size-xs": {
+    "value": "50%",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs · Split button · Xsmall · Xsmall.Trailing Button.Inner Corner.Selected corner size",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.xsmall.trailing-button.inner-corner.selected.corner-size"
+  },
+  "split-button/trailing-selected-corner/size-s": {
+    "value": "50%",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs · Split button · Small · Small.Trailing Button.Inner Corner.Selected corner size",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.small.trailing-button.inner-corner.selected.corner-size"
+  },
+  "split-button/trailing-selected-corner/size-m": {
+    "value": "50%",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs · Split button · Medium · Medium.Trailing Button.Inner Corner.Selected corner size",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.medium.trailing-button.inner-corner.selected.corner-size"
+  },
+  "split-button/trailing-selected-corner/size-l": {
+    "value": "50%",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs · Split button · Large · Large.Trailing Button.Inner Corner.Selected corner size",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.large.trailing-button.inner-corner.selected.corner-size"
+  },
+  "split-button/trailing-selected-corner/size-xl": {
+    "value": "50%",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs · Split button · Xlarge · Xlarge.Trailing Button.Inner Corner.Selected corner size",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.xlarge.trailing-button.inner-corner.selected.corner-size"
+  },
+  "split-button/inner-corner/filled-xs/rest": {
+    "value": "CornerExtraSmall",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs · Split button · Xsmall · Xsmall.Inner Corner corner size",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.xsmall.inner-corner.corner-size",
+    "resolved": {
+      "radius": "4dp"
+    }
+  },
+  "split-button/inner-corner/filled-s/rest": {
+    "value": "CornerExtraSmall",
+    "url": "https://m3.material.io/components/split-button/specs",
+    "section": "Tokens & specs · Split button · Small · Small.Inner Corner corner size",
+    "read": "2026-12-07",
+    "token": "md.comp.split-button.small.inner-corner.corner-size",
+    "resolved": {
+      "radius": "4dp"
+    }
   }
 }
