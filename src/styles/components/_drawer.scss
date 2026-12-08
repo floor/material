@@ -466,7 +466,9 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
         &:focus-visible {
             color: t.color("on-surface");
             outline: 3px solid t.color("secondary");
-            outline-offset: 2px;
+            // M3's drawer token draws the focus indicator inside the item
+            // (md.sys.state.focus-indicator.inner-offset, -3 dp)
+            outline-offset: -3px;
             z-index: 1;
 
             .#{$component}__active-indicator::after {
