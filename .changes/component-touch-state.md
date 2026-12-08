@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Touch state.** The component returned by a factory now exposes the current touch coordinates, active flag, and target. The same state clears its active flag and target when the touch ends or the component is destroyed.
+**Core**: Returned components now expose live touch coordinates, active flag, and target, clearing them on touch end or destroy. (#761)
