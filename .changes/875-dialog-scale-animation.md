@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Dialog**: apply the `.mtrl-dialog--scale` class for the default scale animation so dialogs scale from center (#875)
+**Dialog**: apply explicit `animation: "scale"` on basic dialogs while keeping the default vertical expand and excluding full-screen dialogs (#875)

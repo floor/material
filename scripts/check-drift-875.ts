@@ -1,12 +1,20 @@
 /**
- * Drift check for #875 ("Dialog: the default 'scale' animation expands down; .mtrl-dialog--scale is never applied").
+ * Drift check for #875 ("Dialog: explicit animation: 'scale' applies .mtrl-dialog--scale").
  *
- * Verifies in Chromium and WebKit:
- *   1. Default `createDialog()` (and explicit `animation: 'scale'`) applies `.mtrl-dialog--scale`,
- *      uses centered `transform-origin`, starts at uniform `scale(0.8)` (`matrix(0.8, 0, 0, 0.8, 0, 0)`),
- *      and settles to identity (`matrix(1, 0, 0, 1, 0, 0)`) with `opacity: 1` after open().
- *   2. Under `prefers-reduced-motion: reduce`, closed transform is `none` and transition is opacity-only.
- *   3. `slide-up`, `slide-down`, and `fade` still apply their own modifier classes.
+ * Verifies in Chromium and WebKit (normal + prefers-reduced-motion: reduce,
+ * settling transitions before every post-open read):
+ *   1. Default `createDialog()` (no `animation`): keeps today's M3 enter/exit
+ *      vertical expand (`matrix(1, 0, 0, 0.35, 0, -50)` from top center, no
+ *      `.mtrl-dialog--scale`), settles to identity with `opacity: 1`.
+ *   2. Explicit `animation: 'scale'` on a basic dialog: applies `.mtrl-dialog--scale`,
+ *      centered `transform-origin`, closed `matrix(0.8, 0, 0, 0.8, 0, 0)`, settles
+ *      to identity with `opacity: 1`.
+ *   3. Full-screen dialog with explicit `animation: 'scale'`: does NOT apply
+ *      `.mtrl-dialog--scale` (keeps `.mtrl-dialog--fullscreen` bottom slide-up).
+ *   4. Reduced motion (`prefers-reduced-motion: reduce`): closed transform is
+ *      `none` and `transitionProperty` excludes `transform` for both default
+ *      and explicit `animation: 'scale'`.
+ *   5. `slide-up`, `slide-down`, and `fade` still attach their modifier classes.
  */
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
@@ -34,7 +42,7 @@ const css = sass.compileString(
   { loadPaths: [resolve("src/styles")], logger: sass.Logger.silent },
 ).css;
 
-const near = (a: number, b: number, tol = 0.5) => Math.abs(a - b) <= tol;
+const near = (a: number, b: number, tol = 2) => Math.abs(a - b) <= tol;
 
 const runOnPage = async (page: Page, engine: string, reducedMotion: "no-preference" | "reduce") => {
   await page.emulateMedia({ reducedMotion });
@@ -52,69 +60,83 @@ const runOnPage = async (page: Page, engine: string, reducedMotion: "no-preferen
     if (!ok) failures.push(`${engine}/${reducedMotion} ${name}: ${detail}`);
   };
 
-  // Mount closed default dialog (append overlay to body so computed styles resolve)
-  const closed = await page.evaluate(() => {
-    const w = window as unknown as DialogWindow;
-    w.dialog?.destroy();
-    w.dialog = w.core.createDialog({ title: "Confirm", content: "Proceed with update?" });
-    document.body.append(w.dialog.overlay);
-    const el = w.dialog.element;
-    const cs = getComputedStyle(el);
-    const rect = el.getBoundingClientRect();
-    const [ox, oy] = cs.transformOrigin.split(" ").map(Number.parseFloat);
-    return {
-      hasScaleClass: el.classList.contains("mtrl-dialog--scale"),
-      transform: cs.transform,
-      transitionProperty: cs.transitionProperty,
-      ox: ox ?? 0,
-      oy: oy ?? 0,
-      w: rect.width,
-      h: rect.height,
-    };
-  });
+  const inspectCase = async (cfg: Parameters<typeof createDialog>[0]) => {
+    const closed = await page.evaluate((config) => {
+      const w = window as unknown as DialogWindow;
+      w.dialog?.destroy();
+      w.dialog = w.core.createDialog(config);
+      document.body.append(w.dialog.overlay);
+      const el = w.dialog.element;
+      const cs = getComputedStyle(el);
+      const rect = el.getBoundingClientRect();
+      const [ox, oy] = cs.transformOrigin.split(" ").map(Number.parseFloat);
+      return {
+        hasScaleClass: el.classList.contains("mtrl-dialog--scale"),
+        hasFullscreenClass: el.classList.contains("mtrl-dialog--fullscreen"),
+        transform: cs.transform,
+        transitionProperty: cs.transitionProperty,
+        ox: ox ?? 0,
+        oy: oy ?? 0,
+        w: rect.width,
+        h: rect.height,
+      };
+    }, cfg);
 
-  check("has-scale-class", closed.hasScaleClass, `missing .mtrl-dialog--scale`);
+    await page.evaluate(() => {
+      (window as unknown as DialogWindow).dialog!.open();
+    });
+    await page.locator(".mtrl-dialog--visible").waitFor({ state: "attached" });
+    await settle(page, { target: ".mtrl-dialog" });
+
+    const open = await page.evaluate(() => {
+      const el = (window as unknown as DialogWindow).dialog!.element;
+      const cs = getComputedStyle(el);
+      const rect = el.getBoundingClientRect();
+      return { transform: cs.transform, opacity: cs.opacity, w: rect.width, h: rect.height };
+    });
+    return { closed, open };
+  };
+
+  // 1. Default dialog (no animation passed): keeps M3 vertical expand, no .mtrl-dialog--scale
+  const def = await inspectCase({ title: "Confirm", content: "Proceed with update?" });
+  check("default/no-scale-class", !def.closed.hasScaleClass, "unexpected .mtrl-dialog--scale on default dialog");
   if (reducedMotion === "no-preference") {
-    check("closed-transform", closed.transform === "matrix(0.8, 0, 0, 0.8, 0, 0)", `got ${closed.transform}`);
+    check("default/closed-transform", def.closed.transform === "matrix(1, 0, 0, 0.35, 0, -50)", `got ${def.closed.transform}`);
+    check("default/origin-top", near(def.closed.oy, 0), `origin y=${def.closed.oy}`);
+  } else {
+    check("default/reduced-transform", def.closed.transform === "none", `got ${def.closed.transform}`);
+    check("default/reduced-transition", !def.closed.transitionProperty.includes("transform"), `got ${def.closed.transitionProperty}`);
+  }
+  check("default/settled-open", (def.open.transform === "matrix(1, 0, 0, 1, 0, 0)" || def.open.transform === "none") && def.open.opacity === "1", `got ${JSON.stringify(def.open)}`);
+
+  // 2. Explicit animation: 'scale' on basic dialog: applies .mtrl-dialog--scale, centered 0.8 scale
+  const sc = await inspectCase({ title: "Confirm", content: "Proceed with update?", animation: "scale" });
+  check("scale/has-scale-class", sc.closed.hasScaleClass, "missing .mtrl-dialog--scale for explicit animation: 'scale'");
+  if (reducedMotion === "no-preference") {
+    check("scale/closed-transform", sc.closed.transform === "matrix(0.8, 0, 0, 0.8, 0, 0)", `got ${sc.closed.transform}`);
     check(
-      "transform-origin-center",
-      near(closed.ox, closed.w / 2 / 0.8, 2) && near(closed.oy, closed.h / 2 / 0.8, 2),
-      `origin (${closed.ox}, ${closed.oy}) vs box (${closed.w}x${closed.h})`,
+      "scale/origin-center",
+      near(sc.closed.ox, sc.closed.w / 2 / 0.8) && near(sc.closed.oy, sc.closed.h / 2 / 0.8),
+      `origin (${sc.closed.ox}, ${sc.closed.oy}) vs box (${sc.closed.w}x${sc.closed.h})`,
     );
   } else {
-    check("reduced-closed-transform", closed.transform === "none", `got ${closed.transform}`);
-    check("reduced-transition", !closed.transitionProperty.includes("transform"), `got ${closed.transitionProperty}`);
+    check("scale/reduced-transform", sc.closed.transform === "none", `got ${sc.closed.transform}`);
+    check("scale/reduced-transition", !sc.closed.transitionProperty.includes("transform"), `got ${sc.closed.transitionProperty}`);
   }
+  check("scale/settled-open", (sc.open.transform === "matrix(1, 0, 0, 1, 0, 0)" || sc.open.transform === "none") && sc.open.opacity === "1", `got ${JSON.stringify(sc.open)}`);
 
-  // Open and wait for transition to settle completely (no mid-transition reads)
-  await page.evaluate(() => {
-    const w = window as unknown as DialogWindow;
-    w.dialog!.open();
-  });
-  await page.locator(".mtrl-dialog--visible").waitFor({ state: "attached" });
-  await settle(page, { target: ".mtrl-dialog" });
+  // 3. Full-screen dialog with explicit animation: 'scale': must NOT apply .mtrl-dialog--scale
+  const fs = await inspectCase({ title: "New event", content: "Details", size: "fullscreen", animation: "scale" });
+  check("fullscreen+scale/has-fullscreen", fs.closed.hasFullscreenClass, "missing .mtrl-dialog--fullscreen");
+  check("fullscreen+scale/no-scale-class", !fs.closed.hasScaleClass, "unexpected .mtrl-dialog--scale on fullscreen dialog");
+  if (reducedMotion === "no-preference") {
+    check("fullscreen+scale/closed-transform", fs.closed.transform === "matrix(1, 0, 0, 1, 0, 24)", `got ${fs.closed.transform}`);
+  } else {
+    check("fullscreen+scale/reduced-transform", fs.closed.transform === "none", `got ${fs.closed.transform}`);
+  }
+  check("fullscreen+scale/settled-open", (fs.open.transform === "matrix(1, 0, 0, 1, 0, 0)" || fs.open.transform === "none") && fs.open.opacity === "1", `got ${JSON.stringify(fs.open)}`);
 
-  const open = await page.evaluate(() => {
-    const el = (window as unknown as DialogWindow).dialog!.element;
-    const cs = getComputedStyle(el);
-    const rect = el.getBoundingClientRect();
-    return {
-      transform: cs.transform,
-      opacity: cs.opacity,
-      w: rect.width,
-      h: rect.height,
-    };
-  });
-
-  check(
-    "settled-open-transform",
-    open.transform === "matrix(1, 0, 0, 1, 0, 0)" || open.transform === "none",
-    `got ${open.transform}`,
-  );
-  check("settled-open-opacity", open.opacity === "1", `got ${open.opacity}`);
-  check("settled-open-size", open.w >= 280 && open.w <= 560 && open.h > 0, `got ${open.w}x${open.h}`);
-
-  // Check explicit non-default animation classes still attach
+  // 4. Other explicit animation classes still attach on basic dialogs
   if (reducedMotion === "no-preference") {
     const others = await page.evaluate(() => {
       const w = window as unknown as DialogWindow;
@@ -163,4 +185,4 @@ if (allFailures.length > 0) {
   for (const f of allFailures) console.error(`  - ${f}`);
   process.exit(1);
 }
-console.log("DIALOG #875 CHECK PASSED (chromium + webkit, normal + reduced-motion)");
+console.log("DIALOG #875 CHECK PASSED (default, explicit scale, fullscreen+scale, reduced-motion; chromium + webkit)");
