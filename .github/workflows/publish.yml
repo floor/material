@@ -21,7 +21,7 @@
 # npm's trusted publisher cannot tell the two lines apart (it knows the
 # repository and this file's name, not the branch).
 # When NEXT_PRERELEASE_PUBLISH is 1, each signed next push can publish an
-# untagged next-minor preview. The preview jobs never create a GitHub Release.
+# untagged preview of the package.json release. The preview jobs never create a GitHub Release.
 # Never push this repository's version tags to floor/material: a pushed v* tag
 # starts a publish there.
 name: Release
@@ -356,6 +356,7 @@ jobs:
     outputs:
       artifacts: ${{ steps.pack.outputs.artifacts }}
       tags: ${{ steps.plan.outputs.tags }}
+      base_version: ${{ steps.plan.outputs.base_version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -375,10 +376,11 @@ jobs:
           git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/next
           tags=$(npm view material dist-tags --json --prefer-online --registry=https://registry.npmjs.org | jq -ceS)
           latest=$(jq -er '.latest' <<<"$tags")
+          base=$(jq -er '.version' package.json)
           next=$(jq -er '.next // ""' <<<"$tags")
           versions="$RUNNER_TEMP/preview-versions.json"
           npm view material versions --json --prefer-online --registry=https://registry.npmjs.org > "$versions"
-          bun scripts/next-prerelease.ts versions "$latest" "$versions" > "$RUNNER_TEMP/preview-candidates"
+          bun scripts/next-prerelease.ts versions "$base" "$latest" "$versions" > "$RUNNER_TEMP/preview-candidates"
           git merge-base --is-ancestor "refs/tags/v$latest" "$GITHUB_SHA" || {
             echo "::error::Preview SHA must include stable v$latest; sync next and push again"
             exit 1
@@ -402,7 +404,7 @@ jobs:
               exit 0
             fi
           fi
-          echo "tags=$tags" >> "$GITHUB_OUTPUT"
+          printf 'tags=%s\nbase_version=%s\n' "$tags" "$base" >> "$GITHUB_OUTPUT"
       - name: Require CI on the pushed SHA
         if: steps.plan.outputs.tags != ''
         env:
@@ -500,6 +502,7 @@ jobs:
         env:
           EXPECTED_TAGS: ${{ needs.preview-verify.outputs.tags }}
           VERIFIED_ARTIFACTS: ${{ needs.preview-verify.outputs.artifacts }}
+          BASE_VERSION: ${{ needs.preview-verify.outputs.base_version }}
           PREVIEW_DIST_TAG: next
         run: |
           reject() { echo "::error::$1"; exit 1; }
@@ -510,7 +513,13 @@ jobs:
           latest=$(jq -er '.latest' <<<"$EXPECTED_TAGS")
           stable_pattern='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
           [[ "$latest" =~ $stable_pattern ]] || reject "Invalid stable latest version"
-          prefix=$(node -e 'const [major, minor] = process.argv[1].split("."); console.log(major + "." + (BigInt(minor) + 1n) + ".0-next.")' "$latest")
+          [[ "$BASE_VERSION" =~ $stable_pattern ]] || reject "Invalid package.json version"
+          node -e '
+            const [planned, stable] = process.argv.slice(1).map(value => value.split(".").map(BigInt));
+            const difference = planned.map((part, index) => part - stable[index]).find(part => part !== 0n) ?? 0n;
+            process.exitCode = difference > 0n ? 0 : 1;
+          ' "$BASE_VERSION" "$latest" || reject "package.json version $BASE_VERSION must be newer than npm latest $latest"
+          prefix="$BASE_VERSION-next."
           view() { npm view "$@" --json --prefer-online --registry=https://registry.npmjs.org; }
           report() {
             printf 'version=%s\nintegrity=%s\n' "$version" "$expected" >> "$GITHUB_OUTPUT"

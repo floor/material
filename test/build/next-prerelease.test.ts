@@ -18,12 +18,20 @@ const version = "3.18.0-next.0";
 const nextVersion = "3.18.0-next.1";
 const tags = '{"latest":"3.17.4","next":"3.17.4"}';
 
-test("allocates successive next-minor versions across gaps, patches and stable promotions", () => {
-  expect(previewVersions("3.17.3", [])).toEqual([version, nextVersion, "3.18.0-next.2"]);
+test("allocates successive previews for the declared release across gaps", () => {
+  expect(previewVersions("3.18.0", "3.17.3", [])).toEqual([version, nextVersion, "3.18.0-next.2"]);
   const existing = [version, "3.18.0-next.10", "3.18.0-next.99.1", "3.17.4-next.99"];
-  expect(previewVersions("3.17.4", existing)[0]).toBe("3.18.0-next.11");
-  expect(previewVersions("3.18.0", existing)[0]).toBe("3.19.0-next.0");
-  expect(() => previewVersions(version, [])).toThrow("stable SemVer");
+  expect(previewVersions("3.18.0", "3.17.4", existing)[0]).toBe("3.18.0-next.11");
+  expect(previewVersions("3.17.5", "3.17.4", existing)[0]).toBe("3.17.5-next.0");
+  expect(previewVersions("3.19.0", "3.18.0", existing)[0]).toBe("3.19.0-next.0");
+  expect(() => previewVersions(version, "3.17.4", [])).toThrow("package.json version must be a stable SemVer");
+  expect(() => previewVersions("3.18.0", version, [])).toThrow("npm latest must be a stable SemVer");
+});
+
+test("rejects a declared release equal to or older than npm latest", () => {
+  expect(() => previewVersions("3.17.4", "3.17.4", [])).toThrow("must be newer");
+  expect(() => previewVersions("3.17.3", "3.17.4", [])).toThrow("must be newer");
+  expect(() => previewVersions("3.18.0", "3.18.0", [])).toThrow("must be newer");
 });
 
 test("queues all npm writers and keeps the previous tag release job bodies intact", () => {
@@ -115,6 +123,7 @@ fi
         PATH: `${dir}:${process.env.PATH}`,
         EXPECTED_TAGS: tags,
         VERIFIED_ARTIFACTS: JSON.stringify(receipts),
+        BASE_VERSION: "3.18.0",
         GITHUB_REPOSITORY: "floor/material",
         GITHUB_EVENT_NAME: "push",
         GITHUB_REF: "refs/heads/next",
@@ -148,7 +157,9 @@ test("publishes only the verified unscoped artifact, with next and provenance", 
 for (const [label, fixture] of Object.entries({
   "a stable version": { version: "3.18.0" },
   "a different prerelease suffix": { version: "3.18.0-rc.0" },
-  "a version below latest": { version: "3.17.4-next.3" },
+  "a prerelease for a different base": { version: "3.17.5-next.3" },
+  "a base equal to latest": { version: "3.17.4-next.3", env: { BASE_VERSION: "3.17.4" } },
+  "a base below latest": { version: "3.17.3-next.3", env: { BASE_VERSION: "3.17.3" } },
   "a different manifest version": { manifestVersion: "3.17.4" },
   "a scoped package": { name: "@floor/material" },
   "a different unscoped package": { name: "another" },
@@ -265,7 +276,7 @@ test("packs and smoke-tests a staged preview without changing the checkout versi
   const file = join(dir, "package.json");
   const manifest = JSON.stringify({
     name: "material",
-    version: "3.17.4",
+    version: "3.18.0",
     type: "module",
     exports: { "./ssr": "./ssr.js" },
     scripts: { prepare: "exit 97" },

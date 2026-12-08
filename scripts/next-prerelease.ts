@@ -7,10 +7,15 @@ const repository = "https://github.com/floor/material";
 const workflowPath = ".github/workflows/publish.yml";
 const ref = "refs/heads/next";
 
-export function previewVersions(latest: string, versions: string[]): string[] {
-  const match = stablePattern.exec(latest);
-  if (!match) throw new Error("npm latest must be a stable SemVer");
-  const prefix = `${match[1]}.${BigInt(match[2]) + 1n}.0-next.`;
+export function previewVersions(base: string, latest: string, versions: string[]): string[] {
+  const planned = stablePattern.exec(base);
+  if (!planned) throw new Error("package.json version must be a stable SemVer");
+  const stable = stablePattern.exec(latest);
+  if (!stable) throw new Error("npm latest must be a stable SemVer");
+  const firstDifference = planned.slice(1).map((part, index) => BigInt(part) - BigInt(stable[index + 1]))
+    .find(difference => difference !== 0n) ?? 0n;
+  if (firstDifference <= 0n) throw new Error(`package.json version ${base} must be newer than npm latest ${latest}`);
+  const prefix = `${base}-next.`;
   let highest = -1n;
   for (const version of versions) {
     if (!version.startsWith(prefix)) continue;
@@ -66,12 +71,12 @@ export async function verifyPreviewProvenance(
 if (import.meta.main) {
   const [command, ...args] = process.argv.slice(2);
   if (command === "versions") {
-    const [latest, path] = args;
+    const [base, latest, path] = args;
     const versions = JSON.parse(await readFile(path, "utf8")) as string[];
     if (!Array.isArray(versions) || !versions.every(value => typeof value === "string")) {
       throw new Error("Expected npm's full versions list");
     }
-    console.log(previewVersions(latest, versions).join("\n"));
+    console.log(previewVersions(base, latest, versions).join("\n"));
   } else if (command === "provenance") {
     const [path, version, sha, integrity, npmRoot] = args;
     const require = createRequire(import.meta.url);
