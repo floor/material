@@ -21,11 +21,11 @@
     "scripts/optional-style-profiles.ts": "001b3cb27a2fa887b73962d06891e1dac67dfe16412a7a9fb4157f834937e5ec"
   },
   "contrastSplit": {
-    "sha256": "f043a8f1e12c8e0a0f9c4050992b7fd7afe02020908b4509f598947846cff411",
-    "length": 468039
+    "sha256": "00a3b562e22f62855e2e5d5ca575047a8aee2b65641ece2db4986c4e71ba7650",
+    "length": 468015
   },
   "sources": {
-    "main": "3b22c39fe918412207cb7fe21100842712416a49fc67d3951d93b69e677aea98",
+    "main": "d39d80d953cec32acc0121a1f3c81ff49e2f0e2f4479dddad3d9e75598f874d6",
     "themes": "05323b604889d1c7bdc7c03459e5ff641ed2a79557fc4c5c70c51d2458f7a8bf",
     "elements": "d2626fefe867505341990b5f8a37eee4d323316d60571462934109764d6f6934",
     "themes/neutral": "e9a059d9e3f7d9aec8fb7432907fd6873384a919265270736023a4e0909fe84d",
@@ -463,7 +463,7 @@
     "elements/css/bottom-sheet.js": "2f0c55b906c7b7fd9bc45deeb21e0cebf76448297b3a21e5457245f806c20763",
     "elements/css/button-group.css": "bf873e955ef3b2710316d8d6875e5abab532dd68450eb4051e8cf0837a0990a2",
     "elements/css/button-group.js": "c2495f6db815cecac748a2300115f91c20ba2c04e5a9ba728ed7fe9c4bcf271e",
-    "elements/css/button.css": "d15f29592babd6d06460e87c01980eda456d6613146d14f41d6797d5fde77e6b",
+    "elements/css/button.css": "a0da27597250b017f3904a28cbc3b9587a1f19719b07a62e810f6fc531f741e9",
     "elements/css/button.js": "689c93947dcbb4c1c05f399502cf39f4f22b2d64af445bf9a35e1b2a97054879",
     "elements/css/card.css": "ea9a0e9e4d786fe0227b04d9cc82a5271a014a2212166c5ff7096989079b74ef",
     "elements/css/card.js": "6482678c4e9e3550a6c564bc6907e4b62e96d7de5e22c979747c7a80b150180a",
@@ -644,7 +644,7 @@
     "elements/slider.js": "7d2a5953f98b3f99775324f3e96daab50f0ad31bdcf1ea0030afdc0d1ad5371e",
     "elements/snackbar.js": "4f23d9b14a18cde44f486100ceb6a34feae3e1ef9413f6cb84e58874ed0e7b60",
     "elements/split-button.js": "e3c0c75c309bed510e3f905e9e14998b59555d0e579c24da70713d401b49a694",
-    "elements/styles.js": "750172c5c6a8c306fbfedb0422f7d8a35884e23661d02ea3b37764372cdb45a8",
+    "elements/styles.js": "06c3ec683b6fd6da4d923807391303ab8176a991d0d28c16fe3384308013731b",
     "elements/switch.js": "6ee1632259ff17a491d481542f6b8e6c478ab334c2106354d590a6cac9f751c0",
     "elements/tabs.js": "c769e9f6771651f5a3ee137115ac68c9a55ab37cefa5bd9902b24c92ed9a26f2",
     "elements/text-field.js": "d0278bd180454b4b5c530183d518647713cde59659503c3e2a297cb7d19c5f68",
@@ -769,7 +769,7 @@
     "ssr/solid.js": "65137f0a07f819f8066ac665d70bbb4fb027f9440453eb94bf36145ecc31b33e",
     "ssr/svelte.js": "1f741a58b9fd0c26d1517fe07382845644626c796d6e2e420f2687cc5c263ef2",
     "ssr/vue.js": "82545059c3d1184b4ec6fca9f0aa8369df8829c0132864793fef1f8a2df257c5",
-    "styles.css": "f4e161603aaf5cb66ea4bd9b531faba51e32912ab99c85421c8a76ded9008b1e",
+    "styles.css": "7268aecb2cd84b3e69622e7bfd828d2869be6582722fcaa2c37d748b4fe79296",
     "styles/badge.css": "be52dc9de18a3afbcb5d1004cbe52db5befa9c3cb3585e008aa090952e456c71",
     "styles/badge.js": "79dcf8253d668161aecd89b5569468f8a215fce90c85b0431fe0acad512b84a7",
     "styles/base-elements.css": "29815804190414dd559b36fc74db0204003d859e9c90633d498af64913144ad2",
@@ -786,7 +786,7 @@
     "styles/bottom-sheet.js": "b7733ab60f6f8c32cd365497662e4bd7c7058d37521e7ddc001da8df951b9f21",
     "styles/button-group.css": "640baf667a3788df32b6ecb9ad4cc934cd6fd2c5172a334b1b6c35093e88ab1e",
     "styles/button-group.js": "7c2b15d4123e8a2c31343cb2538c7c796bfa11f2e0077f0a55128f7f87ad87a8",
-    "styles/button.css": "bcf8b62229b854cbc12bb9542681d3ea38a3d528da42f94f3b8f1f2da2f040fc",
+    "styles/button.css": "a5788b4179e99bb7429bb47d27fbb53ccb2f8074e14cfa9d861e4c7a7f86e0bd",
     "styles/button.js": "9b40a73e98ff73b85188eb19cbff0d076bb1a6d0bd2a775858de3e4f92c5a12b",
     "styles/card.css": "0bc6489b7060280861e383dbb5bb766925de90887dd82cafe78ef9eb6f8006a1",
     "styles/card.js": "4c87b35d02ef74d39b3d989bbfa581a5284c5e3fbe1fff7bcd11d092329e0b0f",
@@ -1018,7 +1018,7 @@
       }
     ],
     "modes": {
-      "inline": "c9825bb92668baec98556216de1156e91e10186d0155c5d963437af85e05584f",
+      "inline": "90dc673af6efd99ba0b185d18d7d5266b998c1f624d310616d2ff721c1167f42",
       "link": "818c525256f46d1eb81da8fb94df845287b2488ce7eb77071ba719af6db5f0cd"
     },
     "random": "constant 0.123456 during the synthetic render fixture only"
