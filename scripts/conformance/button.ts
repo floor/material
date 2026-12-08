@@ -63,7 +63,9 @@ const cases: Case[] = [];
 // Every variant at every size, at rest.
 for (const variant of VARIANTS) {
   for (const size of SIZES) {
-    cases.push({ id: `${variant}/${size}/rest`, mount, config: { variant, size }, parts });
+    // Declare the existing round default so the probe can distinguish it
+    // from the square fixture without changing the rendered button.
+    cases.push({ id: `${variant}/${size}/rest`, mount, config: { variant, size, shape: "round" }, parts });
   }
 }
 
