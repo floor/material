@@ -36,6 +36,10 @@ const item = ".mtrl-tab:first-child";
 const parts = [
   { name: "container", selector: ".mtrl-tabs" },
   { name: "indicator", selector: ".mtrl-tabs__indicator" },
+  // The grammar part the active-indicator tokens name.
+  { name: "active-indicator", selector: ".mtrl-tabs__indicator" },
+  { name: "label-text", selector: `${item} .mtrl-button__text` },
+  { name: "state-layer", selector: item, pseudo: "::before" as const },
   { name: "divider", selector: ".mtrl-tabs__divider" },
   { name: "scroll", selector: ".mtrl-tabs__scroll" },
   { name: "label", selector: `${item} .mtrl-button__text` },
