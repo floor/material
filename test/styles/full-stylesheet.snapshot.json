@@ -2705,7 +2705,6 @@
     "--between",
     "--button",
     "--circular",
-    "--contained",
     "--disabled",
     "--dragged",
     "--dragging",
