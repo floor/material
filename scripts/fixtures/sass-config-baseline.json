@@ -60,7 +60,7 @@
     "components/bottom-sheet/features/state.js": "b42afadf1465872bf05ebf0f32e2410db7b53fdf02aeaade8d8b078b15794d58",
     "components/bottom-sheet/features/structure.js": "eeaf9a55c833ac3d2826155a2d55468833565611a22cd91c71c051fb17527fe1",
     "components/bottom-sheet/index.js": "2af4c6cd7939ae174bc4c4346ba07ff4317a3362b2dc6b6f9264d1ff7fb887be",
-    "components/button-group/button-group.js": "9548d973a051e903cfb76b6e87786a30f8eea7dcc2846e7f1f88110df4a499b6",
+    "components/button-group/button-group.js": "ebc193c12e7b734b0317487cc997b59ab1ee511ef800fbf4b204a6fe4099ce8b",
     "components/button-group/config.js": "4e13b2b7ba002671b6529796d674eb5f5d2c4c711cf71493dea129b72ad38df7",
     "components/button-group/constants.js": "64a37cbad989b996d83f03b28ffb53dd5428af9213c467015f80a0920f7d37ed",
     "components/button-group/index.js": "c4a762fd1dedc91c216d699063f70cdfaa0ff460bedb23f12248cbe4cefb8597",

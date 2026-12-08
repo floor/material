@@ -731,11 +731,19 @@ describe("Button group selection (Material 3 kinds)", () => {
     expect(group.element.style.getPropertyValue("--mtrl-button-group-height")).toBe("40px");
   });
 
-  it("a pressed button in a standard group widens by 15% and its neighbours narrow", () => {
+  const flushMotion = async (element?: HTMLElement) => {
+    for (let i = 0; i < 40; i++) {
+      if (element && endpoint(element)) return;
+      await new Promise<void>((resolve) => setTimeout(resolve, 5));
+    }
+  };
+
+  it("a pressed button in a standard group widens by 15% and its neighbours narrow", async () => {
     const group = createButtonGroup({ buttons: [{ text: "A" }, { text: "B" }, { text: "C" }] });
     document.body.appendChild(group.element);
     group.buttons.forEach((b) => motionButton(b.element, 100, 16));
     pointer(group.buttons[1].element, "pointerdown");
+    await flushMotion(group.buttons[1].element);
     expect(endpoint(group.buttons[1].element)?.width).toBe("115px");
     expect(endpoint(group.buttons[0].element)?.width).toBe("92.5px");
     expect(endpoint(group.buttons[0].element)?.paddingRight).toBe("8.5px");
@@ -749,11 +757,12 @@ describe("Button group selection (Material 3 kinds)", () => {
     group.destroy();
   });
 
-  it("a neighbour gives no more than its facing padding; an end button takes all its growth from one side", () => {
+  it("a neighbour gives no more than its facing padding; an end button takes all its growth from one side", async () => {
     const group = createButtonGroup({ buttons: [{ text: "A" }, { text: "B" }] });
     document.body.appendChild(group.element);
     group.buttons.forEach((b) => motionButton(b.element, 100, 4));
     pointer(group.buttons[0].element, "pointerdown");
+    await flushMotion();
     // 15% of 100 is 15, but the neighbour's facing padding is 4: it gives the
     // padding and no more, so its label never clips, and the pressed button
     // grows by what it actually got
@@ -763,7 +772,7 @@ describe("Button group selection (Material 3 kinds)", () => {
     pointer(document, "pointerup");
   });
 
-  it("at each size a neighbour gives up to that size's facing padding", () => {
+  it("at each size a neighbour gives up to that size's facing padding", async () => {
     // The token paddings are 12 at xs, 16 at s and 24 at m; the compression
     // limit stays 24. A pressed end button asks for 15 (15% of 100): xs caps
     // it at the 12dp padding, s and m sit under their own padding and give
@@ -778,6 +787,7 @@ describe("Button group selection (Material 3 kinds)", () => {
       document.body.appendChild(group.element);
       group.buttons.forEach((b) => motionButton(b.element, 100, padding));
       pointer(group.buttons[1].element, "pointerdown");
+      await flushMotion();
       expect(endpoint(group.buttons[0].element)?.width).toBe(`${100 - limit}px`);
       expect(endpoint(group.buttons[0].element)?.paddingRight).toBe(facingAfter);
       expect(endpoint(group.buttons[1].element)?.width).toBe(`${100 + limit}px`);
@@ -786,12 +796,13 @@ describe("Button group selection (Material 3 kinds)", () => {
     }
   });
 
-  it("in rtl the neighbour's facing side swaps", () => {
+  it("in rtl the neighbour's facing side swaps", async () => {
     const group = createButtonGroup({ buttons: [{ text: "A" }, { text: "B" }] });
     document.body.appendChild(group.element);
     group.element.style.direction = "rtl";
     group.buttons.forEach((b) => motionButton(b.element, 100, 16));
     pointer(group.buttons[1].element, "pointerdown");
+    await flushMotion();
     // 15% of 100 is 15, under the 16dp padding: the neighbour's left side,
     // the one facing the pressed button in rtl, gives it up; the right side
     // is untouched
@@ -801,7 +812,7 @@ describe("Button group selection (Material 3 kinds)", () => {
     pointer(document, "pointerup");
   });
 
-  it("icon buttons, which have no padding, still make room for a pressed neighbour", () => {
+  it("icon buttons, which have no padding, still make room for a pressed neighbour", async () => {
     const icon = '<svg viewBox="0 0 24 24"></svg>';
     const group = createButtonGroup({
       buttons: [
@@ -814,6 +825,7 @@ describe("Button group selection (Material 3 kinds)", () => {
     group.buttons.forEach((b) => motionButton(b.element, 40, 0));
     // the end button takes 15% of 40 from its only neighbour
     pointer(group.buttons[2].element, "pointerdown");
+    await flushMotion();
     expect(endpoint(group.buttons[2].element)?.width).toBe("46px");
     expect(endpoint(group.buttons[1].element)?.width).toBe("34px");
     // no padding to give: the group leaves it as the stylesheet set it
@@ -829,11 +841,12 @@ describe("Button group selection (Material 3 kinds)", () => {
     group.destroy();
   });
 
-  it("a neighbour gives up no more than the 24dp compression limit", () => {
+  it("a neighbour gives up no more than the 24dp compression limit", async () => {
     const group = createButtonGroup({ buttons: [{ text: "A" }, { text: "B" }] });
     document.body.appendChild(group.element);
     group.buttons.forEach((b) => motionButton(b.element, 200, 30));
     pointer(group.buttons[0].element, "pointerdown");
+    await flushMotion();
     // 15% of 200 would be 30
     expect(endpoint(group.buttons[1].element)?.width).toBe("176px");
     expect(endpoint(group.buttons[1].element)?.paddingLeft).toBe("6px");
