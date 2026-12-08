@@ -72,6 +72,9 @@ Use `renderElement` from `material/ssr` or the bridge for your framework. These 
 shadow DOM. See the [Server rendering guide](https://md3.io/develop/server-rendering/) for runtime
 support, stylesheet setup and how components upgrade in the browser.
 
+Pass `nonce` in the render options when a strict `style-src` Content Security Policy forbids
+unnonced inline styles; the nonce is stamped on every emitted style and stylesheet link tag.
+
 An app bar (`<m-app-bar>` or `<m-top-app-bar>`) is out of flow by default. After upgrade, the bar surface provides the layout box and the host uses `display: contents`. A page that places the bar in flow with `::part(top-app-bar)` must pair that rule with `:not(:defined)` so the undefined host reserves its height before upgrade, as the scaffold does for its top slot:
 
 ```css
