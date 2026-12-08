@@ -608,6 +608,7 @@
     ".mtrl-dialog--fullscreen .mtrl-dialog__footer",
     ".mtrl-dialog--fullscreen .mtrl-dialog__header",
     ".mtrl-dialog--fullscreen .mtrl-dialog__header-close",
+    ".mtrl-dialog--fullscreen .mtrl-dialog__header-divider,.mtrl-dialog--fullscreen .mtrl-dialog__footer-divider",
     ".mtrl-dialog--fullscreen .mtrl-dialog__header-title",
     ".mtrl-dialog--fullscreen.mtrl-dialog--visible",
     ".mtrl-dialog--fullwidth",
