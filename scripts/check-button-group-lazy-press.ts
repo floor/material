@@ -329,13 +329,18 @@ if (askedScenario !== undefined && !(scenarios as readonly string[]).includes(as
   throw new Error(`Unknown --scenario ${askedScenario}; use ${scenarios.join(", ")}`);
 }
 const selectedScenarios: readonly string[] = askedScenario === undefined ? scenarios : [askedScenario];
+const askedZoom = process.argv.find(arg => arg.startsWith("--zoom="))?.slice("--zoom=".length);
+if (askedZoom !== undefined && askedZoom !== "1" && askedZoom !== "0.8") throw new Error("Unknown --zoom; use 1 or 0.8");
+const zooms: readonly number[] = askedZoom === undefined ? [1, 0.8] : [Number(askedZoom)];
+const askedMotion = process.argv.includes("--reduced") ? true : process.argv.includes("--normal") ? false : undefined;
+const motions: readonly boolean[] = askedMotion === undefined ? [false, true] : [askedMotion];
 
 const run = async (context: BrowserContext, engine: string): Promise<void> => {
   const page = await context.newPage();
   page.on("pageerror", error => pageErrors.push(`${engine}: ${error.message}`));
   try {
-    for (const reduced of [false, true]) {
-      for (const zoom of [1, 0.8]) {
+    for (const reduced of motions) {
+      for (const zoom of zooms) {
         for (const scenario of selectedScenarios) {
           await runCase(page, scenario, zoom, reduced);
           console.log(`${engine}: ${scenario} at zoom ${zoom}, ${reduced ? "reduced" : "normal"} motion matches the static base`);
