@@ -1,2 +1,0 @@
-
-import "./segmented-button.css";
