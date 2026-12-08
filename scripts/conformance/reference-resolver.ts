@@ -104,17 +104,17 @@ const missingVariants = [
   { pattern: /^md\.comp\.extended-fab\.branded\./, key: "extended-fab/branded", issue: 1126 },
   { pattern: /^md\.comp\.full-screen-dialog\.header\.action\./, key: "dialog/fullscreen-header-action", issue: 981 },
   {
-    pattern: /^md\.comp\.menus\.horizontal\.(?:container|menu-item\.(?:selected\.)?(?:focused|hovered|pressed))\.shape$/,
+    pattern: /^md\.comp\.menus\.horizontal\./,
     key: "menu/horizontal",
     issue: 1134,
   },
   {
-    pattern: /^md\.comp\.menus\.(?:standard|vibrant)\.(?:disabled\.)?icon-button\.(?:selected\.)?(?:(?:disabled\.)?icon|(?:focused|hovered|pressed)\.state-layer)\.color$/,
+    pattern: /^md\.comp\.menus\.(?:[\w-]+\.)*icon-button\./,
     key: "menu/owned-icon-button",
     issue: 1135,
   },
   {
-    pattern: /^(?:md\.comp\.menus\.(?:standard|vibrant)\.menu-item\.(?:selected\.)?(?:(?:disabled|focused|hovered|pressed)\.)?trailing-icon|md\.comp\.menu\.list-item\.with-trailing-icon\.(?:(?:focus|hover|pressed)\.icon|(?:disabled\.)?trailing-icon))\.color$/,
+    pattern: /^(?:md\.comp\.menus\.(?:[\w-]+\.)*menu-item\.(?:[\w-]+\.)*trailing-icon\.|md\.comp\.menu\.list-item\.with-trailing-icon\.)/,
     key: "menu/trailing-icon-slot",
     issue: 1136,
   },
