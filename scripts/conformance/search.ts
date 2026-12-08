@@ -29,23 +29,64 @@ const mount:Case["mount"]=(mtrl,host,data)=>{
   const input=search.element.querySelector<HTMLInputElement>(".mtrl-search__input");
   if(!input || input.disabled!==(state==="disabled") || search.isExpanded()!==(view!=="bar")) throw new Error("Search did not mount with the expected state");
   if (blurOnRest) {
-    let stable = 0;
-    let seenFocus = view === "bar";
-    let ticks = 0;
-    const settle = () => {
-      ticks += 1;
-      const active = document.activeElement;
-      if (active instanceof HTMLElement && search.element.contains(active)) {
-        seenFocus = true;
-        active.blur();
-        stable = 0;
-      } else if (seenFocus || ticks >= 4) {
-        stable += 1;
-        if (stable >= 2) return;
-      }
-      if (ticks < 20) requestAnimationFrame(settle);
+    const deepActive = (): Element | null => {
+      let el: Element | null = document.activeElement;
+      while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
+      return el;
     };
-    requestAnimationFrame(settle);
+    if (view === "bar") {
+      const active = deepActive();
+      if (active instanceof HTMLElement && search.element.contains(active)) active.blur();
+    } else {
+      delete search.element.dataset.restFocusSettled;
+      const deadline = performance.now() + 2000;
+      let blurred = false;
+      let previous: Element | null | undefined;
+      let equalFrames = 0;
+      const fail = (message: string) => {
+        setTimeout(() => { throw new Error(message); }, 0);
+      };
+      const poll = () => {
+        if (!search.isExpanded()) {
+          fail("Search collapsed before rest focus settled");
+          return;
+        }
+        const active = deepActive();
+        if (!blurred) {
+          if (active === input) {
+            input.blur();
+            blurred = true;
+            previous = undefined;
+            equalFrames = 0;
+          } else if (performance.now() >= deadline) {
+            fail("Search expanded rest focus never landed on input before deadline");
+            return;
+          }
+          requestAnimationFrame(poll);
+          return;
+        }
+        if (active === input || (active instanceof Node && search.element.contains(active))) {
+          if (active instanceof HTMLElement) active.blur();
+          previous = undefined;
+          equalFrames = 0;
+        } else if (previous !== undefined && active === previous) {
+          equalFrames += 1;
+          if (equalFrames >= 2) {
+            search.element.dataset.restFocusSettled = "true";
+            return;
+          }
+        } else {
+          previous = active;
+          equalFrames = 1;
+        }
+        if (performance.now() >= deadline) {
+          fail("Search post-blur activeElement did not stabilize across two consecutive frames before deadline");
+          return;
+        }
+        requestAnimationFrame(poll);
+      };
+      requestAnimationFrame(poll);
+    }
   }
 };
 
@@ -70,10 +111,13 @@ for(const variant of ["contained","divided"] as const) {
   const base:Data={variant,view:"bar",direction:"ltr",state:"rest",empty:true};
   const add=(id:string,config:Data,scheme:"light"|"dark"="light",density=0)=>{
     const fullConfig:Data = config.state === "rest" ? { ...config, blurOnRest: true } : config;
+    const restSettled = config.state === "rest" && config.view !== "bar"
+      ? [part("verifiedState", `${search}[data-rest-focus-settled="true"] ${input}[aria-expanded="true"]`)]
+      : interaction("verifiedState", input, config.state);
     cases.push({
       id:`${variant}/${id}`,mount,config:fullConfig,scheme,density,properties:fieldProperties,before:config.view==="bar"?0:380,
       state:config.state,focusTarget:config.state==="focus"?input:undefined,
-      parts:[...parts,...interaction("verifiedState",input,config.state)],
+      parts:[...parts,...restSettled],
     });
   };
   for(const scheme of ["light","dark"] as const) {
