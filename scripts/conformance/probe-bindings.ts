@@ -1,4 +1,5 @@
 import { parseColour } from "./matrix-colours";
+import type { CascadeMap, HeldNodeProof } from "./probe-snapshot";
 
 type RoleKind = "colour" | "opacity" | "typography" | "shape" | "elevation";
 type Channel = "css" | "rgb" | "alpha";
@@ -34,6 +35,7 @@ export type ProbeElement = {
   visible: boolean;
   ownText?: boolean;
   currentColourSvg?: readonly ("fill" | "stroke")[];
+  cascade?: CascadeMap;
 };
 
 export type ProbeStateWitness = { kind: string; node: string | null; selector: string | null };
@@ -44,6 +46,7 @@ export type ProbeCase = {
   state: State;
   entered: boolean;
   stateWitnesses?: readonly ProbeStateWitness[];
+  heldProof?: { state: State; nodes: readonly HeldNodeProof[] };
   context?: Readonly<Record<string, string>>;
   elements: readonly ProbeElement[];
 };
@@ -311,6 +314,16 @@ function inheritedSvgPaint(
   }
 }
 
+const selectorSet = (selector: string): Set<string> =>
+  new Set(selector.split(", ").map(part => part.trim()).filter(Boolean));
+
+function heldWitnessFor(fixture: ProbeCase, nodeId: string, state: State, requireLayer = false): ProbeStateWitness | undefined {
+  if (state === "rest" || fixture.heldProof?.state !== state) return undefined;
+  const entry = fixture.heldProof.nodes.find(node =>
+    node.node === nodeId && node.matchedStateSelectors.length > 0 && (!requireLayer || node.paintsLayer));
+  return entry ? { kind: "held", node: entry.node, selector: entry.matchedStateSelectors[0]! } : undefined;
+}
+
 function inheritedColourCandidate(
   fixture: ProbeCase,
   element: ProbeElement,
@@ -333,7 +346,26 @@ function inheritedColourCandidate(
   if (!paintedElement) return;
   const colourDeclarations = (node: ProbeElement) => evidenceFor(node, sidecar).filter(row =>
     cssProperty(row.property) === "color" && (row.channel === undefined || row.channel === "rgb"));
-  if (colourDeclarations(element).length) return;
+  const cascadeColor = element.cascade?.color;
+  if (cascadeColor && !cascadeColor.inherited) return;
+  if (!cascadeColor && colourDeclarations(element).length) return;
+  if (cascadeColor?.inherited) {
+    const ancestor = dom.nodes.get(cascadeColor.sourceNode);
+    if (!ancestor || !sameColour(ancestor, value)) return;
+    const winners = selectorSet(cascadeColor.selector);
+    const declarations = colourDeclarations(ancestor).filter(row => winners.has(row.selector));
+    if (!declarations.length) return;
+    const held = heldWitnessFor(fixture, ancestor.id, target.state);
+    const sourceInteraction = interaction?.node === ancestor.id ? interaction : held;
+    if (!witnessesForState(partSelector, target.state) && !interaction && !held) return;
+    const scoped = paintWitnesses(declarations, target.state, sourceInteraction);
+    if (!scoped.declarations.length || scoped.declarations.some(row => row.role !== role.id)) return;
+    return {
+      ...asCandidate(fixture, element, "color", [partSelector, ...scoped.declarations.map(row => row.selector)], part),
+      ...(scoped.interaction && { interaction: scoped.interaction }),
+      inheritance: { ancestor: ancestor.id, paintedElement, partSelector },
+    };
+  }
   for (let ancestor = dom.nodes.get(element.parent); ancestor; ancestor = dom.nodes.get(ancestor.parent ?? "")) {
     if (!sameColour(ancestor, value)) return;
     const declarations = colourDeclarations(ancestor);
@@ -412,9 +444,33 @@ export function bindProbeTokens(input: BinderInput): BindingResult[] {
             const actual = propertyValue(element.styles, key);
             if (!expected || cssDefault(expected, key, channel) || actual === undefined ||
               !painted(element, key, role.kind, actual, grammarPart) || readValue(actual, channel) !== expected) return false;
-            const propertyEvidence = evidence.filter(row => cssProperty(row.property) === key &&
+            let propertyEvidence = evidence.filter(row => cssProperty(row.property) === key &&
               (row.channel === undefined || row.channel === channel || (key === "opacity" && channel === "alpha" && row.channel === "css")));
-            const paint = paintWitnesses(propertyEvidence, target.state, interaction?.node === element.id ? interaction : undefined);
+            const cascadeDecl = element.cascade?.[key];
+            if (cascadeDecl && !cascadeDecl.inherited) {
+              const winners = selectorSet(cascadeDecl.selector);
+              propertyEvidence = propertyEvidence.filter(row => winners.has(row.selector));
+            }
+            const ownHeld = heldWitnessFor(fixture, element.id, target.state, key === "background-color" || key === "opacity");
+            let paint = paintWitnesses(
+              propertyEvidence,
+              target.state,
+              interaction?.node === element.id ? interaction : ownHeld,
+            );
+            if (!paint.declarations.length && namesPart && channel === "rgb" && cascadeDecl?.currentColor) {
+              const cc = cascadeDecl.currentColor;
+              const sourceNode = dom.nodes.get(cc.sourceNode);
+              const parsedActual = colour(actual);
+              if (sourceNode && parsedActual && sameColour(sourceNode, parsedActual)) {
+                const ccWinners = selectorSet(cc.selector);
+                const ccEvidence = evidenceFor(sourceNode, sidecar).filter(row =>
+                  cssProperty(row.property) === "color" &&
+                  (row.channel === undefined || row.channel === "rgb") &&
+                  ccWinners.has(row.selector));
+                const ccInteraction = ownHeld ?? (interaction?.node === sourceNode.id ? interaction : heldWitnessFor(fixture, sourceNode.id, target.state));
+                paint = paintWitnesses(ccEvidence, target.state, ccInteraction);
+              }
+            }
             interactionUsed ??= paint.interaction;
             const declarations = paint.declarations;
             const reference = marker.witnessRole ?? role.id;

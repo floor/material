@@ -1,5 +1,6 @@
 import { tokenSizeFor } from "./token-generator";
 import type { ProbeCase, ProbeElement, ProbeStateWitness } from "./probe-bindings";
+import type { CascadeMap, HeldNodeProof } from "./probe-snapshot";
 
 type Paint = {
   visible: boolean;
@@ -19,6 +20,7 @@ type PaintedNode = {
   paint: Paint;
   ownText: string;
   svgCurrentColor?: readonly ("fill" | "stroke")[];
+  cascade?: CascadeMap;
 };
 
 export type ProbeStylesheet = { file: string; sha256: string };
@@ -47,7 +49,11 @@ export type ProbeSnapshot = {
   cases: readonly {
     id: string;
     state: ProbeCase["state"] | "focus";
-    proof: { status: "verified" | "unverified"; witnesses?: readonly ProbeStateWitness[] };
+    proof: {
+      status: "verified" | "unverified";
+      witnesses?: readonly ProbeStateWitness[];
+      held?: { state: ProbeCase["state"] | "focus"; nodes: readonly HeldNodeProof[] };
+    };
     context: Readonly<Record<string, unknown>>;
     declaredGaps?: readonly DeclaredProbeGap[];
     captureGap?: { part: string; status: "declared gap"; reason: string };
@@ -55,10 +61,10 @@ export type ProbeSnapshot = {
   }[];
 };
 
-function toProbeElement(node: PaintedNode): ProbeElement {
+function toProbeElement(node: PaintedNode, parentOverride?: string | null): ProbeElement {
   return {
     id: node.id,
-    parent: node.parent,
+    parent: parentOverride !== undefined ? parentOverride : node.parent,
     partNames: node.parts,
     selectors: node.selectors,
     styles: node.style,
@@ -66,6 +72,7 @@ function toProbeElement(node: PaintedNode): ProbeElement {
     visible: node.paint.visible && node.paint.opacity > 0,
     ownText: node.ownText.trim().length > 0,
     currentColourSvg: node.svgCurrentColor,
+    ...(node.cascade && { cascade: node.cascade }),
   };
 }
 
@@ -103,7 +110,16 @@ export function snapshotCases(
     state: fixture.state === "focus" ? "focus-visible" : fixture.state,
     entered: fixture.proof.status === "verified",
     stateWitnesses: fixture.proof.witnesses,
+    ...(fixture.proof.held && {
+      heldProof: {
+        state: fixture.proof.held.state === "focus" ? "focus-visible" : fixture.proof.held.state,
+        nodes: fixture.proof.held.nodes,
+      },
+    }),
     context: contextFor(fixture),
-    elements: fixture.nodes.flatMap(node => [toProbeElement(node), ...(node.pseudos ?? []).map(toProbeElement)]),
+    elements: fixture.nodes.flatMap(node => [
+      toProbeElement(node),
+      ...(node.pseudos ?? []).map(pseudo => toProbeElement(pseudo, pseudo.parent ?? node.id)),
+    ]),
   }));
 }
