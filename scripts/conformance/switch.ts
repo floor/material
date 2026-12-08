@@ -21,6 +21,8 @@ const parts = [
   { name: "track", selector: ".mtrl-switch__track" },
   { name: "layer", selector: ".mtrl-switch__track", pseudo: "::after" as const },
   { name: "thumb", selector: ".mtrl-switch__thumb" },
+  // The grammar part the handle tokens name; the same node as thumb.
+  { name: "handle", selector: ".mtrl-switch__thumb" },
   { name: "icon", selector: ".mtrl-switch__thumb-icon" },
   { name: "icon svg", selector: ".mtrl-switch__thumb-icon svg" },
   { name: "input", selector: input },

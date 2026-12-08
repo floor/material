@@ -57,6 +57,8 @@ for (const variant of ["multi-browse", "uncontained", "hero", "hero-center", "fu
       id: `${variant}/${id}`, config: { variant, direction: "ltr", ...config } satisfies Config,
       mount, parts: [part("stateTarget",slide(1)),...parts,...interaction("verifiedState",slide(1),state)],
       properties, scheme, density, state, before: 200, focusTarget: state === "focus" ? slide(1) : undefined,
+      // The carousel paints its item surface without a separate tint layer.
+      declaredGaps: [{ part: "surface-tint-layer", reason: "The carousel item paints its surface directly and has no separately painted tint layer.", disposition: "literal" }],
     });
   };
   for (const scheme of ["light","dark"] as const) add(`base/${scheme}`,{},scheme);

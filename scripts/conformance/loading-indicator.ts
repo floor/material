@@ -29,6 +29,9 @@ for(const contained of [false,true]){
     cases.push({
       id:`${contained?"contained":"default"}/${id}`,mount,config:{contained,direction:"ltr",...cfg} satisfies Config,
       parts,scheme,density,properties:fieldProperties,before:240,
+      // The active indicator is drawn on the bitmap canvas; no separately
+      // painted element carries it.
+      declaredGaps:[{ part:"active-indicator", reason:"The loading indicator draws its active indicator on the bitmap canvas; no separately painted element carries it.", disposition:"literal" }],
     });
   };
   for(const scheme of ["light","dark"] as const){
