@@ -52,6 +52,12 @@ for (const [label,fab] of [["plain",undefined],["end","end"],["center","center"]
   for (const density of [-1,-2,-3]) add(`density/${density}`, {}, "light", density);
 }
 
+// The unpainted container tint: the bar fills its container directly.
+cases.push({
+  id: "plain/probe/container", mount, config: { direction: "ltr" } satisfies Config, parts, properties, scheme: "light",
+  declaredGaps: [{ part: "surface-tint-layer", reason: "The bottom app bar fills its container directly and paints no separate tint layer.", disposition: "literal" }],
+});
+
 await runFieldFixture("bottom-app-bar", cases, id => [
   "stage", "root", "actions", "action", "second", "last", "icon",
   ...(id.startsWith("plain/") ? [] : ["fabWrap", "fab", "fabIcon"]),
