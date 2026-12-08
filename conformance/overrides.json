@@ -3693,15 +3693,5 @@
    "line": 1000,
    "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/TextFieldDefaults.kt#L1000"
   }
- },
- "tooltip/corner/plain": {
-  "reason": "The Mobile and Desktop tables give CornerExtraSmall (4 dp); the earlier read took the Device: TV column (CornerMedium, 12 dp). Tokens follow the Mobile column unless a device is named, and Compose paints CornerExtraSmall, so the row is a match.",
-  "compose": {},
-  "spec": {
-   "value": "CornerExtraSmall",
-   "url": "https://m3.material.io/components/tooltips/specs",
-   "section": "Tokens & specs · Tooltip - Plain · Plain tooltip corner",
-   "read": "2026-12-08"
-  }
  }
 }
