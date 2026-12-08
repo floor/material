@@ -58,7 +58,9 @@ async function readPage(component: string, page: Page, captures: string, sidecar
   const targets = groups.flatMap(({ row, resolved }) => resolved.state === "not-implemented" ? [] :
     (row.coordinates ?? []).map(coordinate => ({ ...coordinate, token: row.token })));
   const file = `${component}.json`;
-  const capture = targets.length ? await readJson<ProbeSnapshot>(join(captures, file)) : undefined;
+  const path = join(captures, file);
+  const hasCapture = targets.length > 0 || (page.rows.length > 0 && await Bun.file(path).exists());
+  const capture = hasCapture ? await readJson<ProbeSnapshot>(path) : undefined;
   if (capture && capture.data.component !== component) throw new Error(`${file}: capture component does not match ${component}`);
   const readings = capture ? readProbeLiterals(capture.data, sidecar, targets, sheet) : [];
   let offset = 0;
