@@ -10,29 +10,25 @@ idx=json.load(open(INDEX))
 slugs=[os.path.basename(f)[len("carbon-"):-len(".json")] for f in glob.glob(os.path.join(CACHE,"carbon-*.json"))]
 def norm(s): return re.sub(r"[^a-z0-9]+","-",s.lower()).strip("-")
 WT=os.environ.get("M3_MATRIX_WORKTREE", REPO)
+sys.path.insert(0, os.path.join(WT, "scripts/conformance/md3io"))
+from generator_guard import classify, generator_failure  # noqa: E402
 def token_classes():
-    """Three states must stay apart: measured rows, not-yet-measured (manual), not-measurable."""
-    cls={}
+    """Three states must stay apart: measured rows, not-yet-measured (manual), not-measurable.
+    A component whose generator fails fails the whole export: a quiet not-yet-measured would
+    still reconcile, so the sums cannot catch it."""
     try:
         ids=subprocess.run(["bun","scripts/conformance/token-generator.ts","--list"],cwd=WT,capture_output=True,text=True,check=True).stdout.split()
     except Exception as e:
-        print("token_classes: generator unavailable:", e)
-        return cls
-    for cid in ids:
-        try:
-            g=json.loads(subprocess.run(["bun","scripts/conformance/token-generator.ts",cid,"--json"],cwd=WT,capture_output=True,text=True,check=True).stdout)
-        except Exception as e:
-            print("token_classes:",cid,e); continue
-        for m in g.get("manual") or []:
-            cls[m["token"]]={"state":"not-yet-measured","reason":m.get("reason") or ""}
-        for m in g.get("notMeasurable") or []:
-            cls[m["token"]]={"state":"not-measurable","reason":m.get("reason") or ""}
-        for m in g.get("superseded") or []:
-            cls[m["token"]]={"state":"not-applicable","reason":m.get("reason") or "not applicable (superseded)"}
-        for r in g.get("rows") or []:
-            if r.get("m3Token"):
-                cls.setdefault(r["m3Token"],{"state":"measured-planned","reason":"","cid":cid,"key":r.get("key")})
-    return cls
+        print("token_classes: generator unavailable:", e, file=sys.stderr)
+        raise SystemExit(3)
+    fault=os.environ.get("M3_EXPORT_FAULT","")
+    def run(cid):
+        generator_failure(cid, fault)
+        done=subprocess.run(["bun","scripts/conformance/token-generator.ts",cid,"--json"],cwd=WT,capture_output=True,text=True)
+        if done.returncode != 0:
+            raise RuntimeError((done.stderr or done.stdout or "exit %d" % done.returncode).strip().splitlines()[-1])
+        return json.loads(done.stdout)
+    return classify(ids, run)
 TOKEN_CLASS=token_classes()
 
 def resolver_classes():
