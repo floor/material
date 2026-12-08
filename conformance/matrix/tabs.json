@@ -195,6 +195,88 @@
         "issue": null
       },
       {
+        "id": "tabs/divider-colour/primary",
+        "property": "Divider tone · md.comp.primary-navigation-tab.divider.color",
+        "aspect": "colour",
+        "variant": "primary",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "SurfaceVariant",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Tokens & specs · Tabs - Primary navigation · Primary navigation tab divider color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#E7E0EC",
+            "dark": "#49454F",
+            "seed": "#DBE5DD"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "SurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#E7E0EC",
+            "dark": "#49454F",
+            "seed": "#DBE5DD"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tabs/divider-colour/secondary",
+        "property": "Divider tone · md.comp.secondary-navigation-tab.divider.color",
+        "aspect": "colour",
+        "variant": "secondary",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "SurfaceVariant",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Tokens & specs · Tabs - Secondary navigation · Secondary navigation tab divider color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#E7E0EC",
+            "dark": "#49454F",
+            "seed": "#DBE5DD"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "SurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#E7E0EC",
+            "dark": "#49454F",
+            "seed": "#DBE5DD"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "tabs/indicator-colour/primary",
         "property": "Indicator tone",
         "aspect": "colour",
@@ -2065,7 +2147,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "166c8e272e10ed1f93a7b9aa34b42778e50e1451f07c26c79fa4795ffc699423",
-    "measurementHash": "9f0006405c5c80d6bfa3bcfe8046014a32c352e0abe82da333cea9a7362853d5"
+    "inputHash": "bb832980216287d10a25099b9131b05b6391414e4636703f75c9de4a41765610",
+    "measurementHash": "77aad600db48605d2c9dc4b73f946ba040d85473f03cd52dc2349d2efbdf8dfb"
   }
 }

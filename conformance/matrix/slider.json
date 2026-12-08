@@ -1794,16 +1794,16 @@
           }
         },
         "material": {
-          "value": "Primary",
+          "value": "OnSecondaryContainer",
           "engines": null,
           "resolved": {
-            "light": "#6750A4",
-            "dark": "#D0BCFF",
-            "seed": "#1F6A4E"
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "drift"
         },
         "note": "",
@@ -2135,7 +2135,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "56f803eeb0d9d7a7eabec1d348aadee744a1cc1b9974941aedf6db0522f0217b",
-    "measurementHash": "501f5166a43ca383dba789e4680047356edfb1a2216892392f71d2c108d9070a"
+    "inputHash": "d54dcf139c410f01093e5b481ce69f1a6ee6f72a669b95ec308dfcbe6c467f04",
+    "measurementHash": "041b16f19fac495ec05e84539ad0ddb9c97b07259bdfdf153619b5007fca229c"
   }
 }

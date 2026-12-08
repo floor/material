@@ -990,6 +990,8 @@ export const bindings: FixtureBinding[] = [
     ["container-height/secondary-text", "Tab height", "size", "secondary-text/light/ltr/selected/rest/0", height("item"), "SecondaryNavigationTabTokens.ContainerHeight", "secondary, text"],
     ["indicator-height/primary", "Indicator height", "size", "primary-stacked/light/ltr/selected/rest/0", height("indicator"), "PrimaryNavigationTabTokens.ActiveIndicatorHeight", "primary"],
     ["indicator-colour/primary", "Indicator tone", "colour", "primary-stacked/light/ltr/selected/rest/0", colour("indicator"), "PrimaryNavigationTabTokens.ActiveIndicatorColor", "primary"],
+    ["divider-colour/primary", "Divider tone · md.comp.primary-navigation-tab.divider.color", "colour", "primary-text/light/ltr/selected/rest/0", colour("divider"), undefined, "primary"],
+    ["divider-colour/secondary", "Divider tone · md.comp.secondary-navigation-tab.divider.color", "colour", "secondary-text/light/ltr/selected/rest/0", colour("divider"), undefined, "secondary"],
   ]),
   fixture("text-field", "Text field", [
     ...textFieldCoverageSpecs,

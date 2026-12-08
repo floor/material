@@ -1051,8 +1051,10 @@
       "Tokens & specs \u00b7 Tabs - Primary navigation \u00b7 Primary navigation tab active indicator color",
       "Tokens & specs \u00b7 Tabs - Primary navigation \u00b7 Primary navigation tab active indicator height",
       "Tokens & specs \u00b7 Tabs - Primary navigation \u00b7 Primary navigation tab container color",
+      "Tokens & specs \u00b7 Tabs - Primary navigation \u00b7 Primary navigation tab divider color",
       "Tokens & specs \u00b7 Tabs - Primary navigation \u00b7 Primary navigation tab with label text line height",
       "Tokens & specs \u00b7 Tabs - Secondary navigation \u00b7 Secondary navigation tab container color",
+      "Tokens & specs \u00b7 Tabs - Secondary navigation \u00b7 Secondary navigation tab divider color",
       "Tokens & specs \u00b7 Tabs - Secondary navigation \u00b7 Secondary navigation tab label text line height"
     ],
     "https://m3.material.io/components/text-fields/specs": [

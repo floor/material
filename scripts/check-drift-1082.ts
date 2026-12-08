@@ -37,7 +37,7 @@ const server = Bun.serve({
     const dirStyle = dir === "rtl" ? "direction: rtl;" : "";
     return new Response(
       `<!doctype html>
-<html data-theme-mode="${mode}">
+<html data-theme="baseline" data-theme-mode="${mode}">
 <head>
   <meta charset="utf-8">
   <link rel="stylesheet" href="/dist/styles.css">

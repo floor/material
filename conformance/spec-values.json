@@ -6785,6 +6785,18 @@
     "section": "Tokens & specs · Tabs - Secondary navigation · Secondary navigation tab container color",
     "read": "2026-11-26"
   },
+  "tabs/divider-colour/primary": {
+    "value": "SurfaceVariant",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Tokens & specs · Tabs - Primary navigation · Primary navigation tab divider color",
+    "read": "2026-12-06"
+  },
+  "tabs/divider-colour/secondary": {
+    "value": "SurfaceVariant",
+    "url": "https://m3.material.io/components/tabs/specs",
+    "section": "Tokens & specs · Tabs - Secondary navigation · Secondary navigation tab divider color",
+    "read": "2026-12-06"
+  },
   "tabs/indicator-colour/primary": {
     "value": "Primary",
     "url": "https://m3.material.io/components/tabs/specs",
