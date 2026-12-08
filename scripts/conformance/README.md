@@ -168,3 +168,23 @@ case-local DOM paths. Computed keys are CSS property names. Chromium's matched a
 kept separate from named fixture parts. The same record includes generated or requested
 pseudo-elements, box and paint evidence, painted direct text, and explicit SVG current-colour
 evidence. The snapshot does not assign tokens or write published matrix records.
+
+### Measure probe bindings on the stock theme
+
+Run the measurement stage after the binder writes its sweep reports. Pass more
+than one `--reports` directory to include scoped replays. A later report supplies
+the binding address when both reports identify the same token.
+
+```sh
+bun scripts/conformance/measure-probe-bindings.ts --reports "$sweep_reports" --out "$evidence"
+```
+
+The runner remounts each addressed case with the stock build in Chromium and
+WebKit. It checks the captured DOM path and interaction before reading the CSS
+property, including pseudo-elements and SVG paint. It uses the matrix recorder
+to compare those readings with the pinned resolver value. Missing reads are
+listed in the summary and stay out of the preview.
+
+The evidence directory contains the normal matrix rows, the row-to-token
+crosswalk and the proposed binding registry. The normal matrix runner reads
+landed entries in `conformance/probe-measurement-bindings.json` on future runs.
