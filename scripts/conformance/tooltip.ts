@@ -36,7 +36,7 @@ const mount: Case["mount"] = (mtrl, host, data) => {
     target.click();
     host.dataset.clicked = "true";
   }
-  else if (config.state === "rest") tooltip.show(true);
+  else if (config.state === "rest" || config.state === "pressed") tooltip.show(true);
 };
 
 const target = "#tooltip-target";
@@ -45,25 +45,55 @@ const properties = [...fieldProperties,
   "textAlign", "position", "pointerEvents", "transitionDuration", "transitionTimingFunction", "borderTopWidth",
 ];
 const parts = [
-  part("target", target), part("surface", tooltip),
+  part("target", target), part("surface", tooltip), part("container", tooltip),
   // Tooltip text is a text node. The visible surface owns its typography and paint.
   part("supporting-text", tooltip), part("arrow", `${tooltip} .mtrl-tooltip__arrow`),
   part("customCaret", `${tooltip} .mtrl-tooltip__arrow[data-shape="circle"]`),
   part("subhead", `${tooltip} h1,${tooltip} h2,${tooltip} h3,${tooltip} [role='heading']`),
   part("action", `${tooltip} button,${tooltip} a[href]`),
+  part("action-label-text", `${tooltip} button,${tooltip} a[href]`),
 ];
 const cases: Case[] = [];
 for (const variant of ["plain","rich"] as const) {
   const config: Config = { variant, position: "bottom", direction: "ltr", state: "rest" };
   const add = (id: string, options: Config, scheme: "light" | "dark" = "light", density = 0) => {
     // The trigger reaches hover or focus before the tooltip's show timer fires.
-    const visibleState = interaction("verifiedState", target, options.state).map(witness => ({
-      ...witness, selector: `:root:has(${witness.selector}) ${tooltip}`,
-    }));
+    // For pressed, press the visible tooltip surface itself so mousedown on the
+    // trigger does not dismiss it.
+    const visibleState = options.state === "pressed"
+      ? [part("verifiedState", `${tooltip}:active`)]
+      : interaction("verifiedState", target, options.state).map(witness => ({
+        ...witness, selector: `:root:has(${witness.selector}) ${tooltip}`,
+      }));
     cases.push({
       id: `${variant}/${id}`, mount, config: options, scheme, density, properties,
       state: options.state, focusTarget: options.state === "focus" ? target : undefined,
+      ...(options.state === "pressed" ? { stateProbe: { target: { selector: tooltip, document: true } } } : {}),
       parts: [...parts, ...visibleState],
+      ...(variant === "rich" ? {
+        declaredGaps: [
+          {
+            part: "surface-tint-layer",
+            reason: "The rich tooltip paints surface-container directly without a separate surface tint layer (#1160).",
+            disposition: "literal" as const,
+          },
+          {
+            part: "subhead",
+            reason: "Rich tooltip structured subhead slot is an untracked API gap (#1158).",
+            disposition: "literal" as const,
+          },
+          {
+            part: "action-label-text",
+            reason: "Rich tooltip structured action slot is an untracked API gap (#1159).",
+            disposition: "literal" as const,
+          },
+          {
+            part: "action-state-layer",
+            reason: "Rich tooltip structured action state layer depends on the action slot API gap (#1159).",
+            disposition: "literal" as const,
+          },
+        ],
+      } : {}),
     });
   };
   for (const scheme of ["light","dark"] as const) {
@@ -74,7 +104,7 @@ for (const variant of ["plain","rich"] as const) {
   add("empty", { ...config, text: "" });
   add("long", { ...config, text: "Extra help about how this option affects your choices. ".repeat(6) });
   add("rtl", { ...config, direction: "rtl" });
-  for (const state of ["hover","focus"] as const) add(state, { ...config, state });
+  for (const state of ["hover","focus","pressed"] as const) add(state, { ...config, state });
   for (const density of [-1,-2,-3]) add(`density/${density}`, config, "light", density);
   if (variant === "rich") {
     add("html-looking-text", { ...config, text: "<h3>Hint</h3><button>Learn more</button>" });
