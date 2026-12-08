@@ -101,7 +101,7 @@ If your in-flow layout styles or measures the host box itself, also set `display
 
 ### Optional Material Design 2 look
 
-Import `material/styles/md2` after `material/styles/base` and set `data-style="md2"` on the page or a subtree to style Button, Text Field, Card, Switch and Top App Bar factories. Set the attribute on each custom-element host that uses the look. The optional module adopts its sheet into those hosts’ shadow roots and exports `applyMd2(host)` for explicit adoption.
+Import `material/styles/md2` after `material/styles/base`. Set `data-style="md2"` on the page or a subtree to style Button, Text Field, Card, Switch and Top App Bar factories. Set the attribute on each custom-element host that uses the look. The optional module adopts its sheet into those hosts’ shadow roots and exports `applyMd2(host)` for explicit adoption.
 
 ## Components
 
