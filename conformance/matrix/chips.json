@@ -67,12 +67,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/InputChipTokens.kt#L105"
         },
         "material": {
-          "value": "0.14",
+          "value": "0.38",
           "engines": null
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -2359,17 +2359,17 @@
           }
         },
         "material": {
-          "value": "OnSurfaceVariant",
+          "value": "OnSurface",
           "engines": null,
           "resolved": {
-            "light": "#49454F",
-            "dark": "#CAC4D0",
-            "seed": "#404943"
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
           }
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -12624,21 +12624,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnSurfaceVariant",
+          "value": "Primary",
           "engines": null,
           "resolved": {
-            "light": "#49454F",
-            "dark": "#CAC4D0",
-            "seed": "#404943"
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "chips/m3/input-chip/with-trailing-icon/unselected/focus/trailing-icon/color",
@@ -19615,17 +19614,17 @@
           }
         },
         "material": {
-          "value": "OnSurfaceVariant",
+          "value": "Primary",
           "engines": null,
           "resolved": {
-            "light": "#49454F",
-            "dark": "#CAC4D0",
-            "seed": "#404943"
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
           }
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -19950,7 +19949,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "189b76b3fd799cc9da44e36a1752a3f26a3c2d4a053304dba2244ef8f9d5d0d1",
-    "measurementHash": "5ee31f92b6c2629c04a75b0f071a0925b32f146cf50770e9555434932cb68d14"
+    "inputHash": "2f3d4731c35ed9b7d500efb9aea77dbc0f3db36832780e61dad59189570e0a97",
+    "measurementHash": "7d76479f83812a6fabb6b4619176b7e41b4e861279a08f411212540fb19e09f7"
   }
 }

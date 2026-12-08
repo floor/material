@@ -53,6 +53,24 @@ describe('chip focus and motion', () => {
     expect(css).toMatch(/\.mtrl-chip:is\(:has\(:focus-visible\), :focus-visible\):not\(\.mtrl-chip--disabled\):not\(\.mtrl-chip--pointer-focus\)::after \{\s*opacity: 0\.1;/);
   });
 
+  test('an assist chip\'s focus outline is on-surface: no focus rule that reaches an assist chip paints on-surface-variant, and the assist rule comes last', () => {
+    const rules = Array.from(css.matchAll(/([^{}]+)\{([^{}]*)\}/g))
+      .map(([, selector, declarations], index) => ({ selector: selector.trim(), declarations, index }));
+    const focusOutline = rules.filter(({ selector, declarations }) =>
+      declarations.includes('outline-color:') && /focus-visible|:has\(/.test(selector) && selector.includes('.mtrl-chip'));
+    // A rule reaches an assist chip unless it excludes assist chips or names the assist modifier itself.
+    const reachesAssist = focusOutline.filter(({ selector }) =>
+      !selector.includes(':not(.mtrl-chip--assist)') && !selector.includes('.mtrl-chip--assist'));
+    for (const { selector, declarations } of focusOutline.filter(r => !r.selector.includes('.mtrl-chip--assist'))) {
+      if (declarations.includes('outline-color: var(--mtrl-sys-color-on-surface-variant)')) expect(selector).toContain(':not(.mtrl-chip--assist)');
+    }
+    const assist = rules.filter(({ selector, declarations }) =>
+      selector.includes('.mtrl-chip--assist') && declarations.includes('outline-color: var(--mtrl-sys-color-on-surface)'));
+    expect(assist.length).toBeGreaterThan(0);
+    const last = Math.max(...reachesAssist.map(r => r.index));
+    expect(assist.at(-1)!.index).toBeGreaterThan(last);
+  });
+
   test('the focus ring is md.comp.focus-ring: 3px at a 2px offset, on buttons and on a focused cell', () => {
     expect(value(`${root}__action:focus-visible`, 'outline')).toBe('3px solid var(--mtrl-sys-color-secondary)');
     expect(value(`${root}__action:focus-visible`, 'outline-offset')).toBe('2px');
@@ -95,6 +113,10 @@ describe('trailing action and dragged state', () => {
   test('dragged: elevation level 4 and a 0.16 layer', () => {
     expect(value(`${root}--dragged`, 'box-shadow')).toBeDefined();
     expect(value(`${root}--dragged:not(${root}--disabled)::after`, 'opacity')).toBe('0.16');
+  });
+
+  test('an unselected dragged input chip paints its trailing icon primary (UnselectedDraggedTrailingIconColor)', () => {
+    expect(value(`${root}--input:not(${root}--disabled)${root}--dragged:not(${root}--disabled):not(${root}--selected)`,'--mtrl-chip-trailing-color')).toBe('var(--mtrl-sys-color-primary)');
   });
 });
 
