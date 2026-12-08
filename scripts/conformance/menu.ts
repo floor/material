@@ -39,9 +39,9 @@ const mount: Case["mount"] = (mtrl,host,data) => {
     {id:"e",text:"Last",icon},
   ];
   const create=mtrl.createMenu as unknown as (config:MenuConfig)=>MenuComponent;
-  // Disable document key interception so the indicator fixture can Tab
-  // from outside the open menu to its first item.
-  const focusOptions = focusIndicator ? { closeOnEscape: false } : {};
+  // The focus driver Tabs into an already-open menu. Use its manual-open
+  // mode so the opener's own blur dismissal does not close it during entry.
+  const focusOptions = focusIndicator ? { manualOpen: true, closeOnEscape: false } : {};
   const menu=create({opener,variant,color,items,width:"240px",offset:8,dense:compact,openSubmenuOnHover:true,layer:top?"top":undefined,...focusOptions});
   page.conformanceMenu=menu;
   if (selected) menu.setSelected("a");
