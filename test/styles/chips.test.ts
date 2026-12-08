@@ -115,8 +115,14 @@ describe('trailing action and dragged state', () => {
     expect(value(`${root}--dragged:not(${root}--disabled)::after`, 'opacity')).toBe('0.16');
   });
 
-  test('an unselected dragged input chip paints its trailing icon primary (UnselectedDraggedTrailingIconColor)', () => {
-    expect(value(`${root}--input:not(${root}--disabled)${root}--dragged:not(${root}--disabled):not(${root}--selected)`,'--mtrl-chip-trailing-color')).toBe('var(--mtrl-sys-color-primary)');
+  test('a dragged input chip paints its trailing icon primary (Unselected/SelectedDraggedTrailingIconColor) and selected leading icon on-secondary-container (SelectedDraggedLeadingIconColor)', () => {
+    expect(value(`${root}--input:not(${root}--disabled)${root}--dragged`, '--mtrl-chip-trailing-color')).toBe('var(--mtrl-sys-color-primary)');
+    expect(value(`${root}--input:not(${root}--disabled)${root}--selected${root}--dragged`, '--mtrl-chip-leading-color')).toBe('var(--mtrl-sys-color-on-secondary-container)');
+  });
+
+  test('a filter chip pressed state layer previews the opposite selection state', () => {
+    expect(value(`${root}--filter:not(${root}--disabled):not(${root}--selected) .mtrl-ripple-wave`, 'background-color')).toBe('var(--mtrl-sys-color-on-secondary-container)');
+    expect(value(`${root}--filter${root}--selected:not(${root}--disabled) .mtrl-ripple-wave`, 'background-color')).toBe('var(--mtrl-sys-color-on-surface-variant)');
   });
 });
 
