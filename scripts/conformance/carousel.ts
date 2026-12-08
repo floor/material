@@ -45,7 +45,7 @@ const parts = [
   part("root", root), part("scroller", root+"__scroller"), part("layer", root+"__layer"), part("track", root+"__track"),
   part("first", slide(1)), part("second", slide(2)), part("third", slide(3)), part("fourth", slide(4)),
   part("fifth", slide(5)), part("last", slide(6)), part("firstLayer", slide(1), "::before"),
-  part("focusRing", slide(1), "::after"),
+  part("focusRing", slide(1), "::after"), part("itemSurface", slide(1)),
   part("firstContent", slide(1)+" > div"), part("accessibleFirst", slide(1)+"[role=group][aria-roledescription=slide]"),
 ];
 const properties = [...fieldProperties, "scrollSnapType", "scrollbarWidth", "borderBottomWidth", "overflowX",
