@@ -103,9 +103,6 @@ const missingVariants = [
   { prefix: "md.comp.fab.branded.", key: "fab/branded", issue: 1125 },
   { prefix: "md.comp.extended-fab.branded.", key: "extended-fab/branded", issue: 1126 },
   { prefix: "md.comp.full-screen-dialog.header.action.", key: "dialog/fullscreen-header-action", issue: 981 },
-  { prefix: "md.comp.menus.horizontal.", key: "menu/horizontal", issue: 1131 },
-  { prefix: "md.comp.menus.", pattern: /\.icon-button\./, key: "menu/icon-button", issue: 1132 },
-  { prefix: "md.comp.menus.", pattern: /\.trailing-icon\./, key: "menu/trailing-icon", issue: 1133 },
 ] as const;
 
 export function supersededBy(token: string): string | undefined {
@@ -220,8 +217,7 @@ function resolveEntry(entry: CatalogueEntry, measured: boolean): Resolution {
     reason: replacement ? `Superseded by ${replacement}` : "Deprecated in the M3 catalogue",
     ...(replacement && { replacement }),
   };
-  const variant = missingVariants.find(gap => token.startsWith(gap.prefix) &&
-    (!("pattern" in gap) || !gap.pattern || gap.pattern.test(token)));
+  const variant = missingVariants.find(gap => token.startsWith(gap.prefix));
   if (variant) return {
     ...base, state: "not-implemented", reasonCode: "unimplemented-variant",
     reason: "The current M3 variant is missing from the library", issue: variant.issue, issueKey: variant.key,

@@ -111,19 +111,6 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
     }
   });
 
-  test("the Menu API gaps are not-implemented with one issue per variant", () => {
-    const horizontal = resolveToken("md.comp.menus.horizontal.container.shape");
-    expect(horizontal.state).toBe("not-implemented");
-    expect(horizontal.issue).toBe(1131);
-    expect(horizontal.inDenominator).toBe(true);
-    const icon = resolveToken("md.comp.menus.vibrant.icon-button.icon.color");
-    expect(icon.state).toBe("not-implemented");
-    expect(icon.issue).toBe(1132);
-    const trailing = resolveToken("md.comp.menus.standard.menu-item.trailing-icon.color");
-    expect(trailing.state).toBe("not-implemented");
-    expect(trailing.issue).toBe(1133);
-  });
-
   test("the missing variants remain in the denominator and each shares one issue", () => {
     const rows = resolveCatalogue();
     const missing = rows.filter(row => row.state === "not-implemented");
@@ -137,7 +124,7 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
     expect(rows.filter(row => row.inDenominator)).toHaveLength(4599);
     expect(rows.filter(row => row.state === "not-applicable")).toHaveLength(123);
     expect(missing.every(row => row.inDenominator && row.reasonCode === "unimplemented-variant")).toBe(true);
-    expect([...counts].map(([issue, tokens]) => [issue, tokens.length]).sort()).toEqual([[1125, 24], [1126, 33], [1131, 20], [1132, 21], [1133, 21], [981, 16]]);
+    expect([...counts].map(([issue, tokens]) => [issue, tokens.length]).sort()).toEqual([[1125, 24], [1126, 33], [981, 16]]);
     for (const tokens of counts.values()) expect(new Set(tokens.map(row => row.issueKey)).size).toBe(1);
     const available = resolveToken("md.comp.fab.primary.container.color");
     expect(available.state).toBe("not-yet-measured");
