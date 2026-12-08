@@ -115,11 +115,15 @@ const drawStopIndicator = (
   ctx: CanvasRenderingContext2D,
   width: number,
   height: number,
+  strokeWidth: number,
   color: string,
   rtl: boolean
 ): void => {
-  const size = Math.min(PROGRESS_MEASUREMENTS.LINEAR.STOP_INDICATOR, height);
-  const offset = Math.min((height - size) / 2, PROGRESS_MEASUREMENTS.LINEAR.STOP_TRAILING_SPACE);
+  // Compose LinearProgressIndicatorTokens.StopTrailingSpace (0dp) and
+  // LinearWavyProgressModifiers.kt:649-659 derive the trailing inset from the
+  // track stroke width, not the wavy container height.
+  const size = Math.min(PROGRESS_MEASUREMENTS.LINEAR.STOP_INDICATOR, strokeWidth);
+  const offset = Math.min((strokeWidth - size) / 2, PROGRESS_MEASUREMENTS.LINEAR.STOP_TRAILING_SPACE);
   const x = rtl ? size / 2 + offset : width - size / 2 - offset;
   ctx.fillStyle = color;
   ctx.beginPath();
@@ -212,6 +216,6 @@ export const drawLinearProgress = (
   bar(0, progress, colors.indicator, true);
 
   if (frame.showStopIndicator) {
-    drawStopIndicator(ctx, width, height, colors.stop, rtl);
+    drawStopIndicator(ctx, width, height, strokeWidth, colors.stop, rtl);
   }
 };

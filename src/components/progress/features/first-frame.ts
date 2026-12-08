@@ -222,8 +222,8 @@ export const linearFirstFrame = (doc: Document, frame: LinearFirstFrame): HTMLDi
   }
 
   if (frame.showStop) {
-    const size = Math.min(PROGRESS_MEASUREMENTS.LINEAR.STOP_INDICATOR, frame.height);
-    const offset = Math.min((frame.height - size) / 2, PROGRESS_MEASUREMENTS.LINEAR.STOP_TRAILING_SPACE);
+    const size = Math.min(PROGRESS_MEASUREMENTS.LINEAR.STOP_INDICATOR, frame.strokeWidth);
+    const offset = Math.min((frame.strokeWidth - size) / 2, PROGRESS_MEASUREMENTS.LINEAR.STOP_TRAILING_SPACE);
     root.appendChild(
       circleElement(doc, { top: (frame.height - size) / 2, size, fill: COLORS.stop, end: `${offset}px` })
     );
