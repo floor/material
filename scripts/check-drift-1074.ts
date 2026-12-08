@@ -1,9 +1,10 @@
 #!/usr/bin/env bun
 // scripts/check-drift-1074.ts
-// Reproduces #1074 on origin/next (2fa31cfd4):
-// Date picker range active indicator measures 0px corner radius against M3 /
-// Compose DatePickerModalTokens.kt RangeSelectionActiveIndicatorContainerShape
-// = CornerFull in Chromium and WebKit.
+// Checks #1074 on origin/next (2fa31cfd4):
+// Drops the arbitrary >=20px floor on the interior in-range cell (which is a
+// continuous rectangle matching Compose's drawRangeBackground), retains the
+// interior and endpoint band radii as diagnostic evidence, and verifies
+// CornerFull (50% or 9999px) on the endpoint selected-day indicators (::before).
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { compileString } from "sass";
@@ -57,14 +58,25 @@ for (const [engine, launcher] of [["chromium", chromium], ["webkit", webkit]] as
     await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
 
     const m = await page.evaluate(() => {
-      const cell = document.querySelector(".mtrl-datepicker__calendar[open] .mtrl-datepicker__days:not([inert]) .mtrl-datepicker__cell--range:not(.mtrl-datepicker__cell--range-start,.mtrl-datepicker__cell--range-end)")!;
-      const style = getComputedStyle(cell);
-      return { radius: style.borderTopLeftRadius };
+      const grid = ".mtrl-datepicker__calendar[open] .mtrl-datepicker__days:not([inert])";
+      const interior = document.querySelector(`${grid} .mtrl-datepicker__cell--range:not(.mtrl-datepicker__cell--range-start,.mtrl-datepicker__cell--range-end)`)!;
+      const startCell = document.querySelector(`${grid} .mtrl-datepicker__cell--range-start`)!;
+      const endCell = document.querySelector(`${grid} .mtrl-datepicker__cell--range-end`)!;
+      const startDay = startCell.querySelector(".mtrl-datepicker__day")!;
+      const endDay = endCell.querySelector(".mtrl-datepicker__day")!;
+      return {
+        interiorBandRadius: getComputedStyle(interior).borderRadius,
+        startBandRadius: getComputedStyle(startCell).borderRadius,
+        endBandRadius: getComputedStyle(endCell).borderRadius,
+        startIndicatorRadius: getComputedStyle(startDay, "::before").borderRadius,
+        endIndicatorRadius: getComputedStyle(endDay, "::before").borderRadius,
+      };
     });
 
-    const line = `${engine}: in-range band borderTopLeftRadius=${m.radius} (want CornerFull >= 20px)`;
+    const isCornerFull = (r: string): boolean => r === "50%" || r === "9999px";
+    const line = `${engine}: endpoint indicators(::before) start=${m.startIndicatorRadius} end=${m.endIndicatorRadius} (want CornerFull 50%/9999px); [diagnostic band radii: interior=${m.interiorBandRadius}, start=${m.startBandRadius}, end=${m.endBandRadius}]`;
     console.log(line);
-    if (parseFloat(m.radius) < 20) failures.push(line);
+    if (!isCornerFull(m.startIndicatorRadius) || !isCornerFull(m.endIndicatorRadius)) failures.push(line);
   } finally {
     await browser.close();
   }
