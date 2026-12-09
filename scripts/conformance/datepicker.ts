@@ -229,6 +229,15 @@ for (const state of ["hover", "focus", "pressed"] as const) {
     part("menu.list-item.leading-icon", `${monthSelected} svg`),
     layer(monthSelected),
   ]);
+  const menuButton = within("month-selector");
+  const buttonLayer = part(
+    "menuButtonLayer",
+    state === "pressed" ? `${menuButton} .mtrl-ripple-wave` : menuButton,
+    state === "pressed" ? undefined : "::before",
+  );
+  addRead(`docked/menu-button/${state}`, {
+    variant: "docked", mode: "single", view: "day", direction: "ltr", ...hold(menuButton),
+  }, state, menuButton, [buttonLayer]);
 }
 cases.push({
   id: "modal/animated",
