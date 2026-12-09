@@ -6,6 +6,7 @@ import { splitButtonCoverageSpecs } from "./split-button-bindings";
 import { listCoverageSpecs } from "./list-bindings";
 import { menuCoverageSpecs } from "./menu-bindings";
 import { selectCoverageSpecs } from "./select-bindings";
+import { sliderCoverageSpecs } from "./slider-bindings";
 import { textFieldCoverageSpecs } from "./text-field-bindings";
 import type { FixtureBinding, Probe, RowBinding, RowSpec, SpecReference } from "./matrix-types";
 import { appendGeneratedRows, generateComponentRows, loadComponentTables } from "./token-generator";
@@ -922,6 +923,7 @@ export const bindings: FixtureBinding[] = [
     ["focus/xs", "Handle focus indicator", "focus", "xs/focus/light", outline("handleInk"), undefined, "size xs"],
     ["value-indicator-hide-duration", "Value indicator transform exit duration", "motion", "xs/rest/light",
       { part: "hiddenBubble", transitionDuration: "transform" }],
+    ...sliderCoverageSpecs,
   ]),
   fixture("snackbar", "Snackbar", [
     ["supporting-text-colour/default/rest", "Supporting text colour", "colour", "light/message", css("message", "color"), "SnackbarTokens.SupportingTextColor"],

@@ -86,6 +86,7 @@ for (const size of ["XS","S","M","L","XL"] as const) {
     if (size==="XS") {
       add(`discrete/${scheme}`,{variant:"discrete"},scheme);
       add(`discrete-disabled/${scheme}`,{variant:"discrete",state:"disabled"},scheme);
+      if (scheme==="light") for (const state of ["hover","focus","pressed"] as const) add(`discrete-${state}/light`,{variant:"discrete",state});
     }
   }
   if (size === "XS") {
