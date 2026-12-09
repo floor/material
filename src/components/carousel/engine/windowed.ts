@@ -35,6 +35,88 @@ export type InitialCarouselRender =
 
 const SERVER_WINDOW = 18;
 
+type LayoutObserverEntry = {
+  read: () => { nextSize: number; nextRtl: boolean } | null;
+  apply: (nextSize: number, nextRtl: boolean) => void;
+};
+
+const resizePools = new WeakMap<typeof ResizeObserver, {
+  observer: ResizeObserver;
+  targets: Map<Element, LayoutObserverEntry>;
+}>();
+
+const observeResize = (scroller: HTMLElement, entry: LayoutObserverEntry): (() => void) | null => {
+  if (typeof ResizeObserver !== "function") return null;
+  const Ctor = ResizeObserver;
+  let pool = resizePools.get(Ctor);
+  if (!pool) {
+    const targets = new Map<Element, LayoutObserverEntry>();
+    const observer = new Ctor((entries) => {
+      // Read all resized carousels before any DOM write so multiple instances
+      // mounted in the same frame do not interleave reads and writes (#1103).
+      const list = Array.isArray(entries) && entries.length > 0
+        ? entries.map((observed) => targets.get(observed.target)).filter((t): t is LayoutObserverEntry => t !== undefined)
+        : [...targets.values()];
+      const pending: Array<{ entry: LayoutObserverEntry; nextSize: number; nextRtl: boolean }> = [];
+      for (const target of list) {
+        const delta = target.read();
+        if (delta) pending.push({ entry: target, ...delta });
+      }
+      for (const item of pending) {
+        item.entry.apply(item.nextSize, item.nextRtl);
+      }
+    });
+    pool = { observer, targets };
+    resizePools.set(Ctor, pool);
+  }
+  pool.targets.set(scroller, entry);
+  pool.observer.observe(scroller);
+  const activePool = pool;
+  return () => {
+    activePool.targets.delete(scroller);
+    activePool.observer.unobserve?.(scroller);
+    if (activePool.targets.size === 0) {
+      activePool.observer.disconnect();
+      if (resizePools.get(Ctor) === activePool) resizePools.delete(Ctor);
+    }
+  };
+};
+
+const directionPools = new WeakMap<Document, {
+  observer: MutationObserver;
+  targets: Set<LayoutObserverEntry>;
+}>();
+
+const observeDirection = (doc: Document, entry: LayoutObserverEntry): (() => void) | null => {
+  if (typeof MutationObserver !== "function" || !doc.documentElement) return null;
+  let pool = directionPools.get(doc);
+  if (!pool) {
+    const targets = new Set<LayoutObserverEntry>();
+    const observer = new MutationObserver(() => {
+      const pending: Array<{ entry: LayoutObserverEntry; nextSize: number; nextRtl: boolean }> = [];
+      for (const target of targets) {
+        const delta = target.read();
+        if (delta) pending.push({ entry: target, ...delta });
+      }
+      for (const item of pending) {
+        item.entry.apply(item.nextSize, item.nextRtl);
+      }
+    });
+    observer.observe(doc.documentElement, { attributeFilter: ["dir"], subtree: true });
+    pool = { observer, targets };
+    directionPools.set(doc, pool);
+  }
+  pool.targets.add(entry);
+  const activePool = pool;
+  return () => {
+    activePool.targets.delete(entry);
+    if (activePool.targets.size === 0) {
+      activePool.observer.disconnect();
+      if (directionPools.get(doc) === activePool) directionPools.delete(doc);
+    }
+  };
+};
+
 /** Moves a carousel's slides itself, with only those near the position in the page. */
 export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender): ReturnType<CarouselEngine> => (host) => {
   const { size: previewSize } = initial ?? {};
@@ -175,14 +257,14 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
     if (record) anchor = { record, share: (position - stop) / ((stops.next(stop, 1) ?? Infinity) - stop) };
   };
 
-  const rebuild = (): void => {
+  const rebuild = (measuredSize?: number, measuredRtl?: boolean): void => {
     hold();
     const moving = core.moving();
     const releaseSpeed = core.releaseSpeed();
     const prevRtl = rtl;
-    rtl = readRtl();
+    rtl = measuredRtl ?? readRtl();
     if (previewStyle && !vertical) slides.anchor(rtl);
-    size = previewSize ?? (vertical ? scroller.clientHeight : scroller.clientWidth);
+    size = previewSize ?? measuredSize ?? (vertical ? scroller.clientHeight : scroller.clientWidth);
     const { records } = slides;
     const count = records.length;
     layout = createLayout({ config, variant, gap, padding, size, count, reduced: reduced(), loop: config.loop });
@@ -216,8 +298,19 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
     }
     if (index !== before) host.emit(CAROUSEL_EVENTS.CHANGE, { value: index });
   };
+  const layoutObserverEntry: LayoutObserverEntry = {
+    read: () => {
+      const nextSize = vertical ? scroller.clientHeight : scroller.clientWidth;
+      const nextRtl = readRtl();
+      return nextSize !== size || nextRtl !== rtl ? { nextSize, nextRtl } : null;
+    },
+    apply: (nextSize, nextRtl) => {
+      rebuild(nextSize, nextRtl);
+    },
+  };
   const resize = (): void => {
-    if ((vertical ? scroller.clientHeight : scroller.clientWidth) !== size || readRtl() !== rtl) rebuild();
+    const delta = layoutObserverEntry.read();
+    if (delta) layoutObserverEntry.apply(delta.nextSize, delta.nextRtl);
   };
 
   // ── Movement ────────────────────────────────────────────────
@@ -505,7 +598,8 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
     const resetPointerFocus = (): void => { ignorePointerFocus = false; };
     keyboardWindow.addEventListener("keydown", resetPointerFocus, keyOptions);
     const motionTarget = reduceMotion?.addEventListener ? reduceMotion : null;
-    motionTarget?.addEventListener("change", rebuild);
+    const onMotionChange = (): void => rebuild();
+    motionTarget?.addEventListener("change", onMotionChange);
 
     resources.add(() => {
       scroller.removeEventListener("keydown", handleKeyDown);
@@ -513,16 +607,14 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
       scroller.removeEventListener("focusout", handleFocusOut);
       scroller.removeEventListener("click", handleClick, clickOptions);
       keyboardWindow.removeEventListener("keydown", resetPointerFocus, keyOptions);
-      motionTarget?.removeEventListener("change", rebuild);
+      motionTarget?.removeEventListener("change", onMotionChange);
     });
 
-    const resizeObserver = typeof ResizeObserver === "function" ? new ResizeObserver(resize) : null;
-    resizeObserver?.observe(scroller);
-    const directionObserver = typeof MutationObserver === "function" ? new MutationObserver(resize) : null;
-    directionObserver?.observe(document.documentElement, { attributeFilter: ["dir"], subtree: true });
+    const unobserveResize = observeResize(scroller, layoutObserverEntry);
+    const unobserveDirection = observeDirection(scroller.ownerDocument ?? document, layoutObserverEntry);
     resources.add(() => {
-      resizeObserver?.disconnect();
-      directionObserver?.disconnect();
+      unobserveResize?.();
+      unobserveDirection?.();
       input.destroy();
       core.cancel();
     });
