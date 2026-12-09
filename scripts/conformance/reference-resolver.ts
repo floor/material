@@ -296,7 +296,7 @@ export function resolveReference(raw: string | null): ExpectedValue {
 }
 
 const measurementLimits: Record<NotMeasurableReason, string> = {
-  motion: "The token describes motion, outside the static matrix measurement.",
+  motion: "Spring physics: no CSS property can carry it; the token is measured through the runtime motion tokens after #1176.",
   haptics: "A browser style measurement cannot establish haptic feedback.",
   "android-only": "The token describes an Android-only feature.",
   behaviour: "The token describes behaviour, outside the style measurement.",
