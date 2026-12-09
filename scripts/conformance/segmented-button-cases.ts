@@ -36,7 +36,7 @@ type MountOptions = {
   mode?: "single" | "multi";
   disabled?: boolean;
   /** Index of the selected segment; the first by default. */
-  selected?: number;
+  selected?: number | true;
 };
 
 /**
@@ -48,7 +48,7 @@ const mount = (mtrl: Record<string, (...args: never[]) => unknown>, host: HTMLEl
   const icon = `<svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true"><path fill="currentColor" d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>`;
   const create = mtrl.createSegmentedButton as unknown as (settings: Record<string, unknown>) => { element: HTMLElement };
   const segments = ["Day", "Week", "Month"].slice(0, count ?? 3).map((text, index) => ({
-    text, value: text.toLowerCase(), selected: index === (selected ?? 0), ...(icons ? { icon } : {}),
+    text, value: text.toLowerCase(), selected: index === (typeof selected === "number" ? selected : 0), ...(icons ? { icon } : {}),
   }));
   const group = create({ mode: mode ?? "single", disabled, segments });
   host.append(group.element);
@@ -58,9 +58,23 @@ export const cases: Case[] = [
   { id: "single/rest", mount, config: {}, parts },
   { id: "multi/rest", mount, config: { mode: "multi" }, parts },
   { id: "single/icons", mount, config: { icons: true }, parts: iconParts },
+  {
+    id: "single/selected icon",
+    mount,
+    config: { variant: "outlined", group: "with-icon", toggle: true, selected: true, icons: true },
+    parts: [{ name: "icon", selector: ".mtrl-segmented-button__segment--selected .mtrl-segmented-button__icon svg" }],
+  },
   // One segment takes the whole shape token at both ends (itemShape with a
   // count of 1): the row that reads the corner role.
-  { id: "single/one segment", mount, config: { count: 1 }, parts: [...parts.slice(0, 2), parts[4]!] },
+  {
+    id: "single/one segment",
+    mount,
+    config: { variant: "outlined", count: 1 },
+    parts: [...parts.slice(0, 2), parts[4]!,
+      { name: "container", selector: ".mtrl-segmented-button__segment:nth-child(1)", pseudo: "::before" as const },
+      { name: "label", selector: ".mtrl-segmented-button__segment .mtrl-segmented-button__text" },
+    ],
+  },
   // Segments share the widest one's width and centre their content, as in
   // Compose (weight(1f) in an IntrinsicSize.Min row, content centred inside
   // ContentPadding). Only the widest segment, selected so its checkmark shows,
@@ -75,7 +89,13 @@ export const cases: Case[] = [
       { name: "checkmark", selector: ".mtrl-segmented-button__segment--selected .mtrl-segmented-button__checkmark" },
     ],
   },
-  { id: "single/disabled", state: "disabled", mount, config: { disabled: true }, parts },
+  {
+    id: "single/disabled",
+    state: "disabled",
+    mount,
+    config: { disabled: true },
+    parts: [...parts, { name: "verifiedState", selector: ".mtrl-segmented-button__segment:disabled" }],
+  },
   {
     id: "single/target",
     mount,

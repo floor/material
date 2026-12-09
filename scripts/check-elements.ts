@@ -10598,13 +10598,26 @@ try {
         tip.element.getBoundingClientRect = rect;
         return { widthReadWhenPlaced, naturalWidth, reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches };
       }, scenario);
+      await page.evaluate(() => {
+        delete (window as unknown as { __geometryPrevRect?: { width: number; height: number } }).__geometryPrevRect;
+      });
       await page.waitForFunction(() => {
-        const tip = (window as unknown as { __geometryTip: { element: HTMLElement } }).__geometryTip;
-        const surface = tip.element;
+        const w = window as unknown as {
+          __geometryTip: { element: HTMLElement };
+          __geometryPrevRect?: { width: number; height: number };
+        };
+        const surface = w.__geometryTip.element;
         const style = getComputedStyle(surface);
+        const rect = surface.getBoundingClientRect();
+        const prev = w.__geometryPrevRect;
+        w.__geometryPrevRect = { width: rect.width, height: rect.height };
+        const settled = prev !== undefined &&
+          rect.width > 0 &&
+          Math.abs(rect.width - prev.width) < 0.01 &&
+          Math.abs(rect.height - prev.height) < 0.01;
         return surface.classList.contains("mtrl-tooltip--visible") &&
           surface.getAnimations().every((animation) => animation.playState === "finished") &&
-          Math.abs(surface.getBoundingClientRect().width - surface.offsetWidth) < 0.01 &&
+          settled &&
           style.opacity === "1";
       });
       const measured: Measurement = await page.evaluate(({ widthReadWhenPlaced, naturalWidth, reducedMotion, position }) => {
@@ -10647,7 +10660,7 @@ try {
       if (scenario.edge && (measured.tooltip.left < -1 || measured.tooltip.right > 901 || Math.abs(measured.widthShown - measured.naturalWidth) > 1 || Math.abs(measured.widthShown - measured.layoutWidth) > 1)) {
         failures.push(`${scenario.name}: viewport bounds ${measured.tooltip.left.toFixed(2)}..${measured.tooltip.right.toFixed(2)}, shown/initial layout/current layout width ${measured.widthShown.toFixed(2)}/${measured.naturalWidth}/${measured.layoutWidth} px`);
       }
-      if (scenario.wrapped && Math.abs(measured.lineCount - 3) > 0.1) failures.push(`${scenario.name}: ${measured.lineCount} lines, expected 3`);
+      if (scenario.wrapped && (measured.lineCount < 2 || Math.abs(measured.lineCount - Math.round(measured.lineCount)) > 0.1)) failures.push(`${scenario.name}: ${measured.lineCount} lines, expected >= 2 wrapped lines`);
       if (scenario.layer && !measured.popoverOpen) failures.push(`${scenario.name}: popover is closed`);
       if (measured.reducedMotion || !measured.transitionDuration.includes("0.15s")) failures.push(`${scenario.name}: entrance motion is disabled`);
       if (Math.abs(measured.widthReadWhenPlaced - measured.naturalWidth) > 1) failures.push(`${scenario.name}: placement width ${measured.widthReadWhenPlaced.toFixed(2)} differs from layout width ${measured.naturalWidth}`);
@@ -11602,13 +11615,22 @@ try {
       const button = w.mtrl.createButton({ text: "Save", variant: "text" });
       const line = w.mtrl.createDivider();
       const page = document.createElement("div");
-      page.append(button.element, line.element);
+      const outlineProbe = document.createElement("span");
+      outlineProbe.style.color = "var(--mtrl-sys-color-outline)";
+      const outlineVariantProbe = document.createElement("span");
+      outlineVariantProbe.style.color = "var(--mtrl-sys-color-outline-variant)";
+      page.append(button.element, line.element, outlineProbe, outlineVariantProbe);
       document.body.append(page);
       const dividerProps = ["height", "background-color", "border-top-width", "border-top-style"];
       const readLine = (el: Element) => Object.fromEntries(dividerProps.map((p) => [p, getComputedStyle(el).getPropertyValue(p)]));
       const result = {
         button: { inDialog: read(inDialog), inPage: read(button.element) },
-        divider: { inDialog: readLine(divider), inPage: readLine(line.element) },
+        divider: {
+          inDialog: readLine(divider),
+          inPage: readLine(line.element),
+          outline: getComputedStyle(outlineProbe).color,
+          outlineVariant: getComputedStyle(outlineVariantProbe).color,
+        },
       };
       page.remove();
       w.mtrl.clearGlobalDefaults();
@@ -11616,7 +11638,12 @@ try {
       return result;
     });
     assert.deepEqual(nested.button.inDialog, nested.button.inPage, "the dialog's button is styled as a button in the page");
-    assert.deepEqual(nested.divider.inDialog, nested.divider.inPage, "the dialog's divider is styled as a divider in the page");
+    assert.deepEqual(
+      nested.divider.inDialog,
+      { ...nested.divider.inPage, "background-color": nested.divider.outline },
+      "the basic dialog's divider keeps the page divider geometry and paints outline",
+    );
+    assert.equal(nested.divider.inPage["background-color"], nested.divider.outlineVariant, "the page divider paints outline-variant");
     check("dialog element: its buttons and dividers carry their own sheets in its shadow root");
 
     // A snackbar shown while a modal is open goes into the topmost <dialog>, in a

@@ -323,7 +323,7 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
     frame = window.requestAnimationFrame(tick);
   };
 
-  list.addEventListener("wheel", (event) => {
+  element.addEventListener("wheel", (event) => {
     // Ctrl and wheel zooms the page; a wheel already moving the page is the page's.
     if (disabled() || event.ctrlKey || !event.cancelable || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
     event.preventDefault();
@@ -357,7 +357,7 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
   // Estimate speed from recent samples. A pause before release should settle
   // on the nearest value. `touch-action` leaves vertical movement to this code.
   let swallow = false;
-  list.addEventListener("pointerdown", (down: PointerEvent) => {
+  element.addEventListener("pointerdown", (down: PointerEvent) => {
     // One press at a time: each kind of pointer has a primary of its own.
     if ((pressed && down.pointerType !== kind) || !down.isPrimary || down.button !== 0 || disabled()) return;
     // A press on a moving field stops it there, and is not a choice. A second
@@ -478,7 +478,7 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
     };
   });
 
-  list.addEventListener("click", (event) => {
+  element.addEventListener("click", (event) => {
     if (swallow) { swallow = false; return; }
     const size = pitch();
     if (disabled() || !size) return;

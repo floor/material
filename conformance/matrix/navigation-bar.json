@@ -75,16 +75,16 @@
           }
         },
         "material": {
-          "value": "Level0",
+          "value": "Level2",
           "engines": null,
           "resolved": {
-            "elevation": "0dp",
-            "shadow": "none"
+            "elevation": "3dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 2px 6px 2px"
           }
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -692,10 +692,10 @@
         "state": "selected",
         "density": 0,
         "spec": {
-          "value": "20dp",
+          "value": "16dp",
           "url": "https://m3.material.io/components/navigation-bar/specs",
           "section": "Horizontal navigation bar",
-          "read": "2026-11-26"
+          "read": "2026-12-08"
         },
         "compose": {
           "value": "16dp",
@@ -709,10 +709,10 @@
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "match"
         },
-        "note": "The website shows 20 dp on the active pill trailing edge. The reference choice is pending.",
+        "note": "The token table specifies md.sys.measurement.space200 (16 dp) and Compose paints 16 dp; only the Measurements diagram annotates 20 dp. The token table is normative for tokens, so the row is a match.",
         "issue": null
       },
       {
@@ -873,17 +873,17 @@
           }
         },
         "material": {
-          "value": "OnSecondaryContainer",
+          "value": "Secondary",
           "engines": null,
           "resolved": {
-            "light": "#1D192B",
-            "dark": "#E8DEF8",
-            "seed": "#354B40"
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
           }
         },
         "status": {
-          "spec": "drift",
-          "compose": "match"
+          "spec": "match",
+          "compose": "drift"
         },
         "note": "The released ShortNavigationBarItem sets the inline selected label to the active icon colour.",
         "issue": null
@@ -1483,20 +1483,19 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Level0",
+          "value": "Level2",
           "engines": null,
           "resolved": {
-            "elevation": "0dp",
-            "shadow": "none"
+            "elevation": "3dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 2px 6px 2px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "navigation-bar/m3/nav-bar/container/height",
@@ -2549,7 +2548,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "34a099359beca77db143e39ff1b9f56616d6effa9c01caf72d489bf3a853656c",
-    "measurementHash": "ebdc60a7dd010d60e68c241c014d05bb198f010b714e81f9b5dd4997036fb4b7"
+    "inputHash": "4ebf20b3a402e70a9cfda71522c63a0ce1fc87f39201d77e97b46ea2d60a2841",
+    "measurementHash": "23de497b5cd3b86497ce694a2b2898ce13619e7185ff7e3f8d4978aabfd94ad1"
   }
 }

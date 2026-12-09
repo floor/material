@@ -9,6 +9,19 @@ const tables: ComponentTables = {
     "leading-icon": "leadingIcon", "trailing-icon": "trailingIcon",
     "disabled.leading-icon": "leading", "disabled.trailing-icon": "trailing",
     "active-indicator": "indicator", "outline.color": "outline", "outline.width": "outline", "outline.opacity": "outline",
+    "popup.container": "popup", "menu-item.container": "container", "menu-item.label-text": "label-text",
+    "popup.divider.color": "divider", "popup.divider.height": "divider",
+    "popup.cascading-menu-indicator.icon.color": "submenuArrow",
+  },
+  propertyAliases: {
+    "divider.color": "container.color",
+    "divider.height": "container.height",
+    "cascading-menu-indicator.icon.color": "container.color",
+  },
+  approved: {
+    "md.comp.filled-autocomplete.text-field.container.shape": "text-field/container-shape/filled/rest",
+    "md.comp.filled-autocomplete.menu.cascading-menu-indicator.icon.size": "text-field/m3/filled-autocomplete/menu/cascading-menu-indicator/icon/size",
+    "md.comp.outlined-autocomplete.menu.cascading-menu-indicator.icon.size": "text-field/m3/outlined-autocomplete/menu/cascading-menu-indicator/icon/size",
   },
   manual: [
     { suffix: "state-layer.color", reason: "The fixture has no independent field state-layer paint probe. Filled hover paints a CSS gradient." },
@@ -26,6 +39,9 @@ const tables: ComponentTables = {
       ...(state !== "disabled" ? [{ match: { variant, state, scope: "error" as const }, fixtureCase: `${variant}/coverage/error-${fixture}` }] : []),
     ]),
     { match: { variant, scope: "populated" }, fixtureCase: `${variant}/coverage/rest` },
+    { match: { variant, scope: "popup" }, fixtureCase: `${variant}/probe/popup` },
+    { match: { variant, scope: "popup", group: "menu-item" }, fixtureCase: `${variant}/probe/popup/item` },
+    { match: { variant, scope: "popup", group: "menu-item", toggle: "selected" }, fixtureCase: `${variant}/probe/popup/item/selected` },
   ]),
 };
 

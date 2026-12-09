@@ -6307,6 +6307,736 @@
         "issue": null
       },
       {
+        "id": "timepicker/probe/dial/clock-label-font",
+        "property": "Dial number font",
+        "aspect": "typography",
+        "m3Token": "md.comp.time-picker.clock-dial.label-text.font",
+        "case": "dial/base/light",
+        "element": "dialRest",
+        "variant": "dial",
+        "state": "clock-label-font",
+        "density": 0,
+        "spec": {
+          "value": "Google Sans Text",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-picker.clock-dial.label-text.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "BodyLarge",
+          "engines": null,
+          "resolved": {
+            "size": "16px",
+            "weight": "400",
+            "lineHeight": "24px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "timepicker/probe/dial/headline-font",
+        "property": "Headline font",
+        "aspect": "typography",
+        "m3Token": "md.comp.time-picker.headline.font",
+        "case": "dial/base/light",
+        "element": "title",
+        "variant": "dial",
+        "state": "headline-font",
+        "density": 0,
+        "spec": {
+          "value": "Google Sans Text",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-picker.headline.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "LabelMedium",
+          "engines": null,
+          "resolved": {
+            "size": "12px",
+            "weight": "500",
+            "lineHeight": "16px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "timepicker/probe/dial/period-font",
+        "property": "Period label font",
+        "aspect": "typography",
+        "m3Token": "md.comp.time-picker.period-selector.label-text.font",
+        "case": "dial/base/light",
+        "element": "selectedPeriod",
+        "variant": "dial",
+        "state": "period-font",
+        "density": 0,
+        "spec": {
+          "value": "Google Sans Text",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-picker.period-selector.label-text.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "TitleMedium",
+          "engines": null,
+          "resolved": {
+            "size": "16px",
+            "weight": "500",
+            "lineHeight": "24px",
+            "tracking": "0.15px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "timepicker/probe/dial/selector-font",
+        "property": "Time selector font",
+        "aspect": "typography",
+        "m3Token": "md.comp.time-picker.time-selector.label-text.font",
+        "case": "dial/base/light",
+        "element": "hours",
+        "variant": "dial",
+        "state": "selector-font",
+        "density": 0,
+        "spec": {
+          "value": "Google Sans",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-picker.time-selector.label-text.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "DisplayLarge",
+          "engines": null,
+          "resolved": {
+            "size": "57px",
+            "weight": "400",
+            "lineHeight": "64px",
+            "tracking": "-0.25px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "timepicker/probe/dial/separator-font",
+        "property": "Separator font",
+        "aspect": "typography",
+        "m3Token": "md.comp.time-picker.time-selector.separator.font",
+        "case": "dial/base/light",
+        "element": "separator",
+        "variant": "dial",
+        "state": "separator-font",
+        "density": 0,
+        "spec": {
+          "value": "Google Sans",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-picker.time-selector.separator.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "DisplayLarge",
+          "engines": null,
+          "resolved": {
+            "size": "57px",
+            "weight": "400",
+            "lineHeight": "64px",
+            "tracking": "-0.25px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "timepicker/probe/dial/separator-line-height",
+        "property": "Separator line-height",
+        "aspect": "typography",
+        "m3Token": "md.comp.time-picker.time-selector.separator.line-height",
+        "case": "dial/base/light",
+        "element": "separator",
+        "variant": "dial",
+        "state": "separator-line-height",
+        "density": 0,
+        "spec": {
+          "value": "64.0sp",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-picker.time-selector.separator.line-height",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "64px",
+          "engines": null,
+          "resolved": {
+            "size": "57px",
+            "weight": "400",
+            "lineHeight": "64px",
+            "tracking": "-0.25px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/dial/separator-size",
+        "property": "Separator size",
+        "aspect": "typography",
+        "m3Token": "md.comp.time-picker.time-selector.separator.size",
+        "case": "dial/base/light",
+        "element": "separator",
+        "variant": "dial",
+        "state": "separator-size",
+        "density": 0,
+        "spec": {
+          "value": "57sp",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-picker.time-selector.separator.size",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "57px",
+          "engines": null,
+          "resolved": {
+            "size": "57px",
+            "weight": "400",
+            "lineHeight": "64px",
+            "tracking": "-0.25px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/dial/separator-tracking",
+        "property": "Separator tracking",
+        "aspect": "typography",
+        "m3Token": "md.comp.time-picker.time-selector.separator.tracking",
+        "case": "dial/base/light",
+        "element": "separator",
+        "variant": "dial",
+        "state": "separator-tracking",
+        "density": 0,
+        "spec": {
+          "value": "-0.25px",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-picker.time-selector.separator.tracking",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "-0.25px",
+          "engines": null,
+          "resolved": {
+            "size": "57px",
+            "weight": "400",
+            "lineHeight": "64px",
+            "tracking": "-0.25px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/dial/separator-weight",
+        "property": "Separator weight",
+        "aspect": "typography",
+        "m3Token": "md.comp.time-picker.time-selector.separator.weight",
+        "case": "dial/base/light",
+        "element": "separator",
+        "variant": "dial",
+        "state": "separator-weight",
+        "density": 0,
+        "spec": {
+          "value": "400",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-picker.time-selector.separator.weight",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "400",
+          "engines": null,
+          "resolved": {
+            "size": "57px",
+            "weight": "400",
+            "lineHeight": "64px",
+            "tracking": "-0.25px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/input/field-font",
+        "property": "Time field font",
+        "aspect": "typography",
+        "m3Token": "md.comp.time-input.time-input-field.label-text.font",
+        "case": "input/base/light",
+        "element": "hours",
+        "variant": "input",
+        "state": "field-font",
+        "density": 0,
+        "spec": {
+          "value": "Google Sans",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-input.time-input-field.label-text.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "DisplayMedium",
+          "engines": null,
+          "resolved": {
+            "size": "45px",
+            "weight": "400",
+            "lineHeight": "52px",
+            "tracking": "0px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "timepicker/probe/input/headline-font",
+        "property": "Headline font",
+        "aspect": "typography",
+        "m3Token": "md.comp.time-input.headline.font",
+        "case": "input/base/light",
+        "element": "title",
+        "variant": "input",
+        "state": "headline-font",
+        "density": 0,
+        "spec": {
+          "value": "Google Sans Text",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-input.headline.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "LabelMedium",
+          "engines": null,
+          "resolved": {
+            "size": "12px",
+            "weight": "500",
+            "lineHeight": "16px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "timepicker/probe/input/period-font",
+        "property": "Period label font",
+        "aspect": "typography",
+        "m3Token": "md.comp.time-input.period-selector.label-text.font",
+        "case": "input/base/light",
+        "element": "selectedPeriod",
+        "variant": "input",
+        "state": "period-font",
+        "density": 0,
+        "spec": {
+          "value": "Google Sans Text",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-input.period-selector.label-text.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "TitleMedium",
+          "engines": null,
+          "resolved": {
+            "size": "16px",
+            "weight": "500",
+            "lineHeight": "24px",
+            "tracking": "0.15px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "timepicker/probe/input/separator-font",
+        "property": "Separator font",
+        "aspect": "typography",
+        "m3Token": "md.comp.time-input.time-input-field.separator.font",
+        "case": "input/base/light",
+        "element": "separator",
+        "variant": "input",
+        "state": "separator-font",
+        "density": 0,
+        "spec": {
+          "value": "Google Sans",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-input.time-input-field.separator.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "DisplayLarge",
+          "engines": null,
+          "resolved": {
+            "size": "57px",
+            "weight": "400",
+            "lineHeight": "64px",
+            "tracking": "-0.25px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "timepicker/probe/input/separator-line-height",
+        "property": "Separator line-height",
+        "aspect": "typography",
+        "m3Token": "md.comp.time-input.time-input-field.separator.line-height",
+        "case": "input/base/light",
+        "element": "separator",
+        "variant": "input",
+        "state": "separator-line-height",
+        "density": 0,
+        "spec": {
+          "value": "64.0sp",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-input.time-input-field.separator.line-height",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "64px",
+          "engines": null,
+          "resolved": {
+            "size": "57px",
+            "weight": "400",
+            "lineHeight": "64px",
+            "tracking": "-0.25px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/input/separator-size",
+        "property": "Separator size",
+        "aspect": "typography",
+        "m3Token": "md.comp.time-input.time-input-field.separator.size",
+        "case": "input/base/light",
+        "element": "separator",
+        "variant": "input",
+        "state": "separator-size",
+        "density": 0,
+        "spec": {
+          "value": "57sp",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-input.time-input-field.separator.size",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "57px",
+          "engines": null,
+          "resolved": {
+            "size": "57px",
+            "weight": "400",
+            "lineHeight": "64px",
+            "tracking": "-0.25px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/input/separator-tracking",
+        "property": "Separator tracking",
+        "aspect": "typography",
+        "m3Token": "md.comp.time-input.time-input-field.separator.tracking",
+        "case": "input/base/light",
+        "element": "separator",
+        "variant": "input",
+        "state": "separator-tracking",
+        "density": 0,
+        "spec": {
+          "value": "-0.25px",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-input.time-input-field.separator.tracking",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "-0.25px",
+          "engines": null,
+          "resolved": {
+            "size": "57px",
+            "weight": "400",
+            "lineHeight": "64px",
+            "tracking": "-0.25px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/input/separator-weight",
+        "property": "Separator weight",
+        "aspect": "typography",
+        "m3Token": "md.comp.time-input.time-input-field.separator.weight",
+        "case": "input/base/light",
+        "element": "separator",
+        "variant": "input",
+        "state": "separator-weight",
+        "density": 0,
+        "spec": {
+          "value": "400",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-input.time-input-field.separator.weight",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "400",
+          "engines": null,
+          "resolved": {
+            "size": "57px",
+            "weight": "400",
+            "lineHeight": "64px",
+            "tracking": "-0.25px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/input/supporting-font",
+        "property": "Supporting text font",
+        "aspect": "typography",
+        "m3Token": "md.comp.time-input.time-input-field.supporting-text.font",
+        "case": "input/base/light",
+        "element": "inputLabel",
+        "variant": "input",
+        "state": "supporting-font",
+        "density": 0,
+        "spec": {
+          "value": "Google Sans Text",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-input.time-input-field.supporting-text.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "BodySmall",
+          "engines": null,
+          "resolved": {
+            "size": "12px",
+            "weight": "400",
+            "lineHeight": "16px",
+            "tracking": "0.4px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
         "id": "timepicker/probe/time-input/time-input-field/separator/color",
         "property": "md.comp.time-input.time-input-field.separator.color",
         "aspect": "colour",
@@ -7046,7 +7776,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "558b370f77db82b10aec34dab5ec31ab075f2756fdf74b80d0f58b893387144f",
-    "measurementHash": "48123dcb22c3bf1e877d16303030ccc7745e09168d6ca8630af7ace58fd0b83c"
+    "inputHash": "cec24205cb19767eb78d7a7011b46731149170a389a57301511b1c2dc51757c4",
+    "measurementHash": "2e8380d63f187c49fb0683b5a018fc288ef4b120d3bb126c2a4dbb2eb72561b5"
   }
 }

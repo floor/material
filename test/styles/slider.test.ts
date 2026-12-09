@@ -17,12 +17,14 @@ beforeAll(() => {
 });
 
 describe('slider colours', () => {
-  test('the active track takes the colour, the inactive track its container', () => {
+  test('the active track takes the colour, the inactive track its container, and the stop indicator on-secondary-container', () => {
     expect(value(root, '--mtrl-slider-track-color')).toBe('var(--mtrl-slider-color, var(--mtrl-sys-color-primary))');
     expect(value(root, '--mtrl-slider-inactive-track-color')).toBe('var(--mtrl-slider-container-color, var(--mtrl-sys-color-secondary-container))');
+    expect(value(root, '--mtrl-slider-stop-color')).toBe('var(--mtrl-sys-color-on-secondary-container)');
     expect(value(root, '--mtrl-slider-inactive-opacity')).toBe('1');
     expect(value(`${root}__segment`, 'background')).toBe('var(--mtrl-slider-inactive-track-color)');
     expect(value(`${root}__segment--active`, 'background')).toBe('var(--mtrl-slider-track-color)');
+    expect(value(`${root}__dot`, 'background')).toBe('var(--mtrl-slider-stop-color)');
   });
 
   test('ticks on the inactive track take the colour, ticks on the active track the container', () => {

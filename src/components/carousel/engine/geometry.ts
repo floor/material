@@ -38,8 +38,6 @@ export interface LayoutOptions {
   size: number;
   count: number;
   reduced: boolean;
-  /** Fluid SSR keeps its existing opening geometry through upgrade. */
-  allowReducedPreviewCap?: boolean;
   /** Without ends, when there are slides enough for none to show twice */
   loop?: boolean;
 }
@@ -284,7 +282,7 @@ export const createLayout = (options: LayoutOptions): Layout | null => {
   if (options.variant === CAROUSEL_VARIANTS.UNCONTAINED) return uncontained(options);
   const keylines = keylinesFor(options);
   const legacy = contained(options, keylines);
-  if (!options.reduced || options.allowReducedPreviewCap === false || options.variant !== CAROUSEL_VARIANTS.MULTI_BROWSE) return legacy;
+  if (!options.reduced || options.variant !== CAROUSEL_VARIANTS.MULTI_BROWSE) return legacy;
 
   const fullItem = Math.min(options.config.itemWidth ?? CAROUSEL_DEFAULTS.ITEM_WIDTH, options.size);
   const oversizedPreview = keylines.some(keyline => !keyline.isAnchor && keyline.size > fullItem);

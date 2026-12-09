@@ -52,15 +52,16 @@ const cases: Case[] = [];
 for (const variant of ["standard","modal"] as const) {
   const config: Config = { variant, stage: "partial", direction: "ltr" };
   const add = (id: string, options: Config, scheme: "light" | "dark" = "light", density = 0, state: ReadState = "rest") => {
+    const stateTarget = options.noHandle ? surface : handle;
     cases.push({
       id: `${variant}/${id}`, mount, config: options, properties, scheme, density, state,
-      before: 480, focusTarget: state === "focus" ? handle : undefined,
-      parts: [part("stateTarget", handle), ...parts, ...interaction("verifiedState", handle, state)],
+      before: 480, focusTarget: state === "focus" ? stateTarget : undefined,
+      parts: [part("stateTarget", stateTarget), ...parts, ...interaction("verifiedState", stateTarget, state)],
       ...(variant === "standard" && id === "partial/light" && {
         declaredGaps: [{
           part: "surface-tint-layer",
           reason: "The docked sheet paints its surface directly without a separate tint layer.",
-          disposition: "fixture-gap",
+          disposition: "literal",
         }],
       }),
     });

@@ -219,6 +219,9 @@
         "id": "list/between-space/segmented-one-line/rest",
         "property": "Segmented item gap",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.list.segmented.gap"
+        ],
         "variant": "segmented-one-line",
         "state": "rest",
         "density": 0,
@@ -250,6 +253,9 @@
         "id": "list/bottom-space/segmented-one-line/rest",
         "property": "Item bottom padding",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.list.list-item.bottom-space"
+        ],
         "variant": "segmented, one line",
         "state": "rest",
         "density": 0,
@@ -281,6 +287,9 @@
         "id": "list/container-colour/segmented/rest",
         "property": "Segmented row tone",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.list.list-item.segmented.container.color"
+        ],
         "variant": "segmented",
         "state": "rest",
         "density": 0,
@@ -404,6 +413,9 @@
         "id": "list/divider-bottom-space/standard/rest",
         "property": "Divider bottom spacing",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.list.divider.bottom-space"
+        ],
         "variant": "standard",
         "state": "rest",
         "density": 0,
@@ -435,6 +447,9 @@
         "id": "list/divider-colour/standard/rest",
         "property": "Divider colour",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.list.divider.color"
+        ],
         "variant": "standard",
         "state": "rest",
         "density": 0,
@@ -476,6 +491,9 @@
         "id": "list/divider-height/standard/rest",
         "property": "Divider height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.list.divider.height"
+        ],
         "variant": "standard",
         "state": "rest",
         "density": 0,
@@ -507,6 +525,9 @@
         "id": "list/divider-leading-space/standard/rest",
         "property": "Inset divider start spacing",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.list.divider.leading-space"
+        ],
         "variant": "standard",
         "state": "rest",
         "density": 0,
@@ -538,6 +559,9 @@
         "id": "list/divider-top-space/standard/rest",
         "property": "Divider top spacing",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.list.divider.top-space"
+        ],
         "variant": "standard",
         "state": "rest",
         "density": 0,
@@ -569,14 +593,17 @@
         "id": "list/divider-trailing-space/inset/rest",
         "property": "Inset divider end spacing",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.list.divider.trailing-space"
+        ],
         "variant": "inset",
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "24dp",
+          "value": "16dp",
           "url": "https://m3.material.io/components/lists/specs",
           "section": "Baseline list item measurements and padding",
-          "read": "2026-12-01"
+          "read": "2026-12-08"
         },
         "compose": {
           "value": "16dp",
@@ -590,16 +617,19 @@
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "match"
         },
-        "note": "The Compose list token sets the trailing inset to 16 dp. The website shows 24 dp for the baseline trailing inset.",
+        "note": "The Compose list token sets the trailing inset to 16 dp. The website shows 24 dp for the baseline trailing inset. The List - Common token table gives 16 dp (md.sys.measurement.space200); the earlier read took the legacy baseline prose table (24 dp). Material paints 16 px and Compose 16 dp, so the row is a match.",
         "issue": null
       },
       {
         "id": "list/focus-ring-colour/standard/focus",
         "property": "Focus indicator colour",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.list.focus.indicator.color"
+        ],
         "variant": "standard",
         "state": "focus",
         "density": 0,
@@ -682,6 +712,9 @@
         "id": "list/group-outer-corner/segmented/rest",
         "property": "Segmented group outer corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.list.container.shape"
+        ],
         "variant": "segmented",
         "state": "rest",
         "density": 0,
@@ -864,6 +897,9 @@
         "id": "list/item-container-colour/standard/rest",
         "property": "Item container colour",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.list.list-item.container.color"
+        ],
         "variant": "standard",
         "state": "rest",
         "density": 0,
@@ -910,6 +946,9 @@
         "id": "list/item-content-gap/segmented/rest",
         "property": "Spacing from leading icon to text",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.list.list-item.between-space"
+        ],
         "variant": "segmented",
         "state": "rest",
         "density": 0,
@@ -972,6 +1011,9 @@
         "id": "list/item-corner-radius/segmented/disabled",
         "property": "Disabled item inner corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.list.list-item.disabled.container.expressive.shape"
+        ],
         "variant": "segmented",
         "state": "disabled",
         "density": 0,
@@ -1012,6 +1054,9 @@
         "id": "list/item-corner-radius/segmented/focus",
         "property": "Focused item corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.list.list-item.focused.container.expressive.shape"
+        ],
         "variant": "segmented",
         "state": "focus",
         "density": 0,
@@ -1052,6 +1097,9 @@
         "id": "list/item-corner-radius/segmented/hover",
         "property": "Hovered item corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.list.list-item.hovered.container.expressive.shape"
+        ],
         "variant": "segmented",
         "state": "hover",
         "density": 0,
@@ -1092,6 +1140,9 @@
         "id": "list/item-corner-radius/segmented/pressed",
         "property": "Pressed item corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.list.list-item.pressed.container.expressive.shape"
+        ],
         "variant": "segmented",
         "state": "pressed",
         "density": 0,
@@ -1132,6 +1183,9 @@
         "id": "list/item-corner-radius/segmented/rest",
         "property": "Segmented item inner corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.list.list-item.container.expressive.shape"
+        ],
         "variant": "segmented",
         "state": "rest",
         "density": 0,
@@ -1372,6 +1426,9 @@
         "id": "list/item-corner-radius/standard/rest",
         "property": "Standard item corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.list.list-item.container.shape"
+        ],
         "variant": "standard",
         "state": "rest",
         "density": 0,
@@ -1452,6 +1509,9 @@
         "id": "list/item-elevation/standard/rest",
         "property": "Item elevation",
         "aspect": "elevation",
+        "m3Tokens": [
+          "md.comp.list.list-item.container.elevation"
+        ],
         "variant": "standard",
         "state": "rest",
         "density": 0,
@@ -1523,6 +1583,9 @@
         "id": "list/label-text-colour/standard/disabled",
         "property": "Label colour",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.list.list-item.disabled.label-text.color"
+        ],
         "variant": "standard",
         "state": "disabled",
         "density": 0,
@@ -1569,6 +1632,9 @@
         "id": "list/label-text-colour/standard/focus",
         "property": "Label colour",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.list.list-item.focus.label-text.color"
+        ],
         "variant": "standard",
         "state": "focus",
         "density": 0,
@@ -1615,6 +1681,9 @@
         "id": "list/label-text-colour/standard/hover",
         "property": "Label colour",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.list.list-item.hover.label-text.color"
+        ],
         "variant": "standard",
         "state": "hover",
         "density": 0,
@@ -1661,6 +1730,9 @@
         "id": "list/label-text-colour/standard/pressed",
         "property": "Label colour",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.list.list-item.pressed.label-text.color"
+        ],
         "variant": "standard",
         "state": "pressed",
         "density": 0,
@@ -1707,6 +1779,9 @@
         "id": "list/label-text-colour/standard/rest",
         "property": "Label colour",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.list.list-item.label-text.color"
+        ],
         "variant": "standard",
         "state": "rest",
         "density": 0,
@@ -1983,6 +2058,9 @@
         "id": "list/label-text-opacity/standard/disabled",
         "property": "Label opacity",
         "aspect": "other",
+        "m3Tokens": [
+          "md.comp.list.list-item.disabled.label-text.opacity"
+        ],
         "variant": "standard",
         "state": "disabled",
         "density": 0,
@@ -2156,6 +2234,9 @@
         "id": "list/leading-icon-colour/standard/disabled",
         "property": "Leading icon colour",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.list.list-item.disabled.leading-icon.color"
+        ],
         "variant": "standard",
         "state": "disabled",
         "density": 0,
@@ -2202,6 +2283,9 @@
         "id": "list/leading-icon-colour/standard/focus",
         "property": "Leading icon colour",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.list.list-item.focus.leading-icon.icon.color"
+        ],
         "variant": "standard",
         "state": "focus",
         "density": 0,
@@ -2248,6 +2332,9 @@
         "id": "list/leading-icon-colour/standard/hover",
         "property": "Leading icon colour",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.list.list-item.hover.leading-icon.icon.color"
+        ],
         "variant": "standard",
         "state": "hover",
         "density": 0,
@@ -2294,6 +2381,9 @@
         "id": "list/leading-icon-colour/standard/pressed",
         "property": "Leading icon colour",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.list.list-item.pressed.leading-icon.icon.color"
+        ],
         "variant": "standard",
         "state": "pressed",
         "density": 0,
@@ -2340,6 +2430,9 @@
         "id": "list/leading-icon-colour/standard/rest",
         "property": "Leading icon colour",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.list.list-item.leading-icon.color"
+        ],
         "variant": "standard",
         "state": "rest",
         "density": 0,
@@ -2616,6 +2709,9 @@
         "id": "list/leading-icon-opacity/standard/disabled",
         "property": "Leading icon opacity",
         "aspect": "other",
+        "m3Tokens": [
+          "md.comp.list.list-item.disabled.leading-icon.opacity"
+        ],
         "variant": "standard",
         "state": "disabled",
         "density": 0,
@@ -2678,6 +2774,9 @@
         "id": "list/leading-icon-size/segmented/rest",
         "property": "Leading icon width",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.list.list-item.leading-icon.expressive.size"
+        ],
         "variant": "segmented",
         "state": "rest",
         "density": 0,
@@ -2709,6 +2808,9 @@
         "id": "list/leading-icon-size/standard/rest",
         "property": "Leading icon width",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.list.list-item.leading-icon.size"
+        ],
         "variant": "standard",
         "state": "rest",
         "density": 0,
@@ -2770,6 +2872,9 @@
         "id": "list/leading-space/standard/rest",
         "property": "Leading slot inset",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.list.list-item.leading-space"
+        ],
         "variant": "standard",
         "state": "rest",
         "density": 0,
@@ -2795,6 +2900,301 @@
           "compose": "match"
         },
         "note": "The baseline table gives a 16 dp leading element inset. The pinned Compose list item uses that same start padding.",
+        "issue": null
+      },
+      {
+        "id": "list/m3/list/focus/indicator/outline/offset",
+        "property": "Indicator outline offset",
+        "aspect": "focus",
+        "m3Token": "md.comp.list.focus.indicator.outline.offset",
+        "case": "standard/light/unselected/focus",
+        "element": "action",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "-3dp",
+          "url": "https://m3.material.io/components/lists/specs",
+          "section": "Tokens & specs · md.comp.list.focus.indicator.outline.offset",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "-3px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "list/m3/list/focus/indicator/thickness",
+        "property": "Indicator thickness",
+        "aspect": "focus",
+        "m3Token": "md.comp.list.focus.indicator.thickness",
+        "case": "standard/light/unselected/focus",
+        "element": "action",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "3dp",
+          "url": "https://m3.material.io/components/lists/specs",
+          "section": "Tokens & specs · md.comp.list.focus.indicator.thickness",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "3px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "list/m3/list/list-item/disabled/state-layer/color",
+        "property": "State layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.list.list-item.disabled.state-layer.color",
+        "case": "standard/light/unselected/disabled",
+        "element": "layer",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/lists/specs",
+          "section": "Tokens & specs · md.comp.list.list-item.disabled.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "list/m3/list/list-item/disabled/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.list.list-item.disabled.state-layer.opacity",
+        "case": "standard/light/unselected/disabled",
+        "element": "layer",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/lists/specs",
+          "section": "Tokens & specs · md.comp.list.list-item.disabled.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "list/m3/list/list-item/focus/state-layer/color",
+        "property": "State layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.list.list-item.focus.state-layer.color",
+        "case": "standard/light/unselected/focus",
+        "element": "layer",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/lists/specs",
+          "section": "Tokens & specs · md.comp.list.list-item.focus.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "list/m3/list/list-item/focus/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.list.list-item.focus.state-layer.opacity",
+        "case": "standard/light/unselected/focus",
+        "element": "layer",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/lists/specs",
+          "section": "Tokens & specs · md.comp.list.list-item.focus.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "list/m3/list/list-item/hover/state-layer/color",
+        "property": "State layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.list.list-item.hover.state-layer.color",
+        "case": "standard/light/unselected/hover",
+        "element": "layer",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/lists/specs",
+          "section": "Tokens & specs · md.comp.list.list-item.hover.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "list/m3/list/list-item/hover/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.list.list-item.hover.state-layer.opacity",
+        "case": "standard/light/unselected/hover",
+        "element": "layer",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "0.08",
+          "url": "https://m3.material.io/components/lists/specs",
+          "section": "Tokens & specs · md.comp.list.list-item.hover.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.08",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
         "issue": null
       },
       {
@@ -3101,6 +3501,238 @@
             "lineHeight": "24px",
             "tracking": "0.15px"
           }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "list/m3/list/list-item/overline/line-height",
+        "property": "Overline line height",
+        "aspect": "typography",
+        "m3Token": "md.comp.list.list-item.overline.line-height",
+        "case": "standard/lines-3/density-0",
+        "element": "overline",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "16.0sp",
+          "url": "https://m3.material.io/components/lists/specs",
+          "section": "Tokens & specs · md.comp.list.list-item.overline.line-height",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null,
+          "resolved": {
+            "size": "11px",
+            "weight": "500",
+            "lineHeight": "16px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "list/m3/list/list-item/overline/size",
+        "property": "Overline size",
+        "aspect": "typography",
+        "m3Token": "md.comp.list.list-item.overline.size",
+        "case": "standard/lines-3/density-0",
+        "element": "overline",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "11sp",
+          "url": "https://m3.material.io/components/lists/specs",
+          "section": "Tokens & specs · md.comp.list.list-item.overline.size",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "11px",
+          "engines": null,
+          "resolved": {
+            "size": "11px",
+            "weight": "500",
+            "lineHeight": "16px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "list/m3/list/list-item/overline/tracking",
+        "property": "Overline tracking",
+        "aspect": "typography",
+        "m3Token": "md.comp.list.list-item.overline.tracking",
+        "case": "standard/lines-3/density-0",
+        "element": "overline",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "0.5sp",
+          "url": "https://m3.material.io/components/lists/specs",
+          "section": "Tokens & specs · md.comp.list.list-item.overline.tracking",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.5px",
+          "engines": null,
+          "resolved": {
+            "size": "11px",
+            "weight": "500",
+            "lineHeight": "16px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "list/m3/list/list-item/overline/weight",
+        "property": "Overline weight",
+        "aspect": "typography",
+        "m3Token": "md.comp.list.list-item.overline.weight",
+        "case": "standard/lines-3/density-0",
+        "element": "overline",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "500",
+          "url": "https://m3.material.io/components/lists/specs",
+          "section": "Tokens & specs · md.comp.list.list-item.overline.weight",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "500",
+          "engines": null,
+          "resolved": {
+            "size": "11px",
+            "weight": "500",
+            "lineHeight": "16px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "list/m3/list/list-item/pressed/state-layer/color",
+        "property": "State layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.list.list-item.pressed.state-layer.color",
+        "case": "standard/light/unselected/pressed",
+        "element": "layer",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/lists/specs",
+          "section": "Tokens & specs · md.comp.list.list-item.pressed.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "list/m3/list/list-item/pressed/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.list.list-item.pressed.state-layer.opacity",
+        "case": "standard/light/unselected/pressed",
+        "element": "layer",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/lists/specs",
+          "section": "Tokens & specs · md.comp.list.list-item.pressed.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
         },
         "status": {
           "spec": "match",
@@ -3819,6 +4451,9 @@
         "id": "list/one-line-item-height/standard/rest",
         "property": "One-line item height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.list.md.comp.list.list-item.one-line.container.height"
+        ],
         "variant": "standard",
         "state": "rest",
         "density": 0,
@@ -3850,6 +4485,9 @@
         "id": "list/overline-colour/standard/disabled",
         "property": "Overline colour",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.list.list-item.disabled.overline.color"
+        ],
         "variant": "standard",
         "state": "disabled",
         "density": 0,
@@ -3896,6 +4534,9 @@
         "id": "list/overline-colour/standard/rest",
         "property": "Overline colour",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.list.list-item.overline.color"
+        ],
         "variant": "standard",
         "state": "rest",
         "density": 0,
@@ -4034,6 +4675,9 @@
         "id": "list/overline-opacity/standard/disabled",
         "property": "Overline opacity",
         "aspect": "other",
+        "m3Tokens": [
+          "md.comp.list.list-item.disabled.overline.opacity"
+        ],
         "variant": "standard",
         "state": "disabled",
         "density": 0,
@@ -4299,6 +4943,9 @@
         "id": "list/supporting-text-colour/standard/disabled",
         "property": "Supporting text colour",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.list.list-item.disabled.supporting-text.color"
+        ],
         "variant": "standard",
         "state": "disabled",
         "density": 0,
@@ -4345,6 +4992,9 @@
         "id": "list/supporting-text-colour/standard/rest",
         "property": "Supporting text colour",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.list.list-item.supporting-text.color"
+        ],
         "variant": "standard",
         "state": "rest",
         "density": 0,
@@ -4483,6 +5133,9 @@
         "id": "list/supporting-text-opacity/standard/disabled",
         "property": "Supporting text opacity",
         "aspect": "other",
+        "m3Tokens": [
+          "md.comp.list.list-item.disabled.supporting-text.opacity"
+        ],
         "variant": "standard",
         "state": "disabled",
         "density": 0,
@@ -4642,6 +5295,9 @@
         "id": "list/three-line-item-height/standard/rest",
         "property": "Three-line item height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.list.md.comp.list.list-item.three-line.container.height"
+        ],
         "variant": "standard",
         "state": "rest",
         "density": 0,
@@ -4673,6 +5329,9 @@
         "id": "list/top-space/segmented-one-line/rest",
         "property": "Item top padding",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.list.list-item.top-space"
+        ],
         "variant": "segmented, one line",
         "state": "rest",
         "density": 0,
@@ -4780,6 +5439,9 @@
         "id": "list/trailing-icon-colour/standard/disabled",
         "property": "Trailing icon colour",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.list.list-item.disabled.trailing-icon.color"
+        ],
         "variant": "standard",
         "state": "disabled",
         "density": 0,
@@ -4826,6 +5488,9 @@
         "id": "list/trailing-icon-colour/standard/focus",
         "property": "Trailing icon colour",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.list.list-item.focus.trailing-icon.icon.color"
+        ],
         "variant": "standard",
         "state": "focus",
         "density": 0,
@@ -4872,6 +5537,9 @@
         "id": "list/trailing-icon-colour/standard/hover",
         "property": "Trailing icon colour",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.list.list-item.hover.trailing-icon.icon.color"
+        ],
         "variant": "standard",
         "state": "hover",
         "density": 0,
@@ -4918,6 +5586,9 @@
         "id": "list/trailing-icon-colour/standard/pressed",
         "property": "Trailing icon colour",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.list.list-item.pressed.trailing-icon.icon.color"
+        ],
         "variant": "standard",
         "state": "pressed",
         "density": 0,
@@ -4964,6 +5635,9 @@
         "id": "list/trailing-icon-colour/standard/rest",
         "property": "Trailing icon colour",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.list.list-item.trailing-icon.color"
+        ],
         "variant": "standard",
         "state": "rest",
         "density": 0,
@@ -5240,6 +5914,9 @@
         "id": "list/trailing-icon-opacity/standard/disabled",
         "property": "Trailing icon opacity",
         "aspect": "other",
+        "m3Tokens": [
+          "md.comp.list.list-item.disabled.trailing-icon.opacity"
+        ],
         "variant": "standard",
         "state": "disabled",
         "density": 0,
@@ -5302,6 +5979,9 @@
         "id": "list/trailing-icon-size/segmented/rest",
         "property": "Trailing icon width",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.list.list-item.trailing-icon.expressive.size"
+        ],
         "variant": "segmented",
         "state": "rest",
         "density": 0,
@@ -5333,6 +6013,9 @@
         "id": "list/trailing-icon-size/standard/rest",
         "property": "Trailing icon width",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.list.list-item.trailing-icon.size"
+        ],
         "variant": "standard",
         "state": "rest",
         "density": 0,
@@ -5364,14 +6047,17 @@
         "id": "list/trailing-space/three-line/rest",
         "property": "Trailing slot inset",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.list.list-item.trailing-space"
+        ],
         "variant": "three-line",
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "24dp",
+          "value": "16dp",
           "url": "https://m3.material.io/components/lists/specs",
           "section": "Baseline list item measurements and padding",
-          "read": "2026-12-01"
+          "read": "2026-12-08"
         },
         "compose": {
           "value": "16dp",
@@ -5385,10 +6071,10 @@
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "match"
         },
-        "note": "The website baseline table gives a 24 dp trailing inset. The pinned Compose list item uses 16 dp.",
+        "note": "The website baseline table gives a 24 dp trailing inset. The pinned Compose list item uses 16 dp. The List - Common token table gives 16 dp (md.sys.measurement.space200); the earlier read took the legacy baseline prose table (24 dp). Material paints 16 px and Compose 16 dp, so the row is a match.",
         "issue": null
       },
       {
@@ -5564,6 +6250,9 @@
         "id": "list/two-line-item-height/standard/rest",
         "property": "Two-line item height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.list.md.comp.list.list-item.two-line.container.height"
+        ],
         "variant": "standard",
         "state": "rest",
         "density": 0,
@@ -5727,7 +6416,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "329dfb315f9ab92911ba80d6480f1543b4e5fcfcf0336eec1da094cee861da6f",
-    "measurementHash": "0fc023a23b85ddc68f47382923488982515f15a460bfa69ba1ff2d13f08b6e29"
+    "inputHash": "b10041ec14b23319e5fa19b9c3c168fd84fec7f552134a58d187aa27050a3b85",
+    "measurementHash": "d67cb286eb4ab8c871415dade38fe0a6f174c830d7349aa1497faef5bed2977f"
   }
 }

@@ -307,12 +307,12 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "CornerMedium",
+          "value": "CornerExtraSmall",
           "url": "https://m3.material.io/components/tooltips/specs",
           "section": "Tokens & specs · Tooltip - Plain · Plain tooltip container shape",
-          "read": "2026-11-26",
+          "read": "2026-12-08",
           "resolved": {
-            "radius": "12dp"
+            "radius": "4dp"
           }
         },
         "compose": {
@@ -333,7 +333,7 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "match"
         },
         "note": "",
@@ -973,10 +973,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "444dp",
+          "value": "320dp",
           "url": "https://m3.material.io/components/tooltips/specs",
           "section": "Tokens & specs · Tooltip - Plain · Plain tooltip max width",
-          "read": "2026-11-26"
+          "read": "2026-12-08"
         },
         "compose": {
           "value": "200dp",
@@ -986,12 +986,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L535"
         },
         "material": {
-          "value": "200px",
+          "value": "320px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
-          "compose": "match"
+          "spec": "match",
+          "compose": "drift"
         },
         "note": "Compose uses the 200 dp default. The newer maximum width token is unused.",
         "issue": null
@@ -1066,10 +1066,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "8dp",
+          "value": "4dp",
           "url": "https://m3.material.io/components/tooltips/specs",
           "section": "Plain tooltip measurements",
-          "read": "2026-12-01"
+          "read": "2026-12-08"
         },
         "compose": {
           "value": "4dp",
@@ -1083,10 +1083,10 @@
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "match"
         },
-        "note": "The plain tooltip measurements give 8 dp padding. Compose applies 4 dp to each vertical edge.",
+        "note": "The Mobile and Desktop measurement tables give 4 dp top and bottom; the earlier read took a horizontal 8 dp prose cell. Compose paints 4 dp, so the row is a match.",
         "issue": null
       },
       {
@@ -1216,7 +1216,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "97b378c7023276720e3faa407ac3f25b3333a692601de68a82ea442274235e2b",
-    "measurementHash": "ccdb1259e0c596e47a0dcf870f96f0f95cb6a0e0a93c227861150d6b0df2291c"
+    "inputHash": "c576bfbf3bf8a06482226e305aa87c8a07fb5ad6d45c46da36e43db1acfde754",
+    "measurementHash": "1f77c0886b928f43584dadb68c7cf48a800fa0375399f95860e7103cd864a414"
   }
 }

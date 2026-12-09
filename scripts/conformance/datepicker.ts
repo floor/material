@@ -8,11 +8,24 @@ type Config = {
   view: "day" | "month" | "year";
   direction: "ltr" | "rtl";
   animate?: boolean;
+  scope?: "year-selection" | "range-selection";
+  toggle?: boolean;
+  selected?: boolean;
+  /** Selector that must keep keyboard focus. Every other tab stop is removed. */
+  holdFocus?: string;
 };
 
 const mount: Case["mount"] = (mtrl, host, data) => {
   const config = data as Config;
-  const page = window as Window & { measuredDatepicker?: DatePickerComponent };
+  const page = window as Window & {
+    measuredDatepicker?: DatePickerComponent;
+    datepickerFocusHold?: { restore: () => void; listener: (event: KeyboardEvent) => void };
+  };
+  if (page.datepickerFocusHold) {
+    document.removeEventListener("keydown", page.datepickerFocusHold.listener, true);
+    page.datepickerFocusHold.restore();
+    page.datepickerFocusHold = undefined;
+  }
   page.measuredDatepicker?.destroy();
   document.documentElement.dir = config.direction;
   const now = new Date();
@@ -39,6 +52,28 @@ const mount: Case["mount"] = (mtrl, host, data) => {
   host.append(picker.element);
   page.measuredDatepicker = picker;
   picker.open();
+  if (config.holdFocus) {
+    const target = document.querySelector(config.holdFocus);
+    if (target instanceof HTMLElement) {
+      for (const el of document.querySelectorAll<HTMLElement>("button, input, a, select, textarea, [tabindex]")) {
+        if (el !== target) el.tabIndex = -1;
+      }
+      target.tabIndex = 0;
+      const nativeFocus = HTMLElement.prototype.focus;
+      HTMLElement.prototype.focus = function (options?: FocusOptions) {
+        nativeFocus.call(this, { ...options, focusVisible: true });
+      };
+      const listener = (event: KeyboardEvent) => {
+        if (event.key !== "Tab") return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        target.focus();
+      };
+      document.addEventListener("keydown", listener, true);
+      page.datepickerFocusHold = { restore: () => { HTMLElement.prototype.focus = nativeFocus; }, listener };
+      target.focus();
+    }
+  }
 };
 
 const calendar = ".mtrl-datepicker__calendar[open]";
@@ -64,7 +99,7 @@ const parts = [
   part("rangeCell", rangeMiddle), part("rangeLabel", `${rangeMiddle} button`),
   part("rangeStart", `${grid} .mtrl-datepicker__cell--range-start`, "::before"),
   part("year", within("year[aria-pressed='false']")), part("yearLayer", within("year[aria-pressed='false']"), "::before"),
-  part("yearLeadingIcon", within("year[aria-pressed='false']"), "::after"),
+  part("yearLeadingIcon", within("year[aria-pressed='true'] svg")),
   part("monthItem", within("month[aria-pressed='false']")),
   part("monthSelector", within("month-selector")), part("monthSelectorIcon", within("month-selector svg")),
   part("selectedYear", within("year[aria-pressed='true']")), part("selectedYearInk", within("year[aria-pressed='true']"), "::before"),
@@ -73,6 +108,12 @@ const parts = [
   part("fieldLabel", within("fields label")), part("fieldHelp", within("fields .mtrl-datepicker__help")),
   part("confirm", within("confirm")), part("cancel", within("cancel")), part("close", within("close")),
   part("save", within("save")), part("subhead", within("subhead")), part("list", within("list")),
+  part("date.label-text", unselected), part("weekdays.label-text", within("weekday")),
+  part("header.headline", within("headline")), part("header.supporting-text", within("title")),
+  part("date.today.state-layer", `${day}[aria-current='date']`, "::after"),
+  part("date.state-layer", `${day}.mtrl-datepicker__day--selected`, "::after"),
+  part("date.in-range.state-layer", `${rangeMiddle} button`, "::after"),
+  part("year.label-text", within("year")), part("month.subhead", within("subhead")),
 ];
 
 const properties = [...fieldProperties, "borderBottomWidth", "animationDuration", "overflowX", "boxSizing",
@@ -108,6 +149,95 @@ for (const [variant, modes, views] of [
   if (variant === "docked" || variant === "modal") {
     for (const state of ["hover", "focus", "pressed"] as const) add(state, "single", "day", "light", "ltr", 0, state);
   }
+}
+const yearSelected = within("year[aria-pressed='true']");
+const yearUnselected = `${calendar} .mtrl-datepicker__year:has(+ .mtrl-datepicker__year[aria-pressed='true'])`;
+const monthSelected = within("month[aria-pressed='true']");
+const monthUnselected = `${calendar} .mtrl-datepicker__month:has(+ .mtrl-datepicker__month[aria-pressed='true'])`;
+const todayCell = `${day}[aria-current='date']`;
+const selectedCell = `${day}.mtrl-datepicker__day--selected`;
+const rangeCell = `${rangeMiddle} button`;
+const addRead = (
+  id: string, config: Config, state: ReadState, target: string,
+  grammar: Array<ReturnType<typeof part>> = [],
+  declaredGaps?: Case["declaredGaps"],
+) => {
+  const markers = state === "rest" ? [] : interaction("verifiedState", target, state);
+  cases.push({
+    id, config, mount, scheme: "light", density: 0, properties, before: 280,
+    parts: [part("stateTarget", target), ...parts, ...grammar, ...markers],
+    state, ...(declaredGaps ? { declaredGaps } : {}),
+  });
+};
+addRead("modal-input/header/day/light", {
+  variant: "modal-input", mode: "single", view: "day", direction: "ltr",
+}, "rest", calendar);
+addRead("modal/year-selection/year/light", {
+  variant: "modal", mode: "single", view: "year", direction: "ltr", scope: "year-selection",
+}, "rest", yearUnselected);
+addRead("docked/menu/month/light", {
+  variant: "docked", mode: "single", view: "month", direction: "ltr",
+}, "rest", monthUnselected, [part("menu.list-item.label-text", monthUnselected)]);
+addRead("modal/range-selection/day/light", {
+  variant: "modal", mode: "range", view: "day", direction: "ltr", scope: "range-selection",
+}, "rest", unselected, [], [{
+  part: "month.subhead",
+  reason: "The modal range calendar paints its month in the header headline and the day grid, and does not render a separate month subhead.",
+  disposition: "literal",
+}]);
+for (const state of ["hover", "focus", "pressed"] as const) {
+  const layer = (target: string) => part(
+    "menu.list-item.state-layer",
+    state === "pressed" ? `${target} .mtrl-ripple-wave` : target,
+    state === "pressed" ? undefined : "::before",
+  );
+  const yearLayer = (target: string) => part(
+    "year.state-layer",
+    state === "pressed" ? `${target} .mtrl-ripple-wave` : target,
+    state === "pressed" ? undefined : "::before",
+  );
+  const hold = (target: string) => state === "focus" ? { holdFocus: target } : {};
+  for (const variant of ["modal", "docked"] as const) {
+    addRead(`${variant}/today/day/${state}`, {
+      variant, mode: "single", view: "day", direction: "ltr", ...hold(todayCell),
+    }, state, todayCell);
+    addRead(`${variant}/selected/day/${state}`, {
+      variant, mode: "single", view: "day", direction: "ltr", toggle: true, selected: true, ...hold(selectedCell),
+    }, state, selectedCell);
+  }
+  addRead(`modal/in-range/day/${state}`, {
+    variant: "modal", mode: "range", view: "day", direction: "ltr", scope: "range-selection", ...hold(rangeCell),
+  }, state, rangeCell);
+  addRead(`modal/year-selected/year/${state}`, {
+    variant: "modal", mode: "single", view: "year", direction: "ltr", scope: "year-selection",
+    toggle: true, selected: true, ...hold(yearSelected),
+  }, state, yearSelected, [yearLayer(yearSelected)]);
+  addRead(`modal/year-unselected/year/${state}`, {
+    variant: "modal", mode: "single", view: "year", direction: "ltr", scope: "year-selection",
+    toggle: true, selected: false, ...hold(yearUnselected),
+  }, state, yearUnselected, [yearLayer(yearUnselected)]);
+  addRead(`docked/menu/month/${state}`, {
+    variant: "docked", mode: "single", view: "month", direction: "ltr", ...hold(monthUnselected),
+  }, state, monthUnselected, [
+    part("menu.list-item.label-text", monthUnselected), layer(monthUnselected),
+  ]);
+  addRead(`docked/menu-selected/month/${state}`, {
+    variant: "docked", mode: "single", view: "month", direction: "ltr",
+    toggle: true, selected: true, ...hold(monthSelected),
+  }, state, monthSelected, [
+    part("menu.list-item.label-text", monthSelected),
+    part("menu.list-item.leading-icon", `${monthSelected} svg`),
+    layer(monthSelected),
+  ]);
+  const menuButton = within("month-selector");
+  const buttonLayer = part(
+    "menuButtonLayer",
+    state === "pressed" ? `${menuButton} .mtrl-ripple-wave` : menuButton,
+    state === "pressed" ? undefined : "::before",
+  );
+  addRead(`docked/menu-button/${state}`, {
+    variant: "docked", mode: "single", view: "day", direction: "ltr", ...hold(menuButton),
+  }, state, menuButton, [buttonLayer]);
 }
 cases.push({
   id: "modal/animated",

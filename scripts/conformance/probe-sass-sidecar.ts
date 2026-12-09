@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
+import { embeddedProbePart } from "./probe-part-vocabulary";
 import { resolve } from "node:path";
 import postcss, { list, type AtRule, type Declaration, type Rule } from "postcss";
 import { compileString } from "sass";
@@ -154,9 +155,11 @@ function cssRoleApplies(property: string, role: string): boolean {
     property === "outline-offset" && role === "md.sys.state.focus-indicator.outer-offset";
 }
 
-/** Split only at combinators outside pseudo arguments, attributes and escapes. */
-function subject(selector: string): string {
+/** Read top-level compounds without treating a pseudo argument as an ancestor. */
+function compounds(selector: string): { value: string; followsSibling: boolean }[] {
+  const values: { value: string; followsSibling: boolean }[] = [];
   let start = 0;
+  let followsSibling = false;
   let depth = 0;
   let quote = "";
   for (let i = 0; i < selector.length; i++) {
@@ -171,33 +174,87 @@ function subject(selector: string): string {
     } else if (character === "]" || character === ")") {
       depth--;
     } else if (depth === 0 && /[\s>+~]/.test(character)) {
+      if (i > start) {
+        values.push({ value: selector.slice(start, i), followsSibling });
+        followsSibling = false;
+      }
+      if (character === "+" || character === "~") followsSibling = true;
       start = i + 1;
     }
   }
-  return selector.slice(start);
+  if (start < selector.length) values.push({ value: selector.slice(start), followsSibling });
+  return values;
 }
 
-function selectorPart(selector: string): string | undefined {
-  const terminal = subject(selector);
-  const prefix = /^(?:[\w-]+)?((?:\.[\w-]+)+)/.exec(terminal)?.[1];
-  const classes = prefix?.split(".").filter(value => value.startsWith("mtrl-")) ?? [];
+const subject = (selector: string) => compounds(selector).at(-1)?.value ?? "";
+const subjectClasses = (terminal: string): string[] =>
+  /^(?:[\w-]+)?((?:\.[\w-]+)+)/.exec(terminal)?.[1]?.split(".").filter(value => value.startsWith("mtrl-")) ?? [];
+
+function componentPart(compound: string): string | undefined {
+  const classes = subjectClasses(compound);
+  const terminal = compound;
   const blocks = new Set(classes.map(value => value.replace(/^mtrl-/, "").split(/__|--/)[0]));
   const parts = new Set(classes.flatMap(value => /__(.+?)(?:--|$)/.exec(value)?.[1] ?? []));
+  const snackbarControl = classes.includes("mtrl-button") && classes.includes("mtrl-snackbar__action") ? "action"
+    : classes.includes("mtrl-icon-button") && classes.includes("mtrl-snackbar__close") ? "icon" : undefined;
+  if (snackbarControl) {
+    if (!terminal.includes("::")) return snackbarControl;
+    if (terminal.endsWith("::before")) return `${snackbarControl}.state-layer`;
+    return;
+  }
   if (terminal.includes("::")) {
-    if (terminal === ".mtrl-text-field__field::before" && /^\.mtrl-text-field--filled(?=[. :])/.test(selector)) return "active-indicator";
+    if (parts.size === 1 && parts.has("track") && blocks.size === 1 && blocks.has("switch") &&
+        terminal.endsWith("::after")) return "state-layer";
+    if (classes.includes("mtrl-carousel__item") && parts.size === 1 && blocks.size === 1 &&
+        terminal.endsWith("::before")) return "state-layer";
+    if (/^\.mtrl-slider__handle(?=[:.-]).*::before$/.test(terminal)) return "handle";
+    if (/^\.mtrl-list__action(?=[:.])[^ ]*::before$/.test(terminal) || terminal === ".mtrl-drawer__active-indicator::after") {
+      return "state-layer";
+    }
+    if (terminal === ".mtrl-bottom-sheet__handle::before") return "drag-handle";
     // Button and Icon Button use ::before for the interaction layer.
-    // Other pseudos remain unnamed without a known paint part.
     return blocks.size === 1 && (blocks.has("button") || blocks.has("icon-button")) &&
       parts.size === 0 && terminal.endsWith("::before") ? "state-layer" : undefined;
   }
   if (parts.size === 1) {
     const part = [...parts][0]!;
-    if (part === "label" || part === "text") return "label-text";
-    if (part === "input") return "input-text";
-    return part;
+    return embeddedProbePart(blocks.size === 1 ? [...blocks][0]! : "", part);
   }
   const block = [...blocks][0];
   return parts.size === 0 && blocks.size === 1 && block && Object.hasOwn(componentStyles, block) ? "container" : undefined;
+}
+
+function selectorPart(selector: string): string | undefined {
+  const chain = compounds(selector);
+  const terminal = chain.at(-1)?.value ?? "";
+  if (terminal === ".mtrl-text-field__field::before" && /^\.mtrl-text-field--filled(?=[. :])/.test(selector)) {
+    return "active-indicator";
+  }
+  const owning = chain.slice(0, -1).filter((_, index) =>
+    !chain.slice(index + 1).some(compound => compound.followsSibling));
+  const ownerClasses = owning.flatMap(compound => subjectClasses(compound.value));
+  const classes = subjectClasses(terminal);
+  const part = componentPart(terminal);
+  const parent = chain.length > 1 && !chain.at(-1)?.followsSibling ? chain.at(-2)?.value : undefined;
+  const parentPart = parent && componentPart(parent);
+  const svgPart = /^svg(?![\w-])/.test(terminal) && parentPart && /(?:^|-)icon$/.test(parentPart)
+    ? parentPart : undefined;
+
+  if (ownerClasses.includes("mtrl-toolbar__fab")) {
+    if (classes.includes("mtrl-fab") && part === "container") return "fab.container";
+    if (classes.includes("mtrl-fab__icon") && part === "icon" ||
+        svgPart === "icon" && parent && subjectClasses(parent).includes("mtrl-fab__icon")) return "fab.icon";
+  }
+  const appBar = ownerClasses.some(name => /^mtrl-top-app-bar(?:--[\w-]+)?$/.test(name));
+  if (appBar && !terminal.includes("::")) {
+    if (/^input\[type=(?:"search"|'search'|search)\]/.test(terminal)) return "search.input-text";
+    if (classes.includes("mtrl-top-app-bar__search")) return "search.container";
+    if (classes.includes("mtrl-top-app-bar__search-label")) return "search.label-text";
+    if (classes.includes("mtrl-search") || classes.includes("mtrl-search__container")) return "search.container";
+    if (classes.includes("mtrl-search__label")) return "search.label-text";
+    if (classes.includes("mtrl-search__input")) return "search.input-text";
+  }
+  return part ?? svgPart;
 }
 
 function conditions(rule: Rule): string[] | undefined {
@@ -337,10 +394,7 @@ function structuralPart(selector: string): string | undefined {
   const part = selectorPart(selector);
   if (part === "field" && /^\.mtrl-text-field__field$/.test(subject(selector))) return "container";
   if (part === "helper" && /^\.mtrl-text-field__helper(?:\b|$)/.test(subject(selector))) return "supporting-text";
-  if (part || subject(selector) !== "svg") return part;
-  const parent = /^(.+?)(?:\s*>\s*|\s+)svg$/.exec(selector)?.[1];
-  const parentPart = parent && selectorPart(parent);
-  return parentPart && /(?:^|-)icon$/.test(parentPart) ? parentPart : undefined;
+  return part;
 }
 
 /** Structural evidence never supplies a colour role or proves an interaction. */

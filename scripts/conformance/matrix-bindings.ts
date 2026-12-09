@@ -7,8 +7,9 @@ import { listCoverageSpecs } from "./list-bindings";
 import { menuCoverageSpecs } from "./menu-bindings";
 import { selectCoverageSpecs } from "./select-bindings";
 import { textFieldCoverageSpecs } from "./text-field-bindings";
+import { timePickerCoverageSpecs } from "./timepicker-bindings";
 import type { FixtureBinding, Probe, RowBinding, RowSpec, SpecReference } from "./matrix-types";
-import { appendGeneratedRows, generateComponentRows, loadComponentTables } from "./token-generator";
+import { appendGeneratedRows, generateComponentRows, generatedTokenSpec, loadComponentTables } from "./token-generator";
 import publishedSpecs from "../../conformance/spec-values.json";
 
 const height = (part: string): Probe => ({ part, box: "height" });
@@ -346,6 +347,9 @@ export const bindings: FixtureBinding[] = [
     ["end-padding/no-fab/rest", "End padding without FAB", "spacing", "plain/base/light", css("root", "paddingRight")],
     ["container-height/no-fab/rest", "Bottom app bar height without FAB", "size", "plain/base/light", height("root"), "BottomAppBarTokens.ContainerHeight"],
     ["container-colour/no-fab/rest", "Bottom app bar tone without FAB", "colour", "plain/base/light", colour("root"), "BottomAppBarTokens.ContainerColor"],
+    ["m3/bottom-app-bar/container/shape", "Container shape", "shape", "plain/base/light", corner("root"),
+      "BottomAppBarTokens.ContainerShape", undefined, "md.comp.bottom-app-bar.container.shape",
+      generatedTokenSpec("bottom-app-bar", "md.comp.bottom-app-bar.container.shape")],
   ]),
   fixture("bottom-sheet", "Bottom sheet", [
     ...bottomSheetCoverageSpecs,
@@ -678,6 +682,12 @@ export const bindings: FixtureBinding[] = [
     ["label-type/horizontal", "Label typography", "typography", "horizontal/light/ltr/selected/rest/0", css("label", "fontSize"), "NavigationBarTokens.LabelTextFont", "horizontal"],
   ]),
   fixture("navigation-drawer", "Navigation drawer", [
+    ["m3/navigation-drawer/divider/color", "Divider color", "colour", "standard/light/ltr/selected/rest/0", css("divider", "backgroundColor"), undefined, undefined, "md.comp.navigation-drawer.divider.color", {
+      value: "Outline",
+      url: "https://m3.material.io/components/navigation-drawer/specs",
+      section: "Tokens & specs · md.comp.navigation-drawer.divider.color",
+      read: "2026-12-06",
+    }],
     ["divider-side-inset/standard/rest", "Divider side insets", "spacing", "standard/light/ltr/selected/rest/0", sideInsets("divider", "container")],
     ["divider-top-space/standard/rest", "Gap before divider", "spacing", "standard/light/ltr/selected/rest/0", gap("second", "divider", "bottom")],
     ["divider-side-inset/modal/rest", "Divider side insets", "spacing", "modal/light/ltr/selected/rest/0", sideInsets("divider", "container")],
@@ -990,6 +1000,8 @@ export const bindings: FixtureBinding[] = [
     ["container-height/secondary-text", "Tab height", "size", "secondary-text/light/ltr/selected/rest/0", height("item"), "SecondaryNavigationTabTokens.ContainerHeight", "secondary, text"],
     ["indicator-height/primary", "Indicator height", "size", "primary-stacked/light/ltr/selected/rest/0", height("indicator"), "PrimaryNavigationTabTokens.ActiveIndicatorHeight", "primary"],
     ["indicator-colour/primary", "Indicator tone", "colour", "primary-stacked/light/ltr/selected/rest/0", colour("indicator"), "PrimaryNavigationTabTokens.ActiveIndicatorColor", "primary"],
+    ["divider-colour/primary", "Divider tone · md.comp.primary-navigation-tab.divider.color", "colour", "primary-text/light/ltr/selected/rest/0", colour("divider"), undefined, "primary"],
+    ["divider-colour/secondary", "Divider tone · md.comp.secondary-navigation-tab.divider.color", "colour", "secondary-text/light/ltr/selected/rest/0", colour("divider"), undefined, "secondary"],
   ]),
   fixture("text-field", "Text field", [
     ...textFieldCoverageSpecs,
@@ -1094,6 +1106,7 @@ export const bindings: FixtureBinding[] = [
     ["dialog-content-side-padding/input", "Dialog content start padding", "spacing", "input/base/light", css("content", "paddingInlineStart"), undefined, "input"],
     ["dialog-top-padding/dial-vertical", "Dialog title top padding", "spacing", "dial/base/light", css("title", "paddingTop"), undefined, "dial, vertical"],
     ["dialog-bottom-padding/dial-vertical", "Dialog actions bottom padding", "spacing", "dial/base/light", css("actions", "paddingBottom"), undefined, "dial, vertical"],
+    ...timePickerCoverageSpecs,
   ], "timepicker"),
   fixture("toolbar", "Toolbar", [
     ["container-elevation/floating-horizontal-no-fab/rest", "Floating toolbar default elevation without FAB", "elevation", "floating/standard/base/light", elevation("bar")],

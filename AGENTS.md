@@ -402,6 +402,8 @@ Both use the same shape: `## Problem` (two to four lines), `## Done when` (check
 A drift also carries a `component/<name>` label and an `aspect/<name>` one (size, shape, colour,
 typography, elevation, motion, focus, density, behaviour); a maintainer sets them on triage.
 
+See [Issue status](.github/CONTRIBUTING.md#issue-status) for how issue statuses work, how contributors claim `Todo` issues, and why maintainers close issues merged into `next`.
+
 ## Never
 
 - squash;

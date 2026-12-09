@@ -1,3 +1,4 @@
+import { probePseudoParts } from "./probe-part-vocabulary";
 import { tokenSizeFor } from "./token-generator";
 import type { ProbeCase, ProbeElement, ProbeStateWitness } from "./probe-bindings";
 import type { CascadeMap, HeldNodeProof } from "./probe-snapshot";
@@ -61,11 +62,11 @@ export type ProbeSnapshot = {
   }[];
 };
 
-function toProbeElement(node: PaintedNode, parentOverride?: string | null): ProbeElement {
+function toProbeElement(node: PaintedNode, parentOverride?: string | null, partNames = node.parts): ProbeElement {
   return {
     id: node.id,
     parent: parentOverride !== undefined ? parentOverride : node.parent,
-    partNames: node.parts,
+    partNames,
     selectors: node.selectors,
     styles: node.style,
     box: { width: node.paint.width ?? 0, height: node.paint.height ?? 0 },
@@ -119,7 +120,9 @@ export function snapshotCases(
     context: contextFor(fixture),
     elements: fixture.nodes.flatMap(node => [
       toProbeElement(node),
-      ...(node.pseudos ?? []).map(pseudo => toProbeElement(pseudo, pseudo.parent ?? node.id)),
+      ...(node.pseudos ?? []).map(pseudo => toProbeElement(
+        pseudo, pseudo.parent ?? node.id, probePseudoParts(snapshot.component, node, pseudo),
+      )),
     ]),
   }));
 }

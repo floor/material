@@ -188,3 +188,47 @@ listed in the summary and stay out of the preview.
 The evidence directory contains the normal matrix rows, the row-to-token
 crosswalk and the proposed binding registry. The normal matrix runner reads
 landed entries in `conformance/probe-measurement-bindings.json` on future runs.
+
+### Scoped literal receipts
+
+Run the literal reader on archived stock captures and the Sass sidecar from the
+same build. The command writes the report to stdout.
+
+```sh
+bun run scripts/conformance/read-probe-literals.ts --components=tabs \
+  --targets=/absolute/path/targets.json --captures=/absolute/path/stock \
+  --sidecar=/absolute/path/sidecar.json > /absolute/path/tabs-receipts.json
+```
+
+The `targets.json` manifest lists explicitly selected coordinates by fixture page.
+For example, the outline width and case ID below refer to the primary Tabs focus
+fixture. `sheet` defaults to `styles.css`.
+
+```json
+{
+  "schema": 1,
+  "components": {
+    "tabs": {
+      "rows": [{
+        "token": "md.comp.primary-navigation-tab.focus.indicator.thickness",
+        "cataloguePage": "tabs",
+        "coordinates": [{
+          "case": "primary-stacked/light/ltr/unselected/focus/0",
+          "fixturePart": "focusVisible",
+          "grammarPart": "container",
+          "property": "outline-width",
+          "state": "focus-visible"
+        }]
+      }]
+    }
+  }
+}
+```
+
+A row can have multiple coordinates, for example four corner radii. Every
+coordinate must read before the row reports `read`. Give a row a `reason` in
+place of `coordinates` to leave it in review, such as a typography or motion
+measurement awaiting a fixture. The command uses the resolver's issue link for
+`not-implemented` variants. It reports review and fixture gaps alongside reads,
+with the digest of each capture, target manifest and Sass sidecar. Keep the
+source captures with the report for independent verification.

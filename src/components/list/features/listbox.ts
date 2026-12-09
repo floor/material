@@ -230,7 +230,8 @@ export const withSingleSelectListbox = (
 
   /** Rewrites each rendered row as an option; the list re-renders whole rows. */
   const transform = () => {
-    component.element.setAttribute("role", "listbox");
+    const content = component.element.querySelector(`.${getClass("list__content")}`) ?? component.element;
+    content.setAttribute("role", "listbox");
     for (const row of rows()) {
       const { element, item } = row;
       if ([item.leading, item.trailing].some((slot) => slot && (slot.type === "control" || slot.type === "custom"))) {

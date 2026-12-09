@@ -121,16 +121,72 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
       counts.set(row.issue, group);
     }
     expect(rows).toHaveLength(4722);
-    expect(rows.filter(row => row.inDenominator)).toHaveLength(4599);
-    expect(rows.filter(row => row.state === "not-applicable")).toHaveLength(123);
+    expect(rows.filter(row => row.inDenominator)).toHaveLength(4498);
+    expect(rows.filter(row => row.state === "not-applicable")).toHaveLength(224);
+    expect(missing).toHaveLength(310);
     expect(missing.every(row => row.inDenominator && row.reasonCode === "unimplemented-variant")).toBe(true);
     expect([...counts].map(([issue, tokens]) => [issue, tokens.length]).sort()).toEqual([
-      [1125, 24], [1126, 33], [1134, 7], [1135, 17], [1136, 21], [981, 16],
+      [1125, 24], [1126, 33], [1134, 20], [1135, 21], [1136, 28],
+      [1141, 13], [1142, 12], [1143, 15], [1144, 8],
+      [1146, 6], [1147, 3], [1148, 7], [1150, 1],
+      [1154, 65], [1155, 3], [1161, 1], [1162, 1], [1163, 1], [1164, 1], [1166, 5], [1167, 2], [1168, 18],
+      [1236, 3], [1237, 1], [1238, 2], [981, 16],
     ]);
-    for (const tokens of counts.values()) expect(new Set(tokens.map(row => row.issueKey)).size).toBe(1);
+    expect(resolveToken("md.comp.extended-fab.surface.container.color")).toMatchObject({
+      state: "not-implemented", inDenominator: true, issue: 1154, issueKey: "fab/surface", reasonCode: "unimplemented-variant",
+    });
+    expect(resolveToken("md.comp.extended-fab.surface.lowered.container.color")).toMatchObject({
+      state: "not-implemented", inDenominator: true, issue: 1154, issueKey: "fab/surface", reasonCode: "unimplemented-variant",
+    });
+    // One issue per gap; #1238 tracks two distinct dialog gaps, each with its own key.
+    for (const [issue, tokens] of counts) {
+      expect(new Set(tokens.map(row => row.issueKey)).size).toBe(issue === 1238 ? 2 : 1);
+    }
     const available = resolveToken("md.comp.fab.primary.container.color");
     expect(available.state).toBe("not-yet-measured");
     expect(available.issue).toBeUndefined();
+  });
+
+  test("a deprecated token leaves the denominator and names its replacement", () => {
+    const row = resolveToken("md.comp.list.divider.color");
+    expect(row.state).toBe("not-applicable");
+    expect(row.inDenominator).toBe(false);
+    expect(row.reasonCode).toBe("superseded");
+    expect(row.replacement).toBe("md.comp.divider.color");
+    expect(row.reason).toContain("https://m3.material.io/components/lists/specs");
+    expect(row.reason).toContain("2026-11-19");
+  });
+
+  test("the app-bar subtitle, side-sheet detached and dialog rows share their issues", () => {
+    for (const [token, issue, key] of [
+      ["md.comp.app-bar.small.subtitle.font", 1236, "app-bar/subtitle"],
+      ["md.comp.app-bar.medium.subtitle.font", 1236, "app-bar/subtitle"],
+      ["md.comp.app-bar.large.subtitle.font", 1236, "app-bar/subtitle"],
+      ["md.comp.sheet.side.detached.container.shape", 1237, "side-sheet/detached"],
+      ["md.comp.dialog.with-icon.icon.color", 1238, "dialog/with-icon"],
+      ["md.comp.full-screen-dialog.header.on-scroll.container.color", 1238, "full-screen-dialog/on-scroll"],
+    ] as const) {
+      expect(resolveToken(token)).toMatchObject({
+        state: "not-implemented", inDenominator: true, issue, issueKey: key, reasonCode: "unimplemented-variant",
+      });
+    }
+  });
+
+  test("a surface-tint row is an accepted deviation in the denominator, never measured", () => {
+    const rows = resolveCatalogue();
+    const tints = rows.filter(row => /\.surface-tint-layer\.color$/.test(row.token));
+    const deviations = tints.filter(row => row.state === "accepted-deviation");
+    expect(tints).toHaveLength(27);
+    expect(deviations).toHaveLength(26);
+    expect(deviations.every(row => row.inDenominator && row.reasonCode === "accepted-deviation")).toBe(true);
+    expect(new Set(deviations.map(row => row.issueKey))).toEqual(new Set(["surface-tint-layer"]));
+    expect(new Set(deviations.map(row => row.issue))).toEqual(new Set([1239]));
+    const sample = deviations[0]!;
+    expect(sample.reason).toContain("surface-container roles");
+    // The superseded baseline set leaves the denominator under its own rule.
+    const legacy = resolveToken("md.comp.navigation-bar.container.surface-tint-layer.color");
+    expect(legacy).toMatchObject({ state: "not-applicable", inDenominator: false, reasonCode: "superseded" });
+    expect(rows.filter(row => row.inDenominator)).toHaveLength(4498);
   });
 
   test("Menu API gaps, tint and grammar-review tokens keep their distinct dispositions", () => {
@@ -145,17 +201,33 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
       state: "not-implemented", inDenominator: true, issue: 1136,
     });
     expect(menu("md.comp.menu.container.surface-tint-layer.color")).toMatchObject({
-      state: "not-measurable", inDenominator: true, reasonCode: "no-separate-tint-paint",
+      state: "accepted-deviation", inDenominator: true, reasonCode: "accepted-deviation",
     });
-    for (const token of [
-      "md.comp.menu.list-item.selected.with-leading-icon.trailing-icon.color",
-      "md.comp.menus.horizontal.icon-only.menu-item.selected.shape",
-      "md.comp.menus.standard.icon-button.container.color",
-      "md.comp.menu.list-item.with-trailing-icon.trailing-icon.size",
-    ]) {
-      const row = menu(token);
-      expect(row).toMatchObject({ state: "not-yet-measured", inDenominator: true });
-      expect(row.issue).toBeUndefined();
+    for (const [token, issue] of [
+      ["md.comp.menus.horizontal.icon-only.menu-item.selected.shape", 1134],
+      ["md.comp.menus.standard.icon-button.container.color", 1135],
+      ["md.comp.menu.list-item.with-trailing-icon.trailing-icon.size", 1136],
+    ] as const) {
+      expect(menu(token)).toMatchObject({ state: "not-implemented", inDenominator: true, issue });
+    }
+    const selectedMark = menu("md.comp.menu.list-item.selected.with-leading-icon.trailing-icon.color");
+    expect(selectedMark).toMatchObject({ state: "not-yet-measured", inDenominator: true });
+    expect(selectedMark.issue).toBeUndefined();
+  });
+
+  test("List behaviour gaps keep their own issues without masking available parts", () => {
+    const list = (token: string) => resolveToken(`md.comp.list.${token}`, { cataloguePage: "lists" });
+    for (const [token, issue] of [
+      ["list-item.selected.dragged.container.expressive.shape", 1141],
+      ["reorder.list-item.trailing-supporting-text.color", 1142],
+      ["reveal.list-item.icon-button.focused.state-layer.color", 1143],
+      ["expand.container.shape", 1144],
+    ] as const) {
+      expect(list(token)).toMatchObject({ state: "not-implemented", inDenominator: true, issue });
+    }
+    for (const token of ["list-item.overline.weight", "list-item.disabled.state-layer.color",
+      "list-item.container.expressive.shape"]) {
+      expect(list(token)).toMatchObject({ state: "not-yet-measured", inDenominator: true });
     }
   });
 

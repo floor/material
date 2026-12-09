@@ -6,10 +6,10 @@ import pins from "../../conformance/reference-pins.json";
 
 const root = join(import.meta.dir, "../..");
 
-export type ResolutionState = "measured" | "not-yet-measured" | "not-measurable" | "not-applicable" | "not-implemented";
-type NotMeasurableReason = "motion" | "haptics" | "android-only" | "behaviour" | "no-separate-tint-paint";
+export type ResolutionState = "measured" | "not-yet-measured" | "not-measurable" | "not-applicable" | "not-implemented" | "accepted-deviation";
+type NotMeasurableReason = "motion" | "haptics" | "android-only" | "behaviour";
 export type ResolutionReason = NotMeasurableReason | "missing-measurement" | "unknown-token" |
-  "deprecated" | "superseded" | "unimplemented-variant";
+  "deprecated" | "superseded" | "not-applicable" | "unimplemented-variant" | "accepted-deviation";
 export type ValueSource =
   | { kind: "m3"; snapshot: string; date: string; sha256: string; carbon?: string }
   | { kind: "compose"; version: string; commit: string };
@@ -95,29 +95,115 @@ export function m3Snapshot(): Pin {
   return { file, sha256, read, ...(carbon ? { carbon } : {}) };
 }
 
+/** Tokens M3 itself marks deprecated but the pinned snapshot does not flag; each names its
+ * replacement and the page it was read on. They leave the denominator like not-applicable. */
+const deprecatedTokens = new Map<string, { replacement: string; url: string; read: string }>([
+  ["md.comp.list.divider.color", {
+    replacement: "md.comp.divider.color",
+    url: "https://m3.material.io/components/lists/specs",
+    read: "2026-11-19",
+  }],
+]);
 const superseded: ReadonlyArray<{ prefix: string; replacement: string }> = [
   { prefix: "md.comp.navigation-rail.", replacement: "md.comp.nav-rail" },
   { prefix: "md.comp.navigation-bar.", replacement: "md.comp.nav-bar" },
+];
+/** Tokens inherited from a shared M3 token module that M3's own page prose excludes for a specific component. */
+const notApplicableByPage: ReadonlyArray<{ cataloguePage: string; pattern: RegExp; reason: string }> = [
+  {
+    cataloguePage: "split-button",
+    pattern: /^md\.comp\.button\.[^.]+\.(?:selected|unselected)\./,
+    reason: "Not applicable to split button: unlike toggle buttons, the split button color doesn't change when selected; only a state layer is applied (https://m3.material.io/components/split-button/specs, read 2026-12-09).",
+  },
+];
+/** Rows the accepted-deviation ruling covers: kept in the denominator, outside measured, with the reason.
+ * M3 replaced the surface-tint overlay with the surface-container roles, which this library paints
+ * directly, so no separate tint layer is painted. The superseded baseline sets keep their
+ * not-applicable state: they leave the denominator under their own rule. */
+const acceptedDeviations: ReadonlyArray<{ pattern: RegExp; key: string; issue?: number; reason: string }> = [
+  {
+    pattern: /\.surface-tint-layer\.color$/,
+    key: "surface-tint-layer",
+    issue: 1239,
+    reason: "Accepted deviation: M3 replaced the surface-tint overlay with the surface-container roles, which the library paints directly, so no separate tint layer is painted.",
+  },
 ];
 const missingVariants = [
   { pattern: /^md\.comp\.fab\.branded\./, key: "fab/branded", issue: 1125 },
   { pattern: /^md\.comp\.extended-fab\.branded\./, key: "extended-fab/branded", issue: 1126 },
   { pattern: /^md\.comp\.full-screen-dialog\.header\.action\./, key: "dialog/fullscreen-header-action", issue: 981 },
   {
-    pattern: /^md\.comp\.menus\.horizontal\.(?:container|menu-item\.(?:selected\.)?(?:focused|hovered|pressed))\.shape$/,
+    pattern: /^md\.comp\.menus\.horizontal\./,
     key: "menu/horizontal",
     issue: 1134,
   },
   {
-    pattern: /^md\.comp\.menus\.(?:standard|vibrant)\.(?:disabled\.)?icon-button\.(?:selected\.)?(?:(?:disabled\.)?icon|(?:focused|hovered|pressed)\.state-layer)\.color$/,
+    pattern: /^md\.comp\.menus\.(?:[\w-]+\.)*icon-button\./,
     key: "menu/owned-icon-button",
     issue: 1135,
   },
   {
-    pattern: /^(?:md\.comp\.menus\.(?:standard|vibrant)\.menu-item\.(?:selected\.)?(?:(?:disabled|focused|hovered|pressed)\.)?trailing-icon|md\.comp\.menu\.list-item\.with-trailing-icon\.(?:(?:focus|hover|pressed)\.icon|(?:disabled\.)?trailing-icon))\.color$/,
+    pattern: /^(?:md\.comp\.menus\.(?:[\w-]+\.)*menu-item\.(?:[\w-]+\.)*trailing-icon\.|md\.comp\.menu\.list-item\.with-trailing-icon\.)/,
     key: "menu/trailing-icon-slot",
     issue: 1136,
   },
+  {
+    pattern: /^md\.comp\.carousel-item\.(?:hover|focus|pressed)\.state-layer\.(?:color|opacity)$/,
+    key: "carousel/item-state-layer",
+    issue: 1146,
+  },
+  {
+    pattern: /^md\.comp\.carousel-item\.disabled\.container\.(?:color|elevation|opacity)$/,
+    key: "carousel/disabled-item",
+    issue: 1147,
+  },
+  {
+    pattern: /^md\.comp\.carousel-item\.with-outline\.(?:(?:disabled\.)?outline\.opacity|(?:(?:disabled|pressed|focus|hover)\.)?outline\.color|outline\.width)$/,
+    key: "carousel/outlined-item",
+    issue: 1148,
+  },
+  {
+    pattern: /^md\.comp\.loading-indicator\.container\.color$/,
+    key: "loading-indicator/default-container-paint",
+    issue: 1150,
+  },
+  {
+    pattern: /^md\.comp\.list\.list-item\.(?:selected\.dragged\.(?:state-layer\.opacity|container\.expressive\.shape|(?:leading-icon|trailing-icon|state-layer|label-text)\.color)|dragged\.(?:state-layer\.opacity|container\.(?:elevation|expressive\.shape)|(?:leading-icon\.icon|trailing-icon\.icon|state-layer|label-text)\.color))$/,
+    key: "list/drag",
+    issue: 1141,
+  },
+  {
+    pattern: /^md\.comp\.list\.reorder\.list-item\.(?:shape|(?:container|label-text|overline|supporting-text|trailing-supporting-text|leading-icon|trailing-icon|state-layer|drop-zone)\.color|shadow-color|state-layer\.opacity)$/,
+    key: "list/reorder",
+    issue: 1142,
+  },
+  {
+    pattern: /^md\.comp\.list\.reveal\.list-item\.(?:container\.(?:shape|color)|segmented\.container\.shape|icon-button\.(?:icon\.color|(?:pressed|focused|hovered)\.state-layer\.color|(?:action\.)?container\.shape|container\.color)|action\.icon-button\.(?:icon\.color|container\.color|(?:pressed|focused|hovered)\.state-layer\.color))$/,
+    key: "list/reveal",
+    issue: 1143,
+  },
+  { pattern: /^md\.comp\.list\.expand\.(?:container\.shape|trailing-icon\.shape|expanded\.list-item\.(?:segmented\.container\.color|container\.color)|(?:expanded|collapsed)\.list-item\.trailing-icon\.(?:container|icon)\.color)$/, key: "list/expand", issue: 1144 },
+  { pattern: /^md\.comp\.navigation-drawer\.bottom\.container\.shape$/, key: "navigation-drawer/bottom", issue: 1161 },
+  { pattern: /^md\.comp\.nav-rail\.collapsed\.narrow\.container\.width$/, key: "navigation-rail/narrow", issue: 1162 },
+  { pattern: /^md\.comp\.nav-rail\.item\.active-indicator\.trailing-space$/, key: "navigation-rail/content-width-indicator", issue: 1163 },
+  { pattern: /^md\.comp\.list\.list-item\.disabled\.state-layer\.opacity$/, key: "list/disabled-state-layer", issue: 1164 },
+  {
+    pattern: /^md\.comp\.slider\.(?:disabled\.)?(?:stop-indicator\.color-selected|active\.stop-indicator\.container\.(?:color|opacity))$/,
+    key: "slider/active-stop-indicator",
+    issue: 1166,
+  },
+  {
+    pattern: /^md\.comp\.slider\.with-overlap\.handle\.outline\.(?:width|color)$/,
+    key: "slider/overlap-handle-outline",
+    issue: 1167,
+  },  { pattern: /^md\.comp\.(?:extended-)?fab\.surface\./, key: "fab/surface", issue: 1154 },
+  { pattern: /^md\.comp\.(?:elevated|filled|outlined)-card\.icon\.color$/, key: "card/icon", issue: 1155 },
+  { pattern: /^md\.comp\.(?:outlined|filled)-select\.text-field\.(?:error\.)?(?:hover\.|focus\.|disabled\.)?leading-icon\.(?:color|opacity|size)$/, key: "select/leading-icon", issue: 1168 },
+  { pattern: /^md\.comp\.app-bar\.(?:small|medium|large)\.subtitle\.font$/, key: "app-bar/subtitle", issue: 1236 },
+  { pattern: /^md\.comp\.sheet\.side\.detached\.container\.shape$/, key: "side-sheet/detached", issue: 1237 },
+  { pattern: /^md\.comp\.dialog\.with-icon\.icon\.color$/, key: "dialog/with-icon", issue: 1238 },
+  { pattern: /^md\.comp\.full-screen-dialog\.header\.on-scroll\.container\.color$/, key: "full-screen-dialog/on-scroll", issue: 1238 },
+
 ] as const;
 
 export function supersededBy(token: string): string | undefined {
@@ -209,11 +295,9 @@ const measurementLimits: Record<NotMeasurableReason, string> = {
   haptics: "A browser style measurement cannot establish haptic feedback.",
   "android-only": "The token describes an Android-only feature.",
   behaviour: "The token describes behaviour, outside the style measurement.",
-  "no-separate-tint-paint": "The baseline Menu paints its surface directly without a separate tint layer.",
 };
 
 function cannotMeasure(entry: TokenEntry): NotMeasurableReason | undefined {
-  if (entry.token === "md.comp.menu.container.surface-tint-layer.color") return "no-separate-tint-paint";
   const parts = entry.token.split(".");
   if (parts.some(part => /^(?:motion|duration|easing|spring|damping|dampening|stiffness)$/.test(part)) ||
     entry.value?.startsWith("md.sys.motion.")) return "motion";
@@ -228,11 +312,28 @@ function resolveEntry(entry: CatalogueEntry, measured: boolean): Resolution {
   const value = resolveReference(entry.value ?? null);
   const base = { ...value, token, cataloguePage, set, ...(entry.set && { setLabel: entry.set }), url: page, inDenominator: true };
   const replacement = supersededBy(token);
-  if (entry.deprecated || replacement) return {
+  const declared = deprecatedTokens.get(token);
+  if (entry.deprecated || replacement || declared) return {
     ...base, state: "not-applicable", inDenominator: false,
-    reasonCode: replacement ? "superseded" : "deprecated",
-    reason: replacement ? `Superseded by ${replacement}` : "Deprecated in the M3 catalogue",
-    ...(replacement && { replacement }),
+    reasonCode: replacement || declared?.replacement ? "superseded" : "deprecated",
+    reason: replacement ? `Superseded by ${replacement}`
+      : declared ? `Deprecated in M3 in favour of ${declared.replacement} (${declared.url}, read ${declared.read})`
+      : "Deprecated in the M3 catalogue",
+    ...((replacement ?? declared?.replacement) && { replacement: replacement ?? declared!.replacement }),
+  };
+  const pageNotApplicable = notApplicableByPage.find(
+    rule => rule.cataloguePage === cataloguePage && rule.pattern.test(token),
+  );
+  if (pageNotApplicable) return {
+    ...base, state: "not-applicable", inDenominator: false,
+    reasonCode: "not-applicable",
+    reason: pageNotApplicable.reason,
+  };
+  const deviation = acceptedDeviations.find(candidate => candidate.pattern.test(token));
+  if (deviation) return {
+    ...base, state: "accepted-deviation", reasonCode: "accepted-deviation",
+    reason: deviation.reason, issueKey: deviation.key,
+    ...(deviation.issue !== undefined && { issue: deviation.issue }),
   };
   const variant = missingVariants.find(gap => gap.pattern.test(token));
   if (variant) return {

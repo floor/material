@@ -270,6 +270,143 @@ esac
   }
 });
 
+test("the read-only follow-up backs off for at least five minutes while waiting for the next tag to read back", async () => {
+  const followup = workflow.jobs["preview-dist-tags"].steps.at(-1)!.run!;
+  const dir = await mkdtemp(join(tmpdir(), "next-prerelease-backoff-"));
+  const sleepsFile = join(dir, "sleeps.log");
+  const callsFile = join(dir, "calls.log");
+  try {
+    await writeFile(join(dir, "npm"), `#!/usr/bin/env bash
+case "$*" in
+  'view material dist-tags'*)
+    echo call >> "${callsFile}"
+    count=$(wc -l < "${callsFile}" | tr -d ' ')
+    if [ -n "$CATCHUP_AT" ] && [ "$count" -ge "$CATCHUP_AT" ]; then
+      printf '{"latest":"3.17.4","next":"%s"}\\n' "$VERSION"
+    else
+      printf '{"latest":"3.17.4","next":"3.17.4"}\\n'
+    fi
+    ;;
+  'view material@'*) printf '{"integrity":"%s","attestations":{"url":"https://registry.npmjs.org/-/npm/v1/attestations/material@%s"}}\\n' "$INTEGRITY" "$VERSION" ;;
+  'root -g') echo /npm ;;
+  *) exit 99 ;;
+esac
+`);
+    await writeFile(join(dir, "curl"), "#!/bin/sh\njq -n '{}'\n");
+    await writeFile(join(dir, "bun"), `#!/bin/sh
+[ "$1" = scripts/next-prerelease.ts ] && [ "$2" = provenance ] && echo verified
+`);
+    await writeFile(join(dir, "sleep"), `#!/bin/sh\necho "$1" >> "${sleepsFile}"\nexit 0\n`);
+    await Promise.all(["npm", "curl", "bun", "sleep"].map(name => chmod(join(dir, name), 0o755)));
+
+    const exhausted = Bun.spawnSync(["bash", "-eo", "pipefail", "-c", followup], {
+      cwd: dir,
+      env: {
+        ...process.env, PATH: `${dir}:${process.env.PATH}`, RUNNER_TEMP: dir, EXPECTED_TAGS: tags,
+        VERSION: version, GITHUB_SHA: sha, INTEGRITY: "sha512-test", CATCHUP_AT: "",
+      },
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    expect(exhausted.exitCode).not.toBe(0);
+    const sleeps = (await readFile(sleepsFile, "utf8")).trim().split("\n").map(Number);
+    const totalSeconds = sleeps.reduce((sum, s) => sum + s, 0);
+    expect(totalSeconds).toBeGreaterThanOrEqual(300);
+    for (let i = 1; i < sleeps.length; i += 1) {
+      expect(sleeps[i]!).toBeGreaterThanOrEqual(sleeps[i - 1]!);
+    }
+
+    await writeFile(sleepsFile, "");
+    await writeFile(callsFile, "");
+    const recovered = Bun.spawnSync(["bash", "-eo", "pipefail", "-c", followup], {
+      cwd: dir,
+      env: {
+        ...process.env, PATH: `${dir}:${process.env.PATH}`, RUNNER_TEMP: dir, EXPECTED_TAGS: tags,
+        VERSION: version, GITHUB_SHA: sha, INTEGRITY: "sha512-test", CATCHUP_AT: "12",
+      },
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    expect(recovered.exitCode).toBe(0);
+    expect(recovered.stdout.toString()).toContain("verified");
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("the read-only follow-up retries a late attestation (404 then 200), fails if it never arrives, and never retries a provenance mismatch", async () => {
+  const followup = workflow.jobs["preview-dist-tags"].steps.at(-1)!.run!;
+  const dir = await mkdtemp(join(tmpdir(), "next-prerelease-attestation-"));
+  const curlCallsFile = join(dir, "curl-calls.log");
+  const bunCallsFile = join(dir, "bun-calls.log");
+  try {
+    await writeFile(join(dir, "npm"), `#!/usr/bin/env bash
+case "$*" in
+  'view material dist-tags'*) printf '{"latest":"3.17.4","next":"%s"}\\n' "$VERSION" ;;
+  'view material@'*) printf '{"integrity":"%s","attestations":{"url":"https://registry.npmjs.org/-/npm/v1/attestations/material@%s"}}\\n' "$INTEGRITY" "$VERSION" ;;
+  'root -g') echo /npm ;;
+  *) exit 99 ;;
+esac
+`);
+    await writeFile(join(dir, "curl"), `#!/usr/bin/env bash
+echo call >> "${curlCallsFile}"
+count=$(wc -l < "${curlCallsFile}" | tr -d ' ')
+if [ -n "$ATTESTATION_AT" ] && [ "$count" -ge "$ATTESTATION_AT" ]; then
+  jq -n '{}'
+else
+  echo "curl: (22) The requested URL returned error: 404" >&2
+  exit 22
+fi
+`);
+    await writeFile(join(dir, "bun"), `#!/usr/bin/env bash
+echo call >> "${bunCallsFile}"
+if [ "$PROVENANCE_OK" = "1" ]; then
+  [ "$1" = scripts/next-prerelease.ts ] && [ "$2" = provenance ] && echo verified
+else
+  echo "provenance mismatch" >&2
+  exit 1
+fi
+`);
+    await writeFile(join(dir, "sleep"), "#!/bin/sh\nexit 0\n");
+    await Promise.all(["npm", "curl", "bun", "sleep"].map(name => chmod(join(dir, name), 0o755)));
+
+    const run = async (attestationAt: string, provenanceOk: string) => {
+      await writeFile(curlCallsFile, "");
+      await writeFile(bunCallsFile, "");
+      return Bun.spawnSync(["bash", "-eo", "pipefail", "-c", followup], {
+        cwd: dir,
+        env: {
+          ...process.env, PATH: `${dir}:${process.env.PATH}`, RUNNER_TEMP: dir, EXPECTED_TAGS: tags,
+          VERSION: version, GITHUB_SHA: sha, INTEGRITY: "sha512-test",
+          ATTESTATION_AT: attestationAt, PROVENANCE_OK: provenanceOk,
+        },
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+    };
+
+    // Late attestation (404 twice, then 200 on attempt 3) passes.
+    const late = await run("3", "1");
+    expect(late.exitCode).toBe(0);
+    expect(late.stdout.toString()).toContain("verified");
+    expect((await readFile(curlCallsFile, "utf8")).trim().split("\n")).toHaveLength(3);
+
+    // Attestation that never arrives fails after exhausting the loop.
+    const missing = await run("", "1");
+    expect(missing.exitCode).not.toBe(0);
+    expect(missing.stdout.toString()).toContain("Expected latest=3.17.4");
+    expect((await readFile(bunCallsFile, "utf8")).trim()).toBe("");
+
+    // Provenance mismatch fails immediately without retrying.
+    const mismatch = await run("1", "0");
+    expect(mismatch.exitCode).not.toBe(0);
+    expect((await readFile(bunCallsFile, "utf8")).trim().split("\n")).toHaveLength(1);
+    expect((await readFile(curlCallsFile, "utf8")).trim().split("\n")).toHaveLength(1);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
 test("packs and smoke-tests a staged preview without changing the checkout version", async () => {
   const pack = workflow.jobs["preview-verify"].steps.find(step => step.name === "Pack and smoke-test verified preview candidates")!.run!;
   const dir = await mkdtemp(join(tmpdir(), "next-prerelease-pack-"));
@@ -300,6 +437,108 @@ test("packs and smoke-tests a staged preview without changing the checkout versi
     const archive = join(dir, "preview-artifacts", `material-${version}.tgz`);
     const tar = Bun.spawnSync(["tar", "-xzOf", archive, "package/package.json"]);
     expect(JSON.parse(tar.stdout.toString())).toMatchObject({ name: "material", version, materialPreviewSource: sha });
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("skips the preview when the packed package equals the last next, publishes on a 1-byte shipped change, and fails on registry errors", async () => {
+  const compare = workflow.jobs["preview-verify"].steps.find(step => step.name === "Skip preview when the packed package is unchanged")!.run!;
+  const dir = await mkdtemp(join(tmpdir(), "next-prerelease-skip-"));
+  const repoScript = join(process.cwd(), "scripts/next-prerelease.ts");
+  try {
+    await mkdir(join(dir, "preview-artifacts"), { recursive: true });
+    await mkdir(join(dir, "scripts"), { recursive: true });
+    await writeFile(join(dir, "scripts/next-prerelease.ts"), await readFile(repoScript, "utf8"));
+
+    async function makeTgz(name: string, manifest: Record<string, unknown>, shippedBytes: string): Promise<{ path: string; integrity: string }> {
+      const stage = join(dir, `stage-${name}`);
+      await mkdir(join(stage, "package/dist"), { recursive: true });
+      await writeFile(join(stage, "package/package.json"), JSON.stringify(manifest, null, 2));
+      await writeFile(join(stage, "package/dist/index.js"), shippedBytes);
+      const tgzPath = join(dir, name);
+      const tar = Bun.spawnSync(["tar", "-czf", tgzPath, "-C", stage, "package"]);
+      expect(tar.exitCode).toBe(0);
+      const digest = Bun.spawnSync(["openssl", "dgst", "-sha512", "-binary", tgzPath]);
+      const integrity = `sha512-${Buffer.from(digest.stdout).toString("base64")}`;
+      return { path: tgzPath, integrity };
+    }
+
+    const prevNext = "3.18.0-next.1";
+    const prev = await makeTgz(
+      "registry-prev.tgz",
+      { name: "material", version: prevNext, materialPreviewSource: "a".repeat(40), exports: { ".": "./dist/index.js" } },
+      "export const x = 1;\n",
+    );
+    // Equal shipped content (only version & materialPreviewSource differ; simulates conformance/scripts/test-only change).
+    const equalLocal = await makeTgz(
+      `preview-artifacts/material-${version}.tgz`,
+      { name: "material", version, materialPreviewSource: sha, exports: { ".": "./dist/index.js" } },
+      "export const x = 1;\n",
+    );
+
+    const outPath = join(dir, "github-output");
+    const summaryPath = join(dir, "github-summary");
+    await writeFile(join(dir, "npm"), `#!/usr/bin/env bash
+if [ "$REGISTRY_FAIL" = "1" ]; then
+  echo "npm error code E503" >&2
+  exit 1
+fi
+printf '{"integrity":"%s","tarball":"https://registry.npmjs.org/material/-/material-%s.tgz"}\\n' "$PREV_INTEGRITY" "${prevNext}"
+`);
+    await writeFile(join(dir, "curl"), `#!/usr/bin/env bash
+out=""
+while [ "$#" -gt 0 ]; do
+  if [ "$1" = "-o" ]; then out="$2"; shift 2; else shift; fi
+done
+cp "${prev.path}" "$out"
+`);
+    await Promise.all(["npm", "curl"].map(name => chmod(join(dir, name), 0o755)));
+
+    const runCompare = async (packedIntegrity: string, registryFail = "0") => {
+      await writeFile(outPath, "");
+      await writeFile(summaryPath, "");
+      const packedArtifacts = JSON.stringify([{ version, integrity: packedIntegrity }]);
+      const res = Bun.spawnSync(["bash", "-eo", "pipefail", "-c", compare], {
+        cwd: dir,
+        env: {
+          ...process.env,
+          PATH: `${dir}:${process.env.PATH}`,
+          RUNNER_TEMP: dir,
+          GITHUB_OUTPUT: outPath,
+          GITHUB_STEP_SUMMARY: summaryPath,
+          EXPECTED_TAGS: JSON.stringify({ latest: "3.17.4", next: prevNext }),
+          PACKED_ARTIFACTS: packedArtifacts,
+          PREV_INTEGRITY: prev.integrity,
+          REGISTRY_FAIL: registryFail,
+        },
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      return { res, output: await readFile(outPath, "utf8"), summary: await readFile(summaryPath, "utf8") };
+    };
+
+    // 1. Equal package (and non-shipped file changes like conformance/, scripts/, test/) skips cleanly.
+    const skipped = await runCompare(equalLocal.integrity);
+    expect(skipped.res.exitCode).toBe(0);
+    expect(skipped.output.trim()).toBe("");
+    expect(skipped.res.stdout.toString()).toContain(`preview skipped: the packed package equals material@${prevNext} (${prev.integrity})`);
+    expect(skipped.summary).toContain(`preview skipped: the packed package equals material@${prevNext}`);
+
+    // 2. A 1-byte change in a shipped file publishes (emits artifacts).
+    const changedLocal = await makeTgz(
+      `preview-artifacts/material-${version}.tgz`,
+      { name: "material", version, materialPreviewSource: sha, exports: { ".": "./dist/index.js" } },
+      "export const x = 2;\n",
+    );
+    const published = await runCompare(changedLocal.integrity);
+    expect(published.res.exitCode).toBe(0);
+    expect(published.output).toContain(`artifacts=[{"version":"${version}","integrity":"${changedLocal.integrity}"}]`);
+
+    // 3. A registry read failure fails the run and never skips silently.
+    const failed = await runCompare(equalLocal.integrity, "1");
+    expect(failed.res.exitCode).not.toBe(0);
+    expect(failed.output.trim()).toBe("");
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
