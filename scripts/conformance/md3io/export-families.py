@@ -33,19 +33,21 @@ TOKEN_CLASS=token_classes()
 
 def resolver_classes():
     """The resolver's catalogue carries the not-implemented rows the generator does not: a token
-    whose variant or API the library lacks, with the single issue that tracks it."""
+    whose variant or API the library lacks, with the single issue that tracks it; the accepted
+    accepted deviations the ruling covers, which stay in the denominator and leave measured."""
     cls={}
     script=('import { resolveCatalogue } from "./scripts/conformance/reference-resolver";'
             'const rows = resolveCatalogue();'
             'console.log(JSON.stringify(rows.filter(r => r.state === "not-implemented" ||'
+            ' r.state === "accepted-deviation" ||'
             ' (r.state === "not-applicable" && r.inDenominator === false))'
-            '.map(r => ({ token: r.token, state: r.state, issue: r.issue, reasonCode: r.reasonCode,'
-            ' replacement: r.replacement, reason: r.reason }))));')
+            '.map(r => ({ token: r.token, state: r.state, issue: r.issue, issueKey: r.issueKey,'
+            ' reasonCode: r.reasonCode, replacement: r.replacement, reason: r.reason }))));')
     try:
         out=subprocess.run(["bun","-e",script],cwd=WT,capture_output=True,text=True,check=True).stdout
         for r in json.loads(out):
-            cls[r["token"]]={"issue":r.get("issue"),"state":r.get("state"),"reasonCode":r.get("reasonCode"),
-                             "replacement":r.get("replacement"),"reason":r.get("reason")}
+            cls[r["token"]]={"issue":r.get("issue"),"issueKey":r.get("issueKey"),"state":r.get("state"),
+                             "reasonCode":r.get("reasonCode"),"replacement":r.get("replacement"),"reason":r.get("reason")}
     except Exception as e:
         print("resolver_classes: resolver unavailable:", e)
     return cls
@@ -358,6 +360,10 @@ def build(display):
             toks=set()
             m=re.search(r"(md\.[A-Za-z0-9_.\-]+)$", (p.get("spec",{}) or {}).get("section","") or "")
             if m and m.group(1) in tok_rest: toks.add(m.group(1))
+            # Some rows name their M3 token only in the property text, e.g. the tabs
+            # "Divider tone · md.comp.primary-navigation-tab.divider.color".
+            pm=re.search(r"(md\.[A-Za-z0-9_.\-]+)", p.get("property","") or "")
+            if pm and pm.group(1) in tok_rest: toks.add(pm.group(1))
             st=(p.get("spec",{}) or {}).get("token")
             if st and st in tok_rest: toks.add(st)
             for alias in (p.get("m3Tokens") or []):
@@ -441,7 +447,7 @@ def build(display):
                     extra.add(tpl.format(**kw) if kw else tpl)
             extra={t for t in extra if t in active_names}
             if extra: row_tokens[id(p)] |= extra
-    out={"schema":3,"family":norm(slug),"source":"https://m3.material.io design-system database (dsdb)","carbon":"2026-12-01_23-50-07","read":"2026-12-06","page":page,"activeTokens":len(tokens),
+    out={"schema":4,"family":norm(slug),"source":"https://m3.material.io design-system database (dsdb)","carbon":"2026-12-01_23-50-07","read":"2026-12-06","page":page,"activeTokens":len(tokens),
       "materialRef":REF,"materialRefNote":os.environ.get("M3_REF_NOTE",""),
       "measured":{"material":{"version":REF_SHA,"date":"2026-12-07"}},
       "licence":"M3 reference values are cited to m3.material.io; derived fields come from token ids and values. No site content is copied.","tokens":[]}
@@ -505,6 +511,10 @@ def build(display):
             mstatus="not-applicable"; mval=None; mres=None
             mreason=NOT_IMPLEMENTED[n].get("reason") or "Deprecated in the M3 catalogue"
             if NOT_IMPLEMENTED[n].get("replacement"): mise=None
+        elif n in NOT_IMPLEMENTED and NOT_IMPLEMENTED[n].get("state")=="accepted-deviation":
+            mstatus="accepted-deviation"; mval=None; mres=None
+            mreason=NOT_IMPLEMENTED[n].get("reason") or "Accepted deviation"
+            if NOT_IMPLEMENTED[n].get("issue"): mise="floor/material#%s" % NOT_IMPLEMENTED[n]["issue"]
         elif n in NOT_IMPLEMENTED:
             mstatus="not-implemented"; mval=None; mres=None
             mreason="the library does not implement this variant or API"
@@ -524,7 +534,7 @@ def build(display):
         out["tokens"].append({"key":n,"component":norm(slug),"set":setg,"stateGroup":state,"toggle":toggle,"kind":kind,
           "position":{"set":setg["name"],"orderInSet":t.get("orderInDisplayGroup"),"stateOrder":STATE_ORDER[state]},
           "value":value,"resolvedValue":mres,"colour":colour,"shape":shape,"page":page,"read":"2026-12-06",
-          "implementations":{"material":{"value":mval,"resolved":mres,"status":mstatus,"method":("declared" if mstatus in ("not-implemented","not-applicable") else "measured"),**({"reason":mreason} if mreason else {}),**({"issue":mise} if mise else {})},
+          "implementations":{"material":{"value":mval,"resolved":mres,"status":mstatus,"method":("declared" if mstatus in ("not-implemented","not-applicable","accepted-deviation") else "measured"),**({"reason":mreason} if mreason else {}),**({"issue":mise} if mise else {})},
             "compose":{"value":cval,"status":cstatus,"method":"declared"},
             "flutter":{"value":fval,"status":fstatus,"method":"declared"}}})
     if mat:

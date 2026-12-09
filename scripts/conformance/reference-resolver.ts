@@ -6,10 +6,10 @@ import pins from "../../conformance/reference-pins.json";
 
 const root = join(import.meta.dir, "../..");
 
-export type ResolutionState = "measured" | "not-yet-measured" | "not-measurable" | "not-applicable" | "not-implemented";
-type NotMeasurableReason = "motion" | "haptics" | "android-only" | "behaviour" | "no-separate-tint-paint";
+export type ResolutionState = "measured" | "not-yet-measured" | "not-measurable" | "not-applicable" | "not-implemented" | "accepted-deviation";
+type NotMeasurableReason = "motion" | "haptics" | "android-only" | "behaviour";
 export type ResolutionReason = NotMeasurableReason | "missing-measurement" | "unknown-token" |
-  "deprecated" | "superseded" | "unimplemented-variant";
+  "deprecated" | "superseded" | "unimplemented-variant" | "accepted-deviation";
 export type ValueSource =
   | { kind: "m3"; snapshot: string; date: string; sha256: string; carbon?: string }
   | { kind: "compose"; version: string; commit: string };
@@ -108,6 +108,18 @@ const superseded: ReadonlyArray<{ prefix: string; replacement: string }> = [
   { prefix: "md.comp.navigation-rail.", replacement: "md.comp.nav-rail" },
   { prefix: "md.comp.navigation-bar.", replacement: "md.comp.nav-bar" },
 ];
+/** Rows the accepted-deviation ruling covers: kept in the denominator, outside measured, with the reason.
+ * M3 replaced the surface-tint overlay with the surface-container roles, which this library paints
+ * directly, so no separate tint layer is painted. The superseded baseline sets keep their
+ * not-applicable state: they leave the denominator under their own rule. */
+const acceptedDeviations: ReadonlyArray<{ pattern: RegExp; key: string; issue?: number; reason: string }> = [
+  {
+    pattern: /\.surface-tint-layer\.color$/,
+    key: "surface-tint-layer",
+    issue: 1239,
+    reason: "Accepted deviation: M3 replaced the surface-tint overlay with the surface-container roles, which the library paints directly, so no separate tint layer is painted.",
+  },
+];
 const missingVariants = [
   { pattern: /^md\.comp\.fab\.branded\./, key: "fab/branded", issue: 1125 },
   { pattern: /^md\.comp\.extended-fab\.branded\./, key: "extended-fab/branded", issue: 1126 },
@@ -128,11 +140,6 @@ const missingVariants = [
     issue: 1136,
   },
   {
-    pattern: /^md\.comp\.carousel-item\.container\.surface-tint-layer\.color$/,
-    key: "carousel/item-surface-tint",
-    issue: 1145,
-  },
-  {
     pattern: /^md\.comp\.carousel-item\.(?:hover|focus|pressed)\.state-layer\.(?:color|opacity)$/,
     key: "carousel/item-state-layer",
     issue: 1146,
@@ -148,19 +155,9 @@ const missingVariants = [
     issue: 1148,
   },
   {
-    pattern: /^md\.comp\.bottom-app-bar\.container\.surface-tint-layer\.color$/,
-    key: "bottom-app-bar/surface-tint",
-    issue: 1149,
-  },
-  {
     pattern: /^md\.comp\.loading-indicator\.container\.color$/,
     key: "loading-indicator/default-container-paint",
     issue: 1150,
-  },
-  {
-    pattern: /^md\.comp\.sheet\.bottom\.docked\.container\.surface-tint-layer\.color$/,
-    key: "bottom-sheet/docked-surface-tint",
-    issue: 1151,
   },
   {
     pattern: /^md\.comp\.list\.list-item\.(?:selected\.dragged\.(?:state-layer\.opacity|container\.expressive\.shape|(?:leading-icon|trailing-icon|state-layer|label-text)\.color)|dragged\.(?:state-layer\.opacity|container\.(?:elevation|expressive\.shape)|(?:leading-icon\.icon|trailing-icon\.icon|state-layer|label-text)\.color))$/,
@@ -194,6 +191,10 @@ const missingVariants = [
   },  { pattern: /^md\.comp\.fab\.surface\./, key: "fab/surface", issue: 1154 },
   { pattern: /^md\.comp\.(?:elevated|filled|outlined)-card\.icon\.color$/, key: "card/icon", issue: 1155 },
   { pattern: /^md\.comp\.(?:outlined|filled)-select\.text-field\.(?:error\.)?(?:hover\.|focus\.|disabled\.)?leading-icon\.(?:color|opacity|size)$/, key: "select/leading-icon", issue: 1168 },
+  { pattern: /^md\.comp\.app-bar\.(?:small|medium|large)\.subtitle\.font$/, key: "app-bar/subtitle", issue: 1236 },
+  { pattern: /^md\.comp\.sheet\.side\.detached\.container\.shape$/, key: "side-sheet/detached", issue: 1237 },
+  { pattern: /^md\.comp\.dialog\.with-icon\.icon\.color$/, key: "dialog/with-icon", issue: 1238 },
+  { pattern: /^md\.comp\.full-screen-dialog\.header\.on-scroll\.container\.color$/, key: "full-screen-dialog/on-scroll", issue: 1238 },
 
 ] as const;
 
@@ -286,11 +287,9 @@ const measurementLimits: Record<NotMeasurableReason, string> = {
   haptics: "A browser style measurement cannot establish haptic feedback.",
   "android-only": "The token describes an Android-only feature.",
   behaviour: "The token describes behaviour, outside the style measurement.",
-  "no-separate-tint-paint": "The baseline Menu paints its surface directly without a separate tint layer.",
 };
 
 function cannotMeasure(entry: TokenEntry): NotMeasurableReason | undefined {
-  if (entry.token === "md.comp.menu.container.surface-tint-layer.color") return "no-separate-tint-paint";
   const parts = entry.token.split(".");
   if (parts.some(part => /^(?:motion|duration|easing|spring|damping|dampening|stiffness)$/.test(part)) ||
     entry.value?.startsWith("md.sys.motion.")) return "motion";
@@ -313,6 +312,12 @@ function resolveEntry(entry: CatalogueEntry, measured: boolean): Resolution {
       : declared ? `Deprecated in M3 in favour of ${declared.replacement} (${declared.url}, read ${declared.read})`
       : "Deprecated in the M3 catalogue",
     ...((replacement ?? declared?.replacement) && { replacement: replacement ?? declared!.replacement }),
+  };
+  const deviation = acceptedDeviations.find(candidate => candidate.pattern.test(token));
+  if (deviation) return {
+    ...base, state: "accepted-deviation", reasonCode: "accepted-deviation",
+    reason: deviation.reason, issueKey: deviation.key,
+    ...(deviation.issue !== undefined && { issue: deviation.issue }),
   };
   const variant = missingVariants.find(gap => gap.pattern.test(token));
   if (variant) return {
