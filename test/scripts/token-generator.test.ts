@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import matrixIndex from "../../conformance/matrix/index.json";
 import { appendGeneratedRows, generateComponentRows, generatedTokenSpec, pinnedComponentIds } from "../../scripts/conformance/token-generator";
+import { resolveToken } from "../../scripts/conformance/reference-resolver";
 import { bindings } from "../../scripts/conformance/matrix-bindings";
 import type { RowBinding } from "../../scripts/conformance/matrix-types";
 import type { ComponentTables } from "../../scripts/conformance/token-tables";
@@ -30,8 +31,9 @@ test("state-layer tokens use a held ripple probe or a steady layer from their st
     spec: { value: "0.1", url: "https://m3.material.io/components/split-button/specs", read: "2026-12-06" },
   });
   expect(hovered?.probe).toEqual({ part: "steady", read: "opacity" });
-  expect(manual.find(row => row.token === "md.comp.button.filled.selected.pressed.state-layer.color")?.reason).toContain("case");
-  expect(rows.length + manual.length + notMeasurable.length).toBe(263);
+  // The constrained tables no longer place the selected-pressed colour; the pinned catalogue still carries it unmeasured.
+  expect(resolveToken("md.comp.button.filled.selected.pressed.state-layer.color").state).toBe("not-yet-measured");
+  expect(rows.length + manual.length + notMeasurable.length).toBe(163);
 });
 
 test("qualified token parts and sizes survive normalization", () => {
@@ -192,7 +194,7 @@ test("branded lowered FAB tokens require a lowered case in both families", () =>
 test("navigation tab tokens with no toggle stay off the unselected tab", () => {
   const { rows, manual } = generateComponentRows("tabs");
   const unmatched = manual.filter(entry => entry.reason.includes("no matching fixture case"));
-  expect(unmatched.filter(entry => entry.token.startsWith("md.comp.secondary-navigation-tab."))).toHaveLength(24);
+  expect(unmatched.filter(entry => entry.token.startsWith("md.comp.secondary-navigation-tab."))).toHaveLength(2);
   expect(unmatched.filter(entry => entry.token.startsWith("md.comp.primary-navigation-tab."))).toHaveLength(13);
   expect(rows).toHaveLength(40);
   const layers = rows.filter(row => row.m3Token.includes(".state-layer."));
@@ -403,12 +405,12 @@ test("chip family, variant and attachment select the measured paint", () => {
   expect(row("filter-chip.selected.pressed.state-layer.color")).toMatchObject({
     case: "filter/selected/pressed", probe: { part: "ripple", style: "backgroundColor" },
   });
-  expect(row("input-chip.with-avatar.disabled.avatar.opacity")).toBeUndefined();
-  expect(manual.find(entry => entry.token === "md.comp.input-chip.with-avatar.disabled.avatar.opacity")?.reason)
-    .toContain("no matching fixture case");
-  expect(row("chips.filter.elevated.container.elevation")).toBeUndefined();
-  expect(manual.find(entry => entry.token === "md.comp.chips.filter.elevated.container.elevation")?.reason)
-    .toContain("no matching fixture case");
+  expect(row("input-chip.with-avatar.disabled.avatar.opacity")).toMatchObject({
+    case: "input/avatar/disabled", probe: { part: "avatar", read: "opacity" },
+  });
+  expect(row("chips.filter.elevated.container.elevation")).toMatchObject({
+    case: "filter/elevated/rest", probe: { part: "chip", read: "elevation" },
+  });
   expect(row("suggestion-chip.label-text.tracking")?.spec.value).toBe("0.1sp");
   expect(manual.some(entry => entry.token === "md.comp.chips.selected.outline.width")).toBe(true);
 });
@@ -441,7 +443,9 @@ test("select and autocomplete parse field paint separately from popup paint", ()
   expect(find(field, "filled-autocomplete.text-field.input-text.color")).toMatchObject({
     case: "filled/coverage/rest", probe: { part: "input", style: "color" },
   });
-  expect(find(field, "filled-autocomplete.menu.container.color")).toBeUndefined();
+  expect(find(field, "filled-autocomplete.menu.container.color")).toMatchObject({
+    case: "filled/probe/popup", probe: { part: "popup", style: "backgroundColor" },
+  });
   const publishedSelect = bindings.find(binding => binding.id === "select")!.rows;
   expect(publishedSelect.some(row => row.key === "label-colour/filled/rest")).toBe(true);
   expect(publishedSelect.some(row => row.m3Token === "md.comp.filled-select.text-field.label-text.color")).toBe(false);
@@ -539,7 +543,7 @@ test("chip default icon-colour cases leave conflicting toggle references manual"
   });
   expect(rows.find(row => row.m3Token === prefix + "unselected.hover.leading-icon.color")?.case).toBe("input/icon/hover");
   expect(manual.find(row => row.token === prefix + "hover.leading-icon.color")?.reason).toContain("Both explicit toggle references");
-  expect(manual.some(row => row.token === prefix + "disabled.leading-icon.opacity")).toBe(true);
+  expect(rows.some(row => row.m3Token === prefix + "disabled.leading-icon.opacity")).toBe(true);
 });
 
 test("input chip default state-layer tokens use the equivalent unselected case", () => {
@@ -551,7 +555,7 @@ test("input chip default state-layer tokens use the equivalent unselected case",
   expect(rows.find(row => row.m3Token === prefix + "selected.hover.state-layer.color")).toMatchObject({
     case: "input/selected/hover", probe: { part: "chip ::after", style: "backgroundColor" },
   });
-  expect(manual.some(row => row.token === prefix + "hover.label-text.color")).toBe(true);
+  expect(rows.some(row => row.m3Token === prefix + "hover.label-text.color")).toBe(true);
 });
 
 test("button spacing uses the label-only case and shadow colour needs elevation", () => {
@@ -562,7 +566,7 @@ test("button spacing uses the label-only case and shadow colour needs elevation"
   expect(rows.find(row => row.m3Token === prefix + "elevated.container.shadow-color")?.probe).toMatchObject({
     part: "root", style: "boxShadow", shadowColour: true,
   });
-  expect(manual.some(row => row.token === prefix + "filled.container.shadow-color")).toBe(true);
+  expect(rows.some(row => row.m3Token === prefix + "filled.container.shadow-color")).toBe(true);
 });
 
 test("icon-button spacing reads icon insets and pressed geometry keeps its size", () => {
