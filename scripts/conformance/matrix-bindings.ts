@@ -1,6 +1,6 @@
 import measuredProbeBindings from "../../conformance/probe-measurement-bindings.json";
 import { badgeTailSpecs } from "./badge-bindings";
-import { bottomSheetCoverageSpecs } from "./bottom-sheet-bindings";
+import { bottomSheetCoverageSpecs, bottomSheetTailSpecs } from "./bottom-sheet-bindings";
 import { checkboxTailSpecs } from "./checkbox-bindings";
 import { loadingIndicatorTailSpecs } from "./loading-indicator-bindings";
 import { segmentedButtonTailSpecs } from "./segmented-button-bindings";
@@ -354,6 +354,7 @@ export const bindings: FixtureBinding[] = [
   ]),
   fixture("bottom-sheet", "Bottom sheet", [
     ...bottomSheetCoverageSpecs,
+    ...bottomSheetTailSpecs,
   ]),
   fixture("button", "Button", [
     ["corner/square-s/selected", "Selected square-toggle radius", "shape", "filled/s/selected (square toggle)", corner("root")],
