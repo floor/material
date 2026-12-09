@@ -83,6 +83,42 @@ for (const variant of ["plain","rich"] as const) {
   }
 }
 
+// The rich tooltip writes its text as a text node on the surface. It mounts no
+// subhead and no action, and a press on the anchor dismisses the surface, so
+// the pressed reading is the anchor alone.
+const subheadGap = {
+  part: "subhead",
+  reason: "The rich tooltip paints its text on the surface and mounts no subhead.",
+  disposition: "literal" as const,
+};
+const actionGap = {
+  part: "action",
+  reason: "The rich tooltip mounts no action.",
+  disposition: "literal" as const,
+};
+const actionLayerGap = {
+  part: "action.state-layer",
+  reason: "The rich tooltip mounts no action, so it paints no action state layer.",
+  disposition: "literal" as const,
+};
+const richProbe: Config = { variant: "rich", position: "bottom", direction: "ltr", state: "rest" };
+const probe = (id: string, state: ReadState, declaredGaps: Case["declaredGaps"]) => {
+  const options = { ...richProbe, state };
+  const witness = interaction("verifiedState", target, state).map(entry => (
+    state === "pressed" ? entry : { ...entry, selector: `:root:has(${entry.selector}) ${tooltip}` }
+  ));
+  cases.push({
+    id, mount, config: options, scheme: "light", properties,
+    state, focusTarget: state === "focus" ? target : undefined,
+    parts: [...parts, ...witness],
+    declaredGaps,
+  });
+};
+probe("probe/rich/rest", "rest", [subheadGap, actionGap]);
+probe("probe/rich/hover", "hover", [actionGap, actionLayerGap]);
+probe("probe/rich/focus", "focus", [actionGap, actionLayerGap]);
+probe("probe/rich/pressed", "pressed", [actionGap, actionLayerGap]);
+
 async function measureTooltipBehavior() {
   const engine = fixtureEngine();
   const harness = await createConformanceHarness({ component: "tooltip", engine });
@@ -167,4 +203,4 @@ async function measureTooltipBehavior() {
 }
 
 if (process.argv.includes("--behavior") || process.argv.includes("--matrix-behavior")) await measureTooltipBehavior();
-else await runFieldFixture("tooltip", cases, id => id === "rich/persistent" ? ["target"] : ["target", "surface", "supporting-text"]);
+else await runFieldFixture("tooltip", cases, id => id === "rich/persistent" || id === "probe/rich/pressed" ? ["target"] : ["target", "surface", "supporting-text"]);
