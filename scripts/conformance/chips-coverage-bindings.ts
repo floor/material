@@ -585,5 +585,24 @@ bindFilterElevations();
 bindShared();
 for (const kind of ["assist", "filter", "input", "suggestion"] as const) bindStateLayers(kind);
 
+// Painted tokens that were fixture-gap because no entered case carried their
+// probe context. The citation is the generator's token spec, not a page section.
+// The two rest state-layer colours are declared gaps and have no row.
+function bindProbeContext(key: string, property: string, aspect: RowSpec[2], fixtureCase: string, probe: Probe, token: string, variant: string): void {
+  rows.push([key, `${property} · ${token}`, aspect, fixtureCase, probe, undefined, variant, token]);
+}
+const labelSize = css("label", "fontSize");
+const labelFont = css("label", "fontFamily");
+bindProbeContext("probe/chips/label-type", "Label type", "typography", "probe/chips/rest", labelSize, "md.comp.chips.label-text.type", "assist");
+bindProbeContext("probe/chips/label", "Label type", "typography", "probe/chips/rest", labelSize, "md.comp.chips.label-text", "assist");
+bindProbeContext("probe/input/dragged-trailing-icon", "Dragged trailing icon colour", "colour", "probe/input/trailing/dragged", css("trailing icon", "color"), "md.comp.input-chip.with-trailing-icon.dragged.trailing-icon.color", "input");
+bindProbeContext("probe/input/pressed-leading-icon", "Pressed leading icon colour", "colour", "probe/input/icon/pressed", css("leading icon", "color"), "md.comp.input-chip.with-leading-icon.pressed.leading-icon.color", "input");
+bindProbeContext("probe/input/focus-leading-icon", "Focus leading icon colour", "colour", "probe/input/icon/focus", css("leading icon", "color"), "md.comp.input-chip.with-leading-icon.focus.leading-icon.color", "input");
+bindProbeContext("probe/input/hover-leading-icon", "Hover leading icon colour", "colour", "probe/input/icon/hover", css("leading icon", "color"), "md.comp.input-chip.with-leading-icon.hover.leading-icon.color", "input");
+bindProbeContext("probe/input/label-font", "Label font", "typography", "probe/input/rest", labelFont, "md.comp.input-chip.label-text.font", "input");
+bindProbeContext("probe/suggestion/label-font", "Label font", "typography", "probe/suggestion/rest", labelFont, "md.comp.suggestion-chip.label-text.font", "suggestion");
+bindProbeContext("probe/filter/label-font", "Label font", "typography", "probe/filter/rest", labelFont, "md.comp.filter-chip.label-text.font", "filter");
+bindProbeContext("probe/assist/label-font", "Label font", "typography", "probe/assist/rest", labelFont, "md.comp.assist-chip.label-text.font", "assist");
+
 export const chipCoverageSpecs: RowSpec[] = rows;
 export const chipExtraCases: ChipExtra[] = extras;

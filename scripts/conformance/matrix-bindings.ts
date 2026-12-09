@@ -1,11 +1,14 @@
 import measuredProbeBindings from "../../conformance/probe-measurement-bindings.json";
 import { bottomSheetCoverageSpecs } from "./bottom-sheet-bindings";
-import { chipCoverageSpecs } from "./chips-coverage";
+import { chipCoverageSpecs } from "./chips-coverage-bindings";
 import { datePickerCoverageSpecs } from "./datepicker-bindings";
+import { dialogCoverageSpecs } from "./dialog-bindings";
 import { splitButtonCoverageSpecs } from "./split-button-bindings";
 import { listCoverageSpecs } from "./list-bindings";
 import { menuCoverageSpecs } from "./menu-bindings";
+import { searchCoverageSpecs } from "./search-bindings";
 import { selectCoverageSpecs } from "./select-bindings";
+import { sliderCoverageSpecs } from "./slider-bindings";
 import { textFieldCoverageSpecs } from "./text-field-bindings";
 import { timePickerCoverageSpecs } from "./timepicker-bindings";
 import type { FixtureBinding, Probe, RowBinding, RowSpec, SpecReference } from "./matrix-types";
@@ -601,6 +604,7 @@ export const bindings: FixtureBinding[] = [
     ["body-actions-spacing/basic", "Body to actions spacing", "spacing", "900/medium/light/basic-geometry", gap("body", "action", "bottom"), undefined, "basic"],
     ["button-spacing/basic", "Horizontal button spacing", "spacing", "900/medium/light/basic-geometry", gap("action", "action2", "right"), undefined, "basic"],
     ["divider-height/basic", "Divider height", "spacing", "900/medium/light/rest", height("divider"), "DividerTokens.Thickness", "basic"],
+    ...dialogCoverageSpecs,
   ]),
   fixture("divider", "Divider", [
     ["thickness/horizontal", "Divider thickness", "size", "full-width/horizontal/ltr/light", height("divider"), "DividerTokens.Thickness", "horizontal"],
@@ -709,6 +713,12 @@ export const bindings: FixtureBinding[] = [
     ["label-type/horizontal", "Label typography", "typography", "horizontal/light/ltr/selected/rest/0", css("label", "fontSize"), "NavigationBarTokens.LabelTextFont", "horizontal"],
   ]),
   fixture("navigation-drawer", "Navigation drawer", [
+    ["m3/navigation-drawer/divider/color", "Divider color", "colour", "standard/light/ltr/selected/rest/0", css("divider", "backgroundColor"), undefined, undefined, "md.comp.navigation-drawer.divider.color", {
+      value: "Outline",
+      url: "https://m3.material.io/components/navigation-drawer/specs",
+      section: "Tokens & specs · md.comp.navigation-drawer.divider.color",
+      read: "2026-12-06",
+    }],
     ["divider-side-inset/standard/rest", "Divider side insets", "spacing", "standard/light/ltr/selected/rest/0", sideInsets("divider", "container")],
     ["divider-top-space/standard/rest", "Gap before divider", "spacing", "standard/light/ltr/selected/rest/0", gap("second", "divider", "bottom")],
     ["divider-side-inset/modal/rest", "Divider side insets", "spacing", "modal/light/ltr/selected/rest/0", sideInsets("divider", "container")],
@@ -873,6 +883,7 @@ export const bindings: FixtureBinding[] = [
     ["trailing-space/divided-no-actions/enabled", "End padding without actions", "spacing", "divided/bar/light/no-actions", inset("inputWrap", "header", "right"), undefined, "divided"],
     ["trailing-icon/contained", "Trailing icon size", "size", "contained/bar/light/rest", width("trailingGlyph"), undefined, "contained"],
     ["focus/contained", "Bar focus indicator", "focus", "contained/bar/light/focus", outline("header"), undefined, "contained"],
+    ...searchCoverageSpecs,
   ]),
   fixture("segmented-button", "Segmented button", [
     ["container-height", "Container height", "size", "single/rest", height("root"), "OutlinedSegmentedButtonTokens.ContainerHeight"],
@@ -957,6 +968,7 @@ export const bindings: FixtureBinding[] = [
     ["focus/xs", "Handle focus indicator", "focus", "xs/focus/light", outline("handleInk"), undefined, "size xs"],
     ["value-indicator-hide-duration", "Value indicator transform exit duration", "motion", "xs/rest/light",
       { part: "hiddenBubble", transitionDuration: "transform" }],
+    ...sliderCoverageSpecs,
   ]),
   fixture("snackbar", "Snackbar", [
     ["supporting-text-colour/default/rest", "Supporting text colour", "colour", "light/message", css("message", "color"), "SnackbarTokens.SupportingTextColor"],

@@ -41,6 +41,11 @@ const cases: Case[] = variants.flatMap(variant =>
     parts: [...parts, ...(state === "hover" || state === "pressed" || state === "focus"
       ? [{ name: "activeState", selector: `.mtrl-card:${state === "pressed" ? "active" : state === "focus" ? "focus-visible" : "hover"}` }]
       : [])],
+    ...(state === "disabled"
+      ? { stateProbe: { target: { selector: ".mtrl-card" }, marker: { selector: ".mtrl-card.mtrl-card--state-disabled" } } }
+      : state === "dragged"
+        ? { stateProbe: { target: { selector: ".mtrl-card" }, marker: { selector: ".mtrl-card.mtrl-card--dragging" }, drag: { x: 40, y: 40 } } }
+        : {}),
     // The card paints its container fill directly, and keyboard focus draws an
     // outline ring: neither has a separately painted layer to read.
     ...(state === "rest"
