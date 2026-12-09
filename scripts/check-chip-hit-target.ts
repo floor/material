@@ -96,9 +96,7 @@ try {
             for (const name of title) {
               const demo = page.locator("article").filter({ has: page.getByRole("heading", { name, exact: true }) });
               await demo.scrollIntoViewIfNeeded();
-              // The demo stacks Reset above the chips; a chip s 48px target may overhang it,
-              // so the test control is clicked without a pointer hit test.
-              const reset = () => demo.getByRole("button", { name: "Reset chips" }).click({ force: true });
+              const reset = () => demo.getByRole("button", { name: "Reset chips" }).click();
               const chips = demo.locator(".mtrl-chip");
               const label = `${engine.name()} ${touch ? "touch" : "mouse"} ${dir} density ${density} ${name}`;
               for (const index of [0, 1]) {

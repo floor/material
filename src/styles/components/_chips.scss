@@ -360,12 +360,17 @@ $container: "#{base.$prefix}-chips";
         // target overhangs its 32 px row by 8 above and below, so 32 + 16 keeps
         // two rows' remove targets from overlapping. The token stays
         // consumer-overridable.
-        &:has(.#{$component}__remove) { --#{base.$prefix}-chips-row-gap: #{v.spacing("4")}; }
+        &:has(.#{$component}__remove) {
+            --#{base.$prefix}-chips-row-gap: #{v.spacing("4")};
+            // Keep the 48px targets' overhang inside the chip set's own box, so
+            // they never cover a control above or below the container.
+            padding-block: 8px;
+        }
 
         .#{$component}__action::before, .#{$component}__remove::before, .#{$component}__trailing-action::before {
-            $overhang: max(-8px, calc(#{$row-gap} / -2));
-            // Chromium and WebKit include both boxes at a shared hit edge.
-            inset-block: min(0px, calc(#{$overhang} + 1px)) $overhang;
+            block-size: max(48px, 100%);
+            inset-block-start: 50%;
+            translate: 0 -50%;
         }
         width: 100%;
     }
