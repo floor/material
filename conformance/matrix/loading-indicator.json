@@ -106,40 +106,6 @@
         "issue": null
       },
       {
-        "id": "loading-indicator/pinned/loading-indicator-active-indicator-size",
-        "property": "Active indicator size",
-        "aspect": "size",
-        "m3Token": "md.comp.loading-indicator.active-indicator.size",
-        "case": "default/indeterminate/light",
-        "element": "canvas",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "38dp",
-          "url": "https://m3.material.io/components/loading-indicator/specs",
-          "section": "Tokens & specs · md.comp.loading-indicator.active-indicator.size",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "48px",
-          "engines": null
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null,
-        "candidate": true
-      },
-      {
         "id": "loading-indicator/pinned/loading-indicator-contained-container-color",
         "property": "Contained container tone",
         "aspect": "colour",
@@ -186,7 +152,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "1d72536a9021e4ff3c1685da25f82a14cf93b3f71aec9c50eebeee8e5ac8bc0f",
-    "measurementHash": "3548d66aa95021e93df31005ebfa1e244a579a9535d458ceeddbbe58350126b7"
+    "inputHash": "1e7466aaac6f02d4ca11c7e8efaf55d37bf20445b4caf0c879ec0becfb05dd37",
+    "measurementHash": "a8ad7204e56c1517fcfc50922addb454e31efa72a3bfbbc4f1c2577325c18665"
   }
 }

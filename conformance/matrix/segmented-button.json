@@ -1735,45 +1735,6 @@
         "issue": null
       },
       {
-        "id": "segmented-button/pinned/outlined-segmented-button-label-text-type",
-        "property": "Label typography",
-        "aspect": "typography",
-        "m3Token": "md.comp.outlined-segmented-button.label-text.type",
-        "case": "single/rest",
-        "element": "label",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": null,
-          "url": "https://m3.material.io/components/segmented-buttons/specs",
-          "section": "Tokens & specs · md.comp.outlined-segmented-button.label-text.type",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "14px",
-          "engines": null,
-          "resolved": {
-            "size": "14px",
-            "weight": "500",
-            "lineHeight": "20px",
-            "tracking": "0.1px"
-          }
-        },
-        "status": {
-          "spec": "no-value",
-          "compose": "no-value"
-        },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null
-      },
-      {
         "id": "segmented-button/selected-container-colour/multi",
         "property": "Selected container tone",
         "aspect": "colour",
@@ -1967,7 +1928,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "f6459f5074ef4b73e12a44c5c742c9e2439d7f6f089a0c1e987763208fd0ed5f",
-    "measurementHash": "df339d8829b53c401cda3d83cf5c72edfe434d58c131bfffb7ac7bff5210c92d"
+    "inputHash": "45844919e270b238dae7bbb8ba2160d765206b493097f096c0e3d6dc57d3e825",
+    "measurementHash": "81981fb225cc4b719f9413f90fd05c0de6bd94e8007fb85b257f0179ad31c05d"
   }
 }

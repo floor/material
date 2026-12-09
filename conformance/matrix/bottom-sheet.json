@@ -558,41 +558,6 @@
         "issue": null
       },
       {
-        "id": "bottom-sheet/pinned/sheet-bottom-docked-drag-handle-opacity",
-        "property": "Drag handle opacity",
-        "aspect": "other",
-        "m3Token": "md.comp.sheet.bottom.docked.drag-handle.opacity",
-        "case": "modal/partial/light",
-        "element": "handleInk",
-        "variant": "modal",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "0.4",
-          "url": "https://m3.material.io/components/bottom-sheets/specs",
-          "section": "Tokens & specs · md.comp.sheet.bottom.docked.drag-handle.opacity",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "1",
-          "engines": null
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null,
-        "candidate": true
-      },
-      {
         "id": "bottom-sheet/pinned/sheet-bottom-docked-minimized-container-shape",
         "property": "Minimized container corner radius",
         "aspect": "shape",
@@ -818,7 +783,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "e2ce4f6e855bb09f4f4df1442a700fb92352473fd5f91a5bb1ab0588fbdc3c67",
-    "measurementHash": "377039bb2a71afff333eae636eab8db9e2f78d964c00dc658ecfde7263280894"
+    "inputHash": "7a5858391e9b8c4ecd2aa89e3c2ef07d0a9e8ecb731e15fd0fbbe7ae89a45d10",
+    "measurementHash": "9ee1f2c791596262a3ce1ffccb56cad08dde8dadddffd1a57136a1168b797d74"
   }
 }
