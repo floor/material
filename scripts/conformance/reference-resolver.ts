@@ -206,7 +206,7 @@ const missingVariants = [
     pattern: /^md\.comp\.slider\.with-overlap\.handle\.outline\.(?:width|color)$/,
     key: "slider/overlap-handle-outline",
     issue: 1167,
-  },  { pattern: /^md\.comp\.fab\.surface\./, key: "fab/surface", issue: 1154 },
+  },  { pattern: /^md\.comp\.(?:extended-)?fab\.surface\./, key: "fab/surface", issue: 1154 },
   { pattern: /^md\.comp\.(?:elevated|filled|outlined)-card\.icon\.color$/, key: "card/icon", issue: 1155 },
   { pattern: /^md\.comp\.(?:outlined|filled)-select\.text-field\.(?:error\.)?(?:hover\.|focus\.|disabled\.)?leading-icon\.(?:color|opacity|size)$/, key: "select/leading-icon", issue: 1168 },
   { pattern: /^md\.comp\.app-bar\.(?:small|medium|large)\.subtitle\.font$/, key: "app-bar/subtitle", issue: 1236 },

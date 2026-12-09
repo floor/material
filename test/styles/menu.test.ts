@@ -136,10 +136,10 @@ describe('menu stylesheet', () => {
     expect(value('.mtrl-menu__item--disabled:hover::before, .mtrl-menu__item--disabled:active::before', 'opacity')).toBe('0');
   });
 
-  test('the divider is 1dp of outline-variant with 8dp above and below', () => {
+  test('the divider is 1dp of surface-variant with 8dp above and below', () => {
     expect(value('.mtrl-menu__divider', 'height')).toBe('1px');
     expect(value('.mtrl-menu__divider', 'margin')).toBe('8px 0');
-    expect(value('.mtrl-menu__divider', 'background-color')).toBe('var(--mtrl-sys-color-outline-variant)');
+    expect(value('.mtrl-menu__divider', 'background-color')).toBe('var(--mtrl-sys-color-surface-variant)');
   });
 
   test('it grows in height, closes the same way in reverse, and reduced motion drops the movement quietly', () => {

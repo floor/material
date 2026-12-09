@@ -682,6 +682,12 @@ export const bindings: FixtureBinding[] = [
     ["label-type/horizontal", "Label typography", "typography", "horizontal/light/ltr/selected/rest/0", css("label", "fontSize"), "NavigationBarTokens.LabelTextFont", "horizontal"],
   ]),
   fixture("navigation-drawer", "Navigation drawer", [
+    ["m3/navigation-drawer/divider/color", "Divider color", "colour", "standard/light/ltr/selected/rest/0", css("divider", "backgroundColor"), undefined, undefined, "md.comp.navigation-drawer.divider.color", {
+      value: "Outline",
+      url: "https://m3.material.io/components/navigation-drawer/specs",
+      section: "Tokens & specs · md.comp.navigation-drawer.divider.color",
+      read: "2026-12-06",
+    }],
     ["divider-side-inset/standard/rest", "Divider side insets", "spacing", "standard/light/ltr/selected/rest/0", sideInsets("divider", "container")],
     ["divider-top-space/standard/rest", "Gap before divider", "spacing", "standard/light/ltr/selected/rest/0", gap("second", "divider", "bottom")],
     ["divider-side-inset/modal/rest", "Divider side insets", "spacing", "modal/light/ltr/selected/rest/0", sideInsets("divider", "container")],
