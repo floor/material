@@ -131,25 +131,15 @@
   "BuiltInThemeName": {
     "kind": "union",
     "members": [
-      "\"autumn\"",
       "\"baseline\"",
-      "\"brownbeige\"",
       "\"content\"",
-      "\"desert\"",
       "\"expressive\"",
       "\"fidelity\"",
-      "\"forest\"",
       "\"fruit-salad\"",
       "\"highcontrast\"",
       "\"monochrome\"",
       "\"neutral\"",
-      "\"ocean\"",
       "\"rainbow\"",
-      "\"sageivory\"",
-      "\"spring\"",
-      "\"summer\"",
-      "\"sunset\"",
-      "\"tealcaramel\"",
       "\"vibrant\""
     ]
   },
@@ -350,6 +340,17 @@
     "members": [
       "HTMLElement",
       "string"
+    ]
+  },
+  "CardHeadingLevel": {
+    "kind": "union",
+    "members": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6"
     ]
   },
   "CardMediaConfig.aspectRatio": {

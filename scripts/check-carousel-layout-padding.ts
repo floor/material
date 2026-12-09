@@ -284,6 +284,36 @@ const checkReducedMotionBands = async (browser: Browser, engine: string): Promis
   return failures;
 };
 
+const checkReducedMotionEndInsets = async (browser: Browser, engine: string): Promise<string[]> => {
+  const failures: string[] = [];
+  const context = await browser.newContext({ viewport: { width: 1536, height: 500 }, reducedMotion: "reduce" });
+  try {
+    for (let band = 0; band < 5; band++) for (let slack = 1; slack <= 8; slack++) {
+      const width = 280 + band * 288 + slack;
+      for (const path of paths) for (const rtl of [false, true]) {
+        const label = `${engine}/${path}/${rtl ? "css-rtl" : "ltr"}/${width}/multi-browse/reduce/end-inset`;
+        const page = await context.newPage();
+        page.setDefaultTimeout(5000);
+        try {
+          await mount(page, path, { variant: "multi-browse" }, width, rtl);
+          const { trail } = await measure(page, lastSlide, false, true);
+          const inset = trail.toFixed(2);
+          console.log(`${label}: ${inset}px`);
+          // WebKit can round the painted clip by one hundredth of a pixel.
+          if (Math.abs(trail - 16) > 0.02) failures.push(`${label}: measured ${inset}px, expected 16px ± 0.02px`);
+        } catch (error) {
+          failures.push(`${label}: ${String(error)}`);
+        } finally {
+          await page.close();
+        }
+      }
+    }
+  } finally {
+    await context.close();
+  }
+  return failures;
+};
+
 const checkFluidReducedMotionEnd = async (browser: Browser, engine: string): Promise<string[]> => {
   const failures: string[] = [];
   const context = await browser.newContext({ viewport: { width: 1280, height: 500 }, reducedMotion: "reduce" });
@@ -314,13 +344,17 @@ const checkFluidReducedMotionEnd = async (browser: Browser, engine: string): Pro
 };
 
 const failures: string[] = [];
+const endInsetsOnly = process.argv.includes("--end-insets-only");
 for (const engine of engines) {
   if (engine === "webkit" && process.argv.includes("--skip-missing-webkit")) continue;
   const browser = await (engine === "chromium" ? chromium : webkit).launch();
   try {
-    for (const motion of ["no-preference", "reduce"] as const) failures.push(...await run(browser, engine, motion));
-    failures.push(...await checkReducedMotionBands(browser, engine));
-    failures.push(...await checkFluidReducedMotionEnd(browser, engine));
+    failures.push(...await checkReducedMotionEndInsets(browser, engine));
+    if (!endInsetsOnly) {
+      for (const motion of ["no-preference", "reduce"] as const) failures.push(...await run(browser, engine, motion));
+      failures.push(...await checkReducedMotionBands(browser, engine));
+      failures.push(...await checkFluidReducedMotionEnd(browser, engine));
+    }
   } finally {
     await browser.close();
   }

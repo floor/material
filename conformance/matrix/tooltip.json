@@ -307,10 +307,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "CornerMedium",
+          "value": "CornerExtraSmall",
           "url": "https://m3.material.io/components/tooltips/specs",
           "section": "Tokens & specs · Tooltip - Plain · Plain tooltip container shape",
-          "read": "2026-11-26",
+          "read": "2026-12-08",
           "resolved": {
             "radius": "12dp"
           }
@@ -973,10 +973,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "444dp",
+          "value": "320dp",
           "url": "https://m3.material.io/components/tooltips/specs",
           "section": "Tokens & specs · Tooltip - Plain · Plain tooltip max width",
-          "read": "2026-11-26"
+          "read": "2026-12-08"
         },
         "compose": {
           "value": "200dp",
@@ -1066,10 +1066,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "8dp",
+          "value": "4dp",
           "url": "https://m3.material.io/components/tooltips/specs",
           "section": "Plain tooltip measurements",
-          "read": "2026-12-01"
+          "read": "2026-12-08"
         },
         "compose": {
           "value": "4dp",
@@ -1083,10 +1083,10 @@
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "match"
         },
-        "note": "The plain tooltip measurements give 8 dp padding. Compose applies 4 dp to each vertical edge.",
+        "note": "The Mobile and Desktop measurement tables give 4 dp top and bottom; the earlier read took a horizontal 8 dp prose cell. Compose paints 4 dp, so the row is a match.",
         "issue": null
       },
       {
@@ -1216,7 +1216,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "59284e60569ef6e21f3468420c9b8916179ec13c5f5a918e92910792f9415665",
-    "measurementHash": "8919f8ff284cb96832d5f69d2fadae75581712d1d739bbee529cc3a864f88547"
+    "inputHash": "fdb9ee70acd9601db87db2799387e027bb8daadc895267b9cf7a25c400c80033",
+    "measurementHash": "c77f0b74efc1cb39de7266db7ba7cceabad91d5241cb0bc5f0efc3a3782c2d33"
   }
 }

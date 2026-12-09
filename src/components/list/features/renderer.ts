@@ -12,7 +12,8 @@ export const withRenderer = (config: ListConfig<ListItem>) =>
   const getClass = component.getClass;
   const container = document.createElement("div");
   container.className = getClass("list__content");
-  container.setAttribute("role", "presentation");
+  container.setAttribute("role", "list");
+  if (config.ariaLabel) container.setAttribute("aria-label", config.ariaLabel);
   component.element.append(container);
   let rows: ListRow[] = [];
   const listeners = new Set<() => void>();

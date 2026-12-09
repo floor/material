@@ -103,6 +103,17 @@ destinationCases.push({
   }],
 });
 
+const surface = ".mtrl-drawer--modal.mtrl-drawer--open .mtrl-drawer__sheet";
+destinationCases.push({
+  id: "literal/modal-surface/rest",
+  mount,
+  // The driver parks the pointer at the start edge before proving rest.
+  config: { ...destination, variant: "modal", position: "end", selected: true, state: "rest" },
+  properties: destinationProperties,
+  parts: [{ name: "interactionTarget", selector: surface }, ...parts],
+  stateProbe: { target: { selector: surface } },
+});
+
 await measureNavigation({
   component: "drawer", mount, item,
   additionalCases: destinationCases,

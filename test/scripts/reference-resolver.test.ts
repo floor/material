@@ -121,16 +121,29 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
       counts.set(row.issue, group);
     }
     expect(rows).toHaveLength(4722);
-    expect(rows.filter(row => row.inDenominator)).toHaveLength(4599);
-    expect(rows.filter(row => row.state === "not-applicable")).toHaveLength(123);
+    expect(rows.filter(row => row.inDenominator)).toHaveLength(4598);
+    expect(rows.filter(row => row.state === "not-applicable")).toHaveLength(124);
     expect(missing.every(row => row.inDenominator && row.reasonCode === "unimplemented-variant")).toBe(true);
     expect([...counts].map(([issue, tokens]) => [issue, tokens.length]).sort()).toEqual([
-      [1125, 24], [1126, 33], [1134, 7], [1135, 17], [1136, 21], [981, 16],
+      [1125, 24], [1126, 33], [1134, 20], [1135, 21], [1136, 28],
+      [1141, 13], [1142, 12], [1143, 15], [1144, 8],
+      [1145, 1], [1146, 6], [1147, 3], [1148, 7], [1149, 1], [1150, 1], [1151, 1],
+      [1154, 28], [1155, 3], [1161, 1], [1162, 1], [1163, 1], [1164, 1], [1166, 5], [1167, 2], [1168, 18], [981, 16],
     ]);
     for (const tokens of counts.values()) expect(new Set(tokens.map(row => row.issueKey)).size).toBe(1);
     const available = resolveToken("md.comp.fab.primary.container.color");
     expect(available.state).toBe("not-yet-measured");
     expect(available.issue).toBeUndefined();
+  });
+
+  test("a deprecated token leaves the denominator and names its replacement", () => {
+    const row = resolveToken("md.comp.list.divider.color");
+    expect(row.state).toBe("not-applicable");
+    expect(row.inDenominator).toBe(false);
+    expect(row.reasonCode).toBe("superseded");
+    expect(row.replacement).toBe("md.comp.divider.color");
+    expect(row.reason).toContain("https://m3.material.io/components/lists/specs");
+    expect(row.reason).toContain("2026-11-19");
   });
 
   test("Menu API gaps, tint and grammar-review tokens keep their distinct dispositions", () => {
@@ -147,15 +160,31 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
     expect(menu("md.comp.menu.container.surface-tint-layer.color")).toMatchObject({
       state: "not-measurable", inDenominator: true, reasonCode: "no-separate-tint-paint",
     });
-    for (const token of [
-      "md.comp.menu.list-item.selected.with-leading-icon.trailing-icon.color",
-      "md.comp.menus.horizontal.icon-only.menu-item.selected.shape",
-      "md.comp.menus.standard.icon-button.container.color",
-      "md.comp.menu.list-item.with-trailing-icon.trailing-icon.size",
-    ]) {
-      const row = menu(token);
-      expect(row).toMatchObject({ state: "not-yet-measured", inDenominator: true });
-      expect(row.issue).toBeUndefined();
+    for (const [token, issue] of [
+      ["md.comp.menus.horizontal.icon-only.menu-item.selected.shape", 1134],
+      ["md.comp.menus.standard.icon-button.container.color", 1135],
+      ["md.comp.menu.list-item.with-trailing-icon.trailing-icon.size", 1136],
+    ] as const) {
+      expect(menu(token)).toMatchObject({ state: "not-implemented", inDenominator: true, issue });
+    }
+    const selectedMark = menu("md.comp.menu.list-item.selected.with-leading-icon.trailing-icon.color");
+    expect(selectedMark).toMatchObject({ state: "not-yet-measured", inDenominator: true });
+    expect(selectedMark.issue).toBeUndefined();
+  });
+
+  test("List behaviour gaps keep their own issues without masking available parts", () => {
+    const list = (token: string) => resolveToken(`md.comp.list.${token}`, { cataloguePage: "lists" });
+    for (const [token, issue] of [
+      ["list-item.selected.dragged.container.expressive.shape", 1141],
+      ["reorder.list-item.trailing-supporting-text.color", 1142],
+      ["reveal.list-item.icon-button.focused.state-layer.color", 1143],
+      ["expand.container.shape", 1144],
+    ] as const) {
+      expect(list(token)).toMatchObject({ state: "not-implemented", inDenominator: true, issue });
+    }
+    for (const token of ["list-item.overline.weight", "list-item.disabled.state-layer.color",
+      "list-item.container.expressive.shape"]) {
+      expect(list(token)).toMatchObject({ state: "not-yet-measured", inDenominator: true });
     }
   });
 

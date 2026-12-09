@@ -15,7 +15,7 @@ try {
     const css = sass.compileString(`@use "themes" with ($contrast-emit: ${emit});`, {
       loadPaths: [stylesRoot], style: "compressed", logger: sass.Logger.silent,
     }).css;
-    await page.setContent(`<style>${css}</style><div data-theme="ocean"></div>`);
+    await page.setContent(`<style>${css}</style><div data-theme="baseline"></div>`);
     const rules = await page.evaluate(() => {
       let explicit = 0;
       let preference = 0;
@@ -38,14 +38,14 @@ try {
     // Keep standard light/dark roles; only the selected activation families change them.
     for (const colorScheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme, contrast: "no-preference" });
-      const primary = () => page.locator("[data-theme=ocean]").evaluate(el =>
+      const primary = () => page.locator("[data-theme=baseline]").evaluate(el =>
         getComputedStyle(el).getPropertyValue("--mtrl-sys-color-primary").trim());
-      await page.locator("[data-theme=ocean]").evaluate((el, mode) => el.setAttribute("data-theme-mode", mode), colorScheme);
+      await page.locator("[data-theme=baseline]").evaluate((el, mode) => el.setAttribute("data-theme-mode", mode), colorScheme);
       const standard = await primary();
       assert(standard, `${emit} ${colorScheme}: standard primary role`);
-      await page.locator("[data-theme=ocean]").evaluate(el => el.setAttribute("data-theme-contrast", "high"));
+      await page.locator("[data-theme=baseline]").evaluate(el => el.setAttribute("data-theme-contrast", "high"));
       assert.equal((await primary()) !== standard, emit === "all" || emit === "explicit", `${emit} ${colorScheme}: explicit high`);
-      await page.locator("[data-theme=ocean]").evaluate(el => el.removeAttribute("data-theme-contrast"));
+      await page.locator("[data-theme=baseline]").evaluate(el => el.removeAttribute("data-theme-contrast"));
       await page.emulateMedia({ colorScheme, contrast: "more" });
       assert.equal((await primary()) !== standard, emit === "all" || emit === "preference", `${emit} ${colorScheme}: system high`);
     }

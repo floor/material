@@ -216,7 +216,11 @@ const listSpec = {
     "aria-label": {
       type: "string",
       config: "ariaLabel",
-      update: (c, v) => (v === null ? c.element.removeAttribute("aria-label") : c.element.setAttribute("aria-label", String(v))),
+      update: (c, v) => {
+        const target = c.element.querySelector('[role="list"], [role="listbox"]') ?? c.element;
+        if (v === null) target.removeAttribute("aria-label");
+        else target.setAttribute("aria-label", String(v));
+      },
     },
   },
   properties: {

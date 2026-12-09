@@ -95,6 +95,15 @@ export function m3Snapshot(): Pin {
   return { file, sha256, read, ...(carbon ? { carbon } : {}) };
 }
 
+/** Tokens M3 itself marks deprecated but the pinned snapshot does not flag; each names its
+ * replacement and the page it was read on. They leave the denominator like not-applicable. */
+const deprecatedTokens = new Map<string, { replacement: string; url: string; read: string }>([
+  ["md.comp.list.divider.color", {
+    replacement: "md.comp.divider.color",
+    url: "https://m3.material.io/components/lists/specs",
+    read: "2026-11-19",
+  }],
+]);
 const superseded: ReadonlyArray<{ prefix: string; replacement: string }> = [
   { prefix: "md.comp.navigation-rail.", replacement: "md.comp.nav-rail" },
   { prefix: "md.comp.navigation-bar.", replacement: "md.comp.nav-bar" },
@@ -104,20 +113,88 @@ const missingVariants = [
   { pattern: /^md\.comp\.extended-fab\.branded\./, key: "extended-fab/branded", issue: 1126 },
   { pattern: /^md\.comp\.full-screen-dialog\.header\.action\./, key: "dialog/fullscreen-header-action", issue: 981 },
   {
-    pattern: /^md\.comp\.menus\.horizontal\.(?:container|menu-item\.(?:selected\.)?(?:focused|hovered|pressed))\.shape$/,
+    pattern: /^md\.comp\.menus\.horizontal\./,
     key: "menu/horizontal",
     issue: 1134,
   },
   {
-    pattern: /^md\.comp\.menus\.(?:standard|vibrant)\.(?:disabled\.)?icon-button\.(?:selected\.)?(?:(?:disabled\.)?icon|(?:focused|hovered|pressed)\.state-layer)\.color$/,
+    pattern: /^md\.comp\.menus\.(?:[\w-]+\.)*icon-button\./,
     key: "menu/owned-icon-button",
     issue: 1135,
   },
   {
-    pattern: /^(?:md\.comp\.menus\.(?:standard|vibrant)\.menu-item\.(?:selected\.)?(?:(?:disabled|focused|hovered|pressed)\.)?trailing-icon|md\.comp\.menu\.list-item\.with-trailing-icon\.(?:(?:focus|hover|pressed)\.icon|(?:disabled\.)?trailing-icon))\.color$/,
+    pattern: /^(?:md\.comp\.menus\.(?:[\w-]+\.)*menu-item\.(?:[\w-]+\.)*trailing-icon\.|md\.comp\.menu\.list-item\.with-trailing-icon\.)/,
     key: "menu/trailing-icon-slot",
     issue: 1136,
   },
+  {
+    pattern: /^md\.comp\.carousel-item\.container\.surface-tint-layer\.color$/,
+    key: "carousel/item-surface-tint",
+    issue: 1145,
+  },
+  {
+    pattern: /^md\.comp\.carousel-item\.(?:hover|focus|pressed)\.state-layer\.(?:color|opacity)$/,
+    key: "carousel/item-state-layer",
+    issue: 1146,
+  },
+  {
+    pattern: /^md\.comp\.carousel-item\.disabled\.container\.(?:color|elevation|opacity)$/,
+    key: "carousel/disabled-item",
+    issue: 1147,
+  },
+  {
+    pattern: /^md\.comp\.carousel-item\.with-outline\.(?:(?:disabled\.)?outline\.opacity|(?:(?:disabled|pressed|focus|hover)\.)?outline\.color|outline\.width)$/,
+    key: "carousel/outlined-item",
+    issue: 1148,
+  },
+  {
+    pattern: /^md\.comp\.bottom-app-bar\.container\.surface-tint-layer\.color$/,
+    key: "bottom-app-bar/surface-tint",
+    issue: 1149,
+  },
+  {
+    pattern: /^md\.comp\.loading-indicator\.container\.color$/,
+    key: "loading-indicator/default-container-paint",
+    issue: 1150,
+  },
+  {
+    pattern: /^md\.comp\.sheet\.bottom\.docked\.container\.surface-tint-layer\.color$/,
+    key: "bottom-sheet/docked-surface-tint",
+    issue: 1151,
+  },
+  {
+    pattern: /^md\.comp\.list\.list-item\.(?:selected\.dragged\.(?:state-layer\.opacity|container\.expressive\.shape|(?:leading-icon|trailing-icon|state-layer|label-text)\.color)|dragged\.(?:state-layer\.opacity|container\.(?:elevation|expressive\.shape)|(?:leading-icon\.icon|trailing-icon\.icon|state-layer|label-text)\.color))$/,
+    key: "list/drag",
+    issue: 1141,
+  },
+  {
+    pattern: /^md\.comp\.list\.reorder\.list-item\.(?:shape|(?:container|label-text|overline|supporting-text|trailing-supporting-text|leading-icon|trailing-icon|state-layer|drop-zone)\.color|shadow-color|state-layer\.opacity)$/,
+    key: "list/reorder",
+    issue: 1142,
+  },
+  {
+    pattern: /^md\.comp\.list\.reveal\.list-item\.(?:container\.(?:shape|color)|segmented\.container\.shape|icon-button\.(?:icon\.color|(?:pressed|focused|hovered)\.state-layer\.color|(?:action\.)?container\.shape|container\.color)|action\.icon-button\.(?:icon\.color|container\.color|(?:pressed|focused|hovered)\.state-layer\.color))$/,
+    key: "list/reveal",
+    issue: 1143,
+  },
+  { pattern: /^md\.comp\.list\.expand\.(?:container\.shape|trailing-icon\.shape|expanded\.list-item\.(?:segmented\.container\.color|container\.color)|(?:expanded|collapsed)\.list-item\.trailing-icon\.(?:container|icon)\.color)$/, key: "list/expand", issue: 1144 },
+  { pattern: /^md\.comp\.navigation-drawer\.bottom\.container\.shape$/, key: "navigation-drawer/bottom", issue: 1161 },
+  { pattern: /^md\.comp\.nav-rail\.collapsed\.narrow\.container\.width$/, key: "navigation-rail/narrow", issue: 1162 },
+  { pattern: /^md\.comp\.nav-rail\.item\.active-indicator\.trailing-space$/, key: "navigation-rail/content-width-indicator", issue: 1163 },
+  { pattern: /^md\.comp\.list\.list-item\.disabled\.state-layer\.opacity$/, key: "list/disabled-state-layer", issue: 1164 },
+  {
+    pattern: /^md\.comp\.slider\.(?:disabled\.)?(?:stop-indicator\.color-selected|active\.stop-indicator\.container\.(?:color|opacity))$/,
+    key: "slider/active-stop-indicator",
+    issue: 1166,
+  },
+  {
+    pattern: /^md\.comp\.slider\.with-overlap\.handle\.outline\.(?:width|color)$/,
+    key: "slider/overlap-handle-outline",
+    issue: 1167,
+  },  { pattern: /^md\.comp\.fab\.surface\./, key: "fab/surface", issue: 1154 },
+  { pattern: /^md\.comp\.(?:elevated|filled|outlined)-card\.icon\.color$/, key: "card/icon", issue: 1155 },
+  { pattern: /^md\.comp\.(?:outlined|filled)-select\.text-field\.(?:error\.)?(?:hover\.|focus\.|disabled\.)?leading-icon\.(?:color|opacity|size)$/, key: "select/leading-icon", issue: 1168 },
+
 ] as const;
 
 export function supersededBy(token: string): string | undefined {
@@ -228,11 +305,14 @@ function resolveEntry(entry: CatalogueEntry, measured: boolean): Resolution {
   const value = resolveReference(entry.value ?? null);
   const base = { ...value, token, cataloguePage, set, ...(entry.set && { setLabel: entry.set }), url: page, inDenominator: true };
   const replacement = supersededBy(token);
-  if (entry.deprecated || replacement) return {
+  const declared = deprecatedTokens.get(token);
+  if (entry.deprecated || replacement || declared) return {
     ...base, state: "not-applicable", inDenominator: false,
-    reasonCode: replacement ? "superseded" : "deprecated",
-    reason: replacement ? `Superseded by ${replacement}` : "Deprecated in the M3 catalogue",
-    ...(replacement && { replacement }),
+    reasonCode: replacement || declared?.replacement ? "superseded" : "deprecated",
+    reason: replacement ? `Superseded by ${replacement}`
+      : declared ? `Deprecated in M3 in favour of ${declared.replacement} (${declared.url}, read ${declared.read})`
+      : "Deprecated in the M3 catalogue",
+    ...((replacement ?? declared?.replacement) && { replacement: replacement ?? declared!.replacement }),
   };
   const variant = missingVariants.find(gap => gap.pattern.test(token));
   if (variant) return {

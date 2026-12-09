@@ -97,10 +97,11 @@ $component: "#{base.$prefix}-bottom-sheet";
             }
         }
 
-        // Focus ring uses the secondary role (FocusIndicatorColor)
+        // Focus ring uses the secondary role (FocusIndicatorColor) at the
+        // 2 dp outer offset M3 gives the focus indicator
         &:focus-visible {
             outline: 3px solid t.color("secondary");
-            outline-offset: -3px;
+            outline-offset: 2px;
         }
     }
 
@@ -134,10 +135,11 @@ $component: "#{base.$prefix}-bottom-sheet";
             cursor: grabbing;
         }
 
-        // SheetBottomTokens.FocusIndicatorColor
+        // SheetBottomTokens.FocusIndicatorColor, at the 2 dp outer offset M3
+        // gives the focus indicator
         &:focus-visible {
             outline: 3px solid t.color("secondary");
-            outline-offset: -3px;
+            outline-offset: 2px;
         }
     }
 

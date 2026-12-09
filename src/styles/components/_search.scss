@@ -232,7 +232,10 @@ $transition-easing: cubic-bezier(0.2, 0, 0, 1);
         transition: padding-inline v.motion("spring-fast-spatial-duration") v.motion("spring-fast-spatial-easing");
     }
 
-    &:focus-within,
+    // Expand the horizontal margins only when the search input is focused or
+    // the view is open; focusing a trailing action button on a collapsed bar
+    // leaves the bar at its 24dp rest margins.
+    &.#{$component}--focused,
     &.#{$component}--view {
         .#{$component}__surface {
             padding-inline: $contained-view-margin;
