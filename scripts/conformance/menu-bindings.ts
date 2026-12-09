@@ -1,7 +1,23 @@
-import type { Probe, RowSpec } from "./matrix-types";
+import type { Probe, RowSpec, SpecReference } from "./matrix-types";
+import { generatedTokenSpec } from "./token-generator";
 
 const css = (part: string, style: string): Probe => ({ part, style });
 const itemBackground: Probe = { part: "item", style: "backgroundColor", backgroundUnder: "root" };
+const layerOpacity: Probe = { part: "layer", read: "opacity", paint: "backgroundColor" };
+
+const cite = (token: string): SpecReference => {
+  const spec = generatedTokenSpec("menu", token);
+  if (!spec?.value) throw new Error(`menu citation missing for ${token}`);
+  return spec;
+};
+
+/** A row the generator leaves manual, cited from the pinned menu token. */
+const cited = (
+  token: string, property: string, aspect: RowSpec[2], fixtureCase: string, probe: Probe, variant?: string,
+): RowSpec => [
+  `m3/${token.slice("md.comp.".length).replaceAll(".", "/")}`,
+  property, aspect, fixtureCase, probe, undefined, variant, token, cite(token),
+];
 
 export const menuCoverageSpecs: RowSpec[] = [
   // Baseline
@@ -132,4 +148,11 @@ export const menuCoverageSpecs: RowSpec[] = [
   ["trailing-supporting-text-colour/vibrant/selected-rest", "Trailing supporting text colour", "colour", "vibrant/coverage/selected/rest", css("shortcut", "color"), "VibrantMenuTokens.ItemSelectedTrailingSupportingTextColor", "vibrant"],
   ["supporting-text-colour/vibrant/rest", "Supporting text colour", "colour", "vibrant/coverage/unselected/rest", css("itemSupport", "color"), "VibrantMenuTokens.ItemSupportingTextColor", "vibrant"],
   ["trailing-supporting-text-colour/vibrant/rest", "Trailing supporting text colour", "colour", "vibrant/coverage/unselected/rest", css("shortcut", "color"), "VibrantMenuTokens.ItemTrailingSupportingTextColor", "vibrant"],
+  // The item paints label-large. The citation is the pinned family.
+  cited("md.comp.menu.list-item.label-text.font", "List item label font", "typography", "baseline/light/unselected/rest", css("label", "fontFamily"), "baseline"),
+  // "active" is the hover layer on the item's ::before. Colour and opacity are that paint.
+  cited("md.comp.menus.standard.menu-item.active.state-layer.color", "Active state layer colour", "colour", "standard/light/unselected/hover", css("layer", "backgroundColor"), "standard"),
+  cited("md.comp.menus.standard.menu-item.active.state-layer.opacity", "Active state layer opacity", "other", "standard/light/unselected/hover", layerOpacity, "standard"),
+  cited("md.comp.menus.vibrant.menu-item.active.state-layer.color", "Active state layer colour", "colour", "vibrant/light/unselected/hover", css("layer", "backgroundColor"), "vibrant"),
+  cited("md.comp.menus.vibrant.menu-item.active.state-layer.opacity", "Active state layer opacity", "other", "vibrant/light/unselected/hover", layerOpacity, "vibrant"),
 ];
