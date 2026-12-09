@@ -10,21 +10,39 @@ const interactions = [
 const tables: ComponentTables = {
   parts: {
     container: "bar",
+    "docked.container": "root",
+    button: "icon",
     "label-text": "labelText",
     icon: "iconGlyph",
     "button-icon": "iconGlyph",
+    "fab.container": "fab",
     "fab.icon": "fabIcon",
+    "fab.between-space": "root",
     "state-layer": "iconLayer",
     "pressed.state-layer": "iconRipple",
   },
+  propertyAliases: {
+    "container.leading-space": "padding-left",
+    "container.trailing-space": "padding-right",
+  },
   cases: [
+    { match: { scope: "floating" }, fixtureCase: "floating/standard/base/light" },
+    { match: { scope: "docked" }, fixtureCase: "docked/standard/base/light" },
+    { match: { scope: "floating", orientation: "horizontal" }, fixtureCase: "floating/standard/base/light" },
+    { match: { scope: "floating", orientation: "vertical" }, fixtureCase: "floating/standard/vertical-icons/light" },
+    { match: { scope: "floating", group: "fab" }, fixtureCase: "floating/standard/fab-default/light" },
+    { match: { scope: "floating", group: "fab", size: "m" }, fixtureCase: "floating/standard/fab-medium/light" },
     ...variants.flatMap(variant => [
       { match: { variant }, fixtureCase: `floating/${variant}/base/light` },
+      { match: { variant, scope: "floating" as const }, fixtureCase: `floating/${variant}/base/light` },
       { match: { variant, toggle: "selected" as const }, fixtureCase: `floating/${variant}/icon/selected/rest/light` },
+      { match: { variant, state: "disabled" as const }, properties: ["label-text.color", "label-text.opacity"], fixtureCase: `floating/${variant}/label/unselected/disabled/light` },
       { match: { variant, state: "disabled" as const }, fixtureCase: `floating/${variant}/icon/unselected/disabled/light` },
       { match: { variant, scope: "floating" as const, group: "fab" }, fixtureCase: `floating/${variant}/fab-default/light` },
       ...interactions.flatMap(([state, fixtureState]) => [
+        { match: { variant, state }, properties: ["label-text.color"], fixtureCase: `floating/${variant}/label/unselected/${fixtureState}/light` },
         { match: { variant, state }, fixtureCase: `floating/${variant}/icon/unselected/${fixtureState}/light` },
+        { match: { variant, state, toggle: "selected" as const }, properties: ["label-text.color"], fixtureCase: `floating/${variant}/label/selected/${fixtureState}/light` },
         { match: { variant, state, toggle: "selected" as const }, fixtureCase: `floating/${variant}/icon/selected/${fixtureState}/light` },
       ]),
     ]),
@@ -34,18 +52,14 @@ const tables: ComponentTables = {
     })),
   ],
   manual: [
-    { suffix: "disabled.label-text.color", reason: "The case disables the icon action. The disabled label needs its own case." },
-    { suffix: "disabled.label-text.opacity", reason: "The case disables the icon action. The disabled label needs its own case." },
-    ...interactions.flatMap(([, , state]) => [
-      ...variants.map(variant => ({
-        suffix: `md.comp.toolbar.${variant}.${state}.label-text.color`,
-        reason: "The case acts on the icon. Label interaction colour needs the label case.",
-      })),
-      {
-        suffix: `md.comp.toolbar.vibrant.selected.${state}.label-text.color`,
-        reason: "The case acts on the icon. Label interaction colour needs the label case.",
-      },
-    ]),
+    {
+      suffix: "docked.container.min-spacing",
+      reason: "Range token (4dp minimum): a single static fixture case cannot validate a min/max spacing bound.",
+    },
+    {
+      suffix: "docked.container.max-spacing",
+      reason: "Range token (32dp maximum): a single static fixture case cannot validate a min/max spacing bound.",
+    },
   ],
 };
 

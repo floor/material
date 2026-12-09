@@ -13,6 +13,14 @@ const tables: ComponentTables = {
     "focus-visible.indicator.color": "track",
   },
   cases: [
+    { match: { state: "rest" }, fixtureCase: "unselected/rest" },
+    { match: { state: "disabled" }, fixtureCase: "unselected/disabled" },
+    { match: { state: "pressed" }, fixtureCase: "selected/pressed" },
+    ...states.map(([state, name]) => ({
+      match: { toggle: "unselected" as const, state },
+      properties: ["icon.color", "icon.size", "icon.opacity"],
+      fixtureCase: `with-unselected-icon/${name}`,
+    })),
     ...(["selected", "unselected"] as const).flatMap(toggle => states.map(([state, name]) => ({
       match: { toggle, state },
       fixtureCase: `${toggle}/${name}`,
@@ -37,12 +45,18 @@ const tables: ComponentTables = {
   },
   manual: [
     { suffix: "handle.shadow-color", reason: "The handle at rest has no elevation shadow paint." },
-    { suffix: "unselected.icon.color", reason: "The regular switch fixture mounts only the selected glyph, including in its disabled cases." },
-    { suffix: "unselected.icon.size", reason: "The regular switch fixture mounts only the selected glyph." },
-    { suffix: "unselected.icon.opacity", reason: "The regular switch fixture mounts only the selected glyph." },
-    { suffix: "unselected.hover.icon.color", reason: "The unselected case has no visible glyph." },
-    { suffix: "unselected.focus.icon.color", reason: "The unselected case has no visible glyph." },
-    { suffix: "unselected.pressed.icon.color", reason: "The unselected case has no visible glyph." },
+    {
+      suffix: "md.comp.switch.handle.width",
+      reason: "Common handle token (20dp) paints no documented handle state; per-state handle tokens cover the measured sizes.",
+    },
+    {
+      suffix: "md.comp.switch.handle.height",
+      reason: "Common handle token (20dp) paints no documented handle state; per-state handle tokens cover the measured sizes.",
+    },
+    {
+      suffix: "md.comp.switch.handle.elevation",
+      reason: "Common handle token (Level1) paints no documented handle state; per-state handle tokens cover the measured states.",
+    },
   ],
 };
 

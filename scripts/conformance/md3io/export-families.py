@@ -41,13 +41,17 @@ def resolver_classes():
             'console.log(JSON.stringify(rows.filter(r => r.state === "not-implemented" ||'
             ' r.state === "accepted-deviation" ||'
             ' (r.state === "not-applicable" && r.inDenominator === false))'
-            '.map(r => ({ token: r.token, state: r.state, issue: r.issue, issueKey: r.issueKey,'
+            '.map(r => ({ token: r.token, cataloguePage: r.cataloguePage, state: r.state, issue: r.issue, issueKey: r.issueKey,'
             ' reasonCode: r.reasonCode, replacement: r.replacement, reason: r.reason }))));')
     try:
         out=subprocess.run(["bun","-e",script],cwd=WT,capture_output=True,text=True,check=True).stdout
         for r in json.loads(out):
-            cls[r["token"]]={"issue":r.get("issue"),"issueKey":r.get("issueKey"),"state":r.get("state"),
-                             "reasonCode":r.get("reasonCode"),"replacement":r.get("replacement"),"reason":r.get("reason")}
+            entry={"issue":r.get("issue"),"issueKey":r.get("issueKey"),"state":r.get("state"),
+                   "reasonCode":r.get("reasonCode"),"replacement":r.get("replacement"),"reason":r.get("reason")}
+            if r.get("cataloguePage"):
+                cls[(r["cataloguePage"], r["token"])]=entry
+            else:
+                cls[r["token"]]=entry
     except Exception as e:
         print("resolver_classes: resolver unavailable:", e)
     return cls
@@ -505,20 +509,21 @@ def build(display):
             mstatus={"match":"match","drift":"differs","no-value":"not-yet-measured"}.get(st,"not-yet-measured")
             if st=="no-value": mreason="measured but no comparable value"
             if st=="drift" and row.get("candidate") is True: mstatus="drift-candidate"
-        if n in TOKEN_CLASS and TOKEN_CLASS[n]["state"]=="not-applicable":
+        if not row and n in TOKEN_CLASS and TOKEN_CLASS[n]["state"]=="not-applicable":
             mstatus=TOKEN_CLASS[n]["state"]; mreason=TOKEN_CLASS[n].get("reason"); mval=None; mres=None
-        if n in NOT_IMPLEMENTED and NOT_IMPLEMENTED[n].get("state")=="not-applicable":
+        ni_entry=NOT_IMPLEMENTED.get((slug, n)) or NOT_IMPLEMENTED.get(n)
+        if ni_entry and ni_entry.get("state")=="not-applicable":
             mstatus="not-applicable"; mval=None; mres=None
-            mreason=NOT_IMPLEMENTED[n].get("reason") or "Deprecated in the M3 catalogue"
-            if NOT_IMPLEMENTED[n].get("replacement"): mise=None
-        elif n in NOT_IMPLEMENTED and NOT_IMPLEMENTED[n].get("state")=="accepted-deviation":
+            mreason=ni_entry.get("reason") or "Deprecated in the M3 catalogue"
+            if ni_entry.get("replacement"): mise=None
+        elif ni_entry and ni_entry.get("state")=="accepted-deviation":
             mstatus="accepted-deviation"; mval=None; mres=None
-            mreason=NOT_IMPLEMENTED[n].get("reason") or "Accepted deviation"
-            if NOT_IMPLEMENTED[n].get("issue"): mise="floor/material#%s" % NOT_IMPLEMENTED[n]["issue"]
-        elif n in NOT_IMPLEMENTED:
+            mreason=ni_entry.get("reason") or "Accepted deviation"
+            if ni_entry.get("issue"): mise="floor/material#%s" % ni_entry["issue"]
+        elif ni_entry:
             mstatus="not-implemented"; mval=None; mres=None
             mreason="the library does not implement this variant or API"
-            mise="floor/material#%s" % NOT_IMPLEMENTED[n]["issue"]
+            mise="floor/material#%s" % ni_entry["issue"]
         fval=None; fstatus="no-value"
         if n in FL: fval=FL[n]; fstatus="has-value"
         elif n in FL_MAP: fval=FL_MAP[n].get("value"); fstatus=FL_MAP[n].get("status","has-value")

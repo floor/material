@@ -1642,6 +1642,50 @@
         "issue": null
       },
       {
+        "id": "split-button/m3/button/elevated/container/shadow-color",
+        "property": "Container shadow color",
+        "aspect": "colour",
+        "m3Token": "md.comp.button.elevated.container.shadow-color",
+        "case": "elevated/m/icon rest",
+        "element": "leading",
+        "variant": "elevated",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Shadow",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · md.comp.button.elevated.container.shadow-color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "#000000",
+          "engines": null,
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The measured colour does not resolve to a unique theme role across all three themes.",
+        "issue": null
+      },
+      {
         "id": "split-button/m3/button/elevated/disabled/container/color",
         "property": "Container color",
         "aspect": "colour",
@@ -6856,7 +6900,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "a6616057e0b8386a946f1fb4319e34e82015365ada7b9d1282972dc2a971cea7",
-    "measurementHash": "8af6eac626c990ed8c89bdfad3661c63a5cc5831e1f5478979ab1edaa7f485e9"
+    "inputHash": "2a9158c8326a99c6710be82b785742c37f404fd29bcb2ebf33cf0ed61c24a7bd",
+    "measurementHash": "33a79b5ff6ac8050fe18526cb7820490a7446b246851b0b91234e2559b331efc"
   }
 }
