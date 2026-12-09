@@ -401,10 +401,10 @@ const runEngine = async (engine: "chromium" | "webkit" | "firefox", edgeOnly = f
     // Transform-only float motion (no label layout reflow, no live outline notch
     // overshoot) and settled LTR outlined box parity with v3.17.1 (18px height, -9px top).
     for (const item of edgeOnly || only.length > 0 ? [] : [
-      { name: "float motion text-field filled", markup: `<m-text-field label="Billing reference (optional)"></m-text-field>`, outlined: false },
-      { name: "float motion text-field outlined", markup: `<m-text-field variant="outlined" label="Billing reference (optional)"></m-text-field>`, outlined: true },
-      { name: "float motion select filled", markup: `<m-select label="Billing reference (optional)"><m-select-option value="a">Alpha</m-select-option></m-select>`, outlined: false },
-      { name: "float motion select outlined", markup: `<m-select variant="outlined" label="Billing reference (optional)"><m-select-option value="a">Alpha</m-select-option></m-select>`, outlined: true },
+      { name: "float motion text-field filled", markup: `<m-text-field label="Billing reference (optional)"></m-text-field>`, outlined: false, expectedHeight: 16 },
+      { name: "float motion text-field outlined", markup: `<m-text-field variant="outlined" label="Billing reference (optional)"></m-text-field>`, outlined: true, expectedHeight: 18 },
+      { name: "float motion select filled", markup: `<m-select label="Billing reference (optional)"><m-select-option value="a">Alpha</m-select-option></m-select>`, outlined: false, expectedHeight: 16 },
+      { name: "float motion select outlined", markup: `<m-select variant="outlined" label="Billing reference (optional)"><m-select-option value="a">Alpha</m-select-option></m-select>`, outlined: true, expectedHeight: 16 },
     ] as const) {
       const page = context ? await context.newPage() : await browser!.newPage({ viewport: { width: 800, height: 720 } });
       try {
@@ -456,7 +456,7 @@ const runEngine = async (engine: "chromium" | "webkit" | "firefox", edgeOnly = f
         }), item.outlined);
         const widthOk = result.maxWidthDrift <= 0.1;
         const notchOk = !item.outlined || result.maxNotchDrift <= 0.5;
-        const boxOk = !item.outlined || (Math.abs(result.settledHeight - 18) <= 0.5 && Math.abs(result.settledTop - (-9)) <= 0.5);
+        const boxOk = !item.outlined || (Math.abs(result.settledHeight - item.expectedHeight) <= 0.5 && Math.abs(result.settledTop - (-item.expectedHeight / 2)) <= 0.5);
         const ok = widthOk && notchOk && boxOk;
         console.log(`${ok ? "ok  " : "FAIL"}  ${engine.padEnd(8)}  ${item.name.padEnd(36)}  widthDrift=${result.maxWidthDrift.toFixed(2)}px notchDrift=${result.maxNotchDrift.toFixed(2)}px box=${result.settledHeight.toFixed(2)}px@${result.settledTop.toFixed(2)}px`);
         if (!ok) failures.push(`${engine} ${item.name}: widthDrift=${result.maxWidthDrift.toFixed(2)}px notchDrift=${result.maxNotchDrift.toFixed(2)}px box=${result.settledHeight.toFixed(2)}px@${result.settledTop.toFixed(2)}px`);

@@ -77,6 +77,7 @@ describe("the browser matrix", () => {
       "scaffold-rulers:check",
       "scaffold-third-pane:check",
       "scaffold-nav-swap:check",
+      "scaffold-webkit-zoom:check",
     ]);
     const container02 = browserShards(GROUPS).find(shard => shard.group === "container-02");
     expect(container02?.groups.map(group => group.group)).toEqual(["scaffold-a", "scaffold-b", "chip-hit-target", "shadow-host"]);
