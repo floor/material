@@ -121,8 +121,8 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
       counts.set(row.issue, group);
     }
     expect(rows).toHaveLength(4722);
-    expect(rows.filter(row => row.inDenominator)).toHaveLength(4495);
-    expect(rows.filter(row => row.state === "not-applicable")).toHaveLength(227);
+    expect(rows.filter(row => row.inDenominator)).toHaveLength(4482);
+    expect(rows.filter(row => row.state === "not-applicable")).toHaveLength(240);
     expect(missing).toHaveLength(312);
     expect(missing.every(row => row.inDenominator && row.reasonCode === "unimplemented-variant")).toBe(true);
     expect([...counts].map(([issue, tokens]) => [issue, tokens.length]).sort()).toEqual([
@@ -185,6 +185,21 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
     }
   });
 
+  test("the date-picker composite .type tokens resolve noValue outside the total", () => {
+    for (const token of [
+      "md.comp.date-picker.modal.header.headline.type",
+      "md.comp.date-picker.docked.date.label-text.type",
+      "md.comp.date-input.modal.header.supporting-text.type",
+      "md.comp.date-picker.modal.range-selection.month.subhead.type",
+    ] as const) {
+      const row = resolveToken(token, { cataloguePage: "date-pickers" });
+      expect(row.state).toBe("not-applicable");
+      expect(row.inDenominator).toBe(false);
+      expect(row.reasonCode).toBe("not-applicable");
+      expect(row.reason).toContain("noValue");
+    }
+  });
+
   test("a surface-tint row is an accepted deviation in the denominator, never measured", () => {
     const rows = resolveCatalogue();
     const tints = rows.filter(row => /\.surface-tint-layer\.color$/.test(row.token));
@@ -199,7 +214,7 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
     // The superseded baseline set leaves the denominator under its own rule.
     const legacy = resolveToken("md.comp.navigation-bar.container.surface-tint-layer.color");
     expect(legacy).toMatchObject({ state: "not-applicable", inDenominator: false, reasonCode: "superseded" });
-    expect(rows.filter(row => row.inDenominator)).toHaveLength(4495);
+    expect(rows.filter(row => row.inDenominator)).toHaveLength(4482);
   });
 
   test("Menu API gaps, tint and grammar-review tokens keep their distinct dispositions", () => {

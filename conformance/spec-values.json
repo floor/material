@@ -11366,6 +11366,18 @@
   "section": "Tokens & specs · md.comp.date-picker.docked.menu.list-item.label-text.font",
   "read": "2026-12-06"
  },
+ "datepicker/docked/menu-button-label-font": {
+  "value": "Google Sans Text",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "section": "Tokens & specs · md.comp.date-picker.docked.menu-button.label-text.font",
+  "read": "2026-12-06"
+ },
+ "datepicker/modal/range-subhead-font": {
+  "value": "Google Sans Text",
+  "url": "https://m3.material.io/components/date-pickers/specs",
+  "section": "Tokens & specs · md.comp.date-picker.modal.range-selection.month.subhead.font",
+  "read": "2026-12-06"
+ },
  "datepicker/docked/menu-list-item-label-line-height": {
   "value": "24.0sp",
   "url": "https://m3.material.io/components/date-pickers/specs",

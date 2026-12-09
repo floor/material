@@ -115,6 +115,11 @@ const notApplicableByPage: ReadonlyArray<{ cataloguePage: string; pattern: RegEx
     pattern: /^md\.comp\.button\.[^.]+\.(?:selected|unselected)\./,
     reason: "Not applicable to split button: unlike toggle buttons, the split button color doesn't change when selected; only a state layer is applied (https://m3.material.io/components/split-button/specs, read 2026-12-09).",
   },
+  {
+    cataloguePage: "date-pickers",
+    pattern: /^md\.comp\.date-(?:picker|input)\..+\.type$/,
+    reason: "noValue (composite-typography ruling, 2026-12-09): the composite .type token's M3 value does not resolve (pinned null in the catalogue, https://m3.material.io/components/date-pickers/specs, read 2026-12-06); its individual metrics — size, weight, line-height, tracking, color — are measured as distinct tokens. Outside the total.",
+  },
 ];
 /** M3 spec spelling typos that duplicate a correctly spelled catalogue token. Each is counted
  * once through the correctly spelled token's row, so it leaves the denominator like not-applicable
