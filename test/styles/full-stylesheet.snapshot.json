@@ -729,6 +729,7 @@
     ".mtrl-drawer__item-toggle:hover::before",
     ".mtrl-drawer__item::after",
     ".mtrl-drawer__item:active:not(:is([disabled],[aria-disabled=true])):not(:where(.mtrl-drawer__item--header:has(>.mtrl-drawer__item-toggle:is(:hover,:active))))",
+    ".mtrl-drawer__item:active:not(:is([disabled],[aria-disabled=true])):not(:where(.mtrl-drawer__item--header:has(>.mtrl-drawer__item-toggle:is(:hover,:active)))):not(.mtrl-drawer__item--active) .mtrl-drawer__active-indicator::after,.mtrl-drawer__item:active:not(:is([disabled],[aria-disabled=true])):not(:where(.mtrl-drawer__item--header:has(>.mtrl-drawer__item-toggle:is(:hover,:active)))):not(.mtrl-drawer__item--active)>.mtrl-ripple>.mtrl-ripple-wave",
     ".mtrl-drawer__item:active:not(:is([disabled],[aria-disabled=true])):not(:where(.mtrl-drawer__item--header:has(>.mtrl-drawer__item-toggle:is(:hover,:active)))):not(:has(>.mtrl-ripple)) .mtrl-drawer__active-indicator::after",
     ".mtrl-drawer__item:focus-visible",
     ".mtrl-drawer__item:focus-visible .mtrl-drawer__active-indicator::after",
