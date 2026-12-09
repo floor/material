@@ -12835,5 +12835,25 @@
   "url": "https://m3.material.io/components/search/specs",
   "section": "Tokens & specs · md.comp.search-view.header.input-text.font",
   "read": "2026-12-06"
+ },
+ "search/probe/bar/container-elevation": {
+  "value": "Level0",
+  "url": "https://m3.material.io/components/search/specs",
+  "section": "Measurements · Search bar",
+  "read": "2026-12-06",
+  "token": "md.comp.search-bar.container.elevation",
+  "resolved": {
+   "elevation": "0dp"
+  }
+ },
+ "search/probe/view/container-elevation": {
+  "value": "Level0",
+  "url": "https://m3.material.io/components/search/specs",
+  "section": "Docked layout measurements",
+  "read": "2026-12-06",
+  "token": "md.comp.search-view.container.elevation",
+  "resolved": {
+   "elevation": "0dp"
+  }
  }
 }
