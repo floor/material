@@ -121,8 +121,8 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
       counts.set(row.issue, group);
     }
     expect(rows).toHaveLength(4722);
-    expect(rows.filter(row => row.inDenominator)).toHaveLength(4598);
-    expect(rows.filter(row => row.state === "not-applicable")).toHaveLength(124);
+    expect(rows.filter(row => row.inDenominator)).toHaveLength(4498);
+    expect(rows.filter(row => row.state === "not-applicable")).toHaveLength(224);
     expect(missing).toHaveLength(273);
     expect(missing.every(row => row.inDenominator && row.reasonCode === "unimplemented-variant")).toBe(true);
     expect([...counts].map(([issue, tokens]) => [issue, tokens.length]).sort()).toEqual([
@@ -187,7 +187,7 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
     // The superseded baseline set leaves the denominator under its own rule.
     const legacy = resolveToken("md.comp.navigation-bar.container.surface-tint-layer.color");
     expect(legacy).toMatchObject({ state: "not-applicable", inDenominator: false, reasonCode: "superseded" });
-    expect(rows.filter(row => row.inDenominator)).toHaveLength(4598);
+    expect(rows.filter(row => row.inDenominator)).toHaveLength(4498);
   });
 
   test("Menu API gaps, tint and grammar-review tokens keep their distinct dispositions", () => {

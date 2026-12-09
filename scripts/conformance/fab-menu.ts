@@ -148,7 +148,14 @@ for (const color of COLORS) {
         config: { color, ...(control === "close" && { variant: color, group: "close-button" }) },
         before: 450,
         parts: [
-          ...(control === "close" ? parts.slice(0, 2) : [{ name: targetPart, selector }, { name: "list", selector: ".mtrl-fab-menu__list" }]),
+          ...(control === "close"
+            ? parts.slice(0, 2)
+            : [
+                { name: targetPart, selector },
+                { name: "list", selector: ".mtrl-fab-menu__list" },
+                parts[6]!,
+                parts[7]!,
+              ]),
           // The close glyph and the close control's own layer, named as the
           // grammar parts the close-button tokens use.
           ...(control === "close" ? [

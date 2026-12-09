@@ -37,7 +37,11 @@ const mount: Case["mount"] = (mtrl,host,data) => {
     const createMenu = mtrl.createMenu as unknown as (config: MenuConfig) => MenuComponent;
     const menu = createMenu({
       opener: input, variant: "vertical", width: "240px",
-      items: [{ id: "suggestion", text: "example@site.com" }, { id: "another", text: "example@sample.org" }],
+      items: [
+        { id: "suggestion", text: "example@site.com" },
+        { type: "divider" },
+        { id: "another", text: "example@sample.org", hasSubmenu: true, submenu: [{ id: "child", text: "Child" }] },
+      ],
     });
     if (selected) menu.setSelected("suggestion");
     menu.open(undefined, "mouse");
@@ -138,7 +142,12 @@ for (const variant of ["filled", "outlined"] as const) {
         mount, config: { ...base, scope: "popup", group, ...(selected && { toggle: true, selected }) },
         properties: fieldProperties, parts: [
           part("input", input), part("popup", popup), part("container", row),
-          ...(group ? [part("label-text", `${suggestion} .mtrl-menu__item-text`)] : []),
+          ...(group
+            ? [part("label-text", `${suggestion} .mtrl-menu__item-text`)]
+            : [
+                part("divider", `${popup} .mtrl-menu__divider`),
+                part("submenuArrow", `${popup} .mtrl-menu__item[data-id="another"]`, "::after"),
+              ]),
         ],
         stateProbe: {
           target: { selector: input },

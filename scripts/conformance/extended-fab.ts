@@ -30,6 +30,7 @@ const properties = [
   "gap", "columnGap",
   "borderTopLeftRadius", "borderTopRightRadius", "borderBottomRightRadius", "borderBottomLeftRadius",
   "backgroundColor", "color", "boxShadow",
+  "outlineStyle", "outlineWidth", "outlineColor", "outlineOffset",
   "fontSize", "lineHeight", "fontWeight", "letterSpacing",
   "opacity", "content", "display",
 ];
@@ -175,11 +176,16 @@ for (const state of ["rest", "hover", "focus-visible", "pressed"] as const) {
     stateProbe: state === "pressed" ? pressedProbe : state === "rest" ? restProbe : stateProbe,
   });
 }
-cases.push({
-  id: "surface/small/lowered/rest", mount, config: { ...surface, emphasis: "lowered" },
-  parts: surfaceParts, properties,
-  stateProbe: { ...restProbe, marker: { selector: ".mtrl-extended-fab--lowered" } },
-});
+for (const state of ["rest", "hover", "focus-visible", "pressed"] as const) {
+  cases.push({
+    id: `surface/small/lowered/${state}`, mount, config: { ...surface, emphasis: "lowered" }, state,
+    parts: state === "pressed" ? [...surfaceParts, rippleWave] : surfaceParts, properties,
+    stateProbe: {
+      ...(state === "pressed" ? pressedProbe : state === "rest" ? restProbe : stateProbe),
+      marker: state === "pressed" ? pressedProbe.marker : { selector: ".mtrl-extended-fab--lowered" },
+    },
+  });
+}
 
 const chosen = selectFixtureCases(cases);
 const engine = fixtureEngine();
