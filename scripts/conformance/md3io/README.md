@@ -11,3 +11,8 @@ Schema 4 adds the `accepted-deviation` material status: a row the accepted-devia
 covers as a deliberate deviation from M3 (the surface-tint overlay, replaced by the surface-container roles this library
 paints directly). Such a row stays in the denominator, is never counted as measured, and carries
 its reason and the issue that tracks it.
+
+`export-families.py` also writes `totals.json` next to the family files and prints the gate-log
+totals line. Those global totals count unique token keys: a token cited by two family pages is
+counted once in the denominator and once in the numerator (measured if any page measured it).
+The per-family files keep every entry — a token legitimately shows on two pages.
