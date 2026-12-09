@@ -53,10 +53,6 @@ const tables: ComponentTables = {
       suffix: "md.comp.switch.handle.height",
       reason: "The state-free token is 20dp. Painted handles are 16dp unselected and 24dp selected.",
     },
-    {
-      suffix: "md.comp.switch.handle.elevation",
-      reason: "The handle paints no elevation. The disabled handle is Level0, and this state-free token is Level1.",
-    },
   ],
 };
 
