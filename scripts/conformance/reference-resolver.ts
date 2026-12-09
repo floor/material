@@ -343,7 +343,7 @@ function resolveEntry(entry: CatalogueEntry, measured: boolean): Resolution {
   const reasonCode = cannotMeasure(entry);
   if (reasonCode) return { ...base, state: "not-measurable", reasonCode, reason: measurementLimits[reasonCode] };
   if (measured) return { ...base, state: "measured" };
-  if (value.value === null) {
+  if (entry.value === null) {
     return {
       ...base, state: "no-value", inDenominator: false, reasonCode: "no-value",
       reason: "Committed M3 catalogue carries no resolved value for this token (a null reference value yields no-value).",

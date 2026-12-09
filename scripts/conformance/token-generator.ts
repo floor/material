@@ -505,11 +505,11 @@ export function generateComponentRows(componentId: string, tables = loadComponen
     if (!property) { addManual(`no property rule for "${tail}"`); continue; }
     if (!tables) { addManual("no component table"); continue; }
     const spec = tokenSpec(source);
-    if (!spec.value) {
-      noValue.push({ token, reason: `no resolved M3 value${source.value ? ` for ${source.value}` : ""}` });
+    if (source.value === null) {
+      noValue.push({ token, reason: "no resolved M3 value" });
       continue;
     }
-    if (spec.value.startsWith("md.sys.")) {
+    if (!spec.value || spec.value.startsWith("md.sys.")) {
       addManual(`no resolved M3 value for ${source.value}`);
       continue;
     }

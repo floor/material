@@ -121,9 +121,9 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
       counts.set(row.issue, group);
     }
     expect(rows).toHaveLength(4722);
-    expect(rows.filter(row => row.inDenominator)).toHaveLength(4413);
+    expect(rows.filter(row => row.inDenominator)).toHaveLength(4415);
     expect(rows.filter(row => row.state === "not-applicable")).toHaveLength(224);
-    expect(rows.filter(row => row.state === "no-value")).toHaveLength(85);
+    expect(rows.filter(row => row.state === "no-value")).toHaveLength(83);
     // An unbound token whose committed M3 value is null yields no-value (outside denominator);
     // once measured (bound), it stays measured in the denominator.
     expect(resolveToken("md.comp.dialog.headline.type")).toMatchObject({
@@ -131,6 +131,10 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
     });
     expect(resolveToken("md.comp.dialog.headline.type", { measured: new Set(["md.comp.dialog.headline.type"]) })).toMatchObject({
       state: "measured", inDenominator: true,
+    });
+    // Non-null palette references stay in the denominator, not no-value.
+    expect(resolveToken("md.comp.navigation-drawer.scrim.color")).toMatchObject({
+      state: "not-yet-measured", inDenominator: true,
     });
     expect(missing).toHaveLength(310);
     expect(missing.every(row => row.inDenominator && row.reasonCode === "unimplemented-variant")).toBe(true);
@@ -195,7 +199,7 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
     // The superseded baseline set leaves the denominator under its own rule.
     const legacy = resolveToken("md.comp.navigation-bar.container.surface-tint-layer.color");
     expect(legacy).toMatchObject({ state: "not-applicable", inDenominator: false, reasonCode: "superseded" });
-    expect(rows.filter(row => row.inDenominator)).toHaveLength(4413);
+    expect(rows.filter(row => row.inDenominator)).toHaveLength(4415);
   });
 
   test("Menu API gaps, tint and grammar-review tokens keep their distinct dispositions", () => {

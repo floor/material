@@ -166,6 +166,32 @@ print(json.dumps(global_totals(families)))`);
         uniqueCatalogueTokens.size,
       );
       expect(totals.excludedNoValue).toBeGreaterThan(0);
+      // Every token classified as no-value must carry null in the committed M3 catalogue
+      // (non-null typescale/palette tokens such as outlined-segmented-button label-text scalars stay in denominator).
+      const catalogueValues = new Map<string, Set<unknown>>();
+      for (const comp of Object.values(cat.components) as { tokens: { token: string; value: unknown }[] }[]) {
+        for (const tok of comp.tokens) {
+          if (!tok.token.startsWith("md.comp.")) continue;
+          const vals = catalogueValues.get(tok.token) ?? new Set<unknown>();
+          vals.add(tok.value);
+          catalogueValues.set(tok.token, vals);
+        }
+      }
+      const noValueTokens = new Set<string>();
+      for (const file of familyFiles) {
+        const fam = JSON.parse(readFileSync(join(outDir, file), "utf8"));
+        for (const t of fam.tokens as { key: string; implementations: { material: { status: string } } }[]) {
+          if (t.implementations.material.status === "no-value") noValueTokens.add(t.key);
+        }
+      }
+      for (const name of noValueTokens) {
+        expect(catalogueValues.get(name)?.has(null), `non-null token marked no-value: ${name}`).toBe(true);
+      }
+      for (const prop of ["font", "size", "weight", "line-height", "tracking"]) {
+        expect(noValueTokens.has(`md.comp.outlined-segmented-button.label-text.${prop}`)).toBe(false);
+      }
+      expect(noValueTokens.has("md.comp.outlined-segmented-button.label-text.type")).toBe(true);
+      expect(noValueTokens.has("md.comp.navigation-drawer.scrim.color")).toBe(false);
       expect(out).toContain(
         `denominator ${totals.denominator}, measured ${totals.measured}`,
       );

@@ -24,5 +24,9 @@ family page measured it):
 `denominator = measured + notYetMeasured + notMeasurable + notImplemented + acceptedDeviation`
 
 Keys whose deduplicated status is `not-applicable` or `no-value` stay outside `denominator` and are
-reported separately (`excludedNotApplicable`, `excludedNoValue`). The per-family files keep every
-entry — a token legitimately appears on two pages.
+reported separately (`excludedNotApplicable`, `excludedNoValue`). An unbound token whose committed M3
+catalogue value is `null` yields `no-value` (outside `denominator`); a bound token whose committed
+catalogue value is `null` stays `measured` (in `denominator`) only when its matrix row cites an
+`m3.material.io` specification page value and read date. Tokens with non-null catalogue values
+(including resolved typescale references and palette references) remain in `denominator`. The
+per-family files keep every entry — a token legitimately appears on two pages.

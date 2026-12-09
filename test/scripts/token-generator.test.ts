@@ -515,9 +515,12 @@ test("font-family tokens stay manual while unresolved null typography placeholde
   });
   const segmented = generateComponentRows("segmented-button");
   for (const property of ["font", "line-height", "size", "weight", "tracking", "type"]) {
-    expect(segmented.noValue.find(row => row.token === `md.comp.outlined-segmented-button.label-text.${property}`)?.reason)
+    expect(segmented.manual.find(row => row.token === `md.comp.outlined-segmented-button.label-text.${property}`)?.reason)
       .toMatch(/^no resolved M3 value/);
   }
+  const snackbar = generateComponentRows("snackbar");
+  expect(snackbar.noValue.find(row => row.token === "md.comp.snackbar.supporting-text.type")?.reason)
+    .toMatch(/^no resolved M3 value/);
 });
 
 test("qualified paint tokens stay manual where the fixture cannot sample a layer", () => {
