@@ -537,15 +537,25 @@ test("qualified paint tokens stay manual where the fixture cannot sample a layer
   expect(generateComponentRows("tabs").manual.some(row => row.token === "md.comp.secondary-navigation-tab.container.shadow-color")).toBe(true);
 });
 
-test("chip default icon-colour cases leave conflicting toggle references manual", () => {
-  const { rows, manual } = generateComponentRows("chips");
+test("chip default icon-colour cases leave conflicting toggle references declared", () => {
+  const { rows, notMeasurable } = generateComponentRows("chips");
   const prefix = "md.comp.input-chip.with-leading-icon.";
   expect(rows.find(row => row.m3Token === prefix + "disabled.leading-icon.color")).toMatchObject({
     case: "input/icon/disabled", probe: { part: "leading icon", style: "color" },
   });
   expect(rows.find(row => row.m3Token === prefix + "unselected.hover.leading-icon.color")?.case).toBe("input/icon/hover");
-  expect(manual.find(row => row.token === prefix + "hover.leading-icon.color")?.reason).toContain("Both explicit toggle references");
+  expect(notMeasurable.find(row => row.token === prefix + "hover.leading-icon.color")?.reason).toContain("Both explicit toggle references");
   expect(rows.some(row => row.m3Token === prefix + "disabled.leading-icon.opacity")).toBe(true);
+});
+
+test("checkbox unselected error outlines read the error box", () => {
+  const { rows, notMeasurable } = generateComponentRows("checkbox");
+  for (const state of ["pressed", "focus", "hover"] as const) {
+    expect(rows.find(row => row.m3Token === `md.comp.checkbox.unselected.error.${state}.outline.width`)).toMatchObject({
+      case: `unselected/error/${state}`, probe: { part: "icon", style: "borderTopWidth" }, spec: { value: "2dp" },
+    });
+    expect(notMeasurable.some(row => row.token === `md.comp.checkbox.selected.error.${state}.outline.width`)).toBe(true);
+  }
 });
 
 test("input chip default state-layer tokens use the equivalent unselected case", () => {
