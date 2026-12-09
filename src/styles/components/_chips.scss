@@ -296,7 +296,11 @@ $container: "#{base.$prefix}-chips";
         &::before {
             content: "";
             position: absolute;
-            inset-block: -8px;
+            // At least the 48px target, centred on the button whatever its
+            // fractional height.
+            block-size: max(48px, 100%);
+            inset-block-start: 50%;
+            translate: 0 -50%;
             @include d.sides(0, 0, $arm: false);
         }
     }

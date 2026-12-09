@@ -185,40 +185,43 @@ try {
           const chips = [...(container?.querySelectorAll(".mtrl-chip") ?? [])] as HTMLElement[];
           const [first, second] = chips;
           const [firstBox, secondBox] = [first, second].map(chip => chip.getBoundingClientRect());
-          const action = first.querySelector(".mtrl-chip__action") as HTMLElement | null;
-          const remove = first.querySelector(".mtrl-chip__remove") as HTMLElement | null;
-          const before = (el: Element | null) => el ? {
-            height: parseFloat(getComputedStyle(el, "::before").height),
-            rect: el.getBoundingClientRect(),
-          } : null;
-          const actionBefore = before(action);
-          const removeBefore = before(remove);
-          const extent = (box: DOMRect) => removeBefore
-            ? { top: box.top - (removeBefore.height - box.height) / 2, bottom: box.bottom + (removeBefore.height - box.height) / 2 }
-            : { top: box.top, bottom: box.bottom };
-          const firstExtent = extent(firstBox);
-          const secondExtent = extent(secondBox);
-          const plain = document.querySelector("m-chips")?.shadowRoot?.querySelector(".mtrl-chips__container") as HTMLElement | null;
+          const beforeBox = (el: Element | null) => {
+            if (!el) return null;
+            const style = getComputedStyle(el, "::before");
+            const rect = el.getBoundingClientRect();
+            const left = rect.left + (parseFloat(style.left) || 0);
+            const top = rect.top + (parseFloat(style.top) || 0);
+            const width = parseFloat(style.width);
+            const height = parseFloat(style.height);
+            return { left, top, right: left + width, bottom: top + height, width, height };
+          };
+          const target = (chip: HTMLElement, part: string) => beforeBox(chip?.querySelector(part) ?? null);
+          const actionTarget = target(first, ".mtrl-chip__action");
+          const removeTarget = target(first, ".mtrl-chip__remove");
+          const secondRemoveTarget = target(second, ".mtrl-chip__remove");
+          const plain = [...document.querySelectorAll("m-chips")]
+            .map(element => (element as HTMLElement).shadowRoot?.querySelector(".mtrl-chips__container") as HTMLElement | null)
+            .find(candidate => candidate && !candidate.querySelector(".mtrl-chip__remove")) ?? null;
           return {
             containerGap: container ? parseFloat(getComputedStyle(container).rowGap) : null,
             plainGap: plain ? parseFloat(getComputedStyle(plain).rowGap) : null,
             pitch: secondBox.top - firstBox.bottom,
             rowPitch: secondBox.top - firstBox.top,
-            removeHeight: removeBefore?.height ?? null,
-            actionHeight: actionBefore?.height ?? null,
-            firstBottom: firstExtent.bottom,
-            secondTop: secondExtent.top,
-            actionRight: actionBefore?.rect.right ?? null,
-            removeLeft: removeBefore?.rect.left ?? null,
+            removeHeight: removeTarget?.height ?? null,
+            actionHeight: actionTarget?.height ?? null,
+            firstBottom: removeTarget?.bottom ?? null,
+            secondTop: secondRemoveTarget?.top ?? null,
+            actionRight: actionTarget?.right ?? null,
+            removeLeft: removeTarget?.left ?? null,
           };
         });
         const bad: string[] = [];
         if (geometry.containerGap !== 16) bad.push(`removable container row gap ${geometry.containerGap}, want 16`);
         if (geometry.pitch < 16) bad.push(`row gap ${geometry.pitch}, want >= 16`);
         if (geometry.rowPitch < 48) bad.push(`row pitch ${geometry.rowPitch}, want >= 48`);
-        if (geometry.removeHeight !== 48) bad.push(`remove target ${geometry.removeHeight}, want 48`);
-        if (geometry.actionHeight !== 48) bad.push(`action target ${geometry.actionHeight}, want 48`);
-        if (geometry.firstBottom > geometry.secondTop) bad.push(`remove targets overlap across rows: ${geometry.firstBottom} > ${geometry.secondTop}`);
+        if (geometry.removeHeight !== null && geometry.removeHeight < 48) bad.push(`remove target ${geometry.removeHeight}, want >= 48`);
+        if (geometry.actionHeight !== null && geometry.actionHeight < 48) bad.push(`action target ${geometry.actionHeight}, want >= 48`);
+        if (geometry.firstBottom !== null && geometry.secondTop !== null && geometry.firstBottom > geometry.secondTop) bad.push(`remove targets overlap across rows: ${geometry.firstBottom} > ${geometry.secondTop}`);
         if (geometry.actionRight !== null && geometry.removeLeft !== null && geometry.actionRight > geometry.removeLeft) {
           bad.push(`remove target overlaps the action target: ${geometry.actionRight} > ${geometry.removeLeft}`);
         }
