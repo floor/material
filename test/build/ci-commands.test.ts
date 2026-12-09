@@ -43,7 +43,7 @@ const COMMANDS = [
   "menu-visible-startup:check", "menu-dense-padding:check", "menu-submenu-state:check", "fab-list-escape:check", "upgrade-focus:check", "upgrade-focus-rest:check", "card-actions-gap:check", "button-group-pressed-corner:check",
   "button-selected-square:check", 
   "button-group-coupled:check", "button-group-equal-width:check", "segmented-button-focus:check",
-  "forced-colors-buttons:check", "forced-colors-edges:check", "forced-colors-state:check", "text-field-pressed-state:check", "text-field-preupgrade:check", "checkbox-selected-outline:check", "card-vertical-actions:check", "drawer-headline:check", "toolbar-collapse-label:check", "toolbar-vibrant-selected-button:check", "tabs-fixed-row:check",
+  "forced-colors-buttons:check", "forced-colors-edges:check", "forced-colors-state:check", "text-field-pressed-state:check", "text-field-preupgrade:check", "checkbox-selected-outline:check", "card-vertical-actions:check", "drawer-headline:check", "toolbar-collapse-label:check", "toolbar-vibrant-selected-button:check", "toolbar-floating-insets:check", "tabs-fixed-row:check",
   "radio-pressed-state:check",
   "ripple-zoom:check", "progress-updates:check", "progress-context-retry:check", "ssr-progress-first-frame:check",
   "datepicker-menu-buttons:check", "datepicker-pressed-state:check",

@@ -796,6 +796,7 @@
     "dialog-small-viewport:check": "bun run scripts/check-dialog-small-viewport.ts",
     "toolbar-collapse-label:check": "bun run scripts/check-toolbar-collapse-label.ts",
     "toolbar-vibrant-selected-button:check": "bun run scripts/check-toolbar-vibrant-selected-button.ts && bun run scripts/check-toolbar-vibrant-selected-button.ts --webkit",
+    "toolbar-floating-insets:check": "bun run scripts/check-toolbar-floating-insets.ts && bun run scripts/check-toolbar-floating-insets.ts --webkit",
     "toolbar-card:check": "bun run scripts/check-toolbar-card.ts && bun run scripts/check-toolbar-disabled-tabstop.ts",
     "bottom-app-bar-slots:check": "bun run scripts/check-bottom-app-bar-slots.ts",
     "bottom-app-bar-toolbar:check": "bun run scripts/check-bottom-app-bar-toolbar.ts",
