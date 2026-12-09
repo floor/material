@@ -1,4 +1,4 @@
-import { chipCaseId, chipCoverageSpecs, chipExtraCases } from "../chips-coverage";
+import { chipCaseId, chipCoverageSpecs, chipExtraCases } from "../chips-coverage-bindings";
 import type { ComponentTables, TokenMatch, TokenState } from "../token-tables";
 
 const kinds = ["assist", "filter", "input", "suggestion"] as const;
@@ -118,5 +118,7 @@ export default {
     { suffix: "container.surface-tint-layer.color", reason: "The fixture uses tonal container surfaces without a standalone surface-tint layer." },
     { suffix: "md.comp.chips.label-text", reason: "Composite typescale role already covered by approved chips/shared-label and individual chip label-text metric tokens." },
     { suffix: "md.comp.chips.label-text.type", reason: "Composite typescale role already covered by approved chips/shared-label and individual chip label-text metric tokens." },
+    { suffix: "md.comp.input-chip.outline.color", reason: "Common token (Outline) disagrees with the per-state unselected outline token (md.comp.input-chip.unselected.outline.color = OutlineVariant, matching Compose InputChipTokens.UnselectedOutlineColor)." },
+    { suffix: "md.comp.chips.input.padding.trailing", reason: "Every input chip renders the remove action (with-trailing-icon 8dp layout); the no-trailing-icon 12dp layout never occurs." },
   ],
 } satisfies ComponentTables;

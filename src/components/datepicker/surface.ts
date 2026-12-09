@@ -145,6 +145,7 @@ export function createCalendarSurface(state: DatePickerState, dialog: HTMLDialog
     ensureWindow();
     const previous = list();
     const kept = previous && { top: previous.scrollTop, height: previous.scrollHeight };
+    dialog.classList.toggle(`${state.prefix}-datepicker--input`, state.inputMode);
     dialog.replaceChildren(renderCalendar(state), announcement);
     const current = list();
     if (current && kept) current.scrollTop = kept.top + (shiftBy === null ? 0 : current.scrollHeight - kept.height);

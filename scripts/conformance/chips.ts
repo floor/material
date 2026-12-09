@@ -12,7 +12,7 @@
  *   COMPOSE_TOKENS_DIR=<pin> bun run scripts/conformance/compose-tokens.ts --only=AssistChipTokens,FilterChipTokens,InputChipTokens,SuggestionChipTokens
  */
 import type createChipsFactory from "../../src/components/chips/chips";
-import { chipExtraCases } from "./chips-coverage";
+import { chipExtraCases } from "./chips-coverage-bindings";
 import { createConformanceHarness, fixtureEngine, selectFixtureCases, type Case } from "./measure";
 
 // The chip element is first: the harness aims hover/press at parts[0].
@@ -147,6 +147,65 @@ for (const extra of chipExtraCases) {
 // hover/focus/pressed/disabled/dragged case carries a verifiedState witness,
 // and attach the probe context (variant/group/scope) so every chip family
 // matches its M3 token context.
+// Probe targets require group and variant "flat". Scope and toggle are
+// strict, so only the cases that serve a scoped or toggled token carry them.
+// Existing case ids stay as they are. Rest state layers are not painted.
+const stateLayerGap: Case["declaredGaps"] = [{
+  part: "state-layer",
+  reason: "At rest the state layer is transparent; the fixture only paints its token role during interaction.",
+  disposition: "literal",
+}];
+const draggedParts = [...parts, { name: "verifiedState", selector: ".mtrl-chip--dragged" }];
+// The catalogue calls the chip outline a container border and the filter icon
+// "icon". The painted outline is on the chip, the focus ring is on the action,
+// and the icon is the leading glyph. These aliases name that paint; a later
+// entry of the same name wins, so a focus case reads the ring on the action.
+const chipContainer = [{ name: "container", selector: ".mtrl-chip" }];
+const containerAlias = [
+  ...chipContainer,
+  { name: "container", selector: ".mtrl-chip__action" },
+];
+const iconAlias = [
+  { name: "icon", selector: ".mtrl-chip__leading-icon" },
+  { name: "icon", selector: ".mtrl-chip__leading-icon:not([hidden]) svg" },
+];
+const probe = (
+  id: string,
+  config: MountOptions,
+  state?: Case["state"],
+  declaredGaps?: Case["declaredGaps"],
+  aliases: Case["parts"] = [],
+): Case => ({
+  id,
+  ...(state ? { state } : {}),
+  mount,
+  config,
+  parts: [...(state === "dragged" ? draggedParts : parts), ...aliases],
+  ...(declaredGaps ? { declaredGaps } : {}),
+});
+cases.push(
+  probe("probe/chips/rest", { kind: "assist", group: "chips", variant: "flat" }),
+  probe("probe/chips/trailing/disabled", { kind: "input", trailing: true, disabled: true, group: "chips", variant: "flat", scope: "with-trailing-icon" }, "disabled"),
+  probe("probe/chips/unselected/rest", { kind: "filter", selected: false, group: "chips", variant: "flat", toggle: true }, undefined, stateLayerGap),
+  probe("probe/chips/selected/rest", { kind: "filter", selected: true, group: "chips", variant: "flat", toggle: true }, undefined, stateLayerGap),
+  probe("probe/chips/avatar/rest", { kind: "input", avatar: true, group: "chips", variant: "flat", scope: "with-avatar" }),
+  probe("probe/filter/icon/disabled", { kind: "filter", icon: true, disabled: true, group: "filter-chip", variant: "flat", scope: "with-icon" }, "disabled", undefined, iconAlias),
+  probe("probe/input/trailing/dragged", { kind: "input", trailing: true, dragged: true, group: "input-chip", variant: "flat", scope: "with-trailing-icon" }, "dragged"),
+  probe("probe/input/dragged", { kind: "input", dragged: true, group: "input-chip", variant: "flat" }, "dragged"),
+  probe("probe/input/icon/pressed", { kind: "input", icon: true, group: "input-chip", variant: "flat", scope: "with-leading-icon" }, "pressed"),
+  probe("probe/input/pressed", { kind: "input", group: "input-chip", variant: "flat" }, "pressed"),
+  probe("probe/input/icon/focus", { kind: "input", icon: true, group: "input-chip", variant: "flat", scope: "with-leading-icon" }, "focus"),
+  probe("probe/input/focus", { kind: "input", group: "input-chip", variant: "flat" }, "focus", undefined, containerAlias),
+  probe("probe/input/icon/hover", { kind: "input", icon: true, group: "input-chip", variant: "flat", scope: "with-leading-icon" }, "hover"),
+  probe("probe/input/hover", { kind: "input", group: "input-chip", variant: "flat" }, "hover"),
+  probe("probe/input/rest", { kind: "input", group: "input-chip", variant: "flat" }, undefined, undefined, chipContainer),
+  probe("probe/input/disabled", { kind: "input", disabled: true, group: "input-chip", variant: "flat" }, "disabled", undefined, chipContainer),
+  probe("probe/filter/focus", { kind: "filter", group: "filter-chip", variant: "flat" }, "focus", undefined, containerAlias),
+  probe("probe/filter/rest", { kind: "filter", group: "filter-chip", variant: "flat" }),
+  probe("probe/suggestion/rest", { kind: "suggestion", group: "suggestion-chip", variant: "flat" }),
+  probe("probe/assist/rest", { kind: "assist", group: "assist-chip", variant: "flat" }),
+);
+
 for (const entry of cases) {
   const hasVerified = entry.parts.some(part => part.name === "verifiedState");
   const cfg = (entry.config ?? {}) as MountOptions;

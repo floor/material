@@ -99,7 +99,7 @@ const parts = [
   part("rangeCell", rangeMiddle), part("rangeLabel", `${rangeMiddle} button`),
   part("rangeStart", `${grid} .mtrl-datepicker__cell--range-start`, "::before"),
   part("year", within("year[aria-pressed='false']")), part("yearLayer", within("year[aria-pressed='false']"), "::before"),
-  part("yearLeadingIcon", within("year[aria-pressed='false']"), "::after"),
+  part("yearLeadingIcon", within("year[aria-pressed='true'] svg")),
   part("monthItem", within("month[aria-pressed='false']")),
   part("monthSelector", within("month-selector")), part("monthSelectorIcon", within("month-selector svg")),
   part("selectedYear", within("year[aria-pressed='true']")), part("selectedYearInk", within("year[aria-pressed='true']"), "::before"),
@@ -229,6 +229,15 @@ for (const state of ["hover", "focus", "pressed"] as const) {
     part("menu.list-item.leading-icon", `${monthSelected} svg`),
     layer(monthSelected),
   ]);
+  const menuButton = within("month-selector");
+  const buttonLayer = part(
+    "menuButtonLayer",
+    state === "pressed" ? `${menuButton} .mtrl-ripple-wave` : menuButton,
+    state === "pressed" ? undefined : "::before",
+  );
+  addRead(`docked/menu-button/${state}`, {
+    variant: "docked", mode: "single", view: "day", direction: "ltr", ...hold(menuButton),
+  }, state, menuButton, [buttonLayer]);
 }
 cases.push({
   id: "modal/animated",

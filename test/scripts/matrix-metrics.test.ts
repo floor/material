@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { elevationRole, shadowColour, identifyTypography, measureMetric, typographyRoleValue, typographyScalar } from "../../scripts/conformance/matrix-metrics";
+import { elevationRole, shadowColour, identifyTypography, measureMetric, shapeOverrides, typographyRoleValue, typographyScalar } from "../../scripts/conformance/matrix-metrics";
 import type { CaseResult } from "../../scripts/conformance/measure";
 
 const bodyMedium = { size: "14px", weight: "400", lineHeight: "20px", tracking: "0.25px" };
@@ -46,6 +46,40 @@ test("outer shadow paint ignores per-layer alpha and the docked guard", () => {
   expect(shadowColour("none")).toBeNull();
 });
 
+
+test("a pill opt-in names CornerFull when the radius fills the box", () => {
+  const visual = {
+    style: {
+      borderTopLeftRadius: "8px",
+      borderTopRightRadius: "2px",
+      borderBottomRightRadius: "2px",
+      borderBottomLeftRadius: "2px",
+    },
+    rect: { x: 0, y: 0, width: 120, height: 16 },
+  };
+  const profile = {
+    ...visual,
+    style: { ...visual.style, borderTopLeftRadius: shapeOverrides["--mtrl-sys-shape-corner-small"]! },
+  };
+  const parts = { track: visual };
+  const shaped = { track: profile };
+  const row: CaseResult = {
+    id: "track", state: "rest", density: 0, zoom: 1, parts,
+    themes: { palettes: { light: {}, dark: {}, seed: {} }, light: parts, dark: parts, seed: parts },
+    metrics: { compact: parts, shapeProfile: shaped, typography: {} },
+  };
+  const probe = { part: "track", kind: "shape", style: "borderTopLeftRadius" } as const;
+  expect(measureMetric(probe, [row], "8px", row.id).role).toBe("CornerSmall");
+  expect(measureMetric({ ...probe, pill: true }, [row], "8px", row.id).role).toBe("CornerFull");
+  const tall = { track: { ...visual, rect: { ...visual.rect, height: 40 } } };
+  const tallRow: CaseResult = {
+    ...row,
+    parts: tall,
+    themes: { palettes: { light: {}, dark: {}, seed: {} }, light: tall, dark: tall, seed: tall },
+    metrics: { ...row.metrics!, compact: tall },
+  };
+  expect(measureMetric({ ...probe, pill: true }, [tallRow], "8px", row.id).role).toBe("CornerSmall");
+});
 
 test("scalar typography compares the CSS property without treating a typescale role as a length", () => {
   expect(typographyScalar("letterSpacing", "-0.25pt")).toBe(typographyScalar("letterSpacing", "-0.25px"));
