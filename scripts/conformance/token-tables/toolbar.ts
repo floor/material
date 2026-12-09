@@ -11,8 +11,6 @@ const tables: ComponentTables = {
   parts: {
     container: "bar",
     "docked.container": "root",
-    "docked.container.min-spacing": "bar",
-    "docked.container.max-spacing": "bar",
     button: "icon",
     "label-text": "labelText",
     icon: "iconGlyph",
@@ -52,6 +50,16 @@ const tables: ComponentTables = {
       match: { variant: "vibrant", scope: "floating" as const, toggle },
       fixtureCase: `floating/vibrant/icon/${toggle}/rest/light`,
     })),
+  ],
+  manual: [
+    {
+      suffix: "docked.container.min-spacing",
+      reason: "Range token (4dp minimum): a single static fixture case cannot validate a min/max spacing bound.",
+    },
+    {
+      suffix: "docked.container.max-spacing",
+      reason: "Range token (32dp maximum): a single static fixture case cannot validate a min/max spacing bound.",
+    },
   ],
 };
 
