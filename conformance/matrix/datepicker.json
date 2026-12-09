@@ -417,17 +417,13 @@
         "m3Token": "md.comp.date-picker.docked.date.label-text.font",
         "case": "docked/single/day/light",
         "element": "date.label-text",
-        "m3Tokens": [
-          "md.comp.date-picker.docked.date.label-text.font"
-        ],
         "state": "rest",
         "density": 0,
         "spec": {
           "value": "Google Sans Text",
           "url": "https://m3.material.io/components/date-pickers/specs",
-          "section": "Tokens & specs · Date picker - Docked · Label text · Date label text font",
-          "read": "2026-12-09",
-          "token": "md.comp.date-picker.docked.date.label-text.font"
+          "section": "Tokens & specs · md.comp.date-picker.docked.date.label-text.font",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": null,
@@ -845,17 +841,13 @@
         "m3Token": "md.comp.date-picker.docked.date.selected.focus.state-layer.color",
         "case": "docked/selected/day/focus",
         "element": "date.state-layer",
-        "m3Tokens": [
-          "md.comp.date-picker.docked.date.selected.focus.state-layer.color"
-        ],
         "state": "focus",
         "density": 0,
         "spec": {
           "value": "OnPrimary",
           "url": "https://m3.material.io/components/date-pickers/specs",
-          "section": "Tokens & specs · Date picker - Docked · State layer · Date selected focus state layer color",
-          "read": "2026-12-09",
-          "token": "md.comp.date-picker.docked.date.selected.focus.state-layer.color",
+          "section": "Tokens & specs · md.comp.date-picker.docked.date.selected.focus.state-layer.color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
             "dark": "#381E72",
@@ -892,17 +884,13 @@
         "m3Token": "md.comp.date-picker.docked.date.selected.hover.state-layer.color",
         "case": "docked/selected/day/hover",
         "element": "date.state-layer",
-        "m3Tokens": [
-          "md.comp.date-picker.docked.date.selected.hover.state-layer.color"
-        ],
         "state": "hover",
         "density": 0,
         "spec": {
           "value": "OnPrimary",
           "url": "https://m3.material.io/components/date-pickers/specs",
-          "section": "Tokens & specs · Date picker - Docked · State layer · Date selected hover state layer color",
-          "read": "2026-12-09",
-          "token": "md.comp.date-picker.docked.date.selected.hover.state-layer.color",
+          "section": "Tokens & specs · md.comp.date-picker.docked.date.selected.hover.state-layer.color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
             "dark": "#381E72",
@@ -983,17 +971,13 @@
         "m3Token": "md.comp.date-picker.docked.date.selected.pressed.state-layer.color",
         "case": "docked/selected/day/pressed",
         "element": "date.state-layer",
-        "m3Tokens": [
-          "md.comp.date-picker.docked.date.selected.pressed.state-layer.color"
-        ],
         "state": "pressed",
         "density": 0,
         "spec": {
           "value": "OnPrimary",
           "url": "https://m3.material.io/components/date-pickers/specs",
-          "section": "Tokens & specs · Date picker - Docked · State layer · Date selected pressed state layer color",
-          "read": "2026-12-09",
-          "token": "md.comp.date-picker.docked.date.selected.pressed.state-layer.color",
+          "section": "Tokens & specs · md.comp.date-picker.docked.date.selected.pressed.state-layer.color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
             "dark": "#381E72",
@@ -1138,17 +1122,13 @@
         "m3Token": "md.comp.date-picker.docked.date.today.focus.state-layer.color",
         "case": "docked/today/day/focus",
         "element": "date.today.state-layer",
-        "m3Tokens": [
-          "md.comp.date-picker.docked.date.today.focus.state-layer.color"
-        ],
         "state": "focus",
         "density": 0,
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/date-pickers/specs",
-          "section": "Tokens & specs · Date picker - Docked · State layer · Date today focus state layer color",
-          "read": "2026-12-09",
-          "token": "md.comp.date-picker.docked.date.today.focus.state-layer.color",
+          "section": "Tokens & specs · md.comp.date-picker.docked.date.today.focus.state-layer.color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
             "dark": "#D0BCFF",
@@ -1186,17 +1166,13 @@
         "m3Token": "md.comp.date-picker.docked.date.today.hover.state-layer.color",
         "case": "docked/today/day/hover",
         "element": "date.today.state-layer",
-        "m3Tokens": [
-          "md.comp.date-picker.docked.date.today.hover.state-layer.color"
-        ],
         "state": "hover",
         "density": 0,
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/date-pickers/specs",
-          "section": "Tokens & specs · Date picker - Docked · State layer · Date today hover state layer color",
-          "read": "2026-12-09",
-          "token": "md.comp.date-picker.docked.date.today.hover.state-layer.color",
+          "section": "Tokens & specs · md.comp.date-picker.docked.date.today.hover.state-layer.color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
             "dark": "#D0BCFF",
@@ -1356,17 +1332,13 @@
         "m3Token": "md.comp.date-picker.docked.date.today.pressed.state-layer.color",
         "case": "docked/today/day/pressed",
         "element": "date.today.state-layer",
-        "m3Tokens": [
-          "md.comp.date-picker.docked.date.today.pressed.state-layer.color"
-        ],
         "state": "pressed",
         "density": 0,
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/date-pickers/specs",
-          "section": "Tokens & specs · Date picker - Docked · State layer · Date today pressed state layer color",
-          "read": "2026-12-09",
-          "token": "md.comp.date-picker.docked.date.today.pressed.state-layer.color",
+          "section": "Tokens & specs · md.comp.date-picker.docked.date.today.pressed.state-layer.color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
             "dark": "#D0BCFF",
@@ -1678,17 +1650,13 @@
         "m3Token": "md.comp.date-picker.docked.menu.list-item.focus.label-text.color",
         "case": "docked/menu/month/focus",
         "element": "menu.list-item.label-text",
-        "m3Tokens": [
-          "md.comp.date-picker.docked.menu.list-item.focus.label-text.color"
-        ],
         "state": "focus",
         "density": 0,
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/date-pickers/specs",
-          "section": "Tokens & specs · Date picker - Docked · Label text · Menu list item focus label text color",
-          "read": "2026-12-09",
-          "token": "md.comp.date-picker.docked.menu.list-item.focus.label-text.color",
+          "section": "Tokens & specs · md.comp.date-picker.docked.menu.list-item.focus.label-text.color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
             "dark": "#E6E0E9",
@@ -1726,17 +1694,13 @@
         "m3Token": "md.comp.date-picker.docked.menu.list-item.focus.state-layer.color",
         "case": "docked/menu/month/focus",
         "element": "menu.list-item.state-layer",
-        "m3Tokens": [
-          "md.comp.date-picker.docked.menu.list-item.focus.state-layer.color"
-        ],
         "state": "focus",
         "density": 0,
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/date-pickers/specs",
-          "section": "Tokens & specs · Date picker - Docked · State layer · Menu list item focus state layer color",
-          "read": "2026-12-09",
-          "token": "md.comp.date-picker.docked.menu.list-item.focus.state-layer.color",
+          "section": "Tokens & specs · md.comp.date-picker.docked.menu.list-item.focus.state-layer.color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
             "dark": "#E6E0E9",
@@ -1807,17 +1771,13 @@
         "m3Token": "md.comp.date-picker.docked.menu.list-item.hover.label-text.color",
         "case": "docked/menu/month/hover",
         "element": "menu.list-item.label-text",
-        "m3Tokens": [
-          "md.comp.date-picker.docked.menu.list-item.hover.label-text.color"
-        ],
         "state": "hover",
         "density": 0,
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/date-pickers/specs",
-          "section": "Tokens & specs · Date picker - Docked · Label text · Menu list item hover label text color",
-          "read": "2026-12-09",
-          "token": "md.comp.date-picker.docked.menu.list-item.hover.label-text.color",
+          "section": "Tokens & specs · md.comp.date-picker.docked.menu.list-item.hover.label-text.color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
             "dark": "#E6E0E9",
@@ -1855,17 +1815,13 @@
         "m3Token": "md.comp.date-picker.docked.menu.list-item.hover.state-layer.color",
         "case": "docked/menu/month/hover",
         "element": "menu.list-item.state-layer",
-        "m3Tokens": [
-          "md.comp.date-picker.docked.menu.list-item.hover.state-layer.color"
-        ],
         "state": "hover",
         "density": 0,
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/date-pickers/specs",
-          "section": "Tokens & specs · Date picker - Docked · State layer · Menu list item hover state layer color",
-          "read": "2026-12-09",
-          "token": "md.comp.date-picker.docked.menu.list-item.hover.state-layer.color",
+          "section": "Tokens & specs · md.comp.date-picker.docked.menu.list-item.hover.state-layer.color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
             "dark": "#E6E0E9",
@@ -2024,17 +1980,13 @@
         "m3Token": "md.comp.date-picker.docked.menu.list-item.label-text.font",
         "case": "docked/menu/month/light",
         "element": "menu.list-item.label-text",
-        "m3Tokens": [
-          "md.comp.date-picker.docked.menu.list-item.label-text.font"
-        ],
         "state": "rest",
         "density": 0,
         "spec": {
           "value": "Google Sans Text",
           "url": "https://m3.material.io/components/date-pickers/specs",
-          "section": "Tokens & specs · Date picker - Docked · Label text · Menu list item label text font",
-          "read": "2026-12-09",
-          "token": "md.comp.date-picker.docked.menu.list-item.label-text.font"
+          "section": "Tokens & specs · md.comp.date-picker.docked.menu.list-item.label-text.font",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": null,
@@ -2068,17 +2020,13 @@
         "m3Token": "md.comp.date-picker.docked.menu.list-item.label-text.line-height",
         "case": "docked/menu/month/light",
         "element": "menu.list-item.label-text",
-        "m3Tokens": [
-          "md.comp.date-picker.docked.menu.list-item.label-text.line-height"
-        ],
         "state": "rest",
         "density": 0,
         "spec": {
           "value": "24.0sp",
           "url": "https://m3.material.io/components/date-pickers/specs",
-          "section": "Tokens & specs · Date picker - Docked · Label text · Menu list item label text line height",
-          "read": "2026-12-09",
-          "token": "md.comp.date-picker.docked.menu.list-item.label-text.line-height"
+          "section": "Tokens & specs · md.comp.date-picker.docked.menu.list-item.label-text.line-height",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": null,
@@ -2203,17 +2151,13 @@
         "m3Token": "md.comp.date-picker.docked.menu.list-item.label-text.weight",
         "case": "docked/menu/month/light",
         "element": "menu.list-item.label-text",
-        "m3Tokens": [
-          "md.comp.date-picker.docked.menu.list-item.label-text.weight"
-        ],
         "state": "rest",
         "density": 0,
         "spec": {
           "value": "400",
           "url": "https://m3.material.io/components/date-pickers/specs",
-          "section": "Tokens & specs · Date picker - Docked · Label text · Menu list item label text weight",
-          "read": "2026-12-09",
-          "token": "md.comp.date-picker.docked.menu.list-item.label-text.weight"
+          "section": "Tokens & specs · md.comp.date-picker.docked.menu.list-item.label-text.weight",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": null,
@@ -2246,17 +2190,13 @@
         "m3Token": "md.comp.date-picker.docked.menu.list-item.pressed.label-text.color",
         "case": "docked/menu/month/pressed",
         "element": "menu.list-item.label-text",
-        "m3Tokens": [
-          "md.comp.date-picker.docked.menu.list-item.pressed.label-text.color"
-        ],
         "state": "pressed",
         "density": 0,
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/date-pickers/specs",
-          "section": "Tokens & specs · Date picker - Docked · Label text · Menu list item pressed label text color",
-          "read": "2026-12-09",
-          "token": "md.comp.date-picker.docked.menu.list-item.pressed.label-text.color",
+          "section": "Tokens & specs · md.comp.date-picker.docked.menu.list-item.pressed.label-text.color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
             "dark": "#E6E0E9",
@@ -2294,17 +2234,13 @@
         "m3Token": "md.comp.date-picker.docked.menu.list-item.pressed.state-layer.color",
         "case": "docked/menu/month/pressed",
         "element": "menu.list-item.state-layer",
-        "m3Tokens": [
-          "md.comp.date-picker.docked.menu.list-item.pressed.state-layer.color"
-        ],
         "state": "pressed",
         "density": 0,
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/date-pickers/specs",
-          "section": "Tokens & specs · Date picker - Docked · State layer · Menu list item pressed state layer color",
-          "read": "2026-12-09",
-          "token": "md.comp.date-picker.docked.menu.list-item.pressed.state-layer.color",
+          "section": "Tokens & specs · md.comp.date-picker.docked.menu.list-item.pressed.state-layer.color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
             "dark": "#E6E0E9",
@@ -2385,17 +2321,13 @@
         "m3Token": "md.comp.date-picker.docked.menu.list-item.selected.focus.leading-icon.color",
         "case": "docked/menu-selected/month/focus",
         "element": "menu.list-item.leading-icon",
-        "m3Tokens": [
-          "md.comp.date-picker.docked.menu.list-item.selected.focus.leading-icon.color"
-        ],
         "state": "focus",
         "density": 0,
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/date-pickers/specs",
-          "section": "Tokens & specs · Date picker - Docked · Leading icon · Menu list item selected focus leading icon color",
-          "read": "2026-12-09",
-          "token": "md.comp.date-picker.docked.menu.list-item.selected.focus.leading-icon.color",
+          "section": "Tokens & specs · md.comp.date-picker.docked.menu.list-item.selected.focus.leading-icon.color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
             "dark": "#CAC4D0",
@@ -2433,17 +2365,13 @@
         "m3Token": "md.comp.date-picker.docked.menu.list-item.selected.hover.leading-icon.color",
         "case": "docked/menu-selected/month/hover",
         "element": "menu.list-item.leading-icon",
-        "m3Tokens": [
-          "md.comp.date-picker.docked.menu.list-item.selected.hover.leading-icon.color"
-        ],
         "state": "hover",
         "density": 0,
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/date-pickers/specs",
-          "section": "Tokens & specs · Date picker - Docked · Leading icon · Menu list item selected hover leading icon color",
-          "read": "2026-12-09",
-          "token": "md.comp.date-picker.docked.menu.list-item.selected.hover.leading-icon.color",
+          "section": "Tokens & specs · md.comp.date-picker.docked.menu.list-item.selected.hover.leading-icon.color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
             "dark": "#CAC4D0",
@@ -2481,17 +2409,13 @@
         "m3Token": "md.comp.date-picker.docked.menu.list-item.selected.pressed.leading-icon.color",
         "case": "docked/menu-selected/month/pressed",
         "element": "menu.list-item.leading-icon",
-        "m3Tokens": [
-          "md.comp.date-picker.docked.menu.list-item.selected.pressed.leading-icon.color"
-        ],
         "state": "pressed",
         "density": 0,
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/date-pickers/specs",
-          "section": "Tokens & specs · Date picker - Docked · Leading icon · Menu list item selected pressed leading icon color",
-          "read": "2026-12-09",
-          "token": "md.comp.date-picker.docked.menu.list-item.selected.pressed.leading-icon.color",
+          "section": "Tokens & specs · md.comp.date-picker.docked.menu.list-item.selected.pressed.leading-icon.color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
             "dark": "#CAC4D0",
@@ -2573,17 +2497,13 @@
         "m3Token": "md.comp.date-picker.docked.weekdays.label-text.font",
         "case": "docked/single/day/light",
         "element": "weekdays.label-text",
-        "m3Tokens": [
-          "md.comp.date-picker.docked.weekdays.label-text.font"
-        ],
         "state": "rest",
         "density": 0,
         "spec": {
           "value": "Google Sans Text",
           "url": "https://m3.material.io/components/date-pickers/specs",
-          "section": "Tokens & specs · Date picker - Docked · Label text · Weekdays label text font",
-          "read": "2026-12-09",
-          "token": "md.comp.date-picker.docked.weekdays.label-text.font"
+          "section": "Tokens & specs · md.comp.date-picker.docked.weekdays.label-text.font",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": null,
@@ -3117,17 +3037,13 @@
         "m3Token": "md.comp.date-input.modal.header.headline.font",
         "case": "modal-input/header/day/light",
         "element": "header.headline",
-        "m3Tokens": [
-          "md.comp.date-input.modal.header.headline.font"
-        ],
         "state": "rest",
         "density": 0,
         "spec": {
           "value": "Google Sans",
           "url": "https://m3.material.io/components/date-pickers/specs",
-          "section": "Tokens & specs · Date picker - Modal input · Headline · Header headline font",
-          "read": "2026-12-09",
-          "token": "md.comp.date-input.modal.header.headline.font"
+          "section": "Tokens & specs · md.comp.date-input.modal.header.headline.font",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": null,
@@ -3389,17 +3305,13 @@
         "m3Token": "md.comp.date-input.modal.header.supporting-text.font",
         "case": "modal-input/header/day/light",
         "element": "header.supporting-text",
-        "m3Tokens": [
-          "md.comp.date-input.modal.header.supporting-text.font"
-        ],
         "state": "rest",
         "density": 0,
         "spec": {
           "value": "Google Sans Text",
           "url": "https://m3.material.io/components/date-pickers/specs",
-          "section": "Tokens & specs · Date picker - Modal input · Supporting text · Header supporting text font",
-          "read": "2026-12-09",
-          "token": "md.comp.date-input.modal.header.supporting-text.font"
+          "section": "Tokens & specs · md.comp.date-input.modal.header.supporting-text.font",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": null,
@@ -4235,17 +4147,13 @@
         "m3Token": "md.comp.date-picker.modal.date.label-text.font",
         "case": "modal/single/day/light",
         "element": "date.label-text",
-        "m3Tokens": [
-          "md.comp.date-picker.modal.date.label-text.font"
-        ],
         "state": "rest",
         "density": 0,
         "spec": {
           "value": "Google Sans Text",
           "url": "https://m3.material.io/components/date-pickers/specs",
-          "section": "Tokens & specs · Date picker - Modal · Label text · Date label text font",
-          "read": "2026-12-09",
-          "token": "md.comp.date-picker.modal.date.label-text.font"
+          "section": "Tokens & specs · md.comp.date-picker.modal.date.label-text.font",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": null,
@@ -4590,17 +4498,13 @@
         "m3Token": "md.comp.date-picker.modal.date.selected.focus.state-layer.color",
         "case": "modal/selected/day/focus",
         "element": "date.state-layer",
-        "m3Tokens": [
-          "md.comp.date-picker.modal.date.selected.focus.state-layer.color"
-        ],
         "state": "focus",
         "density": 0,
         "spec": {
           "value": "OnPrimary",
           "url": "https://m3.material.io/components/date-pickers/specs",
-          "section": "Tokens & specs · Date picker - Modal · State layer · Date selected focus state layer color",
-          "read": "2026-12-09",
-          "token": "md.comp.date-picker.modal.date.selected.focus.state-layer.color",
+          "section": "Tokens & specs · md.comp.date-picker.modal.date.selected.focus.state-layer.color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
             "dark": "#381E72",
@@ -4637,17 +4541,13 @@
         "m3Token": "md.comp.date-picker.modal.date.selected.hover.state-layer.color",
         "case": "modal/selected/day/hover",
         "element": "date.state-layer",
-        "m3Tokens": [
-          "md.comp.date-picker.modal.date.selected.hover.state-layer.color"
-        ],
         "state": "hover",
         "density": 0,
         "spec": {
           "value": "OnPrimary",
           "url": "https://m3.material.io/components/date-pickers/specs",
-          "section": "Tokens & specs · Date picker - Modal · State layer · Date selected hover state layer color",
-          "read": "2026-12-09",
-          "token": "md.comp.date-picker.modal.date.selected.hover.state-layer.color",
+          "section": "Tokens & specs · md.comp.date-picker.modal.date.selected.hover.state-layer.color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
             "dark": "#381E72",
@@ -4728,17 +4628,13 @@
         "m3Token": "md.comp.date-picker.modal.date.selected.pressed.state-layer.color",
         "case": "modal/selected/day/pressed",
         "element": "date.state-layer",
-        "m3Tokens": [
-          "md.comp.date-picker.modal.date.selected.pressed.state-layer.color"
-        ],
         "state": "pressed",
         "density": 0,
         "spec": {
           "value": "OnPrimary",
           "url": "https://m3.material.io/components/date-pickers/specs",
-          "section": "Tokens & specs · Date picker - Modal · State layer · Date selected pressed state layer color",
-          "read": "2026-12-09",
-          "token": "md.comp.date-picker.modal.date.selected.pressed.state-layer.color",
+          "section": "Tokens & specs · md.comp.date-picker.modal.date.selected.pressed.state-layer.color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
             "dark": "#381E72",
@@ -4886,17 +4782,13 @@
         "m3Token": "md.comp.date-picker.modal.date.today.focus.state-layer.color",
         "case": "modal/today/day/focus",
         "element": "date.today.state-layer",
-        "m3Tokens": [
-          "md.comp.date-picker.modal.date.today.focus.state-layer.color"
-        ],
         "state": "focus",
         "density": 0,
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/date-pickers/specs",
-          "section": "Tokens & specs · Date picker - Modal · State layer · Date today focus state layer color",
-          "read": "2026-12-09",
-          "token": "md.comp.date-picker.modal.date.today.focus.state-layer.color",
+          "section": "Tokens & specs · md.comp.date-picker.modal.date.today.focus.state-layer.color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
             "dark": "#D0BCFF",
@@ -4934,17 +4826,13 @@
         "m3Token": "md.comp.date-picker.modal.date.today.hover.state-layer.color",
         "case": "modal/today/day/hover",
         "element": "date.today.state-layer",
-        "m3Tokens": [
-          "md.comp.date-picker.modal.date.today.hover.state-layer.color"
-        ],
         "state": "hover",
         "density": 0,
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/date-pickers/specs",
-          "section": "Tokens & specs · Date picker - Modal · State layer · Date today hover state layer color",
-          "read": "2026-12-09",
-          "token": "md.comp.date-picker.modal.date.today.hover.state-layer.color",
+          "section": "Tokens & specs · md.comp.date-picker.modal.date.today.hover.state-layer.color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
             "dark": "#D0BCFF",
@@ -5104,17 +4992,13 @@
         "m3Token": "md.comp.date-picker.modal.date.today.pressed.state-layer.color",
         "case": "modal/today/day/pressed",
         "element": "date.today.state-layer",
-        "m3Tokens": [
-          "md.comp.date-picker.modal.date.today.pressed.state-layer.color"
-        ],
         "state": "pressed",
         "density": 0,
         "spec": {
           "value": "Primary",
           "url": "https://m3.material.io/components/date-pickers/specs",
-          "section": "Tokens & specs · Date picker - Modal · State layer · Date today pressed state layer color",
-          "read": "2026-12-09",
-          "token": "md.comp.date-picker.modal.date.today.pressed.state-layer.color",
+          "section": "Tokens & specs · md.comp.date-picker.modal.date.today.pressed.state-layer.color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#6750A4",
             "dark": "#D0BCFF",
@@ -5308,17 +5192,13 @@
         "m3Token": "md.comp.date-picker.modal.header.headline.font",
         "case": "modal/single/day/light",
         "element": "header.headline",
-        "m3Tokens": [
-          "md.comp.date-picker.modal.header.headline.font"
-        ],
         "state": "rest",
         "density": 0,
         "spec": {
           "value": "Google Sans",
           "url": "https://m3.material.io/components/date-pickers/specs",
-          "section": "Tokens & specs · Date picker - Modal · Headline · Header headline font",
-          "read": "2026-12-09",
-          "token": "md.comp.date-picker.modal.header.headline.font"
+          "section": "Tokens & specs · md.comp.date-picker.modal.header.headline.font",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": null,
@@ -5536,17 +5416,13 @@
         "m3Token": "md.comp.date-picker.modal.range-selection.date.in-range.focus.state-layer.color",
         "case": "modal/in-range/day/focus",
         "element": "date.in-range.state-layer",
-        "m3Tokens": [
-          "md.comp.date-picker.modal.range-selection.date.in-range.focus.state-layer.color"
-        ],
         "state": "focus",
         "density": 0,
         "spec": {
           "value": "OnPrimaryContainer",
           "url": "https://m3.material.io/components/date-pickers/specs",
-          "section": "Tokens & specs · Date picker - Modal · State layer · Range selection date in range focus state layer color",
-          "read": "2026-12-09",
-          "token": "md.comp.date-picker.modal.range-selection.date.in-range.focus.state-layer.color",
+          "section": "Tokens & specs · md.comp.date-picker.modal.range-selection.date.in-range.focus.state-layer.color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#21005D",
             "dark": "#EADDFF",
@@ -5584,17 +5460,13 @@
         "m3Token": "md.comp.date-picker.modal.range-selection.date.in-range.hover.state-layer.color",
         "case": "modal/in-range/day/hover",
         "element": "date.in-range.state-layer",
-        "m3Tokens": [
-          "md.comp.date-picker.modal.range-selection.date.in-range.hover.state-layer.color"
-        ],
         "state": "hover",
         "density": 0,
         "spec": {
           "value": "OnPrimaryContainer",
           "url": "https://m3.material.io/components/date-pickers/specs",
-          "section": "Tokens & specs · Date picker - Modal · State layer · Range selection date in range hover state layer color",
-          "read": "2026-12-09",
-          "token": "md.comp.date-picker.modal.range-selection.date.in-range.hover.state-layer.color",
+          "section": "Tokens & specs · md.comp.date-picker.modal.range-selection.date.in-range.hover.state-layer.color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#21005D",
             "dark": "#EADDFF",
@@ -5632,17 +5504,13 @@
         "m3Token": "md.comp.date-picker.modal.range-selection.date.in-range.pressed.state-layer.color",
         "case": "modal/in-range/day/pressed",
         "element": "date.in-range.state-layer",
-        "m3Tokens": [
-          "md.comp.date-picker.modal.range-selection.date.in-range.pressed.state-layer.color"
-        ],
         "state": "pressed",
         "density": 0,
         "spec": {
           "value": "OnPrimaryContainer",
           "url": "https://m3.material.io/components/date-pickers/specs",
-          "section": "Tokens & specs · Date picker - Modal · State layer · Range selection date in range pressed state layer color",
-          "read": "2026-12-09",
-          "token": "md.comp.date-picker.modal.range-selection.date.in-range.pressed.state-layer.color",
+          "section": "Tokens & specs · md.comp.date-picker.modal.range-selection.date.in-range.pressed.state-layer.color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#21005D",
             "dark": "#EADDFF",
@@ -5801,17 +5669,13 @@
         "m3Token": "md.comp.date-picker.modal.range-selection.header.headline.font",
         "case": "modal/range-selection/day/light",
         "element": "header.headline",
-        "m3Tokens": [
-          "md.comp.date-picker.modal.range-selection.header.headline.font"
-        ],
         "state": "rest",
         "density": 0,
         "spec": {
           "value": "Google Sans",
           "url": "https://m3.material.io/components/date-pickers/specs",
-          "section": "Tokens & specs · Date picker - Modal · Headline · Range selection header headline font",
-          "read": "2026-12-09",
-          "token": "md.comp.date-picker.modal.range-selection.header.headline.font"
+          "section": "Tokens & specs · md.comp.date-picker.modal.range-selection.header.headline.font",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": null,
@@ -6243,17 +6107,13 @@
         "m3Token": "md.comp.date-picker.modal.header.supporting-text.font",
         "case": "modal/single/day/light",
         "element": "header.supporting-text",
-        "m3Tokens": [
-          "md.comp.date-picker.modal.header.supporting-text.font"
-        ],
         "state": "rest",
         "density": 0,
         "spec": {
           "value": "Google Sans Text",
           "url": "https://m3.material.io/components/date-pickers/specs",
-          "section": "Tokens & specs · Date picker - Modal · Header · Header supporting text font",
-          "read": "2026-12-09",
-          "token": "md.comp.date-picker.modal.header.supporting-text.font"
+          "section": "Tokens & specs · md.comp.date-picker.modal.header.supporting-text.font",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": null,
@@ -6377,17 +6237,13 @@
         "m3Token": "md.comp.date-picker.modal.weekdays.label-text.font",
         "case": "modal/single/day/light",
         "element": "weekdays.label-text",
-        "m3Tokens": [
-          "md.comp.date-picker.modal.weekdays.label-text.font"
-        ],
         "state": "rest",
         "density": 0,
         "spec": {
           "value": "Google Sans Text",
           "url": "https://m3.material.io/components/date-pickers/specs",
-          "section": "Tokens & specs · Date picker - Modal · Label text · Weekdays label text font",
-          "read": "2026-12-09",
-          "token": "md.comp.date-picker.modal.weekdays.label-text.font"
+          "section": "Tokens & specs · md.comp.date-picker.modal.weekdays.label-text.font",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": null,
@@ -6639,17 +6495,13 @@
         "m3Token": "md.comp.date-picker.modal.year-selection.year.label-text.font",
         "case": "modal/year-selection/year/light",
         "element": "year.label-text",
-        "m3Tokens": [
-          "md.comp.date-picker.modal.year-selection.year.label-text.font"
-        ],
         "state": "rest",
         "density": 0,
         "spec": {
           "value": "Google Sans Text",
           "url": "https://m3.material.io/components/date-pickers/specs",
-          "section": "Tokens & specs · Date picker - Modal · Label text · Year selection year label text font",
-          "read": "2026-12-09",
-          "token": "md.comp.date-picker.modal.year-selection.year.label-text.font"
+          "section": "Tokens & specs · md.comp.date-picker.modal.year-selection.year.label-text.font",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": null,
@@ -6916,17 +6768,13 @@
         "m3Token": "md.comp.date-picker.modal.year-selection.year.selected.focus.state-layer.color",
         "case": "modal/year-selected/year/focus",
         "element": "year.state-layer",
-        "m3Tokens": [
-          "md.comp.date-picker.modal.year-selection.year.selected.focus.state-layer.color"
-        ],
         "state": "focus",
         "density": 0,
         "spec": {
           "value": "OnPrimary",
           "url": "https://m3.material.io/components/date-pickers/specs",
-          "section": "Tokens & specs · Date picker - Modal · State layer · Year selection year selected focus state layer color",
-          "read": "2026-12-09",
-          "token": "md.comp.date-picker.modal.year-selection.year.selected.focus.state-layer.color",
+          "section": "Tokens & specs · md.comp.date-picker.modal.year-selection.year.selected.focus.state-layer.color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
             "dark": "#381E72",
@@ -6963,17 +6811,13 @@
         "m3Token": "md.comp.date-picker.modal.year-selection.year.selected.hover.state-layer.color",
         "case": "modal/year-selected/year/hover",
         "element": "year.state-layer",
-        "m3Tokens": [
-          "md.comp.date-picker.modal.year-selection.year.selected.hover.state-layer.color"
-        ],
         "state": "hover",
         "density": 0,
         "spec": {
           "value": "OnPrimary",
           "url": "https://m3.material.io/components/date-pickers/specs",
-          "section": "Tokens & specs · Date picker - Modal · State layer · Year selection year selected hover state layer color",
-          "read": "2026-12-09",
-          "token": "md.comp.date-picker.modal.year-selection.year.selected.hover.state-layer.color",
+          "section": "Tokens & specs · md.comp.date-picker.modal.year-selection.year.selected.hover.state-layer.color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
             "dark": "#381E72",
@@ -7054,17 +6898,13 @@
         "m3Token": "md.comp.date-picker.modal.year-selection.year.selected.pressed.state-layer.color",
         "case": "modal/year-selected/year/pressed",
         "element": "year.state-layer",
-        "m3Tokens": [
-          "md.comp.date-picker.modal.year-selection.year.selected.pressed.state-layer.color"
-        ],
         "state": "pressed",
         "density": 0,
         "spec": {
           "value": "OnPrimary",
           "url": "https://m3.material.io/components/date-pickers/specs",
-          "section": "Tokens & specs · Date picker - Modal · State layer · Year selection year selected pressed state layer color",
-          "read": "2026-12-09",
-          "token": "md.comp.date-picker.modal.year-selection.year.selected.pressed.state-layer.color",
+          "section": "Tokens & specs · md.comp.date-picker.modal.year-selection.year.selected.pressed.state-layer.color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
             "dark": "#381E72",
@@ -7212,17 +7052,13 @@
         "m3Token": "md.comp.date-picker.modal.year-selection.year.unselected.focus.state-layer.color",
         "case": "modal/year-unselected/year/focus",
         "element": "year.state-layer",
-        "m3Tokens": [
-          "md.comp.date-picker.modal.year-selection.year.unselected.focus.state-layer.color"
-        ],
         "state": "focus",
         "density": 0,
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/date-pickers/specs",
-          "section": "Tokens & specs · Date picker - Modal · State layer · Year selection year unselected focus state layer color",
-          "read": "2026-12-09",
-          "token": "md.comp.date-picker.modal.year-selection.year.unselected.focus.state-layer.color",
+          "section": "Tokens & specs · md.comp.date-picker.modal.year-selection.year.unselected.focus.state-layer.color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
             "dark": "#CAC4D0",
@@ -7260,17 +7096,13 @@
         "m3Token": "md.comp.date-picker.modal.year-selection.year.unselected.hover.state-layer.color",
         "case": "modal/year-unselected/year/hover",
         "element": "year.state-layer",
-        "m3Tokens": [
-          "md.comp.date-picker.modal.year-selection.year.unselected.hover.state-layer.color"
-        ],
         "state": "hover",
         "density": 0,
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/date-pickers/specs",
-          "section": "Tokens & specs · Date picker - Modal · State layer · Year selection year unselected hover state layer color",
-          "read": "2026-12-09",
-          "token": "md.comp.date-picker.modal.year-selection.year.unselected.hover.state-layer.color",
+          "section": "Tokens & specs · md.comp.date-picker.modal.year-selection.year.unselected.hover.state-layer.color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
             "dark": "#CAC4D0",
@@ -7352,17 +7184,13 @@
         "m3Token": "md.comp.date-picker.modal.year-selection.year.unselected.pressed.state-layer.color",
         "case": "modal/year-unselected/year/pressed",
         "element": "year.state-layer",
-        "m3Tokens": [
-          "md.comp.date-picker.modal.year-selection.year.unselected.pressed.state-layer.color"
-        ],
         "state": "pressed",
         "density": 0,
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/date-pickers/specs",
-          "section": "Tokens & specs · Date picker - Modal · State layer · Year selection year unselected pressed state layer color",
-          "read": "2026-12-09",
-          "token": "md.comp.date-picker.modal.year-selection.year.unselected.pressed.state-layer.color",
+          "section": "Tokens & specs · md.comp.date-picker.modal.year-selection.year.unselected.pressed.state-layer.color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
             "dark": "#CAC4D0",
@@ -7430,7 +7258,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "22a99118754d53a840c537301ba0ad00a4d72e9303250e1a138b36b3c3822957",
-    "measurementHash": "e98487a7bbe0ffe71cd27573949c5fc36d4862e0443b306d6e2e311b5b91661c"
+    "inputHash": "429abdcdb59343155c5c7e9d2507934767be731810ce76fcd4cf197f009691a4",
+    "measurementHash": "c378997f7f97aff7ab390fa81386056e69c843b8790874d25b322deed7bedd03"
   }
 }
