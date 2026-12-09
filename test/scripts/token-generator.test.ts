@@ -208,6 +208,17 @@ test("navigation tab tokens with no toggle stay off the unselected tab", () => {
     /-text\/light\/ltr\/selected\/rest\/0$/.test(row.case))).toBe(true);
   expect(manual.find(row => row.token === "md.comp.secondary-navigation-tab.container.height")?.reason)
     .toContain("no matching fixture case");
+  const tabs = bindings.find(binding => binding.id === "tabs")!.rows;
+  expect(tabs.find(row => row.m3Token === "md.comp.primary-navigation-tab.with-label-text.label-text.font")).toMatchObject({
+    case: "primary-text/light/ltr/selected/rest/0",
+    probe: { part: "label", style: "fontFamily" },
+    spec: { value: "Google Sans Text" },
+  });
+  expect(tabs.find(row => row.m3Token === "md.comp.secondary-navigation-tab.label-text.font")).toMatchObject({
+    case: "secondary-text/light/ltr/selected/rest/0",
+    probe: { part: "label", style: "fontFamily" },
+    spec: { value: "Google Sans Text" },
+  });
   const onlyPrimary = generateComponentRows("tabs", {
     parts: { container: "item" }, cases: [{ match: { variant: "primary" }, fixtureCase: "primary-stacked/rest" }],
   });

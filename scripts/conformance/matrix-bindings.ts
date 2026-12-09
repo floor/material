@@ -1002,6 +1002,12 @@ export const bindings: FixtureBinding[] = [
     ["indicator-colour/primary", "Indicator tone", "colour", "primary-stacked/light/ltr/selected/rest/0", colour("indicator"), "PrimaryNavigationTabTokens.ActiveIndicatorColor", "primary"],
     ["divider-colour/primary", "Divider tone · md.comp.primary-navigation-tab.divider.color", "colour", "primary-text/light/ltr/selected/rest/0", colour("divider"), undefined, "primary"],
     ["divider-colour/secondary", "Divider tone · md.comp.secondary-navigation-tab.divider.color", "colour", "secondary-text/light/ltr/selected/rest/0", colour("divider"), undefined, "secondary"],
+    ["label-font/primary", "Label font · md.comp.primary-navigation-tab.with-label-text.label-text.font", "typography", "primary-text/light/ltr/selected/rest/0", css("label", "fontFamily"),
+      undefined, "primary", "md.comp.primary-navigation-tab.with-label-text.label-text.font",
+      generatedTokenSpec("tabs", "md.comp.primary-navigation-tab.with-label-text.label-text.font")],
+    ["label-font/secondary", "Label font · md.comp.secondary-navigation-tab.label-text.font", "typography", "secondary-text/light/ltr/selected/rest/0", css("label", "fontFamily"),
+      undefined, "secondary", "md.comp.secondary-navigation-tab.label-text.font",
+      generatedTokenSpec("tabs", "md.comp.secondary-navigation-tab.label-text.font")],
   ]),
   fixture("text-field", "Text field", [
     ...textFieldCoverageSpecs,
