@@ -3916,6 +3916,49 @@
         "issue": null
       },
       {
+        "id": "button/m3/button/container/shadow-color",
+        "property": "Container shadow color",
+        "aspect": "colour",
+        "m3Token": "md.comp.button.container.shadow-color",
+        "case": "filled/s/icon hover",
+        "element": "root",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "Shadow",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · md.comp.button.container.shadow-color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "#000000",
+          "engines": null,
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The measured colour does not resolve to a unique theme role across all three themes.",
+        "issue": null
+      },
+      {
         "id": "button/m3/button/container/shape/round",
         "property": "Container shape",
         "aspect": "shape",
@@ -6608,6 +6651,50 @@
           "compose": "match"
         },
         "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/m3/button/filled/container/shadow-color",
+        "property": "Container shadow color",
+        "aspect": "colour",
+        "m3Token": "md.comp.button.filled.container.shadow-color",
+        "case": "filled/s/icon hover",
+        "element": "root",
+        "variant": "filled",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "Shadow",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · md.comp.button.filled.container.shadow-color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "#000000",
+          "engines": null,
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The measured colour does not resolve to a unique theme role across all three themes.",
         "issue": null
       },
       {
@@ -9654,6 +9741,40 @@
         "status": {
           "spec": "match",
           "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/m3/button/leading-space",
+        "property": "Leading space",
+        "aspect": "spacing",
+        "m3Token": "md.comp.button.leading-space",
+        "case": "filled/m/rest",
+        "element": "root",
+        "variant": "button",
+        "state": "leading-space",
+        "density": 0,
+        "spec": {
+          "value": "24dp",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · md.comp.button.leading-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "24.0dp",
+          "file": "BaselineButtonTokens.kt",
+          "symbol": "LeadingSpace",
+          "line": 90,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/BaselineButtonTokens.kt#L90"
+        },
+        "material": {
+          "value": "24px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -14345,6 +14466,50 @@
         "issue": null
       },
       {
+        "id": "button/m3/button/tonal/container/shadow-color",
+        "property": "Container shadow color",
+        "aspect": "colour",
+        "m3Token": "md.comp.button.tonal.container.shadow-color",
+        "case": "tonal/s/icon hover",
+        "element": "root",
+        "variant": "tonal",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "Shadow",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · md.comp.button.tonal.container.shadow-color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "#000000",
+          "engines": null,
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The measured colour does not resolve to a unique theme role across all three themes.",
+        "issue": null
+      },
+      {
         "id": "button/m3/button/tonal/disabled/container/color",
         "property": "Container color",
         "aspect": "colour",
@@ -16360,6 +16525,40 @@
         "status": {
           "spec": "match",
           "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/m3/button/trailing-space",
+        "property": "Trailing space",
+        "aspect": "spacing",
+        "m3Token": "md.comp.button.trailing-space",
+        "case": "filled/m/rest",
+        "element": "root",
+        "variant": "button",
+        "state": "trailing-space",
+        "density": 0,
+        "spec": {
+          "value": "24dp",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · md.comp.button.trailing-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "24.0dp",
+          "file": "BaselineButtonTokens.kt",
+          "symbol": "TrailingSpace",
+          "line": 135,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/BaselineButtonTokens.kt#L135"
+        },
+        "material": {
+          "value": "24px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -18976,7 +19175,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "98fcbc93849d4e888444556fcc0837f8123fd3b933a6eb8f5c2e46e560909a9b",
-    "measurementHash": "80f521221264936e54dd02f1ffd798032abc5bcb3e8a883f76f1b0fe25ae0bca"
+    "inputHash": "2903ea50e6be05f4cbf6e5983c3808711f7645adaadb6bb27e55f68806be4550",
+    "measurementHash": "d669a77462239b26469df9ac2e8db4d7130351239066203c0e1ab8470538088f"
   }
 }

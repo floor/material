@@ -1642,6 +1642,50 @@
         "issue": null
       },
       {
+        "id": "split-button/m3/button/elevated/container/shadow-color",
+        "property": "Container shadow color",
+        "aspect": "colour",
+        "m3Token": "md.comp.button.elevated.container.shadow-color",
+        "case": "elevated/m/icon rest",
+        "element": "leading",
+        "variant": "elevated",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Shadow",
+          "url": "https://m3.material.io/components/split-button/specs",
+          "section": "Tokens & specs · md.comp.button.elevated.container.shadow-color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "#000000",
+          "engines": null,
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The measured colour does not resolve to a unique theme role across all three themes.",
+        "issue": null
+      },
+      {
         "id": "split-button/m3/button/elevated/disabled/container/color",
         "property": "Container color",
         "aspect": "colour",
@@ -6856,7 +6900,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "a6616057e0b8386a946f1fb4319e34e82015365ada7b9d1282972dc2a971cea7",
-    "measurementHash": "8af6eac626c990ed8c89bdfad3661c63a5cc5831e1f5478979ab1edaa7f485e9"
+    "inputHash": "4d4fbd3dd0391d799825b6f385b35884c11c69a1bde8a996ff527427d64e0604",
+    "measurementHash": "9b0686a739552f1d165c1618515920e1e38861b33ac454730c7b195ae27127c3"
   }
 }

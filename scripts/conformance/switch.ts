@@ -68,10 +68,15 @@ for (const density of [0, -1, -2, -3]) {
 }
 
 // Exercise the opt-in unselected glyph separately from the compact default handle.
+const unselectedIconParts = parts.map(part =>
+  part.name === "icon" ? { name: "icon", selector: ".mtrl-switch__thumb-icon--unselected" }
+    : part.name === "icon svg" ? { name: "icon svg", selector: ".mtrl-switch__thumb-icon--unselected svg" }
+      : part,
+);
 for (const state of ["rest", "hover", "focus", "pressed", "disabled"] as const) {
   cases.push({
     id: `with-unselected-icon/${state}`,
-    state, mount, parts,
+    state, mount, parts: unselectedIconParts,
     config: { checked: false, disabled: state === "disabled", unselectedIcon: true, toggle: true, selected: false },
     stateProbe: { target: { selector: ".mtrl-switch__input" }, selection: "unselected" },
   });
