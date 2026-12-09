@@ -362,8 +362,9 @@ $container: "#{base.$prefix}-chips";
         // consumer-overridable.
         &:has(.#{$component}__remove) {
             --#{base.$prefix}-chips-row-gap: #{v.spacing("4")};
-            // Keep the 48px targets' overhang inside the chip set's own box, so
-            // they never cover a control above or below the container.
+            // M3 keeps the chip set on its 8dp grid; the container reserves the
+            // 48dp targets' overhang (M3 accessibility, 48x48) above and below its
+            // rows, so a control outside the set is never under a target.
             padding-block: 8px;
         }
 

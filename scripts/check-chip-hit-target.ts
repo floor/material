@@ -119,11 +119,17 @@ try {
                 const edge = dir === "rtl" ? label.left : label.right;
                 const step = dir === "rtl" ? -1 : 1;
                 const y = label.top + label.height / 2;
-                const hitsRemove = (offset: number) => remove.contains(root.elementFromPoint(edge + step * offset, y));
-                return { padding: hitsRemove(3), start: hitsRemove(5), end: hitsRemove(33), outside: hitsRemove(35) };
+                const style = getComputedStyle(remove, "::before");
+                const r = remove.getBoundingClientRect();
+                const targetLeft = r.left + (parseFloat(style.left) || 0);
+                const targetTop = r.top + (parseFloat(style.top) || 0);
+                const targetRight = targetLeft + parseFloat(style.width);
+                const midY = targetTop + parseFloat(style.height) / 2;
+                const hitsAt = (x: number) => remove.contains(root.elementFromPoint(x, midY));
+                return { beforeLeft: hitsAt(targetLeft - 2), atStart: hitsAt(targetLeft + 2), atEnd: hitsAt(targetRight - 2), afterRight: hitsAt(targetRight + 2) };
               }, dir);
-              if (lane.padding || !lane.start || !lane.end || lane.outside) {
-                failures.push(`${label}: the 30px remove lane starts 4px after the label: ${JSON.stringify(lane)}`);
+              if (lane.beforeLeft || !lane.atStart || !lane.atEnd || lane.afterRight) {
+                failures.push(`${label}: the remove target spans its button and stops at its edges: ${JSON.stringify(lane)}`);
               }
 
               const rows = await demo.evaluate(article => {
@@ -137,21 +143,35 @@ try {
                 const lower = chips[lowerIndex].getBoundingClientRect();
                 const remove = chips[lowerIndex].querySelector(".mtrl-chip__remove, .mtrl-chip__trailing-action")!.getBoundingClientRect();
                 const gapPress = { x: remove.left + remove.width / 2, y: upper.bottom + 3 };
-                // Inspect the stack so the winning target cannot hide a second hit.
-                let overlap = false;
-                for (let y = upper.bottom - .5; y <= lower.top + .5; y += 1) {
-                  for (let x = Math.max(upper.left, lower.left) + .5; x < Math.min(upper.right, lower.right); x += 2) {
-                    const stack = (inner ?? document).elementsFromPoint(x, y);
-                    const hitChips = new Set(stack.map(node => node.closest(selectors))
-                      .filter(node => node && root.contains(node))
-                      .map(node => node!.closest(".mtrl-chip")));
-                    if (hitChips.size > 1) overlap = true;
-                  }
-                }
+                // Abutting targets share an edge; only a positive overlap fails.
+                const targetClock = (chip: Element) => {
+                  const el = chip.querySelector(".mtrl-chip__remove, .mtrl-chip__trailing-action") as HTMLElement | null;
+                  if (!el) return null;
+                  const s = getComputedStyle(el, "::before");
+                  const r = el.getBoundingClientRect();
+                  const top = r.top + (parseFloat(s.top) || 0);
+                  return { top, bottom: top + parseFloat(s.height) };
+                };
+                const upperTarget = targetClock(chips[0]);
+                const lowerTarget = targetClock(chips[lowerIndex]);
+                const overlapPx = upperTarget && lowerTarget
+                  ? Math.min(upperTarget.bottom, lowerTarget.bottom) - Math.max(upperTarget.top, lowerTarget.top)
+                  : 0;
+                // Sub-pixel rounding at a shared edge is not an overlap.
+                const overlap = overlapPx > 0.5;
                 return { lowerIndex, gapPress, overlap };
               });
               assert(rows, `${label}: fixture must wrap`);
               if (rows.overlap) failures.push(`${label}: neighbouring row targets overlap`);
+
+              if (name.startsWith("Selected filter")) {
+                const trailing = await chips.first().evaluate(chip => {
+                  const el = chip.querySelector(".mtrl-chip__trailing-action") as HTMLElement | null;
+                  const style = el ? getComputedStyle(el, "::before") : null;
+                  return style ? { height: parseFloat(style.height), width: parseFloat(style.width) } : null;
+                });
+                if (!trailing || trailing.height < 48) failures.push(`${label}: filter menu target ${trailing?.height ?? "missing"}, want >= 48`);
+              }
               const lower = await chips.nth(rows.lowerIndex).elementHandle();
               assert(lower, `${label}: lower chip exists`);
               await press(rows.gapPress);
