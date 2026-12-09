@@ -12334,8 +12334,8 @@
  "top-app-bar/leading-space/small/rest": {
   "value": "4dp",
   "url": "https://m3.material.io/components/app-bars/specs",
-  "section": "Tokens & specs · md.comp.app-bar.leading-space",
-  "read": "2026-12-06",
+  "section": "Tokens & specs · App bar - Common · App bar left padding",
+  "read": "2026-12-07",
   "token": "md.comp.app-bar.leading-space"
  },
  "top-app-bar/trailing-icon-gap/small-compact/rest": {
@@ -12348,15 +12348,15 @@
  "top-app-bar/trailing-icon-gap/small/rest": {
   "value": "0dp",
   "url": "https://m3.material.io/components/app-bars/specs",
-  "section": "Tokens & specs · md.comp.app-bar.icon-button-space",
-  "read": "2026-12-06",
+  "section": "Tokens & specs · App bar - Common · App bar icon spacing",
+  "read": "2026-12-07",
   "token": "md.comp.app-bar.icon-button-space"
  },
  "top-app-bar/trailing-space/small/rest": {
   "value": "4dp",
   "url": "https://m3.material.io/components/app-bars/specs",
-  "section": "Tokens & specs · md.comp.app-bar.trailing-space",
-  "read": "2026-12-06",
+  "section": "Tokens & specs · App bar - Common · App bar right padding",
+  "read": "2026-12-07",
   "token": "md.comp.app-bar.trailing-space"
  },
  "split-button/gap/size-xs": {

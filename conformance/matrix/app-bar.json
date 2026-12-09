@@ -1478,8 +1478,8 @@
         "spec": {
           "value": "4dp",
           "url": "https://m3.material.io/components/app-bars/specs",
-          "section": "Tokens & specs · md.comp.app-bar.leading-space",
-          "read": "2026-12-06",
+          "section": "Tokens & specs · App bar - Common · App bar left padding",
+          "read": "2026-12-07",
           "token": "md.comp.app-bar.leading-space"
         },
         "compose": {
@@ -1765,8 +1765,8 @@
         "spec": {
           "value": "0dp",
           "url": "https://m3.material.io/components/app-bars/specs",
-          "section": "Tokens & specs · md.comp.app-bar.icon-button-space",
-          "read": "2026-12-06",
+          "section": "Tokens & specs · App bar - Common · App bar icon spacing",
+          "read": "2026-12-07",
           "token": "md.comp.app-bar.icon-button-space"
         },
         "compose": {
@@ -1800,8 +1800,8 @@
         "spec": {
           "value": "4dp",
           "url": "https://m3.material.io/components/app-bars/specs",
-          "section": "Tokens & specs · md.comp.app-bar.trailing-space",
-          "read": "2026-12-06",
+          "section": "Tokens & specs · App bar - Common · App bar right padding",
+          "read": "2026-12-07",
           "token": "md.comp.app-bar.trailing-space"
         },
         "compose": {
@@ -1825,7 +1825,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "0531b4ab5024082a5e9641e0414d55bd4ca9926f13b64fafefdaf84f28addd08",
-    "measurementHash": "47d0d6f2ad426437f33206eb03d3824560e75c1d59f7a5fa1c1408e8ca0e9d05"
+    "inputHash": "a7c7616132c3bf773cf6c260692a4c292c600afc7e1c049fb293d4d8188629d5",
+    "measurementHash": "c763e5bebd61e272752b04505fd538affa3a548942798e6ffe4f8379144658ec"
   }
 }
