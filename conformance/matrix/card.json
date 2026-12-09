@@ -1002,7 +1002,7 @@
         "aspect": "colour",
         "m3Token": "md.comp.elevated-card.focus.state-layer.color",
         "case": "elevated/light/focus",
-        "element": "card",
+        "element": "layer",
         "variant": "elevated",
         "state": "focus",
         "density": 0,
@@ -1025,12 +1025,12 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Secondary",
+          "value": "transparent",
           "engines": null,
           "resolved": {
-            "light": "#625B71",
-            "dark": "#CCC2DC",
-            "seed": "#4D6357"
+            "light": "#00000000",
+            "dark": "#00000000",
+            "seed": "#00000000"
           }
         },
         "status": {
@@ -1047,7 +1047,7 @@
         "aspect": "colour",
         "m3Token": "md.comp.elevated-card.focus.state-layer.opacity",
         "case": "elevated/light/focus",
-        "element": "card",
+        "element": "layer",
         "variant": "elevated",
         "state": "focus",
         "density": 0,
@@ -1065,7 +1065,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "1",
+          "value": "0",
           "engines": null
         },
         "status": {
@@ -1817,7 +1817,7 @@
         "aspect": "colour",
         "m3Token": "md.comp.filled-card.focus.state-layer.color",
         "case": "filled/light/focus",
-        "element": "card",
+        "element": "layer",
         "variant": "filled",
         "state": "focus",
         "density": 0,
@@ -1840,12 +1840,12 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Secondary",
+          "value": "transparent",
           "engines": null,
           "resolved": {
-            "light": "#625B71",
-            "dark": "#CCC2DC",
-            "seed": "#4D6357"
+            "light": "#00000000",
+            "dark": "#00000000",
+            "seed": "#00000000"
           }
         },
         "status": {
@@ -1862,7 +1862,7 @@
         "aspect": "colour",
         "m3Token": "md.comp.filled-card.focus.state-layer.opacity",
         "case": "filled/light/focus",
-        "element": "card",
+        "element": "layer",
         "variant": "filled",
         "state": "focus",
         "density": 0,
@@ -1880,7 +1880,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "1",
+          "value": "0",
           "engines": null
         },
         "status": {
@@ -2721,7 +2721,7 @@
         "aspect": "colour",
         "m3Token": "md.comp.outlined-card.focus.state-layer.color",
         "case": "outlined/light/focus",
-        "element": "card",
+        "element": "layer",
         "variant": "outlined",
         "state": "focus",
         "density": 0,
@@ -2744,12 +2744,12 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Secondary",
+          "value": "transparent",
           "engines": null,
           "resolved": {
-            "light": "#625B71",
-            "dark": "#CCC2DC",
-            "seed": "#4D6357"
+            "light": "#00000000",
+            "dark": "#00000000",
+            "seed": "#00000000"
           }
         },
         "status": {
@@ -2766,7 +2766,7 @@
         "aspect": "colour",
         "m3Token": "md.comp.outlined-card.focus.state-layer.opacity",
         "case": "outlined/light/focus",
-        "element": "card",
+        "element": "layer",
         "variant": "outlined",
         "state": "focus",
         "density": 0,
@@ -2784,7 +2784,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "1",
+          "value": "0",
           "engines": null
         },
         "status": {
@@ -3398,7 +3398,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "384f6a25c8a7469c7c46623a631643988a0a7a6476786dd9fd47301ba44dacb9",
-    "measurementHash": "b6bad182e6ee605b0ecc85ef236c008c03e6f3d13d187f92bee594bf8f82d09d"
+    "inputHash": "d137a191aa7cbc41eaa6343507b52b434aebe7cb9c0e547c8f37bbbea2ed9b58",
+    "measurementHash": "af0fd7d47dae98da6ac54e077ef3626a63daabcf61eb2c32caff1d0165a59191"
   }
 }
