@@ -120,6 +120,7 @@ export const renderTimePicker = (
       scrolls[unit]?.update(value);
     } else {
       (field as HTMLInputElement).value = padZero(value);
+      field.setAttribute("aria-valuenow", String(value));
     }
   };
 
@@ -165,13 +166,16 @@ export const renderTimePicker = (
       field.tabIndex = active ? 0 : -1;
     } else {
       const input = document.createElement("input");
-      input.type = "number";
-      input.min = String(min);
-      input.max = String(max);
+      input.type = "text";
+      input.setAttribute("role", "spinbutton");
+      input.setAttribute("aria-valuemin", String(min));
+      input.setAttribute("aria-valuemax", String(max));
+      input.setAttribute("aria-valuenow", String(value));
       // M3 names these fields "Hour" and "Minute" for assistive technology.
       input.setAttribute("aria-label", NAME[unit]);
       input.setAttribute("inputmode", "numeric");
       input.setAttribute("pattern", "[0-9]*");
+      input.setAttribute("autocomplete", "off");
       input.disabled = disabled;
       field = input;
     }
@@ -430,6 +434,10 @@ export const renderTimePicker = (
     // Typing is not held to the limits and steps until it is committed (change,
     // or Enter): a first digit is rarely a valid time on its own.
     const commit = e.type !== "input";
+    if (value !== "" && !/^-?\d+$/.test(value)) {
+      refresh();
+      return;
+    }
     const numValue = parseInt(value, 10);
 
     // An empty field may be mid-typing; committed empty, it shows the time again.
@@ -491,6 +499,11 @@ export const renderTimePicker = (
     }
 
     if (commit) settle();
+    else target.setAttribute("aria-valuenow", String(
+      type === "hour"
+        ? (config.format === TIME_FORMAT.MILITARY ? timeValue.hours : timeValue.hours % 12 || 12)
+        : type === "minute" ? timeValue.minutes : (timeValue.seconds ?? 0),
+    ));
     notify(previousValue);
     if (commit) onSettled?.();
   };
@@ -498,10 +511,104 @@ export const renderTimePicker = (
   // Native input keeps the form current while typing. Also accept change
   // for integrations that commit directly; unchanged values do not notify twice.
   const isInput = (field: TimeField | undefined): field is HTMLInputElement => field?.tagName === "INPUT";
-  for (const input of [hoursInput, minutesInput, secondsInput]) {
-    if (!isInput(input)) continue;
+  const inputOrder = [hoursInput, minutesInput, secondsInput].filter(isInput);
+  const inputDirection = (input: HTMLInputElement): "ltr" | "rtl" =>
+    typeof getComputedStyle === "function" && getComputedStyle(input).direction === "rtl" ? "rtl" : "ltr";
+  const visualInputs = (): HTMLInputElement[] => {
+    const rects = inputOrder.map(input => ({ input, left: input.getBoundingClientRect().left }));
+    const distinct = new Set(rects.map(r => Math.round(r.left))).size > 1;
+    return distinct ? rects.sort((a, b) => a.left - b.left).map(r => r.input) : inputOrder;
+  };
+  const stepInput = (input: HTMLInputElement, delta: 1 | -1): void => {
+    const unit = input.getAttribute("data-type") as DialSelector;
+    const min = unit === "hour" ? (military ? 0 : 1) : 0;
+    const max = unit === "hour" ? (military ? 23 : 12) : 59;
+    const step = unit === "minute" ? minuteStep : unit === "second" ? secondStep : 1;
+    const fallback = unit === "hour"
+      ? (military ? timeValue.hours : timeValue.hours % 12 || 12)
+      : unit === "minute" ? timeValue.minutes : (timeValue.seconds ?? 0);
+    const parsed = parseInt(input.value, 10);
+    const current = isNaN(parsed) ? fallback : parsed;
+    let next: number | undefined;
+    for (let candidate = current + delta * step; candidate >= min && candidate <= max; candidate += delta * step) {
+      if (canReach(unit, candidate)) {
+        next = candidate;
+        break;
+      }
+    }
+    if (next === undefined) {
+      const clamped = Math.min(max, Math.max(min, current + delta * step));
+      if (canReach(unit, clamped)) next = clamped;
+    }
+    if (next === undefined) return;
+    const previousValue = { ...timeValue };
+    if (unit === "hour") {
+      timeValue.hours = to24(next);
+      timeValue.period = timeValue.hours >= 12 ? TIME_PERIOD.PM : TIME_PERIOD.AM;
+      setActive("hour");
+    } else if (unit === "minute") {
+      timeValue.minutes = next;
+      setActive("minute");
+    } else {
+      timeValue.seconds = next;
+      setActive("second");
+    }
+    settle();
+    notify(previousValue);
+    onSettled?.();
+  };
+
+  for (const input of inputOrder) {
     input.addEventListener("input", handleInputChange);
     input.addEventListener("change", handleInputChange);
+    input.addEventListener("beforeinput", (event) => {
+      const e = event as InputEvent;
+      if (!e.inputType.startsWith("insert")) return;
+      const data = e.data ?? e.dataTransfer?.getData("text/plain") ?? "";
+      if (data.length > 0 && !/^\d+$/.test(data)) e.preventDefault();
+    });
+    input.addEventListener("paste", (event) => {
+      const text = (event as ClipboardEvent).clipboardData?.getData("text/plain") ?? "";
+      if (!/^\d+$/.test(text)) event.preventDefault();
+    });
+    input.addEventListener("keydown", (event) => {
+      const e = event as KeyboardEvent;
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+        if (e.shiftKey) return;
+        e.preventDefault();
+        stepInput(input, e.key === "ArrowUp" ? 1 : -1);
+        return;
+      }
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+        if (e.shiftKey) return;
+        const start = input.selectionStart;
+        const end = input.selectionEnd;
+        // Only cross when the caret is collapsed at the visual edge; a full
+        // selection (e.g. after Tab) collapses natively on the first press.
+        if (start === null || end === null || start !== end) return;
+        const rtl = inputDirection(input) === "rtl";
+        const atEdge = e.key === "ArrowRight"
+          ? (rtl ? start === 0 : start === input.value.length)
+          : (rtl ? start === input.value.length : start === 0);
+        if (!atEdge) return;
+        const visual = visualInputs();
+        const pos = visual.indexOf(input);
+        const target = visual[pos + (e.key === "ArrowRight" ? 1 : -1)];
+        if (!target) return;
+        e.preventDefault();
+        target.focus();
+        const targetRtl = inputDirection(target) === "rtl";
+        const entry = e.key === "ArrowRight"
+          ? (targetRtl ? target.value.length : 0)
+          : (targetRtl ? 0 : target.value.length);
+        target.setSelectionRange(entry, entry);
+        return;
+      }
+      if (e.key.length === 1 && !/^\d$/.test(e.key)) {
+        e.preventDefault();
+      }
+    });
     input.addEventListener("keyup", event => {
       if (event.key === "Enter") handleInputChange(event);
     });
