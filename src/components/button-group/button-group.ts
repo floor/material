@@ -6,7 +6,12 @@ import { createBase, withElement } from '../../core/compose/component';
 import { withEvents } from '../../core/compose/features/events';
 import { withLifecycle } from '../../core/compose/features/lifecycle';
 import { createEmitter } from '../../core/state/emitter';
-import { createPressMotion } from './press-motion';
+import type { createPressMotion } from './press-motion';
+
+type PressMotionFactory = typeof createPressMotion;
+type PressMotionController = ReturnType<PressMotionFactory>;
+
+let pressMotionFactory: PressMotionFactory | undefined;
 import createIconButton from '../icon-button/icon-button';
 import createButton from '../button';
 import {
@@ -184,7 +189,90 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
     };
 
     const expandedRatio = baseConfig.expandedRatio ?? BUTTON_GROUP_EXPANDED_RATIO;
-    let pressMotion: ReturnType<typeof createPressMotion> | undefined;
+    let pressMotion: PressMotionController | undefined;
+    let pressMotionLoading = false;
+    let destroyed = false;
+    const pendingPointers = new Map<number, { index: number; event: PointerEvent }>();
+    let clearPendingListeners: (() => void) | undefined;
+
+    const clearPendingPress = () => {
+      pendingPointers.clear();
+      clearPendingListeners?.();
+      clearPendingListeners = undefined;
+    };
+
+    const cancelPressMotion = () => {
+      clearPendingPress();
+      pressMotion?.cancel();
+    };
+
+    const startPressMotion = (index: number, event: PointerEvent) => {
+      if (pressMotionFactory) {
+        pressMotion ??= pressMotionFactory(component.element, buttons.map(item => item.element), baseConfig.prefix, expandedRatio);
+        pressMotion.press(index, event);
+        return;
+      }
+      if (event.button !== 0 || destroyed || !component.element.isConnected) return;
+      pendingPointers.delete(event.pointerId);
+      pendingPointers.set(event.pointerId, { index, event });
+      if (!clearPendingListeners) {
+        const owner = component.element.ownerDocument;
+        const drop = (up: PointerEvent) => { pendingPointers.delete(up.pointerId); };
+        owner.addEventListener("pointerup", drop);
+        owner.addEventListener("pointercancel", drop);
+        clearPendingListeners = () => {
+          owner.removeEventListener("pointerup", drop);
+          owner.removeEventListener("pointercancel", drop);
+        };
+      }
+      if (pressMotionLoading) return;
+      pressMotionLoading = true;
+      void import("./press-motion").then(({ createPressMotion: factory }) => {
+        pressMotionFactory = factory;
+        if (destroyed || kind !== 'standard' || expandedRatio <= 0 || currentOrientation !== 'horizontal' ||
+            !component.element.isConnected || pendingPointers.size === 0) return;
+        pressMotion ??= factory(component.element, buttons.map(item => item.element), baseConfig.prefix, expandedRatio);
+        for (const pending of pendingPointers.values()) {
+          if (!buttons[pending.index]?.disabled?.isDisabled()) {
+            pressMotion.press(pending.index, pending.event);
+          }
+        }
+      }).catch(() => {
+        // The button group continues to work if its optional press-motion chunk cannot load.
+      }).finally(() => {
+        pressMotionLoading = false;
+        clearPendingPress();
+      });
+    };
+
+    // Warm the optional press-motion chunk when the page goes idle, so a first
+    // press still animates on its first frame after the lazy split.
+    const warmPressMotion = () => {
+      if (pressMotionFactory || pressMotionLoading || destroyed) return;
+      pressMotionLoading = true;
+      void import("./press-motion").then(({ createPressMotion: factory }) => {
+        pressMotionFactory = factory;
+        if (destroyed || kind !== 'standard' || expandedRatio <= 0 || currentOrientation !== 'horizontal' ||
+            !component.element.isConnected || pendingPointers.size === 0) return;
+        pressMotion ??= factory(component.element, buttons.map(item => item.element), baseConfig.prefix, expandedRatio);
+        for (const pending of pendingPointers.values()) {
+          if (!buttons[pending.index]?.disabled?.isDisabled()) {
+            pressMotion.press(pending.index, pending.event);
+          }
+        }
+      }).catch(() => {
+        // The button group continues to work if its optional press-motion chunk cannot load.
+      }).finally(() => {
+        pressMotionLoading = false;
+        clearPendingPress();
+      });
+    };
+    // Client only: never schedule during SSR or a non-DOM import. WebKit has
+    // no requestIdleCallback; the timeout fallback covers it.
+    if (typeof window !== "undefined") {
+      if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(warmPressMotion, { timeout: 2000 });
+      else window.setTimeout(warmPressMotion, 0);
+    }
 
     const emitChange = (button?: ButtonComponent, originalEvent?: Event) => {
       const selected = buttons.filter(b => selectedValues.has(valueOf(b)));
@@ -222,7 +310,7 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
       if (selected) selectedValues.add(value);
       else selectedValues.delete(value);
       applySelectedState(target, selected);
-      if (baseConfig.labels === "selected") pressMotion?.cancel();
+      if (baseConfig.labels === "selected") cancelPressMotion();
       if (button) emitChange(button, originalEvent);
       return true;
     };
@@ -265,8 +353,7 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
       button.element.addEventListener('pointerdown', (event) => {
         if (kind !== 'standard' || expandedRatio <= 0 || currentOrientation !== 'horizontal' ||
             button.disabled?.isDisabled()) return;
-        pressMotion ??= createPressMotion(component.element, buttons.map(item => item.element), baseConfig.prefix, expandedRatio);
-        pressMotion.press(index, event);
+        startPressMotion(index, event);
       });
       // The forwarder hands a { event, element, originalEvent } payload, not
       // the DOM event. This read the whole payload and stored it as
@@ -351,7 +438,7 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
      * @private
      */
     const updateOrientation = (orientation: ButtonGroupOrientation) => {
-      if (orientation !== currentOrientation) pressMotion?.cancel();
+      if (orientation !== currentOrientation) cancelPressMotion();
       component.element.classList.remove(
         `${baseConfig.prefix}-button-group--horizontal`,
         `${baseConfig.prefix}-button-group--vertical`
@@ -407,7 +494,7 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
       },
 
       setVariant(variant: ButtonGroupVariant) {
-        if (variant !== currentVariant) pressMotion?.cancel();
+        if (variant !== currentVariant) cancelPressMotion();
         updateVariant(variant);
         return this;
       },
@@ -426,7 +513,7 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
       },
 
       setDensity(density: ButtonGroupDensity) {
-        if (density !== currentDensity) pressMotion?.cancel();
+        if (density !== currentDensity) cancelPressMotion();
         updateDensity(density);
         return this;
       },
@@ -520,7 +607,8 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
       },
 
       destroy() {
-        pressMotion?.cancel();
+        destroyed = true;
+        cancelPressMotion();
 
         if (equalWidth) component.element.style.removeProperty("grid-template-columns");
 
