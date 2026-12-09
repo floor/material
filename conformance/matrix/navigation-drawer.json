@@ -342,18 +342,18 @@
           }
         },
         "material": {
-          "value": "500",
+          "value": "700",
           "engines": null,
           "resolved": {
             "size": "14px",
-            "weight": "500",
+            "weight": "700",
             "lineHeight": "20px",
             "tracking": "0.1px"
           }
         },
         "status": {
-          "spec": "drift",
-          "compose": "match"
+          "spec": "match",
+          "compose": "drift"
         },
         "note": "The references differ on weight. The website specifies LabelLargeProminent (700), and the Compose LabelTextFont token specifies LabelLarge (500). The 3.17 default follows Compose. Set --mtrl-drawer-selected-label-weight to 700 to match the website.",
         "issue": null
@@ -795,7 +795,7 @@
           "engines": null,
           "resolved": {
             "size": "14px",
-            "weight": "500",
+            "weight": "700",
             "lineHeight": "20px",
             "tracking": "0.1px"
           }
@@ -804,7 +804,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -834,7 +834,7 @@
           "engines": null,
           "resolved": {
             "size": "14px",
-            "weight": "500",
+            "weight": "700",
             "lineHeight": "20px",
             "tracking": "0.1px"
           }
@@ -843,7 +843,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -873,7 +873,7 @@
           "engines": null,
           "resolved": {
             "size": "14px",
-            "weight": "500",
+            "weight": "700",
             "lineHeight": "20px",
             "tracking": "0.1px"
           }
@@ -882,7 +882,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -908,21 +908,22 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "500",
+          "value": "700",
           "engines": null,
           "resolved": {
             "size": "14px",
-            "weight": "500",
+            "weight": "700",
             "lineHeight": "20px",
             "tracking": "0.1px"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
-        "issue": null
+        "note": "",
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "navigation-drawer/m3/navigation-drawer/standard/container/color",
@@ -1009,7 +1010,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "25e9800f647a4f705cf66619f63d42a32920ecea3abdc1da7573cf3e09d65542",
-    "measurementHash": "db7ec0d090a547a931baaa56e8b1f103216fc4b4494225ddf7ae0d152666c861"
+    "inputHash": "c3a5a8ffa008f8a05e9f4be89bb0164daec8cfcac8951ba9d74415962f553313",
+    "measurementHash": "75cf64523a77e62424e119576244a7dcd8220c1567336572ab23cdf364352885"
   }
 }

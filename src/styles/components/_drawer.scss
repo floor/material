@@ -517,7 +517,8 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
             }
 
             .#{$component}__item-label {
-                font-weight: var(--#{$component}-selected-label-weight, inherit);
+                // M3 md.comp.navigation-drawer.active.label-text.weight = LabelLargeProminent (700; Compose: 500)
+                font-weight: var(--#{$component}-selected-label-weight, 700);
             }
         }
 

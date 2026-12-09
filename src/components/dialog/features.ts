@@ -186,9 +186,9 @@ export const withStructure =
     addClass(component.element, `${component.getClass("dialog")}--${size}`);
   }
 
-  // Apply animation class
-  const animation = config.animation || "scale";
-  if (animation !== "scale") {
+  // Apply explicit animation class; fullscreen dialogs keep their own bottom slide-up motion.
+  const animation = config.animation;
+  if (animation && size !== "fullscreen") {
     addClass(
       component.element,
       `${component.getClass("dialog")}--${animation}`,

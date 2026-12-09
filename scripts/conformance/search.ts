@@ -2,29 +2,22 @@ import type { SearchComponent, SearchConfig, SearchVariant } from "../../src/com
 import type { Case } from "./measure";
 import { fieldProperties,interaction,part,runFieldFixture,type ReadState } from "./field-fixture";
 
-// The catalogue calls the collapsed field `bar` and the open field `view`.
-// The component's own variant is contained or divided, so a probe case stores
-// the catalogue axis in `variant` and the mount maps that back to contained.
-type ProbeVariant = "bar" | "view";
-type Data={variant:SearchVariant|ProbeVariant; view:"bar"|"docked"|"fullscreen"; direction:"ltr"|"rtl"; state:ReadState; avatar?:boolean; clickable?:boolean; empty?:boolean; noActions?:boolean; intrinsic?:boolean; dockedContent?:"short"|"tall"};
+type Data={searchVariant:SearchVariant; variant:"bar"|"view"; scope?:"avatar"|"fullscreen"; view:"bar"|"docked"|"fullscreen"; direction:"ltr"|"rtl"; state:ReadState; avatar?:boolean; clickable?:boolean; empty?:boolean; noActions?:boolean; intrinsic?:boolean; dockedContent?:"short"|"tall"; blurOnRest?:boolean};
 
 const mount:Case["mount"]=(mtrl,host,data)=>{
-  const {variant,view,direction,state,avatar,clickable,empty,noActions,intrinsic,dockedContent}=data as Data;
-  const appearance: SearchVariant = variant === "divided" ? "divided" : "contained";
+  const {searchVariant,view,direction,state,avatar,clickable,empty,noActions,intrinsic,dockedContent,blurOnRest}=data as Data;
   const page=window as Window & {conformanceSearch?:SearchComponent};
   page.conformanceSearch?.destroy();
   document.documentElement.dir=direction;
   host.style.width="420px";
   host.style.display="block";
   const icon='<svg viewBox="0 0 24 24"><path fill="currentColor" d="M4 4h16v16H4z"/></svg>';
-  // The view probe must not paint a suggestion's second line. That span is the
-  // sidecar's supporting-text, and it is not the header token.
   const suggestions = dockedContent
     ? Array.from({ length: dockedContent === "short" ? 1 : 20 }, (_, index) => ({ text: `Result ${index + 1}` }))
-    : [{text:"Today",icon,...(variant==="view"?{}:{supportingText:"Recent item"}),group:"Recent"},{text:"Saved",icon,group:"Recent"},{text:"All",icon,group:"Browse"}];
+    : [{text:"Today",icon,supportingText:"Recent item",group:"Recent"},{text:"Saved",icon,group:"Recent"},{text:"All",icon,group:"Browse"}];
   const create=mtrl.createSearch as unknown as (config:SearchConfig)=>SearchComponent;
   const search=create({
-    variant:appearance,viewMode:view==="fullscreen"?"fullscreen":"docked",
+    variant:searchVariant,viewMode:view==="fullscreen"?"fullscreen":"docked",
     disabled:state==="disabled", expandOnFocus:false,collapseOnBlur:false, fullWidth:!intrinsic, placeholder:"Search records",
     value:empty?"":"Notes",showClearButton:!empty&&!noActions,
     leadingIcon:icon,trailingItems:noActions?[]:[{id:"profile",content:avatar?"<span>A</span>":icon,type:avatar?"avatar":"icon",ariaLabel:"Profile",...(avatar&&clickable?{onClick:()=>{}}:{})}],
@@ -33,25 +26,80 @@ const mount:Case["mount"]=(mtrl,host,data)=>{
   page.conformanceSearch=search;
   host.append(search.element);
   if(view!=="bar") search.expand();
-  // Opening the view focuses the input on the next frame, so a rest reading of
-  // that input never matches. Register the release after expand, and only for
-  // the catalogue view probe: the existing docked cases stay focused.
-  if(variant==="view"){
-    const field=search.element.querySelector<HTMLInputElement>(".mtrl-search__input");
-    requestAnimationFrame(()=>{ field?.blur(); });
-  }
   const input=search.element.querySelector<HTMLInputElement>(".mtrl-search__input");
   if(!input || input.disabled!==(state==="disabled") || search.isExpanded()!==(view!=="bar")) throw new Error("Search did not mount with the expected state");
+  if (blurOnRest) {
+    const deepActive = (): Element | null => {
+      let el: Element | null = document.activeElement;
+      while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
+      return el;
+    };
+    if (view === "bar") {
+      const active = deepActive();
+      if (active instanceof HTMLElement && search.element.contains(active)) active.blur();
+    } else {
+      delete search.element.dataset.restFocusSettled;
+      const deadline = performance.now() + 2000;
+      let blurred = false;
+      let previous: Element | null | undefined;
+      let equalFrames = 0;
+      const fail = (message: string) => {
+        setTimeout(() => { throw new Error(message); }, 0);
+      };
+      const poll = () => {
+        if (!search.isExpanded()) {
+          fail("Search collapsed before rest focus settled");
+          return;
+        }
+        const active = deepActive();
+        if (!blurred) {
+          if (active === input) {
+            input.blur();
+            blurred = true;
+            previous = undefined;
+            equalFrames = 0;
+          } else if (performance.now() >= deadline) {
+            fail("Search expanded rest focus never landed on input before deadline");
+            return;
+          }
+          requestAnimationFrame(poll);
+          return;
+        }
+        if (active === input || (active instanceof Node && search.element.contains(active))) {
+          if (active instanceof HTMLElement) active.blur();
+          previous = undefined;
+          equalFrames = 0;
+        } else if (previous !== undefined && active === previous) {
+          equalFrames += 1;
+          if (equalFrames >= 2) {
+            search.element.dataset.restFocusSettled = "true";
+            return;
+          }
+        } else {
+          previous = active;
+          equalFrames = 1;
+        }
+        if (performance.now() >= deadline) {
+          fail("Search post-blur activeElement did not stabilize across two consecutive frames before deadline");
+          return;
+        }
+        requestAnimationFrame(poll);
+      };
+      requestAnimationFrame(poll);
+    }
+  }
 };
 
 const input=".mtrl-search__input";
 const search=".mtrl-search";
 const bar=".mtrl-search__container";
 const parts = [
-  part("input",input),part("root",search),part("header",bar),part("surface",".mtrl-search__surface"),part("backdrop",".mtrl-search__surface","::backdrop"),
-  part("label",input,"::placeholder"),part("inputWrap",".mtrl-search__input-wrapper"),
-  part("leading",".mtrl-search__leading-icon"),part("leadingGlyph",".mtrl-search__leading-icon svg"),
-  part("trailing",".mtrl-search__trailing-icon"),part("trailingGlyph",".mtrl-search__trailing-icon svg"),
+  part("input",input),part("root",search),part("header",bar),part("container",bar),part("state-layer",bar),
+  part("surface",".mtrl-search__surface"),part("backdrop",".mtrl-search__surface","::backdrop"),
+  part("label",input,"::placeholder"),part("supporting-text",input,"::placeholder"),part("input-text",input),
+  part("inputWrap",".mtrl-search__input-wrapper"),
+  part("leading",".mtrl-search__leading-icon"),part("leadingGlyph",".mtrl-search__leading-icon svg"),part("leading-icon",".mtrl-search__leading-icon svg"),
+  part("trailing",".mtrl-search__trailing-icon"),part("trailingGlyph",".mtrl-search__trailing-icon svg"),part("trailing-icon",".mtrl-search__trailing-icon svg"),
   part("clear",".mtrl-search__clear-button"),part("clearGlyph",".mtrl-search__clear-button svg"),
   part("avatar",".mtrl-search__avatar"),part("avatarGlyph",".mtrl-search__avatar > *"),
   part("divider",".mtrl-search__divider"),part("results",".mtrl-search__content"),
@@ -61,13 +109,31 @@ const parts = [
 ];
 
 const cases:Case[]=[];
-for(const variant of ["contained","divided"] as const) {
-  const base:Data={variant,view:"bar",direction:"ltr",state:"rest",empty:true};
+for(const searchVariant of ["contained","divided"] as const) {
+  const base:Data={searchVariant,variant:"bar",view:"bar",direction:"ltr",state:"rest",empty:true};
   const add=(id:string,config:Data,scheme:"light"|"dark"="light",density=0)=>{
+    const probeVariant:Data["variant"] = config.view === "bar" ? "bar" : "view";
+    const probeScope:Data["scope"] = config.view === "fullscreen" ? "fullscreen" : config.avatar ? "avatar" : undefined;
+    const fullConfig:Data = {
+      ...config,
+      variant: probeVariant,
+      ...(probeScope ? { scope: probeScope } : {}),
+      ...(config.state === "rest" ? { blurOnRest: true } : {}),
+    };
+    const restSettled = config.state === "rest" && config.view !== "bar"
+      ? [part("verifiedState", `${search}[data-rest-focus-settled="true"] ${input}[aria-expanded="true"]`)]
+      : interaction("verifiedState", input, config.state);
     cases.push({
-      id:`${variant}/${id}`,mount,config,scheme,density,properties:fieldProperties,before:config.view==="bar"?0:380,
+      id:`${searchVariant}/${id}`,mount,config:fullConfig,scheme,density,properties:fieldProperties,before:config.view==="bar"?0:380,
       state:config.state,focusTarget:config.state==="focus"?input:undefined,
-      parts:[...parts,...interaction("verifiedState",input,config.state)],
+      parts:[...parts,...restSettled],
+      ...(config.state === "rest" ? {
+        declaredGaps: [{
+          part: "surface-tint-layer",
+          reason: "The search bar and view paint their tonal surface directly without a separate surface-tint layer.",
+          disposition: "literal" as const,
+        }],
+      } : {}),
     });
   };
   for(const scheme of ["light","dark"] as const) {
@@ -81,49 +147,43 @@ for(const variant of ["contained","divided"] as const) {
   for(const density of [-1,-2,-3]) add(`bar/density/${density}`,base,"light",density);
   add("bar/rtl",{...base,direction:"rtl"});
   add("docked/rtl",{...base,view:"docked",direction:"rtl",empty:false});
+  add("docked/light/hover",{...base,view:"docked",empty:false,state:"hover"});
   add("docked/light/focus",{...base,view:"docked",empty:false,state:"focus"});
-  if (variant === "contained") {
+  add("docked/light/pressed",{...base,view:"docked",empty:false,state:"pressed"});
+  if (searchVariant === "contained") {
     for (const dockedContent of ["short", "tall"] as const) {
       add(`docked/light/${dockedContent}-content`, {...base, view:"docked", dockedContent});
       cases.at(-1)!.viewport = { width: 960, height: 600 };
     }
   }
-  if (variant === "contained") cases.push({
+  if (searchVariant === "contained") cases.push({
     id: "contained/bar/light/avatar-focus", mount,
-    config: {...base, avatar: true, clickable: true, state: "focus"},
+    config: {...base, scope: "avatar", avatar: true, clickable: true, state: "focus"},
     state: "focus", focusTarget: ".mtrl-search__avatar", properties: fieldProperties,
     parts: [...parts, part("verifiedState", ".mtrl-search__avatar:focus-visible")],
   });
 }
 
-// The catalogue names the input `input-text`. The stylesheet names it `input`.
-// The open view's container colour is the header fill; the docked surface
-// itself is transparent. Supporting text is not mounted: the placeholder is a
-// different element, and a suggestion's second line is not the header token.
-const supportingTextGap = {
-  part: "supporting-text",
-  reason: "The field paints the input and its placeholder, and mounts no supporting-text element.",
+// Probe cases for the catalogue's bar/view axes. The bar's input-text family
+// and the open view's header input and container colour had no landed case
+// with a measured witness. The view probe releases the expand focus and waits
+// for it to settle, as the landed rest views do.
+const surfaceTintGap = {
+  part: "surface-tint-layer",
+  reason: "The search bar and view paint their tonal surface directly without a separate surface-tint layer.",
   disposition: "literal" as const,
 };
-const stateLayerGap = {
-  part: "state-layer",
-  reason: "The bar recolours its container on hover and focus, and paints no separate state-layer element.",
-  disposition: "literal" as const,
-};
-const probe = (id: string, config: Data, extra: ReturnType<typeof part>[], declaredGaps: Case["declaredGaps"]) => {
+const probe = (id: string, config: Data, extras: ReturnType<typeof part>[], declaredGaps?: Case["declaredGaps"]) => {
   cases.push({
     id, mount, config, scheme: "light", properties: fieldProperties,
     before: config.view === "bar" ? 0 : 380, state: config.state,
-    parts: [...parts, ...extra, ...interaction("verifiedState", input, config.state)],
-    declaredGaps,
+    parts: [...parts, ...extras, ...interaction("verifiedState", input, config.state)],
+    ...(declaredGaps ? { declaredGaps } : {}),
   });
 };
-const barProbe: Data = { variant: "bar", view: "bar", direction: "ltr", state: "rest", empty: true };
-const inputText = part("input-text", input);
-probe("probe/bar/rest", barProbe, [inputText], [supportingTextGap]);
-probe("probe/bar/hover", { ...barProbe, state: "hover" }, [], [stateLayerGap]);
-probe("probe/bar/pressed", { ...barProbe, state: "pressed" }, [], [stateLayerGap]);
-probe("probe/view/rest", { variant: "view", view: "docked", direction: "ltr", state: "rest", empty: false },
-  [inputText, part("container", bar)], [supportingTextGap]);
-
+const barProbe: Data = { searchVariant: "contained", variant: "bar", view: "bar", direction: "ltr", state: "rest", empty: true, blurOnRest: true };
+probe("probe/bar/rest", barProbe, [], [surfaceTintGap]);
+probe("probe/bar/hover", { ...barProbe, state: "hover", blurOnRest: false }, []);
+probe("probe/bar/pressed", { ...barProbe, state: "pressed", blurOnRest: false }, []);
+probe("probe/view/rest", { searchVariant: "contained", variant: "view", view: "docked", direction: "ltr", state: "rest", empty: false, blurOnRest: true }, [], [surfaceTintGap]);
 await runFieldFixture("search",cases,id=>["root","header","input","surface","leading","leadingGlyph",...(id.includes("/docked/")||id.includes("/fullscreen/")?["results","suggestion","suggestionText"]:[])]);

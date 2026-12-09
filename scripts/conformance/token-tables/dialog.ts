@@ -7,8 +7,12 @@ const tables: ComponentTables = {
     // heading; the optional BodyMedium paragraph below it is not the subhead.
     "subhead.size": "title", "subhead.line-height": "title", "subhead.tracking": "title",
     action: "action", divider: "divider",
+    "action.state-layer": "action.state-layer",
+    "pressed.action.state-layer": "action.state-layer",
     header: "header", "header.headline": "title", "header.icon": "closeIcon",
     "action-bar": "footer", "action-bar.label-text": "action",
+    "action-bar.state-layer": "action-bar.state-layer",
+    "pressed.action-bar.state-layer": "action-bar.state-layer",
   },
   cases: [
     { match: { variant: "basic" }, fixtureCase: "900/medium/light/basic-geometry" },
@@ -19,6 +23,9 @@ const tables: ComponentTables = {
     { match: { variant: "basic", state: "pressed" }, fixtureCase: "900/medium/light/pressed" },
     { match: { variant: "fullscreen" }, fixtureCase: "360/fullscreen/light/header" },
     { match: { variant: "fullscreen", scope: "with-divider" }, fixtureCase: "360/fullscreen/light/rest" },
+    { match: { variant: "fullscreen", state: "hover" }, fixtureCase: "360/fullscreen/light/hover" },
+    { match: { variant: "fullscreen", state: "focus-visible" }, fixtureCase: "360/fullscreen/light/focus" },
+    { match: { variant: "fullscreen", state: "pressed" }, fixtureCase: "360/fullscreen/light/pressed" },
   ],
   approved: {
     "md.comp.dialog.container.color": "dialog/colour/basic",
