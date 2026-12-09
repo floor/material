@@ -123,14 +123,19 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
     expect(rows).toHaveLength(4722);
     expect(rows.filter(row => row.inDenominator)).toHaveLength(4598);
     expect(rows.filter(row => row.state === "not-applicable")).toHaveLength(124);
+    expect(missing).toHaveLength(273);
     expect(missing.every(row => row.inDenominator && row.reasonCode === "unimplemented-variant")).toBe(true);
     expect([...counts].map(([issue, tokens]) => [issue, tokens.length]).sort()).toEqual([
       [1125, 24], [1126, 33], [1134, 20], [1135, 21], [1136, 28],
       [1141, 13], [1142, 12], [1143, 15], [1144, 8],
-      [1145, 1], [1146, 6], [1147, 3], [1148, 7], [1149, 1], [1150, 1], [1151, 1],
-      [1154, 28], [1155, 3], [1161, 1], [1162, 1], [1163, 1], [1164, 1], [1166, 5], [1167, 2], [1168, 18], [981, 16],
+      [1146, 6], [1147, 3], [1148, 7], [1150, 1],
+      [1154, 28], [1155, 3], [1161, 1], [1162, 1], [1163, 1], [1164, 1], [1166, 5], [1167, 2], [1168, 18],
+      [1236, 3], [1237, 1], [1238, 2], [981, 16],
     ]);
-    for (const tokens of counts.values()) expect(new Set(tokens.map(row => row.issueKey)).size).toBe(1);
+    // One issue per gap; #1238 tracks two distinct dialog gaps, each with its own key.
+    for (const [issue, tokens] of counts) {
+      expect(new Set(tokens.map(row => row.issueKey)).size).toBe(issue === 1238 ? 2 : 1);
+    }
     const available = resolveToken("md.comp.fab.primary.container.color");
     expect(available.state).toBe("not-yet-measured");
     expect(available.issue).toBeUndefined();
@@ -146,6 +151,37 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
     expect(row.reason).toContain("2026-11-19");
   });
 
+  test("the app-bar subtitle, side-sheet detached and dialog rows share their issues", () => {
+    for (const [token, issue, key] of [
+      ["md.comp.app-bar.small.subtitle.font", 1236, "app-bar/subtitle"],
+      ["md.comp.app-bar.medium.subtitle.font", 1236, "app-bar/subtitle"],
+      ["md.comp.app-bar.large.subtitle.font", 1236, "app-bar/subtitle"],
+      ["md.comp.sheet.side.detached.container.shape", 1237, "side-sheet/detached"],
+      ["md.comp.dialog.with-icon.icon.color", 1238, "dialog/with-icon"],
+      ["md.comp.full-screen-dialog.header.on-scroll.container.color", 1238, "full-screen-dialog/on-scroll"],
+    ] as const) {
+      expect(resolveToken(token)).toMatchObject({
+        state: "not-implemented", inDenominator: true, issue, issueKey: key, reasonCode: "unimplemented-variant",
+      });
+    }
+  });
+
+  test("a surface-tint row is an accepted deviation in the denominator, never measured", () => {
+    const rows = resolveCatalogue();
+    const tints = rows.filter(row => /\.surface-tint-layer\.color$/.test(row.token));
+    const deviations = tints.filter(row => row.state === "accepted-deviation");
+    expect(tints).toHaveLength(27);
+    expect(deviations).toHaveLength(26);
+    expect(deviations.every(row => row.inDenominator && row.reasonCode === "accepted-deviation")).toBe(true);
+    expect(new Set(deviations.map(row => row.issueKey))).toEqual(new Set(["surface-tint-layer"]));
+    const sample = deviations[0]!;
+    expect(sample.reason).toContain("surface-container roles");
+    // The superseded baseline set leaves the denominator under its own rule.
+    const legacy = resolveToken("md.comp.navigation-bar.container.surface-tint-layer.color");
+    expect(legacy).toMatchObject({ state: "not-applicable", inDenominator: false, reasonCode: "superseded" });
+    expect(rows.filter(row => row.inDenominator)).toHaveLength(4598);
+  });
+
   test("Menu API gaps, tint and grammar-review tokens keep their distinct dispositions", () => {
     const menu = (token: string) => resolveToken(token, { cataloguePage: "menus" });
     expect(menu("md.comp.menus.horizontal.container.shape")).toMatchObject({
@@ -158,7 +194,7 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
       state: "not-implemented", inDenominator: true, issue: 1136,
     });
     expect(menu("md.comp.menu.container.surface-tint-layer.color")).toMatchObject({
-      state: "not-measurable", inDenominator: true, reasonCode: "no-separate-tint-paint",
+      state: "accepted-deviation", inDenominator: true, reasonCode: "accepted-deviation",
     });
     for (const [token, issue] of [
       ["md.comp.menus.horizontal.icon-only.menu-item.selected.shape", 1134],
