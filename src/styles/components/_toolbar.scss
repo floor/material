@@ -5,7 +5,11 @@
 // - docked: 64dp, full width, square corners, no shadow, 16dp at each end,
 //   items spread across the width or centred 32dp apart
 // - floating: 64dp pill, 8dp padding, items 4dp apart, elevation level 1,
-//   16dp from the window edge (24dp when vertical), a FAB 8dp away
+//   16dp from the window edge (24dp when vertical), a FAB 8dp away.
+//   The pill's padding and minimum height are --mtrl-toolbar-padding and
+//   --mtrl-toolbar-min-height (the published prefix). A page sets them on
+//   the toolbar; they are not specified on the inner root, so the value
+//   inherits into the shadow root. The fallbacks are the sizes above.
 // - standard on surface container, vibrant on primary container
 @use '../../styles/abstract/base' as base;
 @use '../../styles/abstract/variables' as v;
@@ -122,7 +126,13 @@ $item: '--#{$component}-item';
 
     .#{$component}__bar {
       gap: 4px;
-      padding: 8px;
+      // Leading and trailing space 8dp, container height 64dp
+      // (https://m3.material.io/components/toolbars/specs, read 2026-12-06;
+      // Compose FloatingToolbarTokens ContainerLeadingSpace,
+      // ContainerTrailingSpace and ContainerHeight). Read as variables, not
+      // written on the toolbar root, so the host's value inherits in.
+      padding: var(--#{base.$prefix}-toolbar-padding, 8px);
+      min-height: var(--#{base.$prefix}-toolbar-min-height, 64px);
       background-color: var(--#{$component}-container);
       border-radius: var(--#{$component}-shape, #{v.shape('full')});
     }

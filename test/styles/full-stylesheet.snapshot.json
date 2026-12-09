@@ -2921,6 +2921,8 @@
     "--mtrl-toolbar-item-selected-tonal-color",
     "--mtrl-toolbar-item-selected-tonal-container",
     "--mtrl-toolbar-margin",
+    "--mtrl-toolbar-min-height",
+    "--mtrl-toolbar-padding",
     "--mtrl-tooltip-arrow-color",
     "--open",
     "--outlined",

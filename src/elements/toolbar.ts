@@ -22,6 +22,11 @@
  *
  * Parts: `toolbar`, `bar`, `fab`, `overflow`.
  *
+ * `--mtrl-toolbar-padding` and `--mtrl-toolbar-min-height` set the floating
+ * pill's padding and minimum height. The defaults are 8px and 64px, the
+ * Material floating toolbar's leading and trailing space and container
+ * height. Set them on the host; they inherit into the shadow root.
+ *
  * @module elements
  */
 

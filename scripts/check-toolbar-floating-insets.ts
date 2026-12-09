@@ -3,11 +3,11 @@
  * The floating toolbar's insets, outside any site: `<m-toolbar variant="floating">`
  * and the factory, each with two icon buttons and two labelled buttons.
  *
- * Prints the bar's padding and min-height, and the gap from the bar edge to
- * each item's box. The defaults are the sizes the sheet paints today (8px
- * padding, 64px min-height). Setting `--mtrl-toolbar-padding` and
- * `--mtrl-toolbar-min-height` is reported too: until the sheet reads those
- * properties, the painted sizes stay put.
+ * The defaults are the Material sizes the sheet paints: 8px padding and a
+ * 64px minimum height. A 40px item in that border-box bar sits 12px from the
+ * top and bottom and 8px from the ends. Setting `--mtrl-toolbar-padding` and
+ * `--mtrl-toolbar-min-height` on the host, or on the factory root, changes
+ * the painted padding and minimum height.
  *
  *   bun run scripts/check-toolbar-floating-insets.ts
  *   bun run scripts/check-toolbar-floating-insets.ts --webkit
@@ -122,12 +122,17 @@ const read = (page: Page): Promise<{ element: Mount; factory: Mount }> =>
       };
     };
     const overridden = (target: HTMLElement, bar: Element) => {
+      // The bar's min-height transitions. Freeze it so the read is the target.
+      const node = bar as HTMLElement;
+      const transition = node.style.transition;
+      node.style.transition = "none";
       target.style.setProperty("--mtrl-toolbar-padding", "20px");
       target.style.setProperty("--mtrl-toolbar-min-height", "80px");
       const style = getComputedStyle(bar);
       const reading = { padding: [style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft], minHeight: style.minHeight };
       target.style.removeProperty("--mtrl-toolbar-padding");
       target.style.removeProperty("--mtrl-toolbar-min-height");
+      node.style.transition = transition;
       return reading;
     };
 
@@ -195,9 +200,22 @@ try {
     console.log(`  override: padding ${mount.override.padding.join(" ")} min-height ${mount.override.minHeight}`);
     assert.deepEqual(mount.padding, ["8px", "8px", "8px", "8px"], `${engine} ${kind} padding`);
     assert.equal(mount.minHeight, "64px", `${engine} ${kind} min-height`);
+    assert.equal(mount.boxSizing, "border-box", `${engine} ${kind} box`);
+    assert.equal(mount.bar.h, 64, `${engine} ${kind} bar height`);
     assert.equal(mount.items.length, 4, `${engine} ${kind} items`);
-    for (const item of mount.items) assert.ok(item.inner.w > 0 && item.inner.h > 0, `${engine} ${kind} ${item.label} has no box`);
-    assert.ok(mount.bar.h + 0.5 >= 64, `${engine} ${kind} bar is ${mount.bar.h}px`);
+    if (mount.slotDisplay) assert.equal(mount.slotDisplay, "contents", `${engine} ${kind} slot`);
+    for (const item of mount.items) {
+      assert.equal(item.inner.h, 40, `${engine} ${kind} ${item.label} height`);
+      assert.equal(item.inset.top, 12, `${engine} ${kind} ${item.label} top inset`);
+      assert.equal(item.inset.bottom, 12, `${engine} ${kind} ${item.label} bottom inset`);
+    }
+    assert.equal(mount.items[0]!.inner.w, 40, `${engine} ${kind} icon width`);
+    assert.equal(mount.items[1]!.inner.w, 40, `${engine} ${kind} icon width`);
+    assert.equal(mount.items[0]!.inset.left, 8, `${engine} ${kind} leading inset`);
+    assert.equal(mount.items[3]!.inset.right, 8, `${engine} ${kind} trailing inset`);
+    for (const gap of mount.gaps) assert.equal(gap, 4, `${engine} ${kind} gap`);
+    assert.deepEqual(mount.override.padding, ["20px", "20px", "20px", "20px"], `${engine} ${kind} padding token`);
+    assert.equal(mount.override.minHeight, "80px", `${engine} ${kind} min-height token`);
   }
   console.log(`Floating toolbar insets measured in ${engine}.`);
 } finally {

@@ -37,6 +37,12 @@ const isElementItem = (item: ToolbarItem): item is ToolbarElementItem =>
  * walked with the arrow keys, Home and End. A paired FAB sits beside it,
  * outside that tab stop.
  *
+ * A floating toolbar's pill padding and minimum height are
+ * `--mtrl-toolbar-padding` (8px) and `--mtrl-toolbar-min-height` (64px).
+ * Set them on the toolbar's own element. The defaults are the Material
+ * floating toolbar's 8dp leading and trailing space and 64dp container
+ * height (https://m3.material.io/components/toolbars/specs).
+ *
  * @param config - Toolbar configuration
  * @returns A toolbar component
  * @category Components
