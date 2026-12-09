@@ -67,6 +67,9 @@
         "id": "segmented-button/container-height",
         "property": "Container height",
         "aspect": "size",
+        "m3Token": "md.comp.outlined-segmented-button.container.height",
+        "case": "single/rest",
+        "element": "root",
         "m3Tokens": [
           "md.comp.outlined-segmented-button.container.height"
         ],
@@ -100,6 +103,12 @@
         "id": "segmented-button/corner",
         "property": "Container corner radius",
         "aspect": "shape",
+        "m3Token": "md.comp.outlined-segmented-button.shape",
+        "case": "single/one segment",
+        "element": "first paint",
+        "m3Tokens": [
+          "md.comp.outlined-segmented-button.shape"
+        ],
         "variant": "one segment",
         "state": "rest",
         "density": 0,
@@ -260,6 +269,9 @@
         "id": "segmented-button/icon-size",
         "property": "Icon size",
         "aspect": "size",
+        "m3Token": "md.comp.outlined-segmented-button.with-icon.icon.size",
+        "case": "single/icons",
+        "element": "icon",
         "m3Tokens": [
           "md.comp.outlined-segmented-button.with-icon.icon.size"
         ],
@@ -1627,6 +1639,9 @@
         "id": "segmented-button/outline-colour",
         "property": "Outline tone",
         "aspect": "colour",
+        "m3Token": "md.comp.outlined-segmented-button.outline.color",
+        "case": "single/rest",
+        "element": "middle paint",
         "m3Tokens": [
           "md.comp.outlined-segmented-button.outline.color"
         ],
@@ -1675,6 +1690,9 @@
         "id": "segmented-button/outline-width",
         "property": "Outline width",
         "aspect": "shape",
+        "m3Token": "md.comp.outlined-segmented-button.outline.width",
+        "case": "single/rest",
+        "element": "middle paint",
         "m3Tokens": [
           "md.comp.outlined-segmented-button.outline.width"
         ],
@@ -1784,6 +1802,9 @@
         "id": "segmented-button/selected-container-colour/single",
         "property": "Selected container tone",
         "aspect": "colour",
+        "m3Token": "md.comp.outlined-segmented-button.selected.container.color",
+        "case": "single/rest",
+        "element": "first paint",
         "m3Tokens": [
           "md.comp.outlined-segmented-button.selected.container.color"
         ],
@@ -1830,9 +1851,58 @@
         "issue": null
       },
       {
+        "id": "segmented-button/selected-icon-colour",
+        "property": "Selected icon tone",
+        "aspect": "colour",
+        "m3Token": "md.comp.outlined-segmented-button.selected.with-icon.icon.color",
+        "case": "single/rest",
+        "element": "checkmark",
+        "m3Tokens": [
+          "md.comp.outlined-segmented-button.selected.with-icon.icon.color"
+        ],
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/segmented-buttons/specs",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.selected.with-icon.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "segmented-button/selected-label-colour",
         "property": "Selected label tone",
         "aspect": "colour",
+        "m3Token": "md.comp.outlined-segmented-button.selected.label-text.color",
+        "case": "single/rest",
+        "element": "selected label",
         "m3Tokens": [
           "md.comp.outlined-segmented-button.selected.label-text.color"
         ],
@@ -1881,6 +1951,9 @@
         "id": "segmented-button/unselected-label-colour",
         "property": "Unselected label tone",
         "aspect": "colour",
+        "m3Token": "md.comp.outlined-segmented-button.unselected.label-text.color",
+        "case": "single/rest",
+        "element": "label",
         "m3Tokens": [
           "md.comp.outlined-segmented-button.unselected.label-text.color"
         ],
@@ -1928,7 +2001,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "74a06df862b58cf1fb238b3b2edd2ddec789170509ec5c099fbfd0d0c9d75288",
-    "measurementHash": "a9a9f5b0859f07c44f8a19e1c090ce66b61c4f74896c8e4f1048864a0d5ba7b4"
+    "inputHash": "0bb2d6a7eabb9886fb6b33a78fa767d6d5408ca68bb44942571618c4d8d1a57f",
+    "measurementHash": "9bc30105e697038e101938fe5e4a063c94a9ed221328e3bc00c823934d4c2315"
   }
 }
