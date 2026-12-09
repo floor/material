@@ -528,8 +528,22 @@ test("font-family tokens and unresolved typography placeholders stay manual", ()
 test("qualified paint tokens stay manual where the fixture cannot sample a layer", () => {
   const card = generateComponentRows("card");
   expect(card.manual.some(row => row.token === "md.comp.filled-card.container.shadow-color")).toBe(true);
+  expect(card.manual.find(row => row.token === "md.comp.outlined-card.container.shadow-color")?.reason).toContain("level 0");
   expect(card.rows.some(row => row.m3Token === "md.comp.elevated-card.container.shadow-color")).toBe(true);
-  expect(card.manual.some(row => row.token === "md.comp.filled-card.focus.state-layer.opacity")).toBe(true);
+  expect(card.rows.find(row => row.m3Token === "md.comp.filled-card.focus.state-layer.color")).toMatchObject({
+    case: "filled/light/focus", probe: { part: "layer", style: "backgroundColor" },
+  });
+  expect(card.rows.find(row => row.m3Token === "md.comp.filled-card.focus.state-layer.opacity")).toMatchObject({
+    case: "filled/light/focus", probe: { part: "layer", read: "opacity" },
+  });
+  expect(card.rows.find(row => row.m3Token === "md.comp.filled-card.focus.indicator.color")).toMatchObject({
+    case: "filled/light/focus", probe: { part: "card", style: "outlineColor" },
+  });
+  for (const variant of ["elevated", "filled", "outlined"]) {
+    expect(card.manual.find(row => row.token === `md.comp.${variant}-card.icon.size`)?.reason).toContain("no icon");
+    expect(card.rows.find(row => row.m3Token === `md.comp.${variant}-card.focus.state-layer.color`)?.probe).toEqual({ part: "layer", style: "backgroundColor" });
+    expect(card.rows.find(row => row.m3Token === `md.comp.${variant}-card.focus.state-layer.opacity`)?.probe).toEqual({ part: "layer", read: "opacity" });
+  }
   expect(card.rows.some(row => row.m3Token === "md.comp.filled-card.hover.state-layer.opacity")).toBe(true);
   expect(generateComponentRows("slider").rows.some(row => row.m3Token.includes(".state-layer."))).toBe(false);
   const slider = bindings.find(binding => binding.id === "slider")!.rows;
