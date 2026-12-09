@@ -911,6 +911,43 @@
         "issue": null
       },
       {
+        "id": "navigation-drawer/m3/navigation-drawer/container/shape",
+        "property": "Container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.navigation-drawer.container.shape",
+        "case": "standard/light/ltr/selected/rest/0",
+        "element": "container",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerLarge",
+          "url": "https://m3.material.io/components/navigation-drawer/specs",
+          "section": "Tokens & specs · md.comp.navigation-drawer.container.shape",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0px",
+          "engines": null,
+          "resolved": {
+            "radius": "0px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null,
+        "candidate": true
+      },
+      {
         "id": "navigation-drawer/m3/navigation-drawer/divider/color",
         "property": "Divider color",
         "aspect": "colour",
@@ -2422,7 +2459,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "5120eb34b1fd7647eb6405764572c3fb1f3e237eef3542a2b20fafa765815399",
-    "measurementHash": "b06868d9cc681fbc60f3e1089e680f7c4a4349adbb0607348760f7977d1eb773"
+    "inputHash": "370bd614af32a3d498d0f6e0ce62db488a686663d73f438ecd4e84ae5cf4a088",
+    "measurementHash": "37c01363a85356e3695b88e2c6043c08705a153c433956549aeeb4c05d27ee2e"
   }
 }
