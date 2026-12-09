@@ -11,28 +11,48 @@ const cite = (token: string) => {
 };
 
 const css = (part: string, style: string): Probe => ({ part, style });
-const corner = (part: string, style: string): Probe => ({ part, style });
+const corner = (part: string, style: string, pill = false): Probe =>
+  pill ? { part, style, pill: true } : { part, style };
 
 const sized = ["xs", "s", "m", "l", "xl"] as const;
 const sizeWord = { xs: "xsmall", s: "small", m: "medium", l: "large", xl: "xlarge" } as const;
 
 /** One outer corner. The track piece keeps a different radius at the handle gap. */
-const cornerRow = (token: string, part: string, style: string, fixtureCase: string, variant?: string): RowSpec => [
+const cornerRow = (token: string, part: string, style: string, fixtureCase: string, variant?: string, pill = false): RowSpec => [
   `m3/${token.slice("md.comp.".length).replaceAll(".", "/")}`,
   "Track outer corner",
   "shape",
   fixtureCase,
-  corner(part, style),
+  corner(part, style, pill),
   undefined,
   variant,
   token,
   cite(token),
 ];
 
+/** The painted handle bar. The host box is 14px wide; the bar is the ::before width. */
+const handleWidth = (token: string, fixtureCase: string): RowSpec => [
+  `m3/${token.slice("md.comp.".length).replaceAll(".", "/")}`,
+  "Handle width",
+  "size",
+  fixtureCase,
+  css("handleInk", "width"),
+  undefined,
+  undefined,
+  token,
+  cite(token),
+];
+
 export const sliderCoverageSpecs: RowSpec[] = [
-  cornerRow("md.comp.slider.inactive.track.shape", "rest", "borderTopRightRadius", "xs/rest/light"),
-  cornerRow("md.comp.slider.active.track.shape", "active", "borderTopLeftRadius", "xs/rest/light"),
-  cornerRow("md.comp.slider.active.track.outer-corner.corner-size", "active", "borderTopLeftRadius", "xs/rest/light"),
+  cornerRow("md.comp.slider.inactive.track.shape", "rest", "borderTopRightRadius", "xs/rest/light", undefined, true),
+  cornerRow("md.comp.slider.active.track.shape", "active", "borderTopLeftRadius", "xs/rest/light", undefined, true),
+  cornerRow("md.comp.slider.active.track.outer-corner.corner-size", "active", "borderTopLeftRadius", "xs/rest/light", undefined, true),
+  handleWidth("md.comp.slider.handle.width", "xs/rest/light"),
+  handleWidth("md.comp.slider.active.handle.width", "xs/rest/light"),
+  handleWidth("md.comp.slider.hover.handle.width", "xs/hover/light"),
+  handleWidth("md.comp.slider.focus.handle.width", "xs/focus/light"),
+  handleWidth("md.comp.slider.pressed.handle.width", "xs/pressed/light"),
+  handleWidth("md.comp.slider.disabled.handle.width", "xs/disabled/light"),
   ...sized.flatMap((size): RowSpec[] => [
     cornerRow(
       `md.comp.slider.${sizeWord[size]}.inactive.track.shape.trailing`,
@@ -61,9 +81,7 @@ const painted: ReadonlyArray<readonly [string, string, string]> = [
   ["active.handle.color", "container.color", "handleInk"],
   ["handle.shape", "container.shape", "paintedHandle"],
   ["active.handle.shape", "container.shape", "paintedHandle"],
-  ["handle.width", "container.width", "handleInk"],
   ["handle.height", "container.height", "handleInk"],
-  ["active.handle.width", "container.width", "handleInk"],
   ["active.handle.height", "container.height", "handleInk"],
   ["handle.opacity", "container.opacity", "handleInk"],
   ["active.track.color", "container.color", "active"],
@@ -85,25 +103,26 @@ const painted: ReadonlyArray<readonly [string, string, string]> = [
   ["with-tick-marks.inactive.container.color", "icon.color", "ticks"],
   ["with-tick-marks.active.container.color", "icon.color", "activeTicks"],
   ["with-tick-marks.container.color", "icon.color", "ticks"],
-  ["with-tick-marks.inactive.container.opacity", "container.opacity", "ticks"],
-  ["with-tick-marks.active.container.opacity", "container.opacity", "activeTicks"],
-  ["with-tick-marks.container.opacity", "container.opacity", "ticks"],
+  ["with-tick-marks.inactive.container.opacity", "icon.opacity", "ticks"],
+  ["with-tick-marks.active.container.opacity", "icon.opacity", "activeTicks"],
+  ["with-tick-marks.container.opacity", "icon.opacity", "ticks"],
   ["value-indicator.container.color", "container.color", "bubble"],
   ["value-indicator.label.label-text.color", "label-text.color", "bubble"],
   ["value-indicator.label.label-text.size", "label-text.size", "bubble"],
   ["value-indicator.label.label-text.line-height", "label-text.line-height", "bubble"],
   ["value-indicator.label.label-text.tracking", "label-text.tracking", "bubble"],
   ["value-indicator.label.label-text.weight", "label-text.weight", "bubble"],
-  ["label.label-text.color", "label-text.color", "externalLabel"],
-  ["label.label-text.size", "label-text.size", "externalLabel"],
-  ["label.label-text.font-size", "label-text.size", "externalLabel"],
-  ["label.label-text.line-height", "label-text.line-height", "externalLabel"],
-  ["label.label-text.tracking", "label-text.tracking", "externalLabel"],
-  ["label.label-text.weight", "label-text.weight", "externalLabel"],
+  ["label.label-text.color", "label-text.color", "bubble"],
+  ["label.label-text.size", "label-text.size", "bubble"],
+  ["label.label-text.font-size", "label-text.size", "bubble"],
+  ["label.label-text.line-height", "label-text.line-height", "bubble"],
+  ["label.label-text.tracking", "label-text.tracking", "bubble"],
+  ["label.label-text.weight", "label-text.weight", "bubble"],
 ];
 
-const labelTails = painted.filter(([tail]) => tail.startsWith("label.label-text.")).map(([tail]) => tail);
-const valueTails = painted.filter(([tail]) => tail.startsWith("value-indicator.")).map(([tail]) => tail);
+const bubbleTails = painted
+  .filter(([tail]) => tail.startsWith("value-indicator.") || tail.startsWith("label.label-text."))
+  .map(([tail]) => tail);
 const tickRestTails = [
   "with-tick-marks.inactive.container.color",
   "with-tick-marks.active.container.color",
@@ -126,8 +145,7 @@ export const sliderProbeTable: Pick<ComponentTables, "parts" | "cases" | "proper
     { match: { state: "pressed" }, fixtureCase: "xs/pressed/light" },
     { match: { state: "disabled" }, fixtureCase: "xs/disabled/light" },
     { match: { state: "rest" }, fixtureCase: "xs/rest/light" },
-    { match: { state: "rest" }, fixtureCase: "xs/label/light", properties: labelTails },
-    { match: { state: "rest" }, fixtureCase: "xs/focus/light", properties: valueTails },
+    { match: { state: "rest" }, fixtureCase: "xs/focus/light", properties: bubbleTails },
     { match: { state: "rest" }, fixtureCase: "xs/discrete/light", properties: tickRestTails },
     { match: { state: "disabled" }, fixtureCase: "xs/discrete-disabled/light", properties: tickDisabledTails },
     { match: { state: "hover" }, fixtureCase: "xs/discrete-hover/light", properties: ["stop.color"] },
