@@ -2,6 +2,7 @@ import measuredProbeBindings from "../../conformance/probe-measurement-bindings.
 import { bottomSheetCoverageSpecs } from "./bottom-sheet-bindings";
 import { chipCoverageSpecs } from "./chips-coverage-bindings";
 import { datePickerCoverageSpecs } from "./datepicker-bindings";
+import { dialogCoverageSpecs } from "./dialog-bindings";
 import { splitButtonCoverageSpecs } from "./split-button-bindings";
 import { listCoverageSpecs } from "./list-bindings";
 import { menuCoverageSpecs } from "./menu-bindings";
@@ -575,6 +576,7 @@ export const bindings: FixtureBinding[] = [
     ["body-actions-spacing/basic", "Body to actions spacing", "spacing", "900/medium/light/basic-geometry", gap("body", "action", "bottom"), undefined, "basic"],
     ["button-spacing/basic", "Horizontal button spacing", "spacing", "900/medium/light/basic-geometry", gap("action", "action2", "right"), undefined, "basic"],
     ["divider-height/basic", "Divider height", "spacing", "900/medium/light/rest", height("divider"), "DividerTokens.Thickness", "basic"],
+    ...dialogCoverageSpecs,
   ]),
   fixture("divider", "Divider", [
     ["thickness/horizontal", "Divider thickness", "size", "full-width/horizontal/ltr/light", height("divider"), "DividerTokens.Thickness", "horizontal"],
