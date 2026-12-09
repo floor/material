@@ -312,7 +312,7 @@
           "section": "Tokens & specs · Tooltip - Plain · Plain tooltip container shape",
           "read": "2026-12-08",
           "resolved": {
-            "radius": "12dp"
+            "radius": "4dp"
           }
         },
         "compose": {
@@ -333,7 +333,7 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "match"
         },
         "note": "",
@@ -1216,7 +1216,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "2e717223f3e3d3907ac6581fd870ad5dd798df1e18b64781b4426c10eda5b7ac",
-    "measurementHash": "1ce02d5806d15c1d1aa7d31c12edb01a3a40f24bb9dfd6e71cc9814f5494e763"
+    "inputHash": "d0c8276699a2fa6ab84ce7527ec9989b2230086abbf666e28cc3e67e69f0c679",
+    "measurementHash": "a657bbe8872777a24d892c72546da25c46cdb5fcce58e27489e33b265d0b817b"
   }
 }
