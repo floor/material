@@ -203,7 +203,7 @@ describe('button stylesheet: colour styles', () => {
 describe('button stylesheet: states', () => {
   test('disabled uses on-surface roles', () => {
     const block = rule('.mtrl-button:disabled');
-    expect(declaration(block, 'color')).toBe('color-mix(in srgb, var(--mtrl-sys-color-on-surface-variant) 38%, transparent)');
+    expect(declaration(block, 'color')).toBe('color-mix(in srgb, var(--mtrl-sys-color-on-surface) 38%, transparent)');
     expect(declaration(block, 'background-color')).toBe('color-mix(in srgb, var(--mtrl-sys-color-on-surface) 10%, transparent)');
     expect(value('.mtrl-button--outlined:disabled', 'background-color')).toBe('transparent');
     expect(value('.mtrl-button--text:disabled', 'background-color')).toBe('transparent');
