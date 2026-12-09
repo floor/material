@@ -7200,6 +7200,41 @@
         "issue": null
       },
       {
+        "id": "chips/m3/chips/gap/horizontal",
+        "property": "Gap horizontal",
+        "aspect": "spacing",
+        "m3Token": "md.comp.chips.gap.horizontal",
+        "case": "chips/set/rest",
+        "element": "set",
+        "variant": "flat",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "4dp",
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Tokens & specs · md.comp.chips.gap.horizontal",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "8px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
         "id": "chips/m3/chips/height",
         "property": "Height",
         "aspect": "size",
@@ -7339,6 +7374,41 @@
         },
         "note": "",
         "issue": null
+      },
+      {
+        "id": "chips/m3/chips/input/padding/trailing",
+        "property": "Padding trailing",
+        "aspect": "spacing",
+        "m3Token": "md.comp.chips.input.padding.trailing",
+        "case": "input/rest",
+        "element": "action",
+        "variant": "flat",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "12dp",
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Tokens & specs · md.comp.chips.input.padding.trailing",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "8px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "chips/m3/chips/input/with-avatar/padding/leading",
@@ -11960,6 +12030,51 @@
         },
         "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
+      },
+      {
+        "id": "chips/m3/input-chip/outline/color",
+        "property": "Outline color",
+        "aspect": "colour",
+        "m3Token": "md.comp.input-chip.outline.color",
+        "case": "input/rest",
+        "element": "chip",
+        "variant": "flat",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Outline",
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Tokens & specs · md.comp.input-chip.outline.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#79747E",
+            "dark": "#938F99",
+            "seed": "#707973"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OutlineVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "chips/m3/input-chip/outline/width",
@@ -21548,7 +21663,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "1b1403351de3119a9978756fb288031108ae05cdee2c19c4ee9cd9515c5c2c71",
-    "measurementHash": "a12b1eda7273036a82a094d4b8d9e80c547cabf7489f670c3b008e9e16dee15e"
+    "inputHash": "c9263542b542c35e14a445525672c039b2264fa27ade000df661dcc5e2ff541f",
+    "measurementHash": "161d268fee9563b8e04a2d4dd2e2e96730e7e177bb81d6d51e7870a080130ba2"
   }
 }
