@@ -1,6 +1,7 @@
 import measuredProbeBindings from "../../conformance/probe-measurement-bindings.json";
 import { bottomSheetCoverageSpecs } from "./bottom-sheet-bindings";
 import { checkboxTailSpecs } from "./checkbox-bindings";
+import { loadingIndicatorTailSpecs } from "./loading-indicator-bindings";
 import { segmentedButtonTailSpecs } from "./segmented-button-bindings";
 import { chipCoverageSpecs } from "./chips-coverage";
 import { datePickerCoverageSpecs } from "./datepicker-bindings";
@@ -631,6 +632,7 @@ export const bindings: FixtureBinding[] = [
   fixture("loading-indicator", "Loading indicator", [
     ["container-height", "Container height", "size", "contained/indeterminate/light", height("root"), "LoadingIndicatorTokens.ContainerHeight"],
     ["container-width", "Container width", "size", "contained/indeterminate/light", width("root"), "LoadingIndicatorTokens.ContainerWidth"],
+    ...loadingIndicatorTailSpecs,
   ]),
   fixture("menu", "Menu", [
     ...menuCoverageSpecs,
