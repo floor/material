@@ -362,6 +362,74 @@
         "issue": null
       },
       {
+        "id": "toolbar/m3/toolbar/docked/container/max-spacing",
+        "property": "Container max spacing",
+        "aspect": "spacing",
+        "m3Token": "md.comp.toolbar.docked.container.max-spacing",
+        "case": "docked/standard/center",
+        "element": "bar",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "32dp (maximum)",
+          "url": "https://m3.material.io/components/toolbars/specs",
+          "section": "Tokens & specs · md.comp.toolbar.docked.container.max-spacing",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "32px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "toolbar/m3/toolbar/docked/container/min-spacing",
+        "property": "Container min spacing",
+        "aspect": "spacing",
+        "m3Token": "md.comp.toolbar.docked.container.min-spacing",
+        "case": "docked/standard/base/light",
+        "element": "bar",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "4dp (minimum)",
+          "url": "https://m3.material.io/components/toolbars/specs",
+          "section": "Tokens & specs · md.comp.toolbar.docked.container.min-spacing",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "4px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
         "id": "toolbar/m3/toolbar/docked/container/shape",
         "property": "Container shape",
         "aspect": "shape",
@@ -492,6 +560,40 @@
             "elevation": "1dp",
             "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 1px 3px 1px"
           }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "toolbar/m3/toolbar/floating/container/external-padding",
+        "property": "Container external padding",
+        "aspect": "spacing",
+        "m3Token": "md.comp.toolbar.floating.container.external-padding",
+        "case": "floating/standard/base/light",
+        "element": "bar",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/toolbars/specs",
+          "section": "Tokens & specs · md.comp.toolbar.floating.container.external-padding",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "8px",
+          "engines": null
         },
         "status": {
           "spec": "drift",
@@ -1192,6 +1294,40 @@
         "issue": null
       },
       {
+        "id": "toolbar/m3/toolbar/floating/horizontal/container/external-space",
+        "property": "Container external space",
+        "aspect": "spacing",
+        "m3Token": "md.comp.toolbar.floating.horizontal.container.external-space",
+        "case": "floating/standard/base/light",
+        "element": "external-space",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/toolbars/specs",
+          "section": "Tokens & specs · md.comp.toolbar.floating.horizontal.container.external-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "-344px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
         "id": "toolbar/m3/toolbar/floating/horizontal/container/height",
         "property": "Container height",
         "aspect": "size",
@@ -1267,6 +1403,40 @@
         },
         "note": "",
         "issue": null
+      },
+      {
+        "id": "toolbar/m3/toolbar/floating/vertical/container/external-space",
+        "property": "Container external space",
+        "aspect": "spacing",
+        "m3Token": "md.comp.toolbar.floating.vertical.container.external-space",
+        "case": "floating/standard/vertical-icons/light",
+        "element": "external-space",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "24dp",
+          "url": "https://m3.material.io/components/toolbars/specs",
+          "section": "Tokens & specs · md.comp.toolbar.floating.vertical.container.external-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "-600px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "toolbar/m3/toolbar/floating/vertical/container/width",
@@ -4288,7 +4458,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "acc4088a20d290723e0df4771ecb533eca3cf9c2fe55222f6252ca0cb3abaa80",
-    "measurementHash": "2199c48227adddf690525fcd7883def9f998248a0753af30cd8b5284acd7db91"
+    "inputHash": "16a1d0689ec75708faa4367de46b7a24398db29abe54d55486a5dd8961bbc9a8",
+    "measurementHash": "3e8f0e6f607fe3ceb090ccc9a3cf42475517d46a7c5f9a1bc5f0179f1224de5d"
   }
 }

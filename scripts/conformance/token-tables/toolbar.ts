@@ -11,6 +11,11 @@ const tables: ComponentTables = {
   parts: {
     container: "bar",
     "docked.container": "root",
+    "docked.container.min-spacing": "bar",
+    "docked.container.max-spacing": "bar",
+    "external-space": "external-space",
+    "external-edge": "external-edge",
+    "external-padding": "bar",
     button: "icon",
     "label-text": "labelText",
     icon: "iconGlyph",
@@ -28,6 +33,7 @@ const tables: ComponentTables = {
   cases: [
     { match: { scope: "floating" }, fixtureCase: "floating/standard/base/light" },
     { match: { scope: "docked" }, fixtureCase: "docked/standard/base/light" },
+    { match: { scope: "docked" }, properties: ["container.max-spacing"], fixtureCase: "docked/standard/center" },
     { match: { scope: "floating", orientation: "horizontal" }, fixtureCase: "floating/standard/base/light" },
     { match: { scope: "floating", orientation: "vertical" }, fixtureCase: "floating/standard/vertical-icons/light" },
     { match: { scope: "floating", group: "fab" }, fixtureCase: "floating/standard/fab-default/light" },
@@ -53,12 +59,12 @@ const tables: ComponentTables = {
   ],
   manual: [
     {
-      suffix: "docked.container.min-spacing",
-      reason: "Range token (4dp minimum): a single static fixture case cannot validate a min/max spacing bound.",
+      suffix: "floating.vibrant.button.selected.text.color",
+      reason: "The grammar reads the token's text segment as a button variant, so the label colour is not placed.",
     },
     {
-      suffix: "docked.container.max-spacing",
-      reason: "Range token (32dp maximum): a single static fixture case cannot validate a min/max spacing bound.",
+      suffix: "floating.vibrant.button.unselected.text.color",
+      reason: "The grammar reads the token's text segment as a button variant, so the label colour is not placed.",
     },
   ],
 };
