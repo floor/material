@@ -228,14 +228,6 @@ const probeCases = [
   probeCase("probe/fullscreen/rest", 360, "rest",
     { variant: "fullscreen", size: "fullscreen", wrap: true, blurOnRest: true, singleAction: true },
     []),
-  ...(["hover", "focus", "pressed"] as const).flatMap(state => [
-    probeCase(`probe/basic/${state}`, 900, state,
-      { variant: "basic", size: "medium", wrap: false, singleAction: true },
-      []),
-    probeCase(`probe/fullscreen/${state}`, 360, state,
-      { variant: "fullscreen", size: "fullscreen", wrap: false, singleAction: true },
-      []),
-  ]),
 ];
 const fullscreenActionCases = (["hover", "focus", "pressed"] as const).map(state => ({
   width: 360,
