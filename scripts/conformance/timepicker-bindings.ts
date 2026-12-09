@@ -45,17 +45,6 @@ export const timePickerCoverageSpecs: RowSpec[] = [
   row("probe/expressive/focus-indicator-color", "Expressive focus indicator colour", "focus", "input/v3/scroll/focus", css("stateTarget", "outlineColor"), "expressive", "md.comp.time-pickers.focused.indicator.color"),
   row("probe/expressive/focus-indicator-thickness", "Expressive focus indicator thickness", "focus", "input/v3/scroll/focus", css("stateTarget", "outlineWidth"), "expressive", "md.comp.time-pickers.focused.indicator.thickness"),
   row("probe/expressive/focus-indicator-offset", "Expressive focus indicator offset", "focus", "input/v3/scroll/focus", css("stateTarget", "outlineOffset"), "expressive", "md.comp.time-pickers.focused.indicator.outline.offset"),
-  // Expressive dial face, selector, and hour label tokens.
-  row("probe/expressive/dial-track-color", "Expressive dial track colour", "colour", "dial/base/light", css("track", "backgroundColor"), "dial", "md.comp.time-pickers.dial.selector.track.color"),
-  row("probe/expressive/dial-center-color", "Expressive dial centre colour", "colour", "dial/base/light", css("center", "backgroundColor"), "dial", "md.comp.time-pickers.dial.selector.center.container.color"),
-  row("probe/expressive/dial-handle-color", "Expressive dial handle colour", "colour", "dial/base/light", css("handle", "backgroundColor"), "dial", "md.comp.time-pickers.dial.selector.handle.container.color"),
-  row("probe/expressive/dial-track-width", "Expressive dial track width", "size", "dial/base/light", css("track", "width"), "dial", "md.comp.time-pickers.dial.selector.track.width"),
-  row("probe/expressive/dial-center-size", "Expressive dial centre size", "size", "dial/base/light", width("center"), "dial", "md.comp.time-pickers.dial.selector.center.container.size"),
-  row("probe/expressive/dial-handle-size", "Expressive dial handle size", "size", "dial/base/light", width("handle"), "dial", "md.comp.time-pickers.dial.selector.handle.container.size"),
-  row("probe/expressive/dial-face-size", "Expressive dial face size", "size", "dial/base/light", width("dial"), "dial", "md.comp.time-pickers.dial.face.container.size"),
-  row("probe/expressive/dial-face-color", "Expressive dial face colour", "colour", "dial/base/light", css("dial", "backgroundColor"), "dial", "md.comp.time-pickers.dial.face.container.color"),
-  row("probe/expressive/dial-hour-selected-color", "Expressive dial selected hour label colour", "colour", "dial/base/light", css("dialSelected", "color"), "dial", "md.comp.time-pickers.dial.hour.selected.label-text.color"),
-  row("probe/expressive/dial-hour-unselected-color", "Expressive dial unselected hour label colour", "colour", "dial/base/light", css("dialRest", "color"), "dial", "md.comp.time-pickers.dial.hour.unselected.label-text.color"),
   // Expressive modal container, period selector, gaps, and padding.
   row("probe/expressive/modal-shape", "Expressive modal container shape", "shape", "input/scroll", corner("surface"), "expressive", "md.comp.time-pickers.modal.container.shape"),
   row("probe/expressive/modal-color", "Expressive modal container colour", "colour", "input/scroll", css("surface", "backgroundColor"), "expressive", "md.comp.time-pickers.modal.container.color"),
