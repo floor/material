@@ -12818,4 +12818,95 @@
   "section": "Tokens & specs · md.comp.date-picker.modal.header.supporting-text.tracking",
   "read": "2026-12-06"
  }
+,
+ "dialog/probe/basic/subhead-font": {
+  "value": "Google Sans",
+  "url": "https://m3.material.io/components/dialogs/specs",
+  "section": "Tokens & specs · md.comp.dialog.subhead.font",
+  "read": "2026-12-06"
+ },
+ "dialog/probe/basic/headline-font": {
+  "value": "Google Sans",
+  "url": "https://m3.material.io/components/dialogs/specs",
+  "section": "Tokens & specs · md.comp.dialog.headline.font",
+  "read": "2026-12-06"
+ },
+ "dialog/probe/basic/supporting-text-font": {
+  "value": "Google Sans Text",
+  "url": "https://m3.material.io/components/dialogs/specs",
+  "section": "Tokens & specs · md.comp.dialog.supporting-text.font",
+  "read": "2026-12-06"
+ },
+ "dialog/probe/basic/action-label-font": {
+  "value": "Google Sans Text",
+  "url": "https://m3.material.io/components/dialogs/specs",
+  "section": "Tokens & specs · md.comp.dialog.action.label-text.font",
+  "read": "2026-12-06"
+ },
+ "dialog/probe/fullscreen/header-headline-font": {
+  "value": "Google Sans",
+  "url": "https://m3.material.io/components/dialogs/specs",
+  "section": "Tokens & specs · md.comp.full-screen-dialog.header.headline.font",
+  "read": "2026-12-06"
+ },
+ "dialog/probe/fullscreen/action-label-font": {
+  "value": "Google Sans Text",
+  "url": "https://m3.material.io/components/dialogs/specs",
+  "section": "Tokens & specs · md.comp.full-screen-dialog.action-bar.label-text.font",
+  "read": "2026-12-06"
+ },
+ "dialog/probe/basic/action-hover-layer": {
+  "value": "Primary",
+  "url": "https://m3.material.io/components/dialogs/specs",
+  "section": "Tokens & specs · md.comp.dialog.action.hover.state-layer.color",
+  "read": "2026-12-06"
+ },
+ "dialog/probe/basic/action-focus-layer": {
+  "value": "Primary",
+  "url": "https://m3.material.io/components/dialogs/specs",
+  "section": "Tokens & specs · md.comp.dialog.action.focus.state-layer.color",
+  "read": "2026-12-06"
+ },
+ "dialog/probe/basic/action-pressed-layer": {
+  "value": "Primary",
+  "url": "https://m3.material.io/components/dialogs/specs",
+  "section": "Tokens & specs · md.comp.dialog.action.pressed.state-layer.color",
+  "read": "2026-12-06"
+ },
+ "dialog/probe/fullscreen/action-hover-label": {
+  "value": "Primary",
+  "url": "https://m3.material.io/components/dialogs/specs",
+  "section": "Tokens & specs · md.comp.full-screen-dialog.action-bar.hover.label-text.color",
+  "read": "2026-12-06"
+ },
+ "dialog/probe/fullscreen/action-focus-label": {
+  "value": "Primary",
+  "url": "https://m3.material.io/components/dialogs/specs",
+  "section": "Tokens & specs · md.comp.full-screen-dialog.action-bar.focus.label-text.color",
+  "read": "2026-12-06"
+ },
+ "dialog/probe/fullscreen/action-pressed-label": {
+  "value": "Primary",
+  "url": "https://m3.material.io/components/dialogs/specs",
+  "section": "Tokens & specs · md.comp.full-screen-dialog.action-bar.pressed.label-text.color",
+  "read": "2026-12-06"
+ },
+ "dialog/probe/fullscreen/action-hover-layer": {
+  "value": "Primary",
+  "url": "https://m3.material.io/components/dialogs/specs",
+  "section": "Tokens & specs · md.comp.full-screen-dialog.action-bar.hover.state-layer.color",
+  "read": "2026-12-06"
+ },
+ "dialog/probe/fullscreen/action-focus-layer": {
+  "value": "Primary",
+  "url": "https://m3.material.io/components/dialogs/specs",
+  "section": "Tokens & specs · md.comp.full-screen-dialog.action-bar.focus.state-layer.color",
+  "read": "2026-12-06"
+ },
+ "dialog/probe/fullscreen/action-pressed-layer": {
+  "value": "Primary",
+  "url": "https://m3.material.io/components/dialogs/specs",
+  "section": "Tokens & specs · md.comp.full-screen-dialog.action-bar.pressed.state-layer.color",
+  "read": "2026-12-06"
+ }
 }
