@@ -400,12 +400,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/LinearProgressIndicatorTokens.kt#L42"
         },
         "material": {
-          "value": "3px",
+          "value": "0px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -483,12 +483,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CircularProgressIndicatorTokens.kt#L36"
         },
         "material": {
-          "value": "3.2px",
+          "value": "4px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -656,12 +656,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CircularProgressIndicatorTokens.kt#L27"
         },
         "material": {
-          "value": "1.9px",
+          "value": "1.6px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -792,12 +792,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CircularProgressIndicatorTokens.kt#L30"
         },
         "material": {
-          "value": "18px",
+          "value": "15px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -904,7 +904,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "31bcc1303ecd98c7b99d72be3472bb332a6fb52a9dc853ec6419f760ad90c2e6",
-    "measurementHash": "fd157797d4330cdfa553bf48147e2de941807bc15af2d6477e68717ba4ab778a"
+    "inputHash": "56ffe664a5b254f147e3d11223af731aae49f1d73076dfc10622f1d44dab0771",
+    "measurementHash": "bc688dbb6512cef8cdf870d260b3b800435111e969aaf1972c40954ec1f4de8a"
   }
 }
