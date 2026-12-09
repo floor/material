@@ -353,9 +353,15 @@ const componentProbeRules: Readonly<Record<string, Readonly<Record<string, Prope
   "side-sheet": pickerAndDialogRules,
 };
 
-const sheetCorner = (edge: "top" | "start"): PropertyRule => ({
+const sheetCorner = (edge: "top" | "start" | "end"): PropertyRule => ({
   ...shape,
-  probe: part => ({ part, style: corners[0], corners: edge === "top" ? [corners[0], corners[1]] : [corners[0], corners[3]] }),
+  probe: part => ({
+    part,
+    style: edge === "end" ? corners[1] : corners[0],
+    corners: edge === "top" ? [corners[0], corners[1]]
+      : edge === "end" ? [corners[1], corners[2]]
+      : [corners[0], corners[3]],
+  }),
 });
 
 const searchRules: Readonly<Record<string, PropertyRule>> = {
@@ -425,6 +431,8 @@ export function contextualPropertyFor(component: string, tail: string, match: To
   if (tail === "container.shape") {
     if (component === "bottom-sheet") return sheetCorner("top");
     if (component === "side-sheet" && match.variant === "modal") return sheetCorner("start");
+    // Start, LTR: the end edge is the right side. The standard sheet zeros it.
+    if (component === "navigation-drawer") return sheetCorner("end");
   }
   const componentRule = componentProbeRules[component]?.[tail];
   if (componentRule) return componentRule;
