@@ -158,7 +158,7 @@ for (const variant of ["filled", "outlined"] as const) {
     declaredGaps: [{
       part: "surface-tint-layer",
       reason: "The suggestion menu paints its surface fill and elevation directly, with no separate tint layer.",
-      disposition: "fixture-gap",
+      disposition: "literal",
     }],
   });
   if (variant === "outlined") {
@@ -171,7 +171,7 @@ for (const variant of ["filled", "outlined"] as const) {
       declaredGaps: [{
         part: "state-layer",
         reason: "The outlined field keeps a transparent input and paints hover through outline and label colours. It draws no hover state layer.",
-        disposition: "fixture-gap",
+        disposition: "literal",
       }],
     });
   }

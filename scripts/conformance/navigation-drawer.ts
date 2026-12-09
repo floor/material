@@ -99,7 +99,7 @@ destinationCases.push({
   declaredGaps: [{
     part: "surface-tint-layer",
     reason: "The drawer sheet paints its own surface fill. The modal scrim paints outside the sheet and there is no separate surface tint layer.",
-    disposition: "fixture-gap",
+    disposition: "literal",
   }],
 });
 

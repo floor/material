@@ -71,6 +71,7 @@ export const cases: Case[] = [
     mount,
     config: { variant: "outlined", count: 1 },
     parts: [...parts.slice(0, 2), parts[4]!,
+      { name: "container", selector: ".mtrl-segmented-button__segment:nth-child(1)", pseudo: "::before" as const },
       { name: "label", selector: ".mtrl-segmented-button__segment .mtrl-segmented-button__text" },
     ],
   },
