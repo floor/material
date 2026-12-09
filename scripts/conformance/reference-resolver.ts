@@ -111,13 +111,26 @@ const superseded: ReadonlyArray<{ prefix: string; replacement: string }> = [
 /** Rows the accepted-deviation ruling covers: kept in the denominator, outside measured, with the reason.
  * M3 replaced the surface-tint overlay with the surface-container roles, which this library paints
  * directly, so no separate tint layer is painted. The superseded baseline sets keep their
- * not-applicable state: they leave the denominator under their own rule. */
+ * not-applicable state: they leave the denominator under their own rule. The two date picker rows
+ * follow the design decisions #1069 and #1074. */
 const acceptedDeviations: ReadonlyArray<{ pattern: RegExp; key: string; issue?: number; reason: string }> = [
   {
     pattern: /\.surface-tint-layer\.color$/,
     key: "surface-tint-layer",
     issue: 1239,
     reason: "Accepted deviation: M3 replaced the surface-tint overlay with the surface-container roles, which the library paints directly, so no separate tint layer is painted.",
+  },
+  {
+    pattern: /^md\.comp\.date-picker\.modal\.container\.height$/,
+    key: "datepicker/modal-height",
+    issue: 1069,
+    reason: "Accepted deviation: M3's modal container height reads 524dp, but M3 accessibility asks for 48dp day targets and six weeks do not fit in 524; Compose uses 568dp. The library keeps 568dp (#1069, closed not planned 2026-12-09).",
+  },
+  {
+    pattern: /^md\.comp\.date-picker\.modal\.range-selection\.active-indicator\.container\.shape$/,
+    key: "datepicker/range-band",
+    issue: 1074,
+    reason: "Accepted deviation: M3's range diagrams draw a continuous band and Compose draws a rect, which leaves the corner-full token unused; the library keeps the square band (#1074, closed not planned 2026-12-09).",
   },
 ];
 const missingVariants = [

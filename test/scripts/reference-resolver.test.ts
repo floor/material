@@ -166,17 +166,24 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
     }
   });
 
-  test("a surface-tint row is an accepted deviation in the denominator, never measured", () => {
+  test("the accepted deviations stay in the denominator and never measure", () => {
     const rows = resolveCatalogue();
     const tints = rows.filter(row => /\.surface-tint-layer\.color$/.test(row.token));
-    const deviations = tints.filter(row => row.state === "accepted-deviation");
+    const deviations = rows.filter(row => row.state === "accepted-deviation");
     expect(tints).toHaveLength(27);
-    expect(deviations).toHaveLength(26);
+    expect(deviations).toHaveLength(28);
     expect(deviations.every(row => row.inDenominator && row.reasonCode === "accepted-deviation")).toBe(true);
-    expect(new Set(deviations.map(row => row.issueKey))).toEqual(new Set(["surface-tint-layer"]));
-    expect(new Set(deviations.map(row => row.issue))).toEqual(new Set([1239]));
-    const sample = deviations[0]!;
+    // The 26 live surface-tint rows, the modal height (#1069) and the range band (#1074).
+    expect(new Set(deviations.map(row => row.issueKey))).toEqual(new Set(["surface-tint-layer", "datepicker/modal-height", "datepicker/range-band"]));
+    expect(new Set(deviations.map(row => row.issue))).toEqual(new Set([1239, 1069, 1074]));
+    const sample = deviations.find(row => row.issueKey === "surface-tint-layer")!;
     expect(sample.reason).toContain("surface-container roles");
+    expect(resolveToken("md.comp.date-picker.modal.container.height")).toMatchObject({
+      state: "accepted-deviation", inDenominator: true, issue: 1069, issueKey: "datepicker/modal-height",
+    });
+    expect(resolveToken("md.comp.date-picker.modal.range-selection.active-indicator.container.shape")).toMatchObject({
+      state: "accepted-deviation", inDenominator: true, issue: 1074, issueKey: "datepicker/range-band",
+    });
     // The superseded baseline set leaves the denominator under its own rule.
     const legacy = resolveToken("md.comp.navigation-bar.container.surface-tint-layer.color");
     expect(legacy).toMatchObject({ state: "not-applicable", inDenominator: false, reasonCode: "superseded" });
