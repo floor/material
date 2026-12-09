@@ -49,6 +49,8 @@ const tables: ComponentTables = {
   },
   manual: [
     { suffix: "horizontal", reason: "The fixture renders the vertical menu; the horizontal set is not exercised." },
+    { suffix: "section-label-text.color", reason: "The menu has no section-label element." },
+    { suffix: "list-item.label-text.type", reason: "The token has no resolved M3 value." },
   ],
 };
 
