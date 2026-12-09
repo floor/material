@@ -3,7 +3,6 @@
 import type { Probe, RowSpec } from "./matrix-types";
 
 const css = (part: string, style: string): Probe => ({ part, style });
-const colour = (part: string): Probe => css(part, "backgroundColor");
 const elevation = (part: string): Probe => ({ part, read: "elevation" });
 
 export const searchCoverageSpecs: RowSpec[] = [
