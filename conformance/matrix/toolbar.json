@@ -501,6 +501,40 @@
         "issue": null
       },
       {
+        "id": "toolbar/m3/toolbar/floating/container/external-padding",
+        "property": "Container external padding",
+        "aspect": "spacing",
+        "m3Token": "md.comp.toolbar.floating.container.external-padding",
+        "case": "floating/standard/base/light",
+        "element": "bar",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/toolbars/specs",
+          "section": "Tokens & specs · md.comp.toolbar.floating.container.external-padding",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "8px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
         "id": "toolbar/m3/toolbar/floating/container/height",
         "property": "Container height",
         "aspect": "size",
@@ -1189,6 +1223,39 @@
         "issue": null
       },
       {
+        "id": "toolbar/m3/toolbar/floating/horizontal/container/external-space",
+        "property": "Container external space",
+        "aspect": "spacing",
+        "m3Token": "md.comp.toolbar.floating.horizontal.container.external-space",
+        "case": "floating/standard/base/light",
+        "element": "external-space",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/toolbars/specs",
+          "section": "Tokens & specs · md.comp.toolbar.floating.horizontal.container.external-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "toolbar/m3/toolbar/floating/horizontal/container/height",
         "property": "Container height",
         "aspect": "size",
@@ -1257,6 +1324,39 @@
             "dark": "#211F26",
             "seed": "#EAEFEA"
           }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "toolbar/m3/toolbar/floating/vertical/container/external-space",
+        "property": "Container external space",
+        "aspect": "spacing",
+        "m3Token": "md.comp.toolbar.floating.vertical.container.external-space",
+        "case": "floating/standard/vertical-icons/light",
+        "element": "external-space",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "24dp",
+          "url": "https://m3.material.io/components/toolbars/specs",
+          "section": "Tokens & specs · md.comp.toolbar.floating.vertical.container.external-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "24px",
+          "engines": null
         },
         "status": {
           "spec": "match",
@@ -4267,7 +4367,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "74ea3d77de1e46cb8a36a553be17d9d25b0cb63a08e13b01b281d97cfd51d524",
-    "measurementHash": "64d5a8e8be00c3224855bbacc5462cb75ce9f2f611cc104930aa3941cec8e428"
+    "inputHash": "af5a44442fd7b466957a99aa27978d74053bceeb923bdd10d225491f2787b59a",
+    "measurementHash": "265d3844b2732c937d25658f0d5ffd9f57220f7252ea4c7af36ba9c5fd93b98b"
   }
 }
