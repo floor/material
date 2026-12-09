@@ -1859,6 +1859,172 @@
         "issue": null
       },
       {
+        "id": "search/probe/bar/container-elevation",
+        "property": "No shadow, tonal surface, Level0",
+        "aspect": "elevation",
+        "m3Tokens": [
+          "md.comp.search-bar.container.elevation"
+        ],
+        "variant": "bar",
+        "state": "container-elevation",
+        "density": 0,
+        "spec": {
+          "value": "Level0",
+          "url": "https://m3.material.io/components/search/specs",
+          "section": "Measurements · Search bar",
+          "read": "2026-12-06",
+          "token": "md.comp.search-bar.container.elevation",
+          "resolved": {
+            "elevation": "0dp"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Level0",
+          "engines": null,
+          "resolved": {
+            "elevation": "0dp",
+            "shadow": "none"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "search/probe/bar/input-text-font",
+        "property": "Input text font",
+        "aspect": "typography",
+        "m3Token": "md.comp.search-bar.input-text.font",
+        "case": "probe/bar/rest",
+        "element": "input-text",
+        "variant": "bar",
+        "state": "input-text-font",
+        "density": 0,
+        "spec": {
+          "value": "Google Sans Text",
+          "url": "https://m3.material.io/components/search/specs",
+          "section": "Tokens & specs · md.comp.search-bar.input-text.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "BodyLarge",
+          "engines": null,
+          "resolved": {
+            "size": "16px",
+            "weight": "400",
+            "lineHeight": "24px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "search/probe/view/container-elevation",
+        "property": "No shadow, tonal surface, Level0",
+        "aspect": "elevation",
+        "m3Tokens": [
+          "md.comp.search-view.container.elevation"
+        ],
+        "variant": "view",
+        "state": "container-elevation",
+        "density": 0,
+        "spec": {
+          "value": "Level0",
+          "url": "https://m3.material.io/components/search/specs",
+          "section": "Docked layout measurements",
+          "read": "2026-12-06",
+          "token": "md.comp.search-view.container.elevation",
+          "resolved": {
+            "elevation": "0dp"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Level0",
+          "engines": null,
+          "resolved": {
+            "elevation": "0dp",
+            "shadow": "none"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "search/probe/view/input-text-font",
+        "property": "Header input text font",
+        "aspect": "typography",
+        "m3Token": "md.comp.search-view.header.input-text.font",
+        "case": "probe/view/rest",
+        "element": "input-text",
+        "variant": "view",
+        "state": "input-text-font",
+        "density": 0,
+        "spec": {
+          "value": "Google Sans Text",
+          "url": "https://m3.material.io/components/search/specs",
+          "section": "Tokens & specs · md.comp.search-view.header.input-text.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "BodyLarge",
+          "engines": null,
+          "resolved": {
+            "size": "16px",
+            "weight": "400",
+            "lineHeight": "24px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
         "id": "search/trailing-icon/contained",
         "property": "Trailing icon size",
         "aspect": "size",
@@ -1957,7 +2123,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "c4acd61e5583d535a42c71f98c36bc1616b77fa36bfe12ced497df0115d85d4c",
-    "measurementHash": "6a8a51deb48fd7af0012f961fd15f9b91709ddcdada0a2c24852c0edd76d92f2"
+    "inputHash": "bea64089797dc26f5c13f9af4a826f9c613f33f3257f24e3310e9f9223a23371",
+    "measurementHash": "e9d5c5f23faf445b15d73d88016be8d63886afc8483892d4cba59dd51da0fb95"
   }
 }
