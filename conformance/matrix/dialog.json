@@ -1361,21 +1361,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OutlineVariant",
+          "value": "Outline",
           "engines": null,
           "resolved": {
-            "light": "#CAC4D0",
-            "dark": "#49454F",
-            "seed": "#BFC9C2"
+            "light": "#79747E",
+            "dark": "#938F99",
+            "seed": "#707973"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "dialog/m3/full-screen-dialog/action-bar/container/color",
@@ -2203,21 +2202,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OutlineVariant",
+          "value": "SurfaceVariant",
           "engines": null,
           "resolved": {
-            "light": "#CAC4D0",
+            "light": "#E7E0EC",
             "dark": "#49454F",
-            "seed": "#BFC9C2"
+            "seed": "#DBE5DD"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "dialog/m3/full-screen-dialog/with-divider/divider/height",
@@ -2349,7 +2347,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "7a7723ca211d8bb52d82775fba5dd9aa31c42379b7ed0cef2bf4bfd8db60f64a",
-    "measurementHash": "5bd244112506836eff2b33d95f433826696772296cd3bd8d1b58f74fcc22325d"
+    "inputHash": "6aba3e545b6980ec05bf1060b81c0a015953d7648d48763881d8d3b486bc69d6",
+    "measurementHash": "399a47f466225df0420b46c693ffbc5a10767e34628ebcbc7dd076368aee5e36"
   }
 }

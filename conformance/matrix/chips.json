@@ -5223,7 +5223,7 @@
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
-            "tracking": "0px"
+            "tracking": "0.1px"
           }
         },
         "status": {
@@ -5275,7 +5275,7 @@
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
-            "tracking": "0px"
+            "tracking": "0.1px"
           }
         },
         "status": {
@@ -5327,7 +5327,7 @@
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
-            "tracking": "0px"
+            "tracking": "0.1px"
           }
         },
         "status": {
@@ -5379,7 +5379,7 @@
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
-            "tracking": "0px"
+            "tracking": "0.1px"
           }
         },
         "status": {
@@ -6149,7 +6149,7 @@
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
-            "tracking": "0px"
+            "tracking": "0.1px"
           }
         },
         "status": {
@@ -6189,7 +6189,7 @@
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
-            "tracking": "0px"
+            "tracking": "0.1px"
           }
         },
         "status": {
@@ -6223,22 +6223,21 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "normal",
+          "value": "0.1px",
           "engines": null,
           "resolved": {
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
-            "tracking": "0px"
+            "tracking": "0.1px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "chips/m3/assist-chip/label-text/weight",
@@ -6270,7 +6269,7 @@
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
-            "tracking": "0px"
+            "tracking": "0.1px"
           }
         },
         "status": {
@@ -8226,7 +8225,7 @@
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
-            "tracking": "0px"
+            "tracking": "0.1px"
           }
         },
         "status": {
@@ -8266,7 +8265,7 @@
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
-            "tracking": "0px"
+            "tracking": "0.1px"
           }
         },
         "status": {
@@ -8300,22 +8299,21 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "normal",
+          "value": "0.1px",
           "engines": null,
           "resolved": {
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
-            "tracking": "0px"
+            "tracking": "0.1px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "chips/m3/filter-chip/label-text/weight",
@@ -8347,7 +8345,7 @@
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
-            "tracking": "0px"
+            "tracking": "0.1px"
           }
         },
         "status": {
@@ -8620,21 +8618,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnSecondaryContainer",
+          "value": "OnSurfaceVariant",
           "engines": null,
           "resolved": {
-            "light": "#1D192B",
-            "dark": "#E8DEF8",
-            "seed": "#354B40"
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "chips/m3/filter-chip/selected/pressed/state-layer/opacity",
@@ -8933,21 +8930,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnSurfaceVariant",
+          "value": "OnSecondaryContainer",
           "engines": null,
           "resolved": {
-            "light": "#49454F",
-            "dark": "#CAC4D0",
-            "seed": "#404943"
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "chips/m3/filter-chip/unselected/pressed/state-layer/opacity",
@@ -10748,7 +10744,7 @@
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
-            "tracking": "0px"
+            "tracking": "0.1px"
           }
         },
         "status": {
@@ -10788,7 +10784,7 @@
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
-            "tracking": "0px"
+            "tracking": "0.1px"
           }
         },
         "status": {
@@ -10822,22 +10818,21 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "normal",
+          "value": "0.1px",
           "engines": null,
           "resolved": {
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
-            "tracking": "0px"
+            "tracking": "0.1px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "chips/m3/input-chip/label-text/weight",
@@ -10869,7 +10864,7 @@
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
-            "tracking": "0px"
+            "tracking": "0.1px"
           }
         },
         "status": {
@@ -11742,21 +11737,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Primary",
+          "value": "OnSecondaryContainer",
           "engines": null,
           "resolved": {
-            "light": "#6750A4",
-            "dark": "#D0BCFF",
-            "seed": "#1F6A4E"
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "chips/m3/input-chip/with-leading-icon/selected/focus/leading-icon/color",
@@ -12359,21 +12353,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnSecondaryContainer",
+          "value": "Primary",
           "engines": null,
           "resolved": {
-            "light": "#1D192B",
-            "dark": "#E8DEF8",
-            "seed": "#354B40"
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "chips/m3/input-chip/with-trailing-icon/selected/focus/trailing-icon/color",
@@ -13191,7 +13184,7 @@
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
-            "tracking": "0px"
+            "tracking": "0.1px"
           }
         },
         "status": {
@@ -13231,7 +13224,7 @@
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
-            "tracking": "0px"
+            "tracking": "0.1px"
           }
         },
         "status": {
@@ -13265,22 +13258,21 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "normal",
+          "value": "0.1px",
           "engines": null,
           "resolved": {
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
-            "tracking": "0px"
+            "tracking": "0.1px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "chips/m3/suggestion-chip/label-text/weight",
@@ -13312,7 +13304,7 @@
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
-            "tracking": "0px"
+            "tracking": "0.1px"
           }
         },
         "status": {
@@ -15142,17 +15134,17 @@
           }
         },
         "material": {
-          "value": "Primary",
+          "value": "OnSecondaryContainer",
           "engines": null,
           "resolved": {
-            "light": "#6750A4",
-            "dark": "#D0BCFF",
-            "seed": "#1F6A4E"
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
           }
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -16204,17 +16196,17 @@
           }
         },
         "material": {
-          "value": "OnSecondaryContainer",
+          "value": "Primary",
           "engines": null,
           "resolved": {
-            "light": "#1D192B",
-            "dark": "#E8DEF8",
-            "seed": "#354B40"
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
           }
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -16893,7 +16885,7 @@
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
-            "tracking": "0px"
+            "tracking": "0.1px"
           }
         },
         "status": {
@@ -17846,16 +17838,16 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnSurfaceVariant",
+          "value": "OnSecondaryContainer",
           "engines": null,
           "resolved": {
-            "light": "#49454F",
-            "dark": "#CAC4D0",
-            "seed": "#404943"
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
@@ -18010,16 +18002,16 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnSecondaryContainer",
+          "value": "OnSurfaceVariant",
           "engines": null,
           "resolved": {
-            "light": "#1D192B",
-            "dark": "#E8DEF8",
-            "seed": "#354B40"
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
@@ -19949,7 +19941,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "25975d050975beb5c273c630c3f4a48329e7feddf0a6ed9bc0e3a463ea3291c0",
-    "measurementHash": "c42ef5fad20d7b6072081b8b031faedbff807cf59f15e3ad1837afad6995da7e"
+    "inputHash": "f40f45d77866717f55384ea3d2959a6842b7befaecaef0f2649ef6f434c9f742",
+    "measurementHash": "2cb1fe176091f8691f127307f24c428cf864de006f2b8da28eb86dd87aae8ff3"
   }
 }
