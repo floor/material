@@ -78,8 +78,8 @@
         "spec": {
           "value": "40dp",
           "url": "https://m3.material.io/components/segmented-buttons/specs",
-          "section": "Tokens & specs · Segmented button - Outlined · Outlined segmented button container height",
-          "read": "2026-12-03"
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.container.height",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": "40.0dp",
@@ -115,8 +115,8 @@
         "spec": {
           "value": "CornerFull",
           "url": "https://m3.material.io/components/segmented-buttons/specs",
-          "section": "Tokens & specs · Segmented button - Outlined · Outlined segmented button shape",
-          "read": "2026-12-03",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.shape",
+          "read": "2026-12-06",
           "resolved": {
             "radius": "circle (CornerFull)"
           }
@@ -280,8 +280,8 @@
         "spec": {
           "value": "18dp",
           "url": "https://m3.material.io/components/segmented-buttons/specs",
-          "section": "Tokens & specs · Segmented button - Outlined · Outlined segmented button icon size",
-          "read": "2026-12-03"
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.with-icon.icon.size",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": "18.0dp",
@@ -1650,8 +1650,8 @@
         "spec": {
           "value": "Outline",
           "url": "https://m3.material.io/components/segmented-buttons/specs",
-          "section": "Tokens & specs · Segmented button - Outlined · Outlined segmented button outline color",
-          "read": "2026-12-03",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.outline.color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#79747E",
             "dark": "#938F99",
@@ -1701,8 +1701,8 @@
         "spec": {
           "value": "1dp",
           "url": "https://m3.material.io/components/segmented-buttons/specs",
-          "section": "Tokens & specs · Segmented button - Outlined · Outlined segmented button outline width",
-          "read": "2026-12-03"
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.outline.width",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": "1.0dp",
@@ -1814,8 +1814,8 @@
         "spec": {
           "value": "SecondaryContainer",
           "url": "https://m3.material.io/components/segmented-buttons/specs",
-          "section": "Tokens & specs · Segmented button - Outlined · Outlined segmented button selected container color",
-          "read": "2026-12-03",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.selected.container.color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#E8DEF8",
             "dark": "#4A4458",
@@ -1911,8 +1911,8 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/segmented-buttons/specs",
-          "section": "Tokens & specs · Segmented button - Outlined · Outlined segmented button selected label text color",
-          "read": "2026-12-03",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.selected.label-text.color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
             "dark": "#E8DEF8",
@@ -1962,8 +1962,8 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/segmented-buttons/specs",
-          "section": "Tokens & specs · Segmented button - Outlined · Outlined segmented button unselected label text color",
-          "read": "2026-12-03",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.unselected.label-text.color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
             "dark": "#E6E0E9",
@@ -2001,7 +2001,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "0bb2d6a7eabb9886fb6b33a78fa767d6d5408ca68bb44942571618c4d8d1a57f",
-    "measurementHash": "9bc30105e697038e101938fe5e4a063c94a9ed221328e3bc00c823934d4c2315"
+    "inputHash": "ce92ccb4aaff99c133182b4d8d3746ba75b63444c7df294e9b6e96f48264ecc7",
+    "measurementHash": "ffa9650b601cc1a3f139f2fcb11061fc9c898857ea56a80304ca561bd8ff8871"
   }
 }
