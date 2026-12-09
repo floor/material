@@ -53,9 +53,10 @@ const selectedPeriod = `${period} [aria-checked='true']`;
 const restPeriod = `${period} [aria-checked='false']`;
 const parts = [
   part("inline", ".mtrl-time-picker__inline input"),
+  part("inlineSide", ".mtrl-time-picker__inline .mtrl-time-picker__side"),
   part("scroll", piece("scroll-field")),
   part("surface", dialog), part("scrim", dialog, "::backdrop"), part("title", piece("title")),
-  part("content", piece("content")), part("actions", piece("actions")),
+  part("content", piece("content")), part("actions", piece("actions")), part("actionButtons", piece("action-buttons")),
   part("hours", piece("hours")), part("mins", piece("minutes")), part("secs", piece("seconds")),
   part("inputLabel", piece("input-label")), part("separator", piece("separator")),
   part("period", period), part("selectedPeriod", selectedPeriod), part("restPeriod", restPeriod),
@@ -66,7 +67,7 @@ const parts = [
   part("toggle", piece("toggle-type")), part("toggleIcon", piece("toggle-type svg")),
   part("confirm", piece("confirm")), part("cancel", piece("cancel")),
 ];
-const properties = [...fieldProperties, "borderInlineEndWidth", "borderInlineEndColor", "animationDuration", "rotate"];
+const properties = [...fieldProperties, "borderInlineEndWidth", "borderInlineEndColor", "animationDuration", "rotate", "rowGap", "columnGap"];
 const cases: Case[] = [];
 
 for (const type of ["dial", "input"] as const) {
@@ -205,7 +206,7 @@ for (const [selected, name, target] of [
 addCapture("inline/period-selected/rest", "input", ".mtrl-time-picker__inline .mtrl-time-picker__period [aria-checked='true']",
   { variant: "inline", group: "period-selector", selected: true }, "rest", { experimental: "inline" });
 
-await runFieldFixture("timepicker", cases, id => id.includes("/v3/") ? ["stateTarget"] : id.startsWith("input/scroll") ? ["surface", "actions", "scroll", "separator", "period", "selectedPeriod", "restPeriod"] : id === "input/inline" ? ["inline"] : [
+await runFieldFixture("timepicker", cases, id => id.includes("/v3/") ? ["stateTarget"] : id.startsWith("input/scroll") ? ["surface", "content", "actions", "actionButtons", "scroll", "separator", "period", "selectedPeriod", "restPeriod"] : id === "input/inline" ? ["inline", "inlineSide"] : [
   "surface", "title", "hours", "mins", "separator", "confirm", "cancel", "toggle",
   ...(id.includes("/24h/") || id.endsWith("/seconds") ? [] : ["period", "selectedPeriod", "restPeriod"]),
   ...(id.startsWith("dial/") ? ["dial", "handle", "center", "track", "dialRest", "dialSelected"] : ["inputLabel"]),
