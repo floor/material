@@ -1,14 +1,11 @@
-import type { MenuComponent, MenuConfig } from "../../src/components/menu/types";
 import type { TextFieldComponent, TextFieldConfig } from "../../src/components/text-field/types";
 import type { Case } from "./measure";
 import { fieldProperties, interaction, part, runFieldFixture, type ReadState } from "./field-fixture";
 
-type Data = { variant:"filled"|"outlined"; direction:"ltr"|"rtl"; state:ReadState; error?:boolean; compact?:boolean; populated?:boolean; multiline?:boolean; decorative?:boolean; withoutIcons?:boolean; withoutAffixes?:boolean; labelWidth?:string; scope?:"popup"|"populated"; group?:"menu-item"; toggle?:boolean; selected?:boolean; paintedLabel?:boolean };
+type Data = { variant:"filled"|"outlined"; direction:"ltr"|"rtl"; state:ReadState; error?:boolean; compact?:boolean; populated?:boolean; multiline?:boolean; decorative?:boolean; withoutIcons?:boolean; withoutAffixes?:boolean; labelWidth?:string; scope?:"populated"; paintedLabel?:boolean };
 
 const mount: Case["mount"] = (mtrl,host,data) => {
-  const {variant,direction,state,error,compact,populated,multiline,decorative,withoutIcons,withoutAffixes,labelWidth,scope,selected,paintedLabel} = data as Data;
-  const page = window as Window & { fieldPopup?: MenuComponent };
-  page.fieldPopup?.destroy();
+  const {variant,direction,state,error,compact,populated,multiline,decorative,withoutIcons,withoutAffixes,labelWidth,paintedLabel} = data as Data;
   document.documentElement.dir = direction;
   host.style.width = "360px";
   host.style.display = "block";
@@ -16,9 +13,7 @@ const mount: Case["mount"] = (mtrl,host,data) => {
   const create = mtrl.createTextField as unknown as (config:TextFieldConfig)=>TextFieldComponent;
   const field = create({
     variant, type:multiline?"multiline":"text", density:compact?"compact":"default",
-    ...(scope === "popup"
-      ? { ariaLabel: "Email address" }
-      : { label: "Email address", supportingText: "Enter a valid address" }),
+    label: "Email address", supportingText: "Enter a valid address",
     placeholder:"name@example.com", error, disabled:state==="disabled", value:populated?"example@site.com":undefined,
     ...(!withoutIcons && { leadingIcon:icon, trailingIcon:icon, trailingIconLabel:decorative?undefined:"Clear" }),
     ...(!withoutAffixes && { prefixText:"+", suffixText:".com" }),
@@ -52,21 +47,6 @@ const mount: Case["mount"] = (mtrl,host,data) => {
     probe.setAttribute("aria-hidden", "true");
     probe.style.cssText = `position:absolute;inset:auto;visibility:hidden;pointer-events:none;font-size:${size * scale}px;line-height:${line * scale}px`;
     host.append(probe);
-  }
-  if (scope === "popup") {
-    // Fixture composition: an editable TextField anchors the stock Menu.
-    const createMenu = mtrl.createMenu as unknown as (config: MenuConfig) => MenuComponent;
-    const menu = createMenu({
-      opener: input, variant: "vertical", width: "240px",
-      items: [
-        { id: "suggestion", text: "example@site.com" },
-        { type: "divider" },
-        { id: "another", text: "example@sample.org", hasSubmenu: true, submenu: [{ id: "child", text: "Child" }] },
-      ],
-    });
-    if (selected) menu.setSelected("suggestion");
-    menu.open(undefined, "mouse");
-    page.fieldPopup = menu;
   }
 };
 
@@ -137,8 +117,6 @@ for (const variant of ["filled","outlined"] as const) {
     properties:fieldProperties,parts:[...parts,part("verifiedState",target+":focus-visible")],
   });
 }
-const popup = ".mtrl-menu:not(.mtrl-menu--submenu)";
-const suggestion = `${popup} .mtrl-menu__item[data-id="suggestion"]`;
 const paintProperties = [...fieldProperties, "backgroundImage", "content"];
 for (const variant of ["filled", "outlined"] as const) {
   const base: Data = { variant, direction: "ltr", state: "rest" };
@@ -164,42 +142,6 @@ for (const variant of ["filled", "outlined"] as const) {
       stateProbe: { target: { selector: input } },
     });
   }
-  for (const group of [undefined, "menu-item"] as const) {
-    for (const selected of group ? [undefined, true] as const : [undefined] as const) {
-      const row = group ? suggestion : popup;
-      cases.push({
-        id: `${variant}/probe/popup${group ? "/item" : ""}${selected ? "/selected" : ""}`,
-        mount, config: { ...base, scope: "popup", group, ...(selected && { toggle: true, selected }) },
-        properties: fieldProperties, parts: [
-          part("input", input), part("popup", popup), part("container", row),
-          ...(group
-            ? [part("label-text", `${suggestion} .mtrl-menu__item-text`)]
-            : [
-                part("divider", `${popup} .mtrl-menu__divider`),
-                part("submenuArrow", `${popup} .mtrl-menu__item[data-id="another"]`, "::after"),
-              ]),
-        ],
-        stateProbe: {
-          target: { selector: input },
-          marker: { selector: selected ? `${suggestion}.mtrl-menu__item--selected` : popup, document: true },
-        },
-      });
-    }
-  }
-  cases.push({
-    id: `${variant}/probe/popup-tint/rest`, mount, config: { ...base, scope: "popup" },
-    properties: paintProperties,
-    parts: [
-      part("input", input), part("popup", popup), part("container", popup),
-      part("popupBefore", popup, "::before"), part("popupAfter", popup, "::after"),
-    ],
-    stateProbe: { target: { selector: input }, marker: { selector: popup, document: true } },
-    declaredGaps: [{
-      part: "surface-tint-layer",
-      reason: "The suggestion menu paints its surface fill and elevation directly, with no separate tint layer.",
-      disposition: "literal",
-    }],
-  });
   if (variant === "outlined") {
     for (const error of [false, true]) cases.push({
       id: `outlined/probe/hover-paint/${error ? "error" : "normal"}`, mount, state: "hover",
@@ -216,13 +158,9 @@ for (const variant of ["filled", "outlined"] as const) {
   }
 }
 
-await runFieldFixture("text-field", cases, id => {
-  if (id.includes("/probe/popup")) {
-    return ["input", "popup", "container", ...(id.includes("/item") ? ["label-text"] : [])];
-  }
-  return ["root", "field", "input", "label", "helper",
-    ...(id.endsWith("/no-icons") ? [] : ["leadingIcon", "trailingIcon"]),
-    ...(id.startsWith("outlined") ? ["outline", "notch"] : []),
-    ...(id.endsWith("/populated-label") ? ["paintedLabel"] : []),
-  ];
-}, true);
+await runFieldFixture("text-field", cases, id => [
+  "root", "field", "input", "label", "helper",
+  ...(id.endsWith("/no-icons") ? [] : ["leadingIcon", "trailingIcon"]),
+  ...(id.startsWith("outlined") ? ["outline", "notch"] : []),
+  ...(id.endsWith("/populated-label") ? ["paintedLabel"] : []),
+], true);

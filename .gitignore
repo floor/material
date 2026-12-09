@@ -125,3 +125,7 @@ scripts/fixtures/comparators/.generated/
 # Python bytecode caches (conformance helper scripts)
 __pycache__/
 *.pyc
+__pycache__/
+__pycache__/
+__pycache__/
+__pycache__/

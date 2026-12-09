@@ -12817,8 +12817,7 @@
   "url": "https://m3.material.io/components/date-pickers/specs",
   "section": "Tokens & specs · md.comp.date-picker.modal.header.supporting-text.tracking",
   "read": "2026-12-06"
- }
-,
+ },
  "timepicker/probe/dial/headline-font": {
   "value": "Google Sans Text",
   "url": "https://m3.material.io/components/time-pickers/specs",
@@ -12925,6 +12924,134 @@
   "value": "-0.25px",
   "url": "https://m3.material.io/components/time-pickers/specs",
   "section": "Tokens & specs · md.comp.time-input.time-input-field.separator.tracking",
+  "read": "2026-12-06"
+ },
+ "chips/probe/chips/label-type": {
+  "value": "LabelLarge",
+  "url": "https://m3.material.io/components/chips/specs",
+  "section": "Tokens & specs · md.comp.chips.label-text.type",
+  "read": "2026-12-06"
+ },
+ "chips/probe/chips/label": {
+  "value": "LabelLarge",
+  "url": "https://m3.material.io/components/chips/specs",
+  "section": "Tokens & specs · md.comp.chips.label-text",
+  "read": "2026-12-06"
+ },
+ "chips/probe/input/dragged-trailing-icon": {
+  "value": "OnSurfaceVariant",
+  "url": "https://m3.material.io/components/chips/specs",
+  "section": "Tokens & specs · md.comp.input-chip.with-trailing-icon.dragged.trailing-icon.color",
+  "read": "2026-12-06"
+ },
+ "chips/probe/input/pressed-leading-icon": {
+  "value": "OnSurfaceVariant",
+  "url": "https://m3.material.io/components/chips/specs",
+  "section": "Tokens & specs · md.comp.input-chip.with-leading-icon.pressed.leading-icon.color",
+  "read": "2026-12-06"
+ },
+ "chips/probe/input/focus-leading-icon": {
+  "value": "OnSurfaceVariant",
+  "url": "https://m3.material.io/components/chips/specs",
+  "section": "Tokens & specs · md.comp.input-chip.with-leading-icon.focus.leading-icon.color",
+  "read": "2026-12-06"
+ },
+ "chips/probe/input/hover-leading-icon": {
+  "value": "OnSurfaceVariant",
+  "url": "https://m3.material.io/components/chips/specs",
+  "section": "Tokens & specs · md.comp.input-chip.with-leading-icon.hover.leading-icon.color",
+  "read": "2026-12-06"
+ },
+ "chips/probe/input/label-font": {
+  "value": "Google Sans Text",
+  "url": "https://m3.material.io/components/chips/specs",
+  "section": "Tokens & specs · md.comp.input-chip.label-text.font",
+  "read": "2026-12-06"
+ },
+ "chips/probe/suggestion/label-font": {
+  "value": "Google Sans Text",
+  "url": "https://m3.material.io/components/chips/specs",
+  "section": "Tokens & specs · md.comp.suggestion-chip.label-text.font",
+  "read": "2026-12-06"
+ },
+ "chips/probe/filter/label-font": {
+  "value": "Google Sans Text",
+  "url": "https://m3.material.io/components/chips/specs",
+  "section": "Tokens & specs · md.comp.filter-chip.label-text.font",
+  "read": "2026-12-06"
+ },
+ "chips/probe/assist/label-font": {
+  "value": "Google Sans Text",
+  "url": "https://m3.material.io/components/chips/specs",
+  "section": "Tokens & specs · md.comp.assist-chip.label-text.font",
+  "read": "2026-12-06"
+ },
+ "search/probe/bar/input-text-font": {
+  "value": "Google Sans Text",
+  "url": "https://m3.material.io/components/search/specs",
+  "section": "Tokens & specs · md.comp.search-bar.input-text.font",
+  "read": "2026-12-06"
+ },
+ "search/probe/view/input-text-font": {
+  "value": "Google Sans Text",
+  "url": "https://m3.material.io/components/search/specs",
+  "section": "Tokens & specs · md.comp.search-view.header.input-text.font",
+  "read": "2026-12-06"
+ },
+ "search/probe/bar/container-elevation": {
+  "value": "Level0",
+  "url": "https://m3.material.io/components/search/specs",
+  "section": "Measurements · Search bar",
+  "read": "2026-12-06",
+  "token": "md.comp.search-bar.container.elevation",
+  "resolved": {
+   "elevation": "0dp"
+  }
+ },
+ "search/probe/view/container-elevation": {
+  "value": "Level0",
+  "url": "https://m3.material.io/components/search/specs",
+  "section": "Docked layout measurements",
+  "read": "2026-12-06",
+  "token": "md.comp.search-view.container.elevation",
+  "resolved": {
+   "elevation": "0dp"
+  }
+ },
+ "dialog/probe/basic/subhead-font": {
+  "value": "Google Sans",
+  "url": "https://m3.material.io/components/dialogs/specs",
+  "section": "Tokens & specs · md.comp.dialog.subhead.font",
+  "read": "2026-12-06"
+ },
+ "dialog/probe/basic/headline-font": {
+  "value": "Google Sans",
+  "url": "https://m3.material.io/components/dialogs/specs",
+  "section": "Tokens & specs · md.comp.dialog.headline.font",
+  "read": "2026-12-06"
+ },
+ "dialog/probe/basic/supporting-text-font": {
+  "value": "Google Sans Text",
+  "url": "https://m3.material.io/components/dialogs/specs",
+  "section": "Tokens & specs · md.comp.dialog.supporting-text.font",
+  "read": "2026-12-06"
+ },
+ "dialog/probe/fullscreen/header-headline-font": {
+  "value": "Google Sans",
+  "url": "https://m3.material.io/components/dialogs/specs",
+  "section": "Tokens & specs · md.comp.full-screen-dialog.header.headline.font",
+  "read": "2026-12-06"
+ },
+ "dialog/probe/basic/action-label-font": {
+  "value": "Google Sans Text",
+  "url": "https://m3.material.io/components/dialogs/specs",
+  "section": "Tokens & specs · md.comp.dialog.action.label-text.font",
+  "read": "2026-12-06"
+ },
+ "dialog/probe/fullscreen/action-label-font": {
+  "value": "Google Sans Text",
+  "url": "https://m3.material.io/components/dialogs/specs",
+  "section": "Tokens & specs · md.comp.full-screen-dialog.action-bar.label-text.font",
   "read": "2026-12-06"
  }
 }
