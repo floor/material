@@ -548,6 +548,16 @@ test("chip default icon-colour cases leave conflicting toggle references manual"
   expect(rows.some(row => row.m3Token === prefix + "disabled.leading-icon.opacity")).toBe(true);
 });
 
+test("state-free switch handle tokens stay manual", () => {
+  const { rows, manual } = generateComponentRows("switch");
+  const reason = (token: string) => manual.find(row => row.token === token)?.reason;
+  expect(rows.some(row => row.m3Token === "md.comp.switch.handle.width")).toBe(false);
+  expect(reason("md.comp.switch.handle.width")).toContain("16dp unselected and 24dp selected");
+  expect(reason("md.comp.switch.handle.height")).toContain("16dp unselected and 24dp selected");
+  expect(reason("md.comp.switch.handle.elevation")).toContain("Level0");
+  expect(reason("md.comp.switch.handle.shadow-color")).toContain("no shadow");
+});
+
 test("input chip default state-layer tokens use the equivalent unselected case", () => {
   const { rows, manual } = generateComponentRows("chips");
   const prefix = "md.comp.input-chip.";
