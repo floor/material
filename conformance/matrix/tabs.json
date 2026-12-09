@@ -202,10 +202,15 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": null,
-          "url": "https://m3.material.io",
-          "section": "",
-          "read": "2026-11-26"
+          "value": "SurfaceVariant",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Tokens & specs · Tabs - Primary navigation · Primary navigation tab divider color",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#E7E0EC",
+            "dark": "#49454F",
+            "seed": "#DBE5DD"
+          }
         },
         "compose": {
           "value": null,
@@ -224,7 +229,7 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
@@ -238,10 +243,15 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": null,
-          "url": "https://m3.material.io",
-          "section": "",
-          "read": "2026-11-26"
+          "value": "SurfaceVariant",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Tokens & specs · Tabs - Secondary navigation · Secondary navigation tab divider color",
+          "read": "2026-12-07",
+          "resolved": {
+            "light": "#E7E0EC",
+            "dark": "#49454F",
+            "seed": "#DBE5DD"
+          }
         },
         "compose": {
           "value": null,
@@ -260,7 +270,7 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
@@ -2137,7 +2147,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "19308c4de0dd82d498a75d4bfbc904250416a17d34ccb65ef19e4916223254d7",
-    "measurementHash": "1ec94f9cb1f3e60336404dcc59feff6abf70719c587b829f59a2aa03e71e2f21"
+    "inputHash": "43e96f505a13bf58179fc46a6b745969077bdee081234f4a313769158b154bff",
+    "measurementHash": "12220b137e23e1f9b35e8e935e652cd01fcdd3a8452451c884cd371fa40a2d26"
   }
 }
