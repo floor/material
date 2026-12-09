@@ -165,7 +165,7 @@ print(json.dumps(global_totals(families)))`);
       expect(totals.denominator + totals.excludedNotApplicable + totals.excludedNoValue).toBe(
         uniqueCatalogueTokens.size,
       );
-      expect(totals.excludedNoValue).toBe(0);
+      expect(totals.excludedNoValue).toBeGreaterThan(0);
       expect(out).toContain(
         `denominator ${totals.denominator}, measured ${totals.measured}`,
       );

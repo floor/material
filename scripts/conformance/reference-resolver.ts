@@ -6,10 +6,10 @@ import pins from "../../conformance/reference-pins.json";
 
 const root = join(import.meta.dir, "../..");
 
-export type ResolutionState = "measured" | "not-yet-measured" | "not-measurable" | "not-applicable" | "not-implemented" | "accepted-deviation";
+export type ResolutionState = "measured" | "not-yet-measured" | "not-measurable" | "not-applicable" | "not-implemented" | "accepted-deviation" | "no-value";
 type NotMeasurableReason = "motion" | "haptics" | "android-only" | "behaviour";
 export type ResolutionReason = NotMeasurableReason | "missing-measurement" | "unknown-token" |
-  "deprecated" | "superseded" | "not-applicable" | "unimplemented-variant" | "accepted-deviation";
+  "deprecated" | "superseded" | "not-applicable" | "unimplemented-variant" | "accepted-deviation" | "no-value";
 export type ValueSource =
   | { kind: "m3"; snapshot: string; date: string; sha256: string; carbon?: string }
   | { kind: "compose"; version: string; commit: string };
@@ -342,8 +342,14 @@ function resolveEntry(entry: CatalogueEntry, measured: boolean): Resolution {
   };
   const reasonCode = cannotMeasure(entry);
   if (reasonCode) return { ...base, state: "not-measurable", reasonCode, reason: measurementLimits[reasonCode] };
-  return measured ? { ...base, state: "measured" }
-    : { ...base, state: "not-yet-measured", reasonCode: "missing-measurement" };
+  if (measured) return { ...base, state: "measured" };
+  if (value.value === null) {
+    return {
+      ...base, state: "no-value", inDenominator: false, reasonCode: "no-value",
+      reason: "Committed M3 catalogue carries no resolved value for this token (a null reference value yields no-value).",
+    };
+  }
+  return { ...base, state: "not-yet-measured", reasonCode: "missing-measurement" };
 }
 
 export function resolveToken(token: string, { cataloguePage, measured }: ResolutionContext = {}): Resolution {

@@ -507,7 +507,7 @@ test("rail spacing, switch paint, and sheet subjects retain their measurement co
   expect(row("side-sheet", "sheet.side.detached.container.shape")).toBeUndefined();
 });
 
-test("font-family tokens and unresolved typography placeholders stay manual", () => {
+test("font-family tokens stay manual while unresolved null typography placeholders emit noValue", () => {
   const fonts = generateComponentRows("badge");
   expect(fonts.manual).toContainEqual({
     token: "md.comp.badge.large.label-text.font",
@@ -515,7 +515,7 @@ test("font-family tokens and unresolved typography placeholders stay manual", ()
   });
   const segmented = generateComponentRows("segmented-button");
   for (const property of ["font", "line-height", "size", "weight", "tracking", "type"]) {
-    expect(segmented.manual.find(row => row.token === `md.comp.outlined-segmented-button.label-text.${property}`)?.reason)
+    expect(segmented.noValue.find(row => row.token === `md.comp.outlined-segmented-button.label-text.${property}`)?.reason)
       .toMatch(/^no resolved M3 value/);
   }
 });

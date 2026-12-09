@@ -24,6 +24,8 @@ def classify(ids, run):
             cls[m["token"]] = {"state": "not-measurable", "reason": m.get("reason") or ""}
         for m in g.get("superseded") or []:
             cls[m["token"]] = {"state": "not-applicable", "reason": m.get("reason") or "not applicable (superseded)"}
+        for m in g.get("noValue") or []:
+            cls[m["token"]] = {"state": "no-value", "reason": m.get("reason") or "no resolved M3 value"}
         for r in g.get("rows") or []:
             if r.get("m3Token"):
                 cls.setdefault(r["m3Token"], {"state": "measured-planned", "reason": "", "cid": cid, "key": r.get("key")})
