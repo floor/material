@@ -1,4 +1,4 @@
-import { chipCaseId, chipCoverageSpecs, chipExtraCases } from "../chips-coverage";
+import { chipCaseId, chipCoverageSpecs, chipExtraCases } from "../chips-coverage-bindings";
 import type { ComponentTables, TokenMatch, TokenState } from "../token-tables";
 
 const kinds = ["assist", "filter", "input", "suggestion"] as const;

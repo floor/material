@@ -54,7 +54,7 @@ scenario(states, {
     body.append(open, inputPicker.element);
   },
   measure: () => {
-    const field = inputPicker.dialogElement.querySelector('input[type="number"]:focus');
+    const field = inputPicker.dialogElement.querySelector('input[type="text"]:focus');
     if (!field) return "Focus a time field to measure its border and ring.";
     const style = getComputedStyle(field);
     return `Border ${style.borderTopWidth} ${style.borderTopColor} · ring ${style.outlineWidth} ${style.outlineColor}`;
