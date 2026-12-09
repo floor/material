@@ -143,10 +143,27 @@ for (const color of COLORS) {
         id: `${color}/${control} ${label}`,
         state,
         mount,
-        config: { color },
+        // The close-button tokens carry their own group; the menu reads it as
+        // the probe context only.
+        config: { color, ...(control === "close" && { variant: color, group: "close-button" }) },
         before: 450,
         parts: [
-          ...(control === "close" ? parts.slice(0, 2) : [{ name: targetPart, selector }, { name: "list", selector: ".mtrl-fab-menu__list" }]),
+          ...(control === "close"
+            ? parts.slice(0, 2)
+            : [
+                { name: targetPart, selector },
+                { name: "list", selector: ".mtrl-fab-menu__list" },
+                parts[6]!,
+                parts[7]!,
+              ]),
+          // The close glyph and the close control's own layer, named as the
+          // grammar parts the close-button tokens use.
+          ...(control === "close" ? [
+            { name: "icon", selector: ".mtrl-fab-menu__close svg" },
+            pressed
+              ? { name: "state-layer", selector: wave }
+              : { name: "state-layer", selector, pseudo: "::before" as const },
+          ] : []),
           pressed ? { name: layerPart, selector: wave } : { name: layerPart, selector, pseudo: "::before" },
         ],
         properties,

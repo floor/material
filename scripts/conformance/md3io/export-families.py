@@ -33,16 +33,25 @@ TOKEN_CLASS=token_classes()
 
 def resolver_classes():
     """The resolver's catalogue carries the not-implemented rows the generator does not: a token
-    whose variant or API the library lacks, with the single issue that tracks it."""
+    whose variant or API the library lacks, with the single issue that tracks it; the accepted
+    deviations the ruling covers, which stay in the denominator and leave measured."""
     cls={}
     script=('import { resolveCatalogue } from "./scripts/conformance/reference-resolver";'
             'const rows = resolveCatalogue();'
-            'console.log(JSON.stringify(rows.filter(r => r.state === "not-implemented")'
-            '.map(r => ({ token: r.token, issue: r.issue }))));')
+            'console.log(JSON.stringify(rows.filter(r => r.state === "not-implemented" ||'
+            ' r.state === "accepted-deviation" ||'
+            ' (r.state === "not-applicable" && r.inDenominator === false))'
+            '.map(r => ({ token: r.token, cataloguePage: r.cataloguePage, state: r.state, issue: r.issue, issueKey: r.issueKey,'
+            ' reasonCode: r.reasonCode, replacement: r.replacement, reason: r.reason }))));')
     try:
         out=subprocess.run(["bun","-e",script],cwd=WT,capture_output=True,text=True,check=True).stdout
         for r in json.loads(out):
-            cls[r["token"]]={"issue":r.get("issue")}
+            entry={"issue":r.get("issue"),"issueKey":r.get("issueKey"),"state":r.get("state"),
+                   "reasonCode":r.get("reasonCode"),"replacement":r.get("replacement"),"reason":r.get("reason")}
+            if r.get("cataloguePage"):
+                cls[(r["cataloguePage"], r["token"])]=entry
+            else:
+                cls[r["token"]]=entry
     except Exception as e:
         print("resolver_classes: resolver unavailable:", e)
     return cls
@@ -87,6 +96,20 @@ ROW_INDEX={}
 for _rec in MAT.values():
     for _p in ((_rec.get("component") or {}).get("properties") or []):
         if _p.get("id"): ROW_INDEX[_p["id"]]=_p
+# A token can be measured in another component's record (a select token inside text-field.json,
+# for one). The family-local lookup below stays first; this index lets a token read the rows any
+# record carries, so a real measurement is not reported as not-yet-measured.
+GLOBAL_ROWS={}
+for _rec in MAT.values():
+    for _p in ((_rec.get("component") or {}).get("properties") or []):
+        _toks=set()
+        _sec=(_p.get("spec") or {}).get("section") or ""
+        _m=re.search(r"(md\.[A-Za-z0-9_.\-]+)$", _sec)
+        if _m: _toks.add(_m.group(1))
+        _st=(_p.get("spec") or {}).get("token")
+        if _st: _toks.add(_st)
+        for _a in (_p.get("m3Tokens") or []): _toks.add(_a)
+        for _t in _toks: GLOBAL_ROWS.setdefault(_t,[]).append(_p)
 MATRIX_ALIAS={"floating-action-button":"fab","icon-buttons":"icon-button","segmented-buttons":"segmented-button","button-groups":"button-group","cards":"card","toolbars":"toolbar","app-bars":"app-bar","bottom-sheets":"bottom-sheet","side-sheets":"side-sheet","date-pickers":"datepicker","time-pickers":"timepicker","progress-indicators":"progress","radio-button":"radio","text-fields":"text-field"}
 def matrix_for(slug):
     name=MATRIX_ALIAS.get(slug,slug)
@@ -341,6 +364,10 @@ def build(display):
             toks=set()
             m=re.search(r"(md\.[A-Za-z0-9_.\-]+)$", (p.get("spec",{}) or {}).get("section","") or "")
             if m and m.group(1) in tok_rest: toks.add(m.group(1))
+            # Some rows name their M3 token only in the property text, e.g. the tabs
+            # "Divider tone · md.comp.primary-navigation-tab.divider.color".
+            pm=re.search(r"(md\.[A-Za-z0-9_.\-]+)", p.get("property","") or "")
+            if pm and pm.group(1) in tok_rest: toks.add(pm.group(1))
             st=(p.get("spec",{}) or {}).get("token")
             if st and st in tok_rest: toks.add(st)
             for alias in (p.get("m3Tokens") or []):
@@ -424,7 +451,7 @@ def build(display):
                     extra.add(tpl.format(**kw) if kw else tpl)
             extra={t for t in extra if t in active_names}
             if extra: row_tokens[id(p)] |= extra
-    out={"schema":3,"family":norm(slug),"source":"https://m3.material.io design-system database (dsdb)","carbon":"2026-12-01_23-50-07","read":"2026-12-06","page":page,"activeTokens":len(tokens),
+    out={"schema":4,"family":norm(slug),"source":"https://m3.material.io design-system database (dsdb)","carbon":"2026-12-01_23-50-07","read":"2026-12-06","page":page,"activeTokens":len(tokens),
       "materialRef":REF,"materialRefNote":os.environ.get("M3_REF_NOTE",""),
       "measured":{"material":{"version":REF_SHA,"date":"2026-12-07"}},
       "licence":"M3 reference values are cited to m3.material.io; derived fields come from token ids and values. No site content is copied.","tokens":[]}
@@ -447,10 +474,24 @@ def build(display):
                     corner=pascal(".".join(ref.split(".")[3:])); shape={"corner":corner,"size":CORNER.get(corner)}
         syms=sorted(rev.get(n,[]))
         row=None
+        token_rows=[]
         for rid,toks in row_tokens.items():
             if n in toks:
-                row=next((pp for pp in mat["component"]["properties"] if id(pp)==rid),None)
-                if row: used.add(rid); break
+                pp=next((candidate for candidate in mat["component"]["properties"] if id(candidate)==rid),None)
+                if pp: token_rows.append(pp); used.add(rid)
+        for _extra in GLOBAL_ROWS.get(n,[]):
+            if _extra not in token_rows: token_rows.append(_extra)
+        if token_rows:
+            # A token can be measured in more than one case. Take the worst verdict across its
+            # rows - a differing row must never be hidden behind a matching one - and show the
+            # value of a row that carries that verdict.
+            def verdict(candidate_row):
+                spec=(candidate_row.get("status") or {}).get("spec")
+                if spec=="drift" and candidate_row.get("candidate") is not True: return 0
+                if spec=="drift": return 1
+                if spec=="match": return 2
+                return 3
+            row=min(token_rows,key=verdict)
         if not row and n in TOKEN_CLASS:
             planned=TOKEN_CLASS[n]
             if planned.get("cid") and planned.get("key"):
@@ -468,12 +509,21 @@ def build(display):
             mstatus={"match":"match","drift":"differs","no-value":"not-yet-measured"}.get(st,"not-yet-measured")
             if st=="no-value": mreason="measured but no comparable value"
             if st=="drift" and row.get("candidate") is True: mstatus="drift-candidate"
-        if n in TOKEN_CLASS and TOKEN_CLASS[n]["state"]=="not-applicable":
+        if not row and n in TOKEN_CLASS and TOKEN_CLASS[n]["state"]=="not-applicable":
             mstatus=TOKEN_CLASS[n]["state"]; mreason=TOKEN_CLASS[n].get("reason"); mval=None; mres=None
-        if n in NOT_IMPLEMENTED:
+        ni_entry=NOT_IMPLEMENTED.get((slug, n)) or NOT_IMPLEMENTED.get(n)
+        if ni_entry and ni_entry.get("state")=="not-applicable":
+            mstatus="not-applicable"; mval=None; mres=None
+            mreason=ni_entry.get("reason") or "Deprecated in the M3 catalogue"
+            if ni_entry.get("replacement"): mise=None
+        elif ni_entry and ni_entry.get("state")=="accepted-deviation":
+            mstatus="accepted-deviation"; mval=None; mres=None
+            mreason=ni_entry.get("reason") or "Accepted deviation"
+            if ni_entry.get("issue"): mise="floor/material#%s" % ni_entry["issue"]
+        elif ni_entry:
             mstatus="not-implemented"; mval=None; mres=None
             mreason="the library does not implement this variant or API"
-            mise="floor/material#%s" % NOT_IMPLEMENTED[n]["issue"]
+            mise="floor/material#%s" % ni_entry["issue"]
         fval=None; fstatus="no-value"
         if n in FL: fval=FL[n]; fstatus="has-value"
         elif n in FL_MAP: fval=FL_MAP[n].get("value"); fstatus=FL_MAP[n].get("status","has-value")
@@ -489,7 +539,7 @@ def build(display):
         out["tokens"].append({"key":n,"component":norm(slug),"set":setg,"stateGroup":state,"toggle":toggle,"kind":kind,
           "position":{"set":setg["name"],"orderInSet":t.get("orderInDisplayGroup"),"stateOrder":STATE_ORDER[state]},
           "value":value,"resolvedValue":mres,"colour":colour,"shape":shape,"page":page,"read":"2026-12-06",
-          "implementations":{"material":{"value":mval,"resolved":mres,"status":mstatus,"method":("declared" if mstatus=="not-implemented" else "measured"),**({"reason":mreason} if mreason else {}),**({"issue":mise} if mise else {})},
+          "implementations":{"material":{"value":mval,"resolved":mres,"status":mstatus,"method":("declared" if mstatus in ("not-implemented","not-applicable","accepted-deviation") else "measured"),**({"reason":mreason} if mreason else {}),**({"issue":mise} if mise else {})},
             "compose":{"value":cval,"status":cstatus,"method":"declared"},
             "flutter":{"value":fval,"status":fstatus,"method":"declared"}}})
     if mat:

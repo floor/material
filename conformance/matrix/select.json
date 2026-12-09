@@ -2651,22 +2651,21 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "24px",
+          "value": "20px",
           "engines": null,
           "resolved": {
-            "size": "16px",
-            "weight": "400",
-            "lineHeight": "24px",
-            "tracking": "0.5px"
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "",
-        "issue": null,
-        "candidate": true
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "issue": null
       },
       {
         "id": "select/m3/filled-select/menu/list-item/label-text/size",
@@ -2692,22 +2691,21 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "16px",
+          "value": "14px",
           "engines": null,
           "resolved": {
-            "size": "16px",
-            "weight": "400",
-            "lineHeight": "24px",
-            "tracking": "0.5px"
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "",
-        "issue": null,
-        "candidate": true
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "issue": null
       },
       {
         "id": "select/m3/filled-select/menu/list-item/label-text/tracking",
@@ -2733,22 +2731,21 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "0.5px",
+          "value": "0.1px",
           "engines": null,
           "resolved": {
-            "size": "16px",
-            "weight": "400",
-            "lineHeight": "24px",
-            "tracking": "0.5px"
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "",
-        "issue": null,
-        "candidate": true
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "issue": null
       },
       {
         "id": "select/m3/filled-select/menu/list-item/label-text/weight",
@@ -2774,22 +2771,21 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "400",
+          "value": "500",
           "engines": null,
           "resolved": {
-            "size": "16px",
-            "weight": "400",
-            "lineHeight": "24px",
-            "tracking": "0.5px"
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "",
-        "issue": null,
-        "candidate": true
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "issue": null
       },
       {
         "id": "select/m3/filled-select/text-field/input-text/line-height",
@@ -3339,22 +3335,21 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "24px",
+          "value": "20px",
           "engines": null,
           "resolved": {
-            "size": "16px",
-            "weight": "400",
-            "lineHeight": "24px",
-            "tracking": "0.5px"
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "",
-        "issue": null,
-        "candidate": true
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "issue": null
       },
       {
         "id": "select/m3/outlined-select/menu/list-item/label-text/size",
@@ -3380,22 +3375,21 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "16px",
+          "value": "14px",
           "engines": null,
           "resolved": {
-            "size": "16px",
-            "weight": "400",
-            "lineHeight": "24px",
-            "tracking": "0.5px"
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "",
-        "issue": null,
-        "candidate": true
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "issue": null
       },
       {
         "id": "select/m3/outlined-select/menu/list-item/label-text/tracking",
@@ -3421,22 +3415,21 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "0.5px",
+          "value": "0.1px",
           "engines": null,
           "resolved": {
-            "size": "16px",
-            "weight": "400",
-            "lineHeight": "24px",
-            "tracking": "0.5px"
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "",
-        "issue": null,
-        "candidate": true
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "issue": null
       },
       {
         "id": "select/m3/outlined-select/menu/list-item/label-text/weight",
@@ -3462,22 +3455,21 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "400",
+          "value": "500",
           "engines": null,
           "resolved": {
-            "size": "16px",
-            "weight": "400",
-            "lineHeight": "24px",
-            "tracking": "0.5px"
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "",
-        "issue": null,
-        "candidate": true
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "issue": null
       },
       {
         "id": "select/m3/outlined-select/text-field/input-text/line-height",
@@ -4446,20 +4438,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyLarge",
+          "value": "14px",
           "engines": null,
           "resolved": {
-            "size": "16px",
-            "weight": "400",
-            "lineHeight": "24px",
-            "tracking": "0.5px"
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
           }
         },
         "status": {
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "",
+        "note": "The measured value could not be assigned a unique role.",
         "issue": null
       },
       {
@@ -4489,20 +4481,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyLarge",
+          "value": "14px",
           "engines": null,
           "resolved": {
-            "size": "16px",
-            "weight": "400",
-            "lineHeight": "24px",
-            "tracking": "0.5px"
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
           }
         },
         "status": {
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "",
+        "note": "The measured value could not be assigned a unique role.",
         "issue": null
       },
       {
@@ -6907,7 +6899,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "6fbdf1ea8daf11c98becb6e6ed1762e57cfcd715409ff871dc8c80959f74c88c",
-    "measurementHash": "25efe65165a8ce8b6186f7087ddf2985142756f4e0cbb1e779aa053c1ccc5c3f"
+    "inputHash": "f543f209956c7e8a228c4db7a5dd4bc94378a215f95467b7b281046540b0f7af",
+    "measurementHash": "5e2ff2529ff4e1332c8e519d1dea46020987eba40cd95cf1c76705836789bc61"
   }
 }

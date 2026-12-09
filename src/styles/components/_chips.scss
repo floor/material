@@ -56,6 +56,7 @@ $container: "#{base.$prefix}-chips";
         background: transparent;
         color: inherit;
         font: inherit;
+        letter-spacing: inherit;
         cursor: pointer;
         margin: 0;
         border-radius: inherit;
@@ -213,8 +214,13 @@ $container: "#{base.$prefix}-chips";
             --#{base.$prefix}-chip-leading-color: #{t.color("primary")};
             --#{base.$prefix}-chip-checkmark-color: #{t.color("primary")};
         }
-        // Compose UnselectedDraggedTrailingIconColor (InputChipTokens.kt line 106): primary.
-        &.#{$component}--dragged:not(.#{$component}--disabled):not(.#{$component}--selected) {
+        // Compose SelectedDraggedLeadingIconColor (InputChipTokens.kt:113-114): on-secondary-container.
+        &.#{$component}--selected.#{$component}--dragged {
+            --#{base.$prefix}-chip-leading-color: #{t.color("on-secondary-container")};
+        }
+        // Compose SelectedDraggedTrailingIconColor (InputChipTokens.kt:147-148) and
+        // UnselectedDraggedTrailingIconColor (InputChipTokens.kt:165-166): primary.
+        &.#{$component}--dragged {
             --#{base.$prefix}-chip-trailing-color: #{t.color("primary")};
         }
     }
@@ -259,6 +265,16 @@ $container: "#{base.$prefix}-chips";
     // A press on a rippled action is the ripple's to draw; the remove and
     // trailing buttons have none, so a press on them keeps the layer.
     &:active:not(.#{$component}--disabled):not(:has(> .#{$component}__action:active > .#{base.$prefix}-ripple))::after { opacity: v.state("pressed-state-layer-opacity"); }
+    // M3 filter-chip pressed state layer previews the opposite selection state
+    // (md.comp.filter-chip.{unselected,selected}.pressed.state-layer.color).
+    &--filter:not(.#{$component}--disabled):not(.#{$component}--selected) {
+        .#{base.$prefix}-ripple-wave { background-color: t.color("on-secondary-container"); }
+        &:active:not(:has(> .#{$component}__action:active > .#{base.$prefix}-ripple))::after { background: t.color("on-secondary-container"); }
+    }
+    &--filter.#{$component}--selected:not(.#{$component}--disabled) {
+        .#{base.$prefix}-ripple-wave { background-color: t.color("on-surface-variant"); }
+        &:active:not(:has(> .#{$component}__action:active > .#{base.$prefix}-ripple))::after { background: t.color("on-surface-variant"); }
+    }
     // Dragged (Compose DraggedContainerElevation Level4, DraggedStateLayerOpacity),
     // set while an app drags a draggable chip.
     &--dragged { box-shadow: f.get-elevation(4); }

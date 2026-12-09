@@ -72,6 +72,15 @@ Use `renderElement` from `material/ssr` or the bridge for your framework. These 
 shadow DOM. See the [Server rendering guide](https://md3.io/develop/server-rendering/) for runtime
 support, stylesheet setup and how components upgrade in the browser.
 
+`styles: "inline"` is the default: each declarative shadow root carries a pruned `<style>` block,
+giving zero render-blocking stylesheet requests and no flash of unstyled controls. Serve HTML with
+brotli so repeated roots compress flat (5.2 KB brotli across 20 mixed roots).
+
+`styles: "link"` emits stylesheet links inside each declarative shadow root. In Chromium those links
+block first paint for the stylesheet round-trip (168 ms vs 20 ms for inline at 150 ms CSS latency on
+a 5-component page), and head preloads do not clear it. Keep link mode for gzip-only pages with 20+
+mixed roots (where inline outgrows gzip's 32 KB window) or strict `style-src` CSP setups.
+
 An app bar (`<m-app-bar>` or `<m-top-app-bar>`) is out of flow by default. After upgrade, the bar surface provides the layout box and the host uses `display: contents`. A page that places the bar in flow with `::part(top-app-bar)` must pair that rule with `:not(:defined)` so the undefined host reserves its height before upgrade, as the scaffold does for its top slot:
 
 ```css

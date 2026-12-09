@@ -1216,3 +1216,45 @@ jobs:
         run: |
           echo 'ci-ok=${{ needs.ci-ok.result }}'
           [ '${{ needs.ci-ok.result }}' = success ]
+
+  # Open or update one pinned issue when a scheduled nightly run fails, and
+  # close it with a comment on the next green scheduled run.
+  nightly-issue:
+    if: always() && github.event_name == 'schedule' && github.repository == 'floor/material'
+    needs: [ci-ok, changes]
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      issues: write
+    steps:
+      - name: Track nightly red issue
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_RESULT: ${{ needs.ci-ok.result }}
+          NIGHTLY_NEXT_REVISION: ${{ needs.changes.outputs.nightly_next_revision }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          title="nightly red"
+          existing=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" |
+            jq -rs --arg title "$title" '[.[][] | select(.pull_request == null and .title == $title) | .number] | min // empty')
+          sha="${NIGHTLY_NEXT_REVISION:-unknown}"
+          if [ "$CI_RESULT" = success ]; then
+            if [ -n "$existing" ]; then
+              gh issue comment "$existing" --body "$(printf 'Scheduled nightly CI is green again.\n\n- **Run:** %s\n- **Tested SHA (`next`):** `%s`' "$RUN_URL" "$sha")"
+              gh issue close "$existing"
+            fi
+            exit 0
+          fi
+          failed_jobs=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100&filter=latest" |
+            jq -rs '[.[].jobs[] | select(.name != "nightly-issue" and .name != "ci-ok" and .name != "check" and (.conclusion == "failure" or .conclusion == "timed_out" or .conclusion == "cancelled")) | "- `\(.name)` (\(.conclusion))"] | sort | join("\n")')
+          if [ -z "$failed_jobs" ]; then
+            failed_jobs="- \`ci-ok\` ($CI_RESULT)"
+          fi
+          body=$(printf 'The scheduled nightly CI run failed.\n\n- **Run:** %s\n- **Tested SHA (`next`):** `%s`\n\n### Failing jobs\n\n%s' "$RUN_URL" "$sha" "$failed_jobs")
+          if [ -n "$existing" ]; then
+            gh issue edit "$existing" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body"
+          fi

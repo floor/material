@@ -692,10 +692,10 @@
         "state": "selected",
         "density": 0,
         "spec": {
-          "value": "20dp",
+          "value": "16dp",
           "url": "https://m3.material.io/components/navigation-bar/specs",
           "section": "Horizontal navigation bar",
-          "read": "2026-11-26"
+          "read": "2026-12-08"
         },
         "compose": {
           "value": "16dp",
@@ -709,10 +709,10 @@
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "match"
         },
-        "note": "The website shows 20 dp on the active pill trailing edge. The reference choice is pending.",
+        "note": "The token table specifies md.sys.measurement.space200 (16 dp) and Compose paints 16 dp; only the Measurements diagram annotates 20 dp. The token table is normative for tokens, so the row is a match.",
         "issue": null
       },
       {
@@ -2549,7 +2549,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "d13e4d0f85fdeea300f54d582e376d865752ce8927c8c44c76af0d46e01f4887",
-    "measurementHash": "e2458bff97119aafd832ea3dcbd78a249d582359004d5ded19cee4a7b0381ffd"
+    "inputHash": "1862b9dc151980fb80369c0d2ca3969ecac83284ce8ebe60bd71739d220e5d83",
+    "measurementHash": "fe124e6d0a1094c3aac0bce6561c7adf8416b38271236ad08c7da90dc848c6df"
   }
 }

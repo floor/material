@@ -16,9 +16,9 @@ describe("conformance coverage totals", () => {
     const applicable = measured + unmeasured;
     expect(tokens).toBe(applicable + notApplicable);
     expect(coveragePercent).toBe(Math.round(10_000 * measured / applicable) / 100);
-    expect(measured).toBe(1626);
+    expect(measured).toBe(1662);
     expect(applicable).toBe(2_113);
-    expect(coveragePercent).toBe(76.95);
+    expect(coveragePercent).toBe(78.66);
   });
 
   test.each(["DragHandleTokens.kt", "ScrimTokens.kt"])(
@@ -29,6 +29,15 @@ describe("conformance coverage totals", () => {
       expect(tokens.filter(entry => entry.status !== "unmeasured")).toEqual([]);
     },
   );
+
+  test("counts the bottom app bar container shape as measured", () => {
+    const shape = entries.find(entry => entry.component === "bottom-app-bar"
+      && entry.file === "BottomAppBarTokens.kt" && entry.token === "ContainerShape");
+    expect(shape).toMatchObject({
+      status: "measured",
+      rowId: "bottom-app-bar/m3/bottom-app-bar/container/shape",
+    });
+  });
 
   test("reports foundation tokens separately", () => {
     expect(foundation.files).toBe(16);

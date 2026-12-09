@@ -150,6 +150,26 @@ describe('card header', () => {
     card.setHeader(document.createElement('div'));
     expect(card.element.children).toHaveLength(0);
   });
+
+  test('headingLevel sets the title element tag from h1 to h6 and keeps card naming', () => {
+    for (const level of [1, 2, 3, 4, 5, 6] as const) {
+      const header = createCardHeader({ title: `Level ${level}`, headingLevel: level });
+      expect(header.querySelector('.mtrl-card__header-title')?.localName).toBe(`h${level}`);
+
+      const card = createCard({ header: { title: `Card ${level}`, headingLevel: level } });
+      const title = card.element.querySelector('.mtrl-card__header-title');
+      expect(title?.localName).toBe(`h${level}`);
+      expect(byId(card, card.element.getAttribute('aria-labelledby'))).toBe(title);
+      card.destroy();
+    }
+  });
+
+  test('out-of-range or non-integer headingLevel falls back to h3', () => {
+    for (const invalid of [0, 7, -1, 2.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const header = createCardHeader({ title: 'Fallback', headingLevel: invalid as never });
+      expect(header.querySelector('.mtrl-card__header-title')?.localName).toBe('h3');
+    }
+  });
 });
 
 describe('card structure order', () => {

@@ -99,7 +99,9 @@ export const createSegment = (
 
   return {
     element,
-    value,
+    get value() {
+      return element.value;
+    },
 
     isSelected() {
       return isSelected;
