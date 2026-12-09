@@ -304,11 +304,8 @@ $container: "#{base.$prefix}-chips";
             @include d.sides(0, 0, $arm: false);
         }
     }
-    // The label target stops where the trailing target starts (the 30px lane),
-    // so the two targets abut instead of the label target reaching under it.
-    &__action::before { inset-inline-end: 30px; }
-        // Use half of the 8px padding before the trailing icon's button. The
-    // other half stays on the label side, and the chip keeps its width.
+    // The action and trailing controls are adjacent flex items, so their
+    // ::before targets abut at the boundary without overlapping in LTR or RTL.
     &__remove, &__trailing-action {
         &::before { @include d.start(0, $arm: false); }
         @include d.arms {

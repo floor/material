@@ -19,11 +19,10 @@ beforeAll(() => {
 describe('chip targets and geometry', () => {
   test('targets share the row gap on all pointer types, capped at 48px high by default geometry', () => {
     expect(css).not.toContain('pointer: coarse');
-    const overhang = 'min(0px, max(-8px, var(--mtrl-chips-row-gap, 8px) / -2) + 1px) max(-8px, var(--mtrl-chips-row-gap, 8px) / -2)';
-    expect(value(`${root}__action::before`, 'inset-block')).toBe('-8px');
-    expect(value(`${root}__remove::before`, 'inset-block')).toBe('-8px');
-    expect(value(`.mtrl-chips__container ${root}__action::before`, 'inset-block')).toBe(overhang);
-    expect(value(`.mtrl-chips__container ${root}__remove::before`, 'inset-block')).toBe(overhang);
+    expect(value(`${root}__action::before`, 'block-size')).toBe('max(48px, 100%)');
+    expect(value(`${root}__remove::before`, 'block-size')).toBe('max(48px, 100%)');
+    expect(value(`.mtrl-chips__container ${root}__action::before`, 'block-size')).toBe('max(48px, 100%)');
+    expect(value(`.mtrl-chips__container ${root}__remove::before`, 'block-size')).toBe('max(48px, 100%)');
     expect(value('.mtrl-chips__container', 'gap')).toBe('var(--mtrl-chips-row-gap, 8px) 8px');
   });
 

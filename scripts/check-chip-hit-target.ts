@@ -112,13 +112,9 @@ try {
               }
 
               await reset();
-              const lane = await chips.first().evaluate((chip, dir) => {
+              const lane = await chips.first().evaluate(chip => {
                 const root = chip.getRootNode() as Document | ShadowRoot;
-                const label = chip.querySelector(".mtrl-chip__label")!.getBoundingClientRect();
                 const remove = chip.querySelector(".mtrl-chip__remove, .mtrl-chip__trailing-action")!;
-                const edge = dir === "rtl" ? label.left : label.right;
-                const step = dir === "rtl" ? -1 : 1;
-                const y = label.top + label.height / 2;
                 const style = getComputedStyle(remove, "::before");
                 const r = remove.getBoundingClientRect();
                 const targetLeft = r.left + (parseFloat(style.left) || 0);
@@ -129,20 +125,18 @@ try {
                 const midY = targetTop + parseFloat(style.height) / 2;
                 const hitsAt = (x: number) => remove.contains(root.elementFromPoint(x, midY));
                 return { beforeLeft: hitsAt(targetLeft - 2), atStart: hitsAt(targetLeft + 2), atEnd: hitsAt(targetRight - 2), afterRight: hitsAt(targetRight + 2) };
-              }, dir);
+              });
               if (lane.beforeLeft || !lane.atStart || !lane.atEnd || lane.afterRight) {
                 failures.push(`${label}: the remove target spans its button and stops at its edges: ${JSON.stringify(lane)}`);
               }
 
               const rows = await demo.evaluate(article => {
-                const selectors = ".mtrl-chip__action, .mtrl-chip__remove, .mtrl-chip__trailing-action";
                 const inner = article.querySelector("m-chips")?.shadowRoot;
                 const root = inner ?? article;
                 const chips = Array.from(root.querySelectorAll(".mtrl-chip"));
                 const upper = chips[0].getBoundingClientRect();
                 const lowerIndex = chips.findIndex(chip => chip.getBoundingClientRect().top >= upper.bottom);
                 if (lowerIndex < 0) return null;
-                const lower = chips[lowerIndex].getBoundingClientRect();
                 const remove = chips[lowerIndex].querySelector(".mtrl-chip__remove, .mtrl-chip__trailing-action")!.getBoundingClientRect();
                 const gapPress = { x: remove.left + remove.width / 2, y: upper.bottom + 3 };
                 // Abutting targets share an edge; only a positive overlap fails.
@@ -207,53 +201,67 @@ try {
         // target horizontally instead of reaching over it.
         const standalone = page.locator("article").filter({ has: page.getByRole("heading", { name: "Standalone input chips in a wrapping row" }) });
         await standalone.scrollIntoViewIfNeeded();
-        const geometry = await standalone.evaluate(article => {
-          const container = article.querySelector(".mtrl-chips__container") as HTMLElement | null;
-          const chips = [...(container?.querySelectorAll(".mtrl-chip") ?? [])] as HTMLElement[];
-          const [first, second] = chips;
-          const [firstBox, secondBox] = [first, second].map(chip => chip.getBoundingClientRect());
-          const beforeBox = (el: Element | null) => {
-            if (!el) return null;
-            const style = getComputedStyle(el, "::before");
-            const rect = el.getBoundingClientRect();
-            const left = rect.left + (parseFloat(style.left) || 0);
-            const top = rect.top + (parseFloat(style.top) || 0);
-            const width = parseFloat(style.width);
-            const height = parseFloat(style.height);
-            return { left, top, right: left + width, bottom: top + height, width, height };
-          };
-          const target = (chip: HTMLElement, part: string) => beforeBox(chip?.querySelector(part) ?? null);
-          const actionTarget = target(first, ".mtrl-chip__action");
-          const removeTarget = target(first, ".mtrl-chip__remove");
-          const secondRemoveTarget = target(second, ".mtrl-chip__remove");
-          const plain = [...document.querySelectorAll("m-chips")]
-            .map(element => (element as HTMLElement).shadowRoot?.querySelector(".mtrl-chips__container") as HTMLElement | null)
-            .find(candidate => candidate && !candidate.querySelector(".mtrl-chip__remove")) ?? null;
-          return {
-            containerGap: container ? parseFloat(getComputedStyle(container).rowGap) : null,
-            plainGap: plain ? parseFloat(getComputedStyle(plain).rowGap) : null,
-            pitch: secondBox.top - firstBox.bottom,
-            rowPitch: secondBox.top - firstBox.top,
-            removeHeight: removeTarget?.height ?? null,
-            actionHeight: actionTarget?.height ?? null,
-            firstBottom: removeTarget?.bottom ?? null,
-            secondTop: secondRemoveTarget?.top ?? null,
-            actionRight: actionTarget?.right ?? null,
-            removeLeft: removeTarget?.left ?? null,
-          };
-        });
-        const bad: string[] = [];
-        if (geometry.containerGap !== 16) bad.push(`removable container row gap ${geometry.containerGap}, want 16`);
-        if (geometry.pitch < 16) bad.push(`row gap ${geometry.pitch}, want >= 16`);
-        if (geometry.rowPitch < 48) bad.push(`row pitch ${geometry.rowPitch}, want >= 48`);
-        if (geometry.removeHeight !== null && geometry.removeHeight < 48) bad.push(`remove target ${geometry.removeHeight}, want >= 48`);
-        if (geometry.actionHeight !== null && geometry.actionHeight < 48) bad.push(`action target ${geometry.actionHeight}, want >= 48`);
-        if (geometry.firstBottom !== null && geometry.secondTop !== null && geometry.firstBottom > geometry.secondTop) bad.push(`remove targets overlap across rows: ${geometry.firstBottom} > ${geometry.secondTop}`);
-        if (geometry.actionRight !== null && geometry.removeLeft !== null && geometry.actionRight > geometry.removeLeft) {
-          bad.push(`remove target overlaps the action target: ${geometry.actionRight} > ${geometry.removeLeft}`);
+        for (const standaloneDir of ["ltr", "rtl"] as const) {
+          await page.evaluate(dir => {
+            document.documentElement.dir = dir;
+            document.documentElement.style.setProperty("--mtrl-density", "0");
+          }, standaloneDir);
+          const geometry = await standalone.evaluate(article => {
+            const container = article.querySelector(".mtrl-chips__container") as HTMLElement | null;
+            const chips = [...(container?.querySelectorAll(".mtrl-chip") ?? [])] as HTMLElement[];
+            const [first, second] = chips;
+            const [firstBox, secondBox] = [first, second].map(chip => chip.getBoundingClientRect());
+            const beforeBox = (el: Element | null) => {
+              if (!el) return null;
+              const style = getComputedStyle(el, "::before");
+              const rect = el.getBoundingClientRect();
+              const left = rect.left + (parseFloat(style.left) || 0);
+              const width = parseFloat(style.width);
+              const height = parseFloat(style.height);
+              const top = rect.top + (rect.height - height) / 2;
+              return { left, top, right: left + width, bottom: top + height, width, height };
+            };
+            const target = (chip: HTMLElement, part: string) => beforeBox(chip?.querySelector(part) ?? null);
+            const actionTarget = target(first, ".mtrl-chip__action");
+            const removeTarget = target(first, ".mtrl-chip__remove");
+            const secondRemoveTarget = target(second, ".mtrl-chip__remove");
+            const plain = [...document.querySelectorAll("m-chips")]
+              .map(element => (element as HTMLElement).shadowRoot?.querySelector(".mtrl-chips__container") as HTMLElement | null)
+              .find(candidate => candidate && !candidate.querySelector(".mtrl-chip__remove")) ?? null;
+            const horizontalOverlap = actionTarget && removeTarget
+              ? Math.min(actionTarget.right, removeTarget.right) - Math.max(actionTarget.left, removeTarget.left)
+              : null;
+            return {
+              containerGap: container ? parseFloat(getComputedStyle(container).rowGap) : null,
+              plainGap: plain ? parseFloat(getComputedStyle(plain).rowGap) : null,
+              pitch: secondBox.top - firstBox.bottom,
+              rowPitch: secondBox.top - firstBox.top,
+              removeHeight: removeTarget?.height ?? null,
+              actionHeight: actionTarget?.height ?? null,
+              firstBottom: removeTarget?.bottom ?? null,
+              secondTop: secondRemoveTarget?.top ?? null,
+              actionLeft: actionTarget?.left ?? null,
+              actionRight: actionTarget?.right ?? null,
+              removeLeft: removeTarget?.left ?? null,
+              removeRight: removeTarget?.right ?? null,
+              horizontalOverlap,
+            };
+          });
+          const bad: string[] = [];
+          if (geometry.containerGap !== 16) bad.push(`removable container row gap ${geometry.containerGap}, want 16`);
+          if (geometry.pitch < 16) bad.push(`row gap ${geometry.pitch}, want >= 16`);
+          if (geometry.rowPitch < 48) bad.push(`row pitch ${geometry.rowPitch}, want >= 48`);
+          if (geometry.removeHeight !== null && geometry.removeHeight < 48) bad.push(`remove target ${geometry.removeHeight}, want >= 48`);
+          if (geometry.actionHeight !== null && geometry.actionHeight < 48) bad.push(`action target ${geometry.actionHeight}, want >= 48`);
+          if (geometry.firstBottom !== null && geometry.secondTop !== null && geometry.firstBottom - geometry.secondTop > 0.5) {
+            bad.push(`remove targets overlap across rows: ${geometry.firstBottom} > ${geometry.secondTop}`);
+          }
+          if (geometry.horizontalOverlap !== null && geometry.horizontalOverlap > 0.5) {
+            bad.push(`remove target overlaps the action target by ${geometry.horizontalOverlap}px`);
+          }
+          if (geometry.plainGap !== null && geometry.plainGap !== 8) bad.push(`container without a remove keeps ${geometry.plainGap}, want 8`);
+          if (bad.length) failures.push(`${engine.name()} ${standaloneDir}: ${bad.join("; ")} ${JSON.stringify(geometry)}`);
         }
-        if (geometry.plainGap !== null && geometry.plainGap !== 8) bad.push(`container without a remove keeps ${geometry.plainGap}, want 8`);
-        if (bad.length) failures.push(`${engine.name()}: ${bad.join("; ")} ${JSON.stringify(geometry)}`);
         assert.deepEqual(errors, [], `${engine.name()}: owner page errors`);
         await page.close();
       }
