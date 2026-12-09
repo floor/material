@@ -2,10 +2,20 @@ import assert from "node:assert/strict";
 import { CONFORMANCE_PROPERTIES, createConformanceHarness, fixtureEngine, selectFixtureCases, type Case, type Part } from "./measure";
 import type { DialogComponent, DialogConfig } from "../../src/components/dialog/types";
 
-type Fixture = { size: "small" | "medium" | "large" | "fullscreen"; wrap: boolean; closeButton?: boolean; divider?: boolean; subhead?: boolean; blurOnRest?: boolean };
+type Fixture = {
+  size: "small" | "medium" | "large" | "fullscreen";
+  wrap: boolean;
+  closeButton?: boolean;
+  divider?: boolean;
+  subhead?: boolean;
+  blurOnRest?: boolean;
+  // The catalogue axis. The component size stays `size`.
+  variant?: "basic" | "fullscreen";
+  singleAction?: boolean;
+};
 
 const mount: Case["mount"] = (mtrl, host, data) => {
-  const { size, wrap, closeButton, divider = true, subhead, blurOnRest } = data as Fixture;
+  const { size, wrap, closeButton, divider = true, subhead, blurOnRest, singleAction } = data as Fixture;
   const win = window as Window & { conformanceDialog?: DialogComponent };
   win.conformanceDialog?.destroy();
   Object.assign(host.style, { display: "block", width: "100vw", height: "100vh" });
@@ -17,7 +27,9 @@ const mount: Case["mount"] = (mtrl, host, data) => {
     divider,
     ...(subhead ? { subtitle: "This action cannot be undone" } : {}),
     ...(closeButton ? { closeButton: true } : {}),
-    buttons: [{ text: "Cancel", variant: "text" }, { text: "Discard", variant: "text" }],
+    buttons: singleAction
+      ? [{ text: "Discard", variant: "text" }]
+      : [{ text: "Cancel", variant: "text" }, { text: "Discard", variant: "text" }],
   });
   win.conformanceDialog = dialog;
   const opener = document.createElement("button");
@@ -147,7 +159,52 @@ const fullscreenHeaderCase = {
 };
 const subheadCases = new Set([subheadCase.id, fullscreenHeaderCase.id]);
 
-const cases = selectFixtureCases([closeFocus, subheadCase, fullscreenHeaderCase, ...basicGeometry, ...widths.flatMap(width => {
+// Catalogue parts the stylesheet names differently. The title is the headline,
+// the body is the supporting text, and the text button's ::before is the
+// action state layer. One action keeps a single witness for each of those parts.
+const headlinePart: Part = { name: "headline", document: true, selector: ".mtrl-dialog__header-title" };
+const supportingPart: Part = { name: "supporting-text", document: true, selector: ".mtrl-dialog__content" };
+const headerHeadlinePart: Part = { name: "header.headline", document: true, selector: ".mtrl-dialog__header-title" };
+const actionBarLabelPart: Part = { name: "action-bar.label-text", document: true, selector: ".mtrl-dialog__footer .mtrl-button__text" };
+const actionLayerPart: Part = { name: "action.state-layer", document: true, selector: ".mtrl-dialog__footer .mtrl-button", pseudo: "::before" };
+const actionBarLayerPart: Part = { name: "action-bar.state-layer", document: true, selector: ".mtrl-dialog__footer .mtrl-button", pseudo: "::before" };
+const interactionParts = (state: "hover" | "focus" | "pressed"): Part[] => {
+  const selector = `${action}:${state === "pressed" ? "active" : state === "focus" ? "focus-visible" : "hover"}`;
+  return [
+    { name: "verifiedAction", document: true, selector },
+    { name: "verifiedState", document: true, selector },
+  ];
+};
+const probeCase = (
+  id: string,
+  width: number,
+  state: "rest" | "hover" | "focus" | "pressed",
+  config: Fixture,
+  extra: Part[],
+) => ({
+  width, id, mount, scheme: "light" as const, state, before: 600,
+  config, properties,
+  focusTarget: state === "rest" ? undefined : action,
+  parts: [...parts, ...extra, ...(state === "rest" ? [restSettledPart] : interactionParts(state))],
+});
+const probeCases = [
+  probeCase("probe/basic/rest", 900, "rest",
+    { variant: "basic", size: "medium", wrap: false, subhead: true, blurOnRest: true, singleAction: true },
+    [headlinePart, supportingPart]),
+  probeCase("probe/fullscreen/rest", 360, "rest",
+    { variant: "fullscreen", size: "fullscreen", wrap: true, blurOnRest: true, singleAction: true },
+    [headerHeadlinePart, actionBarLabelPart]),
+  ...(["hover", "focus", "pressed"] as const).flatMap(state => [
+    probeCase(`probe/basic/${state}`, 900, state,
+      { variant: "basic", size: "medium", wrap: false, singleAction: true },
+      [actionLayerPart]),
+    probeCase(`probe/fullscreen/${state}`, 360, state,
+      { variant: "fullscreen", size: "fullscreen", wrap: false, singleAction: true },
+      [actionBarLabelPart, actionBarLayerPart]),
+  ]),
+];
+
+const cases = selectFixtureCases([closeFocus, subheadCase, fullscreenHeaderCase, ...probeCases, ...basicGeometry, ...widths.flatMap(width => {
   const sizes = width === 360
     ? (["small", "large", "fullscreen", "medium"] as const)
     : (["small", "medium", "large", "fullscreen"] as const);
