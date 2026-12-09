@@ -7,11 +7,20 @@ const tables: ComponentTables = {
   parts: {
     container: "input", "container.height": "field", "label-text": "label",
     "supporting-text": "helper", "input-text": "input", "trailing-icon": "indicatorIcon",
-    "active-indicator": "indicator", "state-layer": "state-layer", "disabled.trailing-icon": "trailing",
+    "active-indicator": "indicator", "state-layer": "input", "disabled.trailing-icon": "trailing",
     "outline.color": "outline", "outline.width": "outline", "outline.opacity": "outline",
     "popup.container": "popup", "menu-item.container": "option",
     "menu-item.label-text": "optionText",
   },
+  manual: [
+    "md.comp.filled-select.text-field.hover.state-layer.color",
+    "md.comp.filled-select.text-field.hover.state-layer.opacity",
+    "md.comp.filled-select.text-field.error.hover.state-layer.color",
+    "md.comp.filled-select.text-field.error.hover.state-layer.opacity",
+  ].map(suffix => ({
+    suffix,
+    reason: "hover layer painted as a background-image gradient on the input; the probe cannot read it yet",
+  })),
   approved: Object.fromEntries(variants.flatMap(variant => [
     [`md.comp.${variant}-select.text-field.input-text.font`, `select/m3/${variant}-select/text-field/input-text/font`],
     [`md.comp.${variant}-select.text-field.label-text.font`, `select/m3/${variant}-select/text-field/label-text/font`],

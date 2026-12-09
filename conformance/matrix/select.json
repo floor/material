@@ -3000,166 +3000,6 @@
         "issue": null
       },
       {
-        "id": "select/m3/filled-select/text-field/error/hover/state-layer/color",
-        "property": "State layer color",
-        "aspect": "colour",
-        "m3Token": "md.comp.filled-select.text-field.error.hover.state-layer.color",
-        "case": "filled/light/error-hover",
-        "element": "state-layer",
-        "variant": "filled",
-        "state": "hover",
-        "density": 0,
-        "spec": {
-          "value": "OnSurface",
-          "url": "https://m3.material.io/components/text-fields/specs",
-          "section": "Tokens & specs · md.comp.filled-select.text-field.error.hover.state-layer.color",
-          "read": "2026-12-06",
-          "resolved": {
-            "light": "#1D1B20",
-            "dark": "#E6E0E9",
-            "seed": "#171D1A"
-          }
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "Error",
-          "engines": null,
-          "resolved": {
-            "light": "#B3261E",
-            "dark": "#F2B8B5",
-            "seed": "#BA1A1A"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null,
-        "candidate": true
-      },
-      {
-        "id": "select/m3/filled-select/text-field/error/hover/state-layer/opacity",
-        "property": "State layer opacity",
-        "aspect": "colour",
-        "m3Token": "md.comp.filled-select.text-field.error.hover.state-layer.opacity",
-        "case": "filled/light/error-hover",
-        "element": "state-layer",
-        "variant": "filled",
-        "state": "hover",
-        "density": 0,
-        "spec": {
-          "value": "0.08",
-          "url": "https://m3.material.io/components/text-fields/specs",
-          "section": "Tokens & specs · md.comp.filled-select.text-field.error.hover.state-layer.opacity",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "0",
-          "engines": null
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null,
-        "candidate": true
-      },
-      {
-        "id": "select/m3/filled-select/text-field/hover/state-layer/color",
-        "property": "State layer color",
-        "aspect": "colour",
-        "m3Token": "md.comp.filled-select.text-field.hover.state-layer.color",
-        "case": "filled/light/hover",
-        "element": "state-layer",
-        "variant": "filled",
-        "state": "hover",
-        "density": 0,
-        "spec": {
-          "value": "OnSurface",
-          "url": "https://m3.material.io/components/text-fields/specs",
-          "section": "Tokens & specs · md.comp.filled-select.text-field.hover.state-layer.color",
-          "read": "2026-12-06",
-          "resolved": {
-            "light": "#1D1B20",
-            "dark": "#E6E0E9",
-            "seed": "#171D1A"
-          }
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "Primary",
-          "engines": null,
-          "resolved": {
-            "light": "#6750A4",
-            "dark": "#D0BCFF",
-            "seed": "#1F6A4E"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null,
-        "candidate": true
-      },
-      {
-        "id": "select/m3/filled-select/text-field/hover/state-layer/opacity",
-        "property": "State layer opacity",
-        "aspect": "colour",
-        "m3Token": "md.comp.filled-select.text-field.hover.state-layer.opacity",
-        "case": "filled/light/hover",
-        "element": "state-layer",
-        "variant": "filled",
-        "state": "hover",
-        "density": 0,
-        "spec": {
-          "value": "0.08",
-          "url": "https://m3.material.io/components/text-fields/specs",
-          "section": "Tokens & specs · md.comp.filled-select.text-field.hover.state-layer.opacity",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "0",
-          "engines": null
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null,
-        "candidate": true
-      },
-      {
         "id": "select/m3/filled-select/text-field/input-text/font",
         "property": "Input text font",
         "aspect": "typography",
@@ -4193,7 +4033,7 @@
         "aspect": "colour",
         "m3Token": "md.comp.outlined-select.text-field.error.hover.state-layer.color",
         "case": "outlined/light/error-hover",
-        "element": "state-layer",
+        "element": "input",
         "variant": "outlined",
         "state": "hover",
         "density": 0,
@@ -4238,7 +4078,7 @@
         "aspect": "colour",
         "m3Token": "md.comp.outlined-select.text-field.error.hover.state-layer.opacity",
         "case": "outlined/light/error-hover",
-        "element": "state-layer",
+        "element": "input",
         "variant": "outlined",
         "state": "hover",
         "density": 0,
@@ -4273,7 +4113,7 @@
         "aspect": "colour",
         "m3Token": "md.comp.outlined-select.text-field.hover.state-layer.color",
         "case": "outlined/light/hover",
-        "element": "state-layer",
+        "element": "input",
         "variant": "outlined",
         "state": "hover",
         "density": 0,
@@ -4318,7 +4158,7 @@
         "aspect": "colour",
         "m3Token": "md.comp.outlined-select.text-field.hover.state-layer.opacity",
         "case": "outlined/light/hover",
-        "element": "state-layer",
+        "element": "input",
         "variant": "outlined",
         "state": "hover",
         "density": 0,
@@ -7907,7 +7747,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "3bd279b0e6d14b4cd1d21c34bdc2a1b113d206575ed78fb8d52f1d90ad36eb64",
-    "measurementHash": "b1464942efeb423fc6dccefe73b9f7eac9e69e86268e51c43de7d54ede41a41b"
+    "inputHash": "537e6b4ce2b1236a04913eb9ba3a78f0beaed8aef3b98891f5287a2ea9c890dd",
+    "measurementHash": "e76751622a0b2a078f91e887b06d2ed4e2a6ba6a49d23a7427b22edc912d37ef"
   }
 }
