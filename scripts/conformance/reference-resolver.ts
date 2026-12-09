@@ -203,6 +203,7 @@ const missingVariants = [
   { pattern: /^md\.comp\.sheet\.side\.detached\.container\.shape$/, key: "side-sheet/detached", issue: 1237 },
   { pattern: /^md\.comp\.dialog\.with-icon\.icon\.color$/, key: "dialog/with-icon", issue: 1238 },
   { pattern: /^md\.comp\.full-screen-dialog\.header\.on-scroll\.container\.color$/, key: "full-screen-dialog/on-scroll", issue: 1238 },
+  { pattern: /^md\.comp\.(?:filled|outlined)-autocomplete\.menu\./, key: "text-field/autocomplete-menu", issue: 1306 },
 
 ] as const;
 

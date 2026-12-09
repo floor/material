@@ -445,9 +445,7 @@ test("select and autocomplete parse field paint separately from popup paint", ()
   expect(find(field, "filled-autocomplete.text-field.input-text.color")).toMatchObject({
     case: "filled/coverage/rest", probe: { part: "input", style: "color" },
   });
-  expect(find(field, "filled-autocomplete.menu.container.color")).toMatchObject({
-    case: "filled/probe/popup", probe: { part: "popup", style: "backgroundColor" },
-  });
+  expect(find(field, "filled-autocomplete.menu.container.color")).toBeUndefined();
   const publishedSelect = bindings.find(binding => binding.id === "select")!.rows;
   expect(publishedSelect.some(row => row.key === "label-colour/filled/rest")).toBe(true);
   expect(publishedSelect.some(row => row.m3Token === "md.comp.filled-select.text-field.label-text.color")).toBe(false);

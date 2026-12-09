@@ -577,19 +577,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Level3",
+          "value": "Level0",
           "engines": null,
           "resolved": {
-            "elevation": "6dp",
-            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 3px 0px, rgba(0, 0, 0, 0.15) 0px 4px 8px 3px"
+            "elevation": "0dp",
+            "shadow": "none"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "fab-menu/m3/fab-menu/primary-container/list-item/focused/icon/color",
@@ -781,19 +782,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Level4",
+          "value": "Level0",
           "engines": null,
           "resolved": {
-            "elevation": "8dp",
-            "shadow": "rgba(0, 0, 0, 0.3) 0px 2px 3px 0px, rgba(0, 0, 0, 0.15) 0px 6px 10px 4px"
+            "elevation": "0dp",
+            "shadow": "none"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "fab-menu/m3/fab-menu/primary-container/list-item/hovered/icon/color",
@@ -1073,19 +1075,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Level3",
+          "value": "Level0",
           "engines": null,
           "resolved": {
-            "elevation": "6dp",
-            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 3px 0px, rgba(0, 0, 0, 0.15) 0px 4px 8px 3px"
+            "elevation": "0dp",
+            "shadow": "none"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "fab-menu/m3/fab-menu/primary-container/list-item/pressed/icon/color",
@@ -1933,19 +1936,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Level3",
+          "value": "Level0",
           "engines": null,
           "resolved": {
-            "elevation": "6dp",
-            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 3px 0px, rgba(0, 0, 0, 0.15) 0px 4px 8px 3px"
+            "elevation": "0dp",
+            "shadow": "none"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "fab-menu/m3/fab-menu/secondary-container/list-item/focused/icon/color",
@@ -2137,19 +2141,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Level4",
+          "value": "Level0",
           "engines": null,
           "resolved": {
-            "elevation": "8dp",
-            "shadow": "rgba(0, 0, 0, 0.3) 0px 2px 3px 0px, rgba(0, 0, 0, 0.15) 0px 6px 10px 4px"
+            "elevation": "0dp",
+            "shadow": "none"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "fab-menu/m3/fab-menu/secondary-container/list-item/hovered/icon/color",
@@ -2429,19 +2434,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Level3",
+          "value": "Level0",
           "engines": null,
           "resolved": {
-            "elevation": "6dp",
-            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 3px 0px, rgba(0, 0, 0, 0.15) 0px 4px 8px 3px"
+            "elevation": "0dp",
+            "shadow": "none"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "fab-menu/m3/fab-menu/secondary-container/list-item/pressed/icon/color",
@@ -3289,19 +3295,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Level3",
+          "value": "Level0",
           "engines": null,
           "resolved": {
-            "elevation": "6dp",
-            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 3px 0px, rgba(0, 0, 0, 0.15) 0px 4px 8px 3px"
+            "elevation": "0dp",
+            "shadow": "none"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "fab-menu/m3/fab-menu/tertiary-container/list-item/focused/icon/color",
@@ -3493,19 +3500,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Level4",
+          "value": "Level0",
           "engines": null,
           "resolved": {
-            "elevation": "8dp",
-            "shadow": "rgba(0, 0, 0, 0.3) 0px 2px 3px 0px, rgba(0, 0, 0, 0.15) 0px 6px 10px 4px"
+            "elevation": "0dp",
+            "shadow": "none"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "fab-menu/m3/fab-menu/tertiary-container/list-item/hovered/icon/color",
@@ -3785,19 +3793,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Level3",
+          "value": "Level0",
           "engines": null,
           "resolved": {
-            "elevation": "6dp",
-            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 3px 0px, rgba(0, 0, 0, 0.15) 0px 4px 8px 3px"
+            "elevation": "0dp",
+            "shadow": "none"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "fab-menu/m3/fab-menu/tertiary-container/list-item/pressed/icon/color",
@@ -4580,7 +4589,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "237f6a3226119bf09dc15c04c271367b7c9834ebe5814a9b275b0ba3489ce3d7",
-    "measurementHash": "9d357f60c4efe4947833fc726b6c7761617c6bf056a4fd5307f8fa3cf4446901"
+    "inputHash": "20d72637dcf4f93c87069eb10c8f225f791e83ad432157c1c566b42191779d78",
+    "measurementHash": "0bd4f08599f3ed2b43a035c41258ed41a3bc5d1cc2068b64ebd9c0c9bf1ce711"
   }
 }
