@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import matrixIndex from "../../conformance/matrix/index.json";
+import publishedSpecs from "../../conformance/spec-values.json";
 import { appendGeneratedRows, generateComponentRows, generatedTokenSpec, pinnedComponentIds } from "../../scripts/conformance/token-generator";
 import { resolveToken } from "../../scripts/conformance/reference-resolver";
 import { bindings } from "../../scripts/conformance/matrix-bindings";
@@ -569,6 +570,30 @@ test("button spacing uses the label-only case and shadow colour needs elevation"
     part: "root", style: "boxShadow", shadowColour: true,
   });
   expect(rows.some(row => row.m3Token === prefix + "filled.container.shadow-color")).toBe(true);
+});
+
+test("icon-button colour and large default space tokens alias the matching measured rows", () => {
+  const rows = bindings.find(binding => binding.id === "icon-button")!.rows;
+  const aliases = new Map([
+    ["md.comp.icon-button.filled.container.color", "container-colour/filled/rest"],
+    ["md.comp.icon-button.filled.unselected.container.color", "container-colour/filled/unselected"],
+    ["md.comp.icon-button.filled.selected.container.color", "container-colour/filled/selected"],
+    ["md.comp.icon-button.tonal.container.color", "container-colour/tonal/rest"],
+    ["md.comp.icon-button.tonal.unselected.container.color", "container-colour/tonal/unselected"],
+    ["md.comp.icon-button.tonal.selected.container.color", "container-colour/tonal/selected"],
+    ["md.comp.icon-button.outlined.selected.container.color", "container-colour/outlined/selected"],
+    ["md.comp.icon-button.outlined.outline.color", "outline-colour/outlined"],
+    ["md.comp.icon-button.outlined.unselected.outline.color", "outline-colour/outlined/unselected"],
+    ["md.comp.icon-button.large.default.leading-space", "leading-space/l/default"],
+    ["md.comp.icon-button.large.default.trailing-space", "trailing-space/l/default"],
+  ]);
+  const published = publishedSpecs as Record<string, { value?: string }>;
+  for (const [token, key] of aliases) {
+    const row = rows.find(candidate => candidate.key === key);
+    expect(row?.m3Tokens).toContain(token);
+    expect(published[`icon-button/${key}`]?.value).toBe(generatedTokenSpec("icon-button", token)?.value);
+  }
+  expect(rows.some(row => row.key.startsWith("m3/icon-button/filled/container/color"))).toBe(false);
 });
 
 test("icon-button spacing reads icon insets and pressed geometry keeps its size", () => {
