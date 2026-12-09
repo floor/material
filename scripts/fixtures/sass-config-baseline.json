@@ -21,11 +21,11 @@
     "scripts/optional-style-profiles.ts": "001b3cb27a2fa887b73962d06891e1dac67dfe16412a7a9fb4157f834937e5ec"
   },
   "contrastSplit": {
-    "sha256": "121fc0f030bcc077353ce7e8ba4b6fe0d1e63992335480ec986897daa1de5618",
-    "length": 469484
+    "sha256": "defca0173f95722876b90ad5438dd92e80b72e1217ba6f2665dd2ba580056ceb",
+    "length": 469762
   },
   "sources": {
-    "main": "6a42403f7689d298815495d8597c23ec2c050f5f45442fdf83bde3623b3d230b",
+    "main": "037f38e4b1ca44bcde6a47fc86d1792b30cbe5b00fd4f2a4ec7d40c74db61ca3",
     "themes": "05323b604889d1c7bdc7c03459e5ff641ed2a79557fc4c5c70c51d2458f7a8bf",
     "elements": "d2626fefe867505341990b5f8a37eee4d323316d60571462934109764d6f6934",
     "themes/neutral": "e9a059d9e3f7d9aec8fb7432907fd6873384a919265270736023a4e0909fe84d",
@@ -483,7 +483,7 @@
     "elements/css/drawer.js": "19eaf0332785e4f74194b71a0f6fb25bd19bd6e717994ccdaeb9008ce7425e79",
     "elements/css/extended-fab.css": "474c634400452377365dcbbaf22f1400e107ba8a74883607cb861211324f0467",
     "elements/css/extended-fab.js": "99fe40551cc4970fff7b8f50236fe908111f7f9e2e10b60521b1d6aa20aa97fb",
-    "elements/css/fab-menu.css": "aa1de2899ef9a774356d859ac30c77fcb9e6deee82e347fe3271638e13c2292b",
+    "elements/css/fab-menu.css": "70d395f93b2e0475e32beddaa26d7084d4d7ab61b006541fe03954e7a76c6400",
     "elements/css/fab-menu.js": "4b233a2d93a8038c7a56fb738ecb062e4b22e684fcbb16c04ad1749fdf52c439",
     "elements/css/fab.css": "9c5d346c2034a3f4fbe7556c4d2a0b8b9850d90eb0ba738e7b7217db9371266e",
     "elements/css/fab.js": "ba2831f8831279a0751299908e9cc7f9649db9478507394fc54d1263c1e4f081",
@@ -644,7 +644,7 @@
     "elements/slider.js": "7d2a5953f98b3f99775324f3e96daab50f0ad31bdcf1ea0030afdc0d1ad5371e",
     "elements/snackbar.js": "4f23d9b14a18cde44f486100ceb6a34feae3e1ef9413f6cb84e58874ed0e7b60",
     "elements/split-button.js": "e3c0c75c309bed510e3f905e9e14998b59555d0e579c24da70713d401b49a694",
-    "elements/styles.js": "376eae4a4763adb38e7965adc0533208fbad51228e376b07ecd7a436d63984fc",
+    "elements/styles.js": "6acafa1a71abdf15b673baa59fbb309cd2d74546e3d172c0c461e7d210802d37",
     "elements/switch.js": "6ee1632259ff17a491d481542f6b8e6c478ab334c2106354d590a6cac9f751c0",
     "elements/tabs.js": "c769e9f6771651f5a3ee137115ac68c9a55ab37cefa5bd9902b24c92ed9a26f2",
     "elements/text-field.js": "d0278bd180454b4b5c530183d518647713cde59659503c3e2a297cb7d19c5f68",
@@ -769,7 +769,7 @@
     "ssr/solid.js": "65137f0a07f819f8066ac665d70bbb4fb027f9440453eb94bf36145ecc31b33e",
     "ssr/svelte.js": "1f741a58b9fd0c26d1517fe07382845644626c796d6e2e420f2687cc5c263ef2",
     "ssr/vue.js": "82545059c3d1184b4ec6fca9f0aa8369df8829c0132864793fef1f8a2df257c5",
-    "styles.css": "094db2d5f42f077b1db5ac3efadd21bb3346ade5505756df412383c4f49768bd",
+    "styles.css": "c5027f9d94c9b22b4735ee07a8636cf8fa0d0044ec3493d7d765670f79e7e026",
     "styles/badge.css": "be52dc9de18a3afbcb5d1004cbe52db5befa9c3cb3585e008aa090952e456c71",
     "styles/badge.js": "79dcf8253d668161aecd89b5569468f8a215fce90c85b0431fe0acad512b84a7",
     "styles/base-elements.css": "29815804190414dd559b36fc74db0204003d859e9c90633d498af64913144ad2",
@@ -808,7 +808,7 @@
     "styles/drawer.js": "de2c23992013e737ebdd6c7dc4981dd0832c810f0281f183fcb5f898c722069f",
     "styles/extended-fab.css": "3570ba0e00c15402ce5a212d6e3f57e09026a0259925beb0fe04d02361440e57",
     "styles/extended-fab.js": "1e5f33210e8797f84ea3e8bf621cb992c85b18991e57edd3bcda042612695531",
-    "styles/fab-menu.css": "078b3bff43b42d085dae1685c6ef3f8256b5e05eda6b764e44ea3ea1a5805832",
+    "styles/fab-menu.css": "c00702916608b063483c8d2ed0f9df299aa2c3816489076a1f8d1f025201b200",
     "styles/fab-menu.js": "5483bdaf09f8df4a7aa1b9eeee087224a630670ad4fea115a9fa4721dce9157b",
     "styles/fab.css": "6bbf144cbcd1d323b0346a53651c5a9c5c9091d1c58f3b481d92ecf7ecd3fd98",
     "styles/fab.js": "cebb2af04d19240cf67b1571dee8b00ae4a53ce4249ce9f26c49ae6b87783bce",
@@ -1018,7 +1018,7 @@
       }
     ],
     "modes": {
-      "inline": "c9825bb92668baec98556216de1156e91e10186d0155c5d963437af85e05584f",
+      "inline": "90dc673af6efd99ba0b185d18d7d5266b998c1f624d310616d2ff721c1167f42",
       "link": "818c525256f46d1eb81da8fb94df845287b2488ce7eb77071ba719af6db5f0cd"
     },
     "random": "constant 0.123456 during the synthetic render fixture only"
