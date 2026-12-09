@@ -27,6 +27,21 @@ const published: Record<string, string> = {
   "circular.track-active-indicator-space": "track-gap/circular",
   "circular.active-indicator.wave.amplitude": "wave-amplitude/circular",
   "circular.active-indicator.wave.wavelength": "wave-wavelength/circular",
+  "active-indicator.thickness": "active-thickness/default",
+  "track.thickness": "track-thickness/default",
+  "stop-indicator.size": "stop-size/default",
+  "active-indicator-track-space": "track-gap/default",
+  "linear.thick.height": "height/linear/thick",
+  "linear.thick.with-wave.height": "wave-height/linear/thick",
+  "linear.thick.active-indicator.thickness": "active-thickness/linear/thick",
+  "linear.thick.track.thickness": "track-thickness/linear/thick",
+  "linear.thick.stop-indicator.size": "stop-size/linear/thick",
+  "linear.thick.track-active-indicator-space": "track-gap/linear/thick",
+  "linear.thick.stop-indicator.trailing-space": "stop-trailing/linear/thick",
+  "circular.thick.size": "size/circular/thick",
+  "circular.thick.active-indicator.thickness": "active-thickness/circular/thick",
+  "circular.thick.track.thickness": "track-thickness/circular/thick",
+  "circular.thick.track-active-indicator-space": "track-gap/circular/thick",
 };
 
 const tables: ComponentTables = {

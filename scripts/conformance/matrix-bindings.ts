@@ -330,6 +330,33 @@ const extendedGeometry = [["small", "Small"], ["medium", "Medium"], ["large", "L
 export const matrixRowId = (component: string, key: string) => /^top-app-bar\/[^/]+\/[^/]+\/[^/]+$/.test(key)
   ? key : `${component}/${key}`;
 
+const progressTail = (
+  key: string, property: string, aspect: Spec[2], fixtureCase: string, probe: Probe, tokenName: string, variant: string,
+): Spec => {
+  const token = `md.comp.progress-indicator.${tokenName}`;
+  const reference = generatedTokenSpec("progress", token);
+  if (!reference?.value) throw new Error(`progress token ${token} has no resolved value`);
+  return [key, property, aspect, fixtureCase, probe, undefined, variant, token, reference];
+};
+
+const progressTailRows: Spec[] = [
+  progressTail("active-thickness/default", "Active indicator thickness", "size", "linear/flat/half/light", canvasReading("activeThickness"), "active-indicator.thickness", "flat linear"),
+  progressTail("track-thickness/default", "Track thickness", "size", "linear/flat/half/light", canvasReading("trackThickness"), "track.thickness", "flat linear"),
+  progressTail("stop-size/default", "Stop indicator diameter", "size", "linear/flat/half/light", canvasReading("stopSize"), "stop-indicator.size", "flat linear"),
+  progressTail("track-gap/default", "Active indicator to track gap", "spacing", "linear/flat/half/light", canvasReading("trackGap"), "active-indicator-track-space", "flat linear"),
+  progressTail("height/linear/thick", "Thick container height", "size", "linear/flat/thick-example", height("canvas"), "linear.thick.height", "thick linear"),
+  progressTail("wave-height/linear/thick", "Thick wavy indicator height", "size", "linear/wavy/thick-example", height("canvas"), "linear.thick.with-wave.height", "thick wavy linear"),
+  progressTail("active-thickness/linear/thick", "Thick active indicator thickness", "size", "linear/flat/thick-example", canvasReading("activeThickness"), "linear.thick.active-indicator.thickness", "thick linear"),
+  progressTail("track-thickness/linear/thick", "Thick track thickness", "size", "linear/flat/thick-example", canvasReading("trackThickness"), "linear.thick.track.thickness", "thick linear"),
+  progressTail("stop-size/linear/thick", "Thick stop indicator diameter", "size", "linear/flat/thick-example", canvasReading("stopSize"), "linear.thick.stop-indicator.size", "thick linear"),
+  progressTail("track-gap/linear/thick", "Thick active indicator to track gap", "spacing", "linear/flat/thick-example", canvasReading("trackGap"), "linear.thick.track-active-indicator-space", "thick linear"),
+  progressTail("stop-trailing/linear/thick", "Thick stop indicator trailing space", "spacing", "linear/flat/thick-example", canvasReading("stopTrailing"), "linear.thick.stop-indicator.trailing-space", "thick linear"),
+  progressTail("size/circular/thick", "Thick indicator diameter", "size", "circular/wavy/custom-thickness", height("canvas"), "circular.thick.size", "wavy circular"),
+  progressTail("active-thickness/circular/thick", "Thick active indicator thickness", "size", "circular/flat/thick-example", canvasReading("activeThickness"), "circular.thick.active-indicator.thickness", "thick circular"),
+  progressTail("track-thickness/circular/thick", "Thick track thickness", "size", "circular/flat/thick-example", canvasReading("trackThickness"), "circular.thick.track.thickness", "thick circular"),
+  progressTail("track-gap/circular/thick", "Thick active indicator to track gap", "spacing", "circular/flat/thick-example", canvasReading("trackGap"), "circular.thick.track-active-indicator-space", "thick circular"),
+];
+
 export const bindings: FixtureBinding[] = [
   fixture("badge", "Badge", [
     ["container-corner/small/rest", "Small badge corner shape", "shape", "small/base/light", corner("badge"), "BadgeTokens.Shape"],
@@ -812,6 +839,10 @@ export const bindings: FixtureBinding[] = [
       "ProgressIndicatorTokens.StopColor", "flat linear"],
     ["stop-shape", "Stop indicator shape", "shape", "linear/flat/half/light", canvasReading("stopShape"),
       "ProgressIndicatorTokens.StopShape", "flat linear"],
+    // The unsuffixed tokens name the same 4dp paint as the linear rows.
+    // Thick rows read the fixture's 8px stroke. The circular thick size reads the
+    // component's own wavy box; thick-example forces 44px flat and 52px wavy.
+    ...progressTailRows,
   ]),
   fixture("radio", "Radio buttons", [
     ["icon-size", "Icon size", "size", "unselected/rest", width("circle"), "RadioButtonTokens.IconSize"],

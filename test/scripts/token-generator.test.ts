@@ -582,3 +582,55 @@ test("icon-button spacing reads icon insets and pressed geometry keeps its size"
   });
   expect(rows.find(row => row.m3Token === prefix + "medium.pressed.container.shape")?.case).toBe("filled/m/square pressed");
 });
+
+test("progress thick and shared tokens read the canvas cases", () => {
+  const rows = bindings.find(binding => binding.id === "progress")!.rows;
+  const row = (token: string) => rows.find(entry => entry.m3Token === token || entry.m3Tokens?.includes(token));
+  const prefix = "md.comp.progress-indicator.";
+  const canvas = (style: string) => ({ part: "canvas", style: `--conformance-${style}` });
+  expect(row(prefix + "active-indicator.thickness")).toMatchObject({
+    case: "linear/flat/half/light", probe: canvas("activeThickness"), spec: { value: "4dp" },
+  });
+  expect(row(prefix + "track.thickness")).toMatchObject({
+    case: "linear/flat/half/light", probe: canvas("trackThickness"), spec: { value: "4dp" },
+  });
+  expect(row(prefix + "stop-indicator.size")).toMatchObject({
+    case: "linear/flat/half/light", probe: canvas("stopSize"), spec: { value: "4dp" },
+  });
+  expect(row(prefix + "active-indicator-track-space")).toMatchObject({
+    case: "linear/flat/half/light", probe: canvas("trackGap"), spec: { value: "4dp" },
+  });
+  expect(row(prefix + "linear.thick.height")).toMatchObject({
+    case: "linear/flat/thick-example", probe: { part: "canvas", box: "height" }, spec: { value: "8dp" },
+  });
+  expect(row(prefix + "linear.thick.with-wave.height")).toMatchObject({
+    case: "linear/wavy/thick-example", probe: { part: "canvas", box: "height" }, spec: { value: "14dp" },
+  });
+  expect(row(prefix + "linear.thick.active-indicator.thickness")).toMatchObject({
+    case: "linear/flat/thick-example", probe: canvas("activeThickness"), spec: { value: "8dp" },
+  });
+  expect(row(prefix + "linear.thick.track.thickness")).toMatchObject({
+    case: "linear/flat/thick-example", probe: canvas("trackThickness"), spec: { value: "8dp" },
+  });
+  expect(row(prefix + "linear.thick.stop-indicator.size")).toMatchObject({
+    case: "linear/flat/thick-example", probe: canvas("stopSize"), spec: { value: "4dp" },
+  });
+  expect(row(prefix + "linear.thick.track-active-indicator-space")).toMatchObject({
+    case: "linear/flat/thick-example", probe: canvas("trackGap"), spec: { value: "4dp" },
+  });
+  expect(row(prefix + "linear.thick.stop-indicator.trailing-space")).toMatchObject({
+    case: "linear/flat/thick-example", probe: canvas("stopTrailing"), spec: { value: "2dp" },
+  });
+  expect(row(prefix + "circular.thick.size")).toMatchObject({
+    case: "circular/wavy/custom-thickness", probe: { part: "canvas", box: "height" }, spec: { value: "52dp" },
+  });
+  expect(row(prefix + "circular.thick.active-indicator.thickness")).toMatchObject({
+    case: "circular/flat/thick-example", probe: canvas("activeThickness"), spec: { value: "8dp" },
+  });
+  expect(row(prefix + "circular.thick.track.thickness")).toMatchObject({
+    case: "circular/flat/thick-example", probe: canvas("trackThickness"), spec: { value: "8dp" },
+  });
+  expect(row(prefix + "circular.thick.track-active-indicator-space")).toMatchObject({
+    case: "circular/flat/thick-example", probe: canvas("trackGap"), spec: { value: "4dp" },
+  });
+});
