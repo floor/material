@@ -174,4 +174,12 @@ export const datePickerCoverageSpecs: RowSpec[] = [
   ["modal/year-unselected-focus-layer-colour", "Year selection year unselected focus state layer color", "colour", "modal/year-unselected/year/focus", colour("year.state-layer"), undefined, undefined, "md.comp.date-picker.modal.year-selection.year.unselected.focus.state-layer.color"], // md.comp.date-picker.modal.year-selection.year.unselected.focus.state-layer.color
   ["modal/year-unselected-hover-layer-colour", "Year selection year unselected hover state layer color", "colour", "modal/year-unselected/year/hover", colour("year.state-layer"), undefined, undefined, "md.comp.date-picker.modal.year-selection.year.unselected.hover.state-layer.color"], // md.comp.date-picker.modal.year-selection.year.unselected.hover.state-layer.color
   ["modal/year-unselected-pressed-layer-colour", "Year selection year unselected pressed state layer color", "colour", "modal/year-unselected/year/pressed", colour("year.state-layer"), undefined, undefined, "md.comp.date-picker.modal.year-selection.year.unselected.pressed.state-layer.color"], // md.comp.date-picker.modal.year-selection.year.unselected.pressed.state-layer.color
+
+  // Composite typography tokens (the 2026-12-09 ruling): the two .font tokens whose M3 value
+  // resolves (md.sys.typescale.<role>.font -> Google Sans Text) are bound as one typography
+  // row each, reading the part's computed font-family, size, weight, line-height and tracking;
+  // the row matches only when the identified role matches. The thirteen .type tokens pin a
+  // null M3 value and resolve noValue (outside the total) in the reference resolver.
+  ["docked/menu-button-label-font", "Menu button label text font", "typography", "docked/single/day/light", css("monthSelector", "fontFamily"), undefined, undefined, "md.comp.date-picker.docked.menu-button.label-text.font"], // md.comp.date-picker.docked.menu-button.label-text.font
+  ["modal/range-subhead-font", "Range selection month subhead font", "typography", "fullscreen/range/day/light", css("subhead", "fontFamily"), undefined, undefined, "md.comp.date-picker.modal.range-selection.month.subhead.font"], // md.comp.date-picker.modal.range-selection.month.subhead.font
 ];
