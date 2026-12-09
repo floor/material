@@ -938,21 +938,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OutlineVariant",
+          "value": "Outline",
           "engines": null,
           "resolved": {
-            "light": "#CAC4D0",
-            "dark": "#49454F",
-            "seed": "#BFC9C2"
+            "light": "#79747E",
+            "dark": "#938F99",
+            "seed": "#707973"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "navigation-drawer/m3/navigation-drawer/focus/indicator/color",
@@ -1819,21 +1818,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnSurface",
+          "value": "OnSecondaryContainer",
           "engines": null,
           "resolved": {
-            "light": "#1D1B20",
-            "dark": "#E6E0E9",
-            "seed": "#171D1A"
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "navigation-drawer/m3/navigation-drawer/label-text/line-height",
@@ -2329,16 +2327,15 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "0.32",
+          "value": "0.4",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "navigation-drawer/m3/navigation-drawer/standard/container/color",
@@ -2425,7 +2422,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "8f1acb29d95eb07abfa9cbe4302155f3e9e22c56413bde8f1b409d931fb14f94",
-    "measurementHash": "ce2edc15b120479f3d302abe4e8cb75c8039127eb6b947731586bbbb8f96bdd1"
+    "inputHash": "03cd4541e1bf34c590ed68161d792224ea47567eeadf6185e4ca43bfa828c95c",
+    "measurementHash": "f77bf47f078e76d7a4468a08d1ae36a5a3e9436b54476cb39f26bf6a81c23551"
   }
 }

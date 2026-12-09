@@ -197,6 +197,25 @@ export const createController = (
     return Number.isFinite(width) ? width : 0;
   };
 
+  // Resolve the third-pane fit from the unzoomed layout width of __panes so
+  // WebKit's CSS zoom double-scaling of 100cqw cannot shift the extra-pane
+  // cutoff (#982).
+  const syncExtraDelay = (): void => {
+    if (!root.hasAttribute("data-extra-open")) {
+      grid.style.removeProperty(`--${PREFIX}-scaffold-extra-delay`);
+      return;
+    }
+    const panesWidth = measuredWidth();
+    if (panesWidth <= 0) return;
+    const gridStyle = getComputedStyle(grid);
+    const extraSize = parsePx(gridStyle.getPropertyValue(`--${PREFIX}-scaffold-extra-size`), 400);
+    const extraFixed = layout === "split-pane"
+      ? 320
+      : parsePx(gridStyle.getPropertyValue(`--${PREFIX}-scaffold-extra-fixed`), 412);
+    const extraMin = extraFixed + 24 + 320 + 24 + extraSize;
+    grid.style.setProperty(`--${PREFIX}-scaffold-extra-delay`, panesWidth >= extraMin ? "-1s" : "0s");
+  };
+
   const apply = (next: ScaffoldPane, report = false): void => {
     selected = next;
     // The first selection change enables the entering pane's transition.
@@ -371,7 +390,7 @@ export const createController = (
         let stateSeen = lastSize === null;
         for (const entry of entries) {
           const target = entry.target;
-          if (target === state) {
+          if (target === state || target === panes) {
             stateSeen = true;
             continue;
           }
@@ -393,6 +412,7 @@ export const createController = (
         }
         // Focus and subsequent handlers can run app code. Capture the
         // payload and commit the sampled layout before dispatching any.
+        syncExtraDelay();
         const style = getComputedStyle(state);
         const areaStyle = panes.parentElement ? getComputedStyle(panes.parentElement) : null;
         const size = readSize(style);
@@ -401,6 +421,10 @@ export const createController = (
         const fallbackMargin = size === "compact" ? 16 : 24;
         cachedMarginStart = areaStyle ? parsePx(areaStyle.paddingInlineStart, fallbackMargin) : fallbackMargin;
         cachedMarginEnd = areaStyle ? parsePx(areaStyle.paddingInlineEnd, fallbackMargin) : fallbackMargin;
+        if (layout === "split-pane") {
+          const halfOffset = Math.round(((railEdge + cachedMarginStart - cachedMarginEnd) / 2) * 100) / 100;
+          root.style.setProperty(`--${PREFIX}-scaffold-split-secondary`, `calc(50% + ${halfOffset}px - 12px)`);
+        }
         cachedSafeTop = parsePx(style.borderTopWidth, 0);
         cachedSafeBottom = parsePx(style.borderBottomWidth, 0);
         cachedSafeLeft = parsePx(style.borderLeftWidth, 0);
@@ -435,6 +459,7 @@ export const createController = (
       })
     : null;
   observer?.observe(state, { box: "border-box" });
+  observer?.observe(panes, { box: "border-box" });
   for (const r of ["top", "bottom", "leading"] as const) {
     if (regionNodes[r]) observer?.observe(regionNodes[r]!, { box: "border-box" });
   }
@@ -454,6 +479,7 @@ export const createController = (
       if (destroyed || !cells.has("extra")) return;
       const held = focusedPane();
       root.toggleAttribute("data-extra-open", open);
+      syncExtraDelay();
       followFocus(held);
     },
     observeExtra(cell) {

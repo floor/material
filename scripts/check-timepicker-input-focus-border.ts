@@ -41,7 +41,7 @@ try {
       }, { mode, format, direction });
       const dialog = page.locator(".mtrl-time-picker__dialog[open]");
       for (const part of format === "24h" ? ["hours", "minutes", "seconds"] : ["hours", "minutes"]) {
-        const input = dialog.locator(`.mtrl-time-picker__${part}[type="number"]`);
+        const input = dialog.locator(`.mtrl-time-picker__${part}[type="text"]`);
         await dialog.getByRole("button", { name: "Cancel" }).focus();
         const read = () => input.evaluate(field => {
           const style = getComputedStyle(field);

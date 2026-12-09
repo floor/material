@@ -119,13 +119,26 @@ const notApplicableByPage: ReadonlyArray<{ cataloguePage: string; pattern: RegEx
 /** Rows the accepted-deviation ruling covers: kept in the denominator, outside measured, with the reason.
  * M3 replaced the surface-tint overlay with the surface-container roles, which this library paints
  * directly, so no separate tint layer is painted. The superseded baseline sets keep their
- * not-applicable state: they leave the denominator under their own rule. */
+ * not-applicable state: they leave the denominator under their own rule. The two date picker rows
+ * follow the design decisions #1069 and #1074. */
 const acceptedDeviations: ReadonlyArray<{ pattern: RegExp; key: string; issue?: number; reason: string }> = [
   {
     pattern: /\.surface-tint-layer\.color$/,
     key: "surface-tint-layer",
     issue: 1239,
     reason: "Accepted deviation: M3 replaced the surface-tint overlay with the surface-container roles, which the library paints directly, so no separate tint layer is painted.",
+  },
+  {
+    pattern: /^md\.comp\.date-picker\.modal\.container\.height$/,
+    key: "datepicker/modal-height",
+    issue: 1069,
+    reason: "Accepted deviation: M3's modal container height reads 524dp, but M3 accessibility asks for 48dp day targets and six weeks do not fit in 524; Compose uses 568dp. The library keeps 568dp (#1069, closed not planned 2026-12-09).",
+  },
+  {
+    pattern: /^md\.comp\.date-picker\.modal\.range-selection\.active-indicator\.container\.shape$/,
+    key: "datepicker/range-band",
+    issue: 1074,
+    reason: "Accepted deviation: M3's range diagrams draw a continuous band and Compose draws a rect, which leaves the corner-full token unused; the library keeps the square band (#1074, closed not planned 2026-12-09).",
   },
 ];
 const missingVariants = [
@@ -196,13 +209,14 @@ const missingVariants = [
     pattern: /^md\.comp\.slider\.with-overlap\.handle\.outline\.(?:width|color)$/,
     key: "slider/overlap-handle-outline",
     issue: 1167,
-  },  { pattern: /^md\.comp\.fab\.surface\./, key: "fab/surface", issue: 1154 },
+  },  { pattern: /^md\.comp\.(?:extended-)?fab\.surface\./, key: "fab/surface", issue: 1154 },
   { pattern: /^md\.comp\.(?:elevated|filled|outlined)-card\.icon\.color$/, key: "card/icon", issue: 1155 },
   { pattern: /^md\.comp\.(?:outlined|filled)-select\.text-field\.(?:error\.)?(?:hover\.|focus\.|disabled\.)?leading-icon\.(?:color|opacity|size)$/, key: "select/leading-icon", issue: 1168 },
   { pattern: /^md\.comp\.app-bar\.(?:small|medium|large)\.subtitle\.font$/, key: "app-bar/subtitle", issue: 1236 },
   { pattern: /^md\.comp\.sheet\.side\.detached\.container\.shape$/, key: "side-sheet/detached", issue: 1237 },
   { pattern: /^md\.comp\.dialog\.with-icon\.icon\.color$/, key: "dialog/with-icon", issue: 1238 },
   { pattern: /^md\.comp\.full-screen-dialog\.header\.on-scroll\.container\.color$/, key: "full-screen-dialog/on-scroll", issue: 1238 },
+  { pattern: /^md\.comp\.(?:filled|outlined)-autocomplete\.menu\./, key: "text-field/autocomplete-menu", issue: 1306 },
 
 ] as const;
 
@@ -291,7 +305,7 @@ export function resolveReference(raw: string | null): ExpectedValue {
 }
 
 const measurementLimits: Record<NotMeasurableReason, string> = {
-  motion: "The token describes motion, outside the static matrix measurement.",
+  motion: "Spring physics: no CSS property can carry it; the token is measured through the runtime motion tokens after #1176.",
   haptics: "A browser style measurement cannot establish haptic feedback.",
   "android-only": "The token describes an Android-only feature.",
   behaviour: "The token describes behaviour, outside the style measurement.",
