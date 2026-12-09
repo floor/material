@@ -9,6 +9,7 @@ const tables: ComponentTables = {
     "supporting-text": "helper", "input-text": "input", "trailing-icon": "indicatorIcon",
     "active-indicator": "indicator", "disabled.trailing-icon": "trailing",
     "outline.color": "outline", "outline.width": "outline", "outline.opacity": "outline",
+    "state-layer": "state-layer",
     "popup.container": "popup", "menu-item.container": "option",
     "menu-item.label-text": "optionText",
   },

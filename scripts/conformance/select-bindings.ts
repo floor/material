@@ -1,4 +1,4 @@
-import type { Aspect, Probe, RowSpec } from "./matrix-types";
+import type { Aspect, Probe, RowSpec, SpecReference } from "./matrix-types";
 
 // The select's CSS-measurable tokens, bound against M3's own select token
 // table (the "Text field - Select, filled/outlined" sets on the text-fields
@@ -161,7 +161,30 @@ const bind = (variant: "filled" | "outlined", componentTokens: string, rows: Sel
     token ? `${componentTokens}.${token}` : undefined, variant,
   ]);
 
+// The 2026-12-09 slice handed over from the text-fields batch: the six font-family
+// rows record the computed font-family on the rest cases. The pin resolves
+// body-large/body-small font to Google Sans Text, so a family mismatch stays a
+// candidate drift rather than a match.
+const fontSpec = (token: string): SpecReference => ({
+  value: "Google Sans Text",
+  url: "https://m3.material.io/components/text-fields/specs",
+  section: `Tokens & specs · ${token}`,
+  read: "2026-12-06",
+});
+const selectFontRows: RowSpec[] = (["filled", "outlined"] as const).flatMap(variant => {
+  const parts = {
+    "input-text": `md.comp.${variant}-select.text-field.input-text.font`,
+    "label-text": `md.comp.${variant}-select.text-field.label-text.font`,
+    "supporting-text": `md.comp.${variant}-select.text-field.supporting-text.font`,
+  } as const;
+  return (Object.entries(parts) as [string, string][]).map(([part, token]): RowSpec => [
+    `font/${variant}/${part}`, `Font family (${part})`, "typography", `${variant}/light/rest`,
+    css(part, "fontFamily"), undefined, variant, token, fontSpec(token),
+  ]);
+});
+
 export const selectCoverageSpecs = [
   ...bind("filled", "FilledAutocompleteTokens", [...filledField, ...menu]),
   ...bind("outlined", "OutlinedAutocompleteTokens", [...outlinedField, ...menu]),
+  ...selectFontRows,
 ];
