@@ -139,17 +139,31 @@ const stateLayerGap: Case["declaredGaps"] = [{
   disposition: "literal",
 }];
 const draggedParts = [...parts, { name: "verifiedState", selector: ".mtrl-chip--dragged" }];
+// The catalogue calls the chip outline a container border and the filter icon
+// "icon". The painted outline is on the chip, the focus ring is on the action,
+// and the icon is the leading glyph. These aliases name that paint. The Sass
+// part "container" stays the chip set, so the binder does not gain a witness.
+const chipContainer = [{ name: "container", selector: ".mtrl-chip" }];
+const containerAlias = [
+  ...chipContainer,
+  { name: "container", selector: ".mtrl-chip__action" },
+];
+const iconAlias = [
+  { name: "icon", selector: ".mtrl-chip__leading-icon" },
+  { name: "icon", selector: ".mtrl-chip__leading-icon:not([hidden]) svg" },
+];
 const probe = (
   id: string,
   config: MountOptions,
   state?: Case["state"],
   declaredGaps?: Case["declaredGaps"],
+  aliases: Case["parts"] = [],
 ): Case => ({
   id,
   ...(state ? { state } : {}),
   mount,
   config,
-  parts: state === "dragged" ? draggedParts : parts,
+  parts: [...(state === "dragged" ? draggedParts : parts), ...aliases],
   ...(declaredGaps ? { declaredGaps } : {}),
 });
 cases.push(
@@ -158,18 +172,18 @@ cases.push(
   probe("probe/chips/unselected/rest", { kind: "filter", selected: false, group: "chips", variant: "flat", toggle: true }, undefined, stateLayerGap),
   probe("probe/chips/selected/rest", { kind: "filter", selected: true, group: "chips", variant: "flat", toggle: true }, undefined, stateLayerGap),
   probe("probe/chips/avatar/rest", { kind: "input", avatar: true, group: "chips", variant: "flat", scope: "with-avatar" }),
-  probe("probe/filter/icon/disabled", { kind: "filter", icon: true, disabled: true, group: "filter-chip", variant: "flat", scope: "with-icon" }, "disabled"),
+  probe("probe/filter/icon/disabled", { kind: "filter", icon: true, disabled: true, group: "filter-chip", variant: "flat", scope: "with-icon" }, "disabled", undefined, iconAlias),
   probe("probe/input/trailing/dragged", { kind: "input", trailing: true, dragged: true, group: "input-chip", variant: "flat", scope: "with-trailing-icon" }, "dragged"),
   probe("probe/input/dragged", { kind: "input", dragged: true, group: "input-chip", variant: "flat" }, "dragged"),
   probe("probe/input/icon/pressed", { kind: "input", icon: true, group: "input-chip", variant: "flat", scope: "with-leading-icon" }, "pressed"),
   probe("probe/input/pressed", { kind: "input", group: "input-chip", variant: "flat" }, "pressed"),
   probe("probe/input/icon/focus", { kind: "input", icon: true, group: "input-chip", variant: "flat", scope: "with-leading-icon" }, "focus"),
-  probe("probe/input/focus", { kind: "input", group: "input-chip", variant: "flat" }, "focus"),
+  probe("probe/input/focus", { kind: "input", group: "input-chip", variant: "flat" }, "focus", undefined, containerAlias),
   probe("probe/input/icon/hover", { kind: "input", icon: true, group: "input-chip", variant: "flat", scope: "with-leading-icon" }, "hover"),
   probe("probe/input/hover", { kind: "input", group: "input-chip", variant: "flat" }, "hover"),
-  probe("probe/input/rest", { kind: "input", group: "input-chip", variant: "flat" }),
-  probe("probe/input/disabled", { kind: "input", disabled: true, group: "input-chip", variant: "flat" }, "disabled"),
-  probe("probe/filter/focus", { kind: "filter", group: "filter-chip", variant: "flat" }, "focus"),
+  probe("probe/input/rest", { kind: "input", group: "input-chip", variant: "flat" }, undefined, undefined, chipContainer),
+  probe("probe/input/disabled", { kind: "input", disabled: true, group: "input-chip", variant: "flat" }, "disabled", undefined, chipContainer),
+  probe("probe/filter/focus", { kind: "filter", group: "filter-chip", variant: "flat" }, "focus", undefined, containerAlias),
   probe("probe/filter/rest", { kind: "filter", group: "filter-chip", variant: "flat" }),
   probe("probe/suggestion/rest", { kind: "suggestion", group: "suggestion-chip", variant: "flat" }),
   probe("probe/assist/rest", { kind: "assist", group: "assist-chip", variant: "flat" }),
