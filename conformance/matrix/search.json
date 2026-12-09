@@ -1361,6 +1361,48 @@
         "issue": null
       },
       {
+        "id": "search/probe/bar/container-elevation",
+        "property": "No shadow, tonal surface, Level0",
+        "aspect": "elevation",
+        "m3Tokens": [
+          "md.comp.search-bar.container.elevation"
+        ],
+        "variant": "bar",
+        "state": "container-elevation",
+        "density": 0,
+        "spec": {
+          "value": "Level0",
+          "url": "https://m3.material.io/components/search/specs",
+          "section": "Measurements · Search bar",
+          "read": "2026-12-06",
+          "token": "md.comp.search-bar.container.elevation",
+          "resolved": {
+            "elevation": "0dp"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Level0",
+          "engines": null,
+          "resolved": {
+            "elevation": "0dp",
+            "shadow": "none"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "search/probe/bar/input-text-font",
         "property": "Input text font",
         "aspect": "typography",
@@ -1436,6 +1478,48 @@
             "light": "#ECE6F0",
             "dark": "#2B2930",
             "seed": "#E4EAE4"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "search/probe/view/container-elevation",
+        "property": "No shadow, tonal surface, Level0",
+        "aspect": "elevation",
+        "m3Tokens": [
+          "md.comp.search-view.container.elevation"
+        ],
+        "variant": "view",
+        "state": "container-elevation",
+        "density": 0,
+        "spec": {
+          "value": "Level0",
+          "url": "https://m3.material.io/components/search/specs",
+          "section": "Docked layout measurements",
+          "read": "2026-12-06",
+          "token": "md.comp.search-view.container.elevation",
+          "resolved": {
+            "elevation": "0dp"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Level0",
+          "engines": null,
+          "resolved": {
+            "elevation": "0dp",
+            "shadow": "none"
           }
         },
         "status": {
@@ -1582,7 +1666,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "b81d9cb752455fb0ca9d74028220fba6092e25fdf0717f21571e4ac74f04a6ea",
-    "measurementHash": "11c6a83ba5f45fbb98762d1dac29450c134ce77c94dabab79d56bf1987189dca"
+    "inputHash": "f1b3880a34d50660242d2d3385b93314be20b920a0bad9a5361cabeadd94c15e",
+    "measurementHash": "ee1b9573347521c72f797797beba88b718e830be69be3a38de47daf1101a5752"
   }
 }
