@@ -450,6 +450,28 @@ try {
       await check("percentage width during release", () => measureChangedLayout(page, "resize", true));
       await check("padded host during release", () => measureChangedLayout(page, "resize", false, "element"));
       if (engine === chromium) {
+        await check("delayed motion chunk: the first press animates on its first frame", async () => {
+          const delayed = await browser.newPage({ viewport: { width: 1200, height: 600 } });
+          await delayed.route(/press-motion/, async route => { await Bun.sleep(1200); await route.continue(); });
+          await delayed.goto(server.url.href);
+          await delayed.waitForFunction(() => window.groupFixture);
+          try {
+            await delayed.evaluate(() => window.groupFixture.mount("factory", {}));
+            await delayed.evaluate(() => window.groupFixture.start());
+            await press(delayed, 0);
+            await Bun.sleep(120);
+            const frames = await delayed.evaluate(() => window.groupFixture.stop());
+            const down = frames.findIndex(frame => frame.phase === "pointerdown");
+            assert.ok(down >= 0, "the press was recorded");
+            const firstFrame = frames.slice(down + 1).find(frame => frame.phase === "frame");
+            assert.ok(firstFrame, "a frame followed the press");
+            assert.ok(typeof firstFrame.animationTimes[0] === "number",
+              `the first press must animate on its first frame while the chunk loads; frames ${describeFrames(frames)}`);
+          } finally {
+            await delayed.mouse.up().catch(() => undefined);
+            await delayed.close();
+          }
+        });
         await check("6× CPU throttling", async () => {
           const session = await page.context().newCDPSession(page);
           try {
@@ -458,7 +480,7 @@ try {
           } finally { await session.detach(); }
         });
       }
-      console.log(`${engine.name()}: ${passed} / ${engine === chromium ? 37 : 36} cases passed`);
+      console.log(`${engine.name()}: ${passed} / ${engine === chromium ? 38 : 36} cases passed`);
     } finally { await browser.close(); }
   }
 } finally { server.stop(true); }
