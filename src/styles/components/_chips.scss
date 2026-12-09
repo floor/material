@@ -288,24 +288,28 @@ $container: "#{base.$prefix}-chips";
         &.#{$component}--selected, &.#{$component}--elevated { background: t.alpha("on-surface", 0.12); outline-color: transparent; }
         .#{base.$prefix}-ripple { display: none; }
     }
-    // A row may use half the space on either side, up to a 48px target.
+    // Standalone chip actions (primary, remove, trailing) keep a 48px vertical
+    // hit target (32px box + 8px top + 8px bottom) per M3 chips specs (2026-12-06)
+    // without changing the 32px painted box or glyph distances. Chip sets allocate
+    // block space for all three from the row gap below.
     &__action, &__remove, &__trailing-action {
         &::before {
             content: "";
             position: absolute;
-            inset-block: 0;
+            // At least the 48px target, centred on the button whatever its
+            // fractional height.
+            block-size: max(48px, 100%);
+            inset-block-start: 50%;
+            translate: 0 -50%;
             @include d.sides(0, 0, $arm: false);
         }
     }
-    // Standalone primary actions keep their 48px target. Chip sets allocate
-    // block space for both actions from the row gap below.
-    &__action::before { inset-block: -8px; }
-    // Use half of the 8px padding before the trailing icon's button. The
-    // other half stays on the label side, and the chip keeps its width.
+    // The action and trailing controls are adjacent flex items, so their
+    // ::before targets abut at the boundary without overlapping in LTR or RTL.
     &__remove, &__trailing-action {
-        &::before { @include d.start(-4px, $arm: false); }
+        &::before { @include d.start(0, $arm: false); }
         @include d.arms {
-            &::before { left: 0; right: -4px; }
+            &::before { left: 0; right: 0; }
         }
     }
 }
@@ -352,10 +356,23 @@ $container: "#{base.$prefix}-chips";
         $row-gap: var(--#{base.$prefix}-chips-row-gap, #{v.spacing("2")});
         gap: $row-gap v.spacing("2");
 
+        // Rows that carry a removable chip need a 16 row gap: the 48 px close
+        // target overhangs its 32 px row by 8 above and below, so 32 + 16 keeps
+        // two rows' remove targets from overlapping. The token stays
+        // consumer-overridable.
+        &:has(.#{$component}__remove),
+        &:has(.#{$component}__trailing-action) {
+            --#{base.$prefix}-chips-row-gap: #{v.spacing("4")};
+            // M3 keeps the chip set on its 8dp grid; the container reserves the
+            // 48dp targets' overhang (M3 accessibility, 48x48) above and below its
+            // rows, so a control outside the set is never under a target.
+            padding-block: 8px;
+        }
+
         .#{$component}__action::before, .#{$component}__remove::before, .#{$component}__trailing-action::before {
-            $overhang: max(-8px, calc(#{$row-gap} / -2));
-            // Chromium and WebKit include both boxes at a shared hit edge.
-            inset-block: min(0px, calc(#{$overhang} + 1px)) $overhang;
+            block-size: max(48px, 100%);
+            inset-block-start: 50%;
+            translate: 0 -50%;
         }
         width: 100%;
     }
