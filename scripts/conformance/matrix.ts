@@ -214,6 +214,7 @@ export function readProbe(cases: ReadonlyMap<string, CaseResult>, row: CaseResul
     if (style.boxShadow === "none") return "Level 0";
     const shadow = style.boxShadow.replace(/rgba?\([^)]*\)\s*/g, "");
     if (shadow === "0px 1px 2px 0px, 0px 1px 3px 1px") return "Level 1";
+    if (shadow === "0px 1px 3px 0px, 0px 4px 8px 3px") return "Level 3";
     return cssValue(style.boxShadow);
   }
   if ("transitionDuration" in probe) {

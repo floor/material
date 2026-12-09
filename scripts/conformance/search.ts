@@ -163,4 +163,27 @@ for(const searchVariant of ["contained","divided"] as const) {
     parts: [...parts, part("verifiedState", ".mtrl-search__avatar:focus-visible")],
   });
 }
+
+// Probe cases for the catalogue's bar/view axes. The bar's input-text family
+// and the open view's header input and container colour had no landed case
+// with a measured witness. The view probe releases the expand focus and waits
+// for it to settle, as the landed rest views do.
+const surfaceTintGap = {
+  part: "surface-tint-layer",
+  reason: "The search bar and view paint their tonal surface directly without a separate surface-tint layer.",
+  disposition: "literal" as const,
+};
+const probe = (id: string, config: Data, extras: ReturnType<typeof part>[], declaredGaps?: Case["declaredGaps"]) => {
+  cases.push({
+    id, mount, config, scheme: "light", properties: fieldProperties,
+    before: config.view === "bar" ? 0 : 380, state: config.state,
+    parts: [...parts, ...extras, ...interaction("verifiedState", input, config.state)],
+    ...(declaredGaps ? { declaredGaps } : {}),
+  });
+};
+const barProbe: Data = { searchVariant: "contained", variant: "bar", view: "bar", direction: "ltr", state: "rest", empty: true, blurOnRest: true };
+probe("probe/bar/rest", barProbe, [], [surfaceTintGap]);
+probe("probe/bar/hover", { ...barProbe, state: "hover", blurOnRest: false }, []);
+probe("probe/bar/pressed", { ...barProbe, state: "pressed", blurOnRest: false }, []);
+probe("probe/view/rest", { searchVariant: "contained", variant: "view", view: "docked", direction: "ltr", state: "rest", empty: false, blurOnRest: true }, [], [surfaceTintGap]);
 await runFieldFixture("search",cases,id=>["root","header","input","surface","leading","leadingGlyph",...(id.includes("/docked/")||id.includes("/fullscreen/")?["results","suggestion","suggestionText"]:[])]);

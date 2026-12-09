@@ -3,10 +3,22 @@ import { CONFORMANCE_PROPERTIES, createConformanceHarness, fixtureEngine, select
 import type { StateProbe } from "./state-driver";
 import type { DialogComponent, DialogConfig } from "../../src/components/dialog/types";
 
-type Fixture = { size: "small" | "medium" | "large" | "fullscreen"; wrap: boolean; closeButton?: boolean; divider?: boolean; subhead?: boolean; blurOnRest?: boolean };
+type Fixture = {
+  size: "small" | "medium" | "large" | "fullscreen";
+  wrap: boolean;
+  closeButton?: boolean;
+  divider?: boolean;
+  subhead?: boolean;
+  blurOnRest?: boolean;
+  // The catalogue axis. The component size stays `size`.
+  variant?: "basic" | "fullscreen";
+  scope?: "with-subtitle";
+  // One action keeps a single witness for each action part.
+  singleAction?: boolean;
+};
 
 const mount: Case["mount"] = (mtrl, host, data) => {
-  const { size, wrap, closeButton, divider = true, subhead, blurOnRest } = data as Fixture;
+  const { size, wrap, closeButton, divider = true, subhead, blurOnRest, singleAction } = data as Fixture;
   const win = window as Window & { conformanceDialog?: DialogComponent };
   win.conformanceDialog?.destroy();
   Object.assign(host.style, { display: "block", width: "100vw", height: "100vh" });
@@ -18,7 +30,9 @@ const mount: Case["mount"] = (mtrl, host, data) => {
     divider,
     ...(subhead ? { subtitle: "This action cannot be undone" } : {}),
     ...(closeButton ? { closeButton: true } : {}),
-    buttons: [{ text: "Cancel", variant: "text" }, { text: "Discard", variant: "text" }],
+    buttons: singleAction
+      ? [{ text: "Discard", variant: "text" }]
+      : [{ text: "Cancel", variant: "text" }, { text: "Discard", variant: "text" }],
   });
   win.conformanceDialog = dialog;
   const opener = document.createElement("button");
@@ -176,7 +190,45 @@ const fullscreenHeaderCase = {
   config: { size: "fullscreen" as const, wrap: true, closeButton: true, subhead: true, blurOnRest: true, variant: "fullscreen" },
   properties, parts: [...parts, restSettledPart],
 };
-const subheadCases = new Set([subheadCase.id, fullscreenHeaderCase.id]);
+const subheadCases = new Set([subheadCase.id, fullscreenHeaderCase.id, "probe/basic/subhead"]);
+
+// The batch's probe cases: one action per case so each action part has a
+// single witness, and the catalogue's basic and full-screen axes. The parts
+// the landed file names (headline, supporting-text, header.headline,
+// action-bar.label-text, action.state-layer, action-bar.state-layer) are
+// reused; hover and focus paint the button's ::before, pressed the ripple.
+const interactionParts = (state: "hover" | "focus" | "pressed"): Part[] => {
+  const selector = `${action}:${stateSelector(state)}`;
+  return [
+    { name: "verifiedAction", document: true, selector },
+    { name: "verifiedState", document: true, selector },
+  ];
+};
+const probeCase = (
+  id: string,
+  width: number,
+  state: "rest" | "hover" | "focus" | "pressed",
+  config: Fixture,
+  extra: Part[],
+) => ({
+  width, id, mount, scheme: "light" as const, state, before: 600,
+  config, properties,
+  focusTarget: state === "rest" ? undefined : action,
+  parts: [...parts, ...extra, ...(state === "rest" ? [restSettledPart] : [...interactionParts(state), ...stateLayer(state)])],
+});
+const probeCases = [
+  probeCase("probe/basic/rest", 900, "rest",
+    { variant: "basic", size: "medium", wrap: false, blurOnRest: true, singleAction: true },
+    []),
+  // The subhead token's grammar scope is with-subtitle, so it cannot share the
+  // unscoped rest case that the headline and supporting text use.
+  probeCase("probe/basic/subhead", 900, "rest",
+    { variant: "basic", scope: "with-subtitle", size: "medium", wrap: false, subhead: true, blurOnRest: true, singleAction: true },
+    []),
+  probeCase("probe/fullscreen/rest", 360, "rest",
+    { variant: "fullscreen", size: "fullscreen", wrap: true, blurOnRest: true, singleAction: true },
+    []),
+];
 const fullscreenActionCases = (["hover", "focus", "pressed"] as const).map(state => ({
   width: 360,
   id: `360/fullscreen/light/${state}`,
@@ -188,7 +240,7 @@ const fullscreenActionCases = (["hover", "focus", "pressed"] as const).map(state
   stateProbe: actionStateProbe(state),
 }));
 
-const cases = selectFixtureCases([closeFocus, subheadCase, fullscreenHeaderCase, ...fullscreenActionCases, ...basicGeometry, ...widths.flatMap(width => {
+const cases = selectFixtureCases([closeFocus, subheadCase, fullscreenHeaderCase, ...fullscreenActionCases, ...probeCases, ...basicGeometry, ...widths.flatMap(width => {
   const sizes = width === 360
     ? (["small", "large", "fullscreen", "medium"] as const)
     : (["small", "medium", "large", "fullscreen"] as const);
