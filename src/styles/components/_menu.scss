@@ -404,7 +404,8 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
         // may shrink is the one item without a minimum, and collapses to 0
         flex-shrink: 0;
         margin: 8px 0;
-        background-color: t.color("outline-variant");
+        // M3 menus specs: md.comp.menu.divider.color is surface-variant.
+        background-color: t.color("surface-variant");
     }
 
     // Accessibility: when a keyboard open lands on the menu surface itself

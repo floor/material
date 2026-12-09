@@ -17,6 +17,12 @@ export const menuCoverageSpecs: RowSpec[] = [
   ["item-icon-gap/baseline/rest", "Padding between icon and label", "spacing", "baseline/light/unselected/rest", css("icon", "marginInlineEnd"), undefined, "baseline"],
   ["item-height/baseline/rest", "One-line item height", "size", "baseline/light/unselected/rest", { part: "item", box: "height" }, undefined, "baseline"],
   ["divider-height/baseline/rest", "Divider height", "size", "baseline/light/unselected/rest", { part: "divider", box: "height" }, undefined, "baseline"],
+  ["m3/menu/divider/color", "Divider color", "colour", "baseline/light/unselected/rest", css("divider", "backgroundColor"), undefined, undefined, "md.comp.menu.divider.color", {
+    value: "SurfaceVariant",
+    url: "https://m3.material.io/components/menus/specs",
+    section: "Tokens & specs · md.comp.menu.divider.color",
+    read: "2026-12-06",
+  }],
   ["leading-icon-size/baseline/rest", "Leading icon width", "size", "baseline/light/unselected/rest", { part: "iconSvg", box: "width" }, undefined, "baseline"],
   // Segmented
   ["active-container-radius/segmented/active", "Active submenu corner radius", "shape", "standard/submenu-active", css("childMenu", "borderTopLeftRadius"), "SegmentedMenuTokens.ActiveContainerShape", "segmented"],

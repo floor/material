@@ -898,7 +898,8 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
         height: 1px;
         margin: 16px 28px;
         border: none;
-        background-color: t.color("outline-variant");
+        // M3 navigation drawer specs: md.comp.navigation-drawer.divider.color is outline.
+        background-color: t.color("outline");
     }
 
     // ========================================================================
