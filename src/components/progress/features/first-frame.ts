@@ -302,13 +302,13 @@ export const circularFirstFrame = (doc: Document, frame: CircularFirstFrame): SV
   svg.setAttribute("viewBox", `0 0 ${size} ${size}`);
   setStyle(svg, "position:absolute;inset-block-start:0;inset-inline-start:0;pointer-events:none");
 
-  const scale = size / PROGRESS_MEASUREMENTS.CIRCULAR.SIZE;
+  const scale = size / PROGRESS_MEASUREMENTS.CIRCULAR.WAVE_SIZE;
   const progress = Math.min(1, Math.max(0, frame.progress));
   const waveAmplitude = frame.wavy
     ? PROGRESS_WAVE.CIRCULAR.AMPLITUDE * scale * (frame.indeterminate ? 1 : waveAmplitudeTarget(progress))
     : 0;
   const radius = size / 2 - strokeWidth / 2 - waveAmplitude;
-  const gapSweep = ((PROGRESS_MEASUREMENTS.CIRCULAR.GAP + strokeWidth) / (Math.PI * size)) * TWO_PI;
+  const gapSweep = radius > 0 ? (PROGRESS_MEASUREMENTS.CIRCULAR.GAP + strokeWidth) / radius : 0;
   const wave =
     waveAmplitude > 0
       ? { amplitude: waveAmplitude, wavelength: PROGRESS_WAVE.CIRCULAR.WAVELENGTH * scale, power: PROGRESS_WAVE.CIRCULAR.POWER }
