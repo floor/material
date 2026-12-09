@@ -1644,6 +1644,46 @@
         "issue": null
       },
       {
+        "id": "datepicker/docked/menu-button-label-font",
+        "property": "Menu button label text font",
+        "aspect": "typography",
+        "m3Token": "md.comp.date-picker.docked.menu-button.label-text.font",
+        "case": "docked/single/day/light",
+        "element": "monthSelector",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Google Sans Text",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "section": "Tokens & specs · md.comp.date-picker.docked.menu-button.label-text.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Roboto, sans-serif",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null,
+        "candidate": true
+      },
+      {
         "id": "datepicker/docked/menu-list-item-focus-label-colour",
         "property": "Menu list item focus label text color",
         "aspect": "colour",
@@ -7368,6 +7408,46 @@
         "issue": null
       },
       {
+        "id": "datepicker/modal/range-subhead-font",
+        "property": "Range selection month subhead font",
+        "aspect": "typography",
+        "m3Token": "md.comp.date-picker.modal.range-selection.month.subhead.font",
+        "case": "fullscreen/range/day/light",
+        "element": "subhead",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Google Sans Text",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "section": "Tokens & specs · md.comp.date-picker.modal.range-selection.month.subhead.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Roboto, sans-serif",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null,
+        "candidate": true
+      },
+      {
         "id": "datepicker/modal/support-colour",
         "property": "Header supporting text color",
         "aspect": "colour",
@@ -8569,7 +8649,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "6d942b1177d688ad4d2555bd83f6386d628efea82a1122d0739cd01e604be529",
-    "measurementHash": "adfb323c1bd60b7309c4531f18dec9069e1e24c0d7e917d1127c33d6fd053b38"
+    "inputHash": "edd1aabc0dfa90709fd31955e7442ffe5c860f5940ce9f0a6c1dbcd968077040",
+    "measurementHash": "50c6bec32762a0b6f8856506d16c3cb2b9e3d03906741463e64485000e16d72a"
   }
 }
