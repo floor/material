@@ -34,6 +34,8 @@ const parts = [
 type MountOptions = {
   kind?: string; selected?: boolean; disabled?: boolean; icon?: boolean; trailing?: boolean;
   avatar?: boolean; compat?: boolean; compatCss?: string; grid?: boolean; elevated?: boolean; dragged?: boolean;
+  /** Probe context. The binder reads these fields; the mount ignores them. */
+  group?: string; variant?: string; scope?: string; toggle?: boolean;
 };
 
 const compatFile = Bun.file(new URL("../../dist/compat/3.16.css", import.meta.url));
@@ -127,6 +129,51 @@ for (const extra of chipExtraCases) {
     parts,
   });
 }
+
+// Probe targets require group and variant "flat". Scope and toggle are
+// strict, so only the cases that serve a scoped or toggled token carry them.
+// Existing case ids stay as they are. Rest state layers are not painted.
+const stateLayerGap: Case["declaredGaps"] = [{
+  part: "state-layer",
+  reason: "At rest the state layer is transparent; the fixture only paints its token role during interaction.",
+  disposition: "literal",
+}];
+const draggedParts = [...parts, { name: "verifiedState", selector: ".mtrl-chip--dragged" }];
+const probe = (
+  id: string,
+  config: MountOptions,
+  state?: Case["state"],
+  declaredGaps?: Case["declaredGaps"],
+): Case => ({
+  id,
+  ...(state ? { state } : {}),
+  mount,
+  config,
+  parts: state === "dragged" ? draggedParts : parts,
+  ...(declaredGaps ? { declaredGaps } : {}),
+});
+cases.push(
+  probe("probe/chips/rest", { kind: "assist", group: "chips", variant: "flat" }),
+  probe("probe/chips/trailing/disabled", { kind: "input", trailing: true, disabled: true, group: "chips", variant: "flat", scope: "with-trailing-icon" }, "disabled"),
+  probe("probe/chips/unselected/rest", { kind: "filter", selected: false, group: "chips", variant: "flat", toggle: true }, undefined, stateLayerGap),
+  probe("probe/chips/selected/rest", { kind: "filter", selected: true, group: "chips", variant: "flat", toggle: true }, undefined, stateLayerGap),
+  probe("probe/chips/avatar/rest", { kind: "input", avatar: true, group: "chips", variant: "flat", scope: "with-avatar" }),
+  probe("probe/filter/icon/disabled", { kind: "filter", icon: true, disabled: true, group: "filter-chip", variant: "flat", scope: "with-icon" }, "disabled"),
+  probe("probe/input/trailing/dragged", { kind: "input", trailing: true, dragged: true, group: "input-chip", variant: "flat", scope: "with-trailing-icon" }, "dragged"),
+  probe("probe/input/dragged", { kind: "input", dragged: true, group: "input-chip", variant: "flat" }, "dragged"),
+  probe("probe/input/icon/pressed", { kind: "input", icon: true, group: "input-chip", variant: "flat", scope: "with-leading-icon" }, "pressed"),
+  probe("probe/input/pressed", { kind: "input", group: "input-chip", variant: "flat" }, "pressed"),
+  probe("probe/input/icon/focus", { kind: "input", icon: true, group: "input-chip", variant: "flat", scope: "with-leading-icon" }, "focus"),
+  probe("probe/input/focus", { kind: "input", group: "input-chip", variant: "flat" }, "focus"),
+  probe("probe/input/icon/hover", { kind: "input", icon: true, group: "input-chip", variant: "flat", scope: "with-leading-icon" }, "hover"),
+  probe("probe/input/hover", { kind: "input", group: "input-chip", variant: "flat" }, "hover"),
+  probe("probe/input/rest", { kind: "input", group: "input-chip", variant: "flat" }),
+  probe("probe/input/disabled", { kind: "input", disabled: true, group: "input-chip", variant: "flat" }, "disabled"),
+  probe("probe/filter/focus", { kind: "filter", group: "filter-chip", variant: "flat" }, "focus"),
+  probe("probe/filter/rest", { kind: "filter", group: "filter-chip", variant: "flat" }),
+  probe("probe/suggestion/rest", { kind: "suggestion", group: "suggestion-chip", variant: "flat" }),
+  probe("probe/assist/rest", { kind: "assist", group: "assist-chip", variant: "flat" }),
+);
 
 // Target the real interactive button (.mtrl-chip__action) for focus and
 // disabled witnesses so every focus/disabled case carries a verified proof.
