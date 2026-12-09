@@ -4,6 +4,7 @@ import type { ComponentTables } from "../token-tables";
 const tables: ComponentTables = {
   parts: {
     container: "surface",
+    trigger: "target",
     "supporting-text": "surface",
     "supporting-text.type": "surface",
     ...Object.fromEntries(["size", "weight", "line-height", "tracking"].map(
@@ -12,12 +13,6 @@ const tables: ComponentTables = {
   },
   approved: {
     "md.comp.plain-tooltip.container.color": "tooltip/colour/plain",
-    "md.comp.plain-tooltip.container.shape": "tooltip/corner/plain",
-    "md.comp.plain-tooltip.padding.horizontal": "tooltip/padding-horizontal/plain",
-    "md.comp.plain-tooltip.padding.vertical": "tooltip/padding-vertical/plain",
-    "md.comp.plain-tooltip.gap.trigger-tooltip": "tooltip/gap-trigger/plain/above",
-    "md.comp.plain-tooltip.max-width": "tooltip/max-width/plain",
-    "md.comp.plain-tooltip.min-height": "tooltip/container-height/plain",
     "md.comp.plain-tooltip.supporting-text.font": "tooltip/m3/plain-tooltip/supporting-text/font",
     "md.comp.rich-tooltip.supporting-text.font": "tooltip/m3/rich-tooltip/supporting-text/font",
   },

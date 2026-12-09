@@ -275,9 +275,6 @@
         "id": "tooltip/container-height/plain",
         "property": "Container height",
         "aspect": "size",
-        "m3Tokens": [
-          "md.comp.plain-tooltip.min-height"
-        ],
         "variant": "plain",
         "state": "rest",
         "density": 0,
@@ -309,9 +306,6 @@
         "id": "tooltip/corner/plain",
         "property": "Corner radius",
         "aspect": "shape",
-        "m3Tokens": [
-          "md.comp.plain-tooltip.container.shape"
-        ],
         "variant": "plain",
         "state": "rest",
         "density": 0,
@@ -392,9 +386,6 @@
         "id": "tooltip/gap-trigger/plain/above",
         "property": "Trigger gap above anchor",
         "aspect": "spacing",
-        "m3Tokens": [
-          "md.comp.plain-tooltip.gap.trigger-tooltip"
-        ],
         "variant": "plain",
         "state": "above",
         "density": 0,
@@ -454,6 +445,79 @@
         "issue": null
       },
       {
+        "id": "tooltip/m3/plain-tooltip/container/shape",
+        "property": "Container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.plain-tooltip.container.shape",
+        "case": "plain/short/light",
+        "element": "surface",
+        "variant": "plain",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerMedium",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Tokens & specs · md.comp.plain-tooltip.container.shape",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerExtraSmall",
+          "engines": null,
+          "resolved": {
+            "radius": "4px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "tooltip/m3/plain-tooltip/gap/trigger-tooltip",
+        "property": "Gap trigger tooltip",
+        "aspect": "spacing",
+        "m3Token": "md.comp.plain-tooltip.gap.trigger-tooltip",
+        "case": "plain/short/light",
+        "element": "surface",
+        "variant": "plain",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Tokens & specs · md.comp.plain-tooltip.gap.trigger-tooltip",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "4px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
         "id": "tooltip/m3/plain-tooltip/max-height",
         "property": "Max height",
         "aspect": "size",
@@ -489,6 +553,76 @@
         "candidate": true
       },
       {
+        "id": "tooltip/m3/plain-tooltip/max-width",
+        "property": "Max width",
+        "aspect": "size",
+        "m3Token": "md.comp.plain-tooltip.max-width",
+        "case": "plain/short/light",
+        "element": "surface",
+        "variant": "plain",
+        "state": "max-width",
+        "density": 0,
+        "spec": {
+          "value": "444dp",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Tokens & specs · md.comp.plain-tooltip.max-width",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "320px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "tooltip/m3/plain-tooltip/min-height",
+        "property": "Min height",
+        "aspect": "size",
+        "m3Token": "md.comp.plain-tooltip.min-height",
+        "case": "plain/short/light",
+        "element": "surface",
+        "variant": "plain",
+        "state": "min-height",
+        "density": 0,
+        "spec": {
+          "value": "48dp",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Tokens & specs · md.comp.plain-tooltip.min-height",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "24px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
         "id": "tooltip/m3/plain-tooltip/min-width",
         "property": "Min width",
         "aspect": "size",
@@ -513,6 +647,76 @@
         },
         "material": {
           "value": "40px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "tooltip/m3/plain-tooltip/padding/horizontal",
+        "property": "Padding horizontal",
+        "aspect": "spacing",
+        "m3Token": "md.comp.plain-tooltip.padding.horizontal",
+        "case": "plain/short/light",
+        "element": "surface",
+        "variant": "plain",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "24dp",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Tokens & specs · md.comp.plain-tooltip.padding.horizontal",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "8px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "tooltip/m3/plain-tooltip/padding/vertical",
+        "property": "Padding vertical",
+        "aspect": "spacing",
+        "m3Token": "md.comp.plain-tooltip.padding.vertical",
+        "case": "plain/short/light",
+        "element": "surface",
+        "variant": "plain",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "12dp",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Tokens & specs · md.comp.plain-tooltip.padding.vertical",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "4px",
           "engines": null
         },
         "status": {
@@ -1227,9 +1431,6 @@
         "id": "tooltip/max-width/plain",
         "property": "Maximum width",
         "aspect": "size",
-        "m3Tokens": [
-          "md.comp.plain-tooltip.max-width"
-        ],
         "variant": "plain",
         "state": "rest",
         "density": 0,
@@ -1261,9 +1462,6 @@
         "id": "tooltip/padding-horizontal/plain",
         "property": "Horizontal padding",
         "aspect": "spacing",
-        "m3Tokens": [
-          "md.comp.plain-tooltip.padding.horizontal"
-        ],
         "variant": "plain",
         "state": "rest",
         "density": 0,
@@ -1326,9 +1524,6 @@
         "id": "tooltip/padding-vertical/plain",
         "property": "Vertical padding",
         "aspect": "spacing",
-        "m3Tokens": [
-          "md.comp.plain-tooltip.padding.vertical"
-        ],
         "variant": "plain",
         "state": "rest",
         "density": 0,
@@ -1483,7 +1678,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "176ff254b5e18cd9814b34af5a635c7cfc7a6fc7c8a5bfb7e350aaa497a1d83a",
-    "measurementHash": "292a6ee286359dfb4c32cd7ba01ec2269c5d5d19a9d536ade82dc80ecb17759a"
+    "inputHash": "f231942b9f41c4afd922179e1b531f1866a68974a219c609dc29b76b47571b03",
+    "measurementHash": "675779511514e53334d59db76c5995b570df558910796018048df1fce248bc08"
   }
 }
