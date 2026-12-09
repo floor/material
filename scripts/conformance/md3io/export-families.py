@@ -358,6 +358,10 @@ def build(display):
             toks=set()
             m=re.search(r"(md\.[A-Za-z0-9_.\-]+)$", (p.get("spec",{}) or {}).get("section","") or "")
             if m and m.group(1) in tok_rest: toks.add(m.group(1))
+            # Some rows name their M3 token only in the property text, e.g. the tabs
+            # "Divider tone · md.comp.primary-navigation-tab.divider.color".
+            pm=re.search(r"(md\.[A-Za-z0-9_.\-]+)", p.get("property","") or "")
+            if pm and pm.group(1) in tok_rest: toks.add(pm.group(1))
             st=(p.get("spec",{}) or {}).get("token")
             if st and st in tok_rest: toks.add(st)
             for alias in (p.get("m3Tokens") or []):
