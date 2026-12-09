@@ -128,6 +128,20 @@ difference is a conformance drift.
 
 Before work starts on a reported issue, a maintainer reproduces it on the current base with their own failing test or browser measurement. The maintainer then records the verdict on the issue: **confirmed**, **not reproduced**, or **not a defect**.
 
+## Issue status
+
+| Status | Meaning |
+| --- | --- |
+| **Backlog** | New, or not yet triaged. |
+| **Todo** | Accepted (reproduced or measured and decided to fix). Free to pick up. |
+| **In progress** | Someone is working on it; the assignee or claimer is named. |
+| **In review** | A pull request is open and waiting for review or merge. |
+| **Done** | Closed as fixed. |
+
+Issues closed as **Not planned** or **Duplicate** carry the reason in the closing comment.
+
+To pick up work, choose a **Todo** issue (good first issues are **Todo** with the `good first issue` label) and comment to claim it; a maintainer moves it to **In progress** with your name. Please do not start an issue that is already **In progress** for someone else. Maintainers move issue statuses, so contributors do not need to update them. Because the default branch is `main`, merging a pull request into `next` does not auto-close its issue — a maintainer closes it once the change lands on `next`.
+
 ## Development Guidelines
 
 ### Component Structure

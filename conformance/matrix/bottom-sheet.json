@@ -558,43 +558,6 @@
         "issue": null
       },
       {
-        "id": "bottom-sheet/pinned/sheet-bottom-docked-minimized-container-shape",
-        "property": "Minimized container corner radius",
-        "aspect": "shape",
-        "m3Token": "md.comp.sheet.bottom.docked.minimized.container.shape",
-        "case": "modal/full/light",
-        "element": "surface",
-        "variant": "modal, minimized",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "CornerNone",
-          "url": "https://m3.material.io/components/bottom-sheets/specs",
-          "section": "Tokens & specs · md.comp.sheet.bottom.docked.minimized.container.shape",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "0px",
-          "engines": null,
-          "resolved": {
-            "radius": "0px"
-          }
-        },
-        "status": {
-          "spec": "match",
-          "compose": "no-value"
-        },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null
-      },
-      {
         "id": "bottom-sheet/side-clearance/modal/above-640",
         "property": "Side clearance at 700px",
         "aspect": "spacing",
@@ -615,12 +578,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SheetDefaults.kt#L536"
         },
         "material": {
-          "value": "30px",
+          "value": "56px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
-          "compose": "match"
+          "spec": "match",
+          "compose": "drift"
         },
         "note": "A centered 640 dp maximum leaves 30 dp per side in the 700 dp fixture. The reference choice is pending.",
         "issue": null
@@ -677,12 +640,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SheetDefaults.kt#L536"
         },
         "material": {
-          "value": "30px",
+          "value": "56px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
-          "compose": "match"
+          "spec": "match",
+          "compose": "drift"
         },
         "note": "A centered 640 dp maximum leaves 30 dp per side in the 700 dp fixture. The reference choice is pending.",
         "issue": null
@@ -783,7 +746,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "7a5858391e9b8c4ecd2aa89e3c2ef07d0a9e8ecb731e15fd0fbbe7ae89a45d10",
-    "measurementHash": "9ee1f2c791596262a3ce1ffccb56cad08dde8dadddffd1a57136a1168b797d74"
+    "inputHash": "f925d6c353a65dfb42f34a580d2b1d9d3e9952951989ae21603088ab806eea77",
+    "measurementHash": "247c46f273aa7e09ec0fe57e46e139659bbe32ef5bccb8c886eb02156a147932"
   }
 }
