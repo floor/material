@@ -484,7 +484,7 @@ export function generateComponentRows(componentId: string, tables = loadComponen
       });
       continue;
     }
-    if (componentId === "tooltip" && token === "md.comp.rich-tooltip.supporting-text.type" && !source.value) {
+    if (componentId === "tooltip" && /^md\.comp\.rich-tooltip\.(?:supporting-text|subhead|action\.label-text)\.type$/.test(token) && !source.value) {
       continue;
     }
     const exclusion = componentId === "timepicker" && source.value?.startsWith("md.sys.motion.")

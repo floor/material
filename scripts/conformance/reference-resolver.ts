@@ -337,17 +337,17 @@ function resolveEntry(entry: CatalogueEntry, measured: boolean): Resolution {
     reason: deviation.reason, issueKey: deviation.key,
     ...(deviation.issue !== undefined && { issue: deviation.issue }),
   };
-  const variant = missingVariants.find(gap => gap.pattern.test(token));
-  if (variant) return {
-    ...base, state: "not-implemented", reasonCode: "unimplemented-variant",
-    reason: "The current M3 variant is missing from the library", issue: variant.issue, issueKey: variant.key,
-  };
-  if (token === "md.comp.rich-tooltip.supporting-text.type" && value.value === null) {
+  if (/^md\.comp\.rich-tooltip\.(?:supporting-text|subhead|action\.label-text)\.type$/.test(token) && value.value === null) {
     return {
       ...base, state: "no-value", inDenominator: false, reasonCode: "no-value",
       reason: "Composite typography token has no resolved M3 typescale value.",
     };
   }
+  const variant = missingVariants.find(gap => gap.pattern.test(token));
+  if (variant) return {
+    ...base, state: "not-implemented", reasonCode: "unimplemented-variant",
+    reason: "The current M3 variant is missing from the library", issue: variant.issue, issueKey: variant.key,
+  };
   const reasonCode = cannotMeasure(entry);
   if (reasonCode) return { ...base, state: "not-measurable", reasonCode, reason: measurementLimits[reasonCode] };
   return measured ? { ...base, state: "measured" }

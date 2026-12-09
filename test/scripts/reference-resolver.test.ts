@@ -121,19 +121,25 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
       counts.set(row.issue, group);
     }
     expect(rows).toHaveLength(4722);
-    expect(rows.filter(row => row.inDenominator)).toHaveLength(4497);
+    expect(rows.filter(row => row.inDenominator)).toHaveLength(4495);
     expect(rows.filter(row => row.state === "not-applicable")).toHaveLength(224);
-    expect(rows.filter(row => row.state === "no-value")).toHaveLength(1);
-    expect(resolveToken("md.comp.rich-tooltip.supporting-text.type")).toMatchObject({
-      state: "no-value", inDenominator: false, reasonCode: "no-value",
-    });
-    expect(missing).toHaveLength(333);
+    expect(rows.filter(row => row.state === "no-value")).toHaveLength(3);
+    for (const token of [
+      "md.comp.rich-tooltip.supporting-text.type",
+      "md.comp.rich-tooltip.subhead.type",
+      "md.comp.rich-tooltip.action.label-text.type",
+    ]) {
+      expect(resolveToken(token)).toMatchObject({
+        state: "no-value", inDenominator: false, reasonCode: "no-value",
+      });
+    }
+    expect(missing).toHaveLength(331);
     expect(missing.every(row => row.inDenominator && row.reasonCode === "unimplemented-variant")).toBe(true);
     expect([...counts].map(([issue, tokens]) => [issue, tokens.length]).sort()).toEqual([
       [1125, 24], [1126, 33], [1134, 20], [1135, 21], [1136, 28],
       [1141, 13], [1142, 12], [1143, 15], [1144, 8],
       [1146, 6], [1147, 3], [1148, 7], [1150, 1],
-      [1154, 65], [1155, 3], [1158, 7], [1159, 16], [1161, 1], [1162, 1], [1163, 1], [1164, 1], [1166, 5], [1167, 2], [1168, 18],
+      [1154, 65], [1155, 3], [1158, 6], [1159, 15], [1161, 1], [1162, 1], [1163, 1], [1164, 1], [1166, 5], [1167, 2], [1168, 18],
       [1236, 3], [1237, 1], [1238, 2], [981, 16],
     ]);
     expect(resolveToken("md.comp.extended-fab.surface.container.color")).toMatchObject({
@@ -190,7 +196,7 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
     // The superseded baseline set leaves the denominator under its own rule.
     const legacy = resolveToken("md.comp.navigation-bar.container.surface-tint-layer.color");
     expect(legacy).toMatchObject({ state: "not-applicable", inDenominator: false, reasonCode: "superseded" });
-    expect(rows.filter(row => row.inDenominator)).toHaveLength(4497);
+    expect(rows.filter(row => row.inDenominator)).toHaveLength(4495);
   });
 
   test("Menu API gaps, tint and grammar-review tokens keep their distinct dispositions", () => {
