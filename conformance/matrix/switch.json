@@ -813,112 +813,6 @@
         "issue": null
       },
       {
-        "id": "switch/m3/switch/handle/elevation",
-        "property": "Handle elevation",
-        "aspect": "elevation",
-        "m3Token": "md.comp.switch.handle.elevation",
-        "case": "unselected/rest",
-        "element": "thumb",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "Level1",
-          "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs · md.comp.switch.handle.elevation",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "Level0",
-          "engines": null,
-          "resolved": {
-            "elevation": "0dp",
-            "shadow": "none"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null,
-        "candidate": true
-      },
-      {
-        "id": "switch/m3/switch/handle/height",
-        "property": "Handle height",
-        "aspect": "size",
-        "m3Token": "md.comp.switch.handle.height",
-        "case": "unselected/rest",
-        "element": "thumb",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "20dp",
-          "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs · md.comp.switch.handle.height",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "16px",
-          "engines": null
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null,
-        "candidate": true
-      },
-      {
-        "id": "switch/m3/switch/handle/width",
-        "property": "Handle width",
-        "aspect": "size",
-        "m3Token": "md.comp.switch.handle.width",
-        "case": "unselected/rest",
-        "element": "thumb",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "20dp",
-          "url": "https://m3.material.io/components/switch/specs",
-          "section": "Tokens & specs · md.comp.switch.handle.width",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "16px",
-          "engines": null
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null,
-        "candidate": true
-      },
-      {
         "id": "switch/m3/switch/pressed/handle/height",
         "property": "Handle height",
         "aspect": "size",
@@ -3106,7 +3000,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "1ce6bc9eb1643767fb71eee3a7719bee73938533b4db1d1782f045a22eba7978",
-    "measurementHash": "1648f6f072f78de0442b1492afc661ce277953c6a450f89f7c5886f3624bdcac"
+    "inputHash": "50e104b8904d159f8561f2ebf6225284466cbf0f6dd377801f79d579a9a5564d",
+    "measurementHash": "34b3db0335bf655ce729f679c8029b3b24e338b002ee77fcf4e64c9a8768effa"
   }
 }
