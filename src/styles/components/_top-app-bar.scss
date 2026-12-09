@@ -357,8 +357,6 @@ $bare-button: 'button:not([class*="#{base.$prefix}-"])';
     .#{$component}__image { align-self: center; }
   }
 
-  &.#{$component}--scrolled { box-shadow: none; }
-
   &.#{$component}--scrolled.#{$component}--compressible {
     grid-template: 'leading content trailing' minmax(64px, auto) / auto minmax(0, 1fr) auto;
     min-block-size: 64px;

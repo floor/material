@@ -48,6 +48,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { firefox, webkit, type Browser, type BrowserContext, type Page } from "playwright";
 import { launchChromium } from "./browser-profile";
+import { isNoWorseThanPin as better } from "./carousel-fluid-comparator";
 
 const repoRoot = resolve(import.meta.dir, "..");
 process.chdir(repoRoot);
@@ -259,9 +260,7 @@ const driftOf = (before: Sample, after: Sample): Row => {
   return { box, fade, opacity, visible: 0 };
 };
 
-const better = (row: Row, pin: Pin): boolean =>
-  row.box <= pin.box + 0.01 && row.fade <= pin.fade + 0.01 && row.opacity <= pin.opacity + 0.01
-  && !(pin.visible === 0 && row.visible === 1);
+// Comparator lives in scripts/carousel-fluid-comparator.ts (unit-tested in test/build).
 
 type Series = { b: (number | null)[]; f: (number | null)[]; o: (number | null)[]; v: string };
 type Baseline = { grid: Record<string, number[]>; motion: Record<string, Series>; zoom: Record<string, Series> };

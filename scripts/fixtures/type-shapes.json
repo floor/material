@@ -1607,8 +1607,8 @@
   "RenderOptions": {
     "kind": "union",
     "members": [
-      "{ prefix?: string | undefined; } & { styles: \"link\"; cssBase: string; }",
-      "{ prefix?: string | undefined; } & { styles?: \"inline\" | undefined; }"
+      "{ prefix?: string | undefined; nonce?: string | undefined; } & { styles: \"link\"; cssBase: string; }",
+      "{ prefix?: string | undefined; nonce?: string | undefined; } & { styles?: \"inline\" | undefined; }"
     ]
   },
   "ResponsiveConfig.smallScreen.layout": {

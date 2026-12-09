@@ -813,6 +813,7 @@
     "ssr:check:a": "bun run scripts/check-ssr.ts a",
     "ssr:check:b": "bun run scripts/check-ssr.ts b",
     "ssr-upgrade:check": "bun run scripts/check-ssr-upgrade.ts --engine=chromium && bun run scripts/check-ssr-upgrade.ts --engine=webkit",
+    "ssr-nonce-csp:check": "bun run scripts/check-ssr-nonce-csp-browser.ts",
     "ssr-parity:check": "bun run scripts/check-ssr-parity.ts",
     "elements:check": "bun run scripts/check-elements.ts",
     "elements:check:a": "bun run scripts/check-elements.ts a",
