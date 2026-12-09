@@ -78,6 +78,18 @@ const tables: ComponentTables = {
   approved: {
     ...approved,
     ...iconColours,
+    // These catalogue tokens share a measured row. The published value matches generatedTokenSpec.
+    "md.comp.icon-button.filled.container.color": "icon-button/container-colour/filled/rest",
+    "md.comp.icon-button.filled.unselected.container.color": "icon-button/container-colour/filled/unselected",
+    "md.comp.icon-button.filled.selected.container.color": "icon-button/container-colour/filled/selected",
+    "md.comp.icon-button.tonal.container.color": "icon-button/container-colour/tonal/rest",
+    "md.comp.icon-button.tonal.unselected.container.color": "icon-button/container-colour/tonal/unselected",
+    "md.comp.icon-button.tonal.selected.container.color": "icon-button/container-colour/tonal/selected",
+    "md.comp.icon-button.outlined.selected.container.color": "icon-button/container-colour/outlined/selected",
+    "md.comp.icon-button.outlined.outline.color": "icon-button/outline-colour/outlined",
+    "md.comp.icon-button.outlined.unselected.outline.color": "icon-button/outline-colour/outlined/unselected",
+    "md.comp.icon-button.large.default.leading-space": "icon-button/leading-space/l/default",
+    "md.comp.icon-button.large.default.trailing-space": "icon-button/trailing-space/l/default",
     "md.comp.icon-button.container.height": "icon-button/container-height/s",
     "md.comp.icon-button.icon.size": "icon-button/icon-size/size-s",
     "md.comp.icon-button.container.shape.round": "icon-button/corner/round-s",
