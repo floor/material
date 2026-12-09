@@ -1,4 +1,4 @@
-import type { Aspect, Probe, RowSpec } from "./matrix-types";
+import type { Aspect, Probe, RowSpec, SpecReference } from "./matrix-types";
 
 type TextFieldRow = [
   key: string, property: string, aspect: Aspect, state: string,
@@ -165,6 +165,77 @@ const bind = (variant: "filled" | "outlined", componentTokens: string, rows: Tex
     token ? `${componentTokens}.${token}` : undefined, variant,
   ]);
 
+const specsPage = "https://m3.material.io/components/text-fields/specs";
+const catalogueRead = "2026-12-06";
+const citation = (token: string, value: string): SpecReference => ({
+  value,
+  url: specsPage,
+  section: `Tokens & specs · ${token}`,
+  read: catalogueRead,
+});
+const m3Key = (token: string) => `m3/${token.slice("md.comp.".length).replaceAll(".", "/")}`;
+
+// The catalogue font value is the family. Size, weight, line-height, and
+// tracking already match Body Large or Body Small on the existing typography
+// rows. This row records the computed family, which the library paints as Roboto.
+const fontFamilyRows: RowSpec[] = (["filled", "outlined"] as const).flatMap(variant =>
+  (["text-field", "autocomplete"] as const).flatMap(family =>
+    ([
+      ["input-text", "input", "Input text font family"],
+      ["label-text", "label", "Label text font family"],
+      ["supporting-text", "helper", "Supporting text font family"],
+    ] as const).map(([slot, partName, property]): RowSpec => {
+      const token = family === "text-field"
+        ? `md.comp.${variant}-text-field.${slot}.font`
+        : `md.comp.${variant}-autocomplete.text-field.${slot}.font`;
+      return [
+        m3Key(token), property, "other", `${variant}/light/rest`, css(partName, "fontFamily"),
+        undefined, variant, token, citation(token, "Google Sans Text"),
+      ];
+    }),
+  ),
+);
+
+// The outlined floated label scales by 0.75. The probe part carries the painted
+// size and line height; coverage/rest keeps the unscaled label for its own rows.
+const outlinedPopulatedRows: RowSpec[] = (["text-field", "autocomplete"] as const).flatMap(family =>
+  ([
+    ["size", "fontSize", "12sp", "Populated label size"],
+    ["line-height", "lineHeight", "16.0sp", "Populated label line height"],
+  ] as const).map(([metric, style, value, property]): RowSpec => {
+    const token = family === "text-field"
+      ? `md.comp.outlined-text-field.label-text.populated.${metric}`
+      : `md.comp.outlined-autocomplete.text-field.label-text.populated.${metric}`;
+    return [
+      m3Key(token), property, "typography", "outlined/coverage/populated-label", css("paintedLabel", style),
+      undefined, "outlined", token, citation(token, value),
+    ];
+  }),
+);
+
+// Outlined hover leaves the input background transparent. That is the state
+// layer's absence, read after hover on the coverage cases.
+const outlinedStateLayerRows: RowSpec[] = (["hover", "error.hover"] as const).flatMap(state => {
+  const fixture = state === "hover" ? "outlined/coverage/hover" : "outlined/coverage/error-hover";
+  return (["color", "opacity"] as const).map((metric): RowSpec => {
+    const token = `md.comp.outlined-autocomplete.text-field.${state}.state-layer.${metric}`;
+    const probe: Probe = metric === "color"
+      ? css("input", "backgroundColor")
+      : { part: "input", read: "opacity", paint: "backgroundColor" };
+    return [
+      m3Key(token),
+      metric === "color" ? "Hover state layer colour" : "Hover state layer opacity",
+      "colour",
+      fixture,
+      probe,
+      undefined,
+      "outlined",
+      token,
+      citation(token, metric === "color" ? "OnSurface" : "0.08"),
+    ];
+  });
+});
+
 export const textFieldCoverageSpecs: RowSpec[] = [
   ...bind("filled", "FilledTextFieldTokens", filled),
   ...bind("outlined", "OutlinedTextFieldTokens", outlined),
@@ -184,4 +255,7 @@ export const textFieldCoverageSpecs: RowSpec[] = [
       read: "2026-12-06",
     },
   ]),
+  ...fontFamilyRows,
+  ...outlinedPopulatedRows,
+  ...outlinedStateLayerRows,
 ];
