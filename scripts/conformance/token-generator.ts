@@ -477,6 +477,13 @@ export function generateComponentRows(componentId: string, tables = loadComponen
       superseded.push({ token, reason: `not applicable (superseded by ${expressiveSet[componentId]})` });
       continue;
     }
+    if (componentId === "split-button" && /^md\.comp\.button\.[^.]+\.(?:selected|unselected)\./.test(token)) {
+      superseded.push({
+        token,
+        reason: "Not applicable to split button: unlike toggle buttons, the split button color doesn't change when selected; only a state layer is applied (https://m3.material.io/components/split-button/specs, read 2026-12-09).",
+      });
+      continue;
+    }
     const exclusion = componentId === "timepicker" && source.value?.startsWith("md.sys.motion.")
       ? "motion" : excluded(token.split("."));
     if (exclusion) {

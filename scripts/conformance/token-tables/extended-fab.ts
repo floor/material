@@ -23,6 +23,10 @@ const tables: ComponentTables = {
       match: { variant, state },
       fixtureCase: `${variant}/small/${fixtureState}`,
     }))),
+    ...(["rest", "hover", "focus-visible", "pressed"] as const).flatMap(state => [
+      { match: { variant: "surface", state }, fixtureCase: `surface/small/${state}` },
+      { match: { variant: "surface", emphasis: "lowered" as const, state }, fixtureCase: `surface/small/lowered/${state}` },
+    ]),
   ],
   approved: Object.fromEntries(sizes.flatMap(([, size]) => [
     [`md.comp.extended-fab.${size}.container.height`, `extended-fab/container-height/${size}`],

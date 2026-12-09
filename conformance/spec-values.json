@@ -12854,4 +12854,113 @@
   "section": "Tokens & specs · md.comp.full-screen-dialog.action-bar.label-text.font",
   "read": "2026-12-06"
  }
+,
+ "timepicker/probe/dial/headline-font": {
+  "value": "Google Sans Text",
+  "url": "https://m3.material.io/components/time-pickers/specs",
+  "section": "Tokens & specs · md.comp.time-picker.headline.font",
+  "read": "2026-12-06"
+ },
+ "timepicker/probe/input/headline-font": {
+  "value": "Google Sans Text",
+  "url": "https://m3.material.io/components/time-pickers/specs",
+  "section": "Tokens & specs · md.comp.time-input.headline.font",
+  "read": "2026-12-06"
+ },
+ "timepicker/probe/dial/period-font": {
+  "value": "Google Sans Text",
+  "url": "https://m3.material.io/components/time-pickers/specs",
+  "section": "Tokens & specs · md.comp.time-picker.period-selector.label-text.font",
+  "read": "2026-12-06"
+ },
+ "timepicker/probe/input/period-font": {
+  "value": "Google Sans Text",
+  "url": "https://m3.material.io/components/time-pickers/specs",
+  "section": "Tokens & specs · md.comp.time-input.period-selector.label-text.font",
+  "read": "2026-12-06"
+ },
+ "timepicker/probe/dial/selector-font": {
+  "value": "Google Sans",
+  "url": "https://m3.material.io/components/time-pickers/specs",
+  "section": "Tokens & specs · md.comp.time-picker.time-selector.label-text.font",
+  "read": "2026-12-06"
+ },
+ "timepicker/probe/dial/clock-label-font": {
+  "value": "Google Sans Text",
+  "url": "https://m3.material.io/components/time-pickers/specs",
+  "section": "Tokens & specs · md.comp.time-picker.clock-dial.label-text.font",
+  "read": "2026-12-06"
+ },
+ "timepicker/probe/input/field-font": {
+  "value": "Google Sans",
+  "url": "https://m3.material.io/components/time-pickers/specs",
+  "section": "Tokens & specs · md.comp.time-input.time-input-field.label-text.font",
+  "read": "2026-12-06"
+ },
+ "timepicker/probe/input/supporting-font": {
+  "value": "Google Sans Text",
+  "url": "https://m3.material.io/components/time-pickers/specs",
+  "section": "Tokens & specs · md.comp.time-input.time-input-field.supporting-text.font",
+  "read": "2026-12-06"
+ },
+ "timepicker/probe/dial/separator-font": {
+  "value": "Google Sans",
+  "url": "https://m3.material.io/components/time-pickers/specs",
+  "section": "Tokens & specs · md.comp.time-picker.time-selector.separator.font",
+  "read": "2026-12-06"
+ },
+ "timepicker/probe/dial/separator-weight": {
+  "value": "400",
+  "url": "https://m3.material.io/components/time-pickers/specs",
+  "section": "Tokens & specs · md.comp.time-picker.time-selector.separator.weight",
+  "read": "2026-12-06"
+ },
+ "timepicker/probe/dial/separator-size": {
+  "value": "57sp",
+  "url": "https://m3.material.io/components/time-pickers/specs",
+  "section": "Tokens & specs · md.comp.time-picker.time-selector.separator.size",
+  "read": "2026-12-06"
+ },
+ "timepicker/probe/dial/separator-line-height": {
+  "value": "64.0sp",
+  "url": "https://m3.material.io/components/time-pickers/specs",
+  "section": "Tokens & specs · md.comp.time-picker.time-selector.separator.line-height",
+  "read": "2026-12-06"
+ },
+ "timepicker/probe/dial/separator-tracking": {
+  "value": "-0.25px",
+  "url": "https://m3.material.io/components/time-pickers/specs",
+  "section": "Tokens & specs · md.comp.time-picker.time-selector.separator.tracking",
+  "read": "2026-12-06"
+ },
+ "timepicker/probe/input/separator-font": {
+  "value": "Google Sans",
+  "url": "https://m3.material.io/components/time-pickers/specs",
+  "section": "Tokens & specs · md.comp.time-input.time-input-field.separator.font",
+  "read": "2026-12-06"
+ },
+ "timepicker/probe/input/separator-weight": {
+  "value": "400",
+  "url": "https://m3.material.io/components/time-pickers/specs",
+  "section": "Tokens & specs · md.comp.time-input.time-input-field.separator.weight",
+  "read": "2026-12-06"
+ },
+ "timepicker/probe/input/separator-size": {
+  "value": "57sp",
+  "url": "https://m3.material.io/components/time-pickers/specs",
+  "section": "Tokens & specs · md.comp.time-input.time-input-field.separator.size",
+  "read": "2026-12-06"
+ },
+ "timepicker/probe/input/separator-line-height": {
+  "value": "64.0sp",
+  "url": "https://m3.material.io/components/time-pickers/specs",
+  "section": "Tokens & specs · md.comp.time-input.time-input-field.separator.line-height",
+  "read": "2026-12-06"
+ },
+ "timepicker/probe/input/separator-tracking": {
+  "value": "-0.25px",
+  "url": "https://m3.material.io/components/time-pickers/specs",
+  "section": "Tokens & specs · md.comp.time-input.time-input-field.separator.tracking",
+  "read": "2026-12-06"
+ }
 }
