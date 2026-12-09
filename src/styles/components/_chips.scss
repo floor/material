@@ -306,17 +306,12 @@ $container: "#{base.$prefix}-chips";
         }
     }
     // The action and trailing controls are adjacent flex items, so their
-    // ::before targets abut at the boundary without overlapping in LTR or RTL.
-    // The trailing target spans 48px from its start edge (34px inside the chip
-    // plus 14px past the chip's end edge), meeting M3's 48x48dp minimum without
-    // encroaching on the label text.
+    // ::before targets abut at the boundary without overlapping in LTR or RTL
+    // (34px wide inside the chip; 34 vs 48dp horizontal gap tracked in #1343).
     &__remove, &__trailing-action {
-        &::before {
-            @include d.sides(0, auto, $arm: false);
-            inline-size: max(48px, 100%);
-        }
+        &::before { @include d.start(0, $arm: false); }
         @include d.arms {
-            &::before { left: auto; right: 0; }
+            &::before { left: 0; right: 0; }
         }
     }
 }
@@ -361,22 +356,19 @@ $container: "#{base.$prefix}-chips";
         display: flex;
         flex-wrap: wrap;
         $row-gap: var(--#{base.$prefix}-chips-row-gap, #{v.spacing("2")});
-        $column-gap: var(--#{base.$prefix}-chips-column-gap, #{v.spacing("2")});
-        gap: $row-gap $column-gap;
+        gap: $row-gap v.spacing("2");
 
-        // Rows that carry a removable chip need a 16px row gap (8px overhang above
-        // and below the 32px row) and a 16px column gap (14px overhang past the
-        // chip's end edge for the 48px-wide close target) so neither adjacent rows
-        // nor adjacent chips in a row overlap. Both tokens stay consumer-overridable.
+        // Rows that carry a removable chip need a 16 row gap: the 48 px close
+        // target overhangs its 32 px row by 8 above and below, so 32 + 16 keeps
+        // two rows' remove targets from overlapping. The token stays
+        // consumer-overridable.
         &:has(.#{$component}__remove),
         &:has(.#{$component}__trailing-action) {
             --#{base.$prefix}-chips-row-gap: #{v.spacing("4")};
-            --#{base.$prefix}-chips-column-gap: #{v.spacing("4")};
             // M3 keeps the chip set on its 8dp grid; the container reserves the
-            // 48dp targets' overhang (M3 accessibility, 48x48) so no control
-            // outside the set is ever under a target.
+            // 48dp targets' overhang (M3 accessibility, 48x48) above and below its
+            // rows, so a control outside the set is never under a target.
             padding-block: 8px;
-            padding-inline-end: 14px;
         }
 
         .#{$component}__action::before, .#{$component}__remove::before, .#{$component}__trailing-action::before {

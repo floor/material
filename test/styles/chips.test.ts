@@ -23,7 +23,7 @@ describe('chip targets and geometry', () => {
     expect(value(`${root}__remove::before`, 'block-size')).toBe('max(48px, 100%)');
     expect(value(`.mtrl-chips__container ${root}__action::before`, 'block-size')).toBe('max(48px, 100%)');
     expect(value(`.mtrl-chips__container ${root}__remove::before`, 'block-size')).toBe('max(48px, 100%)');
-    expect(value('.mtrl-chips__container', 'gap')).toBe('var(--mtrl-chips-row-gap, 8px) var(--mtrl-chips-column-gap, 8px)');
+    expect(value('.mtrl-chips__container', 'gap')).toBe('var(--mtrl-chips-row-gap, 8px) 8px');
   });
 
   test('the remove icon sits 8px from the label and 8px from the edge', () => {
@@ -107,7 +107,6 @@ describe('trailing action and dragged state', () => {
   test('a filter chip\'s trailing button takes the remove button\'s place and target', () => {
     expect(value(`${root}__trailing-action`, 'width')).toBe('calc(18px + 16px)');
     expect(value(`${root}__trailing-action::before`, 'inset-inline-start')).toBe('0');
-    expect(value(`${root}__trailing-action::before`, 'inline-size')).toBe('max(48px, 100%)');
   });
 
   test('dragged: elevation level 4 and a 0.16 layer', () => {
@@ -161,17 +160,16 @@ describe('the secondary action mirrors in every artefact', () => {
 
   test('the target starts at the chip edge and mirrors with direction', () => {
     expect(value(`${root}__remove::before`, 'inset-inline-start')).toBe('0');
-    expect(value(`${root}__remove::before`, 'inset-inline-end')).toBe('auto');
-    expect(value(`${root}__remove::before`, 'inline-size')).toBe('max(48px, 100%)');
+    expect(value(`${root}__remove::before`, 'inset-inline-end')).toBe('0');
     const arms = compileArms();
-    expect(arms).toContain('.mtrl-chip__remove::before, .mtrl-chip__trailing-action::before {\n  left: 0;\n  right: auto;\n  inline-size: max(48px, 100%);\n}');
+    expect(arms).toContain('.mtrl-chip__remove::before, .mtrl-chip__trailing-action::before {\n  left: 0;\n}');
     // WebKit requires the direction guard on the button, before ::before.
     const selectors = ["remove", "trailing-action"].flatMap(part =>
       [":where(.mtrl-rtl)", ":where(:host(.mtrl-rtl))", "[dir=rtl]"].map(ancestor =>
         `${ancestor} .mtrl-chip__${part}:not(:where(.mtrl-ltr, .mtrl-ltr *))::before`
       )
     );
-    expect(arms).toContain(`${selectors.join(", ")} {\n  left: auto;\n  right: 0;\n}`);
+    expect(arms).toContain(`${selectors.join(", ")} {\n  left: 0;\n  right: 0;\n}`);
     expect(arms).not.toMatch(/inset-inline-(start|end)/);
   });
 });

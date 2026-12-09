@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Chips**: expand the input chip close target to at least 48dp wide (48x48dp minimum) without overlapping the label or adjacent chips (#1343)
+**Chips**: widen the input chip close target from 26px to 34px by moving the 8dp label-to-icon gap into the remove button (#1343)

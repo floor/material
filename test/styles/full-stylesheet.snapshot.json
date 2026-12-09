@@ -2697,7 +2697,6 @@
     "--mtrl-chip-label-color",
     "--mtrl-chip-leading-color",
     "--mtrl-chip-trailing-color",
-    "--mtrl-chips-column-gap",
     "--mtrl-chips-row-gap",
     "--mtrl-datepicker-bleed-first-left",
     "--mtrl-datepicker-bleed-first-right",
