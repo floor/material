@@ -499,6 +499,53 @@
         "issue": null
       },
       {
+        "id": "extended-fab/m3/extended-fab/label-text",
+        "property": "Label typography",
+        "aspect": "typography",
+        "m3Token": "md.comp.extended-fab.label-text",
+        "case": "size/small/rest",
+        "element": "text",
+        "variant": "extended-fab",
+        "state": "label-text",
+        "density": 0,
+        "spec": {
+          "value": "LabelLarge",
+          "url": "https://m3.material.io/components/extended-fab/specs",
+          "section": "Tokens & specs · md.comp.extended-fab.label-text",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "LabelLarge",
+          "file": "ExtendedFabPrimaryTokens.kt",
+          "symbol": "LabelTextFont",
+          "line": 63,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ExtendedFabPrimaryTokens.kt#L63",
+          "resolved": {
+            "size": "14sp",
+            "weight": "500",
+            "lineHeight": "20.0sp",
+            "tracking": "0.1sp"
+          }
+        },
+        "material": {
+          "value": "TitleMedium",
+          "engines": null,
+          "resolved": {
+            "size": "16px",
+            "weight": "500",
+            "lineHeight": "24px",
+            "tracking": "0.15px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
         "id": "extended-fab/m3/extended-fab/large/container/shape",
         "property": "Container shape",
         "aspect": "shape",
@@ -6055,7 +6102,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "21de42f34f87c508a35626dba6838747d109885f0afaed341098ba214a6d585c",
-    "measurementHash": "ecddd5e0f688a68698358d21e994e237f6af08d8fe6b650273baa167085908b1"
+    "inputHash": "dc4318264b6f4dea869368656b07720f0320503fb808b100a943e63c679018bd",
+    "measurementHash": "26d917948c4af4ba520c9f5530909fc92c5559ff694a149560d841ec3b96292d"
   }
 }

@@ -187,6 +187,39 @@
         "issue": null
       },
       {
+        "id": "fab-menu/m3/fab-menu/close-button/between-space",
+        "property": "Close button between space",
+        "aspect": "spacing",
+        "m3Token": "md.comp.fab-menu.close-button.between-space",
+        "case": "primary/open",
+        "element": "fab",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "8dp",
+          "url": "https://m3.material.io/components/fab-menu/specs",
+          "section": "Tokens & specs · md.comp.fab-menu.close-button.between-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "8.0dp",
+          "file": "FabMenuBaselineTokens.kt",
+          "symbol": "CloseButtonBetweenSpace",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FabMenuBaselineTokens.kt#L24"
+        },
+        "material": {
+          "value": "8px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "fab-menu/m3/fab-menu/close-button/container/elevation",
         "property": "Container elevation",
         "aspect": "elevation",
@@ -4589,7 +4622,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "25bf61ff55a7969d4325db2939fd61ac68045262e8115a3ae426d039ebaa33b1",
-    "measurementHash": "bf0bd00b8bf32e4bfba135dacae5036e74adc25a7a3ee5cbbfc6ddf8d9ce5339"
+    "inputHash": "d8d60848b005ff4e9e30d1543c3d67512c607e92f8113e1aafd488ce744451c8",
+    "measurementHash": "9601eb8ec8e1a8ff7ba57a552ff8393dbdd52d86abc8aa5371b9c812bf1bf508"
   }
 }
