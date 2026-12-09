@@ -970,11 +970,7 @@
     }
   },
   "fab": {
-    "FabBaselineTokens.kt": {
-      "unmeasured": [
-        "ContainerShape"
-      ]
-    },
+    "FabBaselineTokens.kt": {},
     "FabLargeTokens.kt": {
       "unmeasured": [
         "ContainerShape"
