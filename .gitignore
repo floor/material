@@ -121,3 +121,4 @@ scripts/fixtures/comparators/.generated/
 
 # Scratch builds for the MD2 browser check
 .md2-check-*/
+__pycache__/
