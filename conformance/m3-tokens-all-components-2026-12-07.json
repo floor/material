@@ -49057,5 +49057,5 @@
   }
  },
  "licence": "M3 reference values are cited to m3.material.io; only token ids, resolved values and pointers needed for measurement are kept. No site content is copied.",
- "note": "All-component active M3 token catalogue derived from the material md3.io exports (dsdb spine), for the conformance token-name generator fan-out. Deprecated tokens are excluded; 4,722 active tokens across 37 components."
+ "note": "All-component active M3 token catalogue derived from the material md3.io exports (dsdb spine), for the conformance token-name generator fan-out. Deprecated tokens are excluded; 4,883 active tokens (4,681 unique) across 37 components."
 }
