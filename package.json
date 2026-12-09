@@ -880,7 +880,8 @@
     "scaffold-pane-bars:check": "bun run scripts/check-scaffold-pane-bars.ts",
     "scaffold-rulers:check": "bun run scripts/check-scaffold-rulers.ts",
     "scaffold-third-pane:check": "bun run scripts/check-scaffold-third-pane.ts",
-    "scaffold-nav-swap:check": "bun run scripts/check-scaffold-nav-swap.ts"
+    "scaffold-nav-swap:check": "bun run scripts/check-scaffold-nav-swap.ts",
+    "scaffold-webkit-zoom:check": "bun run scripts/check-scaffold-webkit-zoom.ts"
   },
   "repository": {
     "type": "git",

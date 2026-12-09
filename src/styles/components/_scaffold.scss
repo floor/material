@@ -271,14 +271,13 @@ $page-preview: true !default;
     #{$p}-second: block;
   }
 
-  // Split-pane: size the secondary track on __panes, where 50cqw resolves
-  // against the outer frame (.mtrl-scaffold), not __panes itself. This works
-  // identically in factory mode and inside <m-scaffold>'s shadow root without
-  // document-scoped @property. __grid inherits the tracks via subgrid once the
-  // fit query admits two panes.
+  // Split-pane: controller.ts publishes --mtrl-scaffold-split-secondary using %
+  // (zoomed once in WebKit, unlike 50cqw which WebKit double-zooms, #982) plus
+  // half the leading rail width so a rail shrinks only the primary pane. Before
+  // upgrade in SSR, 50cqw preserves arbitrary rail widths at zoom 1.
   &[data-layout="split-pane"] > &__area > &__panes {
     display: grid;
-    grid-template-columns: #{$one-column} minmax(0, calc(50cqw - 12px - var(#{$p}-margin-trailing, 24px)));
+    grid-template-columns: #{$one-column} minmax(0, var(#{$p}-split-secondary, calc(50cqw - 12px - var(#{$p}-margin-trailing, 24px))));
     grid-template-rows: minmax(0, 1fr);
     column-gap: 24px;
 
@@ -295,7 +294,7 @@ $page-preview: true !default;
   }
 
   &[data-layout="split-pane"][data-resizable] > &__area > &__panes {
-    grid-template-columns: #{$one-column} 24px minmax(0, calc(50cqw - 12px - var(#{$p}-margin-trailing, 24px)));
+    grid-template-columns: #{$one-column} 24px minmax(0, var(#{$p}-split-secondary, calc(50cqw - 12px - var(#{$p}-margin-trailing, 24px))));
     column-gap: 0;
   }
 
@@ -840,7 +839,7 @@ $page-preview: true !default;
   #{$p}-extra-min: calc(var(#{$p}-extra-fixed) + 24px + 320px + 24px + var(#{$p}-extra-size));
   #{$p}-extra-grid: var(#{$p}-extra-fixed) #{$one-column} var(#{$p}-extra-size);
   animation: var(#{$p}-third-animation, none) 1s steps(1, end) both paused;
-  animation-delay: calc(-1s * (1 - sign(max(0px, var(#{$p}-extra-min) - 100cqw))));
+  animation-delay: var(#{$p}-extra-delay, calc(-1s * (1 - sign(max(0px, var(#{$p}-extra-min) - 100cqw)))));
 }
 
 .#{$component}[data-extra-open][data-supporting="trailing"] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid {
@@ -881,7 +880,7 @@ $page-preview: true !default;
       #{$p}-preview-extra-gap: 0px;
       #{$p}-preview-extra-end: var(#{$p}-margin-end);
       #{$p}-preview-extra-columns: var(#{$p}-columns);
-      #{$p}-preview-extra-flex: 0 0 calc(50cqw - 12px - var(#{$p}-margin-trailing, 24px));
+      #{$p}-preview-extra-flex: 0 0 calc(50% - 12px - var(#{$p}-margin-trailing, 24px));
     }
     to {
       #{$p}-preview-extra-visibility: visible;
@@ -895,15 +894,9 @@ $page-preview: true !default;
   }
 
   // One pane until the frame is wide enough for two: 840px by default (412px
-  // list from 1200px), or two-pane-min-width when set (still waiting until the
-  // fixed pane + 24px gap + 320px detail + 48px margins fit). Standard @container
-  // rules on a flex host form the baseline for every engine (ignoring whitespace
-  // between panes); if() is layered only on custom width attributes after plain
-  // declarations so engines without if() keep the standard baseline.
-  @property #{$p}-preupgrade-min { syntax: "<length>"; inherits: true; initial-value: 840px; }
-  @property #{$p}-preupgrade-fit { syntax: "<length>"; inherits: true; initial-value: 752px; }
-  @property #{$p}-preupgrade-frame { syntax: "<length>"; inherits: true; initial-value: 0px; }
-  @property #{$p}-preupgrade-threshold { syntax: "<length>"; inherits: true; initial-value: 840px; }
+  // list from 1200px). Commit 2708703dc removed the if() / var() container
+  // layer, so hand-written list-detail uses the zoom-invariant 840px @container
+  // cutoff and SSR emits the exact custom two-pane-min-width query (#982).
   @include c.host('scaffold') {
     // Pre-upgrade ruler properties and opt-in physical safe-area padding on the
     // hand-written host so slotted bars, rails and panes read the same rulers
@@ -978,16 +971,8 @@ $page-preview: true !default;
 
     // The opt-in server writer leaves a page stylesheet before its light children.
     &:not([data-mtrl-ssr], :has(> style:first-child)):is(:not([layout]), [layout='list-detail']) {
-      #{$p}-preupgrade-min: 840px;
-      #{$p}-preupgrade-min: attr(two-pane-min-width px, 840px);
       #{$p}-preupgrade-fixed: 360px;
       #{$p}-preupgrade-fixed: attr(fixed-pane-width px, 360px);
-      #{$p}-preupgrade-fit: 752px;
-      #{$p}-preupgrade-fit: calc(var(#{$p}-preupgrade-fixed) + 392px);
-      // Two panes only once the frame clears both the custom minimum and the
-      // fixed pane plus its gap. Firefox can compare this length in a size
-      // query; it has no if().
-      #{$p}-preupgrade-threshold: max(var(#{$p}-preupgrade-min), var(#{$p}-preupgrade-fit));
 
       // A single flex line puts these bars beside the panes, so the frame is
       // short until upgrade. Each bar takes its own row, above and below.
@@ -1016,7 +1001,6 @@ $page-preview: true !default;
       }
 
       > :is([slot='list'], [slot='detail']) {
-        #{$p}-preupgrade-frame: 100cqw;
         box-sizing: border-box;
         min-inline-size: 0;
         min-block-size: 0;
@@ -1115,7 +1099,6 @@ $page-preview: true !default;
 
         &:not([fixed-pane-width]) > :is([slot='list'], [slot='detail']) {
           #{$p}-preupgrade-fixed: 412px;
-          #{$p}-preupgrade-fit: 804px;
         }
 
         &:not([fixed-pane-width]) > [slot='list'] {
@@ -1132,11 +1115,6 @@ $page-preview: true !default;
         }
       }
 
-      // Engines without if() still follow a custom minimum. The if() block below
-      // repeats the same choice and wins where it is supported.
-
-
-
     }
 
     // Hand-written split-pane pre-upgrade layout: isolated from list-detail so
@@ -1150,8 +1128,6 @@ $page-preview: true !default;
       block-size: 100%;
       min-block-size: 0;
       container: mtrl-preupgrade-scaffold / inline-size;
-      #{$p}-preupgrade-min: 600px;
-      #{$p}-preupgrade-min: attr(two-pane-min-width px, 600px);
 
       > [slot='top'],
       > [slot='bottom'] {
@@ -1198,7 +1174,7 @@ $page-preview: true !default;
         }
 
         > [slot='secondary'] {
-          flex: 0 0 calc(50cqw - 12px - var(#{$p}-margin-trailing, 24px));
+          flex: 0 0 calc(50% - 12px - var(#{$p}-margin-trailing, 24px));
           margin-inline: 0 24px;
         }
       }
@@ -1229,7 +1205,7 @@ $page-preview: true !default;
       &[resizable]:not([extra-open], :has(> [slot="primary-top"], > [slot="primary-bottom"], > [slot="secondary-top"], > [slot="secondary-bottom"])) {
         position: relative;
         display: grid;
-        grid-template-columns: auto $one-column auto auto;
+        grid-template-columns: auto $one-column minmax(0, calc(50% - 12px)) auto;
         grid-template-rows: auto $one-column auto;
         align-items: start;
         align-content: stretch;
@@ -1244,7 +1220,6 @@ $page-preview: true !default;
           > [slot='primary'] { grid-column: 2; }
           > [slot='secondary'] {
             grid-column: 3;
-            inline-size: calc(50cqw - 12px - var(#{$p}-margin-trailing, 24px));
           }
 
           // Its containing block is the pane row, between the actual slot heights.
@@ -1340,7 +1315,7 @@ $page-preview: true !default;
           > [slot='main'] { margin-inline: 0; }
         }
         &[layout='split-pane'] > [slot='secondary'] {
-          flex: var(#{$p}-preview-extra-flex, 0 0 calc(50cqw - 12px - var(#{$p}-margin-trailing, 24px)));
+          flex: var(#{$p}-preview-extra-flex, 0 0 calc(50% - 12px - var(#{$p}-margin-trailing, 24px)));
         }
       }
 
@@ -1573,7 +1548,7 @@ $page-preview: true !default;
     // Hand-written split-pane pre-upgrade layout with pane-scoped bars.
     &:not([data-mtrl-ssr], :has(> style:first-child))[layout='split-pane']:has(> [slot='primary-top'], > [slot='primary-bottom'], > [slot='secondary-top'], > [slot='secondary-bottom']) {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-columns: minmax(0, 1fr) minmax(0, calc(50% - 12px));
       grid-template-rows: auto auto minmax(0, 1fr) auto auto;
       column-gap: 0;
       box-sizing: border-box;
@@ -1630,8 +1605,7 @@ $page-preview: true !default;
 
         > :is([slot='secondary'], [slot='secondary-top'], [slot='secondary-bottom']) {
           grid-column: 2;
-          inline-size: calc(50cqw - 12px - var(#{$p}-margin-trailing, 24px));
-          margin-inline: 0 24px;
+          margin-inline: 0 var(#{$p}-margin-trailing, 24px);
         }
       }
 
