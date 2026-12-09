@@ -525,6 +525,44 @@ test("qualified paint tokens stay manual where the fixture cannot sample a layer
   expect(card.manual.some(row => row.token === "md.comp.filled-card.focus.state-layer.opacity")).toBe(true);
   expect(card.rows.some(row => row.m3Token === "md.comp.filled-card.hover.state-layer.opacity")).toBe(true);
   expect(generateComponentRows("slider").rows.some(row => row.m3Token.includes(".state-layer."))).toBe(false);
+  const slider = bindings.find(binding => binding.id === "slider")!.rows;
+  const sliderRow = (token: string) => slider.filter(row => row.m3Token === token);
+  for (const token of [
+    "md.comp.slider.handle.width",
+    "md.comp.slider.active.handle.width",
+    "md.comp.slider.hover.handle.width",
+    "md.comp.slider.focus.handle.width",
+    "md.comp.slider.pressed.handle.width",
+    "md.comp.slider.disabled.handle.width",
+  ]) {
+    expect(sliderRow(token)).toEqual([expect.objectContaining({
+      probe: { part: "handleInk", style: "width" },
+    })]);
+  }
+  expect(sliderRow("md.comp.slider.handle.height")[0]?.probe).toEqual({ part: "handleInk", box: "height" });
+  for (const property of ["color", "size", "font-size", "line-height", "weight", "tracking"]) {
+    expect(sliderRow(`md.comp.slider.label.label-text.${property}`)).toEqual([expect.objectContaining({
+      case: "xs/focus/light",
+      probe: expect.objectContaining({ part: "bubble" }),
+    })]);
+  }
+  for (const [token, part] of [
+    ["md.comp.slider.with-tick-marks.inactive.container.opacity", "ticks"],
+    ["md.comp.slider.with-tick-marks.active.container.opacity", "activeTicks"],
+    ["md.comp.slider.with-tick-marks.disabled.container.opacity", "ticks"],
+  ] as const) {
+    expect(sliderRow(token)).toEqual([expect.objectContaining({
+      probe: { part, read: "opacity", paint: "color" },
+    })]);
+  }
+  for (const token of [
+    "md.comp.slider.inactive.track.shape",
+    "md.comp.slider.active.track.shape",
+    "md.comp.slider.active.track.outer-corner.corner-size",
+  ]) {
+    expect(sliderRow(token)[0]?.probe).toMatchObject({ pill: true });
+  }
+  expect(sliderRow("md.comp.slider.xsmall.inactive.track.shape.trailing")[0]?.probe).not.toHaveProperty("pill");
   const carousel = generateComponentRows("carousel");
   for (const state of ["focus", "hover", "pressed"]) {
     for (const property of ["color", "opacity"]) {

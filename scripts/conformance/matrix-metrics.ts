@@ -11,6 +11,8 @@ export type TypographyDetails = {
 export type MetricDetails = { radius: string } | { elevation: string; shadow?: string } | TypographyDetails;
 type MetricProbe = {
   part: string; kind: "shape" | "typography" | "elevation"; style: string; corners?: readonly CornerProperty[];
+  /** A radius that fills the box is a pill, even when its pixels also name a smaller corner token. */
+  pill?: true;
 };
 
 export const typographyRoles = [
@@ -164,6 +166,10 @@ export function measureMetric(probe: MetricProbe, rows: readonly [CaseResult, ..
       part.style.borderTopRightRadius === part.style.borderTopLeftRadius &&
       part.style.borderBottomLeftRadius === "0px" && part.style.borderBottomRightRadius === "0px",
     )) role = `${role}Top`;
+    // An 8px CornerSmall on a 16px track is the pill the unsized track token names.
+    // Rows that do not opt in keep the named token, including a sized 8dp corner.
+    const probed = (probe.corners ?? [probe.style]) as readonly CornerProperty[];
+    if (probe.pill && variants.every(part => isFull(part, probed))) role = "CornerFull";
     return { role, resolved: { radius: raw } };
   }
   if (probe.kind === "typography") {
