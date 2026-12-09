@@ -593,8 +593,6 @@ function bindProbeContext(key: string, property: string, aspect: RowSpec[2], fix
 }
 const labelSize = css("label", "fontSize");
 const labelFont = css("label", "fontFamily");
-const labelColour = css("label", "color");
-const avatarShape: Probe = { part: "avatar", style: "borderTopLeftRadius", resolveRadiusPercent: true };
 bindProbeContext("probe/chips/label-type", "Label type", "typography", "probe/chips/rest", labelSize, "md.comp.chips.label-text.type", "assist");
 bindProbeContext("probe/chips/label", "Label type", "typography", "probe/chips/rest", labelSize, "md.comp.chips.label-text", "assist");
 bindProbeContext("probe/input/dragged-trailing-icon", "Dragged trailing icon colour", "colour", "probe/input/trailing/dragged", css("trailing icon", "color"), "md.comp.input-chip.with-trailing-icon.dragged.trailing-icon.color", "input");
