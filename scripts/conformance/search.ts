@@ -2,10 +2,15 @@ import type { SearchComponent, SearchConfig, SearchVariant } from "../../src/com
 import type { Case } from "./measure";
 import { fieldProperties,interaction,part,runFieldFixture,type ReadState } from "./field-fixture";
 
-type Data={variant:SearchVariant; view:"bar"|"docked"|"fullscreen"; direction:"ltr"|"rtl"; state:ReadState; avatar?:boolean; clickable?:boolean; empty?:boolean; noActions?:boolean; intrinsic?:boolean; dockedContent?:"short"|"tall"};
+// The catalogue calls the collapsed field `bar` and the open field `view`.
+// The component's own variant is contained or divided, so a probe case stores
+// the catalogue axis in `variant` and the mount maps that back to contained.
+type ProbeVariant = "bar" | "view";
+type Data={variant:SearchVariant|ProbeVariant; view:"bar"|"docked"|"fullscreen"; direction:"ltr"|"rtl"; state:ReadState; avatar?:boolean; clickable?:boolean; empty?:boolean; noActions?:boolean; intrinsic?:boolean; dockedContent?:"short"|"tall"};
 
 const mount:Case["mount"]=(mtrl,host,data)=>{
   const {variant,view,direction,state,avatar,clickable,empty,noActions,intrinsic,dockedContent}=data as Data;
+  const appearance: SearchVariant = variant === "divided" ? "divided" : "contained";
   const page=window as Window & {conformanceSearch?:SearchComponent};
   page.conformanceSearch?.destroy();
   document.documentElement.dir=direction;
@@ -17,7 +22,7 @@ const mount:Case["mount"]=(mtrl,host,data)=>{
     : [{text:"Today",icon,supportingText:"Recent item",group:"Recent"},{text:"Saved",icon,group:"Recent"},{text:"All",icon,group:"Browse"}];
   const create=mtrl.createSearch as unknown as (config:SearchConfig)=>SearchComponent;
   const search=create({
-    variant,viewMode:view==="fullscreen"?"fullscreen":"docked",
+    variant:appearance,viewMode:view==="fullscreen"?"fullscreen":"docked",
     disabled:state==="disabled", expandOnFocus:false,collapseOnBlur:false, fullWidth:!intrinsic, placeholder:"Search records",
     value:empty?"":"Notes",showClearButton:!empty&&!noActions,
     leadingIcon:icon,trailingItems:noActions?[]:[{id:"profile",content:avatar?"<span>A</span>":icon,type:avatar?"avatar":"icon",ariaLabel:"Profile",...(avatar&&clickable?{onClick:()=>{}}:{})}],
@@ -81,4 +86,35 @@ for(const variant of ["contained","divided"] as const) {
     parts: [...parts, part("verifiedState", ".mtrl-search__avatar:focus-visible")],
   });
 }
+
+// The catalogue names the input `input-text`. The stylesheet names it `input`.
+// The open view's container colour is the header fill; the docked surface
+// itself is transparent. Supporting text is not mounted: the placeholder is a
+// different element, and a suggestion's second line is not the header token.
+const supportingTextGap = {
+  part: "supporting-text",
+  reason: "The field paints the input and its placeholder, and mounts no supporting-text element.",
+  disposition: "literal" as const,
+};
+const stateLayerGap = {
+  part: "state-layer",
+  reason: "The bar recolours its container on hover and focus, and paints no separate state-layer element.",
+  disposition: "literal" as const,
+};
+const probe = (id: string, config: Data, extra: ReturnType<typeof part>[], declaredGaps: Case["declaredGaps"]) => {
+  cases.push({
+    id, mount, config, scheme: "light", properties: fieldProperties,
+    before: config.view === "bar" ? 0 : 380, state: config.state,
+    parts: [...parts, ...extra, ...interaction("verifiedState", input, config.state)],
+    declaredGaps,
+  });
+};
+const barProbe: Data = { variant: "bar", view: "bar", direction: "ltr", state: "rest", empty: true };
+const inputText = part("input-text", input);
+probe("probe/bar/rest", barProbe, [inputText], [supportingTextGap]);
+probe("probe/bar/hover", { ...barProbe, state: "hover" }, [], [stateLayerGap]);
+probe("probe/bar/pressed", { ...barProbe, state: "pressed" }, [], [stateLayerGap]);
+probe("probe/view/rest", { variant: "view", view: "docked", direction: "ltr", state: "rest", empty: false },
+  [inputText, part("container", bar)], [supportingTextGap]);
+
 await runFieldFixture("search",cases,id=>["root","header","input","surface","leading","leadingGlyph",...(id.includes("/docked/")||id.includes("/fullscreen/")?["results","suggestion","suggestionText"]:[])]);
