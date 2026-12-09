@@ -672,6 +672,108 @@
         "issue": null
       },
       {
+        "id": "checkbox/pinned/checkbox-unselected-error-focus-outline-width",
+        "property": "Unselected error focus outline width",
+        "aspect": "size",
+        "m3Token": "md.comp.checkbox.unselected.error.focus.outline.width",
+        "case": "unselected/error/focus",
+        "element": "icon",
+        "variant": "unselected",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "2dp",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · md.comp.checkbox.unselected.error.focus.outline.width",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "2px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/pinned/checkbox-unselected-error-hover-outline-width",
+        "property": "Unselected error hover outline width",
+        "aspect": "size",
+        "m3Token": "md.comp.checkbox.unselected.error.hover.outline.width",
+        "case": "unselected/error/hover",
+        "element": "icon",
+        "variant": "unselected",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "2dp",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · md.comp.checkbox.unselected.error.hover.outline.width",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "2px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "checkbox/pinned/checkbox-unselected-error-pressed-outline-width",
+        "property": "Unselected error pressed outline width",
+        "aspect": "size",
+        "m3Token": "md.comp.checkbox.unselected.error.pressed.outline.width",
+        "case": "unselected/error/pressed",
+        "element": "icon",
+        "variant": "unselected",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "2dp",
+          "url": "https://m3.material.io/components/checkbox/specs",
+          "section": "Tokens & specs · md.comp.checkbox.unselected.error.pressed.outline.width",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "2px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "checkbox/selected-disabled-container-colour",
         "property": "Disabled selected box tone",
         "aspect": "colour",
@@ -2913,7 +3015,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "7885599ceeb6c2a2960d9722f2751b1d89c3168e83c33115e6cf3fd3f7d18c2d",
-    "measurementHash": "05d46c75d7fab9a109842c04f9e98722cc70cf15bca365100878c192dc397aea"
+    "inputHash": "13171a39a681400435cfa7c718c229ee0f0f4e2cb46a124778f16c70e1655a5c",
+    "measurementHash": "2d91b8d4e3ff097233eeccc599fcd17142b103a4e5d56158fd135d1827fc978d"
   }
 }

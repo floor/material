@@ -346,6 +346,45 @@
         "issue": null
       },
       {
+        "id": "fab/m3/fab/container/shape",
+        "property": "Container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.fab.container.shape",
+        "case": "primary-container/default/rest",
+        "element": "root",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerLarge",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.container.shape",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "CornerLarge",
+          "file": "FabBaselineTokens.kt",
+          "symbol": "ContainerShape",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FabBaselineTokens.kt#L27",
+          "resolved": {
+            "radius": "16.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "16px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "fab/m3/fab/large/container/shape",
         "property": "Container shape",
         "aspect": "shape",
@@ -3095,6 +3134,151 @@
         "issue": null
       },
       {
+        "id": "fab/m3/fab/small/container/height",
+        "property": "Small container height",
+        "aspect": "size",
+        "m3Token": "md.comp.fab.small.container.height",
+        "case": "size/small/rest",
+        "element": "root",
+        "variant": "small",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "40dp",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.small.container.height",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "40.0dp",
+          "file": "FabSmallTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FabSmallTokens.kt#L24"
+        },
+        "material": {
+          "value": "56px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "fab/m3/fab/small/container/shape",
+        "property": "Small container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.fab.small.container.shape",
+        "case": "size/small/rest",
+        "element": "root",
+        "variant": "small",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerMedium",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.small.container.shape",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "CornerMedium",
+          "file": "FabSmallTokens.kt",
+          "symbol": "ContainerShape",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FabSmallTokens.kt#L27",
+          "resolved": {
+            "radius": "12.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "16px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "fab/m3/fab/small/container/width",
+        "property": "Small container width",
+        "aspect": "size",
+        "m3Token": "md.comp.fab.small.container.width",
+        "case": "size/small/rest",
+        "element": "root",
+        "variant": "small",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "40dp",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.small.container.width",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "40.0dp",
+          "file": "FabSmallTokens.kt",
+          "symbol": "ContainerWidth",
+          "line": 30,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FabSmallTokens.kt#L30"
+        },
+        "material": {
+          "value": "56px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "fab/m3/fab/small/icon/size",
+        "property": "Small icon size",
+        "aspect": "size",
+        "m3Token": "md.comp.fab.small.icon.size",
+        "case": "size/small/rest",
+        "element": "icon",
+        "variant": "small",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "24dp",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.small.icon.size",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "24.0dp",
+          "file": "FabSmallTokens.kt",
+          "symbol": "IconSize",
+          "line": 33,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FabSmallTokens.kt#L33"
+        },
+        "material": {
+          "value": "24px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "fab/m3/fab/tertiary-container/container/color",
         "property": "Container color",
         "aspect": "colour",
@@ -4433,7 +4617,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "8d28411f51e50f060a5d1e59d433c98fd11f5d73aa519a4f03e4dbf17d8804af",
-    "measurementHash": "564baa6ff21b81f9b2d8aa6a7bcf2c565fa2b2e3bac2dc11cb84b141cc848e2a"
+    "inputHash": "ce877ac61703e7ea71db2ad51291558abf06ec2c1eb52697bf72c844ca62d63a",
+    "measurementHash": "cd2fbf2507766c3468f02f551b7ec301a6badf7af2eb69245f237b6d537fff48"
   }
 }
