@@ -3641,6 +3641,49 @@
         "issue": null
       },
       {
+        "id": "menu/m3/menu/divider/color",
+        "property": "Divider color",
+        "aspect": "colour",
+        "m3Token": "md.comp.menu.divider.color",
+        "case": "baseline/light/unselected/rest",
+        "element": "divider",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "SurfaceVariant",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menu.divider.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#E7E0EC",
+            "dark": "#49454F",
+            "seed": "#DBE5DD"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "SurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#E7E0EC",
+            "dark": "#49454F",
+            "seed": "#DBE5DD"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "menu/m3/menu/list-item/container/height",
         "property": "Container height",
         "aspect": "size",
@@ -7530,7 +7573,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "869e98d9a54a397266c3cdf070aae5423ddb4024a42031c0d07a2092a25f56a5",
-    "measurementHash": "4461f434eea4bb6bcd37f3c8d45f92247504d47cd36b50cbf22dff383a8e1e5e"
+    "inputHash": "dbe8e462782938545a4bdc99d8a9101d67238bec4978895707ba908f500489ef",
+    "measurementHash": "bd5bfaa59868fae33aa9b30425ee525964673337d23c700c523702a71166fbcf"
   }
 }
