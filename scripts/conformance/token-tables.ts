@@ -31,6 +31,8 @@ export type ComponentTables = {
   propertyAliases?: Record<string, string>;
   /** Optional suffixes the component cannot map safely with the current fixtures. */
   manual?: Array<{ suffix: string; reason: string }>;
+  /** Suffixes that stay in the denominator but are not a measurement: no paint, no magnitude, or a conflicting reference. */
+  declared?: Array<{ suffix: string; reason: string }>;
   /** Explicit M3 token ids already covered by an approved public row id. */
   approved?: Record<string, string>;
 };
@@ -447,6 +449,7 @@ export const CHIP_PROPERTY_TABLE: Readonly<Record<string, PropertyRule>> = {
   "avatar.opacity": opacity("avatar", "color"),
   "avatar.size": box("avatar", "width"),
   "avatar.shape": { ...shape, part: "avatar" },
+  "gap.horizontal": { part: "set", aspect: "spacing", probe: part => ({ part, style: "columnGap" }) },
   "leading-icon.size": box("leading-icon", "width"),
   "trailing-icon.size": box("trailing-icon", "width"),
 };

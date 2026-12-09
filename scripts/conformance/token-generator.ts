@@ -28,7 +28,7 @@ export type GeneratedRow = RowBinding & GeneratedSpec & { element: string };
 export type TokenGeneration = {
   rows: GeneratedRow[];
   manual: Refusal[];
-  notMeasurable: Array<{ token: string; reason: NotMeasurableReason }>;
+  notMeasurable: Array<{ token: string; reason: string }>;
   /** Tokens whose M3 set is superseded by the one the library implements; out of the denominator. */
   superseded: Refusal[];
   counts: { total: number; placeable: number; manual: number; notMeasurable: number; superseded: number };
@@ -236,6 +236,7 @@ export function parseTokenGrammar(token: Pick<SpineToken, "token" | "set" | "sta
   const tonalFabColour = fab && /^tonal[ ,]+(primary|secondary|tertiary)$/.exec(token.set ?? "")?.[1];
   const setVariant = tonalFabColour ? `${tonalFabColour}-container`
     : token.set?.split(/[ ,]+/).find(part => variants.has(part) || presentationVariants.has(part));
+  const checkbox = name === "checkbox";
   const field = fieldFamily.exec(name ?? "");
   const date = name === "date-picker" || name === "date-input";
   const time = name === "time-picker" || name === "time-input" || name === "time-pickers";
@@ -284,7 +285,7 @@ export function parseTokenGrammar(token: Pick<SpineToken, "token" | "set" | "sta
       match.scope = part;
     } else if (list && (part === "one-line" || part === "two-line" || part === "three-line")) {
       match.scope = part;
-    } else if (field && part === "error" && !match.scope) {
+    } else if ((field || checkbox) && part === "error" && !match.scope) {
       match.scope = "error";
     } else if (field && part === "populated" && !match.scope) {
       match.scope = "populated";
@@ -491,6 +492,8 @@ export function generateComponentRows(componentId: string, tables = loadComponen
       continue;
     }
     const addManual = (reason: string) => manual.push({ token, reason });
+    const declared = tables?.declared?.find(rule => token === rule.suffix || token.endsWith("." + rule.suffix));
+    if (declared) { notMeasurable.push({ token, reason: declared.reason }); continue; }
     const exception = tables?.manual?.find(rule => token === rule.suffix || token.endsWith("." + rule.suffix));
     if (exception) { addManual(exception.reason); continue; }
     const parsed = parseTokenGrammar(source);

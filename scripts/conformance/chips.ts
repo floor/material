@@ -37,14 +37,14 @@ const parts = [
 type MountOptions = {
   kind?: string; selected?: boolean; disabled?: boolean; icon?: boolean; trailing?: boolean;
   avatar?: boolean; compat?: boolean; compatCss?: string; grid?: boolean; elevated?: boolean; dragged?: boolean;
-  variant?: string; group?: string; scope?: string; toggle?: boolean;
+  variant?: string; group?: string; scope?: string; toggle?: boolean; set?: boolean;
 };
 
 const compatFile = Bun.file(new URL("../../dist/compat/3.16.css", import.meta.url));
 const compatCss = await compatFile.exists() ? await compatFile.text() : undefined;
 
 const mount: Case["mount"] = (mtrl, host, config) => {
-  const { kind = "assist", selected, disabled, icon, trailing, avatar, compat, compatCss, grid, elevated, dragged } = (config ?? {}) as MountOptions;
+  const { kind = "assist", selected, disabled, icon, trailing, avatar, compat, compatCss, grid, elevated, dragged, set } = (config ?? {}) as MountOptions;
   host.removeAttribute("data-material-compat");
   if (compat) {
     if (!compatCss) throw new Error("Build the 3.16 compatibility stylesheet before measuring chips");
@@ -53,9 +53,13 @@ const mount: Case["mount"] = (mtrl, host, config) => {
     host.dataset.materialCompat = "3.16";
     host.append(sheet);
   }
-  if (grid) {
+  if (grid || set) {
     const createChips = mtrl.createChips as typeof createChipsFactory;
-    host.append(createChips({ chips: [{ type: "filter", label: "Filter", selected: true }] }).element);
+    host.append(createChips({
+      chips: set
+        ? [{ type: "assist", label: "One" }, { type: "assist", label: "Two" }]
+        : [{ type: "filter", label: "Filter", selected: true }],
+    }).element);
     return;
   }
   const iconSvg = '<svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/></svg>';
@@ -132,6 +136,11 @@ cases.push({ id: "chips/shared/selected/rest", mount, config: { kind: "filter", 
 cases.push({ id: "chips/shared/avatar/rest", mount, config: { kind: "input", avatar: true, variant: "flat", group: "chips", scope: "with-avatar" }, parts });
 cases.push({ id: "input/probe/dragged", state: "dragged", stateProbe: { target: { selector: ".mtrl-chip" }, marker: { selector: ".mtrl-chip.mtrl-chip--dragged" }, drag: { x: 0, y: 0, steps: 1 } }, mount, config: { kind: "input", dragged: true, variant: "flat", group: "input-chip" }, parts });
 cases.push({ id: "input/trailing/probe/dragged", state: "dragged", stateProbe: { target: { selector: ".mtrl-chip" }, marker: { selector: ".mtrl-chip.mtrl-chip--dragged" }, drag: { x: 0, y: 0, steps: 1 } }, mount, config: { kind: "input", trailing: true, dragged: true, variant: "flat", group: "input-chip", scope: "with-trailing-icon" }, parts });
+cases.push({
+  id: "chips/set/rest", mount,
+  config: { set: true, variant: "flat", group: "chips" },
+  parts: [...parts, { name: "set", selector: ".mtrl-chips__container" }],
+});
 
 for (const extra of chipExtraCases) {
   cases.push({
