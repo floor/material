@@ -2551,6 +2551,7 @@
     "@media(min-width: 1280px)",
     "@media(min-width: 1920px)",
     "@media(min-width: 600px)",
+    "@media(min-width: 641px)",
     "@media(min-width: 960px)",
     "@media(prefers-color-scheme: dark)",
     "@media(prefers-contrast: more)",
