@@ -15,9 +15,10 @@ type ChipWindow = Window & {
 export async function checkChipSecondaryTargets(page: Page): Promise<void> {
   for (const dir of ["ltr", "rtl"] as const) {
     for (const variant of ["input", "filter"] as const) {
-      // Without the pre-#1054 4px overlap into __action, __action and the 26px
-      // secondary button abut at 26px from the inline end; probe 2px on each side.
-      for (const [fromEnd, expected] of [[24, "secondary"], [28, "primary"]] as const) {
+      // Moving the 8dp label-to-icon padding into __remove/__trailing-action
+      // widens the secondary button to 34px (#1343), abutting __action cleanly
+      // at 34px from the inline end; probe 2px on each side.
+      for (const [fromEnd, expected] of [[32, "secondary"], [36, "primary"]] as const) {
         const point = await page.evaluate(({ dir, variant, fromEnd }) => {
           const { createInputChip, createFilterChip } = (window as unknown as ChipWindow).core;
           const host = document.createElement("div");
