@@ -17,9 +17,11 @@ const mount:Case["mount"]=(mtrl,host,data)=>{
   host.style.width="420px";
   host.style.display="block";
   const icon='<svg viewBox="0 0 24 24"><path fill="currentColor" d="M4 4h16v16H4z"/></svg>';
+  // The view probe must not paint a suggestion's second line. That span is the
+  // sidecar's supporting-text, and it is not the header token.
   const suggestions = dockedContent
     ? Array.from({ length: dockedContent === "short" ? 1 : 20 }, (_, index) => ({ text: `Result ${index + 1}` }))
-    : [{text:"Today",icon,supportingText:"Recent item",group:"Recent"},{text:"Saved",icon,group:"Recent"},{text:"All",icon,group:"Browse"}];
+    : [{text:"Today",icon,...(variant==="view"?{}:{supportingText:"Recent item"}),group:"Recent"},{text:"Saved",icon,group:"Recent"},{text:"All",icon,group:"Browse"}];
   const create=mtrl.createSearch as unknown as (config:SearchConfig)=>SearchComponent;
   const search=create({
     variant:appearance,viewMode:view==="fullscreen"?"fullscreen":"docked",
@@ -31,6 +33,13 @@ const mount:Case["mount"]=(mtrl,host,data)=>{
   page.conformanceSearch=search;
   host.append(search.element);
   if(view!=="bar") search.expand();
+  // Opening the view focuses the input on the next frame, so a rest reading of
+  // that input never matches. Register the release after expand, and only for
+  // the catalogue view probe: the existing docked cases stay focused.
+  if(variant==="view"){
+    const field=search.element.querySelector<HTMLInputElement>(".mtrl-search__input");
+    requestAnimationFrame(()=>{ field?.blur(); });
+  }
   const input=search.element.querySelector<HTMLInputElement>(".mtrl-search__input");
   if(!input || input.disabled!==(state==="disabled") || search.isExpanded()!==(view!=="bar")) throw new Error("Search did not mount with the expected state");
 };
