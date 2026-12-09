@@ -177,12 +177,16 @@ function specValue(value: string | null): string | null {
 }
 
 function tokenSpec(token: SpineToken): SpecReference {
-  // These two sheet tokens name a corner treatment on one edge.
-  const sheetCorner = token.token === "md.comp.sheet.bottom.docked.container.shape" && token.value === "md.sys.shape.corner.extra-large.top"
-    ? "CornerExtraLarge"
-    : token.token === "md.comp.sheet.side.docked.modal.container.shape" && token.value === "md.sys.shape.corner.large.start"
-      ? "CornerLarge" : undefined;
-  const resolved = sheetCorner ?? specValue(token.value);
+  // A directional corner (`.top`, `.start`, `.end`) is not a shape role. The
+  // role is the corner size; the probe reads that edge.
+  const edgeShape = token.value === "md.sys.shape.corner.extra-large.top"
+      && token.token === "md.comp.sheet.bottom.docked.container.shape" ? "CornerExtraLarge"
+    : token.value === "md.sys.shape.corner.large.start"
+      && token.token === "md.comp.sheet.side.docked.modal.container.shape" ? "CornerLarge"
+    : token.value === "md.sys.shape.corner.large.end"
+      && token.token === "md.comp.navigation-drawer.container.shape" ? "CornerLarge"
+    : undefined;
+  const resolved = edgeShape ?? specValue(token.value);
   const bound = /\.(min|max)-spacing$/.exec(token.token)?.[1];
   const value = resolved?.endsWith("dp") && bound ? `${resolved} (${bound === "min" ? "minimum" : "maximum"})` : resolved;
   return { value, url: token.page, section: `Tokens & specs · ${token.token}`, read: token.read };

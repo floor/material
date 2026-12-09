@@ -664,6 +664,31 @@ test("icon-button colour and large default space tokens alias the matching measu
   expect(rows.some(row => row.key.startsWith("m3/icon-button/filled/container/color"))).toBe(false);
 });
 
+test("navigation drawer container shape reads the end-edge radii", () => {
+  const { rows, manual } = generateComponentRows("navigation-drawer");
+  expect(rows.find(row => row.m3Token === "md.comp.navigation-drawer.container.shape")).toMatchObject({
+    case: "standard/light/ltr/selected/rest/0",
+    spec: { value: "CornerLarge" },
+    probe: {
+      part: "container",
+      style: "borderTopRightRadius",
+      corners: ["borderTopRightRadius", "borderBottomRightRadius"],
+    },
+  });
+  expect(generatedTokenSpec("navigation-drawer", "md.comp.navigation-drawer.container.shape")?.value).toBe("CornerLarge");
+  expect(manual.find(entry => entry.token === "md.comp.navigation-drawer.container.height")?.reason)
+    .toBe("The container height is 100% of the drawer root; the fixture has no height-ratio probe.");
+  expect(manual.find(entry => entry.token === "md.comp.navigation-drawer.scrim.color")?.reason)
+    .toBe("The pinned M3 token names palette leaf md.ref.palette.neutral-variant20 rather than a theme colour role.");
+  for (const token of ["headline.font", "large-badge-label.font"]) {
+    expect(manual.find(entry => entry.token === `md.comp.navigation-drawer.${token}`)?.reason)
+      .toBe("font-family comparison needs a shared font contract");
+  }
+  for (const token of ["label-text.type", "headline.type", "large-badge-label.type"]) {
+    expect(rows.some(row => row.m3Token === `md.comp.navigation-drawer.${token}`)).toBe(false);
+    expect(manual.some(entry => entry.token === `md.comp.navigation-drawer.${token}`)).toBe(true);
+  }
+});
 test("icon-button spacing reads icon insets and pressed geometry keeps its size", () => {
   const { rows } = generateComponentRows("icon-button");
   const prefix = "md.comp.icon-button.";
