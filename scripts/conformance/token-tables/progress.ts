@@ -27,6 +27,22 @@ const published: Record<string, string> = {
   "circular.track-active-indicator-space": "track-gap/circular",
   "circular.active-indicator.wave.amplitude": "wave-amplitude/circular",
   "circular.active-indicator.wave.wavelength": "wave-wavelength/circular",
+  // The unsuffixed tokens are the same 4dp readings as the flat linear rows.
+  "active-indicator.thickness": "active-thickness/linear",
+  "track.thickness": "track-thickness/linear",
+  "stop-indicator.size": "stop-size/linear",
+  "active-indicator-track-space": "track-gap/linear",
+  "linear.thick.height": "height/linear/thick",
+  "linear.thick.with-wave.height": "wave-height/linear/thick",
+  "linear.thick.active-indicator.thickness": "active-thickness/linear/thick",
+  "linear.thick.track.thickness": "track-thickness/linear/thick",
+  "linear.thick.stop-indicator.size": "stop-size/linear/thick",
+  "linear.thick.track-active-indicator-space": "track-gap/linear/thick",
+  "linear.thick.stop-indicator.trailing-space": "stop-trailing-space/linear/thick",
+  "circular.thick.size": "height/circular/thick",
+  "circular.thick.active-indicator.thickness": "active-thickness/circular/thick",
+  "circular.thick.track.thickness": "track-thickness/circular/thick",
+  "circular.thick.track-active-indicator-space": "track-gap/circular/thick",
 };
 
 const tables: ComponentTables = {

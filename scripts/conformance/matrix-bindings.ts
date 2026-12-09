@@ -1,5 +1,7 @@
 import measuredProbeBindings from "../../conformance/probe-measurement-bindings.json";
 import { bottomSheetCoverageSpecs } from "./bottom-sheet-bindings";
+import { progressCoverageSpecs } from "./progress-bindings";
+import { sideSheetCoverageSpecs } from "./side-sheet-bindings";
 import { chipCoverageSpecs } from "./chips-coverage";
 import { datePickerCoverageSpecs } from "./datepicker-bindings";
 import { splitButtonCoverageSpecs } from "./split-button-bindings";
@@ -808,6 +810,7 @@ export const bindings: FixtureBinding[] = [
       "ProgressIndicatorTokens.StopColor", "flat linear"],
     ["stop-shape", "Stop indicator shape", "shape", "linear/flat/half/light", canvasReading("stopShape"),
       "ProgressIndicatorTokens.StopShape", "flat linear"],
+    ...progressCoverageSpecs,
   ]),
   fixture("radio", "Radio buttons", [
     ["icon-size", "Icon size", "size", "unselected/rest", width("circle"), "RadioButtonTokens.IconSize"],
@@ -875,6 +878,7 @@ export const bindings: FixtureBinding[] = [
     ["header-padding/standard", "Header start padding", "spacing", "standard/ltr/start/light", css("header", "paddingLeft"), undefined, "standard"],
     ["content-padding/modal", "Content start padding", "spacing", "modal/ltr/start/light", css("content", "paddingLeft"), undefined, "modal"],
     ["close-target/standard", "Close hit target width", "size", "standard/ltr/start/light", css("target", "width"), undefined, "standard"],
+    ...sideSheetCoverageSpecs,
   ]),
   fixture("slider", "Slider", [
     ["active-track-height/xs", "Active track height · md.comp.slider.xsmall.active.track.height", "size", "xs/discrete/light", height("active"), "SliderTokens.ActiveTrackHeight", "size xs"],
