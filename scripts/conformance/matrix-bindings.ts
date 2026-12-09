@@ -4,6 +4,7 @@ import { chipCoverageSpecs } from "./chips-coverage";
 import { datePickerCoverageSpecs } from "./datepicker-bindings";
 import { splitButtonCoverageSpecs } from "./split-button-bindings";
 import { listCoverageSpecs } from "./list-bindings";
+import { loadingIndicatorCoverageSpecs } from "./loading-indicator-bindings";
 import { menuCoverageSpecs } from "./menu-bindings";
 import { selectCoverageSpecs } from "./select-bindings";
 import { textFieldCoverageSpecs } from "./text-field-bindings";
@@ -332,14 +333,21 @@ export const matrixRowId = (component: string, key: string) => /^top-app-bar\/[^
 
 export const bindings: FixtureBinding[] = [
   fixture("badge", "Badge", [
-    ["container-corner/small/rest", "Small badge corner shape", "shape", "small/base/light", corner("badge"), "BadgeTokens.Shape"],
-    ["container-corner/large/rest", "Large badge corner shape", "shape", "large/base/light", corner("badge"), "BadgeTokens.LargeShape"],
-    ["label-colour/large/rest", "Large badge label colour", "colour", "large/base/light", css("badge", "color"), "BadgeTokens.LargeLabelTextColor"],
-    ["container-height/small", "Container height", "size", "small/base/light", height("badge"), "BadgeTokens.Size", "small"],
+    ["container-corner/small/rest", "Small badge corner shape", "shape", "small/base/light", corner("badge"), "BadgeTokens.Shape", undefined,
+      "md.comp.badge.shape", generatedTokenSpec("badge", "md.comp.badge.shape")],
+    ["container-corner/large/rest", "Large badge corner shape", "shape", "large/base/light", corner("badge"), "BadgeTokens.LargeShape", undefined,
+      "md.comp.badge.large.shape", generatedTokenSpec("badge", "md.comp.badge.large.shape")],
+    ["label-colour/large/rest", "Large badge label colour", "colour", "large/base/light", css("badge", "color"), "BadgeTokens.LargeLabelTextColor", undefined,
+      "md.comp.badge.large.label-text.color", generatedTokenSpec("badge", "md.comp.badge.large.label-text.color")],
+    ["container-height/small", "Container height", "size", "small/base/light", height("badge"), "BadgeTokens.Size", "small",
+      "md.comp.badge.size", generatedTokenSpec("badge", "md.comp.badge.size")],
     ["container-width/small", "Container width", "size", "small/base/light", width("badge"), "BadgeTokens.Size", "small"],
-    ["container-colour/small", "Container tone", "colour", "small/base/light", colour("badge"), "BadgeTokens.Color", "small"],
-    ["container-height/large", "Container height", "size", "large/base/light", height("badge"), "BadgeTokens.LargeSize", "large"],
-    ["container-colour/large", "Container tone", "colour", "large/base/light", colour("badge"), "BadgeTokens.LargeColor", "large"],
+    ["container-colour/small", "Container tone", "colour", "small/base/light", colour("badge"), "BadgeTokens.Color", "small",
+      "md.comp.badge.color", generatedTokenSpec("badge", "md.comp.badge.color")],
+    ["container-height/large", "Container height", "size", "large/base/light", height("badge"), "BadgeTokens.LargeSize", "large",
+      "md.comp.badge.large.size", generatedTokenSpec("badge", "md.comp.badge.large.size")],
+    ["container-colour/large", "Container tone", "colour", "large/base/light", colour("badge"), "BadgeTokens.LargeColor", "large",
+      "md.comp.badge.large.color", generatedTokenSpec("badge", "md.comp.badge.large.color")],
   ]),
   fixture("bottom-app-bar", "Bottom app bar", [
     ["container-height/end-fab/rest", "Bar height with end FAB", "size", "end/base/light", height("root"), "BottomAppBarTokens.ContainerHeight"],
@@ -630,8 +638,11 @@ export const bindings: FixtureBinding[] = [
     ["focus/standard", "Row focus indicator", "focus", "standard/light/unselected/focus", outline("action"), undefined, "standard"],
   ]),
   fixture("loading-indicator", "Loading indicator", [
-    ["container-height", "Container height", "size", "contained/indeterminate/light", height("root"), "LoadingIndicatorTokens.ContainerHeight"],
-    ["container-width", "Container width", "size", "contained/indeterminate/light", width("root"), "LoadingIndicatorTokens.ContainerWidth"],
+    ["container-height", "Container height", "size", "contained/indeterminate/light", height("root"), "LoadingIndicatorTokens.ContainerHeight", undefined,
+      "md.comp.loading-indicator.container.height", generatedTokenSpec("loading-indicator", "md.comp.loading-indicator.container.height")],
+    ["container-width", "Container width", "size", "contained/indeterminate/light", width("root"), "LoadingIndicatorTokens.ContainerWidth", undefined,
+      "md.comp.loading-indicator.container.width", generatedTokenSpec("loading-indicator", "md.comp.loading-indicator.container.width")],
+    ...loadingIndicatorCoverageSpecs,
   ]),
   fixture("menu", "Menu", [
     ...menuCoverageSpecs,

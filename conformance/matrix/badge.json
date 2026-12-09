@@ -7,6 +7,9 @@
         "id": "badge/container-colour/large",
         "property": "Container tone",
         "aspect": "colour",
+        "m3Token": "md.comp.badge.large.color",
+        "case": "large/base/light",
+        "element": "badge",
         "m3Tokens": [
           "md.comp.badge.large.color"
         ],
@@ -16,8 +19,8 @@
         "spec": {
           "value": "Error",
           "url": "https://m3.material.io/components/badges/specs",
-          "section": "Tokens & specs · Badges · Badge large color",
-          "read": "2026-11-26",
+          "section": "Tokens & specs · md.comp.badge.large.color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#B3261E",
             "dark": "#F2B8B5",
@@ -56,6 +59,9 @@
         "id": "badge/container-colour/small",
         "property": "Container tone",
         "aspect": "colour",
+        "m3Token": "md.comp.badge.color",
+        "case": "small/base/light",
+        "element": "badge",
         "m3Tokens": [
           "md.comp.badge.color"
         ],
@@ -65,8 +71,8 @@
         "spec": {
           "value": "Error",
           "url": "https://m3.material.io/components/badges/specs",
-          "section": "Tokens & specs · Badges · Badge color",
-          "read": "2026-11-26",
+          "section": "Tokens & specs · md.comp.badge.color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#B3261E",
             "dark": "#F2B8B5",
@@ -105,6 +111,9 @@
         "id": "badge/container-corner/large/rest",
         "property": "Large badge corner shape",
         "aspect": "shape",
+        "m3Token": "md.comp.badge.large.shape",
+        "case": "large/base/light",
+        "element": "badge",
         "m3Tokens": [
           "md.comp.badge.large.shape"
         ],
@@ -114,8 +123,8 @@
         "spec": {
           "value": "CornerFull",
           "url": "https://m3.material.io/components/badges/specs",
-          "section": "Tokens & specs · Badges · Badge large shape",
-          "read": "2026-11-26",
+          "section": "Tokens & specs · md.comp.badge.large.shape",
+          "read": "2026-12-06",
           "resolved": {
             "radius": "circle (CornerFull)"
           }
@@ -148,6 +157,9 @@
         "id": "badge/container-corner/small/rest",
         "property": "Small badge corner shape",
         "aspect": "shape",
+        "m3Token": "md.comp.badge.shape",
+        "case": "small/base/light",
+        "element": "badge",
         "m3Tokens": [
           "md.comp.badge.shape"
         ],
@@ -157,8 +169,8 @@
         "spec": {
           "value": "CornerFull",
           "url": "https://m3.material.io/components/badges/specs",
-          "section": "Tokens & specs · Badges · Badge shape",
-          "read": "2026-11-26",
+          "section": "Tokens & specs · md.comp.badge.shape",
+          "read": "2026-12-06",
           "resolved": {
             "radius": "circle (CornerFull)"
           }
@@ -191,6 +203,9 @@
         "id": "badge/container-height/large",
         "property": "Container height",
         "aspect": "size",
+        "m3Token": "md.comp.badge.large.size",
+        "case": "large/base/light",
+        "element": "badge",
         "m3Tokens": [
           "md.comp.badge.large.size"
         ],
@@ -200,8 +215,8 @@
         "spec": {
           "value": "16dp",
           "url": "https://m3.material.io/components/badges/specs",
-          "section": "Measurements",
-          "read": "2026-11-26"
+          "section": "Tokens & specs · md.comp.badge.large.size",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": "16.0dp",
@@ -225,6 +240,9 @@
         "id": "badge/container-height/small",
         "property": "Container height",
         "aspect": "size",
+        "m3Token": "md.comp.badge.size",
+        "case": "small/base/light",
+        "element": "badge",
         "m3Tokens": [
           "md.comp.badge.size"
         ],
@@ -234,8 +252,8 @@
         "spec": {
           "value": "6dp",
           "url": "https://m3.material.io/components/badges/specs",
-          "section": "Measurements",
-          "read": "2026-11-26"
+          "section": "Tokens & specs · md.comp.badge.size",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": "6.0dp",
@@ -290,6 +308,9 @@
         "id": "badge/label-colour/large/rest",
         "property": "Large badge label colour",
         "aspect": "colour",
+        "m3Token": "md.comp.badge.large.label-text.color",
+        "case": "large/base/light",
+        "element": "badge",
         "m3Tokens": [
           "md.comp.badge.large.label-text.color"
         ],
@@ -299,8 +320,8 @@
         "spec": {
           "value": "OnError",
           "url": "https://m3.material.io/components/badges/specs",
-          "section": "Tokens & specs · Badges · Badge large label text color",
-          "read": "2026-11-26",
+          "section": "Tokens & specs · md.comp.badge.large.label-text.color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
             "dark": "#601410",
@@ -494,7 +515,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "e8c9b604250c9b9df899cb7353453a67e009d64d2562bcaf2eacbfb431bbfaa1",
-    "measurementHash": "83c85b920a0956bc325baa81d51e7f0c8bf3b22d54417f1494382dc47a9d17b1"
+    "inputHash": "c591537103c9d3e43b911089ab8351b8c6deed6d9cd1ce7ca91f2f195edf7176",
+    "measurementHash": "709daf575c2ae81803367f0cc3dcc8d199e35b461f2330e5251ddda19d1889e5"
   }
 }
