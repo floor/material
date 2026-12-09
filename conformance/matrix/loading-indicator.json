@@ -104,11 +104,89 @@
         },
         "note": "",
         "issue": null
+      },
+      {
+        "id": "loading-indicator/pinned/loading-indicator-active-indicator-size",
+        "property": "Active indicator size",
+        "aspect": "size",
+        "m3Token": "md.comp.loading-indicator.active-indicator.size",
+        "case": "default/indeterminate/light",
+        "element": "canvas",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "38dp",
+          "url": "https://m3.material.io/components/loading-indicator/specs",
+          "section": "Tokens & specs · md.comp.loading-indicator.active-indicator.size",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "48px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "loading-indicator/pinned/loading-indicator-contained-container-color",
+        "property": "Contained container tone",
+        "aspect": "colour",
+        "m3Token": "md.comp.loading-indicator.contained.container.color",
+        "case": "contained/indeterminate/light",
+        "element": "root",
+        "variant": "contained",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "PrimaryContainer",
+          "url": "https://m3.material.io/components/loading-indicator/specs",
+          "section": "Tokens & specs · md.comp.loading-indicator.contained.container.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#EADDFF",
+            "dark": "#4F378B",
+            "seed": "#A8F2CE"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "PrimaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#EADDFF",
+            "dark": "#4F378B",
+            "seed": "#A8F2CE"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
       }
     ]
   },
   "provenance": {
-    "inputHash": "716e38ff399df5c68922eeae5651470e8906db873572d7927e9df7c27ef40702",
-    "measurementHash": "e0de01a73920be7e63a7e78e65951c9bc0d1c77404415a8c7672cc304fe55f0b"
+    "inputHash": "1d72536a9021e4ff3c1685da25f82a14cf93b3f71aec9c50eebeee8e5ac8bc0f",
+    "measurementHash": "3548d66aa95021e93df31005ebfa1e244a579a9535d458ceeddbbe58350126b7"
   }
 }

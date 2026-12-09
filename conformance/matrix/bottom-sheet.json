@@ -558,6 +558,78 @@
         "issue": null
       },
       {
+        "id": "bottom-sheet/pinned/sheet-bottom-docked-drag-handle-opacity",
+        "property": "Drag handle opacity",
+        "aspect": "other",
+        "m3Token": "md.comp.sheet.bottom.docked.drag-handle.opacity",
+        "case": "modal/partial/light",
+        "element": "handleInk",
+        "variant": "modal",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "0.4",
+          "url": "https://m3.material.io/components/bottom-sheets/specs",
+          "section": "Tokens & specs · md.comp.sheet.bottom.docked.drag-handle.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "1",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "bottom-sheet/pinned/sheet-bottom-docked-minimized-container-shape",
+        "property": "Minimized container corner radius",
+        "aspect": "shape",
+        "m3Token": "md.comp.sheet.bottom.docked.minimized.container.shape",
+        "case": "modal/full/light",
+        "element": "surface",
+        "variant": "modal, minimized",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerNone",
+          "url": "https://m3.material.io/components/bottom-sheets/specs",
+          "section": "Tokens & specs · md.comp.sheet.bottom.docked.minimized.container.shape",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0px",
+          "engines": null,
+          "resolved": {
+            "radius": "0px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null
+      },
+      {
         "id": "bottom-sheet/side-clearance/modal/above-640",
         "property": "Side clearance at 700px",
         "aspect": "spacing",
@@ -746,7 +818,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "c567e03699448c4b99f050a37ae2c7f5ddd52c0a2a9486b144a11d9228bf1f69",
-    "measurementHash": "66733e98aa36d3e3f2ac064b5f71ec294fc6cbb9cab7b389e255d4e14c4561f3"
+    "inputHash": "e2ce4f6e855bb09f4f4df1442a700fb92352473fd5f91a5bb1ab0588fbdc3c67",
+    "measurementHash": "377039bb2a71afff333eae636eab8db9e2f78d964c00dc658ecfde7263280894"
   }
 }
