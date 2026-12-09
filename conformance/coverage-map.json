@@ -34,8 +34,7 @@
   "bottom-app-bar": {
     "BottomAppBarTokens.kt": {
       "unmeasured": [
-        "ContainerElevation",
-        "ContainerShape"
+        "ContainerElevation"
       ]
     }
   },
