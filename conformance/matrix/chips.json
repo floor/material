@@ -7483,6 +7483,83 @@
         "candidate": true
       },
       {
+        "id": "chips/m3/chips/label-text/type",
+        "property": "Label text type",
+        "aspect": "typography",
+        "m3Token": "md.comp.chips.label-text.type",
+        "case": "assist/rest",
+        "element": "label",
+        "variant": "flat",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "LabelLarge",
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Tokens & specs · md.comp.chips.label-text.type",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "14px",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "no-value",
+          "compose": "no-value"
+        },
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "issue": null
+      },
+      {
+        "id": "chips/m3/chips/label-text/type-family",
+        "property": "Label text type family · md.comp.chips.label-text.type",
+        "aspect": "typography",
+        "variant": "assist",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "LabelLarge",
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Tokens & specs · md.comp.chips.label-text.type",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Roboto, sans-serif",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null
+      },
+      {
         "id": "chips/m3/chips/leading-icon/size",
         "property": "Leading icon size",
         "aspect": "size",
@@ -21221,7 +21298,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "d7df94a40791f3790983e59b18bdf58111bad3209a691855b377e2a6eb78eb01",
-    "measurementHash": "bd8a168eed1821ae666fae7ebd6b10414e89739eab474c36a56c61343c5ae271"
+    "inputHash": "e63d58700622027f08d603e0ebc1934fd1c095cecd03bfb463d1ca45bc52f731",
+    "measurementHash": "7ce312e67ab236554f678729ffe70bb614c209626f2d011ca347babe6e6b7ba0"
   }
 }
