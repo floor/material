@@ -12493,5 +12493,17 @@
   "resolved": {
    "radius": "4dp"
   }
+ },
+ "tabs/divider-colour/primary": {
+  "value": "SurfaceVariant",
+  "url": "https://m3.material.io/components/tabs/specs",
+  "section": "Tokens & specs · Tabs - Primary navigation · Primary navigation tab divider color",
+  "read": "2026-12-07"
+ },
+ "tabs/divider-colour/secondary": {
+  "value": "SurfaceVariant",
+  "url": "https://m3.material.io/components/tabs/specs",
+  "section": "Tokens & specs · Tabs - Secondary navigation · Secondary navigation tab divider color",
+  "read": "2026-12-07"
  }
 }
