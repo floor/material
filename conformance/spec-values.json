@@ -12128,48 +12128,6 @@
   "read": "2026-12-06",
   "token": "md.comp.date-picker.modal.range-selection.active-indicator.container.height"
  },
- "datepicker/modal/range-subhead-colour": {
-  "value": "OnSurfaceVariant",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "section": "Tokens & specs · Date picker - Modal · Label text · Range selection month subhead color",
-  "read": "2026-12-09",
-  "token": "md.comp.date-picker.modal.range-selection.month.subhead.color"
- },
- "datepicker/modal/range-subhead-font": {
-  "value": "Google Sans Text",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "section": "Tokens & specs · Date picker - Modal · Label text · Range selection month subhead font",
-  "read": "2026-12-09",
-  "token": "md.comp.date-picker.modal.range-selection.month.subhead.font"
- },
- "datepicker/modal/range-subhead-line-height": {
-  "value": "20.0sp",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "section": "Tokens & specs · Date picker - Modal · Label text · Range selection month subhead line height",
-  "read": "2026-12-09",
-  "token": "md.comp.date-picker.modal.range-selection.month.subhead.line-height"
- },
- "datepicker/modal/range-subhead-size": {
-  "value": "14sp",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "section": "Tokens & specs · Date picker - Modal · Label text · Range selection month subhead size",
-  "read": "2026-12-09",
-  "token": "md.comp.date-picker.modal.range-selection.month.subhead.size"
- },
- "datepicker/modal/range-subhead-tracking": {
-  "value": "0.1sp",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "section": "Tokens & specs · Date picker - Modal · Label text · Range selection month subhead tracking",
-  "read": "2026-12-09",
-  "token": "md.comp.date-picker.modal.range-selection.month.subhead.tracking"
- },
- "datepicker/modal/range-subhead-weight": {
-  "value": "500",
-  "url": "https://m3.material.io/components/date-pickers/specs",
-  "section": "Tokens & specs · Date picker - Modal · Label text · Range selection month subhead weight",
-  "read": "2026-12-09",
-  "token": "md.comp.date-picker.modal.range-selection.month.subhead.weight"
- },
  "datepicker/modal/support-colour": {
   "value": "OnSurfaceVariant",
   "url": "https://m3.material.io/components/date-pickers/specs",

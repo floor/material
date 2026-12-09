@@ -1422,24 +1422,6 @@
    "read": "2026-12-06"
   }
  },
- "datepicker/modal/range-subhead-colour": {
-  "reason": "The modal range calendar paints its month in the header headline and the day grid, and does not render a separate month subhead."
- },
- "datepicker/modal/range-subhead-font": {
-  "reason": "The modal range calendar paints its month in the header headline and the day grid, and does not render a separate month subhead."
- },
- "datepicker/modal/range-subhead-line-height": {
-  "reason": "The modal range calendar paints its month in the header headline and the day grid, and does not render a separate month subhead."
- },
- "datepicker/modal/range-subhead-size": {
-  "reason": "The modal range calendar paints its month in the header headline and the day grid, and does not render a separate month subhead."
- },
- "datepicker/modal/range-subhead-tracking": {
-  "reason": "The modal range calendar paints its month in the header headline and the day grid, and does not render a separate month subhead."
- },
- "datepicker/modal/range-subhead-weight": {
-  "reason": "The modal range calendar paints its month in the header headline and the day grid, and does not render a separate month subhead."
- },
  "dialog/body-actions-spacing/basic": {
   "reason": "The pinned default padding below the body is 24dp. Its precision-pointer variant uses 16dp.",
   "spec": {
