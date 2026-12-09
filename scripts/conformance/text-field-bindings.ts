@@ -165,7 +165,23 @@ const bind = (variant: "filled" | "outlined", componentTokens: string, rows: Tex
     token ? `${componentTokens}.${token}` : undefined, variant,
   ]);
 
-export const textFieldCoverageSpecs = [
+export const textFieldCoverageSpecs: RowSpec[] = [
   ...bind("filled", "FilledTextFieldTokens", filled),
   ...bind("outlined", "OutlinedTextFieldTokens", outlined),
+  ...( ["filled", "outlined"] as const ).map((variant): RowSpec => [
+    `m3/${variant}-autocomplete/menu/cascading-menu-indicator/icon/size`,
+    "Cascading menu indicator icon size",
+    "size",
+    `${variant}/probe/popup`,
+    css("submenuArrow", "width"),
+    undefined,
+    variant,
+    `md.comp.${variant}-autocomplete.menu.cascading-menu-indicator.icon.size`,
+    {
+      value: "24dp",
+      url: "https://m3.material.io/components/text-fields/specs",
+      section: `Tokens & specs · md.comp.${variant}-autocomplete.menu.cascading-menu-indicator.icon.size`,
+      read: "2026-12-06",
+    },
+  ]),
 ];

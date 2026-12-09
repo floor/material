@@ -4,108 +4,6 @@
     "name": "Side sheet",
     "properties": [
       {
-        "id": "side-sheet/action-layer-opacity/focus",
-        "property": "Action focus layer opacity",
-        "aspect": "colour",
-        "m3Token": "md.comp.sheet.side.docked.action.focus.state-layer.opacity",
-        "case": "standard/probe/action/focus",
-        "element": "action.state-layer",
-        "variant": "standard",
-        "state": "focus",
-        "density": 0,
-        "spec": {
-          "value": "0.1",
-          "url": "https://m3.material.io/components/side-sheets/specs",
-          "section": "Tokens & specs · md.comp.sheet.side.docked.action.focus.state-layer.opacity",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "0.1",
-          "engines": null
-        },
-        "status": {
-          "spec": "match",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "side-sheet/action-layer-opacity/hover",
-        "property": "Action hover layer opacity",
-        "aspect": "colour",
-        "m3Token": "md.comp.sheet.side.docked.action.hover.state-layer.opacity",
-        "case": "standard/probe/action/hover",
-        "element": "action.state-layer",
-        "variant": "standard",
-        "state": "hover",
-        "density": 0,
-        "spec": {
-          "value": "0.08",
-          "url": "https://m3.material.io/components/side-sheets/specs",
-          "section": "Tokens & specs · md.comp.sheet.side.docked.action.hover.state-layer.opacity",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "0.08",
-          "engines": null
-        },
-        "status": {
-          "spec": "match",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "side-sheet/action-layer-opacity/pressed",
-        "property": "Action pressed layer opacity",
-        "aspect": "colour",
-        "m3Token": "md.comp.sheet.side.docked.action.pressed.state-layer.opacity",
-        "case": "standard/probe/action/pressed",
-        "element": "action.state-layer",
-        "variant": "standard",
-        "state": "pressed",
-        "density": 0,
-        "spec": {
-          "value": "0.1",
-          "url": "https://m3.material.io/components/side-sheets/specs",
-          "section": "Tokens & specs · md.comp.sheet.side.docked.action.pressed.state-layer.opacity",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "0.1",
-          "engines": null
-        },
-        "status": {
-          "spec": "match",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
         "id": "side-sheet/action-row/modal/rest",
         "property": "Built-in action row",
         "aspect": "other",
@@ -1059,7 +957,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "16e182c4e3a240309141ad5725238ad629a9e63d521fc2f0ebf5e5e158530e65",
-    "measurementHash": "0185eb906cc5ae7fd8a527f2f68eb1a2d5c22951621ee9f80f21974e79566982"
+    "inputHash": "f9aedd29ac9e3906004c8e53996257fd321eee134f61e1acfa4c0c598273aa8c",
+    "measurementHash": "76e7c83aa5c3a3a755ef04a2a21a5151edf488afbdc268e65b797f18e4e4a5f5"
   }
 }

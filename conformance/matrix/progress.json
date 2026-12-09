@@ -124,48 +124,10 @@
         "issue": null
       },
       {
-        "id": "progress/active-thickness/circular/thick",
-        "property": "Thick active indicator thickness",
-        "aspect": "size",
-        "m3Token": "md.comp.progress-indicator.circular.thick.active-indicator.thickness",
-        "case": "circular/flat/thick-size",
-        "element": "canvas",
-        "m3Tokens": [
-          "md.comp.progress-indicator.circular.thick.active-indicator.thickness"
-        ],
-        "variant": "thick circular",
-        "state": "thick",
-        "density": 0,
-        "spec": {
-          "value": "8dp",
-          "url": "https://m3.material.io/components/progress-indicators/specs",
-          "section": "Tokens & specs · md.comp.progress-indicator.circular.thick.active-indicator.thickness",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "8px",
-          "engines": null
-        },
-        "status": {
-          "spec": "match",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
         "id": "progress/active-thickness/linear",
         "property": "Active indicator thickness",
         "aspect": "size",
         "m3Tokens": [
-          "md.comp.progress-indicator.active-indicator.thickness",
           "md.comp.progress-indicator.linear.active-indicator.thickness"
         ],
         "variant": "flat linear",
@@ -191,43 +153,6 @@
         "status": {
           "spec": "match",
           "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "progress/active-thickness/linear/thick",
-        "property": "Thick active indicator thickness",
-        "aspect": "size",
-        "m3Token": "md.comp.progress-indicator.linear.thick.active-indicator.thickness",
-        "case": "linear/flat/thick-example",
-        "element": "canvas",
-        "m3Tokens": [
-          "md.comp.progress-indicator.linear.thick.active-indicator.thickness"
-        ],
-        "variant": "thick linear",
-        "state": "thick",
-        "density": 0,
-        "spec": {
-          "value": "8dp",
-          "url": "https://m3.material.io/components/progress-indicators/specs",
-          "section": "Tokens & specs · md.comp.progress-indicator.linear.thick.active-indicator.thickness",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "8px",
-          "engines": null
-        },
-        "status": {
-          "spec": "match",
-          "compose": "no-value"
         },
         "note": "",
         "issue": null
@@ -267,43 +192,6 @@
         "issue": null
       },
       {
-        "id": "progress/height/circular/thick",
-        "property": "Thick indicator diameter",
-        "aspect": "size",
-        "m3Token": "md.comp.progress-indicator.circular.thick.size",
-        "case": "circular/flat/thick-size",
-        "element": "canvas",
-        "m3Tokens": [
-          "md.comp.progress-indicator.circular.thick.size"
-        ],
-        "variant": "thick circular",
-        "state": "thick",
-        "density": 0,
-        "spec": {
-          "value": "52dp",
-          "url": "https://m3.material.io/components/progress-indicators/specs",
-          "section": "Tokens & specs · md.comp.progress-indicator.circular.thick.size",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "52px",
-          "engines": null
-        },
-        "status": {
-          "spec": "match",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
         "id": "progress/height/linear",
         "property": "Container height",
         "aspect": "size",
@@ -333,43 +221,6 @@
         "status": {
           "spec": "match",
           "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "progress/height/linear/thick",
-        "property": "Thick container height",
-        "aspect": "size",
-        "m3Token": "md.comp.progress-indicator.linear.thick.height",
-        "case": "linear/flat/thick-example",
-        "element": "canvas",
-        "m3Tokens": [
-          "md.comp.progress-indicator.linear.thick.height"
-        ],
-        "variant": "thick linear",
-        "state": "thick",
-        "density": 0,
-        "spec": {
-          "value": "8dp",
-          "url": "https://m3.material.io/components/progress-indicators/specs",
-          "section": "Tokens & specs · md.comp.progress-indicator.linear.thick.height",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "8px",
-          "engines": null
-        },
-        "status": {
-          "spec": "match",
-          "compose": "no-value"
         },
         "note": "",
         "issue": null
@@ -465,7 +316,6 @@
         "property": "Stop indicator diameter",
         "aspect": "size",
         "m3Tokens": [
-          "md.comp.progress-indicator.stop-indicator.size",
           "md.comp.progress-indicator.linear.stop-indicator.size"
         ],
         "variant": "flat linear",
@@ -491,43 +341,6 @@
         "status": {
           "spec": "match",
           "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "progress/stop-size/linear/thick",
-        "property": "Thick stop indicator diameter",
-        "aspect": "size",
-        "m3Token": "md.comp.progress-indicator.linear.thick.stop-indicator.size",
-        "case": "linear/flat/thick-example",
-        "element": "canvas",
-        "m3Tokens": [
-          "md.comp.progress-indicator.linear.thick.stop-indicator.size"
-        ],
-        "variant": "thick linear",
-        "state": "thick",
-        "density": 0,
-        "spec": {
-          "value": "4dp",
-          "url": "https://m3.material.io/components/progress-indicators/specs",
-          "section": "Tokens & specs · md.comp.progress-indicator.linear.thick.stop-indicator.size",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "4px",
-          "engines": null
-        },
-        "status": {
-          "spec": "match",
-          "compose": "no-value"
         },
         "note": "",
         "issue": null
@@ -587,49 +400,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/LinearProgressIndicatorTokens.kt#L42"
         },
         "material": {
-          "value": "3px",
-          "engines": null
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "drift"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "progress/stop-trailing-space/linear/thick",
-        "property": "Thick stop indicator trailing space",
-        "aspect": "spacing",
-        "m3Token": "md.comp.progress-indicator.linear.thick.stop-indicator.trailing-space",
-        "case": "linear/flat/thick-example",
-        "element": "canvas",
-        "m3Tokens": [
-          "md.comp.progress-indicator.linear.thick.stop-indicator.trailing-space"
-        ],
-        "variant": "thick linear",
-        "state": "thick",
-        "density": 0,
-        "spec": {
-          "value": "2dp",
-          "url": "https://m3.material.io/components/progress-indicators/specs",
-          "section": "Tokens & specs · md.comp.progress-indicator.linear.thick.stop-indicator.trailing-space",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "2px",
+          "value": "0px",
           "engines": null
         },
         "status": {
           "spec": "match",
-          "compose": "no-value"
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -707,60 +483,21 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CircularProgressIndicatorTokens.kt#L36"
         },
         "material": {
-          "value": "3.2px",
+          "value": "4px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
         "note": "",
         "issue": null
-      },
-      {
-        "id": "progress/track-gap/circular/thick",
-        "property": "Thick active indicator to track gap",
-        "aspect": "spacing",
-        "m3Token": "md.comp.progress-indicator.circular.thick.track-active-indicator-space",
-        "case": "circular/flat/thick-size",
-        "element": "canvas",
-        "m3Tokens": [
-          "md.comp.progress-indicator.circular.thick.track-active-indicator-space"
-        ],
-        "variant": "thick circular",
-        "state": "thick",
-        "density": 0,
-        "spec": {
-          "value": "4dp",
-          "url": "https://m3.material.io/components/progress-indicators/specs",
-          "section": "Tokens & specs · md.comp.progress-indicator.circular.thick.track-active-indicator-space",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "2.15px",
-          "engines": null
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null,
-        "candidate": true
       },
       {
         "id": "progress/track-gap/linear",
         "property": "Active indicator to track gap",
         "aspect": "spacing",
         "m3Tokens": [
-          "md.comp.progress-indicator.active-indicator-track-space",
           "md.comp.progress-indicator.linear.track-active-indicator-space"
         ],
         "variant": "flat linear",
@@ -786,43 +523,6 @@
         "status": {
           "spec": "match",
           "compose": "match"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "progress/track-gap/linear/thick",
-        "property": "Thick active indicator to track gap",
-        "aspect": "spacing",
-        "m3Token": "md.comp.progress-indicator.linear.thick.track-active-indicator-space",
-        "case": "linear/flat/thick-example",
-        "element": "canvas",
-        "m3Tokens": [
-          "md.comp.progress-indicator.linear.thick.track-active-indicator-space"
-        ],
-        "variant": "thick linear",
-        "state": "thick",
-        "density": 0,
-        "spec": {
-          "value": "4dp",
-          "url": "https://m3.material.io/components/progress-indicators/specs",
-          "section": "Tokens & specs · md.comp.progress-indicator.linear.thick.track-active-indicator-space",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "4px",
-          "engines": null
-        },
-        "status": {
-          "spec": "match",
-          "compose": "no-value"
         },
         "note": "",
         "issue": null
@@ -899,48 +599,10 @@
         "issue": null
       },
       {
-        "id": "progress/track-thickness/circular/thick",
-        "property": "Thick track thickness",
-        "aspect": "size",
-        "m3Token": "md.comp.progress-indicator.circular.thick.track.thickness",
-        "case": "circular/flat/thick-size",
-        "element": "canvas",
-        "m3Tokens": [
-          "md.comp.progress-indicator.circular.thick.track.thickness"
-        ],
-        "variant": "thick circular",
-        "state": "thick",
-        "density": 0,
-        "spec": {
-          "value": "8dp",
-          "url": "https://m3.material.io/components/progress-indicators/specs",
-          "section": "Tokens & specs · md.comp.progress-indicator.circular.thick.track.thickness",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "8px",
-          "engines": null
-        },
-        "status": {
-          "spec": "match",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
         "id": "progress/track-thickness/linear",
         "property": "Track thickness",
         "aspect": "size",
         "m3Tokens": [
-          "md.comp.progress-indicator.track.thickness",
           "md.comp.progress-indicator.linear.track.thickness"
         ],
         "variant": "flat linear",
@@ -971,43 +633,6 @@
         "issue": null
       },
       {
-        "id": "progress/track-thickness/linear/thick",
-        "property": "Thick track thickness",
-        "aspect": "size",
-        "m3Token": "md.comp.progress-indicator.linear.thick.track.thickness",
-        "case": "linear/flat/thick-example",
-        "element": "canvas",
-        "m3Tokens": [
-          "md.comp.progress-indicator.linear.thick.track.thickness"
-        ],
-        "variant": "thick linear",
-        "state": "thick",
-        "density": 0,
-        "spec": {
-          "value": "8dp",
-          "url": "https://m3.material.io/components/progress-indicators/specs",
-          "section": "Tokens & specs · md.comp.progress-indicator.linear.thick.track.thickness",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "8px",
-          "engines": null
-        },
-        "status": {
-          "spec": "match",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
         "id": "progress/wave-amplitude/circular",
         "property": "Wave amplitude",
         "aspect": "size",
@@ -1031,12 +656,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CircularProgressIndicatorTokens.kt#L27"
         },
         "material": {
-          "value": "1.9px",
+          "value": "1.6px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -1110,43 +735,6 @@
         "issue": null
       },
       {
-        "id": "progress/wave-height/linear/thick",
-        "property": "Thick wavy indicator height",
-        "aspect": "size",
-        "m3Token": "md.comp.progress-indicator.linear.thick.with-wave.height",
-        "case": "linear/wavy/thick-example",
-        "element": "canvas",
-        "m3Tokens": [
-          "md.comp.progress-indicator.linear.thick.with-wave.height"
-        ],
-        "variant": "thick wavy linear",
-        "state": "thick",
-        "density": 0,
-        "spec": {
-          "value": "14dp",
-          "url": "https://m3.material.io/components/progress-indicators/specs",
-          "section": "Tokens & specs · md.comp.progress-indicator.linear.thick.with-wave.height",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "14px",
-          "engines": null
-        },
-        "status": {
-          "spec": "match",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
         "id": "progress/wave-size/circular",
         "property": "Wavy indicator diameter",
         "aspect": "size",
@@ -1204,12 +792,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/CircularProgressIndicatorTokens.kt#L30"
         },
         "material": {
-          "value": "18px",
+          "value": "15px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -1316,7 +904,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "fda0bd183db3fc1d19c63c86eb739233e7150d4ee8b2d01f613c7f08c4aa0e04",
-    "measurementHash": "5a8d3d681fe98bf9a867decd31d7741e5ff2007450e4ba5e2f0f57e59124afdf"
+    "inputHash": "11e95711ef38484dbc2892b13631ffa66451dd9028700dadb75e26062cb3138c",
+    "measurementHash": "d94608bc840548c12bb556b7b8196e56c66d8079947abaeb7cc6c875075d815f"
   }
 }

@@ -328,9 +328,8 @@ const checkFluidReducedMotionEnd = async (browser: Browser, engine: string): Pro
           await page.keyboard.press("End");
         }
         const { trail } = await measure(page, lastSlide, false, true, { navigate: method === "goTo" });
-        const issue = "https://github.com/floor/material/issues/1122";
-        assert.ok(Math.abs(trail - 539.2) <= 0.5, `known trailing inset moved from 539.2px to ${trail.toFixed(3)}px (${issue})`);
-        console.log(`${label}: KNOWN, last slide ${lastSlide} trailing ${trail.toFixed(3)}px (${issue})`);
+        assert.ok(Math.abs(trail - 16) <= 0.5, `fluid SSR trailing inset ${trail.toFixed(3)}px, expected 16px`);
+        console.log(`${label}: last slide ${lastSlide} trailing ${trail.toFixed(3)}px`);
       } catch (error) {
         failures.push(`${label}: ${String(error)}`);
       } finally {

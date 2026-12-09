@@ -30,10 +30,18 @@ const tables: ComponentTables = {
   },
   cases: [
     // The per-size padding tokens describe a label-only button. The small
-    // button reduces its leading padding when it carries an icon.
+    // button reduces its leading padding when it carries an icon. The common
+    // leading/trailing-space tokens (space300 = 24dp) match the medium button.
+    { match: {}, fixtureCase: "filled/m/rest", properties: ["leading-space", "trailing-space"] },
     ...sizes.map(([, size]) => ({
       match: { size }, fixtureCase: `filled/${size}/rest`, properties: ["leading-space", "trailing-space"],
     })),
+    // Filled and tonal buttons have Level0 at rest and paint a Level1 shadow on hover,
+    // so container.shadow-color reads the painted hover shadow colour (elevated paints Level1 at rest).
+    { match: {}, fixtureCase: "filled/s/icon hover", properties: ["container.shadow-color"] },
+    { match: { variant: "filled" }, fixtureCase: "filled/s/icon hover", properties: ["container.shadow-color"] },
+    { match: { variant: "tonal" }, fixtureCase: "tonal/s/icon hover", properties: ["container.shadow-color"] },
+    { match: { variant: "elevated" }, fixtureCase: "elevated/s/icon rest", properties: ["container.shadow-color"] },
     ...variants.flatMap(variant => [
       ...casesFor(variant, "s", { variant }),
       ...sizes.flatMap(([, size]) => casesFor(variant, size, { variant, size })),
@@ -51,17 +59,9 @@ const tables: ComponentTables = {
   ],
   manual: [
     { suffix: "pressed.state-layer.opacity", reason: "The held ripple and hover layer paint simultaneously. The wave opacity alone does not establish a composite opacity." },
-    ...["md.comp.button.container.shadow-color", "filled.container.shadow-color", "tonal.container.shadow-color"].map(suffix => ({
-      suffix,
-      reason: "The default fixture has no outer shadow at rest. The elevated variant has a painted shadow.",
-    })),
     ...["label-text", "small.label-text", "xsmall.label-text"].map(token => ({
       suffix: `md.comp.button.${token}`,
       reason: "The measured LabelLarge and TitleSmall metrics coincide. The fixture cannot identify the role from them alone.",
-    })),
-    ...["leading-space", "trailing-space"].map(token => ({
-      suffix: `md.comp.button.${token}`,
-      reason: "The common inset and the size-specific insets differ. The shared case uses an icon and cannot stand in for the label-only baseline.",
     })),
   ],
 };
