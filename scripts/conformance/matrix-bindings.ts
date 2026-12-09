@@ -5,6 +5,7 @@ import { datePickerCoverageSpecs } from "./datepicker-bindings";
 import { splitButtonCoverageSpecs } from "./split-button-bindings";
 import { listCoverageSpecs } from "./list-bindings";
 import { menuCoverageSpecs } from "./menu-bindings";
+import { searchCoverageSpecs } from "./search-bindings";
 import { selectCoverageSpecs } from "./select-bindings";
 import { textFieldCoverageSpecs } from "./text-field-bindings";
 import { timePickerCoverageSpecs } from "./timepicker-bindings";
@@ -848,6 +849,7 @@ export const bindings: FixtureBinding[] = [
     ["trailing-space/divided-no-actions/enabled", "End padding without actions", "spacing", "divided/bar/light/no-actions", inset("inputWrap", "header", "right"), undefined, "divided"],
     ["trailing-icon/contained", "Trailing icon size", "size", "contained/bar/light/rest", width("trailingGlyph"), undefined, "contained"],
     ["focus/contained", "Bar focus indicator", "focus", "contained/bar/light/focus", outline("header"), undefined, "contained"],
+    ...searchCoverageSpecs,
   ]),
   fixture("segmented-button", "Segmented button", [
     ["container-height", "Container height", "size", "single/rest", height("root"), "OutlinedSegmentedButtonTokens.ContainerHeight"],
