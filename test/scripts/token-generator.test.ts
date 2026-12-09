@@ -416,6 +416,12 @@ test("chip family, variant and attachment select the measured paint", () => {
   });
   expect(row("suggestion-chip.label-text.tracking")?.spec.value).toBe("0.1sp");
   expect(manual.some(entry => entry.token === "md.comp.chips.selected.outline.width")).toBe(true);
+  expect(row("chips.label-text.type")).toMatchObject({
+    case: "assist/rest",
+    aspect: "typography",
+    probe: { part: "label", style: "fontSize" },
+    spec: { value: "LabelLarge" },
+  });
 });
 
 test("radio icon and steady layer use ring paint and layer geometry", () => {
