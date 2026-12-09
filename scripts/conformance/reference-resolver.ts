@@ -115,6 +115,11 @@ const notApplicableByPage: ReadonlyArray<{ cataloguePage: string; pattern: RegEx
     pattern: /^md\.comp\.button\.[^.]+\.(?:selected|unselected)\./,
     reason: "Not applicable to split button: unlike toggle buttons, the split button color doesn't change when selected; only a state layer is applied (https://m3.material.io/components/split-button/specs, read 2026-12-09).",
   },
+  {
+    cataloguePage: "time-pickers",
+    pattern: /^md\.comp\.time-picker\.clock-dial\.(?:shape|color)\.ignore$/,
+    reason: "Not applicable: M3 spec table marks these two clock-dial entries .ignore (https://m3.material.io/components/time-pickers/specs, read 2026-12-06).",
+  },
 ];
 /** Rows the accepted-deviation ruling covers: kept in the denominator, outside measured, with the reason.
  * M3 replaced the surface-tint overlay with the surface-container roles, which this library paints
@@ -203,6 +208,11 @@ const missingVariants = [
   { pattern: /^md\.comp\.sheet\.side\.detached\.container\.shape$/, key: "side-sheet/detached", issue: 1237 },
   { pattern: /^md\.comp\.dialog\.with-icon\.icon\.color$/, key: "dialog/with-icon", issue: 1238 },
   { pattern: /^md\.comp\.full-screen-dialog\.header\.on-scroll\.container\.color$/, key: "full-screen-dialog/on-scroll", issue: 1238 },
+  {
+    pattern: /^md\.comp\.time-pickers\.(?:dial\.|inline\.(?:scroll-field\.items\.gap$|period-selector\.(?:width|selected\.shape)$))/,
+    key: "time-pickers/expressive-dial-layout",
+    issue: 1318,
+  },
 
 ] as const;
 

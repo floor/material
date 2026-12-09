@@ -2703,21 +2703,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnPrimaryContainer",
+          "value": "OnSurface",
           "engines": null,
           "resolved": {
-            "light": "#21005D",
-            "dark": "#EADDFF",
-            "seed": "#005138"
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "timepicker/m3/time-input/time-input-field/label-text/line-height",
@@ -6389,6 +6388,41 @@
         "candidate": true
       },
       {
+        "id": "timepicker/probe/dial/period-focus-opacity",
+        "property": "Period focus state-layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.time-picker.period-selector.focus.state-layer.opacity",
+        "case": "dial/period-selected/focus/light",
+        "element": "selectedPeriod",
+        "variant": "dial",
+        "state": "period-focus-opacity",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-picker.period-selector.focus.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
         "id": "timepicker/probe/dial/period-font",
         "property": "Period label font",
         "aspect": "typography",
@@ -6430,6 +6464,219 @@
         "candidate": true
       },
       {
+        "id": "timepicker/probe/dial/period-selected-focus-color",
+        "property": "Selected period focus state-layer colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.time-picker.period-selector.selected.focus.state-layer.color",
+        "case": "dial/period-selected/focus/light",
+        "element": "selectedPeriod",
+        "variant": "dial",
+        "state": "period-selected-focus-color",
+        "density": 0,
+        "spec": {
+          "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-picker.period-selector.selected.focus.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "transparent",
+          "engines": null,
+          "resolved": {
+            "light": "#FFD8E4",
+            "dark": "#633B48",
+            "seed": "#C1E8FB"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "timepicker/probe/dial/period-selected-hover-color",
+        "property": "Selected period hover state-layer colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.time-picker.period-selector.selected.hover.state-layer.color",
+        "case": "dial/period-selected/hover/light",
+        "element": "selectedPeriod",
+        "variant": "dial",
+        "state": "period-selected-hover-color",
+        "density": 0,
+        "spec": {
+          "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-picker.period-selector.selected.hover.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnTertiaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#EFC8D4",
+            "dark": "#6F4854",
+            "seed": "#B4DCEE"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/dial/period-selected-pressed-color",
+        "property": "Selected period pressed state-layer colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.time-picker.period-selector.selected.pressed.state-layer.color",
+        "case": "dial/period-selected/pressed/light",
+        "element": "selectedPeriod",
+        "variant": "dial",
+        "state": "period-selected-pressed-color",
+        "density": 0,
+        "spec": {
+          "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-picker.period-selector.selected.pressed.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "#EFC8D4",
+          "engines": null,
+          "resolved": {
+            "light": "#EFC8D4",
+            "dark": "#6F4854",
+            "seed": "#B4DCEE"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "The measured colour does not resolve to a unique theme role across all three themes.",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "timepicker/probe/dial/period-unselected-focus-color",
+        "property": "Unselected period focus state-layer colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.time-picker.period-selector.unselected.focus.state-layer.color",
+        "case": "dial/period-unselected/focus/light",
+        "element": "restPeriod",
+        "variant": "dial",
+        "state": "period-unselected-focus-color",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-picker.period-selector.unselected.focus.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "transparent",
+          "engines": null,
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "timepicker/probe/dial/selector-focus-opacity",
+        "property": "Time selector focus state-layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.time-picker.time-selector.focus.state-layer.opacity",
+        "case": "dial/hours/focus/light",
+        "element": "hours",
+        "variant": "dial",
+        "state": "selector-focus-opacity",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-picker.time-selector.focus.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "timepicker/probe/dial/selector-font",
         "property": "Time selector font",
         "aspect": "typography",
@@ -6469,6 +6716,338 @@
         "note": "",
         "issue": null,
         "candidate": true
+      },
+      {
+        "id": "timepicker/probe/dial/selector-hover-opacity",
+        "property": "Time selector hover state-layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.time-picker.time-selector.hover.state-layer.opacity",
+        "case": "dial/hours/hover/light",
+        "element": "hours",
+        "variant": "dial",
+        "state": "selector-hover-opacity",
+        "density": 0,
+        "spec": {
+          "value": "0.08",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-picker.time-selector.hover.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.08",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/dial/selector-pressed-opacity",
+        "property": "Time selector pressed state-layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.time-picker.time-selector.pressed.state-layer.opacity",
+        "case": "dial/hours/pressed/light",
+        "element": "hours",
+        "variant": "dial",
+        "state": "selector-pressed-opacity",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-picker.time-selector.pressed.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/dial/selector-selected-focus-color",
+        "property": "Selected time selector focus state-layer colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.time-picker.time-selector.selected.focus.state-layer.color",
+        "case": "dial/hours/focus/light",
+        "element": "hours",
+        "variant": "dial",
+        "state": "selector-selected-focus-color",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimaryContainer",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-picker.time-selector.selected.focus.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#21005D",
+            "dark": "#EADDFF",
+            "seed": "#005138"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnPrimaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#D6C7EF",
+            "dark": "#5E4897",
+            "seed": "#97E2BF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/dial/selector-selected-hover-color",
+        "property": "Selected time selector hover state-layer colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.time-picker.time-selector.selected.hover.state-layer.color",
+        "case": "dial/hours/hover/light",
+        "element": "hours",
+        "variant": "dial",
+        "state": "selector-selected-hover-color",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimaryContainer",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-picker.time-selector.selected.hover.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#21005D",
+            "dark": "#EADDFF",
+            "seed": "#005138"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnPrimaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#DACBF2",
+            "dark": "#5B4494",
+            "seed": "#9BE5C2"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/dial/selector-selected-pressed-color",
+        "property": "Selected time selector pressed state-layer colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.time-picker.time-selector.selected.pressed.state-layer.color",
+        "case": "dial/hours/pressed/light",
+        "element": "hours",
+        "variant": "dial",
+        "state": "selector-selected-pressed-color",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimaryContainer",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-picker.time-selector.selected.pressed.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#21005D",
+            "dark": "#EADDFF",
+            "seed": "#005138"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnPrimaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#D6C7EF",
+            "dark": "#5E4897",
+            "seed": "#97E2BF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/dial/selector-unselected-focus-color",
+        "property": "Unselected time selector focus state-layer colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.time-picker.time-selector.unselected.focus.state-layer.color",
+        "case": "dial/minutes/focus/light",
+        "element": "mins",
+        "variant": "dial",
+        "state": "selector-unselected-focus-color",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-picker.time-selector.unselected.focus.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#D2CCD5",
+            "dark": "#48454C",
+            "seed": "#CAD0CA"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/dial/selector-unselected-hover-color",
+        "property": "Unselected time selector hover state-layer colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.time-picker.time-selector.unselected.hover.state-layer.color",
+        "case": "dial/minutes/hover/light",
+        "element": "mins",
+        "variant": "dial",
+        "state": "selector-unselected-hover-color",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-picker.time-selector.unselected.hover.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#D6D0D9",
+            "dark": "#444249",
+            "seed": "#CED4CE"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/dial/selector-unselected-pressed-color",
+        "property": "Unselected time selector pressed state-layer colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.time-picker.time-selector.unselected.pressed.state-layer.color",
+        "case": "dial/minutes/pressed/light",
+        "element": "mins",
+        "variant": "dial",
+        "state": "selector-unselected-pressed-color",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-picker.time-selector.unselected.pressed.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#D2CCD5",
+            "dark": "#48454C",
+            "seed": "#CAD0CA"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
       },
       {
         "id": "timepicker/probe/dial/separator-font",
@@ -6672,6 +7251,270 @@
         "issue": null
       },
       {
+        "id": "timepicker/probe/expressive/focused-opacity",
+        "property": "Expressive focused state-layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.time-pickers.focused.state-layer.opacity",
+        "case": "input/scroll-period-selected/focus",
+        "element": "selectedPeriod",
+        "variant": "expressive",
+        "state": "focused-opacity",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-pickers.focused.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/expressive/hovered-opacity",
+        "property": "Expressive hovered state-layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.time-pickers.hovered.state-layer.opacity",
+        "case": "input/scroll-period-selected/hover",
+        "element": "selectedPeriod",
+        "variant": "expressive",
+        "state": "hovered-opacity",
+        "density": 0,
+        "spec": {
+          "value": "0.08",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-pickers.hovered.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.08",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/expressive/modal-period-selected-state-layer-color",
+        "property": "Expressive selected period state-layer colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.time-pickers.modal.period-selector.selected.state-layer.color",
+        "case": "input/scroll-period-selected/hover",
+        "element": "selectedPeriod",
+        "variant": "expressive",
+        "state": "modal-period-selected-state-layer-color",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimaryContainer",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-pickers.modal.period-selector.selected.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#21005D",
+            "dark": "#EADDFF",
+            "seed": "#005138"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnPrimaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#DACBF2",
+            "dark": "#5B4494",
+            "seed": "#9BE5C2"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/expressive/modal-period-unselected-state-layer-color",
+        "property": "Expressive unselected period state-layer colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.time-pickers.modal.period-selector.unselected.state-layer.color",
+        "case": "input/scroll-period-unselected/hover",
+        "element": "restPeriod",
+        "variant": "expressive",
+        "state": "modal-period-unselected-state-layer-color",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-pickers.modal.period-selector.unselected.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#EDEDED",
+            "dark": "#201E24",
+            "seed": "#ECEDED"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/expressive/padding-vertical",
+        "property": "Expressive vertical padding",
+        "aspect": "spacing",
+        "m3Token": "md.comp.time-pickers.padding.vertical",
+        "case": "input/scroll",
+        "element": "actions",
+        "variant": "expressive",
+        "state": "padding-vertical",
+        "density": 0,
+        "spec": {
+          "value": "12dp",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-pickers.padding.vertical",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "12px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/expressive/period-unselected-type",
+        "property": "Expressive unselected period label typography",
+        "aspect": "typography",
+        "m3Token": "md.comp.time-pickers.period-selector.unselected.label-text.type",
+        "case": "input/scroll",
+        "element": "restPeriod",
+        "variant": "expressive",
+        "state": "period-unselected-type",
+        "density": 0,
+        "spec": {
+          "value": "TitleMedium",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-pickers.period-selector.unselected.label-text.type",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "TitleMedium",
+          "engines": null,
+          "resolved": {
+            "size": "16px",
+            "weight": "500",
+            "lineHeight": "24px",
+            "tracking": "0.15px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/expressive/pressed-opacity",
+        "property": "Expressive pressed state-layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.time-pickers.pressed.state-layer.opacity",
+        "case": "input/scroll-period-selected/pressed",
+        "element": "selectedPeriod",
+        "variant": "expressive",
+        "state": "pressed-opacity",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-pickers.pressed.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "timepicker/probe/input/field-font",
         "property": "Time field font",
         "aspect": "typography",
@@ -6703,6 +7546,86 @@
             "lineHeight": "52px",
             "tracking": "0px"
           }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "timepicker/probe/input/field-hover-color",
+        "property": "Time input field hover state-layer colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.time-input.time-input-field.hover.state-layer.color",
+        "case": "input/hours/hover/light",
+        "element": "hours",
+        "variant": "input",
+        "state": "field-hover-color",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-input.time-input-field.hover.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "transparent",
+          "engines": null,
+          "resolved": {
+            "light": "#E6E0E9",
+            "dark": "#36343B",
+            "seed": "#DEE4DE"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "timepicker/probe/input/field-hover-opacity",
+        "property": "Time input field hover state-layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.time-input.time-input-field.hover.state-layer.opacity",
+        "case": "input/hours/hover/light",
+        "element": "hours",
+        "variant": "input",
+        "state": "field-hover-opacity",
+        "density": 0,
+        "spec": {
+          "value": "0.08",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-input.time-input-field.hover.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0",
+          "engines": null
         },
         "status": {
           "spec": "drift",
@@ -6754,6 +7677,41 @@
         "candidate": true
       },
       {
+        "id": "timepicker/probe/input/period-focus-opacity",
+        "property": "Period focus state-layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.time-input.period-selector.focus.state-layer.opacity",
+        "case": "input/period-selected/focus/light",
+        "element": "selectedPeriod",
+        "variant": "input",
+        "state": "period-focus-opacity",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-input.period-selector.focus.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
         "id": "timepicker/probe/input/period-font",
         "property": "Period label font",
         "aspect": "typography",
@@ -6784,6 +7742,185 @@
             "weight": "500",
             "lineHeight": "24px",
             "tracking": "0.15px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "timepicker/probe/input/period-selected-focus-color",
+        "property": "Selected period focus state-layer colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.time-input.period-selector.selected.focus.state-layer.color",
+        "case": "input/period-selected/focus/light",
+        "element": "selectedPeriod",
+        "variant": "input",
+        "state": "period-selected-focus-color",
+        "density": 0,
+        "spec": {
+          "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-input.period-selector.selected.focus.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "transparent",
+          "engines": null,
+          "resolved": {
+            "light": "#FFD8E4",
+            "dark": "#633B48",
+            "seed": "#C1E8FB"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "timepicker/probe/input/period-selected-hover-color",
+        "property": "Selected period hover state-layer colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.time-input.period-selector.selected.hover.state-layer.color",
+        "case": "input/period-selected/hover/light",
+        "element": "selectedPeriod",
+        "variant": "input",
+        "state": "period-selected-hover-color",
+        "density": 0,
+        "spec": {
+          "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-input.period-selector.selected.hover.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnTertiaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#EFC8D4",
+            "dark": "#6F4854",
+            "seed": "#B4DCEE"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/input/period-selected-pressed-color",
+        "property": "Selected period pressed state-layer colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.time-input.period-selector.selected.pressed.state-layer.color",
+        "case": "input/period-selected/pressed/light",
+        "element": "selectedPeriod",
+        "variant": "input",
+        "state": "period-selected-pressed-color",
+        "density": 0,
+        "spec": {
+          "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-input.period-selector.selected.pressed.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "#EFC8D4",
+          "engines": null,
+          "resolved": {
+            "light": "#EFC8D4",
+            "dark": "#6F4854",
+            "seed": "#B4DCEE"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "The measured colour does not resolve to a unique theme role across all three themes.",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "timepicker/probe/input/period-unselected-focus-color",
+        "property": "Unselected period focus state-layer colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.time-input.period-selector.unselected.focus.state-layer.color",
+        "case": "input/period-unselected/focus/light",
+        "element": "restPeriod",
+        "variant": "input",
+        "state": "period-unselected-focus-color",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-input.period-selector.unselected.focus.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "transparent",
+          "engines": null,
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
           }
         },
         "status": {
@@ -7776,7 +8913,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "cec24205cb19767eb78d7a7011b46731149170a389a57301511b1c2dc51757c4",
-    "measurementHash": "2e8380d63f187c49fb0683b5a018fc288ef4b120d3bb126c2a4dbb2eb72561b5"
+    "inputHash": "d537416c22fb79624be0f0ba808d5e535b68124cfe7456f8316f10711be27a60",
+    "measurementHash": "f5317e15b080826ea8f09f5be02b6de061ffbb1fa5cf1fd18d911bcc35ae4f91"
   }
 }
