@@ -568,6 +568,50 @@
         "issue": null
       },
       {
+        "id": "tooltip/m3/plain-tooltip/supporting-text/font",
+        "property": "Supporting text font",
+        "aspect": "typography",
+        "m3Token": "md.comp.plain-tooltip.supporting-text.font",
+        "case": "plain/short/light",
+        "element": "surface",
+        "m3Tokens": [
+          "md.comp.plain-tooltip.supporting-text.font"
+        ],
+        "variant": "plain",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Google Sans Text",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Tokens & specs · md.comp.plain-tooltip.supporting-text.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "BodySmall",
+          "engines": null,
+          "resolved": {
+            "size": "12px",
+            "weight": "400",
+            "lineHeight": "16px",
+            "tracking": "0.4px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
         "id": "tooltip/m3/plain-tooltip/supporting-text/line-height",
         "property": "Supporting text line height",
         "aspect": "typography",
@@ -974,6 +1018,50 @@
         },
         "note": "",
         "issue": null
+      },
+      {
+        "id": "tooltip/m3/rich-tooltip/supporting-text/font",
+        "property": "Supporting text font",
+        "aspect": "typography",
+        "m3Token": "md.comp.rich-tooltip.supporting-text.font",
+        "case": "rich/short/light",
+        "element": "surface",
+        "m3Tokens": [
+          "md.comp.rich-tooltip.supporting-text.font"
+        ],
+        "variant": "rich",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Google Sans Text",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Tokens & specs · md.comp.rich-tooltip.supporting-text.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "BodyMedium",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "400",
+            "lineHeight": "20px",
+            "tracking": "0.25px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "tooltip/m3/rich-tooltip/supporting-text/line-height",
@@ -1395,7 +1483,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "e90edf26e05360af7b93f92d2852e06e56ec4762d99e0ac7777e7c69bbb8141e",
-    "measurementHash": "bf2d6fdbae775d59299e5f9960c8d0b7bd56422ea84b68dab701bfd0200fb92a"
+    "inputHash": "176ff254b5e18cd9814b34af5a635c7cfc7a6fc7c8a5bfb7e350aaa497a1d83a",
+    "measurementHash": "292a6ee286359dfb4c32cd7ba01ec2269c5d5d19a9d536ade82dc80ecb17759a"
   }
 }

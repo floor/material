@@ -6,10 +6,10 @@ import pins from "../../conformance/reference-pins.json";
 
 const root = join(import.meta.dir, "../..");
 
-export type ResolutionState = "measured" | "not-yet-measured" | "not-measurable" | "not-applicable" | "not-implemented" | "accepted-deviation";
+export type ResolutionState = "measured" | "not-yet-measured" | "not-measurable" | "not-applicable" | "not-implemented" | "accepted-deviation" | "no-value";
 type NotMeasurableReason = "motion" | "haptics" | "android-only" | "behaviour";
 export type ResolutionReason = NotMeasurableReason | "missing-measurement" | "unknown-token" |
-  "deprecated" | "superseded" | "not-applicable" | "unimplemented-variant" | "accepted-deviation";
+  "deprecated" | "superseded" | "not-applicable" | "unimplemented-variant" | "accepted-deviation" | "no-value";
 export type ValueSource =
   | { kind: "m3"; snapshot: string; date: string; sha256: string; carbon?: string }
   | { kind: "compose"; version: string; commit: string };
@@ -342,6 +342,12 @@ function resolveEntry(entry: CatalogueEntry, measured: boolean): Resolution {
     ...base, state: "not-implemented", reasonCode: "unimplemented-variant",
     reason: "The current M3 variant is missing from the library", issue: variant.issue, issueKey: variant.key,
   };
+  if (token === "md.comp.rich-tooltip.supporting-text.type" && value.value === null) {
+    return {
+      ...base, state: "no-value", inDenominator: false, reasonCode: "no-value",
+      reason: "Composite typography token has no resolved M3 typescale value.",
+    };
+  }
   const reasonCode = cannotMeasure(entry);
   if (reasonCode) return { ...base, state: "not-measurable", reasonCode, reason: measurementLimits[reasonCode] };
   return measured ? { ...base, state: "measured" }

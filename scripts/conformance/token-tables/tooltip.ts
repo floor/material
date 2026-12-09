@@ -18,6 +18,8 @@ const tables: ComponentTables = {
     "md.comp.plain-tooltip.gap.trigger-tooltip": "tooltip/gap-trigger/plain/above",
     "md.comp.plain-tooltip.max-width": "tooltip/max-width/plain",
     "md.comp.plain-tooltip.min-height": "tooltip/container-height/plain",
+    "md.comp.plain-tooltip.supporting-text.font": "tooltip/m3/plain-tooltip/supporting-text/font",
+    "md.comp.rich-tooltip.supporting-text.font": "tooltip/m3/rich-tooltip/supporting-text/font",
   },
   cases: [
     { match: { variant: "plain", state: "rest" }, fixtureCase: "plain/short/light" },
