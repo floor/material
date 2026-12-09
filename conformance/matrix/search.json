@@ -1859,6 +1859,156 @@
         "issue": null
       },
       {
+        "id": "search/probe/bar/container-elevation",
+        "property": "No shadow, tonal surface, Level0",
+        "aspect": "elevation",
+        "variant": "bar",
+        "state": "container-elevation",
+        "density": 0,
+        "spec": {
+          "value": null,
+          "url": "https://m3.material.io",
+          "section": "",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Level0",
+          "engines": null,
+          "resolved": {
+            "elevation": "0dp",
+            "shadow": "none"
+          }
+        },
+        "status": {
+          "spec": "no-value",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "search/probe/bar/input-text-font",
+        "property": "Input text font",
+        "aspect": "typography",
+        "m3Token": "md.comp.search-bar.input-text.font",
+        "case": "probe/bar/rest",
+        "element": "input-text",
+        "variant": "bar",
+        "state": "input-text-font",
+        "density": 0,
+        "spec": {
+          "value": null,
+          "url": "https://m3.material.io",
+          "section": "",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "BodyLarge",
+          "engines": null,
+          "resolved": {
+            "size": "16px",
+            "weight": "400",
+            "lineHeight": "24px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "no-value",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "search/probe/view/container-elevation",
+        "property": "No shadow, tonal surface, Level0",
+        "aspect": "elevation",
+        "variant": "view",
+        "state": "container-elevation",
+        "density": 0,
+        "spec": {
+          "value": null,
+          "url": "https://m3.material.io",
+          "section": "",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Level0",
+          "engines": null,
+          "resolved": {
+            "elevation": "0dp",
+            "shadow": "none"
+          }
+        },
+        "status": {
+          "spec": "no-value",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "search/probe/view/input-text-font",
+        "property": "Header input text font",
+        "aspect": "typography",
+        "m3Token": "md.comp.search-view.header.input-text.font",
+        "case": "probe/view/rest",
+        "element": "input-text",
+        "variant": "view",
+        "state": "input-text-font",
+        "density": 0,
+        "spec": {
+          "value": null,
+          "url": "https://m3.material.io",
+          "section": "",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "BodyLarge",
+          "engines": null,
+          "resolved": {
+            "size": "16px",
+            "weight": "400",
+            "lineHeight": "24px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "no-value",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "search/trailing-icon/contained",
         "property": "Trailing icon size",
         "aspect": "size",
@@ -1957,7 +2107,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "2aca47d49629286da3f90635ca1966de400a491a0d8a627bc04c65a874f193be",
-    "measurementHash": "7c9049b6c74c8cb562ae2e1d2e4a06d4ebaf7e37c5c5bc9e4ed1f006a1f8ccd0"
+    "inputHash": "cc1cc8238f06f5ff40687de147e985a108628625ad8939a05444a1b70f1a7cfd",
+    "measurementHash": "649b4d4c7b0442c5fb77ab7562345824de0710c89494b9be66815c78f8fcdacb"
   }
 }
