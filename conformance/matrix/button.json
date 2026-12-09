@@ -4961,6 +4961,44 @@
         "issue": null
       },
       {
+        "id": "button/m3/button/elevated/hovered/container/elevation",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "m3Token": "md.comp.button.elevated.hovered.container.elevation",
+        "case": "elevated/s/icon hover",
+        "element": "root",
+        "variant": "elevated",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "Level2",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · md.comp.button.elevated.hovered.container.elevation",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Level2",
+          "engines": null,
+          "resolved": {
+            "elevation": "3dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 2px 6px 2px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "button/m3/button/elevated/hovered/icon/color",
         "property": "Icon color",
         "aspect": "colour",
@@ -7205,6 +7243,44 @@
         "issue": null
       },
       {
+        "id": "button/m3/button/filled/hovered/container/elevation",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "m3Token": "md.comp.button.filled.hovered.container.elevation",
+        "case": "filled/s/icon hover",
+        "element": "root",
+        "variant": "filled",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "Level1",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · md.comp.button.filled.hovered.container.elevation",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Level1",
+          "engines": null,
+          "resolved": {
+            "elevation": "1dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 1px 3px 1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "button/m3/button/filled/hovered/icon/color",
         "property": "Icon color",
         "aspect": "colour",
@@ -9120,6 +9196,43 @@
         "material": {
           "value": "0.1",
           "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/m3/button/hovered/container/elevation",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "m3Token": "md.comp.button.hovered.container.elevation",
+        "case": "filled/s/icon hover",
+        "element": "root",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "Level1",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · md.comp.button.hovered.container.elevation",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Level1",
+          "engines": null,
+          "resolved": {
+            "elevation": "1dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 1px 3px 1px"
+          }
         },
         "status": {
           "spec": "match",
@@ -15017,6 +15130,44 @@
         "issue": null
       },
       {
+        "id": "button/m3/button/tonal/hovered/container/elevation",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "m3Token": "md.comp.button.tonal.hovered.container.elevation",
+        "case": "tonal/s/icon hover",
+        "element": "root",
+        "variant": "tonal",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "Level1",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · md.comp.button.tonal.hovered.container.elevation",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Level1",
+          "engines": null,
+          "resolved": {
+            "elevation": "1dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 1px 3px 1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "button/m3/button/tonal/hovered/icon/color",
         "property": "Icon color",
         "aspect": "colour",
@@ -19175,7 +19326,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "96cab0c1c6e10154d0bbbf590a4202a39aa918ccb29c352dfdad677490dff55e",
-    "measurementHash": "3f4acefcc70cdb9b9cde2127ae274993eb222e72f5d57bbaff51deb7d9f98744"
+    "inputHash": "4eb3a802be328076b4ce8b74f7ce30e8a92ed3c16dd445575fb4b821180caac1",
+    "measurementHash": "0710d5dc068b0d04890332fa0cfc89cb696d502490894e7dc92932b8674be1f5"
   }
 }

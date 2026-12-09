@@ -19,6 +19,11 @@ Theme-dependent measurements name colour, type-scale, corner and elevation roles
 
 [overrides.json](overrides.json) holds the website values and reviewed runtime comparisons for cases where generated tokens give a different value or have no runtime use. A null reference value yields `no-value`. Issues remain null until public issues are assigned. [spec-values.json](spec-values.json) records additional values from the published specification pages with their section and read date. These entries fill gaps in the website reference. They leave Compose comparisons and Material measurements unchanged. Website typography retains the token table's design points, compared numerically with CSS pixels at the default scale. The table's 0 dp elevation compares with a flat surface.
 
+### Reference context and composite typography rules
+
+- **Default (non-XR) reference context:** Compare measurements against the token set for the default (non-XR) web/mobile context; an XR-scale DSDB token set is not the web reference. Where the pinned DSDB snapshot and the published `m3.material.io` specification page disagree for the same context, keep the row as `candidate` (`drift-candidate`), cite both values with the date read, and do not apply a blanket "page wins" override.
+- **Composite typography tokens (`md.comp.*.type` / `*.font`):** A composite typography token whose M3 value resolves to a typescale is measurable: bind it to the part's computed `font-family`, `font-size`, `font-weight`, `line-height`, and `letter-spacing` (one row per property, or one row comparing all five). It counts as measured when those rows exist and matches only if all five match. If its M3 value does not resolve (for example a `null` value in the committed catalogue), it yields `no-value` outside the denominator — never `not-measurable` and never left `not-yet-measured`.
+
 For a release-wide reference refresh, update the measurement date and Material commit in `reference.json`, build that source and regenerate the full matrix. Component updates use their own content hashes. Keep published row IDs stable. Schema 1 changes are additive. The public repository and release tags carry the records outside the npm package.
 
 ## Coverage

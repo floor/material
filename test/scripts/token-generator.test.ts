@@ -111,8 +111,8 @@ test("the pinned catalogue opens non-Button matrix components", () => {
   expect(generateComponentRows("app-bars").counts.total).toBe(42);
   expect(generateComponentRows("bottom-app-bar").counts.total).toBe(6);
   expect(generateComponentRows("toolbar").counts.total).toBe(106);
-  expect(generateComponentRows("fab").counts.total).toBe(164);
-  expect(generateComponentRows("floating-action-button").counts.total).toBe(164);
+  expect(generateComponentRows("fab").counts.total).toBe(223);
+  expect(generateComponentRows("floating-action-button").counts.total).toBe(223);
   expect(() => generateComponentRows("unmapped-component")).toThrow("Unknown or unpinned M3 component ID: unmapped-component");
 });
 
@@ -120,7 +120,7 @@ test("the two pins retain all catalogue tokens without double-counting the curat
   const empty: ComponentTables = { parts: {}, cases: [] };
   const ids = pinnedComponentIds();
   expect(ids).toEqual([...matrixIndex.components, "scroll-field"].sort());
-  expect(ids.reduce((total, id) => total + generateComponentRows(id, empty).counts.total, 0)).toBe(4722);
+  expect(ids.reduce((total, id) => total + generateComponentRows(id, empty).counts.total, 0)).toBe(4883);
   expect(generateComponentRows("text-field", empty).counts.total).toBe(377);
   expect(generateComponentRows("select", empty).counts.total).toBe(212);
   expect(generateComponentRows("split-button", empty).counts.total).toBe(263);
