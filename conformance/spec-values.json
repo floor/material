@@ -9302,7 +9302,7 @@
   "section": "Tokens & specs · Tooltip - Plain · Plain tooltip container shape",
   "read": "2026-12-08",
   "resolved": {
-   "radius": "12dp"
+   "radius": "4dp"
   }
  },
  "tooltip/corner/rich": {
