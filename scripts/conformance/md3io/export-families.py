@@ -37,14 +37,17 @@ def read_json(rel_path, expected_sha256=None):
 # Required committed inputs — all verified inside the repository; missing inputs fail loudly.
 PINS = read_json("conformance/reference-pins.json")
 M3_PIN = (PINS.get("pins") or {}).get("m3AllComponents")
-if not M3_PIN or not M3_PIN.get("file"):
-    fail("conformance/reference-pins.json is missing pins.m3AllComponents")
-CATALOGUE = read_json(M3_PIN["file"], expected_sha256=M3_PIN.get("sha256"))
+if not M3_PIN or not M3_PIN.get("file") or not M3_PIN.get("sha256"):
+    fail("conformance/reference-pins.json is missing pins.m3AllComponents (file and sha256)")
+CATALOGUE = read_json(M3_PIN["file"], expected_sha256=M3_PIN["sha256"])
+FLUTTER_PIN = (PINS.get("pins") or {}).get("flutter")
+if not FLUTTER_PIN or not FLUTTER_PIN.get("file") or not FLUTTER_PIN.get("sha256"):
+    fail("conformance/reference-pins.json is missing pins.flutter (file and sha256)")
+FLUTTER_DOC = read_json(FLUTTER_PIN["file"], expected_sha256=FLUTTER_PIN["sha256"])
 COMPOSE_DOC = read_json("conformance/compose-tokens-1.5.0.json")
 COMPOSE = COMPOSE_DOC.get("files")
 if not isinstance(COMPOSE, dict) or not COMPOSE:
     fail("conformance/compose-tokens-1.5.0.json has no files")
-FLUTTER_DOC = read_json("conformance/flutter-tokens-3.50.2.json")
 
 rev_proc = subprocess.run(["git", "-C", REPO, "rev-parse", "--verify", REF], capture_output=True, text=True)
 if rev_proc.returncode != 0 or not rev_proc.stdout.strip():

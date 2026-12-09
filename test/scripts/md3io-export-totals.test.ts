@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -18,6 +18,40 @@ function runPython(source: string) {
     stderr: "pipe",
   });
   return { code: proc.exitCode, out: proc.stdout.toString(), err: proc.stderr.toString() };
+}
+
+function makeTempWorktree(customize: (wt: string) => void): string {
+  const wt = mkdtempSync(join(tmpdir(), "md3io-wt-"));
+  for (const name of ["node_modules", "package.json", "tsconfig.json", "src", ".git"]) {
+    symlinkSync(join(repo, name), join(wt, name));
+  }
+  mkdirSync(join(wt, "conformance"), { recursive: true });
+  for (const name of readdirSync(join(repo, "conformance"))) {
+    symlinkSync(join(repo, "conformance", name), join(wt, "conformance", name));
+  }
+  mkdirSync(join(wt, "scripts", "conformance"), { recursive: true });
+  for (const name of readdirSync(join(repo, "scripts", "conformance"))) {
+    symlinkSync(join(repo, "scripts", "conformance", name), join(wt, "scripts", "conformance", name));
+  }
+  customize(wt);
+  return wt;
+}
+
+function runExporter(wt: string, extraEnv: Record<string, string> = {}) {
+  const outDir = join(wt, ".export-out");
+  const proc = Bun.spawnSync(["python3", "-I", join(md3ioDir, "export-families.py")], {
+    cwd: wt,
+    env: {
+      ...process.env,
+      M3_EXPORT_OUT: outDir,
+      M3_MATRIX_WORKTREE: wt,
+      M3_MATRIX_REF: "HEAD",
+      ...extraEnv,
+    },
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  return { code: proc.exitCode, out: proc.stdout.toString(), err: proc.stderr.toString(), outDir };
 }
 
 const importTotals = `import sys; sys.path.insert(0, ${JSON.stringify(md3ioDir)}); from export_totals import global_totals, gate_line`;
@@ -143,24 +177,82 @@ print(json.dumps(global_totals(families)))`);
     }
   });
 
-  test("export-families.py fails loudly when a required input or ref is missing", () => {
-    const outDir = mkdtempSync(join(tmpdir(), "md3io-export-missing-"));
-    try {
-      const proc = Bun.spawnSync(["python3", "-I", join(md3ioDir, "export-families.py")], {
-        cwd: repo,
-        env: {
-          ...process.env,
-          M3_EXPORT_OUT: outDir,
-          M3_MATRIX_WORKTREE: repo,
-          M3_MATRIX_REF: "refs/does-not-exist-for-test",
+  test("fails loudly when any required committed input, pin hash, ref, generator, or resolver fails", () => {
+    const pins = JSON.parse(readFileSync(join(repo, "conformance/reference-pins.json"), "utf8"));
+    const m3File = pins.pins.m3AllComponents.file as string;
+    const flutterFile = pins.pins.flutter.file as string;
+
+    const cases: {
+      name: string;
+      customize: (wt: string) => void;
+      env?: Record<string, string>;
+      expectedErr: string;
+    }[] = [
+      {
+        name: "missing reference-pins.json",
+        customize: wt => rmSync(join(wt, "conformance/reference-pins.json")),
+        expectedErr: "missing required committed input: conformance/reference-pins.json",
+      },
+      {
+        name: "missing m3AllComponents snapshot",
+        customize: wt => rmSync(join(wt, m3File)),
+        expectedErr: `missing required committed input: ${m3File}`,
+      },
+      {
+        name: "m3AllComponents sha256 mismatch",
+        customize: wt => {
+          rmSync(join(wt, m3File));
+          writeFileSync(join(wt, m3File), JSON.stringify({ components: {} }));
         },
-        stdout: "pipe",
-        stderr: "pipe",
-      });
-      expect(proc.exitCode).not.toBe(0);
-      expect(proc.stderr.toString()).toContain("invalid M3_MATRIX_REF");
-    } finally {
-      rmSync(outDir, { recursive: true, force: true });
+        expectedErr: `sha256 mismatch for ${m3File}`,
+      },
+      {
+        name: "missing flutter pin file",
+        customize: wt => rmSync(join(wt, flutterFile)),
+        expectedErr: `missing required committed input: ${flutterFile}`,
+      },
+      {
+        name: "flutter pin sha256 mismatch",
+        customize: wt => {
+          rmSync(join(wt, flutterFile));
+          copyFileSync(join(repo, flutterFile), join(wt, flutterFile));
+          writeFileSync(join(wt, flutterFile), readFileSync(join(wt, flutterFile), "utf8") + "\n ");
+        },
+        expectedErr: `sha256 mismatch for ${flutterFile}`,
+      },
+      {
+        name: "missing compose-tokens-1.5.0.json",
+        customize: wt => rmSync(join(wt, "conformance/compose-tokens-1.5.0.json")),
+        expectedErr: "missing required committed input: conformance/compose-tokens-1.5.0.json",
+      },
+      {
+        name: "invalid M3_MATRIX_REF",
+        customize: () => {},
+        env: { M3_MATRIX_REF: "refs/does-not-exist-for-test" },
+        expectedErr: "invalid M3_MATRIX_REF",
+      },
+      {
+        name: "failing token-generator",
+        customize: () => {},
+        env: { M3_EXPORT_FAULT: "badge" },
+        expectedErr: "token-generator failed for badge",
+      },
+      {
+        name: "failing reference-resolver",
+        customize: wt => rmSync(join(wt, "scripts/conformance/reference-resolver.ts")),
+        expectedErr: "resolver_classes: resolver unavailable",
+      },
+    ];
+
+    for (const c of cases) {
+      const wt = makeTempWorktree(c.customize);
+      try {
+        const res = runExporter(wt, c.env);
+        expect(res.code, `${c.name}: expected non-zero exit`).not.toBe(0);
+        expect(res.err, `${c.name}: stderr`).toContain(c.expectedErr);
+      } finally {
+        rmSync(wt, { recursive: true, force: true });
+      }
     }
   });
 });
