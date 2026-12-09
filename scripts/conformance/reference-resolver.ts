@@ -203,6 +203,8 @@ const missingVariants = [
   { pattern: /^md\.comp\.sheet\.side\.detached\.container\.shape$/, key: "side-sheet/detached", issue: 1237 },
   { pattern: /^md\.comp\.dialog\.with-icon\.icon\.color$/, key: "dialog/with-icon", issue: 1238 },
   { pattern: /^md\.comp\.full-screen-dialog\.header\.on-scroll\.container\.color$/, key: "full-screen-dialog/on-scroll", issue: 1238 },
+  { pattern: /^md\.comp\.rich-tooltip\.subhead\./, key: "tooltip/subhead", issue: 1158 },
+  { pattern: /^md\.comp\.rich-tooltip\.action\./, key: "tooltip/action", issue: 1159 },
 
 ] as const;
 

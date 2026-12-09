@@ -1,23 +1,27 @@
 import type { ComponentTables } from "../token-tables";
 
-/** Rich tooltips render supporting text directly in the surface. */
+/** Plain and rich tooltips render supporting text directly in the surface. */
 const tables: ComponentTables = {
   parts: {
     container: "surface",
+    "supporting-text": "surface",
     "supporting-text.type": "surface",
     ...Object.fromEntries(["size", "weight", "line-height", "tracking"].map(
       metric => [`supporting-text.${metric}`, "surface"],
     )),
   },
+  approved: {
+    "md.comp.plain-tooltip.container.color": "tooltip/colour/plain",
+    "md.comp.plain-tooltip.container.shape": "tooltip/corner/plain",
+    "md.comp.plain-tooltip.padding.horizontal": "tooltip/padding-horizontal/plain",
+    "md.comp.plain-tooltip.padding.vertical": "tooltip/padding-vertical/plain",
+    "md.comp.plain-tooltip.gap.trigger-tooltip": "tooltip/gap-trigger/plain/above",
+    "md.comp.plain-tooltip.max-width": "tooltip/max-width/plain",
+    "md.comp.plain-tooltip.min-height": "tooltip/container-height/plain",
+  },
   cases: [
-    { match: { variant: "plain" },
-      onlyProperties: ["type", ...["size", "weight", "line-height", "tracking"]].map(metric => `supporting-text.${metric}`),
-      fixtureCase: "plain/short/light" },
-    { match: { state: "rest" }, fixtureCase: "rich/short/light" },
-  ],
-  manual: [
-    { suffix: "md.comp.plain-tooltip.container.color", reason: "the core does not read plain/rich as variants; the rich case measures the rich container, so the plain tone waits for a variant alias" },
-    { suffix: "md.comp.plain-tooltip.container.shape", reason: "the core does not read plain/rich as variants; the rich case measures the rich container, so the plain shape waits for a variant alias" },
+    { match: { variant: "plain", state: "rest" }, fixtureCase: "plain/short/light" },
+    { match: { variant: "rich", state: "rest" }, fixtureCase: "rich/short/light" },
   ],
 };
 
