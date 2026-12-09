@@ -2925,10 +2925,10 @@
         "state": "action-label-font",
         "density": 0,
         "spec": {
-          "value": null,
-          "url": "https://m3.material.io",
-          "section": "",
-          "read": "2026-11-26"
+          "value": "Google Sans Text",
+          "url": "https://m3.material.io/components/dialogs/specs",
+          "section": "Tokens & specs · md.comp.dialog.action.label-text.font",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": null,
@@ -2948,11 +2948,12 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "The measured value could not be assigned a unique role.",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "dialog/probe/basic/headline-font",
@@ -3088,10 +3089,10 @@
         "state": "action-label-font",
         "density": 0,
         "spec": {
-          "value": null,
-          "url": "https://m3.material.io",
-          "section": "",
-          "read": "2026-11-26"
+          "value": "Google Sans Text",
+          "url": "https://m3.material.io/components/dialogs/specs",
+          "section": "Tokens & specs · md.comp.full-screen-dialog.action-bar.label-text.font",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": null,
@@ -3111,11 +3112,12 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "The measured value could not be assigned a unique role.",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "dialog/probe/fullscreen/header-headline-font",
@@ -3192,7 +3194,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "03a2adc0d5f879be45c7a3f8ac04ee8d945aa387994017712e295a9d601a27a4",
-    "measurementHash": "09e955c030a6166c87c6e800cbc691ec559bcb0dc9f0ad0ce7c9348b983e5e77"
+    "inputHash": "ce446bb6e0b35075f0e0879a0e927b1bf95c4903589890ba3cf0a94c7a7a04a1",
+    "measurementHash": "e2859f337b4e3ac47530ca2c51778f1135f2a826cb56d41af468b5a347f72434"
   }
 }

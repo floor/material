@@ -12841,5 +12841,17 @@
   "url": "https://m3.material.io/components/dialogs/specs",
   "section": "Tokens & specs · md.comp.full-screen-dialog.header.headline.font",
   "read": "2026-12-06"
+ },
+ "dialog/probe/basic/action-label-font": {
+  "value": "Google Sans Text",
+  "url": "https://m3.material.io/components/dialogs/specs",
+  "section": "Tokens & specs · md.comp.dialog.action.label-text.font",
+  "read": "2026-12-06"
+ },
+ "dialog/probe/fullscreen/action-label-font": {
+  "value": "Google Sans Text",
+  "url": "https://m3.material.io/components/dialogs/specs",
+  "section": "Tokens & specs · md.comp.full-screen-dialog.action-bar.label-text.font",
+  "read": "2026-12-06"
  }
 }
