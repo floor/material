@@ -8,6 +8,7 @@ import { menuCoverageSpecs } from "./menu-bindings";
 import { selectCoverageSpecs } from "./select-bindings";
 import { textFieldCoverageSpecs } from "./text-field-bindings";
 import { timePickerCoverageSpecs } from "./timepicker-bindings";
+import { toolbarCoverageSpecs } from "./toolbar-bindings";
 import type { FixtureBinding, Probe, RowBinding, RowSpec, SpecReference } from "./matrix-types";
 import { appendGeneratedRows, generateComponentRows, generatedTokenSpec, loadComponentTables } from "./token-generator";
 import publishedSpecs from "../../conformance/spec-values.json";
@@ -1116,6 +1117,7 @@ export const bindings: FixtureBinding[] = [
     ["floating/vibrant-colour", "Floating vibrant tone", "colour", "floating/vibrant/base/light", colour("bar"), "FloatingToolbarTokens.VibrantContainerColor"],
     ["floating/start-padding", "Floating start padding", "spacing", "floating/standard/base/light", css("bar", "paddingLeft"), "FloatingToolbarTokens.ContainerLeadingSpace"],
     ["docked/height", "Docked container height", "size", "docked/standard/base/light", height("bar"), "DockedToolbarTokens.ContainerHeight"],
+    ...toolbarCoverageSpecs,
   ]),
   fixture("tooltip", "Tooltip", [
     ["container-height/plain", "Container height", "size", "plain/short/light", height("surface"), undefined, "plain"],
