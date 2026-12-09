@@ -122,7 +122,9 @@ try {
                 const style = getComputedStyle(remove, "::before");
                 const r = remove.getBoundingClientRect();
                 const targetLeft = r.left + (parseFloat(style.left) || 0);
-                const targetTop = r.top + (parseFloat(style.top) || 0);
+                // The ::before is centred on its button (inset-block-start 50%,
+                // translate -50%), so derive the box from the measured heights.
+                const targetTop = r.top + (r.height - parseFloat(style.height)) / 2;
                 const targetRight = targetLeft + parseFloat(style.width);
                 const midY = targetTop + parseFloat(style.height) / 2;
                 const hitsAt = (x: number) => remove.contains(root.elementFromPoint(x, midY));
@@ -149,8 +151,9 @@ try {
                   if (!el) return null;
                   const s = getComputedStyle(el, "::before");
                   const r = el.getBoundingClientRect();
-                  const top = r.top + (parseFloat(s.top) || 0);
-                  return { top, bottom: top + parseFloat(s.height) };
+                  const height = parseFloat(s.height);
+                  const top = r.top + (r.height - height) / 2;
+                  return { top, bottom: top + height };
                 };
                 const upperTarget = targetClock(chips[0]);
                 const lowerTarget = targetClock(chips[lowerIndex]);
