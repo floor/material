@@ -1,10 +1,10 @@
 import json, re, collections, glob, os, subprocess, sys, traceback
-CACHE="/home/floor/.cache/m3-dsdb-cache"; INDEX=os.path.join(CACHE,"../m3-dsdb-index.json")
-INDEX="/home/floor/.cache/m3-dsdb-index.json"
-FLUT="/home/floor/repos/team-briefs/library-flutter-3.50.2-20261206"
-REPO="/home/floor/repos/material-conformance"
+CACHE=os.environ.get("M3_EXPORT_CACHE","/home/floor/.cache/m3-dsdb-cache")
+INDEX=os.environ.get("M3_EXPORT_INDEX","/home/floor/.cache/m3-dsdb-index.json")
+FLUT=os.environ.get("M3_EXPORT_FLUTTER","/home/floor/repos/team-briefs/library-flutter-3.50.2-20261206")
+REPO=os.environ.get("M3_MATRIX_WORKTREE","/home/floor/repos/material-conformance")
 OUT=os.environ.get("M3_EXPORT_OUT","/tmp/md3io-6b-dry2")
-COMPOSE=json.load(open("/tmp/compose-next.json"))["files"]
+COMPOSE=json.load(open(os.environ.get("M3_EXPORT_COMPOSE","/tmp/compose-next.json")))["files"]
 idx=json.load(open(INDEX))
 # carbon slugs
 slugs=[os.path.basename(f)[len("carbon-"):-len(".json")] for f in glob.glob(os.path.join(CACHE,"carbon-*.json"))]
@@ -12,6 +12,7 @@ def norm(s): return re.sub(r"[^a-z0-9]+","-",s.lower()).strip("-")
 WT=os.environ.get("M3_MATRIX_WORKTREE", REPO)
 sys.path.insert(0, os.path.join(WT, "scripts/conformance/md3io"))
 from generator_guard import classify, generator_failure  # noqa: E402
+from export_totals import gate_line, global_totals  # noqa: E402
 def token_classes():
     """Three states must stay apart: measured rows, not-yet-measured (manual), not-measurable.
     A component whose generator fails fails the whole export: a quiet not-yet-measured would
@@ -260,6 +261,7 @@ FILES={
  "tooltips":{"PlainTooltipTokens":"md.comp.plain-tooltip","RichTooltipTokens":"md.comp.rich-tooltip"},
 }
 files_written=[]
+FAMILY_TOKENS=[]
 def build(display):
     ent=idx.get(display) or {}
     raw=os.path.join(CACHE, ent.get("file",""))
@@ -572,6 +574,7 @@ def build(display):
                     "check":{"sum":(compose_stats["mappedDirect"]+compose_stats["mappedByPointer"]+compose_stats["unmapped"])==compose_stats["total"],
                              "note":"mappedDirect + mappedByPointer + unmapped == composeTokensTotal"}}
     if compose_unmapped: out["composeUnmapped"]=compose_unmapped
+    FAMILY_TOKENS.append((norm(slug), out["tokens"]))
     fn=os.path.join(OUT,f"{norm(slug)}-family.json")
     json.dump(out,open(fn,"w"),indent=1)
     files_written.append((norm(slug),len(tokens),sum(1 for t in out["tokens"] if t["implementations"]["material"]["status"]=="match"),sum(1 for t in out["tokens"] if t["implementations"]["material"]["status"] in ("match","differs","drift-candidate")),sum(1 for t in out["tokens"] if t["implementations"]["compose"]["status"]!="no-value"),sum(1 for t in out["tokens"] if t["implementations"]["flutter"]["status"]!="no-value")))
@@ -587,3 +590,6 @@ for display in idx:
 print("built",len(done),"skipped",len(skipped))
 for row in files_written: print("%-24s active=%-4d mat=%-3d matMeasured=%-3d comp=%-3d fl=%d"%row)
 if skipped: print("SKIPPED",skipped[:5])
+totals=global_totals(FAMILY_TOKENS)
+json.dump({"schema":1,"note":"unique md.comp.* token keys across the per-family files","totals":totals},open(os.path.join(OUT,"totals.json"),"w"),indent=1)
+print(gate_line(totals))
