@@ -3790,21 +3790,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OutlineVariant",
+          "value": "SurfaceVariant",
           "engines": null,
           "resolved": {
-            "light": "#CAC4D0",
+            "light": "#E7E0EC",
             "dark": "#49454F",
-            "seed": "#BFC9C2"
+            "seed": "#DBE5DD"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "menu/m3/menu/focus/indicator/outline/offset",
@@ -7836,7 +7835,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "924c895fe8f60b0663ea18f53cc464836e67ceb585814a44b485d2e9bd799474",
-    "measurementHash": "206580ce93fad463433907c8356ef8c17453ac7d0720936114b2ebdbed071031"
+    "inputHash": "876c4408a9410257964719225b441b151adb0aa012089ab5985328ee40b81f9d",
+    "measurementHash": "0783d6bc9e5c710029f567a317aac1b355277f4b717b42fd4b736f7a84241ad9"
   }
 }
