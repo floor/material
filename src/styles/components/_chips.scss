@@ -360,7 +360,8 @@ $container: "#{base.$prefix}-chips";
         // target overhangs its 32 px row by 8 above and below, so 32 + 16 keeps
         // two rows' remove targets from overlapping. The token stays
         // consumer-overridable.
-        &:has(.#{$component}__remove) {
+        &:has(.#{$component}__remove),
+        &:has(.#{$component}__trailing-action) {
             --#{base.$prefix}-chips-row-gap: #{v.spacing("4")};
             // M3 keeps the chip set on its 8dp grid; the container reserves the
             // 48dp targets' overhang (M3 accessibility, 48x48) above and below its
