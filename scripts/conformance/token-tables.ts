@@ -399,6 +399,9 @@ export function contextualPropertyFor(component: string, tail: string, match: To
     const rule = drawerHeadlineRules[tail];
     if (rule?.aspect === "typography") return rule;
   }
+  if (component === "side-sheet" && tail === "divider.color") {
+    return style("divider", "colour", "backgroundColor");
+  }
   if (component === "side-sheet" && tail.startsWith("headline.")) {
     const rule = headlineLabelRules[tail];
     if (rule) return rule;

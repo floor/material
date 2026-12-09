@@ -2,6 +2,7 @@ import measuredProbeBindings from "../../conformance/probe-measurement-bindings.
 import { bottomSheetCoverageSpecs } from "./bottom-sheet-bindings";
 import { checkboxTailSpecs } from "./checkbox-bindings";
 import { chipCoverageSpecs } from "./chips-coverage-bindings";
+import { sideSheetCoverageSpecs } from "./side-sheet-bindings";
 import { datePickerCoverageSpecs } from "./datepicker-bindings";
 import { dialogCoverageSpecs } from "./dialog-bindings";
 import { splitButtonCoverageSpecs } from "./split-button-bindings";
@@ -944,6 +945,7 @@ export const bindings: FixtureBinding[] = [
     ["header-padding/standard", "Header start padding", "spacing", "standard/ltr/start/light", css("header", "paddingLeft"), undefined, "standard"],
     ["content-padding/modal", "Content start padding", "spacing", "modal/ltr/start/light", css("content", "paddingLeft"), undefined, "modal"],
     ["close-target/standard", "Close hit target width", "size", "standard/ltr/start/light", css("target", "width"), undefined, "standard"],
+    ...sideSheetCoverageSpecs,
   ]),
   fixture("slider", "Slider", [
     ["active-track-height/xs", "Active track height · md.comp.slider.xsmall.active.track.height", "size", "xs/discrete/light", height("active"), "SliderTokens.ActiveTrackHeight", "size xs"],

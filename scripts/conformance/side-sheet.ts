@@ -87,6 +87,10 @@ for (const variant of ["standard", "modal"] as const) {
       part: "surface-tint-layer",
       reason: "The docked sheet paints its surface directly without a separate tint layer.",
       disposition: "literal",
+    }, {
+      part: "divider",
+      reason: "The docked sheet does not paint a divider.",
+      disposition: "literal",
     }],
   });
   for (const state of ["hover", "focus", "pressed"] as const) {
