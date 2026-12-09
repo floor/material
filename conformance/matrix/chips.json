@@ -15499,10 +15499,10 @@
         "state": "label-font",
         "density": 0,
         "spec": {
-          "value": null,
-          "url": "https://m3.material.io",
-          "section": "",
-          "read": "2026-11-26"
+          "value": "Google Sans Text",
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Tokens & specs · md.comp.assist-chip.label-text.font",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": null,
@@ -15522,11 +15522,12 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "The measured value could not be assigned a unique role.",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "chips/probe/chips/label",
@@ -15542,10 +15543,10 @@
         "state": "label",
         "density": 0,
         "spec": {
-          "value": null,
-          "url": "https://m3.material.io",
-          "section": "",
-          "read": "2026-11-26"
+          "value": "LabelLarge",
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Tokens & specs · md.comp.chips.label-text",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": null,
@@ -15568,7 +15569,7 @@
           "spec": "no-value",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
       },
       {
@@ -15585,10 +15586,10 @@
         "state": "label-type",
         "density": 0,
         "spec": {
-          "value": null,
-          "url": "https://m3.material.io",
-          "section": "",
-          "read": "2026-11-26"
+          "value": "LabelLarge",
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Tokens & specs · md.comp.chips.label-text.type",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": null,
@@ -15611,7 +15612,7 @@
           "spec": "no-value",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
       },
       {
@@ -15628,10 +15629,10 @@
         "state": "label-font",
         "density": 0,
         "spec": {
-          "value": null,
-          "url": "https://m3.material.io",
-          "section": "",
-          "read": "2026-11-26"
+          "value": "Google Sans Text",
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Tokens & specs · md.comp.filter-chip.label-text.font",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": null,
@@ -15651,11 +15652,12 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "The measured value could not be assigned a unique role.",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "chips/probe/input/dragged-trailing-icon",
@@ -15668,10 +15670,15 @@
         "state": "dragged-trailing-icon",
         "density": 0,
         "spec": {
-          "value": null,
-          "url": "https://m3.material.io",
-          "section": "",
-          "read": "2026-11-26"
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Tokens & specs · md.comp.input-chip.with-trailing-icon.dragged.trailing-icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
         },
         "compose": {
           "value": null,
@@ -15690,11 +15697,12 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "chips/probe/input/focus-leading-icon",
@@ -15707,10 +15715,15 @@
         "state": "focus-leading-icon",
         "density": 0,
         "spec": {
-          "value": null,
-          "url": "https://m3.material.io",
-          "section": "",
-          "read": "2026-11-26"
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Tokens & specs · md.comp.input-chip.with-leading-icon.focus.leading-icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
         },
         "compose": {
           "value": null,
@@ -15729,11 +15742,12 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "chips/probe/input/hover-leading-icon",
@@ -15746,10 +15760,15 @@
         "state": "hover-leading-icon",
         "density": 0,
         "spec": {
-          "value": null,
-          "url": "https://m3.material.io",
-          "section": "",
-          "read": "2026-11-26"
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Tokens & specs · md.comp.input-chip.with-leading-icon.hover.leading-icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
         },
         "compose": {
           "value": null,
@@ -15768,11 +15787,12 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "chips/probe/input/label-font",
@@ -15788,10 +15808,10 @@
         "state": "label-font",
         "density": 0,
         "spec": {
-          "value": null,
-          "url": "https://m3.material.io",
-          "section": "",
-          "read": "2026-11-26"
+          "value": "Google Sans Text",
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Tokens & specs · md.comp.input-chip.label-text.font",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": null,
@@ -15811,11 +15831,12 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "The measured value could not be assigned a unique role.",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "chips/probe/input/pressed-leading-icon",
@@ -15828,10 +15849,15 @@
         "state": "pressed-leading-icon",
         "density": 0,
         "spec": {
-          "value": null,
-          "url": "https://m3.material.io",
-          "section": "",
-          "read": "2026-11-26"
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Tokens & specs · md.comp.input-chip.with-leading-icon.pressed.leading-icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
         },
         "compose": {
           "value": null,
@@ -15850,11 +15876,12 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "chips/probe/suggestion/label-font",
@@ -15870,10 +15897,10 @@
         "state": "label-font",
         "density": 0,
         "spec": {
-          "value": null,
-          "url": "https://m3.material.io",
-          "section": "",
-          "read": "2026-11-26"
+          "value": "Google Sans Text",
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Tokens & specs · md.comp.suggestion-chip.label-text.font",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": null,
@@ -15893,11 +15920,12 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "The measured value could not be assigned a unique role.",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "chips/selected-colour/filter",
@@ -21520,7 +21548,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "600910d272cbc977c5e1eb4e75f6cab01cf659ebd3d08e29bed62894920270d0",
-    "measurementHash": "b789e0728fbfbd32fd66a68a3465ed9157ac9559ec4e839279c3f0a5b2a288c7"
+    "inputHash": "1b1403351de3119a9978756fb288031108ae05cdee2c19c4ee9cd9515c5c2c71",
+    "measurementHash": "a12b1eda7273036a82a094d4b8d9e80c547cabf7489f670c3b008e9e16dee15e"
   }
 }

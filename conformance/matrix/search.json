@@ -1862,14 +1862,21 @@
         "id": "search/probe/bar/container-elevation",
         "property": "No shadow, tonal surface, Level0",
         "aspect": "elevation",
+        "m3Tokens": [
+          "md.comp.search-bar.container.elevation"
+        ],
         "variant": "bar",
         "state": "container-elevation",
         "density": 0,
         "spec": {
-          "value": null,
-          "url": "https://m3.material.io",
-          "section": "",
-          "read": "2026-11-26"
+          "value": "Level0",
+          "url": "https://m3.material.io/components/search/specs",
+          "section": "Measurements · Search bar",
+          "read": "2026-12-06",
+          "token": "md.comp.search-bar.container.elevation",
+          "resolved": {
+            "elevation": "0dp"
+          }
         },
         "compose": {
           "value": null,
@@ -1887,7 +1894,7 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
@@ -1904,10 +1911,10 @@
         "state": "input-text-font",
         "density": 0,
         "spec": {
-          "value": null,
-          "url": "https://m3.material.io",
-          "section": "",
-          "read": "2026-11-26"
+          "value": "Google Sans Text",
+          "url": "https://m3.material.io/components/search/specs",
+          "section": "Tokens & specs · md.comp.search-bar.input-text.font",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": null,
@@ -1927,24 +1934,32 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "search/probe/view/container-elevation",
         "property": "No shadow, tonal surface, Level0",
         "aspect": "elevation",
+        "m3Tokens": [
+          "md.comp.search-view.container.elevation"
+        ],
         "variant": "view",
         "state": "container-elevation",
         "density": 0,
         "spec": {
-          "value": null,
-          "url": "https://m3.material.io",
-          "section": "",
-          "read": "2026-11-26"
+          "value": "Level0",
+          "url": "https://m3.material.io/components/search/specs",
+          "section": "Docked layout measurements",
+          "read": "2026-12-06",
+          "token": "md.comp.search-view.container.elevation",
+          "resolved": {
+            "elevation": "0dp"
+          }
         },
         "compose": {
           "value": null,
@@ -1962,7 +1977,7 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
@@ -1979,10 +1994,10 @@
         "state": "input-text-font",
         "density": 0,
         "spec": {
-          "value": null,
-          "url": "https://m3.material.io",
-          "section": "",
-          "read": "2026-11-26"
+          "value": "Google Sans Text",
+          "url": "https://m3.material.io/components/search/specs",
+          "section": "Tokens & specs · md.comp.search-view.header.input-text.font",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": null,
@@ -2002,11 +2017,12 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "search/trailing-icon/contained",
@@ -2107,7 +2123,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "cc1cc8238f06f5ff40687de147e985a108628625ad8939a05444a1b70f1a7cfd",
-    "measurementHash": "649b4d4c7b0442c5fb77ab7562345824de0710c89494b9be66815c78f8fcdacb"
+    "inputHash": "bea64089797dc26f5c13f9af4a826f9c613f33f3257f24e3310e9f9223a23371",
+    "measurementHash": "e9d5c5f23faf445b15d73d88016be8d63886afc8483892d4cba59dd51da0fb95"
   }
 }
