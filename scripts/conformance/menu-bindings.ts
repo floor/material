@@ -17,6 +17,12 @@ export const menuCoverageSpecs: RowSpec[] = [
   ["item-icon-gap/baseline/rest", "Padding between icon and label", "spacing", "baseline/light/unselected/rest", css("icon", "marginInlineEnd"), undefined, "baseline"],
   ["item-height/baseline/rest", "One-line item height", "size", "baseline/light/unselected/rest", { part: "item", box: "height" }, undefined, "baseline"],
   ["divider-height/baseline/rest", "Divider height", "size", "baseline/light/unselected/rest", { part: "divider", box: "height" }, undefined, "baseline"],
+  ["m3/menu/divider/color", "Divider color", "colour", "baseline/light/unselected/rest", css("divider", "backgroundColor"), undefined, undefined, "md.comp.menu.divider.color", {
+    value: "SurfaceVariant",
+    url: "https://m3.material.io/components/menus/specs",
+    section: "Tokens & specs · md.comp.menu.divider.color",
+    read: "2026-12-06",
+  }],
   ["leading-icon-size/baseline/rest", "Leading icon width", "size", "baseline/light/unselected/rest", { part: "iconSvg", box: "width" }, undefined, "baseline"],
   // Segmented
   ["active-container-radius/segmented/active", "Active submenu corner radius", "shape", "standard/submenu-active", css("childMenu", "borderTopLeftRadius"), "SegmentedMenuTokens.ActiveContainerShape", "segmented"],
@@ -31,7 +37,7 @@ export const menuCoverageSpecs: RowSpec[] = [
   ["item-first-inner-corner/segmented/rest", "First item inner corner radius", "shape", "segmented/light/unselected/rest", css("item", "borderBottomLeftRadius"), "SegmentedMenuTokens.ItemFirstChildInnerCornerCornerSize", "segmented"],
   ["item-first-outer-corner/segmented/rest", "First item outer corner radius", "shape", "segmented/light/unselected/rest", css("item", "borderTopLeftRadius"), "SegmentedMenuTokens.ItemFirstChildShape", "segmented"],
   ["focus-ring-colour/segmented/focus", "Item focus indicator colour", "colour", "segmented/light/unselected/focus", css("item", "outlineColor"), "SegmentedMenuTokens.ItemFocusIndicatorColor", "segmented"],
-  ["label-typography/segmented/rest", "Label typography", "typography", "segmented/light/unselected/rest", css("label", "fontSize"), "SegmentedMenuTokens.ItemLabelTextFont", "segmented"],
+  ["label-typography/segmented/rest", "Label typography", "typography", "segmented/light/unselected/rest", css("label", "fontWeight"), "SegmentedMenuTokens.ItemLabelTextFont", "segmented"],
   ["item-last-inner-corner/segmented/rest", "Last item inner corner radius", "shape", "segmented/light/unselected/rest", css("last", "borderTopLeftRadius"), "SegmentedMenuTokens.ItemLastChildInnerCornerCornerSize", "segmented"],
   ["item-last-outer-corner/segmented/rest", "Last item outer corner radius", "shape", "segmented/light/unselected/rest", css("last", "borderBottomLeftRadius"), "SegmentedMenuTokens.ItemLastChildShape", "segmented"],
   ["leading-icon-size/segmented/rest", "Leading icon width", "size", "segmented/light/unselected/rest", { part: "iconSvg", box: "width" }, "SegmentedMenuTokens.ItemLeadingIconSize", "segmented"],
@@ -41,7 +47,7 @@ export const menuCoverageSpecs: RowSpec[] = [
   ["supporting-typography/segmented/rest", "Supporting text typography", "typography", "segmented/light/unselected/rest", css("support", "fontSize"), "SegmentedMenuTokens.ItemSupportingTextFont", "segmented"],
   ["item-top-space/segmented/rest", "Item top padding", "spacing", "segmented/light/unselected/rest", css("item", "paddingTop"), "SegmentedMenuTokens.ItemTopSpace", "segmented"],
   ["item-trailing-space/segmented/rest", "Item end padding", "spacing", "segmented/light/unselected/rest", css("item", "paddingRight"), "SegmentedMenuTokens.ItemTrailingSpace", "segmented"],
-  ["trailing-typography/segmented/rest", "Shortcut typography", "typography", "segmented/light/unselected/rest", css("shortcut", "fontSize"), "SegmentedMenuTokens.ItemTrailingSupportingTextFont", "segmented"],
+  ["trailing-typography/segmented/rest", "Shortcut typography", "typography", "segmented/light/unselected/rest", css("shortcut", "fontWeight"), "SegmentedMenuTokens.ItemTrailingSupportingTextFont", "segmented"],
   ["item-gap/segmented/rest", "Gap between items within a group", "spacing", "segmented/light/unselected/rest", css("groupList", "rowGap"), "SegmentedMenuTokens.SegmentedGap", "segmented"],
   // Standard
   ["container-colour/standard/rest", "Item container colour", "colour", "standard/coverage/unselected/rest", itemBackground, "StandardMenuTokens.ItemContainerColor", "standard"],

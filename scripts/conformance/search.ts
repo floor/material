@@ -2,10 +2,10 @@ import type { SearchComponent, SearchConfig, SearchVariant } from "../../src/com
 import type { Case } from "./measure";
 import { fieldProperties,interaction,part,runFieldFixture,type ReadState } from "./field-fixture";
 
-type Data={variant:SearchVariant; view:"bar"|"docked"|"fullscreen"; direction:"ltr"|"rtl"; state:ReadState; avatar?:boolean; clickable?:boolean; empty?:boolean; noActions?:boolean; intrinsic?:boolean; dockedContent?:"short"|"tall"};
+type Data={searchVariant:SearchVariant; variant:"bar"|"view"; scope?:"avatar"|"fullscreen"; view:"bar"|"docked"|"fullscreen"; direction:"ltr"|"rtl"; state:ReadState; avatar?:boolean; clickable?:boolean; empty?:boolean; noActions?:boolean; intrinsic?:boolean; dockedContent?:"short"|"tall"; blurOnRest?:boolean};
 
 const mount:Case["mount"]=(mtrl,host,data)=>{
-  const {variant,view,direction,state,avatar,clickable,empty,noActions,intrinsic,dockedContent}=data as Data;
+  const {searchVariant,view,direction,state,avatar,clickable,empty,noActions,intrinsic,dockedContent,blurOnRest}=data as Data;
   const page=window as Window & {conformanceSearch?:SearchComponent};
   page.conformanceSearch?.destroy();
   document.documentElement.dir=direction;
@@ -17,7 +17,7 @@ const mount:Case["mount"]=(mtrl,host,data)=>{
     : [{text:"Today",icon,supportingText:"Recent item",group:"Recent"},{text:"Saved",icon,group:"Recent"},{text:"All",icon,group:"Browse"}];
   const create=mtrl.createSearch as unknown as (config:SearchConfig)=>SearchComponent;
   const search=create({
-    variant,viewMode:view==="fullscreen"?"fullscreen":"docked",
+    variant:searchVariant,viewMode:view==="fullscreen"?"fullscreen":"docked",
     disabled:state==="disabled", expandOnFocus:false,collapseOnBlur:false, fullWidth:!intrinsic, placeholder:"Search records",
     value:empty?"":"Notes",showClearButton:!empty&&!noActions,
     leadingIcon:icon,trailingItems:noActions?[]:[{id:"profile",content:avatar?"<span>A</span>":icon,type:avatar?"avatar":"icon",ariaLabel:"Profile",...(avatar&&clickable?{onClick:()=>{}}:{})}],
@@ -28,16 +28,78 @@ const mount:Case["mount"]=(mtrl,host,data)=>{
   if(view!=="bar") search.expand();
   const input=search.element.querySelector<HTMLInputElement>(".mtrl-search__input");
   if(!input || input.disabled!==(state==="disabled") || search.isExpanded()!==(view!=="bar")) throw new Error("Search did not mount with the expected state");
+  if (blurOnRest) {
+    const deepActive = (): Element | null => {
+      let el: Element | null = document.activeElement;
+      while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
+      return el;
+    };
+    if (view === "bar") {
+      const active = deepActive();
+      if (active instanceof HTMLElement && search.element.contains(active)) active.blur();
+    } else {
+      delete search.element.dataset.restFocusSettled;
+      const deadline = performance.now() + 2000;
+      let blurred = false;
+      let previous: Element | null | undefined;
+      let equalFrames = 0;
+      const fail = (message: string) => {
+        setTimeout(() => { throw new Error(message); }, 0);
+      };
+      const poll = () => {
+        if (!search.isExpanded()) {
+          fail("Search collapsed before rest focus settled");
+          return;
+        }
+        const active = deepActive();
+        if (!blurred) {
+          if (active === input) {
+            input.blur();
+            blurred = true;
+            previous = undefined;
+            equalFrames = 0;
+          } else if (performance.now() >= deadline) {
+            fail("Search expanded rest focus never landed on input before deadline");
+            return;
+          }
+          requestAnimationFrame(poll);
+          return;
+        }
+        if (active === input || (active instanceof Node && search.element.contains(active))) {
+          if (active instanceof HTMLElement) active.blur();
+          previous = undefined;
+          equalFrames = 0;
+        } else if (previous !== undefined && active === previous) {
+          equalFrames += 1;
+          if (equalFrames >= 2) {
+            search.element.dataset.restFocusSettled = "true";
+            return;
+          }
+        } else {
+          previous = active;
+          equalFrames = 1;
+        }
+        if (performance.now() >= deadline) {
+          fail("Search post-blur activeElement did not stabilize across two consecutive frames before deadline");
+          return;
+        }
+        requestAnimationFrame(poll);
+      };
+      requestAnimationFrame(poll);
+    }
+  }
 };
 
 const input=".mtrl-search__input";
 const search=".mtrl-search";
 const bar=".mtrl-search__container";
 const parts = [
-  part("input",input),part("root",search),part("header",bar),part("surface",".mtrl-search__surface"),part("backdrop",".mtrl-search__surface","::backdrop"),
-  part("label",input,"::placeholder"),part("inputWrap",".mtrl-search__input-wrapper"),
-  part("leading",".mtrl-search__leading-icon"),part("leadingGlyph",".mtrl-search__leading-icon svg"),
-  part("trailing",".mtrl-search__trailing-icon"),part("trailingGlyph",".mtrl-search__trailing-icon svg"),
+  part("input",input),part("root",search),part("header",bar),part("container",bar),part("state-layer",bar),
+  part("surface",".mtrl-search__surface"),part("backdrop",".mtrl-search__surface","::backdrop"),
+  part("label",input,"::placeholder"),part("supporting-text",input,"::placeholder"),part("input-text",input),
+  part("inputWrap",".mtrl-search__input-wrapper"),
+  part("leading",".mtrl-search__leading-icon"),part("leadingGlyph",".mtrl-search__leading-icon svg"),part("leading-icon",".mtrl-search__leading-icon svg"),
+  part("trailing",".mtrl-search__trailing-icon"),part("trailingGlyph",".mtrl-search__trailing-icon svg"),part("trailing-icon",".mtrl-search__trailing-icon svg"),
   part("clear",".mtrl-search__clear-button"),part("clearGlyph",".mtrl-search__clear-button svg"),
   part("avatar",".mtrl-search__avatar"),part("avatarGlyph",".mtrl-search__avatar > *"),
   part("divider",".mtrl-search__divider"),part("results",".mtrl-search__content"),
@@ -47,13 +109,31 @@ const parts = [
 ];
 
 const cases:Case[]=[];
-for(const variant of ["contained","divided"] as const) {
-  const base:Data={variant,view:"bar",direction:"ltr",state:"rest",empty:true};
+for(const searchVariant of ["contained","divided"] as const) {
+  const base:Data={searchVariant,variant:"bar",view:"bar",direction:"ltr",state:"rest",empty:true};
   const add=(id:string,config:Data,scheme:"light"|"dark"="light",density=0)=>{
+    const probeVariant:Data["variant"] = config.view === "bar" ? "bar" : "view";
+    const probeScope:Data["scope"] = config.view === "fullscreen" ? "fullscreen" : config.avatar ? "avatar" : undefined;
+    const fullConfig:Data = {
+      ...config,
+      variant: probeVariant,
+      ...(probeScope ? { scope: probeScope } : {}),
+      ...(config.state === "rest" ? { blurOnRest: true } : {}),
+    };
+    const restSettled = config.state === "rest" && config.view !== "bar"
+      ? [part("verifiedState", `${search}[data-rest-focus-settled="true"] ${input}[aria-expanded="true"]`)]
+      : interaction("verifiedState", input, config.state);
     cases.push({
-      id:`${variant}/${id}`,mount,config,scheme,density,properties:fieldProperties,before:config.view==="bar"?0:380,
+      id:`${searchVariant}/${id}`,mount,config:fullConfig,scheme,density,properties:fieldProperties,before:config.view==="bar"?0:380,
       state:config.state,focusTarget:config.state==="focus"?input:undefined,
-      parts:[...parts,...interaction("verifiedState",input,config.state)],
+      parts:[...parts,...restSettled],
+      ...(config.state === "rest" ? {
+        declaredGaps: [{
+          part: "surface-tint-layer",
+          reason: "The search bar and view paint their tonal surface directly without a separate surface-tint layer.",
+          disposition: "literal" as const,
+        }],
+      } : {}),
     });
   };
   for(const scheme of ["light","dark"] as const) {
@@ -67,16 +147,18 @@ for(const variant of ["contained","divided"] as const) {
   for(const density of [-1,-2,-3]) add(`bar/density/${density}`,base,"light",density);
   add("bar/rtl",{...base,direction:"rtl"});
   add("docked/rtl",{...base,view:"docked",direction:"rtl",empty:false});
+  add("docked/light/hover",{...base,view:"docked",empty:false,state:"hover"});
   add("docked/light/focus",{...base,view:"docked",empty:false,state:"focus"});
-  if (variant === "contained") {
+  add("docked/light/pressed",{...base,view:"docked",empty:false,state:"pressed"});
+  if (searchVariant === "contained") {
     for (const dockedContent of ["short", "tall"] as const) {
       add(`docked/light/${dockedContent}-content`, {...base, view:"docked", dockedContent});
       cases.at(-1)!.viewport = { width: 960, height: 600 };
     }
   }
-  if (variant === "contained") cases.push({
+  if (searchVariant === "contained") cases.push({
     id: "contained/bar/light/avatar-focus", mount,
-    config: {...base, avatar: true, clickable: true, state: "focus"},
+    config: {...base, scope: "avatar", avatar: true, clickable: true, state: "focus"},
     state: "focus", focusTarget: ".mtrl-search__avatar", properties: fieldProperties,
     parts: [...parts, part("verifiedState", ".mtrl-search__avatar:focus-visible")],
   });

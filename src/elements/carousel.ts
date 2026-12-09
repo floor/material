@@ -177,8 +177,7 @@ const carouselSpec = {
       const layer = root.querySelector('[part="carousel"] > [part="scroller"] > [part="track"] > [part="layer"]');
       if (layer) {
         const style = root.querySelector<HTMLStyleElement>(`[part="carousel"] > style[${PREVIEW_STYLE}]`) ?? undefined;
-        const authoredSize = Number(style?.getAttribute(PREVIEW_STYLE)) || undefined;
-        previews.set(host, { elements: Array.from(layer.children) as HTMLElement[], style, authoredSize });
+        previews.set(host, { elements: Array.from(layer.children) as HTMLElement[], style });
       }
       return null;
     },

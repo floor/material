@@ -22,6 +22,10 @@ import { join, relative, resolve } from "node:path";
 import type { CDPSession, Page } from "playwright";
 import { launchChromium } from "./browser-profile";
 import {
+  CEILING_BLIND_SPOT, commitIdleCeiling, heapWarmupCount, idleRowIsNamedNoisy, NOISY_IDLE_ROWS,
+  readIdleCeilingRuns, replaceIdleCeiling, reviewIdleCeiling,
+} from "./heap-ceiling";
+import {
   formatIdle, HEAP_CALCULATION, HEAP_COMMAND, HEAP_JSON, HEAP_MARKDOWN, idleMeasurement, renderHeapMarkdown,
   type HeapBudgetReport,
 } from "./heap-budget-report";
@@ -33,6 +37,9 @@ const reportOnly = process.argv.includes("--report");
 const trials = smoke ? 1 : 3;
 const write = process.argv.includes("--write");
 assert(!write || (!smoke && !reportOnly), "--write requires a full heap budget run");
+const ceilingRunsArg = process.argv.find((arg) => arg.startsWith("--ceiling-runs="))?.slice("--ceiling-runs=".length);
+const ceilingReason = process.argv.find((arg) => arg.startsWith("--ceiling-reason="))?.slice("--ceiling-reason=".length);
+const ceilingRuns = ceilingRunsArg === undefined ? undefined : readIdleCeilingRuns(readFileSync(ceilingRunsArg, "utf8"));
 const version = process.argv.find(arg => arg.startsWith("--version="))?.slice("--version=".length);
 const output = process.argv.find(arg => arg.startsWith("--output-dir="))?.slice("--output-dir=".length);
 assert(write || (version === undefined && output === undefined), "Report options require --write");
@@ -68,7 +75,14 @@ interface ComponentBudget {
 
 // Five leading components from the memory specification:
 // textField, carousel, button, switch, checkbox.
-// Live idle ceilings = ceil(measured + max(100 B, 3%)).
+// Live idle ceilings = ceil(max of 5 gate runs + max(150 B, 2% of that max)).
+// The reading compared with a ceiling stays the median of 3 trials. A ceiling
+// cannot see a loss under the margin plus swing, about 150-300 B per leaf.
+// timepicker element and divider element stay noisy until that spread's cause
+// is known. The warm-up count stays at most 200: 500 and 1,000 inflate the
+// 200-instance checkbox reading. A 159 B gap against a report is that report
+// harness at warm-up 20. One 56 B step in five runs at 1,000 instances is
+// noise; the ceiling still uses the max.
 // Repeated-cycle r2 - r1 JS data ceiling = 4,096 B (objects, closures,
 // contexts, arrays, Set/WeakMap backing; excludes V8 code/metadata).
 // Repeated-cycle r2 - r1 code+metadata ceiling = bounded allowance for V8
@@ -550,15 +564,18 @@ interface WindowBench {
 }
 
 const failures: string[] = [];
+const ceilingEdits: { id: string; kind: "factory" | "element"; ceiling: number }[] = [];
 
 try {
+  console.log(`[ceiling] noisy until the cause is known: ${NOISY_IDLE_ROWS.map((row) => `${row.id} ${row.kind}`).join(", ")}`);
+  console.log(`[ceiling] ${CEILING_BLIND_SPOT}`);
   // Part 1: Five components (idle live B/inst, factory subscription delta,
   // zero surviving element hosts, and repeated-cycle round2 - round1).
   for (const spec of COMPONENT_BUDGETS) {
     const n = smoke ? 20 : spec.n;
     // The text field keeps its live DOM accessor and remains report-only.
     const checkShape = ["switch", "button", "textField"].includes(spec.id);
-    const warmup = smoke ? 5 : Math.min(200, Math.max(20, Math.floor(n / 5)));
+    const warmup = heapWarmupCount(n, smoke);
 
     const facIdleLive: number[] = [];
     const facSubLive: number[] = [];
@@ -656,8 +673,28 @@ try {
     const medElR2R1Data = median(elR2R1Data);
     const medElR2R1Code = median(elR2R1Code);
     const facSubDelta = medFacSub - medFacIdle;
-    const factory = idleMeasurement(medFacIdle, spec.factoryIdleMaxB);
-    const element = idleMeasurement(medElIdle, spec.elementIdleMaxB);
+    const ceilingOf = (kind: "factory" | "element", stored: number): number => {
+      const runs = ceilingRuns?.find((row) => row.id === spec.id && row.kind === kind)?.runs;
+      if (!runs) return stored;
+      const review = reviewIdleCeiling(stored, runs, idleRowIsNamedNoisy(spec.id, kind));
+      const committed = commitIdleCeiling(review, ceilingReason);
+      console.log(
+        `[ceiling] ${spec.id} ${kind} stored=${stored} max=${review.max} next=${review.next} ` +
+          `${review.noisy ? "noisy" : review.action}${review.stale ? " stale" : ""}`,
+      );
+      if (committed.failure) {
+        if (!smoke && !reportOnly) failures.push(`${spec.id} ${kind} ceiling: ${committed.failure}`);
+        return stored;
+      }
+      if (committed.ceiling !== stored) {
+        if (write) ceilingEdits.push({ id: spec.id, kind, ceiling: committed.ceiling });
+        else if (!smoke && !reportOnly) failures.push(`${spec.id} ${kind} ceiling ${stored} must become ${committed.ceiling} in this edit`);
+        return write ? committed.ceiling : stored;
+      }
+      return stored;
+    };
+    const factory = idleMeasurement(medFacIdle, ceilingOf("factory", spec.factoryIdleMaxB));
+    const element = idleMeasurement(medElIdle, ceilingOf("element", spec.elementIdleMaxB));
     report?.components.push({ component: spec.id, instances: n, factory, element });
 
     console.log(
@@ -815,6 +852,11 @@ try {
     failures.push(`batch surviving m-button elements ${maxBatchSurv} !== 0`);
   }
 
+  if (write && ceilingEdits.length > 0) {
+    let source = read(join(root, "scripts/check-heap-budgets.ts"));
+    for (const edit of ceilingEdits) source = replaceIdleCeiling(source, edit.id, edit.kind, edit.ceiling);
+    await Bun.write(join(root, "scripts/check-heap-budgets.ts"), source);
+  }
   if (report) {
     const directory = output ? resolve(output) : root;
     await mkdir(directory, { recursive: true });

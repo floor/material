@@ -29,6 +29,7 @@ const tables: ComponentTables = {
     container: "root",
     icon: "icon",
     "state-layer": "state layer",
+    "pressed.state-layer.color": "ripple wave",
   },
   cases: [
     { match: { group: "default" }, fixtureCase: "filled/s/rest" },
@@ -52,13 +53,27 @@ const tables: ComponentTables = {
     ...variants.flatMap(variant => [
       { match: { variant }, fixtureCase: `${variant}/m/rest` },
       { match: { variant, state: "disabled" as const }, fixtureCase: `${variant}/m/disabled` },
+      { match: { variant, state: "hover" as const }, fixtureCase: variant === "filled" ? "filled/m/hover" : `${variant}/m/ordinary/hover` },
+      { match: { variant, state: "focus-visible" as const }, fixtureCase: variant === "filled" ? "filled/m/focus" : variant === "standard" ? "standard/m/focus" : `${variant}/m/ordinary/focus-visible` },
+      { match: { variant, state: "pressed" as const }, fixtureCase: variant === "filled" ? "filled/m/pressed" : `${variant}/m/ordinary/pressed` },
       ...sizes.map(([, size]) => ({ match: { variant, size }, fixtureCase: `${variant}/${size}/rest` })),
-      ...toggles.map(toggle => ({ match: { variant, toggle }, fixtureCase: `${variant}/m/toggle ${toggle}` })),
+      ...toggles.flatMap(toggle => [
+        { match: { variant, toggle }, fixtureCase: `${variant}/m/toggle ${toggle}` },
+        { match: { variant, toggle, state: "hover" as const }, fixtureCase: `${variant}/m/toggle ${toggle}/hover` },
+        { match: { variant, toggle, state: "focus-visible" as const }, fixtureCase: `${variant}/m/toggle ${toggle}/focus-visible` },
+        { match: { variant, toggle, state: "pressed" as const }, fixtureCase: `${variant}/m/toggle ${toggle}/pressed` },
+        ...(variant === "outlined" ? [{ match: { variant, toggle, state: "disabled" as const }, fixtureCase: `outlined/m/toggle ${toggle}/disabled` }] : []),
+      ]),
     ]),
-    { match: { variant: "filled", state: "hover" }, fixtureCase: "filled/m/hover" },
-    { match: { variant: "filled", state: "focus-visible" }, fixtureCase: "filled/m/focus" },
-    { match: { variant: "filled", state: "pressed" }, fixtureCase: "filled/m/pressed" },
-    { match: { variant: "standard", state: "focus-visible" }, fixtureCase: "standard/m/focus" },
+    { match: { state: "hover" as const }, fixtureCase: "filled/m/hover" },
+    { match: { state: "focus-visible" as const }, fixtureCase: "filled/m/focus" },
+    { match: { state: "pressed" as const }, fixtureCase: "filled/m/pressed" },
+    { match: { state: "disabled" as const }, fixtureCase: "filled/m/disabled" },
+    ...toggles.flatMap(toggle => [
+      { match: { toggle, state: "hover" as const }, fixtureCase: `filled/m/toggle ${toggle}/hover` },
+      { match: { toggle, state: "focus-visible" as const }, fixtureCase: `filled/m/toggle ${toggle}/focus-visible` },
+      { match: { toggle, state: "pressed" as const }, fixtureCase: `filled/m/toggle ${toggle}/pressed` },
+    ]),
   ],
   approved: {
     ...approved,
@@ -71,7 +86,6 @@ const tables: ComponentTables = {
     "md.comp.icon-button.selected.container.shape.square": "icon-button/corner/selected-square-s",
   },
   manual: [
-    { suffix: "pressed.state-layer.color", reason: "The ripple paint is read in a separate case that does not contain the regular press case's parts." },
     { suffix: "pressed.state-layer.opacity", reason: "The hover layer and held ripple paint simultaneously. The wave opacity alone does not establish a composite opacity." },
   ],
 };

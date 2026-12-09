@@ -75,16 +75,16 @@
           }
         },
         "material": {
-          "value": "Level0",
+          "value": "Level2",
           "engines": null,
           "resolved": {
-            "elevation": "0dp",
-            "shadow": "none"
+            "elevation": "3dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 2px 6px 2px"
           }
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -873,17 +873,17 @@
           }
         },
         "material": {
-          "value": "OnSecondaryContainer",
+          "value": "Secondary",
           "engines": null,
           "resolved": {
-            "light": "#1D192B",
-            "dark": "#E8DEF8",
-            "seed": "#354B40"
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
           }
         },
         "status": {
-          "spec": "drift",
-          "compose": "match"
+          "spec": "match",
+          "compose": "drift"
         },
         "note": "The released ShortNavigationBarItem sets the inline selected label to the active icon colour.",
         "issue": null
@@ -1483,20 +1483,19 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Level0",
+          "value": "Level2",
           "engines": null,
           "resolved": {
-            "elevation": "0dp",
-            "shadow": "none"
+            "elevation": "3dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 2px 6px 2px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "navigation-bar/m3/nav-bar/container/height",
@@ -2549,7 +2548,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "702bddad3cccf6ad56716ea5f81237a6204bdec044260bee0ef1153b66c1d264",
-    "measurementHash": "4d2ed1057618ef2cb5b270a59a2dfd72c6b0d1eb49a4602bf84d42548253da34"
+    "inputHash": "39303e1e734b79dcaffeadd50f016f5e2197591b371cea9fb2c6b290b52355ff",
+    "measurementHash": "5d52d8bc3a72dc60737590965748ff46fc6f859492e950f836dc121cb6944fd3"
   }
 }

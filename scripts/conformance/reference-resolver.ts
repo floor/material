@@ -9,7 +9,7 @@ const root = join(import.meta.dir, "../..");
 export type ResolutionState = "measured" | "not-yet-measured" | "not-measurable" | "not-applicable" | "not-implemented" | "accepted-deviation";
 type NotMeasurableReason = "motion" | "haptics" | "android-only" | "behaviour";
 export type ResolutionReason = NotMeasurableReason | "missing-measurement" | "unknown-token" |
-  "deprecated" | "superseded" | "unimplemented-variant" | "accepted-deviation";
+  "deprecated" | "superseded" | "not-applicable" | "unimplemented-variant" | "accepted-deviation";
 export type ValueSource =
   | { kind: "m3"; snapshot: string; date: string; sha256: string; carbon?: string }
   | { kind: "compose"; version: string; commit: string };
@@ -108,6 +108,14 @@ const superseded: ReadonlyArray<{ prefix: string; replacement: string }> = [
   { prefix: "md.comp.navigation-rail.", replacement: "md.comp.nav-rail" },
   { prefix: "md.comp.navigation-bar.", replacement: "md.comp.nav-bar" },
 ];
+/** Tokens inherited from a shared M3 token module that M3's own page prose excludes for a specific component. */
+const notApplicableByPage: ReadonlyArray<{ cataloguePage: string; pattern: RegExp; reason: string }> = [
+  {
+    cataloguePage: "split-button",
+    pattern: /^md\.comp\.button\.[^.]+\.(?:selected|unselected)\./,
+    reason: "Not applicable to split button: unlike toggle buttons, the split button color doesn't change when selected; only a state layer is applied (https://m3.material.io/components/split-button/specs, read 2026-12-09).",
+  },
+];
 /** Rows the accepted-deviation ruling covers: kept in the denominator, outside measured, with the reason.
  * M3 replaced the surface-tint overlay with the surface-container roles, which this library paints
  * directly, so no separate tint layer is painted. The superseded baseline sets keep their
@@ -188,7 +196,7 @@ const missingVariants = [
     pattern: /^md\.comp\.slider\.with-overlap\.handle\.outline\.(?:width|color)$/,
     key: "slider/overlap-handle-outline",
     issue: 1167,
-  },  { pattern: /^md\.comp\.fab\.surface\./, key: "fab/surface", issue: 1154 },
+  },  { pattern: /^md\.comp\.(?:extended-)?fab\.surface\./, key: "fab/surface", issue: 1154 },
   { pattern: /^md\.comp\.(?:elevated|filled|outlined)-card\.icon\.color$/, key: "card/icon", issue: 1155 },
   { pattern: /^md\.comp\.(?:outlined|filled)-select\.text-field\.(?:error\.)?(?:hover\.|focus\.|disabled\.)?leading-icon\.(?:color|opacity|size)$/, key: "select/leading-icon", issue: 1168 },
   { pattern: /^md\.comp\.app-bar\.(?:small|medium|large)\.subtitle\.font$/, key: "app-bar/subtitle", issue: 1236 },
@@ -312,6 +320,14 @@ function resolveEntry(entry: CatalogueEntry, measured: boolean): Resolution {
       : declared ? `Deprecated in M3 in favour of ${declared.replacement} (${declared.url}, read ${declared.read})`
       : "Deprecated in the M3 catalogue",
     ...((replacement ?? declared?.replacement) && { replacement: replacement ?? declared!.replacement }),
+  };
+  const pageNotApplicable = notApplicableByPage.find(
+    rule => rule.cataloguePage === cataloguePage && rule.pattern.test(token),
+  );
+  if (pageNotApplicable) return {
+    ...base, state: "not-applicable", inDenominator: false,
+    reasonCode: "not-applicable",
+    reason: pageNotApplicable.reason,
   };
   const deviation = acceptedDeviations.find(candidate => candidate.pattern.test(token));
   if (deviation) return {
