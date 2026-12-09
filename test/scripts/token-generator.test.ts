@@ -195,7 +195,7 @@ test("navigation tab tokens with no toggle stay off the unselected tab", () => {
   const { rows, manual } = generateComponentRows("tabs");
   const unmatched = manual.filter(entry => entry.reason.includes("no matching fixture case"));
   expect(unmatched.filter(entry => entry.token.startsWith("md.comp.secondary-navigation-tab."))).toHaveLength(2);
-  expect(unmatched.filter(entry => entry.token.startsWith("md.comp.primary-navigation-tab."))).toHaveLength(13);
+  expect(unmatched.filter(entry => entry.token.startsWith("md.comp.primary-navigation-tab."))).toHaveLength(1);
   expect(rows).toHaveLength(40);
   const layers = rows.filter(row => row.m3Token.includes(".state-layer."));
   expect(layers).toHaveLength(12);
