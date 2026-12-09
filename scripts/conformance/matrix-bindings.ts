@@ -7,6 +7,7 @@ import { listCoverageSpecs } from "./list-bindings";
 import { menuCoverageSpecs } from "./menu-bindings";
 import { selectCoverageSpecs } from "./select-bindings";
 import { textFieldCoverageSpecs } from "./text-field-bindings";
+import { timePickerCoverageSpecs } from "./timepicker-bindings";
 import type { FixtureBinding, Probe, RowBinding, RowSpec, SpecReference } from "./matrix-types";
 import { appendGeneratedRows, generateComponentRows, generatedTokenSpec, loadComponentTables } from "./token-generator";
 import publishedSpecs from "../../conformance/spec-values.json";
@@ -1099,6 +1100,7 @@ export const bindings: FixtureBinding[] = [
     ["dialog-content-side-padding/input", "Dialog content start padding", "spacing", "input/base/light", css("content", "paddingInlineStart"), undefined, "input"],
     ["dialog-top-padding/dial-vertical", "Dialog title top padding", "spacing", "dial/base/light", css("title", "paddingTop"), undefined, "dial, vertical"],
     ["dialog-bottom-padding/dial-vertical", "Dialog actions bottom padding", "spacing", "dial/base/light", css("actions", "paddingBottom"), undefined, "dial, vertical"],
+    ...timePickerCoverageSpecs,
   ], "timepicker"),
   fixture("toolbar", "Toolbar", [
     ["container-elevation/floating-horizontal-no-fab/rest", "Floating toolbar default elevation without FAB", "elevation", "floating/standard/base/light", elevation("bar")],
