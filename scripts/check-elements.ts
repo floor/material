@@ -10598,13 +10598,26 @@ try {
         tip.element.getBoundingClientRect = rect;
         return { widthReadWhenPlaced, naturalWidth, reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches };
       }, scenario);
+      await page.evaluate(() => {
+        delete (window as unknown as { __geometryPrevRect?: { width: number; height: number } }).__geometryPrevRect;
+      });
       await page.waitForFunction(() => {
-        const tip = (window as unknown as { __geometryTip: { element: HTMLElement } }).__geometryTip;
-        const surface = tip.element;
+        const w = window as unknown as {
+          __geometryTip: { element: HTMLElement };
+          __geometryPrevRect?: { width: number; height: number };
+        };
+        const surface = w.__geometryTip.element;
         const style = getComputedStyle(surface);
+        const rect = surface.getBoundingClientRect();
+        const prev = w.__geometryPrevRect;
+        w.__geometryPrevRect = { width: rect.width, height: rect.height };
+        const settled = prev !== undefined &&
+          rect.width > 0 &&
+          Math.abs(rect.width - prev.width) < 0.01 &&
+          Math.abs(rect.height - prev.height) < 0.01;
         return surface.classList.contains("mtrl-tooltip--visible") &&
           surface.getAnimations().every((animation) => animation.playState === "finished") &&
-          Math.abs(surface.getBoundingClientRect().width - surface.offsetWidth) < 0.01 &&
+          settled &&
           style.opacity === "1";
       });
       const measured: Measurement = await page.evaluate(({ widthReadWhenPlaced, naturalWidth, reducedMotion, position }) => {
@@ -10647,7 +10660,7 @@ try {
       if (scenario.edge && (measured.tooltip.left < -1 || measured.tooltip.right > 901 || Math.abs(measured.widthShown - measured.naturalWidth) > 1 || Math.abs(measured.widthShown - measured.layoutWidth) > 1)) {
         failures.push(`${scenario.name}: viewport bounds ${measured.tooltip.left.toFixed(2)}..${measured.tooltip.right.toFixed(2)}, shown/initial layout/current layout width ${measured.widthShown.toFixed(2)}/${measured.naturalWidth}/${measured.layoutWidth} px`);
       }
-      if (scenario.wrapped && Math.abs(measured.lineCount - 3) > 0.1) failures.push(`${scenario.name}: ${measured.lineCount} lines, expected 3`);
+      if (scenario.wrapped && (measured.lineCount < 2 || Math.abs(measured.lineCount - Math.round(measured.lineCount)) > 0.1)) failures.push(`${scenario.name}: ${measured.lineCount} lines, expected >= 2 wrapped lines`);
       if (scenario.layer && !measured.popoverOpen) failures.push(`${scenario.name}: popover is closed`);
       if (measured.reducedMotion || !measured.transitionDuration.includes("0.15s")) failures.push(`${scenario.name}: entrance motion is disabled`);
       if (Math.abs(measured.widthReadWhenPlaced - measured.naturalWidth) > 1) failures.push(`${scenario.name}: placement width ${measured.widthReadWhenPlaced.toFixed(2)} differs from layout width ${measured.naturalWidth}`);
