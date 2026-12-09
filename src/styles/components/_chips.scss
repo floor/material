@@ -287,9 +287,9 @@ $container: "#{base.$prefix}-chips";
     // Use half of the 8px padding before the trailing icon's button. The
     // other half stays on the label side, and the chip keeps its width.
     &__remove, &__trailing-action {
-        &::before { @include d.start(-4px, $arm: false); }
+        &::before { @include d.start(0, $arm: false); }
         @include d.arms {
-            &::before { left: 0; right: -4px; }
+            &::before { left: 0; right: 0; }
         }
     }
 }
@@ -335,6 +335,12 @@ $container: "#{base.$prefix}-chips";
         flex-wrap: wrap;
         $row-gap: var(--#{base.$prefix}-chips-row-gap, #{v.spacing("2")});
         gap: $row-gap v.spacing("2");
+
+        // Rows that carry a removable chip need a 16 row gap: the 48 px close
+        // target overhangs its 32 px row by 8 above and below, so 32 + 16 keeps
+        // two rows' remove targets from overlapping. The token stays
+        // consumer-overridable.
+        &:has(.#{$component}__remove) { --#{base.$prefix}-chips-row-gap: #{v.spacing("4")}; }
 
         .#{$component}__action::before, .#{$component}__remove::before, .#{$component}__trailing-action::before {
             $overhang: max(-8px, calc(#{$row-gap} / -2));
