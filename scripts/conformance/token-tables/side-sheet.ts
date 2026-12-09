@@ -21,7 +21,7 @@ const tables: ComponentTables = {
   manual: [
     { suffix: "detached.container.shape", reason: "The detached fixture does not mount a detached surface. Its painted geometry is still docked." },
     { suffix: "docked.headline.type", reason: "The composite type has no pinned comparison value. Its individual metrics are measurable." },
-    { suffix: "docked.divider.color", reason: "The divider is not rendered by the fixture's sheet." },
+    { suffix: "docked.divider.color", reason: "The docked sheet does not paint a divider. The fixture declares that gap and has no binding row." },
   ],
 };
 
