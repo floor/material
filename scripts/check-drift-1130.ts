@@ -59,10 +59,25 @@ async function checkEngine(engine: "chromium" | "webkit") {
     await page.goto(server.url.href, { waitUntil: "networkidle" });
     await page.waitForFunction(() => (window as unknown as { __ready?: boolean }).__ready === true);
 
-    const loadedBefore = await page.evaluate(() =>
-      performance.getEntriesByType("resource").some((e) => e.name.includes("press-motion")),
-    );
-    assert.equal(loadedBefore, false, `${engine}: press-motion.js must not load before first pointerdown`);
+    // The split's guarantee is the ENTRY chunk: press-motion must not be inlined
+    // there (the build test asserts the marker too). The chunk itself may load
+    // before the first pointerdown: the component warms it on idle (or, where
+    // requestIdleCallback is absent as in WebKit, on a zero timeout), so a cold
+    // first press still animates on its first frame.
+    const idlePath = await page.evaluate(() => typeof (window as unknown as { requestIdleCallback?: () => void }).requestIdleCallback === "function");
+    const warmed = await page.waitForFunction(
+      () => performance.getEntriesByType("resource").some((e) => e.name.includes("press-motion")),
+      undefined, { timeout: 3000 },
+    ).then(() => true).catch(() => false);
+    assert.equal(warmed, true, `${engine}: the idle warm-up must load press-motion before the first press (idle path: ${idlePath ? "requestIdleCallback" : "timeout fallback"})`);
+    const afterFirstRender = await page.evaluate(() => {
+      const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+      const chunk = performance.getEntriesByType("resource").find((e) => e.name.includes("press-motion")) as PerformanceResourceTiming | undefined;
+      if (!nav || !chunk) return null;
+      return { chunkStart: chunk.startTime, firstRender: nav.domContentLoadedEventEnd };
+    });
+    assert.ok(afterFirstRender && afterFirstRender.chunkStart >= afterFirstRender.firstRender,
+      `${engine}: press-motion must load after the initial render, not during it (${JSON.stringify(afterFirstRender)})`);
 
     const restWidths = await page.evaluate(() =>
       Array.from(document.querySelectorAll<HTMLElement>(".mtrl-button-group > button"), (b) => b.getBoundingClientRect().width),
@@ -86,7 +101,7 @@ async function checkEngine(engine: "chromium" | "webkit") {
     const deltaMiddle = Math.round((pressed.widths[1]! - restWidths[1]!) * 100) / 100;
     const deltaLeft = Math.round((pressed.widths[0]! - restWidths[0]!) * 100) / 100;
     const deltaRight = Math.round((pressed.widths[2]! - restWidths[2]!) * 100) / 100;
-    console.log(`${engine}: loadedBefore=${loadedBefore} loadedAfter=${pressed.loadedAfter} pressing=${pressed.pressing} deltaMiddle=+${deltaMiddle}px deltaNeighbors=[${deltaLeft}px, ${deltaRight}px]`);
+    console.log(`${engine}: warmPath=${idlePath ? "requestIdleCallback" : "timeout fallback"} warmed=${warmed} afterFirstRender=${afterFirstRender ? afterFirstRender.chunkStart >= afterFirstRender.firstRender : "unknown"} loadedAfter=${pressed.loadedAfter} pressing=${pressed.pressing} deltaMiddle=+${deltaMiddle}px deltaNeighbors=[${deltaLeft}px, ${deltaRight}px]`);
     assert.equal(pressed.loadedAfter, true, `${engine}: press-motion.js should load on first pointerdown`);
     assert.equal(pressed.pressing, true, `${engine}: --pressing class should activate on first press`);
     assert.ok(deltaMiddle > 2, `${engine}: middle button should widen on first press (got ${deltaMiddle}px)`);

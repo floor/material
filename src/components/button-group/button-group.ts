@@ -245,6 +245,35 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
       });
     };
 
+    // Warm the optional press-motion chunk when the page goes idle, so a first
+    // press still animates on its first frame after the lazy split.
+    const warmPressMotion = () => {
+      if (pressMotionFactory || pressMotionLoading || destroyed) return;
+      pressMotionLoading = true;
+      void import("./press-motion").then(({ createPressMotion: factory }) => {
+        pressMotionFactory = factory;
+        if (destroyed || kind !== 'standard' || expandedRatio <= 0 || currentOrientation !== 'horizontal' ||
+            !component.element.isConnected || pendingPointers.size === 0) return;
+        pressMotion ??= factory(component.element, buttons.map(item => item.element), baseConfig.prefix, expandedRatio);
+        for (const pending of pendingPointers.values()) {
+          if (!buttons[pending.index]?.disabled?.isDisabled()) {
+            pressMotion.press(pending.index, pending.event);
+          }
+        }
+      }).catch(() => {
+        // The button group continues to work if its optional press-motion chunk cannot load.
+      }).finally(() => {
+        pressMotionLoading = false;
+        clearPendingPress();
+      });
+    };
+    // Client only: never schedule during SSR or a non-DOM import. WebKit has
+    // no requestIdleCallback; the timeout fallback covers it.
+    if (typeof window !== "undefined") {
+      if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(warmPressMotion, { timeout: 2000 });
+      else window.setTimeout(warmPressMotion, 0);
+    }
+
     const emitChange = (button?: ButtonComponent, originalEvent?: Event) => {
       const selected = buttons.filter(b => selectedValues.has(valueOf(b)));
       const changeEvent: ButtonGroupChangeEvent = {
