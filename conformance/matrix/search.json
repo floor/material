@@ -1901,6 +1901,40 @@
         "issue": null
       },
       {
+        "id": "search/probe/bar/icon-label-gap",
+        "property": "Leading target to input",
+        "aspect": "spacing",
+        "m3Token": "md.comp.search-bar.contained.icon-label.gap",
+        "case": "probe/bar/rest",
+        "element": "leading",
+        "variant": "bar",
+        "state": "icon-label-gap",
+        "density": 0,
+        "spec": {
+          "value": "4dp",
+          "url": "https://m3.material.io/components/search/specs",
+          "section": "Tokens & specs · md.comp.search-bar.contained.icon-label.gap",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "4px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "search/probe/bar/input-text-font",
         "property": "Input text font",
         "aspect": "typography",
@@ -1942,6 +1976,210 @@
         "candidate": true
       },
       {
+        "id": "search/probe/bar/label-trailing-icon-space",
+        "property": "Input to trailing glyph",
+        "aspect": "spacing",
+        "m3Token": "md.comp.search-bar.trailing-icon.label-trailing-icon-space",
+        "case": "probe/bar/rest",
+        "element": "input",
+        "variant": "bar",
+        "state": "label-trailing-icon-space",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/search/specs",
+          "section": "Tokens & specs · md.comp.search-bar.trailing-icon.label-trailing-icon-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "search/probe/bar/leading-icon-label-space",
+        "property": "Leading glyph to input",
+        "aspect": "spacing",
+        "m3Token": "md.comp.search-bar.leading-icon.leading-icon-label-space",
+        "case": "probe/bar/rest",
+        "element": "leadingGlyph",
+        "variant": "bar",
+        "state": "leading-icon-label-space",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/search/specs",
+          "section": "Tokens & specs · md.comp.search-bar.leading-icon.leading-icon-label-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "search/probe/bar/trailing-actions-gap",
+        "property": "Gap between trailing actions",
+        "aspect": "spacing",
+        "m3Token": "md.comp.search-bar.contained.trailing-actions.gap",
+        "case": "probe/bar/trailing-pair",
+        "element": "trailing",
+        "variant": "bar",
+        "state": "trailing-actions-gap",
+        "density": 0,
+        "spec": {
+          "value": "0dp",
+          "url": "https://m3.material.io/components/search/specs",
+          "section": "Tokens & specs · md.comp.search-bar.contained.trailing-actions.gap",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "search/probe/bar/trailing-actions-leading-space",
+        "property": "Space before trailing actions",
+        "aspect": "spacing",
+        "m3Token": "md.comp.search-bar.contained.trailing-actions.leading-space",
+        "case": "probe/bar/rest",
+        "element": "inputWrap",
+        "variant": "bar",
+        "state": "trailing-actions-leading-space",
+        "density": 0,
+        "spec": {
+          "value": "4dp",
+          "url": "https://m3.material.io/components/search/specs",
+          "section": "Tokens & specs · md.comp.search-bar.contained.trailing-actions.leading-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "4px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "search/probe/bar/trailing-actions-trailing-space",
+        "property": "Space after trailing actions",
+        "aspect": "spacing",
+        "m3Token": "md.comp.search-bar.contained.trailing-actions.trailing-space",
+        "case": "probe/bar/rest",
+        "element": "trailing",
+        "variant": "bar",
+        "state": "trailing-actions-trailing-space",
+        "density": 0,
+        "spec": {
+          "value": "4dp",
+          "url": "https://m3.material.io/components/search/specs",
+          "section": "Tokens & specs · md.comp.search-bar.contained.trailing-actions.trailing-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "4px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "search/probe/view/bar-results-gap",
+        "property": "Header to results",
+        "aspect": "spacing",
+        "m3Token": "md.comp.search-view.contained.docked.bar-results.gap",
+        "case": "probe/view/rest",
+        "element": "header",
+        "variant": "view",
+        "state": "bar-results-gap",
+        "density": 0,
+        "spec": {
+          "value": "2dp",
+          "url": "https://m3.material.io/components/search/specs",
+          "section": "Tokens & specs · md.comp.search-view.contained.docked.bar-results.gap",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "2px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "search/probe/view/container-elevation",
         "property": "No shadow, tonal surface, Level0",
         "aspect": "elevation",
@@ -1975,6 +2213,77 @@
             "elevation": "0dp",
             "shadow": "none"
           }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "search/probe/view/docked-container-shape",
+        "property": "Docked header top corners",
+        "aspect": "shape",
+        "m3Token": "md.comp.search-view.docked.container.shape",
+        "case": "divided/docked/light/rest",
+        "element": "header",
+        "variant": "view",
+        "state": "docked-container-shape",
+        "density": 0,
+        "spec": {
+          "value": "CornerExtraLarge",
+          "url": "https://m3.material.io/components/search/specs",
+          "section": "Tokens & specs · md.comp.search-view.docked.container.shape",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerExtraLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "28px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "search/probe/view/icon-label-gap",
+        "property": "Leading target to input",
+        "aspect": "spacing",
+        "m3Token": "md.comp.search-view.contained.icon-label.gap",
+        "case": "probe/view/rest",
+        "element": "leading",
+        "variant": "view",
+        "state": "icon-label-gap",
+        "density": 0,
+        "spec": {
+          "value": "4dp",
+          "url": "https://m3.material.io/components/search/specs",
+          "section": "Tokens & specs · md.comp.search-view.contained.icon-label.gap",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "4px",
+          "engines": null
         },
         "status": {
           "spec": "match",
@@ -2023,6 +2332,74 @@
         "note": "",
         "issue": null,
         "candidate": true
+      },
+      {
+        "id": "search/probe/view/label-trailing-icon-space",
+        "property": "Input to trailing glyph",
+        "aspect": "spacing",
+        "m3Token": "md.comp.search-view.trailing-icon.label-trailing-icon-space",
+        "case": "probe/view/empty",
+        "element": "input",
+        "variant": "view",
+        "state": "label-trailing-icon-space",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/search/specs",
+          "section": "Tokens & specs · md.comp.search-view.trailing-icon.label-trailing-icon-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "search/probe/view/leading-icon-label-space",
+        "property": "Leading glyph to input",
+        "aspect": "spacing",
+        "m3Token": "md.comp.search-view.leading-icon.leading-icon-label-space",
+        "case": "probe/view/empty",
+        "element": "leadingGlyph",
+        "variant": "view",
+        "state": "leading-icon-label-space",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/search/specs",
+          "section": "Tokens & specs · md.comp.search-view.leading-icon.leading-icon-label-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
       },
       {
         "id": "search/trailing-icon/contained",
@@ -2123,7 +2500,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "03d9000911dbdb84759e39610d2b802b330ffd97ccfae057db7121f250fa57d3",
-    "measurementHash": "c788d2e2efee5538adeae70e51d8660bd87a9e53903d7c70fc6f7d2ac9c1d2aa"
+    "inputHash": "d7f72c3879b27695fb315724e541e42e0ee577538197d3fc2bb9a6d7e0c1545b",
+    "measurementHash": "d8b5f63d01102ca1722386f955fdd2085786dd4a775b49de2944b1ad3a5d7969"
   }
 }
