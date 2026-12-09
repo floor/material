@@ -12,9 +12,14 @@ covers as a deliberate deviation from M3 (the surface-tint overlay, replaced by 
 paints directly). Such a row stays in the denominator, is never counted as measured, and carries
 its reason and the issue that tracks it.
 
-`export-families.py` also writes `totals.json` next to the family files and prints the gate-log
-totals line. Those global totals count each unique `md.comp.*` token key once across all family
-pages (measured once if any family page measured it):
+`export-families.py` reads only the committed repository inputs (`conformance/reference-pins.json`,
+the pinned M3 catalogue, `conformance/compose-tokens-1.5.0.json`, `conformance/flutter-tokens-3.50.2.json`,
+and `conformance/matrix/*.json` at `M3_MATRIX_REF`) and fails loudly if any required input is missing or
+its pin hash does not match.
+
+It writes `totals.json` next to the family files and prints the gate-log totals line. Those global
+totals count each unique `md.comp.*` token key once across all family pages (measured once if any
+family page measured it):
 
 `denominator = measured + notYetMeasured + notMeasurable + notImplemented + acceptedDeviation`
 

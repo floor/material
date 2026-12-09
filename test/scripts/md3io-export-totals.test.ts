@@ -1,11 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 // The global md3.io totals must count each unique md.comp.* token key once
-// across all family pages, keeping not-applicable and no-value outside the
-// denominator and reporting each separately:
+// across all family pages from committed repository inputs, keeping
+// not-applicable and no-value outside the denominator and reporting each
+// separately:
 //   denominator = measured + notYetMeasured + notMeasurable + notImplemented + acceptedDeviation
 const md3ioDir = resolve(import.meta.dir, "../../scripts/conformance/md3io");
 const repo = resolve(import.meta.dir, "../..");
@@ -87,58 +88,13 @@ print(json.dumps(global_totals(families)))`);
     expect(totals.notMeasurable).toBe(0);
   });
 
-  test("real export-families.py run satisfies the denominator identity on deduplicated output", () => {
-    const tmp = mkdtempSync(join(tmpdir(), "md3io-export-totals-"));
+  test("real export-families.py run from committed inputs satisfies the denominator identity", () => {
+    const outDir = mkdtempSync(join(tmpdir(), "md3io-export-totals-"));
     try {
-      const cacheDir = join(tmp, "cache");
-      const flutterDir = join(tmp, "flutter");
-      const outDir = join(tmp, "out");
-      mkdirSync(cacheDir, { recursive: true });
-      mkdirSync(flutterDir, { recursive: true });
-      mkdirSync(outDir, { recursive: true });
-
-      const dsdb = (setName: string, tokenNames: string[]) => ({
-        system: {
-          tokenSets: [{ name: `sys/tokenSets/${setName}`, tokenSetName: setName, displayName: setName }],
-          tokens: tokenNames.map((tokenName, i) => ({
-            name: `sys/tokenSets/${setName}/tokens/t${i}`,
-            tokenName,
-          })),
-          values: [],
-        },
-      });
-
-      // Shared measured token across two families + not-applicable (superseded) + no-value (absent from catalogue).
-      writeFileSync(
-        join(cacheDir, "carbon-buttons.json"),
-        JSON.stringify(dsdb("md.comp.button", [
-          "md.comp.button.filled.container.color",
-          "md.comp.button.elevated.hovered.container.elevation",
-        ])),
-      );
-      writeFileSync(
-        join(cacheDir, "carbon-split-button.json"),
-        JSON.stringify(dsdb("md.comp.split-button", [
-          "md.comp.button.filled.container.color",
-          "md.comp.navigation-bar.container.color",
-        ])),
-      );
-      const indexPath = join(tmp, "index.json");
-      writeFileSync(indexPath, JSON.stringify({
-        Buttons: { file: "carbon-buttons.json" },
-        "Split buttons": { file: "carbon-split-button.json" },
-      }));
-      const composePath = join(tmp, "compose.json");
-      writeFileSync(composePath, JSON.stringify({ files: {} }));
-
       const proc = Bun.spawnSync(["python3", "-I", join(md3ioDir, "export-families.py")], {
         cwd: repo,
         env: {
           ...process.env,
-          M3_EXPORT_CACHE: cacheDir,
-          M3_EXPORT_INDEX: indexPath,
-          M3_EXPORT_FLUTTER: flutterDir,
-          M3_EXPORT_COMPOSE: composePath,
           M3_EXPORT_OUT: outDir,
           M3_MATRIX_WORKTREE: repo,
           M3_MATRIX_REF: "HEAD",
@@ -150,6 +106,18 @@ print(json.dumps(global_totals(families)))`);
       const err = proc.stderr.toString();
       expect(proc.exitCode, err || out).toBe(0);
 
+      const familyFiles = readdirSync(outDir).filter(f => f.endsWith("-family.json"));
+      expect(familyFiles).toHaveLength(37);
+
+      const pins = JSON.parse(readFileSync(join(repo, "conformance/reference-pins.json"), "utf8"));
+      const cat = JSON.parse(readFileSync(join(repo, pins.pins.m3AllComponents.file), "utf8"));
+      const uniqueCatalogueTokens = new Set<string>();
+      for (const comp of Object.values(cat.components) as { tokens: { token: string }[] }[]) {
+        for (const tok of comp.tokens) {
+          if (tok.token.startsWith("md.comp.")) uniqueCatalogueTokens.add(tok.token);
+        }
+      }
+
       const totalsDoc = JSON.parse(readFileSync(join(outDir, "totals.json"), "utf8"));
       const totals = totalsDoc.totals;
       expect(totals.measured).toBe(totals.match + totals.candidate + totals.differs);
@@ -160,13 +128,10 @@ print(json.dumps(global_totals(families)))`);
         + totals.notImplemented
         + totals.acceptedDeviation,
       );
-      // Shared button.filled.container.color counted once (in denominator);
-      // navigation-bar.container.color is not-applicable (outside);
-      // button.elevated.hovered.container.elevation is no-value (outside).
-      expect(totals.denominator).toBe(1);
-      expect(totals.measured).toBe(1);
-      expect(totals.excludedNotApplicable).toBe(1);
-      expect(totals.excludedNoValue).toBe(1);
+      expect(totals.denominator + totals.excludedNotApplicable + totals.excludedNoValue).toBe(
+        uniqueCatalogueTokens.size,
+      );
+      expect(totals.excludedNoValue).toBe(0);
       expect(out).toContain(
         `denominator ${totals.denominator}, measured ${totals.measured}`,
       );
@@ -174,7 +139,28 @@ print(json.dumps(global_totals(families)))`);
         `(outside denominator: notApplicable ${totals.excludedNotApplicable}, noValue ${totals.excludedNoValue})`,
       );
     } finally {
-      rmSync(tmp, { recursive: true, force: true });
+      rmSync(outDir, { recursive: true, force: true });
+    }
+  });
+
+  test("export-families.py fails loudly when a required input or ref is missing", () => {
+    const outDir = mkdtempSync(join(tmpdir(), "md3io-export-missing-"));
+    try {
+      const proc = Bun.spawnSync(["python3", "-I", join(md3ioDir, "export-families.py")], {
+        cwd: repo,
+        env: {
+          ...process.env,
+          M3_EXPORT_OUT: outDir,
+          M3_MATRIX_WORKTREE: repo,
+          M3_MATRIX_REF: "refs/does-not-exist-for-test",
+        },
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      expect(proc.exitCode).not.toBe(0);
+      expect(proc.stderr.toString()).toContain("invalid M3_MATRIX_REF");
+    } finally {
+      rmSync(outDir, { recursive: true, force: true });
     }
   });
 });
