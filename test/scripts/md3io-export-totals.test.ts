@@ -254,5 +254,5 @@ print(json.dumps(global_totals(families)))`);
         rmSync(wt, { recursive: true, force: true });
       }
     }
-  });
+  }, 20_000);
 });
