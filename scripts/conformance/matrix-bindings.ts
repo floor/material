@@ -989,9 +989,9 @@ export const bindings: FixtureBinding[] = [
     ["selected-handle-width", "Selected handle width", "size", "selected/rest", width("thumb"), "SwitchTokens.SelectedHandleWidth"],
     ["selected-track-colour", "Selected track tone", "colour", "selected/rest", colour("track"), "SwitchTokens.SelectedTrackColor"],
     ["selected-disabled-handle-colour", "Disabled selected handle tone", "colour", "selected/disabled", colour("thumb"), "SwitchTokens.DisabledSelectedHandleColor"],
-    // The disabled unselected thumb is the case already measured as Level0 with no shadow.
-    // The state-free token is Level1, so this row records that difference.
-    ["m3/switch/handle/elevation", "Handle elevation", "elevation", "unselected/disabled", elevation("thumb"),
+    // The thumb paints no shadow in any state. Rest is the default for this state-free token,
+    // and the reading is still Level0 against the Level1 spec.
+    ["m3/switch/handle/elevation", "Handle elevation", "elevation", "unselected/rest", elevation("thumb"),
       undefined, undefined, "md.comp.switch.handle.elevation",
       generatedTokenSpec("switch", "md.comp.switch.handle.elevation")],
   ]),

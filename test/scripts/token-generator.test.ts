@@ -559,7 +559,7 @@ test("state-free switch handle size and shadow stay manual", () => {
     .find(row => row.m3Token === "md.comp.switch.handle.elevation");
   expect(bound).toMatchObject({
     key: "m3/switch/handle/elevation",
-    case: "unselected/disabled",
+    case: "unselected/rest",
     probe: { part: "thumb", read: "elevation" },
     spec: { value: "Level1", section: "Tokens & specs · md.comp.switch.handle.elevation" },
   });
