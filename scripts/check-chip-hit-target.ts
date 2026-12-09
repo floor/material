@@ -157,12 +157,16 @@ try {
               await press(rows.gapPress);
               if (!await lower.evaluate(chip => chip.isConnected)) failures.push(`${label}: a press in the upper half of the gap removed the lower chip`);
 
-              await reset();
-              const remove = chips.first().getByRole("button", { name: "Remove Alex", exact: true });
-              const target = await remove.boundingBox();
-              assert(target, `${label}: explicit remove control exists`);
-              await press({ x: target.x + target.width / 2, y: target.y + target.height / 2 });
-              if (await chips.count() !== 5) failures.push(`${label}: explicit removal does not remove exactly one`);
+              // Only the input chips carry a remove button; a filter chip's trailing
+              // affordance is its options menu, not a remove control.
+              if (name.startsWith("Input")) {
+                await reset();
+                const remove = chips.first().getByRole("button", { name: "Remove Alex", exact: true });
+                const target = await remove.boundingBox();
+                assert(target, `${label}: explicit remove control exists`);
+                await press({ x: target.x + target.width / 2, y: target.y + target.height / 2 });
+                if (await chips.count() !== 5) failures.push(`${label}: explicit removal does not remove exactly one`);
+              }
 
               if (!touch && name.startsWith("Input")) {
                 await reset();
