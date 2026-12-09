@@ -145,6 +145,9 @@ function addCapture(
       type, format: "12h", orientation: "vertical", direction: "ltr",
       verifyRest: state === "rest", ...options, ...coordinates,
       ...(selected !== undefined && { toggle: true }),
+      ...((coordinates.declaredGaps?.length || state !== "rest") && {
+        declaredGaps: [...(coordinates.declaredGaps ?? []), ...(state !== "rest" ? [stateLayerGap] : [])],
+      }),
     } satisfies Config & CaptureCoordinates & { toggle?: boolean },
     mount, state, properties, before: 180,
     parts: [...subjects, ...parts],
@@ -160,6 +163,11 @@ const surfaceTintGap = {
   reason: "The open dialog uses its container fill. It has no separately painted elevation tint layer.",
   disposition: "literal",
 } as const;
+const stateLayerGap = {
+  part: "state-layer",
+  reason: "The control recolours its container or draws a focus ring, and paints no separate state-layer element.",
+  disposition: "literal" as const,
+};
 
 for (const type of ["dial", "input"] as const) {
   const field = type === "dial" ? "time-selector" : "time-input-field";

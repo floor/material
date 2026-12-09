@@ -558,6 +558,43 @@
         "issue": null
       },
       {
+        "id": "bottom-sheet/pinned/sheet-bottom-docked-minimized-container-shape",
+        "property": "Minimized container corner radius",
+        "aspect": "shape",
+        "m3Token": "md.comp.sheet.bottom.docked.minimized.container.shape",
+        "case": "modal/full/light",
+        "element": "surface",
+        "variant": "modal, minimized",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerNone",
+          "url": "https://m3.material.io/components/bottom-sheets/specs",
+          "section": "Tokens & specs · md.comp.sheet.bottom.docked.minimized.container.shape",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0px",
+          "engines": null,
+          "resolved": {
+            "radius": "0px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null
+      },
+      {
         "id": "bottom-sheet/side-clearance/modal/above-640",
         "property": "Side clearance at 700px",
         "aspect": "spacing",
@@ -746,7 +783,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "f925d6c353a65dfb42f34a580d2b1d9d3e9952951989ae21603088ab806eea77",
-    "measurementHash": "247c46f273aa7e09ec0fe57e46e139659bbe32ef5bccb8c886eb02156a147932"
+    "inputHash": "84a96f2432b39d31e5e4daeb689f65e11d9e9f43621c1ad3b765d26b459cf4ec",
+    "measurementHash": "ccb439460b630ef0530816b4e9a29e7d94ec6728fec73613579185850a818483"
   }
 }
