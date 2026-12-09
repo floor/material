@@ -213,7 +213,11 @@ for (const engine of [chromium, firefox, webkit]) {
           if (mode === "wrapped" || mode === "zoom") assert.equal(result.open.lines, 2);
           if (mode === "subtitle" || mode === "image") assert.ok(result.open.offset < 1 && result.open.align === "center");
           if (mode === "image") assert.equal(result.open.image, 24);
-          assert.equal(result.scrolled.shadow, "none", "scroll separation uses fill");
+          if (mode === "no-scroll") {
+            assert.equal(result.scrolled.shadow, "none", "unscrolled bar has no elevation");
+          } else if (mode !== "forced-colors") {
+            assert.notEqual(result.scrolled.shadow, "none", "scrolled flexible bar uses M3 Level2 elevation");
+          }
           if (mode === "no-scroll" || mode === "no-compress") {
             assert.equal(result.scrolled.height, result.open.height);
             assert.equal(result.open.color === result.scrolled.color, mode === "no-scroll");
