@@ -135,10 +135,15 @@ $menu: "#{base.$prefix}-menu";
     @include m.shape("extra-small");
 }
 
-// Selected option uses SurfaceContainerHighest (M3 Text field - Select).
-.#{$component}__menu.#{$menu}:not(.#{$menu}--vibrant) {
-    --#{base.$prefix}-menu-selected-container: #{t.color("surface-container-highest")};
-    --#{base.$prefix}-menu-selected-label: #{t.color("on-surface")};
+// Baseline select menu selected option uses SurfaceContainerHighest (M3 Text field - Select,
+// md.comp.{filled,outlined}-select.menu.list-item.selected.container.color). The default
+// vertical select menu keeps M3 Expressive standard menu's TertiaryContainer / OnTertiaryContainer
+// (md.comp.menus.standard.menu-item.selected.*, StandardMenuTokens.kt:99-100).
+.#{$component}__menu.#{$menu}:not(.#{$menu}--vertical) {
+    .#{$menu}__item--selected:not(.#{$menu}__item--disabled) {
+        background-color: t.color("surface-container-highest");
+        color: t.color("on-surface");
+    }
 }
 
 // The top layer mounts beside the field. Option height, LabelLarge typography

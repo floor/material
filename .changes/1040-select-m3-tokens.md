@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Select**: align caret, outlined container, hover label, focus outline and arrow, populated label height, and menu option tokens to M3 (#1040)
+**Select**: align M3 tokens; baseline menu selection uses SurfaceContainerHighest (M3 Select), vertical keeps TertiaryContainer (M3 Menu, 2026-12-09)

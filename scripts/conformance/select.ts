@@ -2,10 +2,10 @@ import type { SelectComponent, SelectConfig } from "../../src/components/select/
 import type { Case } from "./measure";
 import { fieldProperties, interaction, part, runFieldFixture, type ReadState } from "./field-fixture";
 
-type Data = { variant:"filled"|"outlined"; direction:"ltr"|"rtl"; state:ReadState; error?:boolean; compact?:boolean; popup?:boolean; top?:boolean; nearBottom?:boolean; long?:boolean };
+type Data = { variant:"filled"|"outlined"; direction:"ltr"|"rtl"; state:ReadState; error?:boolean; compact?:boolean; popup?:boolean; baseline?:boolean; top?:boolean; nearBottom?:boolean; long?:boolean };
 
 const mount:Case["mount"] = (mtrl,host,data) => {
-  const {variant,direction,state,error,compact,popup,top,nearBottom,long}=data as Data;
+  const {variant,direction,state,error,compact,popup,baseline,top,nearBottom,long}=data as Data;
   const page=window as Window & {conformanceSelect?:SelectComponent};
   page.conformanceSelect?.destroy();
   document.documentElement.dir=direction;
@@ -21,10 +21,14 @@ const mount:Case["mount"] = (mtrl,host,data) => {
     id:String(index),text:`Option ${index+1}`,icon,disabled:index===3,
   }));
   const create=mtrl.createSelect as unknown as (config:SelectConfig)=>SelectComponent;
+  const menuConfig = {
+    ...(nearBottom ? { container: document.body, maxHeight: "280px" } : {}),
+    ...(baseline ? { variant: "baseline" as const } : {}),
+  };
   const select=create({
     options,value:popup?"1":undefined,variant,density:compact?"compact":"default",disabled:state==="disabled",
     required:true,label:"Country",supportingText:"Choose one option",error,layer:top?"top":undefined,
-    menu:nearBottom?{container:document.body,maxHeight:"280px"}:undefined,
+    menu:Object.keys(menuConfig).length>0?menuConfig:undefined,
   });
   page.conformanceSelect=select;
   host.append(select.element);
@@ -68,6 +72,7 @@ for(const variant of ["filled","outlined"] as const){
       if(state!=="disabled") add(`${scheme}/error-${state}`,{...base,state,error:true},scheme);
     }
     add(`${scheme}/popup`,{...base,popup:true},scheme);
+    add(`${scheme}/popup-baseline`,{...base,popup:true,baseline:true},scheme);
   }
   for(const density of [-1,-2,-3]) add(`density/${density}`,base,"light",density);
   add("compact",{...base,compact:true});

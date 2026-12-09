@@ -54,7 +54,7 @@ try {
         const popup = page.locator(".mtrl-select__menu");
         await popup.waitFor({ state: "visible" });
         await settle(page, { target: ".mtrl-select__menu" });
-        const role = variant === "baseline" ? "secondary-container" : "surface-container-highest";
+        const role = variant === "baseline" ? "surface-container-highest" : "tertiary-container";
         const reading = await page.evaluate((role): Reading => {
           const menu = document.querySelector(".mtrl-select__menu") as HTMLElement;
           const items = Array.from(menu.querySelectorAll<HTMLElement>(":scope > .mtrl-menu__list > .mtrl-menu__item"));

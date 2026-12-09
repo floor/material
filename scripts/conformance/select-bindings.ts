@@ -141,7 +141,7 @@ const menu: SelectRow[] = [
   ["menu-container-shape", "Menu container shape", "shape", "popup", "MenuContainerShape", corner("popup"), "light/popup"],
   ["option-height", "Inline popup option height", "size", "popup-inline", undefined, height("option"), "light/popup"],
   ["option-height", "Top-layer popup option height", "size", "popup-top-layer", undefined, height("option"), "popup-top"],
-  ["selected-option-colour", "Selected option container colour", "colour", "popup", undefined, colour("selected"), "light/popup"],
+  ["selected-option-colour", "Selected option container colour", "colour", "popup", undefined, colour("selected"), "light/popup-baseline"],
   ["option-label-colour", "Option label colour", "colour", "popup", undefined, css("optionText", "color"), "light/popup"],
   // LabelLarge and TitleSmall share identical (14px / 500 / 20px / 0.1px) metrics;
   // probing fontWeight verifies the role directly while the m3/* rows check all 4 metrics.

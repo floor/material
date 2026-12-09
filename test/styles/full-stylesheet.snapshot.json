@@ -1829,7 +1829,7 @@
     ".mtrl-select__menu.mtrl-menu .mtrl-menu__item-icon",
     ".mtrl-select__menu.mtrl-menu .mtrl-menu__item-icon svg",
     ".mtrl-select__menu.mtrl-menu--vibrant .mtrl-menu__item:not(.mtrl-menu__item--selected,.mtrl-menu__item--disabled):active:not(:has(>.mtrl-ripple))::before",
-    ".mtrl-select__menu.mtrl-menu:not(.mtrl-menu--vibrant)",
+    ".mtrl-select__menu.mtrl-menu:not(.mtrl-menu--vertical) .mtrl-menu__item--selected:not(.mtrl-menu__item--disabled)",
     ".mtrl-select__menu>.mtrl-menu__list>.mtrl-menu__item,.mtrl-select__menu>.mtrl-menu__list>.mtrl-menu__group>ul>.mtrl-menu__item",
     ".mtrl-self-auto",
     ".mtrl-self-center",

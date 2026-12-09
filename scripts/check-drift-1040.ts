@@ -8,7 +8,7 @@
  *   #1043: focused outlined select outline width (3px)
  *   #1044: open select menu option label typography (LabelLarge: 14px / 20px / 0.1px / 500)
  *   #1045: open select menu option leading icon size (24x24px)
- *   #1046: open select menu selected option container color (SurfaceContainerHighest)
+ *   #1046: open select menu selected option container color (baseline: SurfaceContainerHighest; vertical: TertiaryContainer)
  *   #1047: focused filled/outlined select trailing icon color (Primary)
  *   #1048: populated outlined select floated label painted line-height (16px)
  */
@@ -79,6 +79,8 @@ const runChecksOnPage = async (page: Page, engine: string, dir: "ltr" | "css-rtl
       error: read("error"),
       onSurface: read("on-surface"),
       surfaceContainerHighest: read("surface-container-highest"),
+      tertiaryContainer: read("tertiary-container"),
+      onTertiaryContainer: read("on-tertiary-container"),
     };
     probe.remove();
     return out;
@@ -154,7 +156,7 @@ const runChecksOnPage = async (page: Page, engine: string, dir: "ltr" | "css-rtl
     );
     check("1042", hoverLabel === roles.onSurface, `${variant}/hover labelColor=${hoverLabel} expected ${roles.onSurface}`);
 
-    // 5. Open popup (populated value="1") -> #1044 option label LabelLarge, #1045 icon 24px, #1046 selected bg SurfaceContainerHighest, #1048 outlined populated label lineHeight 16px
+    // 5. Open popup (populated value="1") -> #1044 option label LabelLarge, #1045 icon 24px, #1046 vertical keeps TertiaryContainer/OnTertiaryContainer, #1048 outlined populated label lineHeight 16px
     await mount({ variant, value: "1" });
     await page.evaluate(() => (window as unknown as SelectWindow).select!.open("keyboard"));
     await page.waitForTimeout(400);
@@ -165,6 +167,7 @@ const runChecksOnPage = async (page: Page, engine: string, dir: "ltr" | "css-rtl
       const label = document.querySelector(".mtrl-select .mtrl-text-field__label")!;
       const csText = getComputedStyle(optText);
       const csLabel = getComputedStyle(label);
+      const csSelected = getComputedStyle(selected);
       const scale = new DOMMatrixReadOnly(csLabel.transform).a || 1;
       const rectIcon = optIcon.getBoundingClientRect();
       return {
@@ -174,7 +177,8 @@ const runChecksOnPage = async (page: Page, engine: string, dir: "ltr" | "css-rtl
         fontWeight: Number.parseInt(csText.fontWeight, 10),
         iconWidth: rectIcon.width,
         iconHeight: rectIcon.height,
-        selectedBg: getComputedStyle(selected).backgroundColor,
+        selectedBg: csSelected.backgroundColor,
+        selectedColor: csSelected.color,
         labelPaintedLineHeight: Number.parseFloat(csLabel.lineHeight) * scale,
       };
     });
@@ -190,8 +194,8 @@ const runChecksOnPage = async (page: Page, engine: string, dir: "ltr" | "css-rtl
     );
     check(
       "1046",
-      popup.selectedBg === roles.surfaceContainerHighest,
-      `${variant}/popup selectedBg=${popup.selectedBg} expected ${roles.surfaceContainerHighest}`,
+      popup.selectedBg === roles.tertiaryContainer && popup.selectedColor === roles.onTertiaryContainer,
+      `${variant}/popup (vertical) selected=${popup.selectedBg}/${popup.selectedColor} expected ${roles.tertiaryContainer}/${roles.onTertiaryContainer}`,
     );
     if (variant === "outlined") {
       check(
@@ -200,6 +204,21 @@ const runChecksOnPage = async (page: Page, engine: string, dir: "ltr" | "css-rtl
         `outlined/popup labelPaintedLineHeight=${popup.labelPaintedLineHeight.toFixed(2)}px expected 16px`,
       );
     }
+
+    // 6. Open baseline popup -> #1046 baseline select menu selected option paints SurfaceContainerHighest / OnSurface
+    await mount({ variant, value: "1", menu: { variant: "baseline" } });
+    await page.evaluate(() => (window as unknown as SelectWindow).select!.open("keyboard"));
+    await page.waitForTimeout(400);
+    const baselinePopup = await page.evaluate(() => {
+      const selected = document.querySelector(".mtrl-select__menu .mtrl-menu__item--selected")!;
+      const cs = getComputedStyle(selected);
+      return { selectedBg: cs.backgroundColor, selectedColor: cs.color };
+    });
+    check(
+      "1046",
+      baselinePopup.selectedBg === roles.surfaceContainerHighest && baselinePopup.selectedColor === roles.onSurface,
+      `${variant}/popup-baseline selected=${baselinePopup.selectedBg}/${baselinePopup.selectedColor} expected ${roles.surfaceContainerHighest}/${roles.onSurface}`,
+    );
   }
   return failures;
 };
