@@ -1,5 +1,6 @@
 import measuredProbeBindings from "../../conformance/probe-measurement-bindings.json";
 import { bottomSheetCoverageSpecs } from "./bottom-sheet-bindings";
+import { checkboxTailSpecs } from "./checkbox-bindings";
 import { chipCoverageSpecs } from "./chips-coverage-bindings";
 import { datePickerCoverageSpecs } from "./datepicker-bindings";
 import { dialogCoverageSpecs } from "./dialog-bindings";
@@ -573,6 +574,7 @@ export const bindings: FixtureBinding[] = [
       [`error-${state}-state-layer-opacity`, `Error ${state} state layer opacity`, "colour", `unselected/error/${state}`,
         { part: "state layer", read: "opacity", paint: "backgroundColor" }],
     ]),
+    ...checkboxTailSpecs,
   ]),
   fixture("chips", "Chips", [
     ...chipSizes,
