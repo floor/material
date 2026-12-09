@@ -2,7 +2,6 @@ import type { ComponentTables } from "../token-tables";
 
 const colours = ["primary", "secondary", "tertiary"] as const;
 const layerStates = [["hover", "hover"], ["focus-visible", "focus"], ["pressed", "pressed"]] as const;
-const layerOnly = "The interaction case is verified for state-layer paint only.";
 
 /** The expressive list presentation, with the original fixture's case IDs. */
 const tables: ComponentTables = {
@@ -43,22 +42,8 @@ const tables: ComponentTables = {
     "md.comp.fab-menu.menu-item.label-text": "fab-menu/item-tracking",
   },
   manual: [
-    { suffix: "container.shadow-color", reason: "The fixture reads the complete box shadow. A shadow paint probe is needed to compare its role independently of elevation." },
+    { suffix: "list-item.container.shadow-color", reason: "List items paint Level0 (no outer shadow) at rest and during interaction; no shadow colour is painted to sample." },
     { suffix: "close-button.between-space", reason: "The gap is between the list and the close button and depends on whether the list opens above or below the button." },
-    { suffix: "primary-container.list-item.hovered.icon.color", reason: "The existing item hover case reads the state layer and container but does not measure icon colour." },
-    { suffix: "primary-container.list-item.hovered.label-text.color", reason: "The existing item hover case reads the state layer and container but does not measure label colour." },
-    { suffix: "primary-container.list-item.pressed.icon.color", reason: "The existing item press case reads the container but does not measure icon colour." },
-    { suffix: "primary-container.list-item.pressed.label-text.color", reason: "The existing item press case reads the container but does not measure label colour." },
-    ...colours.flatMap(colour =>
-      ["hovered", "focused", "pressed"].flatMap(state => [
-        ...(colour === "primary" && state === "hovered" ? [] : ["container.elevation", "icon.color"].map(property => ({
-          suffix: `${colour}.close-button.${state}.${property}`, reason: layerOnly,
-        }))),
-        ...(colour === "primary" && state !== "focused" ? [] : ["container.elevation", "icon.color", "label-text.color"].map(property => ({
-          suffix: `${colour}-container.list-item.${state}.${property}`, reason: layerOnly,
-        }))),
-      ]),
-    ),
   ],
 };
 
