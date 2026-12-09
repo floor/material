@@ -813,6 +813,44 @@
         "issue": null
       },
       {
+        "id": "switch/m3/switch/handle/elevation",
+        "property": "Handle elevation",
+        "aspect": "elevation",
+        "m3Token": "md.comp.switch.handle.elevation",
+        "case": "unselected/rest",
+        "element": "thumb",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Level1",
+          "url": "https://m3.material.io/components/switch/specs",
+          "section": "Tokens & specs · md.comp.switch.handle.elevation",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Level0",
+          "engines": null,
+          "resolved": {
+            "elevation": "0dp",
+            "shadow": "none"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
         "id": "switch/m3/switch/pressed/handle/height",
         "property": "Handle height",
         "aspect": "size",
@@ -3000,7 +3038,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "86371436381188f868a0fefc6525b6a0d046b119bde914a7ea9a8b69592e1867",
-    "measurementHash": "5030cfbf9a6c53d4f32453125922bd3e49727f0f529edd533a520ee6b84866f9"
+    "inputHash": "c20a8a8979c55ab544725e84e3641dda854dbe7953053ccc19bb041f88eb15b0",
+    "measurementHash": "b117c8cf2c75f555954ca7e38e706b7625c554359b22e1a01e451257e51fbaf6"
   }
 }
