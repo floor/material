@@ -41,19 +41,19 @@ const tables: ComponentTables = {
     { match: { state: "rest" }, fixtureCase: "single/rest" },
   ],
   approved: {
+    "md.comp.outlined-segmented-button.shape": "segmented-button/corner",
     "md.comp.outlined-segmented-button.container.height": "segmented-button/container-height",
     "md.comp.outlined-segmented-button.outline.width": "segmented-button/outline-width",
     "md.comp.outlined-segmented-button.outline.color": "segmented-button/outline-colour",
     "md.comp.outlined-segmented-button.with-icon.icon.size": "segmented-button/icon-size",
+    "md.comp.outlined-segmented-button.selected.with-icon.icon.color": "segmented-button/selected-icon-colour",
     "md.comp.outlined-segmented-button.selected.container.color": "segmented-button/selected-container-colour/single",
     "md.comp.outlined-segmented-button.selected.label-text.color": "segmented-button/selected-label-colour",
     "md.comp.outlined-segmented-button.unselected.label-text.color": "segmented-button/unselected-label-colour",
   },
   manual: [
-    { suffix: "md.comp.outlined-segmented-button.shape", reason: "approved segmented-button/corner reads the one-segment case; a middle rest segment carries square inner corners" },
     { suffix: "md.comp.outlined-segmented-button.selected.container.color", reason: "approved segmented-button/selected-container-colour/single reads the selected fill; the shared rest cases name the selected and unselected paints separately" },
     { suffix: "md.comp.outlined-segmented-button.selected.label-text.color", reason: "approved segmented-button/selected-label-colour reads the selected label; the shared rest cases name the selected and unselected labels separately" },
-    { suffix: "md.comp.outlined-segmented-button.selected.with-icon.icon.color", reason: "the shared rest cases name the selected and unselected icons distinctly; the part lookup cannot qualify by toggle" },
   ],
 };
 

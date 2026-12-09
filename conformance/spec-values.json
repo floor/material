@@ -6140,14 +6140,14 @@
  "segmented-button/container-height": {
   "value": "40dp",
   "url": "https://m3.material.io/components/segmented-buttons/specs",
-  "section": "Tokens & specs · Segmented button - Outlined · Outlined segmented button container height",
-  "read": "2026-12-03"
+  "section": "Tokens & specs · md.comp.outlined-segmented-button.container.height",
+  "read": "2026-12-06"
  },
  "segmented-button/corner": {
   "value": "CornerFull",
   "url": "https://m3.material.io/components/segmented-buttons/specs",
-  "section": "Tokens & specs · Segmented button - Outlined · Outlined segmented button shape",
-  "read": "2026-12-03",
+  "section": "Tokens & specs · md.comp.outlined-segmented-button.shape",
+  "read": "2026-12-06",
   "resolved": {
    "radius": "circle (CornerFull)"
   }
@@ -6155,20 +6155,20 @@
  "segmented-button/icon-size": {
   "value": "18dp",
   "url": "https://m3.material.io/components/segmented-buttons/specs",
-  "section": "Tokens & specs · Segmented button - Outlined · Outlined segmented button icon size",
-  "read": "2026-12-03"
+  "section": "Tokens & specs · md.comp.outlined-segmented-button.with-icon.icon.size",
+  "read": "2026-12-06"
  },
  "segmented-button/outline-colour": {
   "value": "Outline",
   "url": "https://m3.material.io/components/segmented-buttons/specs",
-  "section": "Tokens & specs · Segmented button - Outlined · Outlined segmented button outline color",
-  "read": "2026-12-03"
+  "section": "Tokens & specs · md.comp.outlined-segmented-button.outline.color",
+  "read": "2026-12-06"
  },
  "segmented-button/outline-width": {
   "value": "1dp",
   "url": "https://m3.material.io/components/segmented-buttons/specs",
-  "section": "Tokens & specs · Segmented button - Outlined · Outlined segmented button outline width",
-  "read": "2026-12-03"
+  "section": "Tokens & specs · md.comp.outlined-segmented-button.outline.width",
+  "read": "2026-12-06"
  },
  "segmented-button/selected-container-colour/multi": {
   "value": "SecondaryContainer",
@@ -6179,20 +6179,20 @@
  "segmented-button/selected-container-colour/single": {
   "value": "SecondaryContainer",
   "url": "https://m3.material.io/components/segmented-buttons/specs",
-  "section": "Tokens & specs · Segmented button - Outlined · Outlined segmented button selected container color",
-  "read": "2026-12-03"
+  "section": "Tokens & specs · md.comp.outlined-segmented-button.selected.container.color",
+  "read": "2026-12-06"
  },
  "segmented-button/selected-label-colour": {
   "value": "OnSecondaryContainer",
   "url": "https://m3.material.io/components/segmented-buttons/specs",
-  "section": "Tokens & specs · Segmented button - Outlined · Outlined segmented button selected label text color",
-  "read": "2026-12-03"
+  "section": "Tokens & specs · md.comp.outlined-segmented-button.selected.label-text.color",
+  "read": "2026-12-06"
  },
  "segmented-button/unselected-label-colour": {
   "value": "OnSurface",
   "url": "https://m3.material.io/components/segmented-buttons/specs",
-  "section": "Tokens & specs · Segmented button - Outlined · Outlined segmented button unselected label text color",
-  "read": "2026-12-03"
+  "section": "Tokens & specs · md.comp.outlined-segmented-button.unselected.label-text.color",
+  "read": "2026-12-06"
  },
  "slider/active-colour/xs": {
   "value": "Primary",
