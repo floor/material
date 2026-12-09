@@ -1,8 +1,8 @@
 {
-  "tested": "9f1436fd9314d8a602fdac0b0e36d296805f5b0a",
-  "branch": "fix/app-bar-naming",
+  "tested": "f19912a04a93ca963342f0c81b0a5367849001ab",
+  "branch": "next",
   "mainRevision": "e4cd894327c9cf9a4dda1c529d29315e9ff01fef",
-  "ci": 45138405221,
+  "ci": 48315892653,
   "bun": "1.4.5",
   "sass": "dart-sass\t1.85.1\t(Sass Compiler)\t[Dart]\ndart2js\t3.7.0\t(Dart Compiler)\t[Dart]",
   "sourceOptions": {
@@ -1018,7 +1018,7 @@
       }
     ],
     "modes": {
-      "inline": "c9825bb92668baec98556216de1156e91e10186d0155c5d963437af85e05584f",
+      "inline": "90dc673af6efd99ba0b185d18d7d5266b998c1f624d310616d2ff721c1167f42",
       "link": "818c525256f46d1eb81da8fb94df845287b2488ce7eb77071ba719af6db5f0cd"
     },
     "random": "constant 0.123456 during the synthetic render fixture only"
