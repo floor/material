@@ -938,21 +938,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OutlineVariant",
+          "value": "Outline",
           "engines": null,
           "resolved": {
-            "light": "#CAC4D0",
-            "dark": "#49454F",
-            "seed": "#BFC9C2"
+            "light": "#79747E",
+            "dark": "#938F99",
+            "seed": "#707973"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "navigation-drawer/m3/navigation-drawer/focus/indicator/color",
@@ -2425,7 +2424,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "57c50b7ad508be5cf101261121dc20ed3af1b812dadba66120609236b64f6f82",
-    "measurementHash": "87f97f418a2505e18e4395303840931924cf82788eef6ec4fad3541d1c32df79"
+    "inputHash": "41ab74edd58fc666ab1508dfceaaf5ce320c7c58d0e573968c7317e376b0a295",
+    "measurementHash": "6bd792b7bb4d1c07710fdbd6d8206ea2d1b4bd165d6c19692606403399d16146"
   }
 }

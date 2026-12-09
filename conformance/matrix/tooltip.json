@@ -986,12 +986,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L535"
         },
         "material": {
-          "value": "200px",
+          "value": "320px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
-          "compose": "match"
+          "spec": "match",
+          "compose": "drift"
         },
         "note": "Compose uses the 200 dp default. The newer maximum width token is unused.",
         "issue": null
@@ -1216,7 +1216,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "ec1feed5894d6377d52bcf485925842937f0ce2c9d08ed62df3b8fec9d895f0f",
-    "measurementHash": "50e52f32b8f2a93797d1b50032874d06a0ea83965bf4ec2a15976d027568e697"
+    "inputHash": "cdf731602a121eb9f778e99cc22ba5b3d605531c836bcc3ab6e52ae8c22844cf",
+    "measurementHash": "6e11276fc5f2a73c03e34fd503d706869c4ae242eaa6e9378157438a41cdd5c1"
   }
 }
