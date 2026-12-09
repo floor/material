@@ -3,8 +3,8 @@ import type { ComponentTables } from "../token-tables";
 /**
  * Card. The fixture mounts one card per variant and interacts with it directly:
  * the card element is the container, with separate hover, drag and press
- * layers. Focus paints the outline ring on the card, and that ring is the
- * recorded state-layer composite. The fixture has no icon.
+ * layers. Focus paints the outline ring on the card and does not paint the
+ * state-layer pseudo. The fixture has no icon.
  */
 const tables: ComponentTables = {
   parts: {
@@ -12,6 +12,7 @@ const tables: ComponentTables = {
     "hover.state-layer": "layer",
     "dragged.state-layer": "layer",
     "pressed.state-layer": "layer",
+    "focus-visible.state-layer": "layer",
   },
   cases: [
     { match: { variant: "elevated", state: "hover" }, fixtureCase: "elevated/light/hover" },

@@ -384,13 +384,6 @@ const tabRules: Readonly<Record<string, PropertyRule>> = {
 const headlineLabelRules: Readonly<Record<string, PropertyRule>> = textRules("headline", "label-text");
 
 export function contextualPropertyFor(component: string, tail: string, match: TokenMatch): PropertyRule | undefined {
-  // Keyboard focus paints the outline ring on the card. That ring is the recorded composite.
-  if (component === "card" && match.state === "focus-visible" && tail === "state-layer.color") {
-    return style("container", "colour", "outlineColor");
-  }
-  if (component === "card" && match.state === "focus-visible" && tail === "state-layer.opacity") {
-    return opacity("container", "outlineColor");
-  }
   if (component === "tabs") {
     const rule = tabRules[tail];
     if (rule) return rule;
