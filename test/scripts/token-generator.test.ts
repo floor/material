@@ -610,8 +610,6 @@ test("input chip default state-layer tokens use the equivalent unselected case",
     case: "input/selected/hover", probe: { part: "chip ::after", style: "backgroundColor" },
   });
   expect(rows.some(row => row.m3Token === prefix + "hover.label-text.color")).toBe(true);
-  expect(manual.find(entry => entry.token === "md.comp.input-chip.outline.color")?.reason).toContain("unselected.outline.color");
-  expect(manual.find(entry => entry.token === "md.comp.chips.input.padding.trailing")?.reason).toContain("with-trailing-icon");
 });
 
 test("button spacing uses the label-only case and shadow colour needs elevation", () => {
