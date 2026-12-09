@@ -276,8 +276,8 @@
  "badge/container-corner/small/rest": {
   "value": "CornerFull",
   "url": "https://m3.material.io/components/badges/specs",
-  "section": "Tokens & specs · Badges · Badge shape",
-  "read": "2026-11-26",
+  "section": "Tokens & specs · md.comp.badge.shape",
+  "read": "2026-12-06",
   "resolved": {
    "radius": "circle (CornerFull)"
   }
@@ -285,8 +285,8 @@
  "badge/container-corner/large/rest": {
   "value": "CornerFull",
   "url": "https://m3.material.io/components/badges/specs",
-  "section": "Tokens & specs · Badges · Badge large shape",
-  "read": "2026-11-26",
+  "section": "Tokens & specs · md.comp.badge.large.shape",
+  "read": "2026-12-06",
   "resolved": {
    "radius": "circle (CornerFull)"
   }
@@ -294,20 +294,20 @@
  "badge/label-colour/large/rest": {
   "value": "OnError",
   "url": "https://m3.material.io/components/badges/specs",
-  "section": "Tokens & specs · Badges · Badge large label text color",
-  "read": "2026-11-26"
+  "section": "Tokens & specs · md.comp.badge.large.label-text.color",
+  "read": "2026-12-06"
  },
  "badge/container-colour/large": {
   "value": "Error",
   "url": "https://m3.material.io/components/badges/specs",
-  "section": "Tokens & specs · Badges · Badge large color",
-  "read": "2026-11-26"
+  "section": "Tokens & specs · md.comp.badge.large.color",
+  "read": "2026-12-06"
  },
  "badge/container-colour/small": {
   "value": "Error",
   "url": "https://m3.material.io/components/badges/specs",
-  "section": "Tokens & specs · Badges · Badge color",
-  "read": "2026-11-26"
+  "section": "Tokens & specs · md.comp.badge.color",
+  "read": "2026-12-06"
  },
  "bottom-app-bar/container-colour/no-fab/rest": {
   "value": "SurfaceContainer",
@@ -336,8 +336,8 @@
  "bottom-sheet/container-colour/modal": {
   "value": "SurfaceContainerLow",
   "url": "https://m3.material.io/components/bottom-sheets/specs",
-  "section": "Tokens & specs · Sheets - Bottom · Sheet bottom docked container color",
-  "read": "2026-11-26"
+  "section": "Tokens & specs · md.comp.sheet.bottom.docked.container.color",
+  "read": "2026-12-06"
  },
  "bottom-sheet/corner/modal-partial": {
   "value": "CornerExtraLargeTop",
@@ -351,8 +351,8 @@
  "bottom-sheet/corner/minimized-modal": {
   "value": "CornerNone",
   "url": "https://m3.material.io/components/bottom-sheets/specs",
-  "section": "Tokens & specs · Sheets - Bottom · Sheet bottom docked minimized container shape",
-  "read": "2026-12-07",
+  "section": "Tokens & specs · md.comp.sheet.bottom.docked.minimized.container.shape",
+  "read": "2026-12-06",
   "resolved": {
    "radius": "0dp"
   }
@@ -360,8 +360,8 @@
  "bottom-sheet/container-elevation/modal": {
   "value": "Level1",
   "url": "https://m3.material.io/components/bottom-sheets/specs",
-  "section": "Tokens & specs · Sheets - Bottom · Sheet bottom docked modal container elevation",
-  "read": "2026-12-07",
+  "section": "Tokens & specs · md.comp.sheet.bottom.docked.modal.container.elevation",
+  "read": "2026-12-06",
   "resolved": {
    "elevation": "1dp"
   }
@@ -369,8 +369,8 @@
  "bottom-sheet/container-elevation/standard": {
   "value": "Level1",
   "url": "https://m3.material.io/components/bottom-sheets/specs",
-  "section": "Tokens & specs · Sheets - Bottom · Sheet bottom docked standard container elevation",
-  "read": "2026-12-07",
+  "section": "Tokens & specs · md.comp.sheet.bottom.docked.standard.container.elevation",
+  "read": "2026-12-06",
   "resolved": {
    "elevation": "1dp"
   }
@@ -378,38 +378,38 @@
  "bottom-sheet/drag-handle-colour/modal": {
   "value": "OnSurfaceVariant",
   "url": "https://m3.material.io/components/bottom-sheets/specs",
-  "section": "Tokens & specs · Sheets - Bottom · Sheet bottom docked drag handle color",
-  "read": "2026-12-07"
+  "section": "Tokens & specs · md.comp.sheet.bottom.docked.drag-handle.color",
+  "read": "2026-12-06"
  },
  "bottom-sheet/drag-handle-height/modal": {
   "value": "4dp",
   "url": "https://m3.material.io/components/bottom-sheets/specs",
-  "section": "Tokens & specs · Sheets - Bottom · Sheet bottom docked drag handle height",
-  "read": "2026-12-07"
+  "section": "Tokens & specs · md.comp.sheet.bottom.docked.drag-handle.height",
+  "read": "2026-12-06"
  },
  "bottom-sheet/drag-handle-width/modal": {
   "value": "32dp",
   "url": "https://m3.material.io/components/bottom-sheets/specs",
-  "section": "Tokens & specs · Sheets - Bottom · Sheet bottom docked drag handle width",
-  "read": "2026-12-07"
+  "section": "Tokens & specs · md.comp.sheet.bottom.docked.drag-handle.width",
+  "read": "2026-12-06"
  },
  "bottom-sheet/focus-indicator-colour/modal": {
   "value": "Secondary",
   "url": "https://m3.material.io/components/bottom-sheets/specs",
-  "section": "Tokens & specs · Sheets - Bottom · Sheet bottom focus indicator color",
-  "read": "2026-12-07"
+  "section": "Tokens & specs · md.comp.sheet.bottom.focus.indicator.color",
+  "read": "2026-12-06"
  },
  "bottom-sheet/focus-indicator-thickness/modal": {
   "value": "3dp",
   "url": "https://m3.material.io/components/bottom-sheets/specs",
-  "section": "Tokens & specs · Sheets - Bottom · Sheet bottom focus indicator thickness",
-  "read": "2026-12-07"
+  "section": "Tokens & specs · md.comp.sheet.bottom.focus.indicator.thickness",
+  "read": "2026-12-06"
  },
  "bottom-sheet/focus-indicator-offset/modal": {
   "value": "2dp",
   "url": "https://m3.material.io/components/bottom-sheets/specs",
-  "section": "Tokens & specs · Sheets - Bottom · Sheet bottom focus indicator outer offset",
-  "read": "2026-12-07"
+  "section": "Tokens & specs · md.comp.sheet.bottom.focus.indicator.outline.offset",
+  "read": "2026-12-06"
  },
  "button/container-colour/filled": {
   "value": "Primary",
