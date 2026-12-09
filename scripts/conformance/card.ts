@@ -41,12 +41,12 @@ const cases: Case[] = variants.flatMap(variant =>
     parts: [...parts, ...(state === "hover" || state === "pressed" || state === "focus"
       ? [{ name: "activeState", selector: `.mtrl-card:${state === "pressed" ? "active" : state === "focus" ? "focus-visible" : "hover"}` }]
       : [])],
-    // The card paints its container fill directly, and keyboard focus draws an
-    // outline ring: neither has a separately painted layer to read.
+    // The card paints its container fill directly. Keyboard focus paints the
+    // outline ring on the card; there is no separate state-layer element.
     ...(state === "rest"
       ? { declaredGaps: [{ part: "surface-tint-layer", reason: "The card paints its container fill directly and has no separately painted surface tint layer.", disposition: "literal" as const }] }
       : state === "focus"
-        ? { declaredGaps: [{ part: "state-layer", reason: "Keyboard focus draws the card's outline ring without a separate painted state layer.", disposition: "literal" as const }] }
+        ? { declaredGaps: [{ part: "state-layer", reason: "Keyboard focus paints the outline ring on the card. There is no separate state-layer element.", disposition: "literal" as const }] }
         : {}),
   }))),
 );
