@@ -1361,6 +1361,132 @@
         "issue": null
       },
       {
+        "id": "search/probe/bar/input-text-font",
+        "property": "Input text font",
+        "aspect": "typography",
+        "m3Token": "md.comp.search-bar.input-text.font",
+        "case": "probe/bar/rest",
+        "element": "input-text",
+        "variant": "bar",
+        "state": "input-text-font",
+        "density": 0,
+        "spec": {
+          "value": "Google Sans Text",
+          "url": "https://m3.material.io/components/search/specs",
+          "section": "Tokens & specs · md.comp.search-bar.input-text.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "BodyLarge",
+          "engines": null,
+          "resolved": {
+            "size": "16px",
+            "weight": "400",
+            "lineHeight": "24px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "search/probe/view/container-colour",
+        "property": "View container color",
+        "aspect": "colour",
+        "m3Token": "md.comp.search-view.container.color",
+        "case": "probe/view/rest",
+        "element": "container",
+        "variant": "view",
+        "state": "container-colour",
+        "density": 0,
+        "spec": {
+          "value": "SurfaceContainerHigh",
+          "url": "https://m3.material.io/components/search/specs",
+          "section": "Tokens & specs · md.comp.search-view.container.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#ECE6F0",
+            "dark": "#2B2930",
+            "seed": "#E4EAE4"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "SurfaceContainerHigh",
+          "engines": null,
+          "resolved": {
+            "light": "#ECE6F0",
+            "dark": "#2B2930",
+            "seed": "#E4EAE4"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "search/probe/view/input-text-font",
+        "property": "Header input text font",
+        "aspect": "typography",
+        "m3Token": "md.comp.search-view.header.input-text.font",
+        "case": "probe/view/rest",
+        "element": "input-text",
+        "variant": "view",
+        "state": "input-text-font",
+        "density": 0,
+        "spec": {
+          "value": "Google Sans Text",
+          "url": "https://m3.material.io/components/search/specs",
+          "section": "Tokens & specs · md.comp.search-view.header.input-text.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "BodyLarge",
+          "engines": null,
+          "resolved": {
+            "size": "16px",
+            "weight": "400",
+            "lineHeight": "24px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
         "id": "search/trailing-icon/contained",
         "property": "Trailing icon size",
         "aspect": "size",
@@ -1456,7 +1582,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "29e06f3cea11e383a140b76527f2e39526c1fdbec1a1df65976810a9f4d3ffa9",
-    "measurementHash": "96257d47b3362f47704f7f826641c36cc5fe1c7f278ccbc5a8371e67e0d7a701"
+    "inputHash": "b81d9cb752455fb0ca9d74028220fba6092e25fdf0717f21571e4ac74f04a6ea",
+    "measurementHash": "11c6a83ba5f45fbb98762d1dac29450c134ce77c94dabab79d56bf1987189dca"
   }
 }
