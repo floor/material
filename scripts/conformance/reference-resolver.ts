@@ -116,6 +116,7 @@ const acceptedDeviations: ReadonlyArray<{ pattern: RegExp; key: string; issue?: 
   {
     pattern: /\.surface-tint-layer\.color$/,
     key: "surface-tint-layer",
+    issue: 1239,
     reason: "Accepted deviation: M3 replaced the surface-tint overlay with the surface-container roles, which the library paints directly, so no separate tint layer is painted.",
   },
 ];

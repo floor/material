@@ -174,6 +174,7 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
     expect(deviations).toHaveLength(26);
     expect(deviations.every(row => row.inDenominator && row.reasonCode === "accepted-deviation")).toBe(true);
     expect(new Set(deviations.map(row => row.issueKey))).toEqual(new Set(["surface-tint-layer"]));
+    expect(new Set(deviations.map(row => row.issue))).toEqual(new Set([1239]));
     const sample = deviations[0]!;
     expect(sample.reason).toContain("surface-container roles");
     // The superseded baseline set leaves the denominator under its own rule.
