@@ -1799,21 +1799,20 @@
           }
         },
         "material": {
-          "value": "OnSurfaceVariant",
+          "value": "OnSurface",
           "engines": null,
           "resolved": {
-            "light": "#49454F",
-            "dark": "#CAC4D0",
-            "seed": "#404943"
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
           }
         },
         "status": {
-          "spec": "drift",
-          "compose": "match"
+          "spec": "match",
+          "compose": "drift"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "split-button/m3/button/elevated/disabled/icon/opacity",
@@ -1883,21 +1882,20 @@
           }
         },
         "material": {
-          "value": "OnSurfaceVariant",
+          "value": "OnSurface",
           "engines": null,
           "resolved": {
-            "light": "#49454F",
-            "dark": "#CAC4D0",
-            "seed": "#404943"
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
           }
         },
         "status": {
-          "spec": "drift",
-          "compose": "match"
+          "spec": "match",
+          "compose": "drift"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "split-button/m3/button/elevated/disabled/label-text/opacity",
@@ -2855,21 +2853,20 @@
           }
         },
         "material": {
-          "value": "OnSurfaceVariant",
+          "value": "OnSurface",
           "engines": null,
           "resolved": {
-            "light": "#49454F",
-            "dark": "#CAC4D0",
-            "seed": "#404943"
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
           }
         },
         "status": {
-          "spec": "drift",
-          "compose": "match"
+          "spec": "match",
+          "compose": "drift"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "split-button/m3/button/filled/disabled/icon/opacity",
@@ -2939,21 +2936,20 @@
           }
         },
         "material": {
-          "value": "OnSurfaceVariant",
+          "value": "OnSurface",
           "engines": null,
           "resolved": {
-            "light": "#49454F",
-            "dark": "#CAC4D0",
-            "seed": "#404943"
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
           }
         },
         "status": {
-          "spec": "drift",
-          "compose": "match"
+          "spec": "match",
+          "compose": "drift"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "split-button/m3/button/filled/disabled/label-text/opacity",
@@ -3732,21 +3728,20 @@
           }
         },
         "material": {
-          "value": "OnSurfaceVariant",
+          "value": "OnSurface",
           "engines": null,
           "resolved": {
-            "light": "#49454F",
-            "dark": "#CAC4D0",
-            "seed": "#404943"
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
           }
         },
         "status": {
-          "spec": "drift",
-          "compose": "match"
+          "spec": "match",
+          "compose": "drift"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "split-button/m3/button/outlined/disabled/icon/opacity",
@@ -3816,21 +3811,20 @@
           }
         },
         "material": {
-          "value": "OnSurfaceVariant",
+          "value": "OnSurface",
           "engines": null,
           "resolved": {
-            "light": "#49454F",
-            "dark": "#CAC4D0",
-            "seed": "#404943"
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
           }
         },
         "status": {
-          "spec": "drift",
-          "compose": "match"
+          "spec": "match",
+          "compose": "drift"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "split-button/m3/button/outlined/disabled/label-text/opacity",
@@ -4951,21 +4945,20 @@
           }
         },
         "material": {
-          "value": "OnSurfaceVariant",
+          "value": "OnSurface",
           "engines": null,
           "resolved": {
-            "light": "#49454F",
-            "dark": "#CAC4D0",
-            "seed": "#404943"
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
           }
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "split-button/m3/button/tonal/disabled/icon/opacity",
@@ -5035,21 +5028,20 @@
           }
         },
         "material": {
-          "value": "OnSurfaceVariant",
+          "value": "OnSurface",
           "engines": null,
           "resolved": {
-            "light": "#49454F",
-            "dark": "#CAC4D0",
-            "seed": "#404943"
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
           }
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "split-button/m3/button/tonal/disabled/label-text/opacity",
@@ -6864,7 +6856,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "34151f9abd63c9d3eb2fac90a1d6d3adffdfe699f8cb5f795f826c65e8358756",
-    "measurementHash": "5e2035886b9570dcb527580bbd291eb82df80e09d0045eb2349e57b8096fc7c8"
+    "inputHash": "a6616057e0b8386a946f1fb4319e34e82015365ada7b9d1282972dc2a971cea7",
+    "measurementHash": "8af6eac626c990ed8c89bdfad3661c63a5cc5831e1f5478979ab1edaa7f485e9"
   }
 }

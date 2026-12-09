@@ -578,12 +578,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SheetDefaults.kt#L536"
         },
         "material": {
-          "value": "30px",
+          "value": "56px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
-          "compose": "match"
+          "spec": "match",
+          "compose": "drift"
         },
         "note": "A centered 640 dp maximum leaves 30 dp per side in the 700 dp fixture. The reference choice is pending.",
         "issue": null
@@ -640,12 +640,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SheetDefaults.kt#L536"
         },
         "material": {
-          "value": "30px",
+          "value": "56px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
-          "compose": "match"
+          "spec": "match",
+          "compose": "drift"
         },
         "note": "A centered 640 dp maximum leaves 30 dp per side in the 700 dp fixture. The reference choice is pending.",
         "issue": null
@@ -746,7 +746,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "9e33981117a9723961206f86f2ac415e75d282a5f2459377002c2b66b5da895d",
-    "measurementHash": "3d0a65ceff988ae5ca4fffccbf2dfd65758aac57be6a84d2c353709fd01892c7"
+    "inputHash": "f925d6c353a65dfb42f34a580d2b1d9d3e9952951989ae21603088ab806eea77",
+    "measurementHash": "247c46f273aa7e09ec0fe57e46e139659bbe32ef5bccb8c886eb02156a147932"
   }
 }

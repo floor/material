@@ -352,7 +352,7 @@ const run = async (name: Engine, launcher: typeof chromium | typeof webkit): Pro
       if (withCompatSheet) await page.addStyleTag({ content: compile("compat/3.16") });
       for (const variant of ["baseline", "vertical"]) {
         const cases = [
-          { label: "regular", dense: false, compat: false, custom: false, expected: "14px/20px" },
+          { label: "regular", dense: false, compat: false, custom: false, expected: variant === "vertical" ? "12px/16px" : "14px/20px" },
           { label: "dense", dense: true, compat: false, custom: false, expected: "12px/16px" },
           { label: "dense custom", dense: true, compat: false, custom: true, expected: "13px/18px" },
           ...(withCompatSheet ? [

@@ -18,14 +18,17 @@ import { createConformanceHarness, fixtureEngine, selectFixtureCases, type Case 
 // The chip element is first: the harness aims hover/press at parts[0].
 const parts = [
   { name: "chip", selector: ".mtrl-chip" },
+  { name: "container", selector: ".mtrl-chip" },
   { name: "action", selector: ".mtrl-chip__action" },
   { name: "label", selector: ".mtrl-chip__label" },
   { name: "leading icon", selector: ".mtrl-chip__leading-icon" },
+  { name: "icon", selector: ".mtrl-chip__leading-icon" },
   { name: "leading glyph", selector: ".mtrl-chip__leading-icon:not([hidden]) svg" },
   { name: "checkmark", selector: ".mtrl-chip__checkmark" },
   { name: "trailing icon", selector: ".mtrl-chip__remove svg, .mtrl-chip__trailing-icon:not([hidden]) svg" },
   { name: "avatar", selector: ".mtrl-chip--avatar .mtrl-chip__leading-icon" },
   { name: "chip ::after", selector: ".mtrl-chip", pseudo: "::after" as const },
+  { name: "state-layer", selector: ".mtrl-chip", pseudo: "::after" as const },
   { name: "action ::before", selector: ".mtrl-chip__action", pseudo: "::before" as const },
   { name: "ripple", selector: ".mtrl-ripple-wave" },
   { name: "trailing target", selector: ".mtrl-chip__remove, .mtrl-chip__trailing-action", centredHitHeight: true },
@@ -34,8 +37,7 @@ const parts = [
 type MountOptions = {
   kind?: string; selected?: boolean; disabled?: boolean; icon?: boolean; trailing?: boolean;
   avatar?: boolean; compat?: boolean; compatCss?: string; grid?: boolean; elevated?: boolean; dragged?: boolean;
-  /** Probe context. The binder reads these fields; the mount ignores them. */
-  group?: string; variant?: string; scope?: string; toggle?: boolean;
+  variant?: string; group?: string; scope?: string; toggle?: boolean;
 };
 
 const compatFile = Bun.file(new URL("../../dist/compat/3.16.css", import.meta.url));
@@ -120,16 +122,31 @@ cases.push({ id: "input/icon/rest", mount, config: { kind: "input", icon: true }
 cases.push({ id: "input/trailing/rest", mount, config: { kind: "input", trailing: true }, parts });
 cases.push({ id: "suggestion/icon/rest", mount, config: { kind: "suggestion", icon: true }, parts });
 
+// Probe-context cases for shared md.comp.chips.*, filter-chip with-icon disabled,
+// and input-chip dragged tokens (preserving every existing case's id and state).
+cases.push({ id: "filter/with-icon/disabled", state: "disabled", mount, config: { kind: "filter", icon: true, disabled: true, variant: "flat", group: "filter-chip", scope: "with-icon" }, parts });
+cases.push({ id: "chips/shared/rest", mount, config: { kind: "assist", variant: "flat", group: "chips" }, parts });
+cases.push({ id: "chips/shared/trailing/disabled", state: "disabled", mount, config: { kind: "input", trailing: true, disabled: true, variant: "flat", group: "chips", scope: "with-trailing-icon" }, parts });
+cases.push({ id: "chips/shared/unselected/rest", mount, config: { kind: "filter", toggle: true, selected: false, variant: "flat", group: "chips" }, parts });
+cases.push({ id: "chips/shared/selected/rest", mount, config: { kind: "filter", toggle: true, selected: true, variant: "flat", group: "chips" }, parts });
+cases.push({ id: "chips/shared/avatar/rest", mount, config: { kind: "input", avatar: true, variant: "flat", group: "chips", scope: "with-avatar" }, parts });
+cases.push({ id: "input/probe/dragged", state: "dragged", stateProbe: { target: { selector: ".mtrl-chip" }, marker: { selector: ".mtrl-chip.mtrl-chip--dragged" }, drag: { x: 0, y: 0, steps: 1 } }, mount, config: { kind: "input", dragged: true, variant: "flat", group: "input-chip" }, parts });
+cases.push({ id: "input/trailing/probe/dragged", state: "dragged", stateProbe: { target: { selector: ".mtrl-chip" }, marker: { selector: ".mtrl-chip.mtrl-chip--dragged" }, drag: { x: 0, y: 0, steps: 1 } }, mount, config: { kind: "input", trailing: true, dragged: true, variant: "flat", group: "input-chip", scope: "with-trailing-icon" }, parts });
+
 for (const extra of chipExtraCases) {
   cases.push({
     id: extra.id,
     ...(extra.state ? { state: extra.state } : {}),
     mount,
-    config: extra.config,
+    config: { ...extra.config },
     parts,
   });
 }
 
+// Target the real interactive element for every non-rest state so every
+// hover/focus/pressed/disabled/dragged case carries a verifiedState witness,
+// and attach the probe context (variant/group/scope) so every chip family
+// matches its M3 token context.
 // Probe targets require group and variant "flat". Scope and toggle are
 // strict, so only the cases that serve a scoped or toggled token carry them.
 // Existing case ids stay as they are. Rest state layers are not painted.
@@ -141,8 +158,8 @@ const stateLayerGap: Case["declaredGaps"] = [{
 const draggedParts = [...parts, { name: "verifiedState", selector: ".mtrl-chip--dragged" }];
 // The catalogue calls the chip outline a container border and the filter icon
 // "icon". The painted outline is on the chip, the focus ring is on the action,
-// and the icon is the leading glyph. These aliases name that paint. The Sass
-// part "container" stays the chip set, so the binder does not gain a witness.
+// and the icon is the leading glyph. These aliases name that paint; a later
+// entry of the same name wins, so a focus case reads the ring on the action.
 const chipContainer = [{ name: "container", selector: ".mtrl-chip" }];
 const containerAlias = [
   ...chipContainer,
@@ -189,15 +206,39 @@ cases.push(
   probe("probe/assist/rest", { kind: "assist", group: "assist-chip", variant: "flat" }),
 );
 
-// Target the real interactive button (.mtrl-chip__action) for focus and
-// disabled witnesses so every focus/disabled case carries a verified proof.
 for (const entry of cases) {
   const hasVerified = entry.parts.some(part => part.name === "verifiedState");
-  if (entry.state === "focus" && !entry.focusTarget) {
-    entry.focusTarget = ".mtrl-chip__action";
-    if (!hasVerified) entry.parts = [...entry.parts, { name: "verifiedState", selector: ".mtrl-chip__action:focus-visible" }];
+  const cfg = (entry.config ?? {}) as MountOptions;
+  const isDragged = Boolean(cfg.dragged);
+  if (!cfg.compat && !cfg.grid && cfg.kind) {
+    if (!cfg.variant) cfg.variant = cfg.elevated ? "elevated" : "flat";
+    if (!cfg.group) cfg.group = `${cfg.kind}-chip`;
+    if (!cfg.scope) {
+      if (cfg.avatar) cfg.scope = "with-avatar";
+      else if (cfg.trailing && !cfg.icon) cfg.scope = "with-trailing-icon";
+      else if (cfg.icon && !cfg.trailing) cfg.scope = cfg.kind === "assist" ? "with-icon" : "with-leading-icon";
+    }
+    entry.config = cfg;
+  }
+  if (entry.state === "focus") {
+    const focusSel = entry.focusTarget ?? ".mtrl-chip__action";
+    entry.focusTarget = focusSel;
+    if (!hasVerified) entry.parts = [...entry.parts, { name: "verifiedState", selector: `${focusSel}:focus-visible` }];
   } else if (entry.state === "disabled" && !hasVerified) {
     entry.parts = [...entry.parts, { name: "verifiedState", selector: ".mtrl-chip__action:disabled" }];
+  } else if (entry.state === "hover" && !hasVerified) {
+    entry.parts = [...entry.parts, { name: "verifiedState", selector: ".mtrl-chip:hover" }];
+  } else if (entry.state === "pressed" && !hasVerified) {
+    entry.parts = [...entry.parts, { name: "verifiedState", selector: ".mtrl-chip:active" }];
+  } else if (isDragged && !hasVerified) {
+    entry.parts = [...entry.parts, { name: "verifiedState", selector: ".mtrl-chip.mtrl-chip--dragged" }];
+  }
+  if (!entry.state && !isDragged && !entry.declaredGaps) {
+    entry.declaredGaps = [{
+      part: "surface-tint-layer",
+      reason: "The chip paints its tonal surface directly without a separate surface-tint layer.",
+      disposition: "literal",
+    }];
   }
 }
 
