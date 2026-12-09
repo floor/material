@@ -615,6 +615,24 @@ test("checkbox unselected error outlines read the error box", () => {
   }
 });
 
+test("state-free switch handle size and shadow stay manual", () => {
+  const { manual } = generateComponentRows("switch");
+  const reason = (token: string) => manual.find(row => row.token === token)?.reason;
+  expect(reason("md.comp.switch.handle.width")).toContain("16dp unselected and 24dp selected");
+  expect(reason("md.comp.switch.handle.height")).toContain("16dp unselected and 24dp selected");
+  expect(reason("md.comp.switch.handle.shadow-color")).toContain("no shadow");
+  expect(manual.some(row => row.token === "md.comp.switch.handle.elevation")).toBe(false);
+  const bound = bindings.find(binding => binding.id === "switch")!.rows
+    .find(row => row.m3Token === "md.comp.switch.handle.elevation");
+  expect(bound).toMatchObject({
+    key: "m3/switch/handle/elevation",
+    case: "unselected/rest",
+    probe: { part: "thumb", read: "elevation" },
+    spec: { value: "Level1", section: "Tokens & specs · md.comp.switch.handle.elevation" },
+  });
+  expect(bindings.find(binding => binding.id === "switch")!.rows
+    .filter(row => row.m3Token === "md.comp.switch.handle.elevation")).toHaveLength(1);
+});
 test("input chip default state-layer tokens use the equivalent unselected case", () => {
   const { rows, manual } = generateComponentRows("chips");
   const prefix = "md.comp.input-chip.";
