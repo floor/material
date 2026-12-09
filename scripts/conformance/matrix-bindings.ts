@@ -1,6 +1,7 @@
 import measuredProbeBindings from "../../conformance/probe-measurement-bindings.json";
 import { bottomSheetCoverageSpecs } from "./bottom-sheet-bindings";
 import { checkboxTailSpecs } from "./checkbox-bindings";
+import { segmentedButtonTailSpecs } from "./segmented-button-bindings";
 import { chipCoverageSpecs } from "./chips-coverage";
 import { datePickerCoverageSpecs } from "./datepicker-bindings";
 import { splitButtonCoverageSpecs } from "./split-button-bindings";
@@ -862,6 +863,7 @@ export const bindings: FixtureBinding[] = [
       "OutlinedSegmentedButtonTokens.SelectedLabelTextColor"],
     ["unselected-label-colour", "Unselected label tone", "colour", "single/rest", css("label", "color"),
       "OutlinedSegmentedButtonTokens.UnselectedLabelTextColor"],
+    ...segmentedButtonTailSpecs,
   ]),
   fixture("select", "Select", [
     ...selectCoverageSpecs,
