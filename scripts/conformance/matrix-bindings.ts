@@ -15,6 +15,8 @@ import { sliderCoverageSpecs } from "./slider-bindings";
 import { textFieldCoverageSpecs } from "./text-field-bindings";
 import { timePickerCoverageSpecs } from "./timepicker-bindings";
 import { toolbarCoverageSpecs } from "./toolbar-bindings";
+import { extendedFabBindings, fabBindings, fabMenuBindings } from "./fab-family-bindings";
+import { snackbarBindings } from "./snackbar-bindings";
 import type { FixtureBinding, Probe, RowBinding, RowSpec, SpecReference } from "./matrix-types";
 import { appendGeneratedRows, generateComponentRows, generatedTokenSpec, loadComponentTables } from "./token-generator";
 import publishedSpecs from "../../conformance/spec-values.json";
@@ -631,10 +633,12 @@ export const bindings: FixtureBinding[] = [
   fixture("extended-fab", "Extended FAB", [
     ...extendedGeometry,
     ["label-tracking/small", "Label letter spacing", "typography", "size/small/rest", css("text", "letterSpacing"), "TypeScaleTokens.TitleMediumTracking", "small"],
+    ...extendedFabBindings,
   ]),
   fixture("fab", "FAB", [
     ["focus-ring/default/focus", "Keyboard focus indicator", "focus", "primary-container/default/focus", outline("root")],
     ...fabGeometry,
+    ...fabBindings,
   ]),
   fixture("fab-menu", "FAB menu", [
     ["button-height", "Close button height", "size", "primary/open", height("fab"), "FabMenuBaselineTokens.CloseButtonContainerHeight"],
@@ -642,6 +646,7 @@ export const bindings: FixtureBinding[] = [
     ["item-height", "Item height", "size", "primary/open", height("item 1"), "FabMenuBaselineTokens.ListItemContainerHeight"],
     ["item-icon", "Item icon size", "size", "primary/open", width("item icon"), "FabMenuBaselineTokens.ListItemIconSize"],
     ["item-tracking", "Item letter spacing", "typography", "primary/open", css("item text", "letterSpacing"), "TypeScaleTokens.TitleMediumTracking"],
+    ...fabMenuBindings,
   ]),
   fixture("icon-button", "Icon button", [
     ["focus-ring/standard/focus", "Keyboard focus indicator", "focus", "standard/m/focus", outline("root")],
@@ -1013,6 +1018,7 @@ export const bindings: FixtureBinding[] = [
     ["container-colour", "Container tone", "colour", "light/message", colour("container"), "SnackbarTokens.ContainerColor"],
     ["label-tracking", "Message letter spacing", "typography", "light/message", css("message", "letterSpacing"), "TypeScaleTokens.BodyMediumTracking"],
     ["corner", "Container corner radius", "shape", "light/message", corner("container"), "SnackbarTokens.ContainerShape"],
+    ...snackbarBindings,
   ]),
   fixture("split-button", "Split button", [
     ["menu-icon-offset/filled-xs/rest", "Closed chevron inline offset", "spacing", "chevron offset/xs", css("chevron", "insetInlineStart")],

@@ -13065,5 +13065,59 @@
   "url": "https://m3.material.io/components/dialogs/specs",
   "section": "Tokens & specs · md.comp.full-screen-dialog.action-bar.label-text.font",
   "read": "2026-12-06"
+ },
+ "snackbar/m3/snackbar/supporting-text/font": {
+  "value": "Google Sans Text",
+  "url": "https://m3.material.io/components/snackbar/specs",
+  "section": "Tokens & specs · md.comp.snackbar.supporting-text.font",
+  "read": "2026-12-06"
+ },
+ "snackbar/m3/snackbar/action/label-text/font": {
+  "value": "Google Sans Text",
+  "url": "https://m3.material.io/components/snackbar/specs",
+  "section": "Tokens & specs · md.comp.snackbar.action.label-text.font",
+  "read": "2026-12-06"
+ },
+ "fab/m3/fab/container/shape": {
+  "value": "CornerLarge",
+  "url": "https://m3.material.io/components/floating-action-button/specs",
+  "section": "Tokens & specs · md.comp.fab.container.shape",
+  "read": "2026-12-06"
+ },
+ "fab/m3/fab/small/container/height": {
+  "value": "40dp",
+  "url": "https://m3.material.io/components/floating-action-button/specs",
+  "section": "Tokens & specs · md.comp.fab.small.container.height",
+  "read": "2026-12-06"
+ },
+ "fab/m3/fab/small/container/width": {
+  "value": "40dp",
+  "url": "https://m3.material.io/components/floating-action-button/specs",
+  "section": "Tokens & specs · md.comp.fab.small.container.width",
+  "read": "2026-12-06"
+ },
+ "fab/m3/fab/small/container/shape": {
+  "value": "CornerMedium",
+  "url": "https://m3.material.io/components/floating-action-button/specs",
+  "section": "Tokens & specs · md.comp.fab.small.container.shape",
+  "read": "2026-12-06"
+ },
+ "fab/m3/fab/small/icon/size": {
+  "value": "24dp",
+  "url": "https://m3.material.io/components/floating-action-button/specs",
+  "section": "Tokens & specs · md.comp.fab.small.icon.size",
+  "read": "2026-12-06"
+ },
+ "fab-menu/m3/fab-menu/close-button/between-space": {
+  "value": "8dp",
+  "url": "https://m3.material.io/components/fab-menu/specs",
+  "section": "Tokens & specs · md.comp.fab-menu.close-button.between-space",
+  "read": "2026-12-06"
+ },
+ "extended-fab/m3/extended-fab/label-text": {
+  "value": "LabelLarge",
+  "url": "https://m3.material.io/components/extended-fab/specs",
+  "section": "Tokens & specs · md.comp.extended-fab.label-text",
+  "read": "2026-12-06"
  }
 }
