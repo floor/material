@@ -1,6 +1,6 @@
 import measuredProbeBindings from "../../conformance/probe-measurement-bindings.json";
 import { bottomSheetCoverageSpecs } from "./bottom-sheet-bindings";
-import { chipCoverageSpecs } from "./chips-coverage";
+import { chipCoverageSpecs } from "./chips-coverage-bindings";
 import { datePickerCoverageSpecs } from "./datepicker-bindings";
 import { splitButtonCoverageSpecs } from "./split-button-bindings";
 import { listCoverageSpecs } from "./list-bindings";
