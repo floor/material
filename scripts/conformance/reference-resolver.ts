@@ -108,7 +108,7 @@ const superseded: ReadonlyArray<{ prefix: string; replacement: string }> = [
   { prefix: "md.comp.navigation-rail.", replacement: "md.comp.nav-rail" },
   { prefix: "md.comp.navigation-bar.", replacement: "md.comp.nav-bar" },
 ];
-/** Rows Atlas accepted as deviations: kept in the denominator, outside measured, with the reason.
+/** Rows the accepted-deviation ruling covers: kept in the denominator, outside measured, with the reason.
  * M3 replaced the surface-tint overlay with the surface-container roles, which this library paints
  * directly, so no separate tint layer is painted. The superseded baseline sets keep their
  * not-applicable state: they leave the denominator under their own rule. */

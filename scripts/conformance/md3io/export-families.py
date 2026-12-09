@@ -34,7 +34,7 @@ TOKEN_CLASS=token_classes()
 def resolver_classes():
     """The resolver's catalogue carries the not-implemented rows the generator does not: a token
     whose variant or API the library lacks, with the single issue that tracks it; the accepted
-    deviations Atlas approved, which stay in the denominator and leave measured."""
+    accepted deviations the ruling covers, which stay in the denominator and leave measured."""
     cls={}
     script=('import { resolveCatalogue } from "./scripts/conformance/reference-resolver";'
             'const rows = resolveCatalogue();'
