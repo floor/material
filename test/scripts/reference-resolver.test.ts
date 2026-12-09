@@ -123,14 +123,14 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
     expect(rows).toHaveLength(4722);
     expect(rows.filter(row => row.inDenominator)).toHaveLength(4498);
     expect(rows.filter(row => row.state === "not-applicable")).toHaveLength(224);
-    expect(missing).toHaveLength(273);
+    expect(missing).toHaveLength(276);
     expect(missing.every(row => row.inDenominator && row.reasonCode === "unimplemented-variant")).toBe(true);
     expect([...counts].map(([issue, tokens]) => [issue, tokens.length]).sort()).toEqual([
       [1125, 24], [1126, 33], [1134, 20], [1135, 21], [1136, 28],
       [1141, 13], [1142, 12], [1143, 15], [1144, 8],
       [1146, 6], [1147, 3], [1148, 7], [1150, 1],
       [1154, 28], [1155, 3], [1161, 1], [1162, 1], [1163, 1], [1164, 1], [1166, 5], [1167, 2], [1168, 18],
-      [1236, 3], [1237, 1], [1238, 2], [981, 16],
+      [1236, 3], [1237, 1], [1238, 5], [981, 16],
     ]);
     // One issue per gap; #1238 tracks two distinct dialog gaps, each with its own key.
     for (const [issue, tokens] of counts) {
@@ -158,7 +158,10 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
       ["md.comp.app-bar.large.subtitle.font", 1236, "app-bar/subtitle"],
       ["md.comp.sheet.side.detached.container.shape", 1237, "side-sheet/detached"],
       ["md.comp.dialog.with-icon.icon.color", 1238, "dialog/with-icon"],
+      ["md.comp.dialog.with-icon.icon.size", 1238, "dialog/with-icon"],
       ["md.comp.full-screen-dialog.header.on-scroll.container.color", 1238, "full-screen-dialog/on-scroll"],
+      ["md.comp.full-screen-dialog.header.on-scroll.container.elevation", 1238, "full-screen-dialog/on-scroll"],
+      ["md.comp.full-screen-dialog.action-bar.on-scroll.container.elevation", 1238, "full-screen-dialog/on-scroll"],
     ] as const) {
       expect(resolveToken(token)).toMatchObject({
         state: "not-implemented", inDenominator: true, issue, issueKey: key, reasonCode: "unimplemented-variant",

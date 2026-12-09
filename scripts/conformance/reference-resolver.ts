@@ -201,8 +201,8 @@ const missingVariants = [
   { pattern: /^md\.comp\.(?:outlined|filled)-select\.text-field\.(?:error\.)?(?:hover\.|focus\.|disabled\.)?leading-icon\.(?:color|opacity|size)$/, key: "select/leading-icon", issue: 1168 },
   { pattern: /^md\.comp\.app-bar\.(?:small|medium|large)\.subtitle\.font$/, key: "app-bar/subtitle", issue: 1236 },
   { pattern: /^md\.comp\.sheet\.side\.detached\.container\.shape$/, key: "side-sheet/detached", issue: 1237 },
-  { pattern: /^md\.comp\.dialog\.with-icon\.icon\.color$/, key: "dialog/with-icon", issue: 1238 },
-  { pattern: /^md\.comp\.full-screen-dialog\.header\.on-scroll\.container\.color$/, key: "full-screen-dialog/on-scroll", issue: 1238 },
+  { pattern: /^md\.comp\.dialog\.with-icon\.icon\.(?:color|size)$/, key: "dialog/with-icon", issue: 1238 },
+  { pattern: /^md\.comp\.full-screen-dialog\.(?:header\.on-scroll\.container\.(?:color|elevation)|action-bar\.on-scroll\.container\.elevation)$/, key: "full-screen-dialog/on-scroll", issue: 1238 },
 
 ] as const;
 
