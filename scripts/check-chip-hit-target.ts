@@ -233,10 +233,12 @@ try {
               : null;
             return {
               containerGap: container ? parseFloat(getComputedStyle(container).rowGap) : null,
+              containerColumnGap: container ? parseFloat(getComputedStyle(container).columnGap) : null,
               plainGap: plain ? parseFloat(getComputedStyle(plain).rowGap) : null,
               pitch: secondBox.top - firstBox.bottom,
               rowPitch: secondBox.top - firstBox.top,
               removeHeight: removeTarget?.height ?? null,
+              removeWidth: removeTarget?.width ?? null,
               actionHeight: actionTarget?.height ?? null,
               firstBottom: removeTarget?.bottom ?? null,
               secondTop: secondRemoveTarget?.top ?? null,
@@ -249,9 +251,11 @@ try {
           });
           const bad: string[] = [];
           if (geometry.containerGap !== 16) bad.push(`removable container row gap ${geometry.containerGap}, want 16`);
+          if (geometry.containerColumnGap !== 16) bad.push(`removable container column gap ${geometry.containerColumnGap}, want 16`);
           if (geometry.pitch < 16) bad.push(`row gap ${geometry.pitch}, want >= 16`);
           if (geometry.rowPitch < 48) bad.push(`row pitch ${geometry.rowPitch}, want >= 48`);
-          if (geometry.removeHeight !== null && geometry.removeHeight < 48) bad.push(`remove target ${geometry.removeHeight}, want >= 48`);
+          if (geometry.removeHeight !== null && geometry.removeHeight < 48) bad.push(`remove target height ${geometry.removeHeight}, want >= 48`);
+          if (geometry.removeWidth !== null && geometry.removeWidth < 48) bad.push(`remove target width ${geometry.removeWidth}, want >= 48`);
           if (geometry.actionHeight !== null && geometry.actionHeight < 48) bad.push(`action target ${geometry.actionHeight}, want >= 48`);
           if (geometry.firstBottom !== null && geometry.secondTop !== null && geometry.firstBottom - geometry.secondTop > 0.5) {
             bad.push(`remove targets overlap across rows: ${geometry.firstBottom} > ${geometry.secondTop}`);

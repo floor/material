@@ -77,14 +77,15 @@ $container: "#{base.$prefix}-chips";
     &--input.#{$component}--leading &__action { padding-inline-start: 8px; }
     &--input.#{$component}--trailing &__action { padding-inline-end: 8px; }
     &--input.#{$component}--avatar &__action { padding-inline-start: 4px; }
-    // The remove icon sits 8dp from the label (the action's end padding) and 8dp from
-    // the chip's edge (site, Compose): 18 + 8, the icon at the start.
+    // The remove icon sits 8dp from the label (the button's start padding) and 8dp
+    // from the chip's edge (site, Compose): 8 + 18 + 8 = 34px, keeping the label's
+    // action box flush against the label so the 48px close target never covers text.
     // A filter chip's trailing button takes the same place and target.
+    &:has(> &__remove, > &__trailing-action) &__action { padding-inline-end: 0; }
     &__remove, &__trailing-action {
-        width: calc(#{v.chip("icon-size")} + 8px);
-        padding: 0;
-        padding-inline-end: 8px;
-        justify-content: flex-start;
+        width: calc(#{v.chip("icon-size")} + 16px);
+        padding: 0 8px;
+        justify-content: center;
         // The start corners only, without the arm: one aggregated arm below
         // carries the mirrored form for both subjects at a shorter prelude
         // than a per-subject arm (abstract/_direction.scss).
@@ -306,10 +307,16 @@ $container: "#{base.$prefix}-chips";
     }
     // The action and trailing controls are adjacent flex items, so their
     // ::before targets abut at the boundary without overlapping in LTR or RTL.
+    // The trailing target spans 48px from its start edge (34px inside the chip
+    // plus 14px past the chip's end edge), meeting M3's 48x48dp minimum without
+    // encroaching on the label text.
     &__remove, &__trailing-action {
-        &::before { @include d.start(0, $arm: false); }
+        &::before {
+            @include d.sides(0, auto, $arm: false);
+            inline-size: max(48px, 100%);
+        }
         @include d.arms {
-            &::before { left: 0; right: 0; }
+            &::before { left: auto; right: 0; }
         }
     }
 }
@@ -354,19 +361,22 @@ $container: "#{base.$prefix}-chips";
         display: flex;
         flex-wrap: wrap;
         $row-gap: var(--#{base.$prefix}-chips-row-gap, #{v.spacing("2")});
-        gap: $row-gap v.spacing("2");
+        $column-gap: var(--#{base.$prefix}-chips-column-gap, #{v.spacing("2")});
+        gap: $row-gap $column-gap;
 
-        // Rows that carry a removable chip need a 16 row gap: the 48 px close
-        // target overhangs its 32 px row by 8 above and below, so 32 + 16 keeps
-        // two rows' remove targets from overlapping. The token stays
-        // consumer-overridable.
+        // Rows that carry a removable chip need a 16px row gap (8px overhang above
+        // and below the 32px row) and a 16px column gap (14px overhang past the
+        // chip's end edge for the 48px-wide close target) so neither adjacent rows
+        // nor adjacent chips in a row overlap. Both tokens stay consumer-overridable.
         &:has(.#{$component}__remove),
         &:has(.#{$component}__trailing-action) {
             --#{base.$prefix}-chips-row-gap: #{v.spacing("4")};
+            --#{base.$prefix}-chips-column-gap: #{v.spacing("4")};
             // M3 keeps the chip set on its 8dp grid; the container reserves the
-            // 48dp targets' overhang (M3 accessibility, 48x48) above and below its
-            // rows, so a control outside the set is never under a target.
+            // 48dp targets' overhang (M3 accessibility, 48x48) so no control
+            // outside the set is ever under a target.
             padding-block: 8px;
+            padding-inline-end: 14px;
         }
 
         .#{$component}__action::before, .#{$component}__remove::before, .#{$component}__trailing-action::before {
