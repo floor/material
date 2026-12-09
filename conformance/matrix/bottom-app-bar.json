@@ -235,11 +235,14 @@
           "read": "2026-12-06"
         },
         "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+          "value": "CornerNone",
+          "file": "BottomAppBarTokens.kt",
+          "symbol": "ContainerShape",
+          "line": 33,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/BottomAppBarTokens.kt#L33",
+          "resolved": {
+            "radius": "0dp"
+          }
         },
         "material": {
           "value": "0px",
@@ -250,7 +253,7 @@
         },
         "status": {
           "spec": "match",
-          "compose": "no-value"
+          "compose": "match"
         },
         "note": "The measured value could not be assigned a unique role.",
         "issue": null
@@ -258,7 +261,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "f13af9834f9abbf0160661be3dc03e714c34ec14a126aba3a614d13c9e942c48",
-    "measurementHash": "39aaaa0b8056848695a28e013e2a5159ce3cd3119e0681c18584a3bc11d9bae8"
+    "inputHash": "307ff0f08e6f27df7bbc8224c4397beb81ccab14ba05950f3bc8d53a72b3d24d",
+    "measurementHash": "e8214f80cdb7f7bd1c8405f49892c9c511924e11cdd7024c01a7b4696110a31c"
   }
 }

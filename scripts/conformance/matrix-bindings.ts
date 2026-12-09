@@ -8,7 +8,7 @@ import { menuCoverageSpecs } from "./menu-bindings";
 import { selectCoverageSpecs } from "./select-bindings";
 import { textFieldCoverageSpecs } from "./text-field-bindings";
 import type { FixtureBinding, Probe, RowBinding, RowSpec, SpecReference } from "./matrix-types";
-import { appendGeneratedRows, generateComponentRows, loadComponentTables } from "./token-generator";
+import { appendGeneratedRows, generateComponentRows, generatedTokenSpec, loadComponentTables } from "./token-generator";
 import publishedSpecs from "../../conformance/spec-values.json";
 
 const height = (part: string): Probe => ({ part, box: "height" });
@@ -346,6 +346,9 @@ export const bindings: FixtureBinding[] = [
     ["end-padding/no-fab/rest", "End padding without FAB", "spacing", "plain/base/light", css("root", "paddingRight")],
     ["container-height/no-fab/rest", "Bottom app bar height without FAB", "size", "plain/base/light", height("root"), "BottomAppBarTokens.ContainerHeight"],
     ["container-colour/no-fab/rest", "Bottom app bar tone without FAB", "colour", "plain/base/light", colour("root"), "BottomAppBarTokens.ContainerColor"],
+    ["m3/bottom-app-bar/container/shape", "Container shape", "shape", "plain/base/light", corner("root"),
+      "BottomAppBarTokens.ContainerShape", undefined, "md.comp.bottom-app-bar.container.shape",
+      generatedTokenSpec("bottom-app-bar", "md.comp.bottom-app-bar.container.shape")],
   ]),
   fixture("bottom-sheet", "Bottom sheet", [
     ...bottomSheetCoverageSpecs,
