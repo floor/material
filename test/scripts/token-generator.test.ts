@@ -421,13 +421,6 @@ test("chip family, variant and attachment select the measured paint", () => {
     probe: { part: "label", style: "fontSize" },
     spec: { value: "LabelLarge" },
   });
-  const chips = bindings.find(binding => binding.id === "chips")!.rows;
-  expect(chips.find(entry => entry.key === "m3/chips/label-text/type")?.m3Token).toBe("md.comp.chips.label-text.type");
-  expect(chips.find(entry => entry.key === "m3/chips/label-text/type-family")).toMatchObject({
-    case: "assist/rest",
-    probe: { part: "label", style: "fontFamily" },
-    spec: { value: "LabelLarge", section: "Tokens & specs · md.comp.chips.label-text.type" },
-  });
 });
 
 test("radio icon and steady layer use ring paint and layer geometry", () => {

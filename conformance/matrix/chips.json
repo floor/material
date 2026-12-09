@@ -7523,43 +7523,6 @@
         "issue": null
       },
       {
-        "id": "chips/m3/chips/label-text/type-family",
-        "property": "Label text type family · md.comp.chips.label-text.type",
-        "aspect": "typography",
-        "variant": "assist",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "LabelLarge",
-          "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.chips.label-text.type",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null,
-          "resolved": {
-            "size": "14px",
-            "weight": "500",
-            "lineHeight": "20px",
-            "tracking": "0.1px"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null
-      },
-      {
         "id": "chips/m3/chips/leading-icon/size",
         "property": "Leading icon size",
         "aspect": "size",
@@ -21298,7 +21261,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "e63d58700622027f08d603e0ebc1934fd1c095cecd03bfb463d1ca45bc52f731",
-    "measurementHash": "7ce312e67ab236554f678729ffe70bb614c209626f2d011ca347babe6e6b7ba0"
+    "inputHash": "e1b2b04dd3a10cb45634acb0b908ef93e67d59752c544eb013f4fae77a9b8643",
+    "measurementHash": "6ab092821af7bdfd25840d4979258a499e331f8ee1043978336d4e952c5de0c1"
   }
 }

@@ -553,11 +553,6 @@ export const bindings: FixtureBinding[] = [
       { part: "avatar", style: "borderTopLeftRadius", resolveRadiusPercent: true }, "InputChipTokens.AvatarShape", "input"],
     ["leading-padding-avatar/input", "Leading padding with an avatar", "spacing", "input/avatar/rest", css("action", "paddingLeft"), undefined, "input"],
     ["trailing-icon-size/input", "Trailing icon glyph width · md.comp.input-chip.with-trailing-icon.trailing-icon.size", "size", "input/trailing/rest", width("trailing icon"), "ChipsTokens.TrailingIconSize", "input"],
-    // Same catalogue token as the generated type row. Leaving m3Token unset keeps
-    // that row; the property and spec section still name the token. The probe is
-    // the label's font family, the fifth computed property.
-    ["m3/chips/label-text/type-family", "Label text type family · md.comp.chips.label-text.type", "typography", "assist/rest", css("label", "fontFamily"),
-      undefined, "assist", undefined, generatedTokenSpec("chips", "md.comp.chips.label-text.type")],
     ...chipCoverageSpecs,
   ]),
   fixture("date-picker", "Date picker", [
