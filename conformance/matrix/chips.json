@@ -7341,6 +7341,41 @@
         "issue": null
       },
       {
+        "id": "chips/m3/chips/input/padding/trailing",
+        "property": "Padding trailing",
+        "aspect": "spacing",
+        "m3Token": "md.comp.chips.input.padding.trailing",
+        "case": "input/rest",
+        "element": "action",
+        "variant": "flat",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "12dp",
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Tokens & specs · md.comp.chips.input.padding.trailing",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "8px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
         "id": "chips/m3/chips/input/with-avatar/padding/leading",
         "property": "Padding leading",
         "aspect": "spacing",
@@ -11960,6 +11995,51 @@
         },
         "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
+      },
+      {
+        "id": "chips/m3/input-chip/outline/color",
+        "property": "Outline color",
+        "aspect": "colour",
+        "m3Token": "md.comp.input-chip.outline.color",
+        "case": "input/rest",
+        "element": "chip",
+        "variant": "flat",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Outline",
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Tokens & specs · md.comp.input-chip.outline.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#79747E",
+            "dark": "#938F99",
+            "seed": "#707973"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OutlineVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "chips/m3/input-chip/outline/width",
@@ -21106,7 +21186,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "b775ab4f473e178b12523ae28bdc537de5c96cd96fd272c18013d2f3e2b8eacb",
-    "measurementHash": "95824d433718038cc094e753be791855c8e403bef58e473682a4b19f54e09862"
+    "inputHash": "9d6caecc489723b8190abace7ef05c82741bcc7b8d18b1b2c9195d74b559635f",
+    "measurementHash": "35f14f5d8d1d2c715846d57aab63121b59359079fb12a745385b2602b80e286c"
   }
 }

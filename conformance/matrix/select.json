@@ -511,17 +511,17 @@
           }
         },
         "material": {
-          "value": "Error",
+          "value": "transparent",
           "engines": null,
           "resolved": {
-            "light": "#B3261E",
-            "dark": "#F2B8B5",
-            "seed": "#BA1A1A"
+            "light": "#00000000",
+            "dark": "#00000000",
+            "seed": "#00000000"
           }
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "",
         "issue": null
@@ -557,17 +557,17 @@
           }
         },
         "material": {
-          "value": "Primary",
+          "value": "transparent",
           "engines": null,
           "resolved": {
-            "light": "#6750A4",
-            "dark": "#D0BCFF",
-            "seed": "#1F6A4E"
+            "light": "#00000000",
+            "dark": "#00000000",
+            "seed": "#00000000"
           }
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "",
         "issue": null
@@ -603,17 +603,17 @@
           }
         },
         "material": {
-          "value": "Error",
+          "value": "transparent",
           "engines": null,
           "resolved": {
-            "light": "#B3261E",
-            "dark": "#F2B8B5",
-            "seed": "#BA1A1A"
+            "light": "#00000000",
+            "dark": "#00000000",
+            "seed": "#00000000"
           }
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "",
         "issue": null
@@ -649,17 +649,17 @@
           }
         },
         "material": {
-          "value": "Primary",
+          "value": "transparent",
           "engines": null,
           "resolved": {
-            "light": "#6750A4",
-            "dark": "#D0BCFF",
-            "seed": "#1F6A4E"
+            "light": "#00000000",
+            "dark": "#00000000",
+            "seed": "#00000000"
           }
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "",
         "issue": null
@@ -898,17 +898,17 @@
           }
         },
         "material": {
-          "value": "SurfaceContainerHighest",
+          "value": "transparent",
           "engines": null,
           "resolved": {
-            "light": "#E6E0E9",
-            "dark": "#36343B",
-            "seed": "#DEE4DE"
+            "light": "#00000000",
+            "dark": "#00000000",
+            "seed": "#00000000"
           }
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "",
         "issue": null
@@ -2040,17 +2040,17 @@
           }
         },
         "material": {
-          "value": "OnSurface",
+          "value": "OnSurfaceVariant",
           "engines": null,
           "resolved": {
-            "light": "#1D1B20",
-            "dark": "#E6E0E9",
-            "seed": "#171D1A"
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
           }
         },
         "status": {
-          "spec": "match",
-          "compose": "drift"
+          "spec": "drift",
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -2362,17 +2362,17 @@
           }
         },
         "material": {
-          "value": "OnSurface",
+          "value": "OnSurfaceVariant",
           "engines": null,
           "resolved": {
-            "light": "#1D1B20",
-            "dark": "#E6E0E9",
-            "seed": "#171D1A"
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
           }
         },
         "status": {
-          "spec": "match",
-          "compose": "drift"
+          "spec": "drift",
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -4438,7 +4438,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "500",
+          "value": "14px",
           "engines": null,
           "resolved": {
             "size": "14px",
@@ -4448,10 +4448,10 @@
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
-        "note": "",
+        "note": "The measured value could not be assigned a unique role.",
         "issue": null
       },
       {
@@ -4481,7 +4481,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "500",
+          "value": "14px",
           "engines": null,
           "resolved": {
             "size": "14px",
@@ -4491,10 +4491,10 @@
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
-        "note": "",
+        "note": "The measured value could not be assigned a unique role.",
         "issue": null
       },
       {
@@ -4600,11 +4600,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "24px",
+          "value": "20px",
           "engines": null
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
@@ -4631,11 +4631,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "24px",
+          "value": "20px",
           "engines": null
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
@@ -5046,12 +5046,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedAutocompleteTokens.kt#L138"
         },
         "material": {
-          "value": "3px",
+          "value": "2px",
           "engines": null
         },
         "status": {
-          "spec": "match",
-          "compose": "drift"
+          "spec": "drift",
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -5170,11 +5170,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "16px",
+          "value": "18px",
           "engines": null
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
@@ -5268,16 +5268,16 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "SurfaceContainerHighest",
+          "value": "TertiaryContainer",
           "engines": null,
           "resolved": {
-            "light": "#E6E0E9",
-            "dark": "#36343B",
-            "seed": "#DEE4DE"
+            "light": "#FFD8E4",
+            "dark": "#633B48",
+            "seed": "#C1E8FB"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
@@ -5309,16 +5309,16 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "SurfaceContainerHighest",
+          "value": "TertiaryContainer",
           "engines": null,
           "resolved": {
-            "light": "#E6E0E9",
-            "dark": "#36343B",
-            "seed": "#DEE4DE"
+            "light": "#FFD8E4",
+            "dark": "#633B48",
+            "seed": "#C1E8FB"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
@@ -6343,17 +6343,17 @@
           }
         },
         "material": {
-          "value": "Primary",
+          "value": "OnSurfaceVariant",
           "engines": null,
           "resolved": {
-            "light": "#6750A4",
-            "dark": "#D0BCFF",
-            "seed": "#1F6A4E"
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
           }
         },
         "status": {
-          "spec": "match",
-          "compose": "drift"
+          "spec": "drift",
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -6665,17 +6665,17 @@
           }
         },
         "material": {
-          "value": "Primary",
+          "value": "OnSurfaceVariant",
           "engines": null,
           "resolved": {
-            "light": "#6750A4",
-            "dark": "#D0BCFF",
-            "seed": "#1F6A4E"
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
           }
         },
         "status": {
-          "spec": "match",
-          "compose": "drift"
+          "spec": "drift",
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -6899,7 +6899,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "b722d8c34c2b8a0260690eb20b3aacc560f80e9eda7021c514458551e4394014",
-    "measurementHash": "06f3a484e178d24196f92d130583a95f79b7cd97f96b8c0a305e80b8793697b1"
+    "inputHash": "85370ace3f1d1f3ef32bf5bb22353f2e793c354fa2cc68c71440de63f3d76cda",
+    "measurementHash": "5638c4a069c9385a8f0078650add18e8881dc00c992b24e6f06d43971ff30075"
   }
 }
