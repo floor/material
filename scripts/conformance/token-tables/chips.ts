@@ -116,7 +116,6 @@ export default {
     { suffix: "md.comp.chips.filter.elevated.unselected.outline.width", reason: "The catalogue's DIPS entry has no numeric magnitude." },
     { suffix: "md.comp.chips.filter.elevated.unselected.container.color", reason: "The catalogue entry has no resolved colour." },
     { suffix: "md.comp.filter-chip.container.shadow-color", reason: "The flat resting filter chip has no painted shadow to sample." },
-    { suffix: "md.comp.chips.label-text.type", reason: "Composite typescale role already covered by approved chips/shared-label and individual chip label-text metric tokens." },
     { suffix: "md.comp.chips.padding.top", reason: "The chip's block size comes from its height, not from padding-top." },
     { suffix: "md.comp.chips.padding.bottom", reason: "The chip's block size comes from its height, not from padding-bottom." },
   ],
