@@ -177,6 +177,8 @@ $item: '--#{$component}-item';
     --#{base.$prefix}-button-text-color: #{t.color('on-primary-container')};
     --#{base.$prefix}-icon-button-selected-container: #{t.color('surface-container')};
     --#{base.$prefix}-icon-button-selected-color: #{t.color('on-surface')};
+    #{$item}-selected-tonal-container: initial;
+    #{$item}-selected-tonal-color: initial;
   }
 
   &--floating.#{$component}--vibrant .#{$component}__bar {
