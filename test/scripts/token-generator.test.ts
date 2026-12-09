@@ -196,13 +196,15 @@ test("navigation tab tokens with no toggle stay off the unselected tab", () => {
   const unmatched = manual.filter(entry => entry.reason.includes("no matching fixture case"));
   expect(unmatched.filter(entry => entry.token.startsWith("md.comp.secondary-navigation-tab."))).toHaveLength(2);
   expect(unmatched.filter(entry => entry.token.startsWith("md.comp.primary-navigation-tab."))).toHaveLength(1);
-  expect(rows).toHaveLength(40);
+  expect(rows).toHaveLength(74);
   const layers = rows.filter(row => row.m3Token.includes(".state-layer."));
-  expect(layers).toHaveLength(12);
+  expect(layers).toHaveLength(18);
   expect(layers.every(row => row.probe.part === "item")).toBe(true);
   const shared = rows.filter(row => !/\.(?:active|inactive)\./.test(row.m3Token));
-  expect(shared).toHaveLength(8);
-  expect(shared.every(row => row.aspect === "typography" && row.probe.part === "label" &&
+  expect(shared).toHaveLength(42);
+  const sharedLabels = shared.filter(row => row.aspect === "typography");
+  expect(sharedLabels).toHaveLength(8);
+  expect(sharedLabels.every(row => row.probe.part === "label" &&
     /-text\/light\/ltr\/selected\/rest\/0$/.test(row.case))).toBe(true);
   expect(manual.find(row => row.token === "md.comp.secondary-navigation-tab.container.height")?.reason)
     .toContain("no matching fixture case");
