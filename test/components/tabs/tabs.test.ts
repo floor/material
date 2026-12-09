@@ -647,4 +647,11 @@ describe('tabs indicator options', () => {
     expect(indicator.style.opacity).toBe('0');
     expect(indicator.style.backgroundColor).toBe('rgb(1, 2, 3)');
   });
+
+  test('indicator fixed width strategy and size reach the group indicator', () => {
+    const tabs = mount({ indicator: { widthStrategy: 'fixed', fixedWidth: 24 } });
+    const indicator = tabs.element.querySelector('.mtrl-tabs__indicator') as HTMLElement;
+    expect(indicator.classList.contains('mtrl-tabs__indicator--fixed')).toBe(true);
+    expect(indicator.style.getPropertyValue('--mtrl-tabs-indicator-width')).toBe('24px');
+  });
 });
