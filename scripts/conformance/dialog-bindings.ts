@@ -6,7 +6,7 @@ const css = (part: string, style: string): Probe => ({ part, style });
 const colour = (part: string): Probe => css(part, "backgroundColor");
 
 export const dialogCoverageSpecs: RowSpec[] = [
-  ["probe/basic/subhead-font", "Subhead font", "typography", "probe/basic/rest", css("subhead", "fontFamily"), undefined, "basic", "md.comp.dialog.subhead.font"],
+  ["probe/basic/subhead-font", "Subhead font", "typography", "probe/basic/subhead", css("subhead", "fontFamily"), undefined, "basic", "md.comp.dialog.subhead.font"],
   ["probe/basic/headline-font", "Headline font", "typography", "probe/basic/rest", css("headline", "fontFamily"), undefined, "basic", "md.comp.dialog.headline.font"],
   ["probe/basic/supporting-text-font", "Supporting text font", "typography", "probe/basic/rest", css("supporting-text", "fontFamily"), undefined, "basic", "md.comp.dialog.supporting-text.font"],
   ["probe/basic/action-label-font", "Action label font", "typography", "probe/basic/rest", css("action", "fontFamily"), undefined, "basic", "md.comp.dialog.action.label-text.font"],

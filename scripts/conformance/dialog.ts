@@ -11,6 +11,7 @@ type Fixture = {
   blurOnRest?: boolean;
   // The catalogue axis. The component size stays `size`.
   variant?: "basic" | "fullscreen";
+  scope?: "with-subtitle";
   singleAction?: boolean;
 };
 
@@ -157,7 +158,7 @@ const fullscreenHeaderCase = {
   config: { size: "fullscreen" as const, wrap: true, closeButton: true, subhead: true, blurOnRest: true },
   properties, parts: [...parts, restSettledPart],
 };
-const subheadCases = new Set([subheadCase.id, fullscreenHeaderCase.id]);
+const subheadCases = new Set([subheadCase.id, fullscreenHeaderCase.id, "probe/basic/subhead"]);
 
 // Catalogue parts the stylesheet names differently. The title is the headline,
 // the body is the supporting text, and the text button's ::before is the
@@ -189,8 +190,13 @@ const probeCase = (
 });
 const probeCases = [
   probeCase("probe/basic/rest", 900, "rest",
-    { variant: "basic", size: "medium", wrap: false, subhead: true, blurOnRest: true, singleAction: true },
+    { variant: "basic", size: "medium", wrap: false, blurOnRest: true, singleAction: true },
     [headlinePart, supportingPart]),
+  // The subhead token's grammar scope is with-subtitle, so it cannot share the
+  // unscoped rest case that the headline and supporting text use.
+  probeCase("probe/basic/subhead", 900, "rest",
+    { variant: "basic", scope: "with-subtitle", size: "medium", wrap: false, subhead: true, blurOnRest: true, singleAction: true },
+    [headlinePart]),
   probeCase("probe/fullscreen/rest", 360, "rest",
     { variant: "fullscreen", size: "fullscreen", wrap: true, blurOnRest: true, singleAction: true },
     [headerHeadlinePart, actionBarLabelPart]),
