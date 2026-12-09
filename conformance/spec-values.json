@@ -12817,5 +12817,23 @@
   "url": "https://m3.material.io/components/date-pickers/specs",
   "section": "Tokens & specs · md.comp.date-picker.modal.header.supporting-text.tracking",
   "read": "2026-12-06"
+ },
+ "search/probe/bar/input-text-font": {
+  "value": "Google Sans Text",
+  "url": "https://m3.material.io/components/search/specs",
+  "section": "Tokens & specs · md.comp.search-bar.input-text.font",
+  "read": "2026-12-06"
+ },
+ "search/probe/view/container-colour": {
+  "value": "SurfaceContainerHigh",
+  "url": "https://m3.material.io/components/search/specs",
+  "section": "Tokens & specs · md.comp.search-view.container.color",
+  "read": "2026-12-06"
+ },
+ "search/probe/view/input-text-font": {
+  "value": "Google Sans Text",
+  "url": "https://m3.material.io/components/search/specs",
+  "section": "Tokens & specs · md.comp.search-view.header.input-text.font",
+  "read": "2026-12-06"
  }
 }
