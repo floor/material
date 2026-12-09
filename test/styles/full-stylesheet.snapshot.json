@@ -514,7 +514,7 @@
     ".mtrl-datepicker--modal",
     ".mtrl-datepicker--range .mtrl-datepicker__headline",
     ".mtrl-datepicker--range .mtrl-datepicker__modal-header",
-    ".mtrl-datepicker--range .mtrl-datepicker__title",
+    ".mtrl-datepicker--range:not(.mtrl-datepicker--fullscreen) .mtrl-datepicker__title",
     ".mtrl-datepicker:where(.mtrl-rtl,[dir=rtl]),:where(.mtrl-rtl) .mtrl-datepicker:not(:where(.mtrl-ltr,.mtrl-ltr *)),:where(:host(.mtrl-rtl)) .mtrl-datepicker:not(:where(.mtrl-ltr,.mtrl-ltr *)),[dir=rtl] .mtrl-datepicker:not(:where(.mtrl-ltr,.mtrl-ltr *))",
     ".mtrl-datepicker__anchor",
     ".mtrl-datepicker__anchor .mtrl-datepicker__input",

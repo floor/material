@@ -129,7 +129,7 @@ $calendar-width: 360px;
     border-bottom: 1px solid t.color('outline-variant'); color: t.color('on-surface-variant');
   }
   &--range &__modal-header { min-height: 128px; }
-  &--range &__title { margin-bottom: 16px; }
+  &--range:not(&--fullscreen) &__title { margin-bottom: 16px; }
   &--range &__headline { @include m.typography('title-large'); }
   &__title { @include m.typography('label-large'); margin-bottom: 20px; }
   &__headline { @include m.typography('headline-large'); overflow-wrap: anywhere; }
