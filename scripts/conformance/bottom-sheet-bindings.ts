@@ -64,11 +64,10 @@ const rows: BottomSheetRow[] = [
 export const bottomSheetCoverageSpecs: RowSpec[] = rows.map(([key, property, aspect, fixture, probe, token, variant]) =>
   [key, property, aspect, fixture, probe, token, variant]);
 
-// The surface tint is already a declared gap. These two docked tokens are the
-// remaining literal rows, cited from the pinned token spec.
+// The surface tint is already a declared gap. Drag-handle opacity is baked into
+// the ink colour, so that token has no row. The minimized shape is the
+// remaining literal row, cited from the pinned token spec.
 export const bottomSheetTailSpecs: RowSpec[] = pinnedRows("bottom-sheet", [
-  ["md.comp.sheet.bottom.docked.drag-handle.opacity", "Drag handle opacity", "other", "modal/partial/light",
-    { part: "handleInk", read: "opacity", paint: "backgroundColor" }, "modal"],
   ["md.comp.sheet.bottom.docked.minimized.container.shape", "Minimized container corner radius", "shape", "modal/full/light",
     corner("surface"), "modal, minimized"],
 ]);
