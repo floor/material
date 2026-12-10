@@ -32,7 +32,27 @@ const topCorners: Probe = {
   corners: ["borderTopLeftRadius", "borderTopRightRadius"],
 };
 
+const barRest = "probe/bar/rest";
+const barStateLayers = (["hover", "pressed"] as const).flatMap(state => {
+  const token = `md.comp.search-bar.${state}.state-layer`;
+  const fixture = `probe/bar/${state}`;
+  const opacity = Number(cite(`${token}.opacity`).value);
+  return [
+    cited(`probe/bar/${state}-layer-color`, `Bar ${state} blend layer color`, "colour", fixture,
+      { part: "container", style: "backgroundColor", blendedOver: { restCase: barRest, opacity } },
+      "bar", `${token}.color`),
+    cited(`probe/bar/${state}-layer-opacity`, `Bar ${state} blend layer opacity`, "colour", fixture,
+      { part: "container", read: "opacity", paint: "backgroundColor", blendedOver: { restCase: barRest, layerRole: "OnSurface" } },
+      "bar", `${token}.opacity`),
+  ];
+});
+
+// The placeholder sets only its ink. Read the input's BodyLarge line box
+// for the placeholder, whose own computed line-height can serialize as normal.
+const placeholderLineBox: Probe = { part: "input", style: "lineHeight", requireFont: "Roboto" };
+
 export const searchCoverageSpecs: RowSpec[] = [
+  ...barStateLayers,
   ["probe/bar/input-text-font", "Input text font", "typography", "probe/bar/rest", css("input-text", "fontFamily"), undefined, "bar", "md.comp.search-bar.input-text.font"],
   ["probe/view/input-text-font", "Header input text font", "typography", "probe/view/rest", css("input-text", "fontFamily"), undefined, "view", "md.comp.search-view.header.input-text.font"],
   // The container colour rows already carry the tonal surface. These rows record
@@ -55,13 +75,13 @@ export const searchCoverageSpecs: RowSpec[] = [
   cited("probe/bar/supporting-text-font", "Supporting text font", "typography", "probe/bar/rest", css("label", "fontFamily"), "bar", "md.comp.search-bar.supporting-text.font"),
   cited("probe/bar/supporting-text-size", "Supporting text size", "typography", "probe/bar/rest", css("label", "fontSize"), "bar", "md.comp.search-bar.supporting-text.size"),
   cited("probe/bar/supporting-text-weight", "Supporting text weight", "typography", "probe/bar/rest", css("label", "fontWeight"), "bar", "md.comp.search-bar.supporting-text.weight"),
-  cited("probe/bar/supporting-text-line-height", "Supporting text line height", "typography", "probe/bar/rest", css("label", "lineHeight"), "bar", "md.comp.search-bar.supporting-text.line-height"),
+  cited("probe/bar/supporting-text-line-height", "Supporting text line height", "typography", "probe/bar/rest", placeholderLineBox, "bar", "md.comp.search-bar.supporting-text.line-height"),
   cited("probe/bar/supporting-text-tracking", "Supporting text tracking", "typography", "probe/bar/rest", css("label", "letterSpacing"), "bar", "md.comp.search-bar.supporting-text.tracking"),
   cited("probe/view/supporting-text-color", "Header supporting text color", "colour", "probe/view/empty", colour("label"), "view", "md.comp.search-view.header.supporting-text.color"),
   cited("probe/view/supporting-text-font", "Header supporting text font", "typography", "probe/view/empty", css("label", "fontFamily"), "view", "md.comp.search-view.header.supporting-text.font"),
   cited("probe/view/supporting-text-size", "Header supporting text size", "typography", "probe/view/empty", css("label", "fontSize"), "view", "md.comp.search-view.header.supporting-text.size"),
   cited("probe/view/supporting-text-weight", "Header supporting text weight", "typography", "probe/view/empty", css("label", "fontWeight"), "view", "md.comp.search-view.header.supporting-text.weight"),
-  cited("probe/view/supporting-text-line-height", "Header supporting text line height", "typography", "probe/view/empty", css("label", "lineHeight"), "view", "md.comp.search-view.header.supporting-text.line-height"),
+  cited("probe/view/supporting-text-line-height", "Header supporting text line height", "typography", "probe/view/empty", placeholderLineBox, "view", "md.comp.search-view.header.supporting-text.line-height"),
   cited("probe/view/supporting-text-tracking", "Header supporting text tracking", "typography", "probe/view/empty", css("label", "letterSpacing"), "view", "md.comp.search-view.header.supporting-text.tracking"),
   // Leading and trailing glyph insets inside the bar and view header (4dp padding + 12dp inside 48dp target = 16dp).
   cited("probe/bar/leading-space", "Leading space", "spacing", "probe/bar/rest", inset("leadingGlyph", "header", "left"), "bar", "md.comp.search-bar.leading-space"),
