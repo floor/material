@@ -278,6 +278,9 @@ const insetBetween = (part: string, relativeTo: string, inset: "left" | "right" 
 const gapBetween = (part: string, relativeTo: string): PropertyRule => ({
   part, aspect: "spacing", probe: element => ({ part: element, gap: "bottom", relativeTo }),
 });
+const heightRatio = (part: string, relativeTo: string): PropertyRule => ({
+  part, aspect: "size", probe: element => ({ part: element, ratio: "height", relativeTo }),
+});
 const accessoryRules = {
   "leading-icon.size": box("leading-icon", "width"),
   "trailing-icon.size": box("trailing-icon", "width"),
@@ -418,6 +421,9 @@ export function contextualPropertyFor(component: string, tail: string, match: To
     const rule = stateRules?.[tail] ?? fieldRules[tail];
     if (rule) return rule;
   }
+  if (component === "navigation-rail" && match.variant === "expanded" && match.orientation === "vertical" && tail === "trailing-space") {
+    return insetBetween("active-indicator", "item", "right");
+  }
   if (component === "navigation-rail" && match.group === "item") {
     if (match.orientation === "vertical") {
       const probe = directionalRailInsets[tail as keyof typeof directionalRailInsets];
@@ -428,6 +434,8 @@ export function contextualPropertyFor(component: string, tail: string, match: To
       if (tail === "leading-space") return directionalRailInsets[tail];
     }
   }
+  if (component === "navigation-drawer" && tail === "container.height") return heightRatio("container", "root");
+  if (component === "side-sheet" && tail === "container.height") return heightRatio("container", "viewport");
   if (tail === "container.shape") {
     if (component === "bottom-sheet") return sheetCorner("top");
     if (component === "side-sheet" && match.variant === "modal") return sheetCorner("start");

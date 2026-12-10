@@ -252,6 +252,11 @@ export function readProbe(cases: ReadonlyMap<string, CaseResult>, row: CaseResul
     if (!other) throw new Error(`${id}: missing width comparison ${probe.widthPair}`);
     return `${px(rect.width)} / ${px(getPart(other, probe.part, id).rect.width)}`;
   }
+  if ("ratio" in probe) {
+    const base = getPart(row, probe.relativeTo, id).rect[probe.ratio];
+    if (!(base > 0)) throw new Error(`${id}: ${probe.relativeTo} has no ${probe.ratio}`);
+    return `${decimal(rect[probe.ratio] / base * 100)}%`;
+  }
   if ("box" in probe) return px(rect[probe.box]);
   if ("inset" in probe) {
     const reference = getPart(row, probe.relativeTo, id).rect;

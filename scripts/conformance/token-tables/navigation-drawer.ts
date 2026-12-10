@@ -18,6 +18,7 @@ const tables: ComponentTables = {
     "focus-visible.state-layer": "layer",
     "pressed.state-layer": "layer",
     "active-indicator": "indicator",
+    root: "root",
   },
   propertyAliases: {
     "divider.color": "container.color",
@@ -47,7 +48,6 @@ const tables: ComponentTables = {
     "md.comp.navigation-drawer.active.label-text.weight": "navigation-drawer/label-weight/standard/selected",
   },
   manual: [
-    { suffix: "container.height", reason: "The container height is 100% of the drawer root; the fixture has no height-ratio probe." },
     { suffix: "scrim.color", reason: "The pinned M3 token names palette leaf md.ref.palette.neutral-variant20 rather than a theme colour role." },
   ],
 };
