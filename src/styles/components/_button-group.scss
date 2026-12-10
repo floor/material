@@ -76,13 +76,14 @@ $shape: '--#{base.$prefix}-button-shape';
   // radius is half the scaled height.
   --#{base.$prefix}-button-group-height-scale: #{f.density(var(--#{base.$prefix}-button-group-height), 32px)};
   --#{base.$prefix}-button-group-radius: calc(var(--#{base.$prefix}-button-group-height-scale) / 2);
-  // Item padding and minimum width follow the group density in the same 4dp
-  // steps as the height, so a dense connected group shrinks as one shape and
-  // no item overflows. The item's own 48px interaction target (the button's
-  // ::after) does not shrink (m3.material.io/m3/pages/grids-spacing/density,
-  // read 2026-12-10: a shorter visual with a 48dp target is acceptable).
+  // Item padding follows the group density in the same 4dp steps as the
+  // height, so a dense connected group shrinks as one shape and no item
+  // overflows. The minimum width holds 48px at every density: the button's
+  // 48px target (its ::after) extends above and below only, so an item's width
+  // is its target width (m3.material.io/m3/pages/grids-spacing/density, read
+  // 2026-12-10: a shorter visual with a 48dp target is acceptable).
   --#{base.$prefix}-button-group-item-padding: #{f.density(v.button('padding-xs'), 4px)};
-  --#{base.$prefix}-button-group-item-min-width: #{f.density(48px, 40px)};
+  --#{base.$prefix}-button-group-item-min-width: #{f.density(48px, 48px)};
 
   &--size-xs {
     // Density reaches the xs group: 32dp at rest down to 24dp, the visual
@@ -255,8 +256,8 @@ $shape: '--#{base.$prefix}-button-shape';
       }
     }
 
-    // xs and s connected groups keep a 48dp minimum width per button at the
-    // default density; the token follows the container density in 4dp steps.
+    // xs and s connected groups keep a 48dp minimum width per button at every
+    // density; only the padding and the height take the 4dp steps.
     &.#{$component}--size-xs,
     &.#{$component}--size-s {
       > .#{$button},

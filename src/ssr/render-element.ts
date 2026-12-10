@@ -283,6 +283,11 @@ function render(tag: string, attributes: RenderAttributes, children: string, opt
       };
       audit(host, 0);
       let rootShadow = "";
+      // Server DOM has no slot assignment, so a toolbar's setup cannot reach
+      // its slotted overflow menu the way the browser's anchorMenus() does.
+      // Pass the toolbar's overflow button through to the cloned light child
+      // so the menu anchors to it on the server just as it does on upgrade.
+      const anchors = new WeakMap<Node, HTMLElement>();
       const expand = (element: HTMLElement, depth: number): string | undefined => {
         if (scaffold && element.localName === scaffoldTag) {
           // The writer's root and page rule, as renderScaffold writes them;
@@ -326,8 +331,22 @@ function render(tag: string, attributes: RenderAttributes, children: string, opt
           return `<${element.localName}${attributesText(hostAttributes)}>${content}</${element.localName}>`;
         }
         renderingDocument = scope.document;
-        try { scope.mount(element); }
+        try {
+          scope.mount(element);
+          const anchor = anchors.get(element);
+          if (anchor && "anchor" in element) (element as HTMLElement & { anchor?: unknown }).anchor = anchor;
+        }
         finally { renderingDocument = undefined; }
+        const overflowButton = entry.name === "toolbar"
+          ? (element as HTMLElement & { component?: { overflowButton?: HTMLElement | null } }).component?.overflowButton ?? null
+          : null;
+        if (overflowButton) {
+          for (const node of light) {
+            if (node.nodeType === 1 && (node as Element).getAttribute("slot") === "overflow") {
+              anchors.set(node, overflowButton);
+            }
+          }
+        }
         stampDeclaredFocus(element, entry.name);
         const anchorStyle = entry.name === "menu" ? renderOpenMenu(element, options.nonce) : "";
         if (options.nonce) {
