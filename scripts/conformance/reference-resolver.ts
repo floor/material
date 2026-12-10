@@ -250,6 +250,11 @@ const missingVariants = [
     issue: 1318,
   },
   { pattern: /^md\.comp\.(?:filled|outlined)-select\.menu\.list-item\.with-trailing-icon\.trailing-icon\.(?:color|size)$/, key: "select/menu-trailing-icon", issue: 1334 },
+  {
+    pattern: /^md\.comp\.scroll-field\.container-(?:3|4)-digits\.min-width$/,
+    key: "scroll-field/multi-digit-widths",
+    issue: 1354,
+  },
 
 ] as const;
 
