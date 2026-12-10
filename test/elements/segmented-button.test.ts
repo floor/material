@@ -142,7 +142,7 @@ test("selection semantics map both modes and follow the live value", () => {
     expect(component.segments.map(({ element }) => element.getAttribute("role"))).toEqual([role, role, role]);
     expect(component.segments.map(({ element }) => element.getAttribute("aria-checked"))).toEqual(["false", "true", "false"]);
     spec.properties.value.set(component, value);
-    expect(component.segments.map(({ element }) => element.getAttribute("aria-checked"))).toEqual(checked);
+    expect(component.segments.map(({ element }) => element.getAttribute("aria-checked"))).toEqual([...checked]);
     expect(component.segments.every(({ element }) => !element.hasAttribute("aria-pressed"))).toBe(true);
   }
   const legacy = create(host({}, SEGMENTS));
