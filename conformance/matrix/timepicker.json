@@ -8166,7 +8166,7 @@
       {
         "id": "timepicker/probe/expressive/period-unselected-type",
         "property": "Expressive unselected period label typography",
-        "aspect": "other",
+        "aspect": "typography",
         "m3Token": "md.comp.time-pickers.period-selector.unselected.label-text.type",
         "case": "input/scroll",
         "element": "restPeriod",
@@ -8187,14 +8187,21 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null
+          "value": "16px",
+          "engines": null,
+          "resolved": {
+            "font": "Roboto, sans-serif",
+            "size": "16px",
+            "weight": "500",
+            "lineHeight": "24px",
+            "tracking": "0.15px"
+          }
         },
         "status": {
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "Composite TitleMedium typography: size (16px), weight (500), line-height (24px), and tracking (0.15px) match; font-family drifts (Roboto vs Google Sans Text).",
+        "note": "The measured value could not be assigned a unique role.",
         "issue": null,
         "candidate": true
       },
@@ -9775,7 +9782,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "115548c7e019581497fbfa9c284fa8a4e8490bd1fd32040358c22b4f6d757383",
-    "measurementHash": "0eced8315cb1599f5554c2ca24afb13303a5e9f04003a862355d3446c17cd0ce"
+    "inputHash": "13daf8d7e5863088783f649afcab7b85ee11a856fff99386bcfa461cb45265dc",
+    "measurementHash": "81a4e2fd37acf8880c1ab745a2d12d131675bd386b311943bf709de6c7f6421e"
   }
 }
