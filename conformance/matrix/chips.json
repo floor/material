@@ -129,11 +129,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "32px",
+          "value": "48px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
@@ -8733,7 +8733,7 @@
         "aspect": "spacing",
         "m3Token": "md.comp.chips.with-trailing-icon.padding.trailing",
         "case": "input/trailing/rest",
-        "element": "action",
+        "element": "trailing target",
         "variant": "flat",
         "state": "rest",
         "density": 0,
@@ -21631,7 +21631,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "1e7ab0a7bb167f83338446ada4dd8d23dd289ab90c785d3e491a7895f7ff87e5",
-    "measurementHash": "1e49b0283d3b02130c004ec5b2c6fc09737cc120de2b6c5d61772b348d33cf97"
+    "inputHash": "12a2e4aab668406acacee8cd9e626f4c83d7c8113087c363a7e72e7f4a583673",
+    "measurementHash": "226ec027ae341b3e55655e8df89c9fcef6c80f6bc6f56f5f0b4dc168c7ef18c4"
   }
 }

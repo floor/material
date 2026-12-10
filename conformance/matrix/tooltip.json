@@ -180,6 +180,9 @@
         "id": "tooltip/colour/plain",
         "property": "Surface tone",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.plain-tooltip.container.color"
+        ],
         "variant": "plain",
         "state": "rest",
         "density": 0,
@@ -272,6 +275,9 @@
         "id": "tooltip/container-height/plain",
         "property": "Container height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.plain-tooltip.min-height"
+        ],
         "variant": "plain",
         "state": "rest",
         "density": 0,
@@ -303,6 +309,9 @@
         "id": "tooltip/corner/plain",
         "property": "Corner radius",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.plain-tooltip.container.shape"
+        ],
         "variant": "plain",
         "state": "rest",
         "density": 0,
@@ -383,6 +392,9 @@
         "id": "tooltip/gap-trigger/plain/above",
         "property": "Trigger gap above anchor",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.plain-tooltip.gap.trigger-tooltip"
+        ],
         "variant": "plain",
         "state": "above",
         "density": 0,
@@ -440,6 +452,162 @@
         },
         "note": "This measures the time from pointer exit to dismissal start, to the nearest 25 ms. Compose transient pointer exit schedules immediate dismissal.",
         "issue": null
+      },
+      {
+        "id": "tooltip/m3/plain-tooltip/max-height",
+        "property": "Maximum height",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.plain-tooltip.max-height"
+        ],
+        "variant": "plain",
+        "state": "max-height",
+        "density": 0,
+        "spec": {
+          "value": "none",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Plain tooltip measurements",
+          "read": "2026-12-09"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "none",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tooltip/m3/plain-tooltip/min-width",
+        "property": "Minimum width",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.plain-tooltip.min-width"
+        ],
+        "variant": "plain",
+        "state": "min-width",
+        "density": 0,
+        "spec": {
+          "value": "40dp",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Plain tooltip measurements",
+          "read": "2026-12-09"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "40px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tooltip/m3/plain-tooltip/supporting-text/color",
+        "property": "Supporting text color",
+        "aspect": "colour",
+        "m3Token": "md.comp.plain-tooltip.supporting-text.color",
+        "case": "plain/short/light",
+        "element": "surface",
+        "variant": "plain",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "InverseOnSurface",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Tokens & specs · md.comp.plain-tooltip.supporting-text.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "InverseOnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tooltip/m3/plain-tooltip/supporting-text/font",
+        "property": "Supporting text font",
+        "aspect": "typography",
+        "m3Token": "md.comp.plain-tooltip.supporting-text.font",
+        "case": "plain/short/light",
+        "element": "surface",
+        "m3Tokens": [
+          "md.comp.plain-tooltip.supporting-text.font"
+        ],
+        "variant": "plain",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Google Sans Text",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Tokens & specs · md.comp.plain-tooltip.supporting-text.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "BodySmall",
+          "engines": null,
+          "resolved": {
+            "size": "12px",
+            "weight": "400",
+            "lineHeight": "16px",
+            "tracking": "0.4px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "tooltip/m3/plain-tooltip/supporting-text/line-height",
@@ -806,6 +974,94 @@
         "issue": null
       },
       {
+        "id": "tooltip/m3/rich-tooltip/supporting-text/color",
+        "property": "Supporting text color",
+        "aspect": "colour",
+        "m3Token": "md.comp.rich-tooltip.supporting-text.color",
+        "case": "rich/short/light",
+        "element": "surface",
+        "variant": "rich",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Tokens & specs · md.comp.rich-tooltip.supporting-text.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tooltip/m3/rich-tooltip/supporting-text/font",
+        "property": "Supporting text font",
+        "aspect": "typography",
+        "m3Token": "md.comp.rich-tooltip.supporting-text.font",
+        "case": "rich/short/light",
+        "element": "surface",
+        "m3Tokens": [
+          "md.comp.rich-tooltip.supporting-text.font"
+        ],
+        "variant": "rich",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Google Sans Text",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Tokens & specs · md.comp.rich-tooltip.supporting-text.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "BodyMedium",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "400",
+            "lineHeight": "20px",
+            "tracking": "0.25px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
         "id": "tooltip/m3/rich-tooltip/supporting-text/line-height",
         "property": "Supporting text line height",
         "aspect": "typography",
@@ -969,6 +1225,9 @@
         "id": "tooltip/max-width/plain",
         "property": "Maximum width",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.plain-tooltip.max-width"
+        ],
         "variant": "plain",
         "state": "rest",
         "density": 0,
@@ -1000,6 +1259,9 @@
         "id": "tooltip/padding-horizontal/plain",
         "property": "Horizontal padding",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.plain-tooltip.padding.horizontal"
+        ],
         "variant": "plain",
         "state": "rest",
         "density": 0,
@@ -1062,6 +1324,9 @@
         "id": "tooltip/padding-vertical/plain",
         "property": "Vertical padding",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.plain-tooltip.padding.vertical"
+        ],
         "variant": "plain",
         "state": "rest",
         "density": 0,
@@ -1216,7 +1481,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "ad18b3a1fd97edaa1ffbcf381c141115a99587fb1bf8b121bb5c37cae9d6fa52",
-    "measurementHash": "07ad7838c0e60a3e7ed79cf79f009a1e9ed9b2a9c9a3968d8924e72dfb7c013d"
+    "inputHash": "162ebb5b9bbc24474a92e2d92a12f59da7c2b0818fd0043a0b952b1626fd8e26",
+    "measurementHash": "8770e35887af068d2d8e269e1d0d7ce7a4d19600860dad0be7e7465a3812e6b8"
   }
 }
