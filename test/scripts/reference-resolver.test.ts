@@ -120,10 +120,10 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
       group.push(row);
       counts.set(row.issue, group);
     }
-    expect(rows).toHaveLength(4722);
-    expect(rows.filter(row => row.inDenominator)).toHaveLength(4412);
+    expect(rows).toHaveLength(4883);
+    expect(rows.filter(row => row.inDenominator)).toHaveLength(4570);
     expect(rows.filter(row => row.state === "not-applicable")).toHaveLength(242);
-    expect(rows.filter(row => row.state === "no-value")).toHaveLength(68);
+    expect(rows.filter(row => row.state === "no-value")).toHaveLength(71);
     // An unbound token whose committed M3 value is null yields no-value (outside denominator);
     // once measured (bound), it stays measured in the denominator.
     expect(resolveToken("md.comp.dialog.headline.type")).toMatchObject({
@@ -233,10 +233,10 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
     const rows = resolveCatalogue();
     const tints = rows.filter(row => /\.surface-tint-layer\.color$/.test(row.token));
     const deviations = rows.filter(row => row.state === "accepted-deviation");
-    expect(tints).toHaveLength(27);
-    expect(deviations).toHaveLength(28);
+    expect(tints).toHaveLength(31);
+    expect(deviations).toHaveLength(32);
     expect(deviations.every(row => row.inDenominator && row.reasonCode === "accepted-deviation")).toBe(true);
-    // The 26 live surface-tint rows, the modal height (#1069) and the range band (#1074).
+    // The 30 live surface-tint rows, the modal height (#1069) and the range band (#1074).
     expect(new Set(deviations.map(row => row.issueKey))).toEqual(new Set(["surface-tint-layer", "datepicker/modal-height", "datepicker/range-band"]));
     expect(new Set(deviations.map(row => row.issue))).toEqual(new Set([1239, 1069, 1074]));
     const sample = deviations.find(row => row.issueKey === "surface-tint-layer")!;
@@ -250,7 +250,7 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
     // The superseded baseline set leaves the denominator under its own rule.
     const legacy = resolveToken("md.comp.navigation-bar.container.surface-tint-layer.color");
     expect(legacy).toMatchObject({ state: "not-applicable", inDenominator: false, reasonCode: "superseded" });
-    expect(rows.filter(row => row.inDenominator)).toHaveLength(4412);
+    expect(rows.filter(row => row.inDenominator)).toHaveLength(4570);
   });
 
   test("Menu API gaps, tint and grammar-review tokens keep their distinct dispositions", () => {

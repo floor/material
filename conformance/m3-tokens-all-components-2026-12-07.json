@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "source": "material md3.io exports derived from the M3 dsdb (token ids, values, pointers only)",
- "read": "2026-12-07",
+ "read": "2026-12-09",
  "components": {
   "app-bars": {
    "name": "app-bars",
@@ -4838,6 +4838,46 @@
      "toggle": "none",
      "kind": "easing",
      "value": "md.sys.motion.spring.fast.spatial.stiffness",
+     "page": "https://m3.material.io/components/buttons/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.button.elevated.hovered.container.elevation",
+     "set": "elevated",
+     "stateGroup": "hovered",
+     "toggle": "none",
+     "kind": "elevation",
+     "value": "md.sys.elevation.level2",
+     "page": "https://m3.material.io/components/buttons/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.button.tonal.hovered.container.elevation",
+     "set": "tonal",
+     "stateGroup": "hovered",
+     "toggle": "none",
+     "kind": "elevation",
+     "value": "md.sys.elevation.level1",
+     "page": "https://m3.material.io/components/buttons/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.button.filled.hovered.container.elevation",
+     "set": "filled",
+     "stateGroup": "hovered",
+     "toggle": "none",
+     "kind": "elevation",
+     "value": "md.sys.elevation.level1",
+     "page": "https://m3.material.io/components/buttons/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.button.hovered.container.elevation",
+     "set": null,
+     "stateGroup": "hovered",
+     "toggle": "none",
+     "kind": "elevation",
+     "value": "md.sys.elevation.level1",
      "page": "https://m3.material.io/components/buttons/specs",
      "read": "2026-12-06"
     }
@@ -16198,6 +16238,806 @@
      "value": "md.sys.elevation.level3",
      "page": "https://m3.material.io/components/extended-fab/specs",
      "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.primary.focus.indicator.outline.offset",
+     "set": "primary",
+     "stateGroup": "focused",
+     "toggle": "none",
+     "kind": "dimension",
+     "value": "md.sys.state.focus-indicator.outer-offset",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.primary.focus.indicator.thickness",
+     "set": "primary",
+     "stateGroup": "focused",
+     "toggle": "none",
+     "kind": "dimension",
+     "value": "md.sys.state.focus-indicator.thickness",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.primary.focus.indicator.color",
+     "set": "primary",
+     "stateGroup": "focused",
+     "toggle": "none",
+     "kind": "colour",
+     "value": "md.sys.color.secondary",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.primary.label-text.type",
+     "set": "primary",
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "typography",
+     "value": null,
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.primary.label-text.font",
+     "set": "primary",
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "typography",
+     "value": "md.sys.typescale.label-large.font",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.primary.label-text.weight",
+     "set": "primary",
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "typography",
+     "value": "md.sys.typescale.label-large.weight",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.primary.label-text.size",
+     "set": "primary",
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "typography",
+     "value": "md.sys.typescale.label-large.size",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.primary.label-text.line-height",
+     "set": "primary",
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "typography",
+     "value": "md.sys.typescale.label-large.line-height",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.primary.label-text.tracking",
+     "set": "primary",
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "typography",
+     "value": "md.sys.typescale.label-large.tracking",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.primary.lowered.focus.container.elevation",
+     "set": "primary",
+     "stateGroup": "focused",
+     "toggle": "none",
+     "kind": "elevation",
+     "value": "md.sys.elevation.level1",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.primary.focus.container.elevation",
+     "set": "primary",
+     "stateGroup": "focused",
+     "toggle": "none",
+     "kind": "elevation",
+     "value": "md.sys.elevation.level3",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.primary.focus.label-text.color",
+     "set": "primary",
+     "stateGroup": "focused",
+     "toggle": "none",
+     "kind": "colour",
+     "value": "md.sys.color.on-primary-container",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.primary.focus.icon.color",
+     "set": "primary",
+     "stateGroup": "focused",
+     "toggle": "none",
+     "kind": "colour",
+     "value": "md.sys.color.on-primary-container",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.primary.focus.state-layer.opacity",
+     "set": "primary",
+     "stateGroup": "focused",
+     "toggle": "none",
+     "kind": "number",
+     "value": "md.sys.state.focus.state-layer-opacity",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.primary.focus.state-layer.color",
+     "set": "primary",
+     "stateGroup": "focused",
+     "toggle": "none",
+     "kind": "colour",
+     "value": "md.sys.color.on-primary-container",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.primary.lowered.hover.container.elevation",
+     "set": "primary",
+     "stateGroup": "hovered",
+     "toggle": "none",
+     "kind": "elevation",
+     "value": "md.sys.elevation.level2",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.primary.hover.label-text.color",
+     "set": "primary",
+     "stateGroup": "hovered",
+     "toggle": "none",
+     "kind": "colour",
+     "value": "md.sys.color.on-primary-container",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.primary.hover.icon.color",
+     "set": "primary",
+     "stateGroup": "hovered",
+     "toggle": "none",
+     "kind": "colour",
+     "value": "md.sys.color.on-primary-container",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.primary.hover.state-layer.opacity",
+     "set": "primary",
+     "stateGroup": "hovered",
+     "toggle": "none",
+     "kind": "number",
+     "value": "md.sys.state.hover.state-layer-opacity",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.primary.hover.state-layer.color",
+     "set": "primary",
+     "stateGroup": "hovered",
+     "toggle": "none",
+     "kind": "colour",
+     "value": "md.sys.color.on-primary-container",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.primary.hover.container.elevation",
+     "set": "primary",
+     "stateGroup": "hovered",
+     "toggle": "none",
+     "kind": "elevation",
+     "value": "md.sys.elevation.level4",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.primary.icon.size",
+     "set": "primary",
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "dimension",
+     "value": "24dp",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.primary.lowered.container.elevation",
+     "set": "primary",
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "elevation",
+     "value": "md.sys.elevation.level1",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.primary.container.height",
+     "set": "primary",
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "dimension",
+     "value": "56dp",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.primary.container.shape",
+     "set": "primary",
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "shape",
+     "value": "md.sys.shape.corner.large",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.primary.lowered.pressed.container.elevation",
+     "set": "primary",
+     "stateGroup": "pressed",
+     "toggle": "none",
+     "kind": "elevation",
+     "value": "md.sys.elevation.level1",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.secondary.lowered.pressed.container.elevation",
+     "set": "secondary",
+     "stateGroup": "pressed",
+     "toggle": "none",
+     "kind": "elevation",
+     "value": "md.sys.elevation.level1",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.secondary.container.shape",
+     "set": "secondary",
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "shape",
+     "value": "md.sys.shape.corner.large",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.secondary.container.height",
+     "set": "secondary",
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "dimension",
+     "value": "56dp",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.secondary.lowered.container.elevation",
+     "set": "secondary",
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "elevation",
+     "value": "md.sys.elevation.level1",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.secondary.icon.size",
+     "set": "secondary",
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "dimension",
+     "value": "24dp",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.secondary.label-text.font",
+     "set": "secondary",
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "typography",
+     "value": "md.sys.typescale.label-large.font",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.secondary.label-text.line-height",
+     "set": "secondary",
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "typography",
+     "value": "md.sys.typescale.label-large.line-height",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.secondary.label-text.size",
+     "set": "secondary",
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "typography",
+     "value": "md.sys.typescale.label-large.size",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.secondary.label-text.weight",
+     "set": "secondary",
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "typography",
+     "value": "md.sys.typescale.label-large.weight",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.secondary.label-text.tracking",
+     "set": "secondary",
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "typography",
+     "value": "md.sys.typescale.label-large.tracking",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.secondary.hover.container.elevation",
+     "set": "secondary",
+     "stateGroup": "hovered",
+     "toggle": "none",
+     "kind": "elevation",
+     "value": "md.sys.elevation.level4",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.secondary.hover.state-layer.color",
+     "set": "secondary",
+     "stateGroup": "hovered",
+     "toggle": "none",
+     "kind": "colour",
+     "value": "md.sys.color.on-secondary-container",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.secondary.hover.state-layer.opacity",
+     "set": "secondary",
+     "stateGroup": "hovered",
+     "toggle": "none",
+     "kind": "number",
+     "value": "md.sys.state.hover.state-layer-opacity",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.secondary.hover.icon.color",
+     "set": "secondary",
+     "stateGroup": "hovered",
+     "toggle": "none",
+     "kind": "colour",
+     "value": "md.sys.color.on-secondary-container",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.secondary.hover.label-text.color",
+     "set": "secondary",
+     "stateGroup": "hovered",
+     "toggle": "none",
+     "kind": "colour",
+     "value": "md.sys.color.on-secondary-container",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.secondary.lowered.hover.container.elevation",
+     "set": "secondary",
+     "stateGroup": "hovered",
+     "toggle": "none",
+     "kind": "elevation",
+     "value": "md.sys.elevation.level2",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.secondary.focus.state-layer.color",
+     "set": "secondary",
+     "stateGroup": "focused",
+     "toggle": "none",
+     "kind": "colour",
+     "value": "md.sys.color.on-secondary-container",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.secondary.focus.state-layer.opacity",
+     "set": "secondary",
+     "stateGroup": "focused",
+     "toggle": "none",
+     "kind": "number",
+     "value": "md.sys.state.focus.state-layer-opacity",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.secondary.focus.icon.color",
+     "set": "secondary",
+     "stateGroup": "focused",
+     "toggle": "none",
+     "kind": "colour",
+     "value": "md.sys.color.on-secondary-container",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.secondary.focus.label-text.color",
+     "set": "secondary",
+     "stateGroup": "focused",
+     "toggle": "none",
+     "kind": "colour",
+     "value": "md.sys.color.on-secondary-container",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.secondary.focus.container.elevation",
+     "set": "secondary",
+     "stateGroup": "focused",
+     "toggle": "none",
+     "kind": "elevation",
+     "value": "md.sys.elevation.level3",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.secondary.lowered.focus.container.elevation",
+     "set": "secondary",
+     "stateGroup": "focused",
+     "toggle": "none",
+     "kind": "elevation",
+     "value": "md.sys.elevation.level1",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.secondary.label-text.type",
+     "set": "secondary",
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "typography",
+     "value": null,
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.secondary.focus.indicator.color",
+     "set": "secondary",
+     "stateGroup": "focused",
+     "toggle": "none",
+     "kind": "colour",
+     "value": "md.sys.color.secondary",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.secondary.focus.indicator.thickness",
+     "set": "secondary",
+     "stateGroup": "focused",
+     "toggle": "none",
+     "kind": "dimension",
+     "value": "md.sys.state.focus-indicator.thickness",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.secondary.focus.indicator.outline.offset",
+     "set": "secondary",
+     "stateGroup": "focused",
+     "toggle": "none",
+     "kind": "dimension",
+     "value": "md.sys.state.focus-indicator.outer-offset",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.tertiary.lowered.container.elevation",
+     "set": "tertiary",
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "elevation",
+     "value": "md.sys.elevation.level1",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.tertiary.container.height",
+     "set": "tertiary",
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "dimension",
+     "value": "56dp",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.tertiary.container.shape",
+     "set": "tertiary",
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "shape",
+     "value": "md.sys.shape.corner.large",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.tertiary.label-text.font",
+     "set": "tertiary",
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "typography",
+     "value": "md.sys.typescale.label-large.font",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.tertiary.label-text.line-height",
+     "set": "tertiary",
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "typography",
+     "value": "md.sys.typescale.label-large.line-height",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.tertiary.label-text.size",
+     "set": "tertiary",
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "typography",
+     "value": "md.sys.typescale.label-large.size",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.tertiary.label-text.tracking",
+     "set": "tertiary",
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "typography",
+     "value": "md.sys.typescale.label-large.tracking",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.tertiary.label-text.weight",
+     "set": "tertiary",
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "typography",
+     "value": "md.sys.typescale.label-large.weight",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.tertiary.icon.size",
+     "set": "tertiary",
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "dimension",
+     "value": "24dp",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.tertiary.hover.container.elevation",
+     "set": "tertiary",
+     "stateGroup": "hovered",
+     "toggle": "none",
+     "kind": "elevation",
+     "value": "md.sys.elevation.level4",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.tertiary.lowered.hover.container.elevation",
+     "set": "tertiary",
+     "stateGroup": "hovered",
+     "toggle": "none",
+     "kind": "elevation",
+     "value": "md.sys.elevation.level2",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.tertiary.hover.state-layer.color",
+     "set": "tertiary",
+     "stateGroup": "hovered",
+     "toggle": "none",
+     "kind": "colour",
+     "value": "md.sys.color.on-tertiary-container",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.tertiary.hover.state-layer.opacity",
+     "set": "tertiary",
+     "stateGroup": "hovered",
+     "toggle": "none",
+     "kind": "number",
+     "value": "md.sys.state.hover.state-layer-opacity",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.tertiary.hover.label-text.color",
+     "set": "tertiary",
+     "stateGroup": "hovered",
+     "toggle": "none",
+     "kind": "colour",
+     "value": "md.sys.color.on-tertiary-container",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.tertiary.hover.icon.color",
+     "set": "tertiary",
+     "stateGroup": "hovered",
+     "toggle": "none",
+     "kind": "colour",
+     "value": "md.sys.color.on-tertiary-container",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.tertiary.focus.container.elevation",
+     "set": "tertiary",
+     "stateGroup": "focused",
+     "toggle": "none",
+     "kind": "elevation",
+     "value": "md.sys.elevation.level3",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.tertiary.lowered.focus.container.elevation",
+     "set": "tertiary",
+     "stateGroup": "focused",
+     "toggle": "none",
+     "kind": "elevation",
+     "value": "md.sys.elevation.level1",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.tertiary.focus.state-layer.color",
+     "set": "tertiary",
+     "stateGroup": "focused",
+     "toggle": "none",
+     "kind": "colour",
+     "value": "md.sys.color.on-tertiary-container",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.tertiary.focus.state-layer.opacity",
+     "set": "tertiary",
+     "stateGroup": "focused",
+     "toggle": "none",
+     "kind": "number",
+     "value": "md.sys.state.focus.state-layer-opacity",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.tertiary.focus.label-text.color",
+     "set": "tertiary",
+     "stateGroup": "focused",
+     "toggle": "none",
+     "kind": "colour",
+     "value": "md.sys.color.on-tertiary-container",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.tertiary.focus.icon.color",
+     "set": "tertiary",
+     "stateGroup": "focused",
+     "toggle": "none",
+     "kind": "colour",
+     "value": "md.sys.color.on-tertiary-container",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.tertiary.label-text.type",
+     "set": "tertiary",
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "typography",
+     "value": null,
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.tertiary.lowered.pressed.container.elevation",
+     "set": "tertiary",
+     "stateGroup": "pressed",
+     "toggle": "none",
+     "kind": "elevation",
+     "value": "md.sys.elevation.level1",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.tertiary.focus.indicator.color",
+     "set": "tertiary",
+     "stateGroup": "focused",
+     "toggle": "none",
+     "kind": "colour",
+     "value": "md.sys.color.secondary",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.tertiary.focus.indicator.thickness",
+     "set": "tertiary",
+     "stateGroup": "focused",
+     "toggle": "none",
+     "kind": "dimension",
+     "value": "md.sys.state.focus-indicator.thickness",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.tertiary.focus.indicator.outline.offset",
+     "set": "tertiary",
+     "stateGroup": "focused",
+     "toggle": "none",
+     "kind": "dimension",
+     "value": "md.sys.state.focus-indicator.outer-offset",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.surface.container.surface-tint-layer.color",
+     "set": "surface",
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "colour",
+     "value": "md.sys.color.surface-tint",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.extended-fab.branded.container.surface-tint-layer.color",
+     "set": "branded",
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "colour",
+     "value": "md.sys.color.surface-tint",
+     "page": "https://m3.material.io/components/extended-fab/specs",
+     "read": "2026-12-06"
     }
    ]
   },
@@ -19020,6 +19860,596 @@
      "value": "md.sys.elevation.level3",
      "page": "https://m3.material.io/components/floating-action-button/specs",
      "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.primary.lowered.pressed.container.elevation",
+     "set": "primary",
+     "stateGroup": "pressed",
+     "toggle": "none",
+     "kind": "elevation",
+     "value": "md.sys.elevation.level1",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.primary.container.shape",
+     "set": "primary",
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "shape",
+     "value": "md.sys.shape.corner.large",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.primary.container.width",
+     "set": "primary",
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "dimension",
+     "value": "56dp",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.primary.container.height",
+     "set": "primary",
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "dimension",
+     "value": "56dp",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.primary.lowered.container.elevation",
+     "set": "primary",
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "elevation",
+     "value": "md.sys.elevation.level1",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.primary.icon.size",
+     "set": "primary",
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "dimension",
+     "value": "24dp",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.primary.hover.container.elevation",
+     "set": "primary",
+     "stateGroup": "hovered",
+     "toggle": "none",
+     "kind": "elevation",
+     "value": "md.sys.elevation.level4",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.primary.hover.state-layer.color",
+     "set": "primary",
+     "stateGroup": "hovered",
+     "toggle": "none",
+     "kind": "colour",
+     "value": "md.sys.color.on-primary-container",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.primary.hover.state-layer.opacity",
+     "set": "primary",
+     "stateGroup": "hovered",
+     "toggle": "none",
+     "kind": "number",
+     "value": "md.sys.state.hover.state-layer-opacity",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.primary.hover.icon.color",
+     "set": "primary",
+     "stateGroup": "hovered",
+     "toggle": "none",
+     "kind": "colour",
+     "value": "md.sys.color.on-primary-container",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.primary.lowered.hover.container.elevation",
+     "set": "primary",
+     "stateGroup": "hovered",
+     "toggle": "none",
+     "kind": "elevation",
+     "value": "md.sys.elevation.level2",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.primary.focus.state-layer.color",
+     "set": "primary",
+     "stateGroup": "focused",
+     "toggle": "none",
+     "kind": "colour",
+     "value": "md.sys.color.on-primary-container",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.primary.focus.state-layer.opacity",
+     "set": "primary",
+     "stateGroup": "focused",
+     "toggle": "none",
+     "kind": "number",
+     "value": "md.sys.state.focus.state-layer-opacity",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.primary.focus.icon.color",
+     "set": "primary",
+     "stateGroup": "focused",
+     "toggle": "none",
+     "kind": "colour",
+     "value": "md.sys.color.on-primary-container",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.primary.focus.container.elevation",
+     "set": "primary",
+     "stateGroup": "focused",
+     "toggle": "none",
+     "kind": "elevation",
+     "value": "md.sys.elevation.level3",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.primary.lowered.focus.container.elevation",
+     "set": "primary",
+     "stateGroup": "focused",
+     "toggle": "none",
+     "kind": "elevation",
+     "value": "md.sys.elevation.level1",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.primary.focus.indicator.color",
+     "set": "primary",
+     "stateGroup": "focused",
+     "toggle": "none",
+     "kind": "colour",
+     "value": "md.sys.color.secondary",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.primary.focus.indicator.thickness",
+     "set": "primary",
+     "stateGroup": "focused",
+     "toggle": "none",
+     "kind": "dimension",
+     "value": "md.sys.state.focus-indicator.thickness",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.primary.focus.indicator.outline.offset",
+     "set": "primary",
+     "stateGroup": "focused",
+     "toggle": "none",
+     "kind": "dimension",
+     "value": "md.sys.state.focus-indicator.outer-offset",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.secondary.lowered.pressed.container.elevation",
+     "set": "secondary",
+     "stateGroup": "pressed",
+     "toggle": "none",
+     "kind": "elevation",
+     "value": "md.sys.elevation.level1",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.secondary.container.shape",
+     "set": "secondary",
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "shape",
+     "value": "md.sys.shape.corner.large",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.secondary.container.width",
+     "set": "secondary",
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "dimension",
+     "value": "56dp",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.secondary.container.height",
+     "set": "secondary",
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "dimension",
+     "value": "56dp",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.secondary.lowered.container.elevation",
+     "set": "secondary",
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "elevation",
+     "value": "md.sys.elevation.level1",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.secondary.icon.size",
+     "set": "secondary",
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "dimension",
+     "value": "24dp",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.secondary.hover.container.elevation",
+     "set": "secondary",
+     "stateGroup": "hovered",
+     "toggle": "none",
+     "kind": "elevation",
+     "value": "md.sys.elevation.level4",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.secondary.hover.state-layer.color",
+     "set": "secondary",
+     "stateGroup": "hovered",
+     "toggle": "none",
+     "kind": "colour",
+     "value": "md.sys.color.on-secondary-container",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.secondary.hover.state-layer.opacity",
+     "set": "secondary",
+     "stateGroup": "hovered",
+     "toggle": "none",
+     "kind": "number",
+     "value": "md.sys.state.hover.state-layer-opacity",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.secondary.hover.icon.color",
+     "set": "secondary",
+     "stateGroup": "hovered",
+     "toggle": "none",
+     "kind": "colour",
+     "value": "md.sys.color.on-secondary-container",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.secondary.lowered.hover.container.elevation",
+     "set": "secondary",
+     "stateGroup": "hovered",
+     "toggle": "none",
+     "kind": "elevation",
+     "value": "md.sys.elevation.level2",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.secondary.focus.state-layer.color",
+     "set": "secondary",
+     "stateGroup": "focused",
+     "toggle": "none",
+     "kind": "colour",
+     "value": "md.sys.color.on-secondary-container",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.secondary.focus.state-layer.opacity",
+     "set": "secondary",
+     "stateGroup": "focused",
+     "toggle": "none",
+     "kind": "number",
+     "value": "md.sys.state.focus.state-layer-opacity",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.secondary.focus.icon.color",
+     "set": "secondary",
+     "stateGroup": "focused",
+     "toggle": "none",
+     "kind": "colour",
+     "value": "md.sys.color.on-secondary-container",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.secondary.focus.container.elevation",
+     "set": "secondary",
+     "stateGroup": "focused",
+     "toggle": "none",
+     "kind": "elevation",
+     "value": "md.sys.elevation.level3",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.secondary.lowered.focus.container.elevation",
+     "set": "secondary",
+     "stateGroup": "focused",
+     "toggle": "none",
+     "kind": "elevation",
+     "value": "md.sys.elevation.level1",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.secondary.focus.indicator.color",
+     "set": "secondary",
+     "stateGroup": "focused",
+     "toggle": "none",
+     "kind": "colour",
+     "value": "md.sys.color.secondary",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.secondary.focus.indicator.thickness",
+     "set": "secondary",
+     "stateGroup": "focused",
+     "toggle": "none",
+     "kind": "dimension",
+     "value": "md.sys.state.focus-indicator.thickness",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.secondary.focus.indicator.outline.offset",
+     "set": "secondary",
+     "stateGroup": "focused",
+     "toggle": "none",
+     "kind": "dimension",
+     "value": "md.sys.state.focus-indicator.outer-offset",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.tertiary.lowered.pressed.container.elevation",
+     "set": "tertiary",
+     "stateGroup": "pressed",
+     "toggle": "none",
+     "kind": "elevation",
+     "value": "md.sys.elevation.level1",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.tertiary.lowered.container.elevation",
+     "set": "tertiary",
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "elevation",
+     "value": "md.sys.elevation.level1",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.tertiary.container.height",
+     "set": "tertiary",
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "dimension",
+     "value": "56dp",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.tertiary.container.shape",
+     "set": "tertiary",
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "shape",
+     "value": "md.sys.shape.corner.large",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.tertiary.container.width",
+     "set": "tertiary",
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "dimension",
+     "value": "56dp",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.tertiary.icon.size",
+     "set": "tertiary",
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "dimension",
+     "value": "24dp",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.tertiary.hover.container.elevation",
+     "set": "tertiary",
+     "stateGroup": "hovered",
+     "toggle": "none",
+     "kind": "elevation",
+     "value": "md.sys.elevation.level4",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.tertiary.lowered.hover.container.elevation",
+     "set": "tertiary",
+     "stateGroup": "hovered",
+     "toggle": "none",
+     "kind": "elevation",
+     "value": "md.sys.elevation.level2",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.tertiary.hover.state-layer.color",
+     "set": "tertiary",
+     "stateGroup": "hovered",
+     "toggle": "none",
+     "kind": "colour",
+     "value": "md.sys.color.on-tertiary-container",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.tertiary.hover.state-layer.opacity",
+     "set": "tertiary",
+     "stateGroup": "hovered",
+     "toggle": "none",
+     "kind": "number",
+     "value": "md.sys.state.hover.state-layer-opacity",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.tertiary.hover.icon.color",
+     "set": "tertiary",
+     "stateGroup": "hovered",
+     "toggle": "none",
+     "kind": "colour",
+     "value": "md.sys.color.on-tertiary-container",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.tertiary.focus.container.elevation",
+     "set": "tertiary",
+     "stateGroup": "focused",
+     "toggle": "none",
+     "kind": "elevation",
+     "value": "md.sys.elevation.level3",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.tertiary.lowered.focus.container.elevation",
+     "set": "tertiary",
+     "stateGroup": "focused",
+     "toggle": "none",
+     "kind": "elevation",
+     "value": "md.sys.elevation.level1",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.tertiary.focus.state-layer.color",
+     "set": "tertiary",
+     "stateGroup": "focused",
+     "toggle": "none",
+     "kind": "colour",
+     "value": "md.sys.color.on-tertiary-container",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.tertiary.focus.state-layer.opacity",
+     "set": "tertiary",
+     "stateGroup": "focused",
+     "toggle": "none",
+     "kind": "number",
+     "value": "md.sys.state.focus.state-layer-opacity",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.tertiary.focus.icon.color",
+     "set": "tertiary",
+     "stateGroup": "focused",
+     "toggle": "none",
+     "kind": "colour",
+     "value": "md.sys.color.on-tertiary-container",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.tertiary.focus.indicator.color",
+     "set": "tertiary",
+     "stateGroup": "focused",
+     "toggle": "none",
+     "kind": "colour",
+     "value": "md.sys.color.secondary",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.tertiary.focus.indicator.thickness",
+     "set": "tertiary",
+     "stateGroup": "focused",
+     "toggle": "none",
+     "kind": "dimension",
+     "value": "md.sys.state.focus-indicator.thickness",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.tertiary.focus.indicator.outline.offset",
+     "set": "tertiary",
+     "stateGroup": "focused",
+     "toggle": "none",
+     "kind": "dimension",
+     "value": "md.sys.state.focus-indicator.outer-offset",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.branded.container.surface-tint-layer.color",
+     "set": "branded",
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "colour",
+     "value": "md.sys.color.surface-tint",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.fab.surface.container.surface-tint-layer.color",
+     "set": "surface",
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "colour",
+     "value": "md.sys.color.surface-tint",
+     "page": "https://m3.material.io/components/floating-action-button/specs",
+     "read": "2026-12-06"
     }
    ]
   },
@@ -21524,6 +22954,186 @@
      "toggle": "none",
      "kind": "easing",
      "value": "md.sys.motion.spring.fast.spatial.damping",
+     "page": "https://m3.material.io/components/icon-buttons/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.icon-button.unselected.hover.state-layer.color",
+     "set": null,
+     "stateGroup": "hovered",
+     "toggle": "unselected",
+     "kind": "colour",
+     "value": "md.sys.color.on-surface-variant",
+     "page": "https://m3.material.io/components/icon-buttons/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.icon-button.unselected.hover.state-layer.opacity",
+     "set": null,
+     "stateGroup": "hovered",
+     "toggle": "unselected",
+     "kind": "number",
+     "value": "md.sys.state.hover.state-layer-opacity",
+     "page": "https://m3.material.io/components/icon-buttons/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.icon-button.unselected.hover.icon.color",
+     "set": null,
+     "stateGroup": "hovered",
+     "toggle": "unselected",
+     "kind": "colour",
+     "value": "md.sys.color.on-surface-variant",
+     "page": "https://m3.material.io/components/icon-buttons/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.icon-button.selected.hover.state-layer.color",
+     "set": null,
+     "stateGroup": "hovered",
+     "toggle": "selected",
+     "kind": "colour",
+     "value": "md.sys.color.primary",
+     "page": "https://m3.material.io/components/icon-buttons/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.icon-button.selected.hover.state-layer.opacity",
+     "set": null,
+     "stateGroup": "hovered",
+     "toggle": "selected",
+     "kind": "number",
+     "value": "md.sys.state.hover.state-layer-opacity",
+     "page": "https://m3.material.io/components/icon-buttons/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.icon-button.selected.hover.icon.color",
+     "set": null,
+     "stateGroup": "hovered",
+     "toggle": "selected",
+     "kind": "colour",
+     "value": "md.sys.color.primary",
+     "page": "https://m3.material.io/components/icon-buttons/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.icon-button.unselected.focus.state-layer.color",
+     "set": null,
+     "stateGroup": "focused",
+     "toggle": "unselected",
+     "kind": "colour",
+     "value": "md.sys.color.on-surface-variant",
+     "page": "https://m3.material.io/components/icon-buttons/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.icon-button.unselected.focus.state-layer.opacity",
+     "set": null,
+     "stateGroup": "focused",
+     "toggle": "unselected",
+     "kind": "number",
+     "value": "md.sys.state.focus.state-layer-opacity",
+     "page": "https://m3.material.io/components/icon-buttons/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.icon-button.unselected.focus.icon.color",
+     "set": null,
+     "stateGroup": "focused",
+     "toggle": "unselected",
+     "kind": "colour",
+     "value": "md.sys.color.on-surface-variant",
+     "page": "https://m3.material.io/components/icon-buttons/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.icon-button.selected.focus.state-layer.color",
+     "set": null,
+     "stateGroup": "focused",
+     "toggle": "selected",
+     "kind": "colour",
+     "value": "md.sys.color.primary",
+     "page": "https://m3.material.io/components/icon-buttons/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.icon-button.selected.focus.state-layer.opacity",
+     "set": null,
+     "stateGroup": "focused",
+     "toggle": "selected",
+     "kind": "number",
+     "value": "md.sys.state.focus.state-layer-opacity",
+     "page": "https://m3.material.io/components/icon-buttons/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.icon-button.selected.focus.icon.color",
+     "set": null,
+     "stateGroup": "focused",
+     "toggle": "selected",
+     "kind": "colour",
+     "value": "md.sys.color.primary",
+     "page": "https://m3.material.io/components/icon-buttons/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.icon-button.unselected.pressed.state-layer.opacity",
+     "set": null,
+     "stateGroup": "pressed",
+     "toggle": "unselected",
+     "kind": "number",
+     "value": "md.sys.state.pressed.state-layer-opacity",
+     "page": "https://m3.material.io/components/icon-buttons/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.icon-button.selected.pressed.state-layer.opacity",
+     "set": null,
+     "stateGroup": "pressed",
+     "toggle": "selected",
+     "kind": "number",
+     "value": "md.sys.state.pressed.state-layer-opacity",
+     "page": "https://m3.material.io/components/icon-buttons/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.icon-button.state-layer.size",
+     "set": null,
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "typography",
+     "value": "40dp",
+     "page": "https://m3.material.io/components/icon-buttons/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.icon-button.state-layer.width",
+     "set": null,
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "dimension",
+     "value": "40dp",
+     "page": "https://m3.material.io/components/icon-buttons/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.icon-button.state-layer.shape",
+     "set": null,
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "shape",
+     "value": "md.sys.shape.corner.full",
+     "page": "https://m3.material.io/components/icon-buttons/specs",
+     "read": "2026-12-06"
+    },
+    {
+     "token": "md.comp.icon-button.state-layer.height",
+     "set": null,
+     "stateGroup": "enabled",
+     "toggle": "none",
+     "kind": "dimension",
+     "value": "40dp",
      "page": "https://m3.material.io/components/icon-buttons/specs",
      "read": "2026-12-06"
     }
@@ -47447,5 +49057,5 @@
   }
  },
  "licence": "M3 reference values are cited to m3.material.io; only token ids, resolved values and pointers needed for measurement are kept. No site content is copied.",
- "note": "All-component active M3 token catalogue derived from the material md3.io exports (dsdb spine), for the conformance token-name generator fan-out. Deprecated tokens are excluded; 4,722 active tokens across 37 components."
+ "note": "All-component active M3 token catalogue derived from the material md3.io exports (dsdb spine), for the conformance token-name generator fan-out. Deprecated tokens are excluded; 4,883 active tokens (4,681 unique) across 37 components."
 }
