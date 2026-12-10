@@ -170,6 +170,33 @@ window.groupFixture = {
   resting() {
     return { box: read(), moving: buttons.some(button => button.getAnimations().some(isTransfer)) };
   },
+  pin(steps) {
+    const animations = buttons.flatMap(button => button.getAnimations());
+    const rows = [];
+    for (let i = 0; i <= steps; i++) {
+      const progress = i / steps;
+      for (const animation of animations) {
+        animation.pause();
+        const duration = Number(animation.effect.getTiming().duration) || 0;
+        animation.currentTime = duration * progress;
+      }
+      rows.push({ progress, ...read() });
+    }
+    for (const animation of animations) animation.play();
+    return rows;
+  },
+  forceClip() {
+    this.mount("factory", { zoom: 0.84109 });
+    const button = buttons[0];
+    const label = button.querySelector(".mtrl-button__text");
+    const range = document.createRange();
+    range.selectNodeContents(label);
+    const text = range.getBoundingClientRect().width;
+    button.style.width = (text - 5) + "px";
+    const box = label.getBoundingClientRect();
+    range.selectNodeContents(label);
+    return range.getBoundingClientRect().width - box.width;
+  },
   callerState() {
     return { style: buttons[0].style.transition,
       running: buttons[0].getAnimations().some(animation => animation.transitionProperty === "opacity" && animation.playState === "running") };
@@ -203,6 +230,8 @@ declare global {
     callerWidthState(): { style: string; running: boolean; width: string };
     pointer(type: string, id: number, index?: number): Reading;
     resting(): { box: Reading; moving: boolean };
+    pin(steps: number): (Reading & { progress: number })[];
+    forceClip(): number;
   } }
 }
 
@@ -425,6 +454,17 @@ try {
       await check("equal width", () => rapid(page, "factory", { equal: true }, 16));
       await check("icon room", () => rapid(page, "factory", { size: "xs", icon: true }, 16));
       await check("zoom", () => rapid(page, "factory", { zoom: 0.84109 }, 16));
+      await check("zoom pinned progress", async () => {
+        await page.evaluate(() => window.groupFixture.mount("factory", { zoom: 0.84109 }));
+        await press(page, 0);
+        await page.waitForFunction(() => window.groupFixture.resting().moving, undefined, motionTimeout);
+        const rows = await page.evaluate(() => window.groupFixture.pin(60));
+        await page.mouse.up();
+        const worst = Math.max(...rows.flatMap(row => row.buttons.map(button => button.clip)));
+        assert.ok(worst <= 0.5, `no pinned progress clips a label (max clip ${worst})`);
+        const forced = await page.evaluate(() => window.groupFixture.forceClip());
+        assert.ok(forced > 0.5, `a label narrower than its text reports the overflow (${forced} px)`);
+      });
       await check("caller opacity", () => callerMotion(page));
       await check("caller width", () => callerWidth(page));
       for (const mode of ["factory", "element"]) {
@@ -458,7 +498,7 @@ try {
           } finally { await session.detach(); }
         });
       }
-      console.log(`${engine.name()}: ${passed} / ${engine === chromium ? 37 : 36} cases passed`);
+      console.log(`${engine.name()}: ${passed} / ${engine === chromium ? 38 : 36} cases passed`);
     } finally { await browser.close(); }
   }
 } finally { server.stop(true); }
