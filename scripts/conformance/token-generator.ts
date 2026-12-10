@@ -28,7 +28,7 @@ export type GeneratedRow = RowBinding & GeneratedSpec & { element: string };
 export type TokenGeneration = {
   rows: GeneratedRow[];
   manual: Refusal[];
-  notMeasurable: Array<{ token: string; reason: string }>;
+  notMeasurable: Array<{ token: string; reason: string; declared?: boolean }>;
   /** Tokens whose M3 set is superseded by the one the library implements; out of the denominator. */
   superseded: Refusal[];
   /** Unbound tokens whose committed M3 value is null; out of the denominator. */
@@ -513,7 +513,7 @@ export function generateComponentRows(componentId: string, tables = loadComponen
     }
     const addManual = (reason: string) => manual.push({ token, reason });
     const declared = tables?.declared?.find(rule => token === rule.suffix || token.endsWith("." + rule.suffix));
-    if (declared) { notMeasurable.push({ token, reason: declared.reason }); continue; }
+    if (declared) { notMeasurable.push({ token, reason: declared.reason, declared: true }); continue; }
     const exception = tables?.manual?.find(rule => token === rule.suffix || token.endsWith("." + rule.suffix));
     if (exception) { addManual(exception.reason); continue; }
     const parsed = parseTokenGrammar(source);

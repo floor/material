@@ -21,7 +21,10 @@ def classify(ids, run):
         for m in g.get("manual") or []:
             cls[m["token"]] = {"state": "not-yet-measured", "reason": m.get("reason") or ""}
         for m in g.get("notMeasurable") or []:
-            cls[m["token"]] = {"state": "not-measurable", "reason": m.get("reason") or ""}
+            entry = {"state": "not-measurable", "reason": m.get("reason") or ""}
+            if m.get("declared"):
+                entry["declared"] = True
+            cls[m["token"]] = entry
         for m in g.get("superseded") or []:
             cls[m["token"]] = {"state": "not-applicable", "reason": m.get("reason") or "not applicable (superseded)"}
         for m in g.get("noValue") or []:
