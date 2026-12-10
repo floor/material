@@ -3000,6 +3000,174 @@
         "issue": null
       },
       {
+        "id": "select/m3/filled-select/text-field/error/hover/state-layer/color",
+        "property": "Hover state layer colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.filled-select.text-field.error.hover.state-layer.color",
+        "case": "filled/light/error-hover",
+        "element": "input",
+        "m3Tokens": [
+          "md.comp.filled-select.text-field.error.hover.state-layer.color"
+        ],
+        "variant": "filled",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.filled-select.text-field.error.hover.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "select/m3/filled-select/text-field/error/hover/state-layer/opacity",
+        "property": "Hover state layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.filled-select.text-field.error.hover.state-layer.opacity",
+        "case": "filled/light/error-hover",
+        "element": "input",
+        "m3Tokens": [
+          "md.comp.filled-select.text-field.error.hover.state-layer.opacity"
+        ],
+        "variant": "filled",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "0.08",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.filled-select.text-field.error.hover.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.08",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "select/m3/filled-select/text-field/hover/state-layer/color",
+        "property": "Hover state layer colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.filled-select.text-field.hover.state-layer.color",
+        "case": "filled/light/hover",
+        "element": "input",
+        "m3Tokens": [
+          "md.comp.filled-select.text-field.hover.state-layer.color"
+        ],
+        "variant": "filled",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.filled-select.text-field.hover.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "select/m3/filled-select/text-field/hover/state-layer/opacity",
+        "property": "Hover state layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.filled-select.text-field.hover.state-layer.opacity",
+        "case": "filled/light/hover",
+        "element": "input",
+        "m3Tokens": [
+          "md.comp.filled-select.text-field.hover.state-layer.opacity"
+        ],
+        "variant": "filled",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "0.08",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.filled-select.text-field.hover.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.08",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "select/m3/filled-select/text-field/input-text/font",
         "property": "Input text font",
         "aspect": "typography",
@@ -7747,7 +7915,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "ee15f4b36282bae1d5567c303faa58f0b33b3c6ff6b0e25443009b464cabda1b",
-    "measurementHash": "d55e66b325c23cf4d4a0c65a4f3b88c7d203c5b153f19f23b6b1ab5a81f675b5"
+    "inputHash": "fd96d3c6bf93dbf05f56685c62cc1c5dcbd5fc1f7abc643d095a3c6c4b9956ae",
+    "measurementHash": "66d6aec817365642630a5e201b33e31ee405b0467917642e342b1edabb645236"
   }
 }
