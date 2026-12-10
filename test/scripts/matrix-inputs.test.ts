@@ -1,8 +1,10 @@
 import { expect, test } from "bun:test";
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { bindings, matrixRowId } from "../../scripts/conformance/matrix-bindings";
 import { matrixInputs } from "../../scripts/conformance/matrix-inputs";
+import { mapInOrder } from "../../scripts/conformance/matrix";
 import { planMatrixCases, planMatrixInputs } from "../../scripts/conformance-plan/case-plan";
 import type { FixtureBinding } from "../../scripts/conformance/matrix-types";
 
@@ -230,3 +232,66 @@ test("an unresolved runtime import falls back to the full source", () => withCas
   expect(compact?.sourceScope).toBe("whole-source");
   expect(compact?.leaves).toContain("src/unrelated.ts");
 }));
+
+const checkout = join(import.meta.dir, "../..");
+const liveReader = { bindings, matrixRowId };
+const readsElevation = (binding: FixtureBinding) => binding.rows.some(row =>
+  row.aspect === "elevation" || ("read" in row.probe && row.probe.read === "elevation"));
+
+async function withLiveEdit(path: string, edit: (text: string) => string, run: (changed: string[]) => void) {
+  const full = join(checkout, path);
+  const original = await readFile(full);
+  const next = edit(original.toString("utf8"));
+  expect(next).not.toBe(original.toString("utf8"));
+  const before = await matrixInputs(checkout, liveReader);
+  try {
+    await writeFile(full, next);
+    const after = await matrixInputs(checkout, liveReader);
+    run([...after].filter(([id, hash]) => hash !== before.get(id)).map(([id]) => id).sort());
+  } finally {
+    await writeFile(full, original);
+  }
+}
+
+test("an elevationRole edit rehashes the pages that read elevation", () => withLiveEdit(
+  "scripts/conformance/matrix-metrics.ts",
+  text => {
+    const start = text.indexOf("export function elevationRole");
+    const at = text.indexOf('return "Level0";', start);
+    return `${text.slice(0, at)}return "Level0"; /* elevation slice */${text.slice(at + 'return "Level0";'.length)}`;
+  },
+  changed => {
+    const elevation = bindings.filter(readsElevation).map(binding => binding.id).sort();
+    expect(elevation.length).toBeGreaterThan(0);
+    for (const id of elevation) expect(changed).toContain(id);
+    expect(changed).not.toContain("divider");
+    expect(changed.length).toBeLessThan(bindings.length);
+  },
+), 120_000);
+
+test("a token-table comment rehashes only that page", () => withLiveEdit(
+  "scripts/conformance/token-tables/divider.ts",
+  text => text.replace("\n", "\n// table slice\n"),
+  changed => {
+    expect(changed).toEqual(["divider"]);
+  },
+), 120_000);
+
+test("a generator-wide edit rehashes every page", () => withLiveEdit(
+  "scripts/conformance/token-generator.ts",
+  text => text.replace(
+    "export function generateComponentRows(",
+    "export function generateComponentRows( /* generator slice */",
+  ),
+  changed => {
+    expect(changed).toEqual(bindings.map(binding => binding.id).sort());
+  },
+), 120_000);
+
+test("mapInOrder returns results in input order", async () => {
+  const result = await mapInOrder([1, 2, 3, 4], 2, async value => {
+    await new Promise(resolve => setTimeout(resolve, value === 1 ? 40 : 1));
+    return value * 10;
+  });
+  expect(result).toEqual([10, 20, 30, 40]);
+});

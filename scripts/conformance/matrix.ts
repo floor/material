@@ -1,7 +1,7 @@
 import { dirname, join, resolve } from "node:path";
 import { closeSync, mkdtempSync, openSync, rmSync } from "node:fs";
 import { mkdir, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { availableParallelism, tmpdir } from "node:os";
 import { createRequire } from "node:module";
 import type referencePin from "../../conformance/reference.json";
 import { canonicalJson, matrixMeasurementHash, sourceHash } from "./matrix-hash";
@@ -20,6 +20,27 @@ import type { ComposeReference, FixtureBinding, Override, Probe, ReferenceDetail
 
 const root = resolve(import.meta.dir, "../..");
 export const engines = ["chromium", "webkit"] as const;
+export const matrixPoolSize = Math.min(16, Math.max(1, availableParallelism()));
+
+/** Run `run` over `items` with at most `limit` workers. Results stay in input order. */
+export async function mapInOrder<T, R>(
+  items: readonly T[],
+  limit: number,
+  run: (item: T, index: number) => Promise<R>,
+): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  if (items.length === 0) return results;
+  let cursor = 0;
+  const width = Math.min(Math.max(1, limit), items.length);
+  await Promise.all(Array.from({ length: width }, async () => {
+    for (;;) {
+      const index = cursor++;
+      if (index >= items.length) return;
+      results[index] = await run(items[index]!, index);
+    }
+  }));
+  return results;
+}
 type MaterialValue = {
   value: string;
   engines: Partial<Record<Engine, string>> | null;
@@ -605,7 +626,7 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
     candidate?: true;
   };
   const components = new Map<string, { id: string; name: string; properties: MatrixRow[] }>();
-  for (const binding of selected) {
+  const measuredPages = await mapInOrder(selected, matrixPoolSize, async binding => {
     const entry = entries.get(binding.fixture)!;
     const cases = [...new Set(binding.rows.flatMap(row => "widthPair" in row.probe
       ? [row.case, row.probe.widthPair]
@@ -641,7 +662,9 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
     if (readings.length !== activeEngines.length || readings.some(({ engine }, index) => engine !== activeEngines[index])) {
       throw new Error(`${entry}: readings do not match the ordered engine roster`);
     }
-    const component = components.get(binding.id) ?? { id: binding.id, name: binding.name, properties: [] };
+    const component: { id: string; name: string; properties: MatrixRow[] } = {
+      id: binding.id, name: binding.name, properties: [],
+    };
     for (const row of binding.rows) {
       const id = matrixRowId(binding.id, row.key);
       const existingSpec = overrides[id]?.spec ?? specDefault;
@@ -824,8 +847,13 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
         note: [reason, measuredOutline?.note].filter(Boolean).join(" "), issue: null,
       });
     }
-    components.set(binding.id, component);
-    console.error(`Measured ${binding.fixture} (${cases.length} cases per engine)`);
+    return { component, cases: cases.length, fixture: binding.fixture };
+  });
+  for (const { component, cases, fixture } of measuredPages) {
+    const existing = components.get(component.id);
+    if (existing) existing.properties.push(...component.properties);
+    else components.set(component.id, component);
+    console.error(`Measured ${fixture} (${cases} cases per engine)`);
   }
   const sorted = [...components.values()].sort((a, b) => a.id.localeCompare(b.id, "en"));
   const version: { version: string } = await Bun.file(join(root, "package.json")).json();
