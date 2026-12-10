@@ -794,9 +794,12 @@ test("navigation drawer container shape reads the end-edge radii", () => {
     probe: { part: "container", style: "boxShadow", shadowColour: true },
     spec: { value: "Shadow" },
   });
-  expect(generateComponentRows("navigation-rail").manual.find(entry =>
+  expect(generateComponentRows("navigation-rail").notMeasurable.find(entry =>
     entry.token === "md.comp.nav-rail.expanded.vertical.trailing-space")?.reason)
     .toBe("The published token gives 20 dp without identifying the two geometry edges it measures.");
+  expect(generateComponentRows("navigation-rail").notMeasurable.find(entry =>
+    entry.token === "md.comp.nav-rail.expanded.between-item-space")?.reason)
+    .toBe("The pinned export gives this token only a unit (DIPS) and no value, so the measured gap has no number to compare.");
   for (const token of ["headline.font", "large-badge-label.font"]) {
     expect(manual.find(entry => entry.token === `md.comp.navigation-drawer.${token}`)?.reason)
       .toBe("font-family comparison needs a shared font contract");
