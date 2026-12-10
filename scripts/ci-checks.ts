@@ -126,7 +126,7 @@ export const GROUPS: readonly Group[] = [
   { group: "select-opening-keys", browsers: "chromium firefox webkit", checks: ["select-opening-keys:check", "select-pressed-state:check", "menu-pending-keys:check"] },
   { group: "tooltip-hide-delay", browsers: "chromium webkit", checks: ["tooltip-hide-delay:check", "tooltip-zoom:check", "tooltip:check", "icon-button-tooltip:check"] },
   { group: "drawer-divider", browsers: "chromium firefox webkit", checks: ["drawer-divider:check", "drawer-label-weight:check", "drawer-header:check"] },
-  { group: "drawer-headline", browsers: "chromium firefox webkit", checks: ["drawer-headline:check"] },
+  { group: "drawer-headline", browsers: "chromium firefox webkit", checks: ["drawer-headline:check", "drawer-modal-focus:check"] },
   { group: "slider", browsers: "chromium webkit", checks: ["slider:check"] },
   { group: "menu-deferred", browsers: "chromium webkit", checks: ["menu-deferred:check", "menu-container-space:check"] },
   { group: "menu-item-checked", browsers: "chromium", checks: ["menu-item-checked:check"] },
