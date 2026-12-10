@@ -851,6 +851,74 @@
         "candidate": true
       },
       {
+        "id": "switch/m3/switch/handle/height",
+        "property": "Handle height",
+        "aspect": "size",
+        "m3Token": "md.comp.switch.handle.height",
+        "case": "unselected/rest",
+        "element": "thumb",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "20dp",
+          "url": "https://m3.material.io/components/switch/specs",
+          "section": "Tokens & specs · md.comp.switch.handle.height",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "16px / 24px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "Paired readings are unselected/rest / selected/rest.",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "switch/m3/switch/handle/width",
+        "property": "Handle width",
+        "aspect": "size",
+        "m3Token": "md.comp.switch.handle.width",
+        "case": "unselected/rest",
+        "element": "thumb",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "20dp",
+          "url": "https://m3.material.io/components/switch/specs",
+          "section": "Tokens & specs · md.comp.switch.handle.width",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "16px / 24px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "Paired readings are unselected/rest / selected/rest.",
+        "issue": null,
+        "candidate": true
+      },
+      {
         "id": "switch/m3/switch/pressed/handle/height",
         "property": "Handle height",
         "aspect": "size",
@@ -3038,7 +3106,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "3b3b649e14cdb6c7fdb10762870eec102ed62468be33c5ffc876e0a2cfb155b1",
-    "measurementHash": "f7b721822b1ce52961d458acaf2e8b2bba5dc2209edf870c02992bda55a6286f"
+    "inputHash": "0b7a2f73a8670839142806cccaf84a007bf983b39907c72b01fdf772bf6753c4",
+    "measurementHash": "fd29fcee12f544f461f109d8fc5b664adb6aefed11af006c3bb428cad5984185"
   }
 }
