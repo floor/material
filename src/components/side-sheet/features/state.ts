@@ -45,7 +45,7 @@ export const withState =
     const setInert = sheetInert(element);
 
     let open = false;
-    const focusTrap = createFocusTrap(element, { initialFocus: false, wrap: isModal });
+    const focusTrap = createFocusTrap(element, { initialFocus: false, wrap: isModal, keepListener: top });
     /** Undoes the inert page of a modal sheet outside the top layer */
     let restorePage: (() => void) | undefined;
     let escape: ModalEscape | undefined;
@@ -160,7 +160,7 @@ export const withState =
           structure.scrim?.removeEventListener("click", handleScrimClick);
           structure.closeButton?.removeEventListener("click", hide);
           element.removeEventListener("click", handleScrimClick);
-          focusTrap.deactivate(false);
+          focusTrap.destroy();
           trap(false);
           stopCloses?.();
           if (top) hideFromTopLayer(element);

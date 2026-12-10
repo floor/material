@@ -48,7 +48,7 @@ export const withState =
 
     let state: BottomSheetState =
       config.initialState ?? BOTTOM_SHEET_STATES.HIDDEN;
-    const focusTrap = createFocusTrap(element, { initialFocus: false, wrap: isModal });
+    const focusTrap = createFocusTrap(element, { initialFocus: false, wrap: isModal, keepListener: top });
     /** Undoes the inert page of a modal sheet outside the top layer */
     let restorePage: (() => void) | undefined;
     let escape: ModalEscape | undefined;
@@ -220,7 +220,7 @@ export const withState =
           document.removeEventListener("keydown", handleKeydown);
           structure.scrim?.removeEventListener("click", handleScrimClick);
           element.removeEventListener("click", handleScrimClick);
-          focusTrap.deactivate(false);
+          focusTrap.destroy();
           trap(false);
           stopCloses?.();
           if (top) hideFromTopLayer(element);

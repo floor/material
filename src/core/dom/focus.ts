@@ -97,6 +97,8 @@ export interface FocusTrapOptions {
   listenerTarget?: "container" | "document";
   /** Optional custom tab-stop resolver (defaults to `tabStops(container)`). */
   stops?: () => HTMLElement[];
+  /** Keep the keydown listener attached across `deactivate()` until `destroy()` (for top-layer sheets). */
+  keepListener?: boolean;
 }
 
 export interface FocusTrap {
@@ -104,8 +106,10 @@ export interface FocusTrap {
   capture(): void;
   /** Captures return focus if not already captured, attaches trap listeners, and optionally focuses inside. */
   activate(): void;
-  /** Removes trap listeners and optionally restores focus to the captured target (or `fallbackReturn`). */
+  /** Removes trap listeners (unless `keepListener` is set) and optionally restores focus. */
   deactivate(restoreFocus?: boolean): void;
+  /** Unconditionally removes all trap listeners and clears captured focus. */
+  destroy(): void;
   readonly active: boolean;
 }
 
@@ -128,6 +132,7 @@ export const createFocusTrap = (
     wrap = true,
     listenerTarget = reclaimFocus ? "document" : "container",
     stops,
+    keepListener = false,
   } = options;
 
   let active = false;
@@ -203,7 +208,7 @@ export const createFocusTrap = (
       focusInside();
     },
     deactivate(restoreFocus = true): void {
-      if (active) {
+      if (active && !keepListener) {
         const node = targetNode();
         if (wrap) node.removeEventListener("keydown", handleKeydown);
         if (reclaimFocus) container.ownerDocument.removeEventListener("focusin", handleFocusin);
@@ -220,6 +225,16 @@ export const createFocusTrap = (
       if (candidate?.isConnected && !candidate.closest("[inert]")) {
         candidate.focus();
       }
+    },
+    destroy(): void {
+      if (active) {
+        const node = targetNode();
+        if (wrap) node.removeEventListener("keydown", handleKeydown);
+        if (reclaimFocus) container.ownerDocument.removeEventListener("focusin", handleFocusin);
+        active = false;
+      }
+      returnTarget = null;
+      captured = false;
     },
   };
 };
