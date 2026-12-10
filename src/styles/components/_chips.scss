@@ -77,14 +77,15 @@ $container: "#{base.$prefix}-chips";
     &--input.#{$component}--leading &__action { padding-inline-start: 8px; }
     &--input.#{$component}--trailing &__action { padding-inline-end: 8px; }
     &--input.#{$component}--avatar &__action { padding-inline-start: 4px; }
-    // The remove icon sits 8dp from the label (the action's end padding) and 8dp from
-    // the chip's edge (site, Compose): 18 + 8, the icon at the start.
+    // The remove icon sits 8dp from the label (the button's start padding) and 8dp
+    // from the chip's edge (site, Compose): 8 + 18 + 8 = 34px, keeping the label's
+    // action box flush against the label so the 48px close target never covers text.
     // A filter chip's trailing button takes the same place and target.
+    &:has(> &__remove, > &__trailing-action) &__action { padding-inline-end: 0; }
     &__remove, &__trailing-action {
-        width: calc(#{v.chip("icon-size")} + 8px);
-        padding: 0;
-        padding-inline-end: 8px;
-        justify-content: flex-start;
+        width: calc(#{v.chip("icon-size")} + 16px);
+        padding: 0 8px;
+        justify-content: center;
         // The start corners only, without the arm: one aggregated arm below
         // carries the mirrored form for both subjects at a shorter prelude
         // than a per-subject arm (abstract/_direction.scss).
@@ -305,7 +306,8 @@ $container: "#{base.$prefix}-chips";
         }
     }
     // The action and trailing controls are adjacent flex items, so their
-    // ::before targets abut at the boundary without overlapping in LTR or RTL.
+    // ::before targets abut at the boundary without overlapping in LTR or RTL
+    // (34px wide inside the chip; 34 vs 48dp horizontal gap tracked in #1343).
     &__remove, &__trailing-action {
         &::before { @include d.start(0, $arm: false); }
         @include d.arms {

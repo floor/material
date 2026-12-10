@@ -237,6 +237,7 @@ try {
               pitch: secondBox.top - firstBox.bottom,
               rowPitch: secondBox.top - firstBox.top,
               removeHeight: removeTarget?.height ?? null,
+              removeWidth: removeTarget?.width ?? null,
               actionHeight: actionTarget?.height ?? null,
               firstBottom: removeTarget?.bottom ?? null,
               secondTop: secondRemoveTarget?.top ?? null,
@@ -251,7 +252,9 @@ try {
           if (geometry.containerGap !== 16) bad.push(`removable container row gap ${geometry.containerGap}, want 16`);
           if (geometry.pitch < 16) bad.push(`row gap ${geometry.pitch}, want >= 16`);
           if (geometry.rowPitch < 48) bad.push(`row pitch ${geometry.rowPitch}, want >= 48`);
-          if (geometry.removeHeight !== null && geometry.removeHeight < 48) bad.push(`remove target ${geometry.removeHeight}, want >= 48`);
+          if (geometry.removeHeight !== null && geometry.removeHeight < 48) bad.push(`remove target height ${geometry.removeHeight}, want >= 48`);
+          // 34px target without altering the 8dp inter-chip gap; remaining 34 vs 48dp gap tracked in #1343.
+          if (geometry.removeWidth !== null && geometry.removeWidth < 34) bad.push(`remove target width ${geometry.removeWidth}, want >= 34`);
           if (geometry.actionHeight !== null && geometry.actionHeight < 48) bad.push(`action target ${geometry.actionHeight}, want >= 48`);
           if (geometry.firstBottom !== null && geometry.secondTop !== null && geometry.firstBottom - geometry.secondTop > 0.5) {
             bad.push(`remove targets overlap across rows: ${geometry.firstBottom} > ${geometry.secondTop}`);

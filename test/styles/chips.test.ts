@@ -27,9 +27,9 @@ describe('chip targets and geometry', () => {
   });
 
   test('the remove icon sits 8px from the label and 8px from the edge', () => {
-    expect(value(`${root}__remove`, 'width')).toBe('calc(18px + 8px)');
-    expect(value(`${root}__remove`, 'padding-inline-end')).toBe('8px');
-    expect(value(`${root}__remove`, 'justify-content')).toBe('flex-start');
+    expect(value(`${root}__remove`, 'width')).toBe('calc(18px + 16px)');
+    expect(value(`${root}__remove`, 'padding')).toBe('0 8px');
+    expect(value(`${root}__remove`, 'justify-content')).toBe('center');
   });
 
   test('the 1px outline takes no room, so the paddings measure from the edge as in M3', () => {
@@ -105,7 +105,7 @@ describe('chip focus and motion', () => {
 
 describe('trailing action and dragged state', () => {
   test('a filter chip\'s trailing button takes the remove button\'s place and target', () => {
-    expect(value(`${root}__trailing-action`, 'width')).toBe('calc(18px + 8px)');
+    expect(value(`${root}__trailing-action`, 'width')).toBe('calc(18px + 16px)');
     expect(value(`${root}__trailing-action::before`, 'inset-inline-start')).toBe('0');
   });
 

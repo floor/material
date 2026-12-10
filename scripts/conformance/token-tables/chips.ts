@@ -89,6 +89,7 @@ export default {
     set: "set",
     "padding.leading": "action",
     "padding.trailing": "action",
+    "chips.with-trailing-icon.padding.trailing": "trailing target",
   },
   propertyAliases: {
     "outline.color": "css-outline.color",
