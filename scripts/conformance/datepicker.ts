@@ -2,11 +2,20 @@ import type { DatePickerComponent, DatePickerConfig } from "../../src/components
 import type { Case } from "./measure";
 import { fieldProperties, interaction, part, runFieldFixture, type ReadState } from "./field-fixture";
 
+export type DateTuple = [year: number, month: number, day: number];
+export type DatepickerFixtureDates = {
+  start: DateTuple;
+  end: DateTuple;
+  min: DateTuple;
+  max: DateTuple;
+};
+
 type Config = {
   variant: "docked" | "modal" | "modal-input" | "fullscreen";
   mode: "single" | "range";
   view: "day" | "month" | "year";
   direction: "ltr" | "rtl";
+  dates?: DatepickerFixtureDates;
   animate?: boolean;
   scope?: "year-selection" | "range-selection";
   toggle?: boolean;
@@ -14,6 +23,37 @@ type Config = {
   /** Selector that must keep keyboard focus. Every other tab stop is removed. */
   holdFocus?: string;
 };
+
+/**
+ * Compute fixture dates for the current month so:
+ * - the range [start, end] always straddles a Saturday (last cell of its week row)
+ *   so the row-edge continuation band paints,
+ * - today is never equal to start, end, or any in-range day, and
+ * - today stays enabled while at least one day in the month is disabled.
+ */
+export function datepickerFixtureDates(
+  now: Date = new Date(),
+  view: Config["view"] = "day",
+): DatepickerFixtureDates {
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  const today = now.getDate();
+  // The first Saturday from the 10th (10..16) has a 5-day window [s-2..s+2] in 8..18.
+  // The following Saturday (+7, 17..23) has a disjoint 5-day window in 15..25 (<= 27).
+  const firstSaturday = 10 + ((6 - new Date(year, month, 10).getDay() + 7) % 7);
+  const saturday = today >= firstSaturday - 2 && today <= firstSaturday + 2
+    ? firstSaturday + 7
+    : firstSaturday;
+  const lastDay = new Date(year, month + 1, 0).getDate();
+  const min: DateTuple = view === "day" && today > 27 ? [year, month, 2] : [year - 1, 1, 1];
+  const max: DateTuple = today > 27 ? [year, month, lastDay] : [year, month, 27];
+  return {
+    start: [year, month, saturday - 2],
+    end: [year, month, saturday + 2],
+    min,
+    max,
+  };
+}
 
 const mount: Case["mount"] = (mtrl, host, data) => {
   const config = data as Config;
@@ -28,23 +68,19 @@ const mount: Case["mount"] = (mtrl, host, data) => {
   }
   page.measuredDatepicker?.destroy();
   document.documentElement.dir = config.direction;
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = now.getMonth();
-  // Anchor the range so a middle cell is always the last of its week row: the
-  // continuation band paints only on row-edge cells, and a Monday-to-Friday
-  // middle window contains none. The first Saturday from the 10th is one.
-  const saturday = 10 + ((6 - new Date(year, month, 10).getDay() + 7) % 7);
-  const start = new Date(year, month, saturday - 2);
-  const end = new Date(year, month, saturday + 2);
+  const dates = config.dates!;
+  const start = new Date(dates.start[0], dates.start[1], dates.start[2]);
+  const end = new Date(dates.end[0], dates.end[1], dates.end[2]);
+  const minDate = new Date(dates.min[0], dates.min[1], dates.min[2]);
+  const maxDate = new Date(dates.max[0], dates.max[1], dates.max[2]);
   const create = mtrl.createDatePicker as unknown as (settings: DatePickerConfig) => DatePickerComponent;
   const picker = create({
     variant: config.variant,
     selectionMode: config.mode,
     initialView: config.view,
     value: config.mode === "range" ? [start, end] : start,
-    minDate: new Date(year - 1, 1, 1),
-    maxDate: new Date(year, month, 27),
+    minDate,
+    maxDate,
     locale: "en-US",
     label: "Select date",
     animate: config.animate ?? false,
@@ -61,7 +97,7 @@ const mount: Case["mount"] = (mtrl, host, data) => {
       target.tabIndex = 0;
       const nativeFocus = HTMLElement.prototype.focus;
       HTMLElement.prototype.focus = function (options?: FocusOptions) {
-        nativeFocus.call(this, { ...options, focusVisible: true });
+        nativeFocus.call(this, { ...options, focusVisible: true } as FocusOptions);
       };
       const listener = (event: KeyboardEvent) => {
         if (event.key !== "Tab") return;
@@ -119,6 +155,7 @@ const parts = [
 const properties = [...fieldProperties, "borderBottomWidth", "animationDuration", "overflowX", "boxSizing",
   "backgroundImage", "backgroundSize", "backgroundPosition", "scrollSnapType",
 ];
+const fixtureClock = new Date();
 const cases: Case[] = [];
 for (const [variant, modes, views] of [
   ["docked", ["single", "range"], ["day", "month", "year"]],
@@ -134,7 +171,7 @@ for (const [variant, modes, views] of [
     const target = state === "focus" ? `${grid} [data-date][tabindex='0']` : unselected;
     const markers = state === "rest" ? [] : interaction("verifiedState", target, state);
     cases.push({
-      id: `${variant}/${id}`, config: { variant, mode, view, direction }, mount,
+      id: `${variant}/${id}`, config: { variant, mode, view, direction, dates: datepickerFixtureDates(fixtureClock, view) }, mount,
       parts: [part("stateTarget", target), ...parts, ...markers], scheme, density, properties,
       state: state === "focus" ? "rest" : state, keys: state === "focus" ? ["ArrowDown"] : undefined, before: 280,
     });
@@ -164,7 +201,7 @@ const addRead = (
 ) => {
   const markers = state === "rest" ? [] : interaction("verifiedState", target, state);
   cases.push({
-    id, config, mount, scheme: "light", density: 0, properties, before: 280,
+    id, config: { ...config, dates: config.dates ?? datepickerFixtureDates(fixtureClock, config.view) }, mount, scheme: "light", density: 0, properties, before: 280,
     parts: [part("stateTarget", target), ...parts, ...grammar, ...markers],
     state, ...(declaredGaps ? { declaredGaps } : {}),
   });
@@ -242,18 +279,20 @@ for (const state of ["hover", "focus", "pressed"] as const) {
 cases.push({
   id: "modal/animated",
   mount,
-  config: { variant: "modal", mode: "single", view: "day", direction: "ltr", animate: true } satisfies Config,
+  config: { variant: "modal", mode: "single", view: "day", direction: "ltr", animate: true, dates: datepickerFixtureDates(fixtureClock, "day") } satisfies Config,
   parts,
   properties,
   before: 280,
 });
 
-await runFieldFixture("datepicker", cases, id => {
-  const needed = ["surface", "externalInput"];
-  if (id.startsWith("modal-input")) return [...needed, "header", "dateInput", "fieldLabel", "confirm", "cancel"];
-  if (id.includes("/year/")) return [...needed, "year", "selectedYear", "selectedYearInk", ...(id.startsWith("docked") ? ["yearLeadingIcon"] : [])];
-  if (id.includes("/month/")) return [...needed, "selectedMonth", ...(id.startsWith("docked") ? ["monthItem"] : [])];
-  if (id.startsWith("fullscreen")) return [...needed, "header", "close", "save", "list", "subhead"];
-  if (id.startsWith("docked")) return [...needed, "weekday", "selected", "selectedInk", "day", "previous", "next", "monthSelector"];
-  return [...needed, "weekday", "selected", "selectedInk", "day", "previous", "next"];
-});
+if (import.meta.main) {
+  await runFieldFixture("datepicker", cases, id => {
+    const needed = ["surface", "externalInput"];
+    if (id.startsWith("modal-input")) return [...needed, "header", "dateInput", "fieldLabel", "confirm", "cancel"];
+    if (id.includes("/year/")) return [...needed, "year", "selectedYear", "selectedYearInk", ...(id.startsWith("docked") ? ["yearLeadingIcon"] : [])];
+    if (id.includes("/month/")) return [...needed, "selectedMonth", ...(id.startsWith("docked") ? ["monthItem"] : [])];
+    if (id.startsWith("fullscreen")) return [...needed, "header", "close", "save", "list", "subhead"];
+    if (id.startsWith("docked")) return [...needed, "weekday", "selected", "selectedInk", "day", "previous", "next", "monthSelector"];
+    return [...needed, "weekday", "selected", "selectedInk", "day", "previous", "next"];
+  });
+}
