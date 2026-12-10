@@ -431,6 +431,11 @@ export function contextualPropertyFor(component: string, tail: string, match: To
       if (tail === "leading-space") return directionalRailInsets[tail];
     }
   }
+  if (component === "switch" && !match.toggle && !match.group && (!match.state || match.state === "rest")) {
+    // State-free dimensions describe a 20dp handle. Record both actual rest sizes.
+    if (tail === "handle.width") return { part: "handle", aspect: "size", probe: part => ({ part, widthPair: "selected/rest" }) };
+    if (tail === "handle.height") return { part: "handle", aspect: "size", probe: part => ({ part, heightPair: "selected/rest" }) };
+  }
   if (component === "navigation-drawer" && tail === "container.height") return heightRatio("container", "root");
   if (component === "side-sheet" && tail === "container.height") return heightRatio("container", "viewport");
   if (tail === "container.shape") {

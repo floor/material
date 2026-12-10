@@ -37,6 +37,7 @@ export type Probe =
   | { part: string; read: "opacity"; paint?: string; opacityAncestor?: string; blendedOver?: { restCase: string; layerRole: string } }
   | { part: string; sideInsets: string }
   | { part: string; widthPair: string }
+  | { part: string; heightPair: string }
   | { part: string; different: "width" | "height" | "aspectRatio"; relativeTo: string }
   | { part: string; ratio: "width" | "height"; relativeTo: string };
 

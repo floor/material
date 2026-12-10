@@ -45,14 +45,6 @@ const tables: ComponentTables = {
   },
   manual: [
     { suffix: "handle.shadow-color", reason: "The handle paints no shadow, so the state-free shadow colour has nothing to sample." },
-    {
-      suffix: "md.comp.switch.handle.width",
-      reason: "The state-free token is 20dp. Painted handles are 16dp unselected and 24dp selected.",
-    },
-    {
-      suffix: "md.comp.switch.handle.height",
-      reason: "The state-free token is 20dp. Painted handles are 16dp unselected and 24dp selected.",
-    },
   ],
 };
 

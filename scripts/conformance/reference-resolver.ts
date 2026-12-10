@@ -258,6 +258,12 @@ const missingVariants: ReadonlyArray<{ pattern: RegExp; key: string; issue: numb
     issue: 1379,
     reason: "The docked side sheet does not paint a divider.",
   },
+  {
+    pattern: /^md\.comp\.switch\.handle\.shadow-color$/,
+    key: "switch/handle-shadow",
+    issue: 1393,
+    reason: "The switch handle does not paint a shadow.",
+  },
   { pattern: /^md\.comp\.dialog\.with-icon\.icon\.(?:color|size)$/, key: "dialog/with-icon", issue: 1238 },
   { pattern: /^md\.comp\.full-screen-dialog\.(?:header\.on-scroll\.container\.(?:color|elevation)|action-bar\.on-scroll\.container\.elevation)$/, key: "full-screen-dialog/on-scroll", issue: 1238 },
   { pattern: /^md\.comp\.(?:filled|outlined)-autocomplete\.menu\./, key: "text-field/autocomplete-menu", issue: 1306 },
