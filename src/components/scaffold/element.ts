@@ -55,6 +55,7 @@ export interface ScaffoldTreeOptions {
   handleLabel?: string | null;
   margins?: string | null;
   safeAreas?: boolean;
+  reflow?: boolean;
   /** Aligns all panes to the pane-bar rows even when only one pane has a bar. */
   alignPaneBars?: boolean;
   /** Only the pane-bar slots to emit in this tree. */
@@ -106,6 +107,7 @@ export const scaffoldTree = (options: ScaffoldTreeOptions = {}): string => {
   const marginMode = marginsOf(options.margins);
   const marginAttr = marginMode !== "standard" ? ` data-margins="${marginMode}"` : "";
   const safeAttr = options.safeAreas ? ` data-safe-areas=""` : "";
+  const reflowAttr = options.reflow ? ' data-reflow=""' : "";
   const extra = ordered.length === 2 && options.extraOpen;
   const extraWidth = extra ? paneWidth(options.extraWidth) : undefined;
   const extraAttr = extra ? ' data-extra-open=""' : "";
@@ -115,7 +117,7 @@ export const scaffoldTree = (options: ScaffoldTreeOptions = {}): string => {
   ].filter(Boolean).join(";");
   const widthAttr = inlineWidths ? ` style="${inlineWidths}"` : "";
   const navAttr = options.navigation === "auto" ? ' data-navigation="auto"' : "";
-  return `<div class="${BLOCK}" data-layout="${layout}" data-pane="${paneOf(layout, options.pane)}"${layout === "supporting-pane" ? ` data-supporting="${side}"` : ""}${geometry}${resizeAttrs}${align}${marginAttr}${safeAttr}${navAttr}${extraAttr}${widthAttr}>` +
+  return `<div class="${BLOCK}" data-layout="${layout}" data-pane="${paneOf(layout, options.pane)}"${layout === "supporting-pane" ? ` data-supporting="${side}"` : ""}${geometry}${resizeAttrs}${align}${marginAttr}${safeAttr}${reflowAttr}${navAttr}${extraAttr}${widthAttr}>` +
     region("leading") + region("top") + region("top-rail") +
     `<div class="${BLOCK}__area"><div class="${BLOCK}__panes"><div class="${BLOCK}__grid"><div class="${BLOCK}__state"></div>` +
     body + (extra ? cell("extra") : "") +
@@ -174,6 +176,7 @@ const placeTree = (doc: Document, options: ScaffoldTreeOptions = {}): HTMLElemen
   const marginMode = marginsOf(options.margins);
   if (marginMode !== "standard") root.setAttribute("data-margins", marginMode);
   if (options.safeAreas) root.setAttribute("data-safe-areas", "");
+  if (options.reflow) root.setAttribute("data-reflow", "");
   if (options.navigation === "auto") root.setAttribute("data-navigation", "auto");
   root.append(
     regionNode("leading"),
@@ -287,6 +290,7 @@ export interface ScaffoldElement extends HTMLElement {
   margins: ScaffoldMargins;
   /** Pad the scaffold frame by `env(safe-area-inset-*)`. Default `false`. */
   safeAreas: boolean;
+  reflow: boolean;
   /** Publish measured CSS rulers after upgrade, for example `var(--mtrl-scaffold-rail-edge, 0px)`. */
   measureRulers: boolean;
   /** Aligns all panes to the pane-bar rows even when only one pane has a bar. */
@@ -335,7 +339,7 @@ export const scaffoldSpec = {
     /** Declare a bar to render it before upgrade. A declaration reserves its row even without a child. */
     [PANE_BARS]: { type: "tokens" },
     "extra-open": boolean, [EXTRA_WIDTH]: number, "extra-label": text,
-    margins: text, "safe-areas": boolean,
+    margins: text, "safe-areas": boolean, reflow: boolean,
     /** Measured CSS rulers become available after upgrade. Use `var(--mtrl-scaffold-rail-edge, 0px)` for a fallback. */
     "measure-rulers": boolean,
     /** Optional breakpoint-driven navigation swap (`"auto"`). */
@@ -384,7 +388,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
     connectedCallback(): void {
       // A property set before the element was defined shadows the accessor.
       const self = this as unknown as Record<string, unknown>;
-      for (const name of ["layout", "pane", "supportingPosition", "twoPaneMinWidth", "fixedPaneWidth", "resizable", "resizeMode", "paneWidth", "snapAnchors", "resizeToggle", "handleLabel", "extraOpen", "extraWidth", "margins", "safeAreas", "measureRulers", "alignPaneBars", "paneBars", "navigation"]) {
+      for (const name of ["layout", "pane", "supportingPosition", "twoPaneMinWidth", "fixedPaneWidth", "resizable", "resizeMode", "paneWidth", "snapAnchors", "resizeToggle", "handleLabel", "extraOpen", "extraWidth", "margins", "safeAreas", "reflow", "measureRulers", "alignPaneBars", "paneBars", "navigation"]) {
         if (Object.hasOwn(this, name)) {
           const value = self[name];
           delete self[name];
@@ -443,6 +447,8 @@ const createScaffoldClass = (): CustomElementConstructor => {
         this.#applyRulerAttrs();
       } else if (name === "safe-areas") {
         this.#applyRulerAttrs();
+      } else if (name === "reflow") {
+        this.#tree?.toggleAttribute("data-reflow", value !== null);
       } else if (name === "measure-rulers") {
         controller.setMeasureRulers(value !== null);
       } else if (name === "navigation") {
@@ -686,6 +692,13 @@ const createScaffoldClass = (): CustomElementConstructor => {
     set safeAreas(value: boolean) {
       if (value) this.setAttribute("safe-areas", "");
       else this.removeAttribute("safe-areas");
+    }
+
+    get reflow(): boolean {
+      return this.hasAttribute("reflow");
+    }
+    set reflow(value: boolean) {
+      this.toggleAttribute("reflow", value);
     }
 
     get measureRulers(): boolean {
@@ -1101,6 +1114,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
           pane: this.getAttribute("pane"),
           margins: this.getAttribute("margins"),
           safeAreas: this.hasAttribute("safe-areas"),
+          reflow: this.reflow,
           alignPaneBars: this.hasAttribute(ALIGN_PANE_BARS),
           paneBars: declaredPaneBars(this.getAttribute(PANE_BARS)),
           navigation: this.getAttribute("navigation"),
@@ -1108,6 +1122,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
         root.append(tree);
       }
       this.#tree = tree;
+      tree.toggleAttribute("data-reflow", this.reflow);
       this.#ensureRegions(tree);
       if (this.hasAttribute(ALIGN_PANE_BARS)) tree.setAttribute("data-align-pane-bars", "");
       else tree.removeAttribute("data-align-pane-bars");
