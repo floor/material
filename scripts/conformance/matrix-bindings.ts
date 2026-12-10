@@ -946,6 +946,10 @@ export const bindings: FixtureBinding[] = [
     ["unselected-label-colour", "Unselected label tone", "colour", "single/rest", css("label", "color"),
       "OutlinedSegmentedButtonTokens.UnselectedLabelTextColor", undefined,
       "md.comp.outlined-segmented-button.unselected.label-text.color", generatedTokenSpec("segmented-button", "md.comp.outlined-segmented-button.unselected.label-text.color")],
+    // The generator leaves the family manual under the shared font contract.
+    // The citation is the pinned family, read from the selected label.
+    ["label-font", "Label font", "typography", "single/rest", css("selected label", "fontFamily"), undefined, undefined,
+      "md.comp.outlined-segmented-button.label-text.font", generatedTokenSpec("segmented-button", "md.comp.outlined-segmented-button.label-text.font")],
   ]),
   fixture("select", "Select", [
     ...selectCoverageSpecs,

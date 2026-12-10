@@ -527,6 +527,13 @@ test("font-family tokens stay manual while unresolved null typography placeholde
     token: "md.comp.outlined-segmented-button.label-text.font",
     reason: "font-family comparison needs a shared font contract",
   });
+  const fontToken = "md.comp.outlined-segmented-button.label-text.font";
+  expect(bindings.find(binding => binding.id === "segmented-button")!.rows
+    .find(row => row.m3Token === fontToken)).toMatchObject({
+    case: "single/rest",
+    probe: { part: "selected label", style: "fontFamily" },
+    spec: generatedTokenSpec("segmented-button", fontToken),
+  });
   expect(segmented.manual.find(row => row.token === "md.comp.outlined-segmented-button.label-text.type")?.reason)
     .toMatch(/^no resolved M3 value/);
   // The curated export writes the type properties as placeholders ("Weight",
