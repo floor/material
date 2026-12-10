@@ -3784,6 +3784,40 @@
         "issue": null
       },
       {
+        "id": "icon-button/m3/icon-button/filled/pressed/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.filled.pressed.state-layer.opacity",
+        "case": "filled/m/pressed",
+        "element": "ripple wave",
+        "variant": "filled",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.filled.pressed.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "icon-button/m3/icon-button/filled/selected/focused/icon/color",
         "property": "Icon color",
         "aspect": "colour",
@@ -5370,6 +5404,40 @@
         "issue": null
       },
       {
+        "id": "icon-button/m3/icon-button/outlined/pressed/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.outlined.pressed.state-layer.opacity",
+        "case": "outlined/m/ordinary/pressed",
+        "element": "ripple wave",
+        "variant": "outlined",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.outlined.pressed.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "icon-button/m3/icon-button/outlined/selected/disabled/container/color",
         "property": "Container color",
         "aspect": "colour",
@@ -6178,6 +6246,39 @@
             "dark": "#381E72",
             "seed": "#FFFFFF"
           }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/m3/icon-button/pressed/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.pressed.state-layer.opacity",
+        "case": "filled/m/pressed",
+        "element": "ripple wave",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.pressed.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
         },
         "status": {
           "spec": "match",
@@ -7011,6 +7112,40 @@
             "dark": "#CAC4D0",
             "seed": "#404943"
           }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/m3/icon-button/standard/pressed/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.standard.pressed.state-layer.opacity",
+        "case": "standard/m/ordinary/pressed",
+        "element": "ripple wave",
+        "variant": "standard",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.standard.pressed.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
         },
         "status": {
           "spec": "match",
@@ -8082,6 +8217,40 @@
             "dark": "#E8DEF8",
             "seed": "#354B40"
           }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "icon-button/m3/icon-button/tonal/pressed/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.icon-button.tonal.pressed.state-layer.opacity",
+        "case": "tonal/m/ordinary/pressed",
+        "element": "ripple wave",
+        "variant": "tonal",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/icon-buttons/specs",
+          "section": "Tokens & specs · md.comp.icon-button.tonal.pressed.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
         },
         "status": {
           "spec": "match",
@@ -12159,7 +12328,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "bd78754ba17c921ff4da126af6eb4d880352a92b1942447480fa4bb24bae7ac6",
-    "measurementHash": "be07501591b1e8072e26bf5d8ca4e8c428bc00d623c339fa1c5b08302c1eebe9"
+    "inputHash": "7becc832b52c9bd9fd45308f8627a8c33f8c68af23e24015929b81750a421832",
+    "measurementHash": "0688c69884bcccafe145ac0aef050829999ab6b32c99d7563e664596286156cd"
   }
 }
