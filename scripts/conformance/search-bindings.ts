@@ -49,4 +49,10 @@ export const searchCoverageSpecs: RowSpec[] = [
   cited("probe/bar/trailing-actions-trailing-space", "Space after trailing actions", "spacing", "probe/bar/rest", inset("trailing", "header", "right"), "bar", "md.comp.search-bar.contained.trailing-actions.trailing-space"),
   cited("probe/bar/trailing-actions-gap", "Gap between trailing actions", "spacing", "probe/bar/trailing-pair", gap("trailing", "trailingNext", "right"), "bar", "md.comp.search-bar.contained.trailing-actions.gap"),
   cited("probe/view/docked-container-shape", "Docked header top corners", "shape", "divided/docked/light/rest", topCorners, "view", "md.comp.search-view.docked.container.shape"),
+  // The contained surface padding is the bar's inset from the component edge.
+  // The core leading-space rule reads the header's 4px padding instead.
+  cited("probe/bar/leading-space", "Bar inset from the surface start", "spacing", "contained/bar/light/rest", css("surface", "paddingLeft"), "bar", "md.comp.search-bar.leading-space"),
+  cited("probe/bar/trailing-space", "Bar inset from the surface end", "spacing", "contained/bar/light/rest", css("surface", "paddingRight"), "bar", "md.comp.search-bar.trailing-space"),
+  cited("probe/view/leading-space", "View inset from the surface start", "spacing", "contained/docked/light/rest", css("surface", "paddingLeft"), "view", "md.comp.search-view.leading-space"),
+  cited("probe/view/trailing-space", "View inset from the surface end", "spacing", "contained/docked/light/rest", css("surface", "paddingRight"), "view", "md.comp.search-view.trailing-space"),
 ];
