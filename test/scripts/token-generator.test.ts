@@ -695,7 +695,7 @@ test("state-free switch handle size and shadow stay manual", () => {
     .filter(row => row.m3Token === "md.comp.switch.handle.elevation")).toHaveLength(1);
 });
 test("input chip default state-layer tokens use the equivalent unselected case", () => {
-  const { rows, manual } = generateComponentRows("chips");
+  const { rows, manual, notMeasurable } = generateComponentRows("chips");
   const prefix = "md.comp.input-chip.";
   expect(rows.find(row => row.m3Token === prefix + "pressed.state-layer.opacity")).toMatchObject({
     case: "input/pressed", probe: { part: "ripple", read: "opacity" },
@@ -705,8 +705,13 @@ test("input chip default state-layer tokens use the equivalent unselected case",
   });
   expect(rows.some(row => row.m3Token === prefix + "hover.label-text.color")).toBe(true);
   expect(manual.find(entry => entry.token === "md.comp.input-chip.outline.color")?.reason).toContain("unselected.outline.color");
-  expect(manual.find(entry => entry.token === "md.comp.chips.input.padding.trailing")?.reason).toContain("8dp");
-  expect(manual.find(entry => entry.token === "md.comp.chips.input.padding.trailing")?.reason).toContain("12dp");
+  expect(notMeasurable.find(entry => entry.token === "md.comp.chips.input.padding.trailing")?.reason).toContain("8dp");
+  expect(notMeasurable.find(entry => entry.token === "md.comp.chips.input.padding.trailing")?.reason).toContain("12dp");
+  expect(manual.some(entry => entry.token === "md.comp.chips.input.padding.trailing")).toBe(false);
+  expect(bindings.find(binding => binding.id === "chips")!.rows
+    .find(row => row.m3Token === "md.comp.chips.label-text.type")?.probe).toMatchObject({
+    part: "label", style: "fontSize", requireFont: "Google Sans Text",
+  });
 });
 
 test("button spacing uses the label-only case and shadow colour needs elevation", () => {
