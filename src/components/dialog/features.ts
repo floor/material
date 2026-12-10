@@ -12,6 +12,7 @@ import {
 } from "./types";
 import type { ApiOptions } from "./api";
 import createButton from "../button";
+import { addIdRef, removeIdRef } from "../../core/dom/attributes";
 import { addClass, removeClass } from "../../core/dom/classes";
 
 import { setHTML } from "../../core/dom/html";
@@ -177,7 +178,7 @@ export const withStructure =
     component.element.setAttribute("aria-label", config.ariaLabel);
   }
   if (config.content) {
-    component.element.setAttribute("aria-describedby", contentId);
+    addIdRef(component.element, "aria-describedby", contentId);
   }
 
   // Apply size class
@@ -1023,6 +1024,10 @@ export const withContent =
        */
       setContent(content: string) {
         setHTML(contentElement, content);
+        if (contentElement.id) {
+          if (content) addIdRef(component.element, "aria-describedby", contentElement.id);
+          else removeIdRef(component.element, "aria-describedby", contentElement.id);
+        }
       },
 
       /**
