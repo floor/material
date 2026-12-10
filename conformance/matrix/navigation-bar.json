@@ -1531,6 +1531,49 @@
         "issue": null
       },
       {
+        "id": "navigation-bar/m3/nav-bar/container/shadow-color",
+        "property": "Container shadow color",
+        "aspect": "colour",
+        "m3Token": "md.comp.nav-bar.container.shadow-color",
+        "case": "vertical/light/ltr/selected/rest/0",
+        "element": "container",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Shadow",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · md.comp.nav-bar.container.shadow-color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "#000000",
+          "engines": null,
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The measured colour does not resolve to a unique theme role across all three themes.",
+        "issue": null
+      },
+      {
         "id": "navigation-bar/m3/nav-bar/container/shape",
         "property": "Container shape",
         "aspect": "shape",
@@ -2588,7 +2631,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "1ed84f1b9cd5745efc02b906cf802bf54e97ffa5ac7edf6e9b954de425e02b2a",
-    "measurementHash": "d445505232a1dcd04081602b1b6239b13a6971f05c07ba43c61ee6054d71d682"
+    "inputHash": "6fe3ef761f2a57cab0d7f49c9e0cf15d2a23999fefcdd04a2e003f25326c12f1",
+    "measurementHash": "f73c0b98ea57d1291ce425fc60f9da2a433a39de3a622f4e1dd22d3dc9e5cdf8"
   }
 }

@@ -302,6 +302,46 @@
         "issue": null
       },
       {
+        "id": "segmented-button/label-font",
+        "property": "Label font",
+        "aspect": "typography",
+        "m3Token": "md.comp.outlined-segmented-button.label-text.font",
+        "case": "single/rest",
+        "element": "selected label",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Google Sans Text",
+          "url": "https://m3.material.io/components/segmented-buttons/specs",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.label-text.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Roboto, sans-serif",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null,
+        "candidate": true
+      },
+      {
         "id": "segmented-button/m3/outlined-segmented-button/disabled/icon/color",
         "property": "Icon color",
         "aspect": "colour",
@@ -2157,7 +2197,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "0b0992150d2f44ddb893610baa731a709c504c5052d03cdcaab847dbc7e98cfe",
-    "measurementHash": "df8046d51251c5e04957a41e6ca4ceae6056c2dc968d3140d84d7841c9ad2ada"
+    "inputHash": "3157b2d3d8462f7192d7edb5aa28930c4184ff4d7b27293e446b7226387cf78a",
+    "measurementHash": "f2c54eb0cbd3c788c16de9bc39ff8af46b10fa9953b26bc4170e05022ea6d86c"
   }
 }

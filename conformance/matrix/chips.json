@@ -15637,6 +15637,7 @@
           "value": "14px",
           "engines": null,
           "resolved": {
+            "font": "Roboto, sans-serif",
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
@@ -15644,11 +15645,12 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "drift",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
-        "issue": null
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "chips/probe/filter/label-font",
@@ -21631,7 +21633,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "41137caf689a83dd7d115e8e73838862b3a32aa10a77aaaab9d68b1c8d4bf89b",
-    "measurementHash": "ad3516713ab27b51b487d93c12b0e22a411fc438133d3c50269f10ab2ae33f0e"
+    "inputHash": "7f42a515bb03a94ca0d567cb98c410b35c9b0f4c9c1bb99bae790fb6b535efe0",
+    "measurementHash": "d2ffac390a1b712a37cb22715f52a4dc6080fe7f171c105077964762bc52454a"
   }
 }
