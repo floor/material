@@ -105,9 +105,69 @@ function getPart(row: CaseResult, name: string, id: string): PartResult {
   return part;
 }
 
+function splitTopLevel(value: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < value.length; i++) {
+    const ch = value[i];
+    if (ch === "(") depth++;
+    else if (ch === ")") depth--;
+    else if (ch === "," && depth === 0) {
+      parts.push(value.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  parts.push(value.slice(start).trim());
+  return parts;
+}
+
+/** Extract the uniform CSS colour from a solid `linear-gradient(...)` layer (`"none"` -> transparent). */
+export function solidGradientColour(value: string): string | null {
+  const trimmed = value.trim();
+  if (trimmed === "none") return "rgba(0, 0, 0, 0)";
+  const match = /^linear-gradient\(([\s\S]+)\)$/i.exec(trimmed);
+  if (!match) return null;
+  const args = splitTopLevel(match[1]!);
+  const first = args[0] ?? "";
+  const stops = (/^to\s+/i.test(first) || /^-?[\d.]+(?:deg|rad|grad|turn)$/i.test(first)) ? args.slice(1) : args;
+  if (stops.length < 2) return null;
+  const colours = stops.map(stop => {
+    const colourMatch = /^(?:rgba?\([^)]*\)|color\([^)]*\)|#[\da-f]{6})/i.exec(stop.trim());
+    if (!colourMatch) return null;
+    try {
+      return { raw: colourMatch[0], parsed: parseColour(colourMatch[0]) };
+    } catch {
+      return null;
+    }
+  });
+  if (colours.some(item => item === null)) return null;
+  const base = colours[0]!;
+  if (colours.some(item => item!.parsed.hex !== base.parsed.hex || Math.abs(item!.parsed.opacity - base.parsed.opacity) > 1e-6)) {
+    return null;
+  }
+  return base.raw;
+}
+
+/** Porter-Duff source-over composite of a solid state-layer colour over a container background. */
+export function compositeOver(layer: string, container: string): { hex: string; opacity: number } {
+  const src = parseColour(layer);
+  const dst = parseColour(container);
+  const outAlpha = src.opacity + dst.opacity * (1 - src.opacity);
+  if (outAlpha === 0) return { hex: "#000000", opacity: 0 };
+  const channel = (hex: string, offset: number) => Number.parseInt(hex.slice(offset, offset + 2), 16);
+  const blend = (offset: number) => {
+    const s = channel(src.hex, offset);
+    const d = channel(dst.hex, offset);
+    const value = (s * src.opacity + d * dst.opacity * (1 - src.opacity)) / outAlpha;
+    return Math.round(value).toString(16).padStart(2, "0").toUpperCase();
+  };
+  return { hex: `#${blend(1)}${blend(3)}${blend(5)}`, opacity: Math.round(outAlpha * 100) / 100 };
+}
+
 const colourProbe = (row: RowBinding) =>
   (row.aspect === "colour" || (row.m3Token && row.aspect === "focus")) &&
-    "style" in row.probe && (row.probe.shadowColour || /(?:^(?:color|fill|stroke|webkitTextFillColor)$|Color$)/.test(row.probe.style))
+    "style" in row.probe && (row.probe.shadowColour || row.probe.gradientLayer || /(?:^(?:color|fill|stroke|webkitTextFillColor)$|Color$)/.test(row.probe.style))
     ? row.probe : undefined;
 
 const outlineColourProbe = (row: RowBinding) =>
@@ -123,8 +183,8 @@ function resolveColourReference<T extends SpecReference | ComposeReference>(refe
   };
 }
 
-function compareColour(
-  probe: { part: string; style: string; backgroundUnder?: string; shadowColour?: true; blendedOver?: { restCase: string; opacity: number } },
+export function compareColour(
+  probe: { part: string; style: string; backgroundUnder?: string; shadowColour?: true; blendedOver?: { restCase: string; opacity: number }; gradientLayer?: true },
   rows: { engine: Engine; measurements?: ReadonlyMap<string, CaseResult>; result: CaseResult }[],
   id: string,
 ) {
@@ -139,6 +199,7 @@ function compareColour(
       const value = style?.[probe.style];
       if (!value) throw new Error(`${id}: missing ${probe.style} measurement in ${theme}`);
       if (probe.shadowColour) return shadowColour(value);
+      if (probe.gradientLayer) return solidGradientColour(value);
       if (probe.backgroundUnder && parseColour(value).opacity === 0) {
         const underlying = row.themes?.[theme][probe.backgroundUnder]?.style.backgroundColor;
         if (!underlying) throw new Error(`${id}: missing underlying background in ${theme}`);
@@ -154,10 +215,12 @@ function compareColour(
   const painted = readings.filter(reading => reading !== null);
   if (painted.length !== readings.length) {
     return {
-      material: { value: "No measurable shadow colour", engines: null },
+      material: { value: probe.gradientLayer ? "No measurable gradient layer colour" : "No measurable shadow colour", engines: null },
       palettes,
       status: (): Status => "no-value",
-      note: "The outer shadow is absent or does not carry one colour across its layers.",
+      note: probe.gradientLayer
+        ? "The background-image is not a uniform solid linear-gradient layer."
+        : "The outer shadow is absent or does not carry one colour across its layers.",
     };
   }
   const { role, transparent, resolved } = probe.blendedOver
@@ -232,9 +295,11 @@ export function readProbe(cases: ReadonlyMap<string, CaseResult>, row: CaseResul
   }
   if ("read" in probe) {
     if (probe.read === "opacity") {
-      const color = style[probe.paint ?? "backgroundColor"];
+      const raw = style[probe.paint ?? "backgroundColor"];
       const ancestor = probe.opacityAncestor ? getPart(row, probe.opacityAncestor, id).style.opacity : "1";
-      if (!color || !style.opacity || !ancestor) throw new Error(`${id}: missing paint colour or opacity`);
+      if (!raw || !style.opacity || !ancestor) throw new Error(`${id}: missing paint colour or opacity`);
+      const color = probe.paint === "backgroundImage" ? solidGradientColour(raw) : raw;
+      if (color === null) throw new Error(`${id}: backgroundImage is not a solid linear-gradient layer: ${raw}`);
       if (probe.blendedOver) {
         const restRow = cases.get(probe.blendedOver.restCase);
         if (!restRow) throw new Error(`${id}: missing rest case ${probe.blendedOver.restCase}`);
