@@ -1771,6 +1771,40 @@
         "issue": null
       },
       {
+        "id": "navigation-rail/m3/nav-rail/expanded/vertical/trailing-space",
+        "property": "Trailing space",
+        "aspect": "spacing",
+        "m3Token": "md.comp.nav-rail.expanded.vertical.trailing-space",
+        "case": "expanded/light/ltr/selected/rest/0",
+        "element": "indicator",
+        "variant": "expanded",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "20dp",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · md.comp.nav-rail.expanded.vertical.trailing-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "20px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "navigation-rail/side-padding/modal-expanded/rest",
         "property": "Modal rail item side padding",
         "aspect": "spacing",
@@ -2637,7 +2671,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "179fc3177fad6254cc6befc33251d78f532e2e1140cf2d34d50910bc0757a989",
-    "measurementHash": "56b04190b6d0dc17c38c1438e64353c6ea89e35869ab980d6508b48e1afe5d3d"
+    "inputHash": "040a6cd1f0e2bd26ca592829e17e81672d9b68aa9e95ba51e71ebcd581939092",
+    "measurementHash": "fd8f9ae45b5dfe0f773802dd0b7e7a517d8ef3f760b9e1b1482162e9aabe04ad"
   }
 }
