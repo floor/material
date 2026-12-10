@@ -12,6 +12,7 @@
  *
  * Build first (`bun run build`), then run `bun run scripts/check-text-field-error-alert.ts`.
  */
+import assert from "node:assert/strict";
 import { firefox, webkit, type Browser, type BrowserContext } from "playwright";
 import { launchChromium } from "./browser-profile";
 
