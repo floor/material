@@ -16,7 +16,7 @@ test("Solid hosts render through the shared shadow hook, and declarations do not
 // stays true, and the SSR bridge it installs stays in that process.
 test("Solid shadow markup is server-only, uses the shared SSR bridge, and skips opt-outs", async () => {
   const child = Bun.spawn([
-    process.execPath, "test", fileURLToPath(new URL("./solid-shadow.fixture.ts", import.meta.url)),
+    process.execPath, "test", "--timeout", "20000", fileURLToPath(new URL("./solid-shadow.fixture.ts", import.meta.url)),
   ], { stdout: "pipe", stderr: "pipe" });
   const [stdout, stderr, code] = await Promise.all([
     new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited,

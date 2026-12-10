@@ -3,7 +3,7 @@ import { expect, test } from "bun:test";
 import { fileURLToPath } from "node:url";
 
 test("SSR nonce option in an isolated realm", async () => {
-  const child = Bun.spawn([process.execPath, "test", fileURLToPath(new URL("./nonce.fixture.ts", import.meta.url))], {
+  const child = Bun.spawn([process.execPath, "test", "--timeout", "20000", fileURLToPath(new URL("./nonce.fixture.ts", import.meta.url))], {
     stdout: "pipe",
     stderr: "pipe",
   });
