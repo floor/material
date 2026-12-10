@@ -23,6 +23,13 @@ const tables: ComponentTables = {
       match: { variant, state },
       fixtureCase: `${variant}/small/${fixtureState}`,
     }))),
+    ...(["primary", "secondary", "tertiary"] as const).flatMap(variant => [
+      { match: { variant, emphasis: "lowered" as const }, fixtureCase: `${variant}/lowered/rest` },
+      ...states.map(([state, fixtureState]) => ({
+        match: { variant, state, emphasis: "lowered" as const },
+        fixtureCase: `${variant}/lowered/${fixtureState}`,
+      })),
+    ]),
   ],
   approved: Object.fromEntries(sizes.flatMap(([, size]) => [
     [`md.comp.extended-fab.${size}.container.height`, `extended-fab/container-height/${size}`],
@@ -30,7 +37,7 @@ const tables: ComponentTables = {
     [`md.comp.extended-fab.${size}.icon-label-space`, `extended-fab/icon-label-gap/${size}`],
   ])),
   manual: [
-    { suffix: "label-text.font", reason: "The fixture reads the label size, line height, weight and tracking. A standalone font-family token needs a font-family reading." },
+    // Family tokens use the generator's shared-font refusal. A suffix here would also classify null fonts.
     { suffix: "md.comp.extended-fab.label-text", reason: "The composite type token names a role without resolved metrics and the part paints another role; its individual typography metrics are measured by their own tokens (#1119)." },
   ],
 };

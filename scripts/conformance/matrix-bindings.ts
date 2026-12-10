@@ -17,6 +17,7 @@ import { sliderCoverageSpecs } from "./slider-bindings";
 import { textFieldCoverageSpecs } from "./text-field-bindings";
 import { timePickerCoverageSpecs } from "./timepicker-bindings";
 import { toolbarCoverageSpecs } from "./toolbar-bindings";
+import { extendedFabFontBindings } from "./extended-fab-bindings";
 import { extendedFabBindings, fabBindings, fabMenuBindings } from "./fab-family-bindings";
 import { snackbarBindings } from "./snackbar-bindings";
 import type { FixtureBinding, Probe, RowBinding, RowSpec, SpecReference } from "./matrix-types";
@@ -637,6 +638,7 @@ export const bindings: FixtureBinding[] = [
     ...extendedGeometry,
     ["label-tracking/small", "Label letter spacing", "typography", "size/small/rest", css("text", "letterSpacing"), "TypeScaleTokens.TitleMediumTracking", "small"],
     ...extendedFabBindings,
+    ...extendedFabFontBindings,
   ]),
   fixture("fab", "FAB", [
     ["focus-ring/default/focus", "Keyboard focus indicator", "focus", "primary-container/default/focus", outline("root")],
