@@ -249,6 +249,7 @@ const missingVariants = [
     key: "time-pickers/expressive-dial-layout",
     issue: 1318,
   },
+  { pattern: /^md\.comp\.(?:filled|outlined)-select\.menu\.list-item\.with-trailing-icon\.trailing-icon\.(?:color|size)$/, key: "select/menu-trailing-icon", issue: 1334 },
 
 ] as const;
 
