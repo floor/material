@@ -14,7 +14,7 @@ import type {
 } from "./types";
 
 /** The regions in the order they are on screen, with the panes' area among them. */
-const ORDER = ["leading", "top", "area", "trailing", "bottom"] as const;
+const ORDER = ["leading", "top", "top-rail", "area", "trailing", "bottom-rail", "bottom"] as const;
 
 /**
  * Creates a scaffold: the frame of a page. It holds bars, rails and panes and
@@ -161,8 +161,14 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
     root.insertBefore(box, after ?? null);
     regionObserver?.(region, box);
   };
-  for (const region of ["leading", "top", "trailing", "bottom"] as ScaffoldRegion[]) {
-    const element = options[region];
+  for (const [region, element] of [
+    ["leading", options.leading],
+    ["top", options.top],
+    ["top-rail", options.topRail],
+    ["trailing", options.trailing],
+    ["bottom-rail", options.bottomRail],
+    ["bottom", options.bottom],
+  ] as const) {
     if (element) place(region, element);
   }
   const marginMode = marginsOf(options.margins);
