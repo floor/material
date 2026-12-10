@@ -161,7 +161,7 @@ const acceptedDeviations: ReadonlyArray<{ pattern: RegExp; key: string; issue?: 
     reason: "Accepted deviation: M3's range diagrams draw a continuous band and Compose draws a rect, which leaves the corner-full token unused; the library keeps the square band (#1074, closed not planned 2026-12-09).",
   },
 ];
-const missingVariants = [
+const missingVariants: ReadonlyArray<{ pattern: RegExp; key: string; issue: number; reason?: string }> = [
   { pattern: /^md\.comp\.fab\.branded\./, key: "fab/branded", issue: 1125 },
   { pattern: /^md\.comp\.extended-fab\.branded\./, key: "extended-fab/branded", issue: 1126 },
   { pattern: /^md\.comp\.full-screen-dialog\.header\.action\./, key: "dialog/fullscreen-header-action", issue: 981 },
@@ -179,6 +179,18 @@ const missingVariants = [
     pattern: /^(?:md\.comp\.menus\.(?:[\w-]+\.)*menu-item\.(?:[\w-]+\.)*trailing-icon\.|md\.comp\.menu\.list-item\.with-trailing-icon\.)/,
     key: "menu/trailing-icon-slot",
     issue: 1136,
+  },
+  {
+    pattern: /^md\.comp\.(?:filled|outlined|elevated)-card\.icon\.size$/,
+    key: "card/owned-icon",
+    issue: 1378,
+    reason: "Card paints no token-sized icon of its own. Header and footer actions append caller-supplied content (src/components/card/content.ts:187–197 and 257–267).",
+  },
+  {
+    pattern: /^md\.comp\.carousel-item\.container\.shadow-color$/,
+    key: "carousel/item-rest-shadow",
+    issue: 1380,
+    reason: "The carousel item at rest paints a surface fill with no elevation shadow (src/styles/components/_carousel.scss:60–71).",
   },
   {
     pattern: /^md\.comp\.carousel-item\.(?:hover|focus|pressed)\.state-layer\.(?:color|opacity)$/,
@@ -398,7 +410,8 @@ function resolveEntry(entry: CatalogueEntry, measured: boolean): Resolution {
   const variant = missingVariants.find(gap => gap.pattern.test(token));
   if (variant) return {
     ...base, state: "not-implemented", reasonCode: "unimplemented-variant",
-    reason: "The current M3 variant is missing from the library", issue: variant.issue, issueKey: variant.key,
+    reason: variant.reason ?? "The current M3 variant is missing from the library",
+    issue: variant.issue, issueKey: variant.key,
   };
   const reasonCode = cannotMeasure(entry);
   if (reasonCode) return { ...base, state: "not-measurable", reasonCode, reason: measurementLimits[reasonCode] };
