@@ -73,9 +73,10 @@ describe('button group stylesheet', () => {
 
   test('xs and s connected groups keep the item minimum width on its density token', () => {
     const sel = '.mtrl-button-group--connected.mtrl-button-group--size-xs > .mtrl-button, .mtrl-button-group--connected.mtrl-button-group--size-xs > .mtrl-icon-button, .mtrl-button-group--connected.mtrl-button-group--size-s > .mtrl-button, .mtrl-button-group--connected.mtrl-button-group--size-s > .mtrl-icon-button';
-    // 48px at rest, 4px a density step down to 40px (#820).
+    // 48px at every density: the hit area only extends vertically, so the
+    // item's width is its target width (#820).
     expect(value('.mtrl-button-group', '--mtrl-button-group-item-min-width'))
-      .toBe('max(40px, 48px + 4px * var(--mtrl-density, 0))');
+      .toBe('max(48px, 48px + 4px * var(--mtrl-density, 0))');
     expect(value(sel, 'min-width')).toBe('var(--mtrl-button-group-item-min-width)');
   });
 
