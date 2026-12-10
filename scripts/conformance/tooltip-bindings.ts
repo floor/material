@@ -24,7 +24,7 @@ export const tooltipCoverageSpecs: RowSpec[] = [
     "Supporting text font",
     "typography",
     "plain/short/light",
-    css("supporting-text", "fontFamily"),
+    css("container", "fontFamily"),
     "plain",
   ),
   cited(

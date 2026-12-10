@@ -1,13 +1,9 @@
 import type { ComponentTables } from "../token-tables";
 
-/** Rich tooltips render supporting text directly in the surface. */
-const subheadGap = "The rich tooltip paints its text on the surface and mounts no subhead.";
-const actionGap = "The rich tooltip mounts no action, so it paints no action label or action state layer.";
 const tables: ComponentTables = {
   parts: {
     container: "surface",
     trigger: "target",
-    "supporting-text": "surface",
     "supporting-text.type": "surface",
     ...Object.fromEntries(["size", "weight", "line-height", "tracking"].map(
       metric => [`supporting-text.${metric}`, "surface"],
