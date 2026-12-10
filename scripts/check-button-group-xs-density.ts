@@ -60,8 +60,11 @@ const main = document.createElement("main");
 document.body.append(main);
 const sheet = ${JSON.stringify(css)};
 window.fixture = {
-  mount(mode, density) {
+  mount(mode, density, direction) {
     main.replaceChildren();
+    // Direction from CSS on the container, no dir attribute, as an SSR page
+    // styles it before hydration.
+    main.style.direction = direction || "";
     const labels = ["Bold", "Italic", "Underline"];
     const items = labels.map((text) => ({ text }));
     const group = mode === "factory"
@@ -108,7 +111,7 @@ type Reading = {
 
 declare global {
   interface Window {
-    fixture: { mount(mode: string, density: string | null): Reading };
+    fixture: { mount(mode: string, density: string | null, direction?: string): Reading };
   }
 }
 
@@ -149,6 +152,10 @@ for (const engine of [chromium, webkit]) {
       assertCase(engine.name(), mode, null, standard, { height: 32, minWidth: 48, padding: 12 });
       const compact = await page.evaluate((mode) => window.fixture.mount(mode, "compact"), mode) as Reading;
       assertCase(engine.name(), mode, "compact", compact, { height: 24, minWidth: 40, padding: 4 });
+      // The same under direction: rtl from CSS on the container (no dir
+      // attribute): logical padding keeps the values and the target holds.
+      const compactRtl = await page.evaluate((mode) => window.fixture.mount(mode, "compact", "rtl"), mode) as Reading;
+      assertCase(engine.name(), `${mode} rtl`, "compact", compactRtl, { height: 24, minWidth: 40, padding: 4 });
     }
     console.log(`${engine.name()}: xs density cases run`);
   } finally {
