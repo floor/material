@@ -117,7 +117,7 @@ for (const type of ["dial", "input"] as const) {
     for (const scheme of ["light", "dark"] as const) {
       add(`scroll/${scheme}`, { ...setup, experimental: "scroll" }, scheme, 0, "rest", piece("scroll-field"));
       add(`scroll-hover/${scheme}`, { ...setup, experimental: "scroll" }, scheme, 0, "hover", piece("scroll-field"));
-      add(`scroll-focus/${scheme}`, { ...setup, experimental: "scroll" }, scheme, 0, "focus", piece("scroll-field"));
+      add(`scroll-focus/${scheme}`, { ...setup, experimental: "scroll", verifyRest: true }, scheme, 0, "focus", piece("scroll-field"));
       add(`scroll-active/${scheme}`, { ...setup, experimental: "scroll", toggleToInput: true }, scheme, 0, "focus", piece("hours"));
       add(`scroll-disabled/${scheme}`, { ...setup, experimental: "inline-scroll", disabled: true }, scheme, 0, "rest", ".mtrl-time-picker__inline .mtrl-time-picker__scroll-field");
       add(`scroll-active-disabled/${scheme}`, { ...setup, experimental: "inline-scroll", disabled: true, toggleToInput: true }, scheme, 0, "rest", ".mtrl-time-picker__inline input");
