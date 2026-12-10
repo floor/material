@@ -31,7 +31,9 @@ export type TokenGeneration = {
   notMeasurable: Array<{ token: string; reason: string }>;
   /** Tokens whose M3 set is superseded by the one the library implements; out of the denominator. */
   superseded: Refusal[];
-  counts: { total: number; placeable: number; manual: number; notMeasurable: number; superseded: number };
+  /** Unbound tokens whose committed M3 value is null; out of the denominator. */
+  noValue: Refusal[];
+  counts: { total: number; placeable: number; manual: number; notMeasurable: number; superseded: number; noValue: number };
 };
 
 const require = createRequire(import.meta.url);
@@ -464,6 +466,7 @@ export function generateComponentRows(componentId: string, tables = loadComponen
   const manual: Refusal[] = [];
   const notMeasurable: TokenGeneration["notMeasurable"] = [];
   const superseded: Refusal[] = [];
+  const noValue: Refusal[] = [];
   // A deprecated baseline token namespace must not be measured against the
   // library's M3 Expressive implementation (navigation rail and bar split into
   // a separate baseline namespace in the dsdb).
@@ -509,8 +512,12 @@ export function generateComponentRows(componentId: string, tables = loadComponen
     if (!property) { addManual(`no property rule for "${tail}"`); continue; }
     if (!tables) { addManual("no component table"); continue; }
     const spec = tokenSpec(source);
+    if (source.value === null) {
+      noValue.push({ token, reason: "no resolved M3 value" });
+      continue;
+    }
     if (!spec.value || spec.value.startsWith("md.sys.")) {
-      addManual(`no resolved M3 value${source.value ? ` for ${source.value}` : ""}`);
+      addManual(`no resolved M3 value for ${source.value}`);
       continue;
     }
     if (/^Google Sans(?: Text)?$/i.test(spec.value)) {
@@ -559,9 +566,9 @@ export function generateComponentRows(componentId: string, tables = loadComponen
       spec,
     });
   }
-  return { rows, manual, notMeasurable, superseded, counts: {
+  return { rows, manual, notMeasurable, superseded, noValue, counts: {
     total: tokens.size, placeable: rows.length, manual: manual.length, notMeasurable: notMeasurable.length,
-    superseded: superseded.length,
+    superseded: superseded.length, noValue: noValue.length,
   } };
 }
 

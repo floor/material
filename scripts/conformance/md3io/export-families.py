@@ -547,6 +547,11 @@ def build(slug, comp):
             mreason = TOKEN_CLASS[n].get("reason")
             mval = None
             mres = None
+        if not row and value is None and mstatus == "not-yet-measured":
+            mstatus = "no-value"
+            mreason = "Committed M3 catalogue carries no resolved value for this token (a null reference value yields no-value)."
+            mval = None
+            mres = None
         ni_entry = NOT_IMPLEMENTED.get((slug, n)) or NOT_IMPLEMENTED.get(n)
         if ni_entry and ni_entry.get("state") == "not-applicable":
             mstatus = "not-applicable"
