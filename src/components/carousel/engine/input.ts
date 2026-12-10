@@ -6,7 +6,7 @@
 
 import { effectiveZoom } from "../../../core/dom/zoom";
 import { startDragSession, type DragSession } from "../../../core/scroll/input";
-import type { Core } from "./core";
+import type { Motion } from "../../../core/scroll/motion";
 
 /**
  * Whether a control that takes no text still uses the arrows, Home and End
@@ -30,7 +30,7 @@ const NOTCH_QUIET = 48;
 
 export interface InputOptions {
   viewport: HTMLElement;
-  core: Core;
+  core: Motion;
   axis: "x" | "y";
   /** 1, or -1 where the axis runs the other way: right to left */
   sign: () => number;

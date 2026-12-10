@@ -1,4 +1,4 @@
-// src/components/carousel/engine/core.ts
+// src/core/scroll/motion.ts
 /*! @license Adapted from vlist, Copyright (c) 2026 Floor IO | MIT (see NOTICE) */
 //
 // One logical position: the hand, the throw, the spring and the wheel all move
@@ -12,7 +12,7 @@
 
 import { REST_DISTANCE, REST_SPEED, SETTLE_RATE, type ReleaseMotion } from "./release";
 
-export interface CoreOptions {
+export interface MotionOptions {
   /** Where the position can go; null when it has no ends */
   bounds: () => readonly [start: number, end: number] | null;
   reducedMotion: () => boolean;
@@ -38,7 +38,7 @@ const WHEEL_GAP = 100;
 /** A gesture whose first pixel delta is from here on may be a wheel's notches. */
 export const WHEEL_NOTCH = 30;
 
-export const createCore = (options: CoreOptions) => {
+export const createMotion = (options: MotionOptions) => {
   let position = 0;
   let velocity = 0;
   let phase: "idle" | "pending" | "tracking" | "moving" = "idle";
@@ -274,4 +274,4 @@ export const createCore = (options: CoreOptions) => {
   };
 };
 
-export type Core = ReturnType<typeof createCore>;
+export type Motion = ReturnType<typeof createMotion>;
