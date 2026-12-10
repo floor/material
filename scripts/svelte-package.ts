@@ -79,6 +79,20 @@ export const componentSource = component;
 /** The source `emitSvelte` writes for one declaration child. */
 export const declarationSource = declarationComponent;
 
+/** The source `emitSvelte` writes for an opt-in entry's declaration child. */
+export const optInDeclarationSource = (child: string, element: string): string => `${HEADER}
+<script lang="ts">
+  import type { Snippet } from "svelte";
+  import { ${child}Declaration } from "../components/${element}/element.js";
+  import { declaration } from "./runtime.js";
+
+  const runtime = declaration(${child}Declaration);
+  let { children, ...props }: { children?: Snippet; [key: string]: unknown } = $props();
+</script>
+
+<svelte:element this={runtime.tag} {...runtime.attributes(props)}>{@render children?.()}</svelte:element>
+`;
+
 export async function emitSvelte(outdir: string, graph?: CatalogueInputGraph): Promise<void> {
   const dir = `${outdir}/svelte`;
   await mkdir(dir, { recursive: true });
@@ -88,9 +102,9 @@ export async function emitSvelte(outdir: string, graph?: CatalogueInputGraph): P
     if (graph) recordCatalogueInputs(graph.members, `dist/svelte/${name}`, [`src/svelte/${name}`]);
   }
   // A declared opt-in entry's element, at its own subpath
-  // (`material/svelte/<name>`): its component only, in no index. Its
-  // declaration children are written as the bare tags.
-  for (const { name, generated, styles, live } of optInElements) {
+  // (`material/svelte/<name>`): its component only, in no index. Each
+  // declaration child is its own component at `material/svelte/<child>`.
+  for (const { name, generated, declarations, styles, live } of optInElements) {
     if (!generated) continue;
     const P = pascal(name);
     const from = `components/${name}/element`;
@@ -102,9 +116,23 @@ import type { Bindable, SvelteProps } from "./runtime.js";
 ${note ? `/** @deprecated ${note} */\n` : ""}declare const ${P}: Component<SvelteProps<${P}Spec>, { readonly element: ${P}Element | null }, Bindable<${P}Spec>>;
 export default ${P};
 `);
+    for (const child of declarations) {
+      const C = pascal(child);
+      const childNote = declarationDeprecations[child]?.(pascal);
+      await writeFile(`${dir}/${C}.svelte`, optInDeclarationSource(child, name));
+      await writeFile(`${dir}/${C}.svelte.d.ts`, `import type { Component } from "svelte";
+import type { ${C}Attributes } from "../${from}.js";
+import type { DeclarationProps } from "./runtime.js";
+${childNote ? `/** @deprecated ${childNote} */\n` : ""}declare const ${C}: Component<DeclarationProps<${C}Attributes>>;
+export default ${C};
+`);
+    }
     if (graph) {
       for (const extension of [".svelte", ".svelte.d.ts"]) {
         recordCatalogueInputs(graph.members, `dist/svelte/${P}${extension}`, [`src/${from}.ts`]);
+        for (const child of declarations) {
+          recordCatalogueInputs(graph.members, `dist/svelte/${pascal(child)}${extension}`, [`src/${from}.ts`]);
+        }
       }
     }
   }
