@@ -190,6 +190,58 @@ scenario(variants, {
   },
 });
 
+const widthRows = [];
+scenario(variants, {
+  title: "Per-item widths on an uncontained carousel",
+  lookFor: "the default row keeps one width for every slide; the item-width row keeps 240, 120, 360 and 180; the snap row moves between those widths",
+  expected: "default 280 280 280 280 px; item-width 240 120 360 180 px, leading 16 px and 8 px between items; Next and Last wrap with loop on",
+  measure: () => widthRows.length
+    ? widthRows.map(({ name, carousel }) => {
+      const items = [...carousel.element.querySelectorAll(".mtrl-carousel__item")];
+      if (!items.length) return `${name} pending`;
+      const widths = items.map((item) => Math.round(item.getBoundingClientRect().width));
+      return `${name} ${widths.join(" ")} px`;
+    }).join(" · ")
+    : "not mounted",
+  mount: (body) => {
+    widthRows.length = 0;
+    const four = slides.slice(0, 4);
+    const widths = [240, 120, 360, 180];
+    const row = (label, width, config) => {
+      const caption = document.createElement("p");
+      caption.textContent = label;
+      const box = document.createElement("div");
+      box.style.cssText = `width:min(${width}px, 100%);height:200px;margin:0 0 16px`;
+      body.append(caption, box);
+      const carousel = createCarousel(config);
+      box.append(carousel.element);
+      widthRows.push({ name: label, carousel });
+      return carousel;
+    };
+    row("default", 1000, { variant: "uncontained", slides: four });
+    row("item-width", 1000, {
+      variant: "uncontained",
+      slides: four.map((slide, index) => ({ ...slide, itemWidth: widths[index] })),
+    });
+    const interactive = row("snap + loop", 560, {
+      variant: "uncontained",
+      snap: true,
+      loop: true,
+      slides: four.map((slide, index) => ({ ...slide, itemWidth: widths[index] })),
+    });
+    const controls = document.createElement("div");
+    controls.style.cssText = "display:flex;gap:8px;margin:0 0 16px";
+    for (const [caption, action] of [["Previous", () => interactive.goTo(interactive.getCurrentSlide() - 1)], ["Next", () => interactive.next()]]) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = caption;
+      button.addEventListener("click", action);
+      controls.append(button);
+    }
+    body.append(controls);
+  },
+});
+
 const states = section(main, "States");
 scenario(states, {
   title: "Hover and focus",
