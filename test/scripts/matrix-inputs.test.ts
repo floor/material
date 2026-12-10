@@ -235,9 +235,6 @@ test("an unresolved runtime import falls back to the full source", () => withCas
 
 const checkout = join(import.meta.dir, "../..");
 const liveReader = { bindings, matrixRowId };
-const readsElevation = (binding: FixtureBinding) => binding.rows.some(row =>
-  row.aspect === "elevation" || ("read" in row.probe && row.probe.read === "elevation"));
-
 async function withLiveEdit(path: string, edit: (text: string) => string, run: (changed: string[]) => void) {
   const full = join(checkout, path);
   const original = await readFile(full);
@@ -253,19 +250,31 @@ async function withLiveEdit(path: string, edit: (text: string) => string, run: (
   }
 }
 
-test("an elevationRole edit rehashes the pages that read elevation", () => withLiveEdit(
+const everyPage = () => bindings.map(binding => binding.id).sort();
+
+test("editing matrix-metrics.ts stales every page, including divider and radios", () => withLiveEdit(
   "scripts/conformance/matrix-metrics.ts",
-  text => {
-    const start = text.indexOf("export function elevationRole");
-    const at = text.indexOf('return "Level0";', start);
-    return `${text.slice(0, at)}return "Level0"; /* elevation slice */${text.slice(at + 'return "Level0";'.length)}`;
-  },
+  text => text.replace("export function measureMetric(", "export function measureMetric( /* metrics reader */"),
   changed => {
-    const elevation = bindings.filter(readsElevation).map(binding => binding.id).sort();
-    expect(elevation.length).toBeGreaterThan(0);
-    for (const id of elevation) expect(changed).toContain(id);
-    expect(changed).not.toContain("divider");
-    expect(changed.length).toBeLessThan(bindings.length);
+    expect(changed).toEqual(everyPage());
+    expect(changed).toContain("divider");
+    expect(changed).toContain("radios");
+  },
+), 120_000);
+
+test("editing matrix-colours.ts stales every page", () => withLiveEdit(
+  "scripts/conformance/matrix-colours.ts",
+  text => text.replace("export function parseColour(", "export function parseColour( /* colour reader */"),
+  changed => {
+    expect(changed).toEqual(everyPage());
+  },
+), 120_000);
+
+test("editing the probe reader in matrix.ts stales every page", () => withLiveEdit(
+  "scripts/conformance/matrix.ts",
+  text => text.replace('if (probe.read === "opacity") {', 'if (probe.read === "opacity") { /* opacity read */'),
+  changed => {
+    expect(changed).toEqual(everyPage());
   },
 ), 120_000);
 

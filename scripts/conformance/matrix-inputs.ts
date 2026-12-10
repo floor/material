@@ -472,9 +472,22 @@ export async function matrixInputs(root: string, reader: BindingReader): Promise
   const pageModulesById = new Map(await Promise.all(reader.bindings.map(async binding =>
     [binding.id, await pageModules(root, binding, known, readSource)] as const,
   )));
-  const attributed = new Set<string>([...pageModulesById.values()].flatMap(modules => modules.map(([path]) => path)));
-  for (const path of ["scripts/conformance/token-generator.ts", "scripts/conformance/matrix-metrics.ts"]) {
-    if (existsSync(join(root, path))) attributed.add(path);
+  // probeSeeds does not prove every page that reads these modules: size rows
+  // still reach measureMetric, and opacity or blendedOver rows still reach the
+  // colour readers. An unproven module stays in the shared hash.
+  const unprovenReaders = new Set([
+    "scripts/conformance/matrix-metrics.ts",
+    "scripts/conformance/matrix-colours.ts",
+  ]);
+  const listedByEveryPage = (path: string) => reader.bindings.every(binding =>
+    pageModulesById.get(binding.id)?.some(([candidate]) => candidate === path));
+  const attributed = new Set<string>();
+  for (const modules of pageModulesById.values()) {
+    for (const [path] of modules) {
+      if (unprovenReaders.has(path)) continue;
+      if (path === "scripts/conformance/token-generator.ts" && listedByEveryPage(path)) attributed.add(path);
+      else if (/^scripts\/conformance\/token-tables\/[^/]+\.ts$/.test(path)) attributed.add(path);
+    }
   }
   for (const path of await matrixFixtureInputs(root, reader)) {
     if (attributed.has(path)) continue;
