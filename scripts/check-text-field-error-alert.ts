@@ -85,12 +85,30 @@ async function runEngine(name: string, launch: () => Promise<Browser>): Promise<
       }
     };
 
+    interface FieldHandle {
+      setError: (error: boolean, message?: string) => void;
+      element: HTMLElement;
+    }
+    interface ElementFieldHandle extends HTMLElement {
+      setError: (error: boolean, message?: string) => void;
+    }
+    interface FieldsWindow {
+      __fields: {
+        fWithHelper: FieldHandle;
+        fBare: FieldHandle;
+        fInitialError: FieldHandle;
+        elWithHelper: ElementFieldHandle;
+        elBare: ElementFieldHandle;
+        elInitialError: ElementFieldHandle;
+      };
+    }
+
     // 1. Initial render: only the two fields created with error=true have role=alert; helper-only fields do not.
     await expectAlerts("initial", ["Required", "Initial error"]);
 
     // 2. Clear initial errors -> 0 alerts in the accessibility tree.
     await page.evaluate(() => {
-      const f = (window as unknown as { __fields: Record<string, any> }).__fields;
+      const f = (window as unknown as FieldsWindow).__fields;
       f.fInitialError.setError(false, "");
       f.elInitialError.removeAttribute("error");
     });
@@ -98,7 +116,7 @@ async function runEngine(name: string, launch: () => Promise<Browser>): Promise<
 
     // 3. Set error via API on factory + element (both with-helper and bare).
     await page.evaluate(() => {
-      const f = (window as unknown as { __fields: Record<string, any> }).__fields;
+      const f = (window as unknown as FieldsWindow).__fields;
       f.fWithHelper.setError(true, "Invalid email");
       f.fBare.setError(true, "Username taken");
       f.elWithHelper.setAttribute("error", "");
@@ -109,7 +127,7 @@ async function runEngine(name: string, launch: () => Promise<Browser>): Promise<
 
     // 4. Update error text while error is active.
     await page.evaluate(() => {
-      const f = (window as unknown as { __fields: Record<string, any> }).__fields;
+      const f = (window as unknown as FieldsWindow).__fields;
       f.fWithHelper.setError(true, "Use a valid domain");
       f.elWithHelper.setAttribute("supporting-text", "Domain required");
     });
@@ -117,7 +135,7 @@ async function runEngine(name: string, launch: () => Promise<Browser>): Promise<
 
     // 5. Clear errors -> 0 alerts; helper text stays non-alert.
     await page.evaluate(() => {
-      const f = (window as unknown as { __fields: Record<string, any> }).__fields;
+      const f = (window as unknown as FieldsWindow).__fields;
       f.fWithHelper.setError(false);
       f.fBare.setError(false);
       f.elWithHelper.removeAttribute("error");
@@ -127,7 +145,7 @@ async function runEngine(name: string, launch: () => Promise<Browser>): Promise<
 
     // Verify displaced helper text restored on factory without alert role.
     const helperText = await page.evaluate(() => {
-      const f = (window as unknown as { __fields: Record<string, any> }).__fields;
+      const f = (window as unknown as FieldsWindow).__fields;
       const el = f.fWithHelper.element.querySelector(".mtrl-text-field__helper");
       return { text: el?.textContent ?? null, role: el?.getAttribute("role") ?? null };
     });
