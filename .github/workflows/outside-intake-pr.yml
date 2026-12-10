@@ -2,7 +2,7 @@ name: Outside contribution intake (PR)
 
 on:
   pull_request:
-    types: [opened]
+    types: [opened, synchronize, reopened]
 
 permissions: {}
 
