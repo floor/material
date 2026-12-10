@@ -237,6 +237,11 @@ const missingVariants = [
     key: "date-picker/disabled-menu-button-icon",
     issue: 1312,
   },
+  {
+    pattern: /^md\.comp\.scroll-field\.container-(?:3|4)-digits\.min-width$/,
+    key: "scroll-field/multi-digit-widths",
+    issue: 1354,
+  },
 
 ] as const;
 
