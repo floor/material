@@ -12,7 +12,7 @@ on:
 permissions:
   actions: read
   issues: write
-  pull-requests: write
+  pull-requests: read
 
 # The group identifies a delivery, rather than a thread. Separate comments on
 # the same discussion can proceed without replacing each other's pending runs.
@@ -93,6 +93,10 @@ jobs:
             const prNumber = Number(raw);
             if (!Number.isSafeInteger(prNumber) || prNumber < 1) throw new Error('Invalid pull request number');
             issue = await (await request('GET', repoPath + '/pulls/' + prNumber)).json();
+            const runHeadSha = event.workflow_run?.head_sha;
+            if (typeof runHeadSha !== 'string' || runHeadSha === '' || issue?.head?.sha !== runHeadSha) {
+              process.exit(0);
+            }
           }
           const subject = isComment ? event.comment : issue;
           const actionLogin = 'github-actions[bot]';
