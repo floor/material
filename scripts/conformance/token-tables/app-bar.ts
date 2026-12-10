@@ -61,13 +61,21 @@ const tables: ComponentTables = {
     "md.comp.app-bar.large-flexible.title.font": "app-bar/title-type/large-flexible",
     "md.comp.app-bar.large-flexible.subtitle.font": "app-bar/subtitle-type/large-flexible",
   },
+  declared: [
+    ...searchTokens.map(suffix => ({
+      suffix,
+      reason: "The app bar paints no search field, so this token has no label, container or spacing to measure.",
+    })),
+    {
+      suffix: "avatar.size",
+      reason: "The image slot sizes the consumer image with max-inline-size 100% and block-size auto. The component does not paint a 32 dp avatar.",
+    },
+  ],
   manual: [
-    ...searchTokens.map(suffix => ({ suffix, reason: "The search app-bar fixture does not render a search control." })),
     ...["small", "medium", "large"].map(size => ({
       suffix: `${size}.subtitle.font`,
       reason: "A native non-flexible app bar does not render a subtitle.",
     })),
-    { suffix: "avatar.size", reason: "The public image slot has no component-owned avatar size." },
     { suffix: "icon-button-space", reason: "The catalogue's space0 alias is unresolved. Approved rows measure the action gap directly." },
     ...["md.comp.app-bar.leading-space", "md.comp.app-bar.trailing-space"].map(suffix => ({
       suffix,

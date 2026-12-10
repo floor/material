@@ -4945,6 +4945,47 @@
         "issue": null
       },
       {
+        "id": "menu/m3/menus/menu-item/label-text/font",
+        "property": "Menu item label font",
+        "aspect": "typography",
+        "m3Token": "md.comp.menus.menu-item.label-text.font",
+        "case": "standard/coverage/unselected/rest",
+        "element": "label",
+        "variant": "standard",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Google Sans Text",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.menu-item.label-text.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Roboto, sans-serif",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null,
+        "candidate": true
+      },
+      {
         "id": "menu/m3/menus/menu-item/label-text/line-height",
         "property": "Label text line height",
         "aspect": "typography",
@@ -5101,6 +5142,47 @@
         "issue": null
       },
       {
+        "id": "menu/m3/menus/menu-item/supporting-text/font",
+        "property": "Menu item supporting text font",
+        "aspect": "typography",
+        "m3Token": "md.comp.menus.menu-item.supporting-text.font",
+        "case": "standard/coverage/unselected/rest",
+        "element": "itemSupport",
+        "variant": "standard",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Google Sans Text",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.menu-item.supporting-text.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "BodySmall",
+          "engines": null,
+          "resolved": {
+            "size": "12px",
+            "weight": "400",
+            "lineHeight": "16px",
+            "tracking": "0.4px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
         "id": "menu/m3/menus/menu-item/supporting-text/line-height",
         "property": "Supporting text line height",
         "aspect": "typography",
@@ -5255,6 +5337,47 @@
         },
         "note": "",
         "issue": null
+      },
+      {
+        "id": "menu/m3/menus/menu-item/trailing-supporting-text/font",
+        "property": "Menu item trailing supporting text font",
+        "aspect": "typography",
+        "m3Token": "md.comp.menus.menu-item.trailing-supporting-text.font",
+        "case": "standard/coverage/unselected/rest",
+        "element": "shortcut",
+        "variant": "standard",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Google Sans Text",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.menu-item.trailing-supporting-text.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Roboto, sans-serif",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "menu/m3/menus/menu-item/trailing-supporting-text/line-height",
@@ -8033,7 +8156,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "554db153c5cfbd7db46f84bd7647f1b273eb3ab81043a4d70d03e03690fe7369",
-    "measurementHash": "c4e8c71509043255244ed90d1066d33ba7b03b43c5992ce16ecd22dd39f5dac3"
+    "inputHash": "9b3ef8c2e8eb2ec9b384937bcbb18ebddadcc43857e8899e0774b07253b3739a",
+    "measurementHash": "5eab19165226b6c2b95a39d140dc016dd4342f74cef254279e25d015b359afcd"
   }
 }
