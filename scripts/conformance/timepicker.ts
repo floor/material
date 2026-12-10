@@ -8,13 +8,15 @@ type Config = {
   orientation: "vertical" | "horizontal";
   direction: "ltr" | "rtl";
   seconds?: boolean;
-  experimental?: "scroll" | "inline";
+  experimental?: "scroll" | "inline" | "inline-scroll";
+  disabled?: boolean;
+  toggleToInput?: boolean;
   focusUnselected?: "period" | "minutes";
   verifyRest?: boolean;
 };
 
 const mount: Case["mount"] = (mtrl, host, data) => {
-  const { direction, seconds, experimental, focusUnselected, verifyRest, type, format, orientation } = data as Config;
+  const { direction, seconds, experimental, disabled, toggleToInput, focusUnselected, verifyRest, type, format, orientation } = data as Config;
   const page = window as Window & { measuredTimepicker?: TimePickerComponent };
   page.measuredTimepicker?.destroy();
   document.documentElement.dir = direction;
@@ -23,11 +25,30 @@ const mount: Case["mount"] = (mtrl, host, data) => {
     type, format, orientation,
     ...(experimental === "scroll" ? { type: "scroll" as TimePickerConfig["type"] } : {}),
     ...(experimental === "inline" ? { inline: true } : {}),
+    ...(experimental === "inline-scroll" ? { inline: true, type: "scroll" as TimePickerConfig["type"] } : {}),
+    ...(disabled ? { disabled: true } : {}),
     title: "Select time", value: "14:30", showSeconds: seconds,
   });
   host.append(picker.element);
   page.measuredTimepicker = picker;
-  picker.open();
+  if (!disabled) picker.open();
+  if (toggleToInput) picker.setType("input" as TimePickerConfig["type"]);
+  if (experimental === "scroll" && !toggleToInput) {
+    const unselected = picker.element.querySelector<HTMLElement>(".mtrl-time-picker__scroll-item:not([data-selected]) > .mtrl-time-picker__scroll-label");
+    if (unselected) {
+      const style = getComputedStyle(unselected);
+      const matrix = new DOMMatrixReadOnly(style.transform);
+      const scale = Math.hypot(matrix.a, matrix.b) || 1;
+      const size = Number.parseFloat(style.fontSize);
+      const line = Number.parseFloat(style.lineHeight);
+      const probe = document.createElement("span");
+      probe.dataset.scrollUnselectedPainted = "";
+      probe.textContent = unselected.textContent;
+      probe.setAttribute("aria-hidden", "true");
+      probe.style.cssText = `position:absolute;inset:auto;visibility:hidden;pointer-events:none;font-family:${style.fontFamily};font-weight:${style.fontWeight};letter-spacing:${style.letterSpacing};font-size:${size * scale}px;line-height:${line * scale}px`;
+      host.append(probe);
+    }
+  }
   if (verifyRest && document.activeElement instanceof HTMLElement && picker.element.contains(document.activeElement)) {
     document.activeElement.blur();
   }
@@ -54,7 +75,14 @@ const restPeriod = `${period} [aria-checked='false']`;
 const parts = [
   part("inline", ".mtrl-time-picker__inline input"),
   part("inlineSide", ".mtrl-time-picker__inline .mtrl-time-picker__side"),
+  part("inlineScroll", ".mtrl-time-picker__inline .mtrl-time-picker__scroll-field"),
+  part("inlineScrollSelectedLabel", ".mtrl-time-picker__inline .mtrl-time-picker__scroll-item[data-selected] > .mtrl-time-picker__scroll-label"),
   part("scroll", piece("scroll-field")),
+  part("scrollSelectedItem", `${piece("scroll-field")} .mtrl-time-picker__scroll-item[data-selected]`),
+  part("scrollNextItem", `${piece("scroll-field")} .mtrl-time-picker__scroll-item:not([data-selected])`),
+  part("scrollSelectedLabel", `${piece("scroll-field")} .mtrl-time-picker__scroll-item[data-selected] > .mtrl-time-picker__scroll-label`),
+  part("scrollUnselectedLabel", `${piece("scroll-field")} .mtrl-time-picker__scroll-item:not([data-selected]) > .mtrl-time-picker__scroll-label`),
+  part("scrollUnselectedPainted", "[data-scroll-unselected-painted]"),
   part("surface", dialog), part("scrim", dialog, "::backdrop"), part("title", piece("title")),
   part("content", piece("content")), part("actions", piece("actions")), part("actionButtons", piece("action-buttons")),
   part("hours", piece("hours")), part("mins", piece("minutes")), part("secs", piece("seconds")),
@@ -90,6 +118,13 @@ for (const type of ["dial", "input"] as const) {
     }
     add("scroll-period-unselected/hover", { ...setup, experimental: "scroll" }, "light", 0, "hover", restPeriod);
     add("inline", { ...setup, experimental: "inline" });
+    for (const scheme of ["light", "dark"] as const) {
+      add(`scroll/${scheme}`, { ...setup, experimental: "scroll" }, scheme, 0, "rest", piece("scroll-field"));
+      add(`scroll-hover/${scheme}`, { ...setup, experimental: "scroll" }, scheme, 0, "hover", piece("scroll-field"));
+      add(`scroll-active/${scheme}`, { ...setup, experimental: "scroll", toggleToInput: true }, scheme, 0, "focus", piece("hours"));
+      add(`scroll-disabled/${scheme}`, { ...setup, experimental: "inline-scroll", disabled: true }, scheme, 0, "rest", ".mtrl-time-picker__inline .mtrl-time-picker__scroll-field");
+      add(`scroll-active-disabled/${scheme}`, { ...setup, experimental: "inline-scroll", disabled: true, toggleToInput: true }, scheme, 0, "rest", ".mtrl-time-picker__inline input");
+    }
   }
   add("hours-rest/light", { ...setup, verifyRest: true }, "light");
   for (const scheme of ["light", "dark"] as const) {
@@ -197,6 +232,7 @@ for (const type of ["dial", "input"] as const) {
 addCapture("field/hover", "input", piece("hours"), { variant: "input", group: "time-input-field" }, "hover");
 addCapture("scroll/separator/rest", "input", piece("separator"), { variant: "scroll" }, "rest", { experimental: "scroll" });
 addCapture("scroll/focus", "input", selectedPeriod, { variant: "expressive" }, "focus", { experimental: "scroll" });
+addCapture("scroll/field-focus", "input", piece("scroll-field"), { variant: "expressive" }, "focus", { experimental: "scroll", verifyRest: true });
 for (const [selected, name, target] of [
   [true, "selected", selectedPeriod], [false, "unselected", restPeriod],
 ] as const) {
@@ -206,7 +242,13 @@ for (const [selected, name, target] of [
 addCapture("inline/period-selected/rest", "input", ".mtrl-time-picker__inline .mtrl-time-picker__period [aria-checked='true']",
   { variant: "inline", group: "period-selector", selected: true }, "rest", { experimental: "inline" });
 
-await runFieldFixture("timepicker", cases, id => id.includes("/v3/") ? ["stateTarget"] : id.startsWith("input/scroll") ? ["surface", "content", "actions", "actionButtons", "scroll", "separator", "period", "selectedPeriod", "restPeriod"] : id === "input/inline" ? ["inline", "inlineSide"] : [
+await runFieldFixture("timepicker", cases, id => id.includes("/v3/") ? ["stateTarget"]
+  : id === "input/scroll" || id.startsWith("input/scroll-period-") ? ["surface", "content", "actions", "actionButtons", "scroll", "separator", "period", "selectedPeriod", "restPeriod"]
+  : id.startsWith("input/scroll/") || id.startsWith("input/scroll-hover/") ? ["scroll", "scrollSelectedItem", "scrollNextItem", "scrollSelectedLabel", "scrollUnselectedLabel", "scrollUnselectedPainted"]
+  : id.startsWith("input/scroll-active/") ? ["hours"]
+  : id.startsWith("input/scroll-disabled/") ? ["inlineScroll", "inlineScrollSelectedLabel"]
+  : id.startsWith("input/scroll-active-disabled/") ? ["inline"]
+  : id === "input/inline" ? ["inline", "inlineSide"] : [
   "surface", "title", "hours", "mins", "separator", "confirm", "cancel", "toggle",
   ...(id.includes("/24h/") || id.endsWith("/seconds") ? [] : ["period", "selectedPeriod", "restPeriod"]),
   ...(id.startsWith("dial/") ? ["dial", "handle", "center", "track", "dialRest", "dialSelected"] : ["inputLabel"]),

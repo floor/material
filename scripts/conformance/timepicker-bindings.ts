@@ -5,8 +5,12 @@ import { generatedTokenSpec } from "./token-generator";
 
 const css = (part: string, style: string): Probe => ({ part, style });
 const width = (part: string): Probe => ({ part, box: "width" });
+const height = (part: string): Probe => ({ part, box: "height" });
 const corner = (part: string): Probe => css(part, "borderTopLeftRadius");
 const opacity = (part: string): Probe => ({ part, read: "opacity" });
+const scrollRow = (
+  key: string, property: string, aspect: Aspect, fixtureCase: string, probe: Probe, token: string,
+): RowSpec => [key, property, aspect, fixtureCase, probe, undefined, "scroll", token, generatedTokenSpec("timepicker", token)];
 const blendedColour = (part: string, restCase: string, level: number): Probe =>
   ({ part, style: "backgroundColor", blendedOver: { restCase, opacity: level } });
 const blendedOpacity = (part: string, restCase: string, layerRole: string): Probe =>
@@ -70,6 +74,32 @@ export const timePickerCoverageSpecs: RowSpec[] = [
   row("probe/dial/period-pressed-opacity", "Period pressed state-layer opacity", "colour", "dial/period-unselected/pressed/light", opacity("restPeriod"), "dial", "md.comp.time-picker.period-selector.pressed.state-layer.opacity"),
   row("probe/input/period-hover-opacity", "Period hover state-layer opacity", "colour", "input/period-unselected/hover/light", opacity("restPeriod"), "input", "md.comp.time-input.period-selector.hover.state-layer.opacity"),
   row("probe/input/period-pressed-opacity", "Period pressed state-layer opacity", "colour", "input/period-unselected/pressed/light", opacity("restPeriod"), "input", "md.comp.time-input.period-selector.pressed.state-layer.opacity"),
+  // M3 Scroll fields (https://m3.material.io/components/scroll-fields/specs, read 2026-12-06).
+  scrollRow("probe/scroll-field/container-color", "Scroll field container colour", "colour", "input/scroll/light", css("scroll", "backgroundColor"), "md.comp.scroll-field.container.color"),
+  scrollRow("probe/scroll-field/container-shape", "Scroll field container shape", "shape", "input/scroll/light", corner("scroll"), "md.comp.scroll-field.container.shape"),
+  scrollRow("probe/scroll-field/container-height", "Scroll field container height", "size", "input/scroll/light", height("scroll"), "md.comp.scroll-field.container.height"),
+  scrollRow("probe/scroll-field/container-min-height", "Scroll field container min height", "size", "input/scroll/light", css("scroll", "minHeight"), "md.comp.scroll-field.container.min-height"),
+  scrollRow("probe/scroll-field/container-2-digits-min-width", "Scroll field 2-digit min width", "size", "input/scroll/light", width("scroll"), "md.comp.scroll-field.container-2-digits.min-width"),
+  scrollRow("probe/scroll-field/items-gap", "Scroll field items gap", "spacing", "input/scroll/light", { part: "scrollSelectedItem", gap: "vertical", relativeTo: "scrollNextItem" }, "md.comp.scroll-field.items.gap"),
+  scrollRow("probe/scroll-field/item-selected-color", "Scroll field selected item colour", "colour", "input/scroll/light", css("scrollSelectedLabel", "color"), "md.comp.scroll-field.item.selected.color"),
+  scrollRow("probe/scroll-field/item-unselected-color", "Scroll field unselected item colour", "colour", "input/scroll/light", css("scrollUnselectedLabel", "color"), "md.comp.scroll-field.item.unselected.color"),
+  scrollRow("probe/scroll-field/item-selected-type", "Scroll field selected item typography", "typography", "input/scroll/light", { part: "scrollSelectedLabel", style: "fontSize", requireFont: "Google Sans" }, "md.comp.scroll-field.item.selected.label-text.type"),
+  scrollRow("probe/scroll-field/item-unselected-type", "Scroll field unselected item typography", "typography", "input/scroll/light", { part: "scrollUnselectedPainted", style: "fontSize", requireFont: "Google Sans" }, "md.comp.scroll-field.item.unselected.label-text.type"),
+  scrollRow("probe/scroll-field/focused-indicator-color", "Scroll field focus indicator colour", "focus", "input/v3/scroll/field-focus", css("stateTarget", "outlineColor"), "md.comp.scroll-field.focused.indicator.color"),
+  scrollRow("probe/scroll-field/focused-indicator-thickness", "Scroll field focus indicator thickness", "focus", "input/v3/scroll/field-focus", css("stateTarget", "outlineWidth"), "md.comp.scroll-field.focused.indicator.thickness"),
+  scrollRow("probe/scroll-field/focused-indicator-offset", "Scroll field focus indicator outer offset", "focus", "input/v3/scroll/field-focus", css("stateTarget", "outlineOffset"), "md.comp.scroll-field.focused.indicator.outline.outer-offset"),
+  scrollRow("probe/scroll-field/state-layer-color", "Scroll field hover state-layer colour", "colour", "input/scroll-hover/light", blendedColour("scroll", "input/scroll/light", 0.08), "md.comp.scroll-field.state-layer.color"),
+  scrollRow("probe/scroll-field/hovered-state-layer-opacity", "Scroll field hover state-layer opacity", "colour", "input/scroll-hover/light", blendedOpacity("scroll", "input/scroll/light", "OnSurface"), "md.comp.scroll-field.hovered.state-layer.opacity"),
+  scrollRow("probe/scroll-field/focused-state-layer-opacity", "Scroll field focus state-layer opacity", "colour", "input/v3/scroll/field-focus", blendedOpacity("stateTarget", "input/scroll/light", "OnSurface"), "md.comp.scroll-field.focused.state-layer.opacity"),
+  scrollRow("probe/scroll-field/active-caret-color", "Scroll field active caret colour", "colour", "input/scroll-active/light", css("hours", "caretColor"), "md.comp.scroll-field.active.caret.color"),
+  scrollRow("probe/scroll-field/active-item-selected-color", "Scroll field active selected item colour", "colour", "input/scroll-active/light", css("hours", "color"), "md.comp.scroll-field.active.item.selected.color"),
+  scrollRow("probe/scroll-field/active-container-outline-color", "Scroll field active container outline colour", "colour", "input/scroll-active/light", css("hours", "borderTopColor"), "md.comp.scroll-field.active.container.outline.color"),
+  scrollRow("probe/scroll-field/active-container-outline-width", "Scroll field active container outline width", "size", "input/scroll-active/light", css("hours", "borderTopWidth"), "md.comp.scroll-field.active.container.outline.width"),
+  scrollRow("probe/scroll-field/container-disabled-opacity", "Scroll field disabled container opacity", "colour", "input/scroll-disabled/light", opacity("inlineScroll"), "md.comp.scroll-field.container.disabled.opacity"),
+  scrollRow("probe/scroll-field/item-disabled-opacity", "Scroll field disabled item opacity", "colour", "input/scroll-disabled/light", { part: "inlineScrollSelectedLabel", read: "opacity", paint: "color" }, "md.comp.scroll-field.item.disabled.opacity"),
+  scrollRow("probe/scroll-field/active-item-selected-disabled-color", "Scroll field active disabled item colour", "colour", "input/scroll-disabled/light", css("inlineScrollSelectedLabel", "color"), "md.comp.scroll-field.active.item.selected.disabled.color"),
+  scrollRow("probe/scroll-field/active-container-disabled-outline-color", "Scroll field active disabled outline colour", "colour", "input/scroll-active-disabled/light", css("inline", "borderTopColor"), "md.comp.scroll-field.active.container.disabled.outline.color"),
+  scrollRow("probe/scroll-field/active-container-disabled-outline-opacity", "Scroll field active disabled outline opacity", "colour", "input/scroll-active-disabled/light", { part: "inline", read: "opacity", paint: "borderTopColor" }, "md.comp.scroll-field.active.container.disabled.outline.opacity"),
   // Resolved composite typography (.type) tokens: all 5 metrics (font-family, size, weight, line-height, tracking) recorded and verified.
   row("probe/expressive/period-unselected-type", "Expressive unselected period label typography", "typography", "input/scroll", { part: "restPeriod", style: "fontSize", requireFont: "Google Sans Text" }, "expressive", "md.comp.time-pickers.period-selector.unselected.label-text.type"),
   row("probe/expressive/period-selected-type", "Expressive selected period label typography", "typography", "input/scroll", { part: "selectedPeriod", style: "fontSize", requireFont: "Google Sans Text" }, "expressive", "md.comp.time-pickers.period-selector.selected.label-text.type"),
