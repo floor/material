@@ -490,7 +490,7 @@ export function generateComponentRows(componentId: string, tables = loadComponen
       });
       continue;
     }
-    const exclusion = componentId === "timepicker" && source.value?.startsWith("md.sys.motion.")
+    const exclusion = (componentId === "timepicker" || componentId === "scroll-field") && source.value?.startsWith("md.sys.motion.")
       ? "motion" : excluded(token.split("."));
     if (exclusion) {
       notMeasurable.push({ token, reason: exclusion });

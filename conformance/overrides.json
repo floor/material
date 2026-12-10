@@ -3689,5 +3689,8 @@
    "line": 1000,
    "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/TextFieldDefaults.kt#L1000"
   }
+ },
+ "timepicker/probe/scroll-field/item-unselected-type": {
+  "reason": "Composite DisplayMedium typography: size (45px) and weight (400) match, while line-height (45px vs 52sp), tracking (-0.25px vs 0sp), and font-family (Roboto vs Google Sans) drift."
  }
 }
