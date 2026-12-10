@@ -46,14 +46,14 @@ const server = Bun.serve({
   <link rel="stylesheet" href="/dist/styles.css" />
 </head>
 <body>
-  <form id="el-form">
+  <form id="el-form" style="margin-bottom: 64px">
     <m-text-field id="el-field" name="email" label="Email" required></m-text-field>
-    <button id="el-submit" type="submit">Send</button>
+    <button id="el-submit" type="submit" style="margin-top: 64px">Send</button>
   </form>
 
   <form id="fn-form">
     <div id="fn-mount"></div>
-    <button id="fn-submit" type="submit">Go</button>
+    <button id="fn-submit" type="submit" style="margin-top: 64px">Go</button>
   </form>
 
   <script type="module">
