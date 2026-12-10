@@ -8331,8 +8331,8 @@
         "property": "Scroll field focus indicator colour",
         "aspect": "focus",
         "m3Token": "md.comp.scroll-field.focused.indicator.color",
-        "case": "input/scroll-focus/light",
-        "element": "scroll",
+        "case": "input/v3/scroll/field-focus",
+        "element": "stateTarget",
         "variant": "scroll",
         "state": "focused-indicator-color",
         "density": 0,
@@ -8355,44 +8355,28 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "#00000000",
-          "engines": {
-            "chromium": "#00000000",
-            "webkit": "#625B71"
-          },
+          "value": "Secondary",
+          "engines": null,
           "resolved": {
-            "light": "#00000000",
-            "dark": "#00000000",
-            "seed": "#00000000"
-          },
-          "resolvedEngines": {
-            "chromium": {
-              "light": "#00000000",
-              "dark": "#00000000",
-              "seed": "#00000000"
-            },
-            "webkit": {
-              "light": "#625B71",
-              "dark": "#CCC2DC",
-              "seed": "#4D6357"
-            }
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "The measured colour does not resolve to a unique theme role across all three themes.",
-        "issue": null,
-        "candidate": true
+        "note": "",
+        "issue": null
       },
       {
         "id": "timepicker/probe/scroll-field/focused-indicator-offset",
         "property": "Scroll field focus indicator outer offset",
         "aspect": "focus",
         "m3Token": "md.comp.scroll-field.focused.indicator.outline.outer-offset",
-        "case": "input/scroll-focus/light",
-        "element": "scroll",
+        "case": "input/v3/scroll/field-focus",
+        "element": "stateTarget",
         "variant": "scroll",
         "state": "focused-indicator-offset",
         "density": 0,
@@ -8410,27 +8394,23 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "0px",
-          "engines": {
-            "chromium": "0px",
-            "webkit": "2px"
-          }
+          "value": "2px",
+          "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "timepicker/probe/scroll-field/focused-indicator-thickness",
         "property": "Scroll field focus indicator thickness",
         "aspect": "focus",
         "m3Token": "md.comp.scroll-field.focused.indicator.thickness",
-        "case": "input/scroll-focus/light",
-        "element": "scroll",
+        "case": "input/v3/scroll/field-focus",
+        "element": "stateTarget",
         "variant": "scroll",
         "state": "focused-indicator-thickness",
         "density": 0,
@@ -8463,8 +8443,8 @@
         "property": "Scroll field focus state-layer opacity",
         "aspect": "colour",
         "m3Token": "md.comp.scroll-field.focused.state-layer.opacity",
-        "case": "input/scroll-focus/light",
-        "element": "scroll",
+        "case": "input/v3/scroll/field-focus",
+        "element": "stateTarget",
         "variant": "scroll",
         "state": "focused-state-layer-opacity",
         "density": 0,
@@ -9551,7 +9531,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "5cd03191e6cca625db5333fcf7005c482c814c0f88df346d76a8573fb3b5157c",
-    "measurementHash": "0aca3ac5414e67665e2fb0fec80dbc2892f6ca6231f2c25e5219f7fc628f3cc5"
+    "inputHash": "fecd7d75a0c96343fa6206ff5c031893e8c8a7d703b965c41872fe6ab3a4f516",
+    "measurementHash": "93194453cc1da538070eadaafed1a0086dd35af27038b71ace42dd3ffd2e6b28"
   }
 }
