@@ -59,7 +59,7 @@ import { defineButtonGroup } from ${JSON.stringify(resolve(repoRoot, "src/elemen
 const main = document.createElement("main");
 document.body.append(main);
 const sheet = ${JSON.stringify(css)};
-window.fixture = {
+window.xsFixture = {
   mount(mode, density, direction) {
     main.replaceChildren();
     // Direction from CSS on the container, no dir attribute, as an SSR page
@@ -111,7 +111,7 @@ type Reading = {
 
 declare global {
   interface Window {
-    fixture: { mount(mode: string, density: string | null, direction?: string): Reading };
+    xsFixture: { mount(mode: string, density: string | null, direction?: string): Reading };
   }
 }
 
@@ -148,13 +148,13 @@ for (const engine of [chromium, webkit]) {
     await page.addStyleTag({ content: css });
     await page.addScriptTag({ content: js });
     for (const mode of ["factory", "element"]) {
-      const standard = await page.evaluate((mode) => window.fixture.mount(mode, null), mode) as Reading;
+      const standard = await page.evaluate((mode) => window.xsFixture.mount(mode, null), mode) as Reading;
       assertCase(engine.name(), mode, null, standard, { height: 32, minWidth: 48, padding: 12 });
-      const compact = await page.evaluate((mode) => window.fixture.mount(mode, "compact"), mode) as Reading;
+      const compact = await page.evaluate((mode) => window.xsFixture.mount(mode, "compact"), mode) as Reading;
       assertCase(engine.name(), mode, "compact", compact, { height: 24, minWidth: 40, padding: 4 });
       // The same under direction: rtl from CSS on the container (no dir
       // attribute): logical padding keeps the values and the target holds.
-      const compactRtl = await page.evaluate((mode) => window.fixture.mount(mode, "compact", "rtl"), mode) as Reading;
+      const compactRtl = await page.evaluate((mode) => window.xsFixture.mount(mode, "compact", "rtl"), mode) as Reading;
       assertCase(engine.name(), `${mode} rtl`, "compact", compactRtl, { height: 24, minWidth: 40, padding: 4 });
     }
     console.log(`${engine.name()}: xs density cases run`);
