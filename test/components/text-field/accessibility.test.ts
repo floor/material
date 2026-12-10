@@ -182,6 +182,24 @@ describe("the error is read when it appears", () => {
     field.setError(false);
     expect(helper(field)).toBeNull();
   });
+
+  test("a blocked form submit sets both error class and aria-invalid, and a valid submit clears both", () => {
+    const form = document.createElement("form");
+    const field = createTextField({ label: "Email", required: true });
+    form.append(field.element);
+    document.body.append(form);
+
+    expect(field.element.classList.contains("mtrl-text-field--error")).toBe(false);
+    expect(field.input.getAttribute("aria-invalid")).toBeNull();
+
+    field.input.dispatchEvent(new Event("invalid", { cancelable: true }));
+    expect(field.element.classList.contains("mtrl-text-field--error")).toBe(true);
+    expect(field.input.getAttribute("aria-invalid")).toBe("true");
+
+    form.dispatchEvent(new Event("submit", { cancelable: true }));
+    expect(field.element.classList.contains("mtrl-text-field--error")).toBe(false);
+    expect(field.input.getAttribute("aria-invalid")).toBeNull();
+  });
 });
 
 describe("decorative icons are hidden", () => {
