@@ -125,6 +125,6 @@ export default {
     { suffix: "container.surface-tint-layer.color", reason: "The fixture uses tonal container surfaces without a standalone surface-tint layer." },
     { suffix: "md.comp.chips.label-text", reason: "Composite typescale role already covered by approved chips/shared-label and individual chip label-text metric tokens." },
     { suffix: "md.comp.input-chip.outline.color", reason: "Common token (Outline) disagrees with the per-state unselected outline token (md.comp.input-chip.unselected.outline.color = OutlineVariant, matching Compose InputChipTokens.UnselectedOutlineColor)." },
-    { suffix: "md.comp.chips.input.padding.trailing", reason: "Every input chip renders the remove action (with-trailing-icon 8dp layout); the no-trailing-icon 12dp layout never occurs." },
+    { suffix: "md.comp.chips.input.padding.trailing", reason: "Both input-chip layouts on the specs page (read 2026-12-10) show a trailing icon and 8dp end padding. The catalogue value is 12dp (space150), and that no-icon padding is not painted." },
   ],
 } satisfies ComponentTables;
