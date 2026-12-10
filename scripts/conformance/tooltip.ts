@@ -12,6 +12,8 @@ type Config = {
   top?: boolean;
   customCaret?: boolean;
   persistent?: boolean;
+  /** Mount the rich tooltip's structured content (subhead, supporting text, action). */
+  content?: boolean;
 };
 
 const mount: Case["mount"] = (mtrl, host, data) => {
@@ -32,6 +34,36 @@ const mount: Case["mount"] = (mtrl, host, data) => {
     ...(config.persistent ? { persistent: true, trigger: "click" } : {}),
   });
   page.measuredTooltip = tooltip;
+  if (config.content) {
+    // The driver parks the pointer at the origin before a state read; the anchor
+    // sits there so the surface is not dismissed by that first move.
+    target.style.top = "0px";
+    target.style.left = "0px";
+    // The rich tooltip renders content directly in its root; an app supplies the
+    // structured subhead, supporting text and action as children.
+    for (const node of [...tooltip.element.childNodes]) {
+      if (node.nodeType === Node.TEXT_NODE) node.remove();
+    }
+    const subhead = document.createElement("h3");
+    subhead.textContent = "Title";
+    const supporting = document.createElement("p");
+    supporting.textContent = "Supporting help about this option.";
+    // The action is author HTML: the app styles its own control inside the
+    // rich tooltip, and the fixture reads what that control paints.
+    const action = document.createElement("button");
+    action.type = "button";
+    action.textContent = "Learn more";
+    const arrow = tooltip.element.querySelector(".mtrl-tooltip__arrow");
+    const anchor = arrow?.parentNode === tooltip.element ? arrow : null;
+    tooltip.element.insertBefore(subhead, anchor);
+    tooltip.element.insertBefore(supporting, anchor);
+    tooltip.element.insertBefore(action, anchor);
+    tooltip.show(true);
+    // The surface hides when the anchor blurs; hold it open so the action's own
+    // hover, focus and pressed states can be read on the painted content.
+    (tooltip as unknown as { hide: () => unknown }).hide = () => tooltip;
+    return;
+  }
   if (config.persistent) {
     target.click();
     host.dataset.clicked = "true";
@@ -148,6 +180,30 @@ probe("probe/rich/rest", "rest", [subheadGap, actionGap]);
 probe("probe/rich/hover", "hover", [actionGap, actionLayerGap]);
 probe("probe/rich/focus", "focus", [actionGap, actionLayerGap]);
 probe("probe/rich/pressed", "pressed", [actionGap, actionLayerGap]);
+
+// The rich tooltip with structured content: an app mounts the subhead,
+// supporting text and action in the tooltip root, and the tokens read their
+// computed properties. The action's own states are driven on the action.
+const contentParts: Case["parts"] = [
+  part("target", target), part("surface", tooltip), part("container", tooltip),
+  part("supporting-text", `${tooltip} p`),
+  part("arrow", `${tooltip} .mtrl-tooltip__arrow`),
+  part("subhead", `${tooltip} h3`),
+  part("action", `${tooltip} button`),
+  part("action-label-text", `${tooltip} button`),
+];
+cases.push({
+  id: "rich/content/rest", mount, config: { ...richProbe, content: true, persistent: true }, scheme: "light", properties,
+  state: "rest", parts: [...contentParts, ...interaction("verifiedState", target, "rest")],
+  stateProbe: { target: { selector: `${tooltip} button`, document: true } },
+});
+for (const state of ["hover", "focus", "pressed"] as const) {
+  cases.push({
+    id: `rich/content/${state}`, mount, config: { ...richProbe, content: true, persistent: true, state }, scheme: "light", properties,
+    state, parts: [...contentParts, ...interaction("verifiedState", `${tooltip} button`, state)],
+    stateProbe: { target: { selector: `${tooltip} button`, document: true } },
+  });
+}
 
 async function measureTooltipBehavior() {
   const engine = fixtureEngine();
