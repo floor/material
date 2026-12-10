@@ -774,7 +774,7 @@
         "aspect": "colour",
         "m3Token": "md.comp.plain-tooltip.supporting-text.color",
         "case": "plain/short/light",
-        "element": "surface",
+        "element": "supporting-text",
         "variant": "plain",
         "state": "rest",
         "density": 0,
@@ -1055,6 +1055,342 @@
         "issue": null
       },
       {
+        "id": "tooltip/m3/rich-tooltip/action/focus/label-text/color",
+        "property": "Action label text color",
+        "aspect": "colour",
+        "m3Token": "md.comp.rich-tooltip.action.focus.label-text.color",
+        "case": "rich/content/focus",
+        "element": "action",
+        "variant": "rich",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Tokens & specs · md.comp.rich-tooltip.action.focus.label-text.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tooltip/m3/rich-tooltip/action/hover/label-text/color",
+        "property": "Action label text color",
+        "aspect": "colour",
+        "m3Token": "md.comp.rich-tooltip.action.hover.label-text.color",
+        "case": "rich/content/hover",
+        "element": "action",
+        "variant": "rich",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Tokens & specs · md.comp.rich-tooltip.action.hover.label-text.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tooltip/m3/rich-tooltip/action/label-text/color",
+        "property": "Action label text color",
+        "aspect": "colour",
+        "m3Token": "md.comp.rich-tooltip.action.label-text.color",
+        "case": "rich/content/rest",
+        "element": "action",
+        "variant": "rich",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Tokens & specs · md.comp.rich-tooltip.action.label-text.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tooltip/m3/rich-tooltip/action/label-text/line-height",
+        "property": "Action label text line height",
+        "aspect": "typography",
+        "m3Token": "md.comp.rich-tooltip.action.label-text.line-height",
+        "case": "rich/content/rest",
+        "element": "action",
+        "variant": "rich",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "20.0sp",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Tokens & specs · md.comp.rich-tooltip.action.label-text.line-height",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "20px",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "issue": null
+      },
+      {
+        "id": "tooltip/m3/rich-tooltip/action/label-text/size",
+        "property": "Action label text size",
+        "aspect": "typography",
+        "m3Token": "md.comp.rich-tooltip.action.label-text.size",
+        "case": "rich/content/rest",
+        "element": "action",
+        "variant": "rich",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "14sp",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Tokens & specs · md.comp.rich-tooltip.action.label-text.size",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "14px",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "issue": null
+      },
+      {
+        "id": "tooltip/m3/rich-tooltip/action/label-text/tracking",
+        "property": "Action label text tracking",
+        "aspect": "typography",
+        "m3Token": "md.comp.rich-tooltip.action.label-text.tracking",
+        "case": "rich/content/rest",
+        "element": "action",
+        "variant": "rich",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "0.1sp",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Tokens & specs · md.comp.rich-tooltip.action.label-text.tracking",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1px",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "issue": null
+      },
+      {
+        "id": "tooltip/m3/rich-tooltip/action/label-text/weight",
+        "property": "Action label text weight",
+        "aspect": "typography",
+        "m3Token": "md.comp.rich-tooltip.action.label-text.weight",
+        "case": "rich/content/rest",
+        "element": "action",
+        "variant": "rich",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "500",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Tokens & specs · md.comp.rich-tooltip.action.label-text.weight",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "500",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "issue": null
+      },
+      {
+        "id": "tooltip/m3/rich-tooltip/action/pressed/label-text/color",
+        "property": "Action label text color",
+        "aspect": "colour",
+        "m3Token": "md.comp.rich-tooltip.action.pressed.label-text.color",
+        "case": "rich/content/pressed",
+        "element": "action",
+        "variant": "rich",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Tokens & specs · md.comp.rich-tooltip.action.pressed.label-text.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "tooltip/m3/rich-tooltip/container/color",
         "property": "Container color",
         "aspect": "colour",
@@ -1218,12 +1554,220 @@
         "issue": null
       },
       {
+        "id": "tooltip/m3/rich-tooltip/subhead/color",
+        "property": "Subhead color",
+        "aspect": "colour",
+        "m3Token": "md.comp.rich-tooltip.subhead.color",
+        "case": "rich/content/rest",
+        "element": "subhead",
+        "variant": "rich",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Tokens & specs · md.comp.rich-tooltip.subhead.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tooltip/m3/rich-tooltip/subhead/line-height",
+        "property": "Subhead line height",
+        "aspect": "typography",
+        "m3Token": "md.comp.rich-tooltip.subhead.line-height",
+        "case": "rich/content/rest",
+        "element": "subhead",
+        "variant": "rich",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "20.0sp",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Tokens & specs · md.comp.rich-tooltip.subhead.line-height",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "32px",
+          "engines": null,
+          "resolved": {
+            "size": "24px",
+            "weight": "400",
+            "lineHeight": "32px",
+            "tracking": "0px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "tooltip/m3/rich-tooltip/subhead/size",
+        "property": "Subhead size",
+        "aspect": "typography",
+        "m3Token": "md.comp.rich-tooltip.subhead.size",
+        "case": "rich/content/rest",
+        "element": "subhead",
+        "variant": "rich",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "14sp",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Tokens & specs · md.comp.rich-tooltip.subhead.size",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "24px",
+          "engines": null,
+          "resolved": {
+            "size": "24px",
+            "weight": "400",
+            "lineHeight": "32px",
+            "tracking": "0px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "tooltip/m3/rich-tooltip/subhead/tracking",
+        "property": "Subhead tracking",
+        "aspect": "typography",
+        "m3Token": "md.comp.rich-tooltip.subhead.tracking",
+        "case": "rich/content/rest",
+        "element": "subhead",
+        "variant": "rich",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "0.1sp",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Tokens & specs · md.comp.rich-tooltip.subhead.tracking",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0",
+          "engines": null,
+          "resolved": {
+            "size": "24px",
+            "weight": "400",
+            "lineHeight": "32px",
+            "tracking": "0px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "tooltip/m3/rich-tooltip/subhead/weight",
+        "property": "Subhead weight",
+        "aspect": "typography",
+        "m3Token": "md.comp.rich-tooltip.subhead.weight",
+        "case": "rich/content/rest",
+        "element": "subhead",
+        "variant": "rich",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "500",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Tokens & specs · md.comp.rich-tooltip.subhead.weight",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "400",
+          "engines": null,
+          "resolved": {
+            "size": "24px",
+            "weight": "400",
+            "lineHeight": "32px",
+            "tracking": "0px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
         "id": "tooltip/m3/rich-tooltip/supporting-text/color",
         "property": "Supporting text color",
         "aspect": "colour",
         "m3Token": "md.comp.rich-tooltip.supporting-text.color",
-        "case": "rich/short/light",
-        "element": "surface",
+        "case": "rich/content/rest",
+        "element": "supporting-text",
         "variant": "rich",
         "state": "rest",
         "density": 0,
@@ -1713,7 +2257,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "c5fb58ce2d82dd24eb36b9fc5ea4904e30cf7450e9ae6a3bfb613eaa390fd9e8",
-    "measurementHash": "fb7e10157e24312930bebbf813b0ae419ae18379b43feeaf16acd2122d2c06ae"
+    "inputHash": "9fb2a46c993be83c7fc39d9a6159318f60dcbe95fe4acf03bedb1d8829226e7b",
+    "measurementHash": "09b75dba76f087b3d5f74c4798ac181fb0332fe3df3a0603f3791b559ae2200d"
   }
 }

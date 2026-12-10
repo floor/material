@@ -52,18 +52,6 @@ const tables: ComponentTables = {
     },
   ],
   declared: [
-    ...["font", "weight", "size", "line-height", "tracking", "color"].map(suffix => ({
-      suffix: `subhead.${suffix}`, reason: subheadGap,
-    })),
-    ...["font", "weight", "size", "line-height", "tracking"].map(suffix => ({
-      suffix: `action.label-text.${suffix}`, reason: actionGap,
-    })),
-    ...["", "hover.", "focus.", "pressed."].map(state => ({
-      suffix: `action.${state}label-text.color`, reason: actionGap,
-    })),
-    ...["hover", "focus", "pressed"].flatMap(state => ["color", "opacity"].map(suffix => ({
-      suffix: `action.${state}.state-layer.${suffix}`, reason: actionGap,
-    }))),
     {
       suffix: "container.surface-tint-layer.color",
       reason: "The rich tooltip paints surface-container directly and has no separate surface-tint layer.",
