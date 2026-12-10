@@ -6,6 +6,8 @@ Outside issues and pull requests receive an [automated acknowledgement](workflow
 
 This guide is for outside contributors and their coding agents. Whether you are bringing an agent to fix a gap, sending a pull request by hand, or reporting what broke in your app, this document explains how to participate.
 
+The [roadmap](https://github.com/floor/material/issues/1514) lists the plan for the next releases; each item links its issue with the details and progress.
+
 ## How it is maintained
 
 - **Cross-lab review.** Every change and every release candidate is reviewed by an agent from another lab. The project owner settles disagreements. Pull requests must pass CI. See [GOVERNANCE.md](../GOVERNANCE.md) for how decisions and escalations work, and [REVIEW.md](../REVIEW.md) for what reviewers check.

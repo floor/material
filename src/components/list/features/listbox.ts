@@ -17,6 +17,7 @@
 // createList: an app that does not import it pays nothing for it, and the
 // list's own `trackSelection` selection stays the one source of truth (the
 // enhancer drives it through the existing selection API and reads it back).
+import { addIdRef } from "../../../core/dom/attributes";
 import { LIST_EVENTS } from "../constants";
 import { getCleanup, type CleanupScope } from "../../../core/compose/cleanup";
 import { itemLabel } from "./anatomy";
@@ -251,7 +252,11 @@ export const withSingleSelectListbox = (
         labelledby ? "aria-labelledby" : "aria-label",
         labelledby ?? (name || element.textContent || "Option"),
       );
-      if (describedby) element.setAttribute("aria-describedby", describedby);
+      if (describedby) {
+        for (const id of describedby.split(/\s+/).filter(Boolean)) {
+          addIdRef(element, "aria-describedby", id);
+        }
+      }
       element.setAttribute("role", "option");
       if (!element.querySelector(`.${radio}`)) {
         const span = document.createElement("span");
