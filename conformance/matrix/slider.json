@@ -1641,6 +1641,40 @@
         "issue": null
       },
       {
+        "id": "slider/m3/slider/active/handle/trailing-space",
+        "property": "Trailing gap from the handle to the inactive track",
+        "aspect": "spacing",
+        "m3Token": "md.comp.slider.active.handle.trailing-space",
+        "case": "xs/discrete/light",
+        "element": "paintedHandle",
+        "variant": "size xs",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "6dp",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Tokens & specs · md.comp.slider.active.handle.trailing-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "6px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "slider/m3/slider/active/handle/width",
         "property": "Handle width",
         "aspect": "size",
@@ -4264,6 +4298,39 @@
         "issue": null
       },
       {
+        "id": "slider/m3/slider/stop-indicator/trailing-space",
+        "property": "Stop indicator trailing space",
+        "aspect": "spacing",
+        "m3Token": "md.comp.slider.stop-indicator.trailing-space",
+        "case": "xs/rest/light",
+        "element": "dot",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "4dp",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Tokens & specs · md.comp.slider.stop-indicator.trailing-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "4px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "slider/m3/slider/track/elevation",
         "property": "Track elevation",
         "aspect": "elevation",
@@ -5838,7 +5905,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "725190304d415dcba55bdfc90f2671a0f9eb61173d07affb77826416ee90afcc",
-    "measurementHash": "13bd2f53d416baf132cc5a93ba06d14bd937393bfdd7222f3e59a988a118e7ed"
+    "inputHash": "9d19b8b7f77d068fd8c18bece89e6ec8e304b1e0f80acc50f4c9dd1acbbaf4fd",
+    "measurementHash": "257858a749bffcfb82efa5a0f3cc99d30b0625467cb3f3bc0ebde645f93a05b7"
   }
 }
