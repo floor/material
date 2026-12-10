@@ -12,8 +12,7 @@
  *
  * Build first (`bun run build`), then run `bun run scripts/check-text-field-error-alert.ts`.
  */
-import assert from "node:assert/strict";
-import { firefox, webkit, type Browser } from "playwright";
+import { firefox, webkit, type Browser, type BrowserContext } from "playwright";
 import { launchChromium } from "./browser-profile";
 
 const server = Bun.serve({
@@ -67,7 +66,7 @@ const server = Bun.serve({
 
 const baseUrl = `http://127.0.0.1:${server.port}/`;
 
-async function runEngine(name: string, launch: () => Promise<Browser>): Promise<string[]> {
+async function runEngine(name: string, launch: () => Promise<Browser | BrowserContext>): Promise<string[]> {
   const failures: string[] = [];
   const browser = await launch();
   try {
