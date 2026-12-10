@@ -57,24 +57,6 @@ const tables: ComponentTables = {
       fixtureCase: `floating/vibrant/icon/${toggle}/rest/light`,
     })),
   ],
-  manual: [
-    {
-      suffix: "docked.container.min-spacing",
-      reason: "Bound token (4dp minimum): the catalogue cites it as '4dp (minimum)', which the status rule's limit regex does not read, so the row would status a false drift (#1341).",
-    },
-    {
-      suffix: "docked.container.max-spacing",
-      reason: "Bound token (32dp maximum): the catalogue cites it as '32dp (maximum)', which the status rule's limit regex does not read, so the row would status a false drift (#1341).",
-    },
-    {
-      suffix: "floating.vibrant.button.selected.text.color",
-      reason: "The grammar reads the token's text segment as a button variant, so the label colour is not placed.",
-    },
-    {
-      suffix: "floating.vibrant.button.unselected.text.color",
-      reason: "The grammar reads the token's text segment as a button variant, so the label colour is not placed.",
-    },
-  ],
 };
 
 export default tables;

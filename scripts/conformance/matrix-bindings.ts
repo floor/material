@@ -9,6 +9,7 @@ import { splitButtonCoverageSpecs } from "./split-button-bindings";
 import { listCoverageSpecs } from "./list-bindings";
 import { loadingIndicatorCoverageSpecs } from "./loading-indicator-bindings";
 import { menuCoverageSpecs } from "./menu-bindings";
+import { navigationBarCoverageSpecs } from "./navigation-bar-bindings";
 import { searchCoverageSpecs } from "./search-bindings";
 import { selectCoverageSpecs } from "./select-bindings";
 import { sliderCoverageSpecs } from "./slider-bindings";
@@ -731,6 +732,7 @@ export const bindings: FixtureBinding[] = [
     ["icon-size/horizontal", "Icon size", "size", "horizontal/light/ltr/selected/rest/0", width("icon"), "NavigationBarHorizontalItemTokens.IconSize", "horizontal"],
     ["indicator-height/horizontal", "Indicator height", "size", "horizontal/light/ltr/selected/rest/0", height("indicator"), "NavigationBarHorizontalItemTokens.ActiveIndicatorHeight", "horizontal"],
     ["label-type/horizontal", "Label typography", "typography", "horizontal/light/ltr/selected/rest/0", css("label", "fontSize"), "NavigationBarTokens.LabelTextFont", "horizontal"],
+    ...navigationBarCoverageSpecs,
   ]),
   fixture("navigation-drawer", "Navigation drawer", [
     ["m3/navigation-drawer/divider/color", "Divider color", "colour", "standard/light/ltr/selected/rest/0", css("divider", "backgroundColor"), undefined, undefined, "md.comp.navigation-drawer.divider.color", {

@@ -155,4 +155,8 @@ export const menuCoverageSpecs: RowSpec[] = [
   cited("md.comp.menus.standard.menu-item.active.state-layer.opacity", "Active state layer opacity", "other", "standard/light/unselected/hover", layerOpacity, "standard"),
   cited("md.comp.menus.vibrant.menu-item.active.state-layer.color", "Active state layer colour", "colour", "vibrant/light/unselected/hover", css("layer", "backgroundColor"), "vibrant"),
   cited("md.comp.menus.vibrant.menu-item.active.state-layer.opacity", "Active state layer opacity", "other", "vibrant/light/unselected/hover", layerOpacity, "vibrant"),
+  // The citation is the family. The coverage item paints the label, supporting text and shortcut.
+  cited("md.comp.menus.menu-item.label-text.font", "Menu item label font", "typography", "standard/coverage/unselected/rest", css("label", "fontFamily"), "standard"),
+  cited("md.comp.menus.menu-item.supporting-text.font", "Menu item supporting text font", "typography", "standard/coverage/unselected/rest", css("itemSupport", "fontFamily"), "standard"),
+  cited("md.comp.menus.menu-item.trailing-supporting-text.font", "Menu item trailing supporting text font", "typography", "standard/coverage/unselected/rest", css("shortcut", "fontFamily"), "standard"),
 ];

@@ -8,11 +8,13 @@ const cite = (token: string): SpecReference => {
 };
 
 /** A generated external-space row, cited from the pinned toolbar token. */
+const css = (part: string, style: string): Probe => ({ part, style });
+
 const cited = (
-  token: string, property: string, aspect: RowSpec[2], fixtureCase: string, probe: Probe,
+  token: string, property: string, aspect: RowSpec[2], fixtureCase: string, probe: Probe, variant?: string,
 ): RowSpec => [
   `m3/${token.slice("md.comp.".length).replaceAll(".", "/")}`,
-  property, aspect, fixtureCase, probe, undefined, undefined, token, cite(token),
+  property, aspect, fixtureCase, probe, undefined, variant, token, cite(token),
 ];
 
 // The floating toolbar sits inside the stage: horizontal on the bottom, vertical
@@ -35,5 +37,22 @@ export const toolbarCoverageSpecs: RowSpec[] = [
     "spacing",
     "floating/standard/vertical-icons/light",
     stageInset("right"),
+  ),
+  // The grammar reads "text" as a button variant, so the label colour is cited here.
+  cited(
+    "md.comp.toolbar.floating.vibrant.button.selected.text.color",
+    "Selected label colour",
+    "colour",
+    "floating/vibrant/label/selected/rest/light",
+    css("labelText", "color"),
+    "vibrant",
+  ),
+  cited(
+    "md.comp.toolbar.floating.vibrant.button.unselected.text.color",
+    "Unselected label colour",
+    "colour",
+    "floating/vibrant/label/unselected/rest/light",
+    css("labelText", "color"),
+    "vibrant",
   ),
 ];
