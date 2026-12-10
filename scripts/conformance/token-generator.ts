@@ -194,7 +194,8 @@ function tokenSpec(token: SpineToken): SpecReference {
 
 /** The reference checker verifies generated citations against the active token at its pin. */
 export function generatedTokenSpec(componentId: string, token: string): SpecReference | undefined {
-  const record = pinnedSpine().get(componentIdFor(componentId))?.get(token);
+  const id = componentId === "timepicker" && token.startsWith("md.comp.scroll-field.") ? "scroll-field" : componentIdFor(componentId);
+  const record = pinnedSpine().get(id)?.get(token);
   return record && tokenSpec(record);
 }
 
