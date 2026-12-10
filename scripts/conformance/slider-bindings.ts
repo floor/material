@@ -14,8 +14,8 @@ const css = (part: string, style: string): Probe => ({ part, style });
 const corner = (part: string, style: string, pill = false): Probe =>
   pill ? { part, style, pill: true } : { part, style };
 const elevation = (part: string): Probe => ({ part, read: "elevation" });
-const gap = (part: string, relativeTo: string, edge: "vertical"): Probe => ({ part, relativeTo, gap: edge });
-const inset = (part: string, relativeTo: string, edge: "left"): Probe => ({ part, relativeTo, inset: edge });
+const gap = (part: string, relativeTo: string, edge: "vertical" | "right"): Probe => ({ part, relativeTo, gap: edge });
+const inset = (part: string, relativeTo: string, edge: "left" | "right"): Probe => ({ part, relativeTo, inset: edge });
 
 /** A row the generator leaves manual, cited from the pinned slider token. */
 const cited = (
@@ -100,6 +100,17 @@ export const sliderCoverageSpecs: RowSpec[] = [
   cited("md.comp.slider.medium.icon.padding", "Inset icon padding", "spacing", "m/rest/light", inset("insetIcon", "active", "left"), "size m"),
   cited("md.comp.slider.large.icon.padding", "Inset icon padding", "spacing", "l/rest/light", inset("insetIcon", "active", "left"), "size l"),
   cited("md.comp.slider.xlarge.icon.padding", "Inset icon padding", "spacing", "xl/rest/light", inset("insetIcon", "active", "left"), "size xl"),
+  // The stop is 4px wide and its start is 8px in, so the trailing edge is 4dp from the track end.
+  cited("md.comp.slider.stop-indicator.trailing-space", "Stop indicator trailing space", "spacing", "xs/rest/light", inset("dot", "track", "right")),
+  // The inactive track is on the trailing side. The gap is the same 6dp ThumbTrackGapSize as leading-space.
+  cited(
+    "md.comp.slider.active.handle.trailing-space",
+    "Trailing gap from the handle to the inactive track",
+    "spacing",
+    "xs/discrete/light",
+    gap("paintedHandle", "rest", "right"),
+    "size xs",
+  ),
 ];
 
 const painted: ReadonlyArray<readonly [string, string, string]> = [
@@ -157,7 +168,7 @@ const tickRestTails = [
 ];
 const tickDisabledTails = ["with-tick-marks.container.color", "with-tick-marks.container.opacity"];
 
-export const sliderProbeTable: Pick<ComponentTables, "parts" | "cases" | "propertyAliases" | "manual"> = {
+export const sliderProbeTable: Pick<ComponentTables, "parts" | "cases" | "propertyAliases" | "manual" | "declared"> = {
   parts: {
     icon: "insetIcon",
     container: "root",
@@ -178,20 +189,19 @@ export const sliderProbeTable: Pick<ComponentTables, "parts" | "cases" | "proper
     { match: { state: "focus-visible" }, fixtureCase: "xs/discrete-focus/light", properties: ["stop.color"] },
     { match: { state: "pressed" }, fixtureCase: "xs/discrete-pressed/light", properties: ["stop.color"] },
   ],
-  manual: [
+  declared: [
     { suffix: "state-layer.color", reason: "The slider paints the handle itself and has no independent interaction state layer." },
     { suffix: "state-layer.opacity", reason: "The slider paints the handle itself and has no independent interaction state layer." },
     { suffix: "state-layer.size", reason: "The slider paints the handle itself and has no independent interaction state layer." },
     { suffix: "label.container.color", reason: "The slider label has no painted container." },
     { suffix: "label.container.height", reason: "The slider label has no painted container." },
     { suffix: "label.container.elevation", reason: "The slider label has no painted container." },
-    { suffix: "label.label-text.type", reason: "The token has no resolved M3 value." },
     { suffix: "handle.shadow-color", reason: "The handle does not paint an independent shadow colour." },
-    { suffix: "active.track.inner-corner.corner-size", reason: "The token has no resolved M3 value." },
-    { suffix: "stop-indicator.trailing-space", reason: "Measurement has no probe helper." },
-    { suffix: "active.handle.padding", reason: "Measurement has no probe helper." },
-    { suffix: "active.handle.trailing-space", reason: "Measurement has no probe helper." },
+    { suffix: "active.handle.padding", reason: "The handle paints no padding box. The 6dp thumb-to-track gap is active.handle.leading-space." },
+    { suffix: "with-tick-marks.container.shape", reason: "Tick shape is the round stroke linecap, and the tick container paints no corner." },
+  ],
+  manual: [
+    // The published gap row already measures this. The generator has no probe for the token name.
     { suffix: "active.handle.leading-space", reason: "Measurement has no probe helper." },
-    { suffix: "with-tick-marks.container.shape", reason: "Tick shape is the round stroke linecap, not a border radius." },
   ],
 };
