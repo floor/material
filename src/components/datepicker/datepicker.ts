@@ -5,7 +5,7 @@ import { withDisabled } from "../../core/compose/features/disabled";
 import { withLifecycle } from "../../core/compose/features/lifecycle";
 import { createElement } from "../../core/dom/create";
 import { setHTML } from "../../core/dom/html";
-import { createFocusTrap } from "../../core/dom/focus";
+import { activeElementOf, createFocusTrap } from "../../core/dom/focus";
 import { eventsFrom, onModalEscape, type EventsFrom } from "../../core/dom/layer";
 import { DATEPICKER_ICONS } from "./constants";
 import { PREFIX } from "../../core/config";
