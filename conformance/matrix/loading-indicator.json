@@ -129,7 +129,7 @@
         "property": "Active indicator size",
         "aspect": "size",
         "m3Token": "md.comp.loading-indicator.active-indicator.size",
-        "case": "default/value-0.5/light",
+        "case": "default/value-0/light",
         "element": "canvas",
         "variant": "default",
         "state": "rest",
@@ -148,16 +148,15 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/LoadingIndicatorTokens.kt#L27"
         },
         "material": {
-          "value": "36.69px",
+          "value": "38px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "loading-indicator/m3/loading-indicator/contained/active-indicator/color",
@@ -299,7 +298,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "a0b3d0a5b04550dec63e9d42b83aecf9d17ea2cbbbc68aefee38a511cbed22ac",
-    "measurementHash": "1b4da609551e89665cc47737fff0f7aa0516c1387cfc508361df3ad784046659"
+    "inputHash": "321de5e51bd71e7380f384792eb42255c8843d817f0c009809c3a7c665354fad",
+    "measurementHash": "fc78e1cab074f5f28344de5aff23fe510784261c2628c0279c7872b1cb36bdcf"
   }
 }

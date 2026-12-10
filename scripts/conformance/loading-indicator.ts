@@ -27,7 +27,7 @@ const mount:Case["mount"]=(mtrl,host,data)=>{
       const counts=new Map<string,number>();
       for(let i=0;i<data.length;i+=4){
         const a=data[i+3]!;
-        if(a<230)continue;
+        if(a<128)continue;
         const rgb=`rgb(${data[i]}, ${data[i+1]}, ${data[i+2]})`;
         counts.set(rgb,(counts.get(rgb)??0)+1);
         const p=i/4;
@@ -35,9 +35,9 @@ const mount:Case["mount"]=(mtrl,host,data)=>{
       }
       if(farthest>0){
         const topColor=[...counts.entries()].sort((a,b)=>b[1]-a[1])[0]?.[0];
-        const diameter=2*farthest*canvas.getBoundingClientRect().width/width;
+        const diameter=Math.round(2*farthest*canvas.getBoundingClientRect().width/width);
         if(topColor)canvas.style.setProperty("--conformance-activeColor",topColor);
-        canvas.style.setProperty("--conformance-activeSize",`${Math.round(diameter*100)/100}px`);
+        canvas.style.setProperty("--conformance-activeSize",`${diameter}px`);
       }
     };
     requestAnimationFrame(()=>requestAnimationFrame(recordCanvas));

@@ -32,7 +32,7 @@ export const loadingIndicatorCoverageSpecs: RowSpec[] = [
     "m3/loading-indicator/active-indicator/size",
     "Active indicator size",
     "size",
-    "default/value-0.5/light",
+    "default/value-0/light",
     canvasReading("activeSize"),
     "LoadingIndicatorTokens.ActiveSize",
     "default",
