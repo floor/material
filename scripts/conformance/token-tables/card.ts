@@ -15,6 +15,10 @@ const tables: ComponentTables = {
     "focus-visible.state-layer": "layer",
   },
   cases: [
+    // Rest is level 0. Hover paints level 1, so the state-free shadow colour
+    // is read there, as a filled button reads its hover shadow.
+    { match: { variant: "filled", state: "rest" }, fixtureCase: "filled/light/hover", properties: ["container.shadow-color"] },
+    { match: { variant: "outlined", state: "rest" }, fixtureCase: "outlined/light/hover", properties: ["container.shadow-color"] },
     { match: { variant: "elevated", state: "hover" }, fixtureCase: "elevated/light/hover" },
     { match: { variant: "elevated", state: "focus-visible" }, fixtureCase: "elevated/light/focus" },
     { match: { variant: "elevated", state: "pressed" }, fixtureCase: "elevated/light/pressed" },
@@ -35,8 +39,6 @@ const tables: ComponentTables = {
     { match: { variant: "outlined", state: "rest" }, fixtureCase: "outlined/light/rest" },
   ],
   manual: [
-    { suffix: "filled-card.container.shadow-color", reason: "Rest elevation is level 0, which paints no box-shadow, so there is no shadow colour to read." },
-    { suffix: "outlined-card.container.shadow-color", reason: "Rest elevation is level 0, which paints no box-shadow, so there is no shadow colour to read." },
     { suffix: "icon.size", reason: "The card paints no icon. A slotted action is content, not this icon-size token." },
   ],
 };

@@ -358,6 +358,11 @@ export function readProbe(cases: ReadonlyMap<string, CaseResult>, row: CaseResul
     if (!other) throw new Error(`${id}: missing width comparison ${probe.widthPair}`);
     return `${px(rect.width)} / ${px(getPart(other, probe.part, id).rect.width)}`;
   }
+  if ("ratio" in probe) {
+    const base = getPart(row, probe.relativeTo, id).rect[probe.ratio];
+    if (!(base > 0)) throw new Error(`${id}: ${probe.relativeTo} has no ${probe.ratio}`);
+    return `${decimal(rect[probe.ratio] / base * 100)}%`;
+  }
   if ("box" in probe) return px(rect[probe.box]);
   if ("inset" in probe) {
     const reference = getPart(row, probe.relativeTo, id).rect;
@@ -767,7 +772,7 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
                 }
               }
               if (bareSpecRole) {
-                if (result.role === null) return "no-value";
+                if (result.role === null) return metric.requireFont ? "drift" : "no-value";
                 return result.role === expected ? "match" : "drift";
               }
             }
@@ -790,7 +795,7 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
           throw new Error(`${id}: unsupported resolved reference for ${metric.style}`);
         };
         const manualScalar = (scalarSpec || scalar(compose) !== undefined) && measuredScalar === undefined;
-        const manualRole = bareSpecRole && result.role === null;
+        const manualRole = bareSpecRole && !metric.requireFont && result.role === null;
         const note = manualScalar || manualRole ? "Manual: the measured typography could not be resolved to a unique typescale value."
           : !weightOnly && result.role === null ? "The measured value could not be assigned a unique role." : "";
         component.properties.push({

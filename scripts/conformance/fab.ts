@@ -32,18 +32,20 @@ const properties = [
   "opacity", "content", "display",
 ];
 
-type MountOptions = { variant?: string; size?: string };
+type MountOptions = { variant?: string; size?: string; emphasis?: "lowered" };
 
 /** Each themed page mounts its own icon. */
 const mount = (mtrl: Record<string, (...args: never[]) => unknown>, host: HTMLElement, config?: unknown) => {
   const options = (config ?? {}) as MountOptions;
-  const create = mtrl.createFab as unknown as (settings: Record<string, unknown>) => { element: HTMLElement };
+  const create = mtrl.createFab as unknown as (settings: Record<string, unknown>) => { element: HTMLElement; lower(): void };
   const icon = `<svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true"><path fill="currentColor" d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg>`;
   const settings: Record<string, unknown> = { icon, ariaLabel: "Create" };
   for (const key of ["variant", "size"] as const) {
     if (options[key] !== undefined) settings[key] = options[key];
   }
-  host.append(create(settings).element);
+  const fab = create(settings);
+  host.append(fab.element);
+  if (options.emphasis === "lowered") fab.lower();
 };
 
 const cases: Case[] = [];
@@ -89,6 +91,29 @@ for (const variant of ["primary", "secondary", "tertiary", "secondary-container"
       state,
       mount,
       config: { variant },
+      parts: state === "pressed" ? [...parts, rippleWave] : parts,
+      properties,
+      stateProbe: state === "pressed" ? pressedProbe : stateProbe,
+    });
+  }
+}
+
+// Lowered elevation is a method on the control, not a colour. The twelve
+// primary, secondary and tertiary lowered tokens read this ladder.
+for (const variant of ["primary", "secondary", "tertiary"] as const) {
+  cases.push({
+    id: `${variant}/lowered/rest`,
+    mount,
+    config: { variant, emphasis: "lowered" },
+    parts,
+    properties,
+  });
+  for (const state of ["hover", "focus", "pressed"] as const) {
+    cases.push({
+      id: `${variant}/lowered/${state}`,
+      state,
+      mount,
+      config: { variant, emphasis: "lowered" },
       parts: state === "pressed" ? [...parts, rippleWave] : parts,
       properties,
       stateProbe: state === "pressed" ? pressedProbe : stateProbe,

@@ -205,7 +205,8 @@ function tokenSpec(token: SpineToken): SpecReference {
 
 /** The reference checker verifies generated citations against the active token at its pin. */
 export function generatedTokenSpec(componentId: string, token: string): SpecReference | undefined {
-  const record = pinnedSpine().get(componentIdFor(componentId))?.get(token);
+  const id = componentId === "timepicker" && token.startsWith("md.comp.scroll-field.") ? "scroll-field" : componentIdFor(componentId);
+  const record = pinnedSpine().get(id)?.get(token);
   return record && tokenSpec(record);
 }
 
@@ -504,7 +505,7 @@ export function generateComponentRows(componentId: string, tables = loadComponen
     if (componentId === "tooltip" && /^md\.comp\.rich-tooltip\.(?:supporting-text|subhead|action\.label-text)\.type$/.test(token) && !source.value) {
       continue;
     }
-    const exclusion = componentId === "timepicker" && source.value?.startsWith("md.sys.motion.")
+    const exclusion = (componentId === "timepicker" || componentId === "scroll-field") && source.value?.startsWith("md.sys.motion.")
       ? "motion" : excluded(token.split("."));
     if (exclusion) {
       notMeasurable.push({ token, reason: exclusion });

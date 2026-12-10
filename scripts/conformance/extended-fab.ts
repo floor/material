@@ -31,7 +31,7 @@ const properties = [
   "borderTopLeftRadius", "borderTopRightRadius", "borderBottomRightRadius", "borderBottomLeftRadius",
   "backgroundColor", "color", "boxShadow",
   "outlineStyle", "outlineWidth", "outlineColor", "outlineOffset",
-  "fontSize", "lineHeight", "fontWeight", "letterSpacing",
+  "fontFamily", "fontSize", "lineHeight", "fontWeight", "letterSpacing",
   "opacity", "content", "display",
 ];
 
@@ -132,6 +132,25 @@ for (const variant of ["primary", "secondary", "tertiary", "secondary-container"
       parts: state === "pressed" ? [...parts, rippleWave] : parts,
       properties,
       stateProbe: state === "pressed" ? pressedProbe : stateProbe,
+    });
+  }
+}
+
+// Lowered elevation is a method on the control, not a colour. The twelve
+// primary, secondary and tertiary lowered tokens read this ladder.
+for (const variant of ["primary", "secondary", "tertiary"] as const) {
+  for (const state of ["rest", "hover", "focus", "pressed"] as const) {
+    cases.push({
+      id: `${variant}/lowered/${state}`,
+      mount,
+      config: { variant, emphasis: "lowered" },
+      state,
+      parts: state === "pressed" ? [...parts, rippleWave] : parts,
+      properties,
+      stateProbe: {
+        ...(state === "pressed" ? pressedProbe : state === "rest" ? restProbe : stateProbe),
+        marker: state === "pressed" ? pressedProbe.marker : { selector: ".mtrl-extended-fab--lowered" },
+      },
     });
   }
 }
