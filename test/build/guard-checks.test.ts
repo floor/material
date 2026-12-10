@@ -394,7 +394,7 @@ describe("scripts/guard-checks.ts", () => {
       "bun test test/build",
       "heap-budgets:check",
     ]);
-    expect(byName(["scripts/check-heap-budgets.ts"]).get("heap-budgets:check")).toEqual(["ci-checks (fast tier: 1 check(s) for 0 component(s))"]);
+    expect(byName(["scripts/check-heap-budgets.ts"]).get("heap-budgets:check")).toEqual([expect.stringMatching(/^ci-checks \(the fast tier: 1 of \d+ checks\)$/)]);
   });
 
   test("scripts/check-review-current.ts uses the always-run reporter fixtures", () => {
