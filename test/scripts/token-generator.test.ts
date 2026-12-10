@@ -681,7 +681,7 @@ test("input chip default state-layer tokens use the equivalent unselected case",
 });
 
 test("button spacing uses the label-only case and shadow colour needs elevation", () => {
-  const { rows, manual } = generateComponentRows("button");
+  const { rows, manual, notMeasurable } = generateComponentRows("button");
   const prefix = "md.comp.button.";
   expect(rows.find(row => row.m3Token === prefix + "small.leading-space")?.case).toBe("filled/s/rest");
   expect(rows.find(row => row.m3Token === prefix + "small.icon-label-space")?.case).toBe("filled/s/icon rest");
@@ -689,6 +689,12 @@ test("button spacing uses the label-only case and shadow colour needs elevation"
     part: "root", style: "boxShadow", shadowColour: true,
   });
   expect(rows.some(row => row.m3Token === prefix + "filled.container.shadow-color")).toBe(true);
+  for (const token of ["label-text", "small.label-text", "xsmall.label-text"]) {
+    const entry = notMeasurable.find(row => row.token === prefix + token);
+    expect(entry?.reason).toContain("Roboto, 14px, weight 500, line-height 20px, tracking 0.1px");
+    expect(manual.some(row => row.token === prefix + token)).toBe(false);
+    expect(rows.some(row => row.m3Token === prefix + token)).toBe(false);
+  }
 });
 
 test("icon-button colour and large default space tokens alias the matching measured rows", () => {
