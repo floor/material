@@ -4185,8 +4185,8 @@ try {
         const rect = root.getBoundingClientRect();
         const width = rect.width;
         const issues: string[] = [];
-        const secondaryWidth = 30;
-        const secondaryHeight = api === "element" ? 39 : 32;
+        const secondaryWidth = 34;
+        const secondaryHeight = 48;
         if (width < 88) issues.push(`${round(width)} px wide (the floor is 88)`);
         // The target stays flush with the chip's inline end.
         const secondary = root.querySelector(".mtrl-chip__remove, .mtrl-chip__trailing-action") as HTMLElement | null;
@@ -4293,7 +4293,7 @@ try {
     for (const line of measured.boundaries) console.log(line);
     for (const line of measured.failures) console.log(`  FAIL ${line}`);
     assert.deepEqual(measured.failures, []);
-    check("chips: a chip with a secondary action keeps the 88 px floor, its 30 px remove lane, and the two regions tile");
+    check("chips: a chip with a secondary action keeps the 88 px floor, its 34 px remove lane, and the two regions tile");
   }
 
   // ---------------------------------------------------------------- text field: the trailing icon button's 48 px target
