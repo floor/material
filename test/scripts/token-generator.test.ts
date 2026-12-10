@@ -686,7 +686,7 @@ test("icon-button colour and large default space tokens alias the matching measu
 });
 
 test("navigation drawer container shape reads the end-edge radii", () => {
-  const { rows, manual } = generateComponentRows("navigation-drawer");
+  const { rows, manual, noValue } = generateComponentRows("navigation-drawer");
   expect(rows.find(row => row.m3Token === "md.comp.navigation-drawer.container.shape")).toMatchObject({
     case: "standard/light/ltr/selected/rest/0",
     spec: { value: "CornerLarge" },
@@ -707,7 +707,8 @@ test("navigation drawer container shape reads the end-edge radii", () => {
   }
   for (const token of ["label-text.type", "headline.type", "large-badge-label.type"]) {
     expect(rows.some(row => row.m3Token === `md.comp.navigation-drawer.${token}`)).toBe(false);
-    expect(manual.some(entry => entry.token === `md.comp.navigation-drawer.${token}`)).toBe(true);
+    expect(manual.some(entry => entry.token === `md.comp.navigation-drawer.${token}`)).toBe(false);
+    expect(noValue.some(entry => entry.token === `md.comp.navigation-drawer.${token}`)).toBe(true);
   }
 });
 test("icon-button spacing reads icon insets and pressed geometry keeps its size", () => {
@@ -793,7 +794,8 @@ test("tab tail tokens bind the label fonts or stay unresolved", () => {
     "md.comp.secondary-navigation-tab.label-text.type",
     "md.comp.primary-navigation-tab.active-indicator.shape",
   ]) {
-    expect(tabs.manual.find(row => row.token === token)?.reason).toBe("no resolved M3 value");
+    expect(tabs.manual.some(row => row.token === token)).toBe(false);
+    expect(tabs.noValue.find(row => row.token === token)?.reason).toBe("no resolved M3 value");
     expect(tabs.rows.some(row => row.m3Token === token)).toBe(false);
   }
 });
