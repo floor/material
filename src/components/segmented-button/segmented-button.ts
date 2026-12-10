@@ -127,8 +127,50 @@ const createSegmentedButton = (config: SegmentedButtonConfig = {}): SegmentedBut
       }
     };
 
+    // One tab stop, on the first enabled segment even when another is selected.
+    // Left and Right move that stop and do not change the selection. They do
+    // not wrap. ArrowRight moves toward the start when the row's CSS direction
+    // is rtl; the dir attribute is not read.
+    let stop = -1;
+    const writeStops = (index: number) => {
+      stop = index;
+      for (const [at, segment] of segments.entries()) {
+        segment.element.tabIndex = at === index ? 0 : -1;
+      }
+    };
+    const keepStop = () => {
+      if (stop >= 0 && !segments[stop]?.isDisabled()) {
+        writeStops(stop);
+        return;
+      }
+      writeStops(segments.findIndex(segment => !segment.isDisabled()));
+    };
+    const handleSegmentKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      const origin = segments.findIndex(segment => segment.element === event.currentTarget);
+      const current = segments[origin];
+      if (!current || current.isDisabled()) return;
+      event.preventDefault();
+      const view = component.element.ownerDocument.defaultView;
+      const rtl = view?.getComputedStyle(component.element).direction === 'rtl';
+      const step = (event.key === 'ArrowRight') !== rtl ? 1 : -1;
+      let next = origin + step;
+      while (segments[next]?.isDisabled()) next += step;
+      if (!segments[next]) next = origin;
+      writeStops(next);
+      segments[next]!.element.focus({ preventScroll: true });
+    };
+    const handleSegmentFocus = (event: FocusEvent) => {
+      const index = segments.findIndex(segment => segment.element === event.currentTarget);
+      if (index < 0 || segments[index]!.isDisabled()) return;
+      writeStops(index);
+    };
+    keepStop();
+
     segments.forEach(segment => {
       segment.element.addEventListener('click', handleSegmentClick);
+      segment.element.addEventListener('keydown', handleSegmentKeyDown);
+      segment.element.addEventListener('focusin', handleSegmentFocus);
     });
 
     const segmentedButton: SegmentedButtonComponent = {
@@ -178,12 +220,14 @@ const createSegmentedButton = (config: SegmentedButtonConfig = {}): SegmentedBut
         segments.forEach(segment => {
           if (!ownDisabled.has(segment)) segment.setDisabled(false);
         });
+        keepStop();
         return this;
       },
 
       disable() {
         component.element.classList.add(`${prefix}-segmented-button--disabled`);
         segments.forEach(segment => segment.setDisabled(true));
+        keepStop();
         return this;
       },
 
@@ -196,6 +240,7 @@ const createSegmentedButton = (config: SegmentedButtonConfig = {}): SegmentedBut
         if (segment) {
           segment.setDisabled(false);
           ownDisabled.delete(segment);
+          keepStop();
         }
         return this;
       },
@@ -205,6 +250,7 @@ const createSegmentedButton = (config: SegmentedButtonConfig = {}): SegmentedBut
         if (segment) {
           segment.setDisabled(true);
           ownDisabled.add(segment);
+          keepStop();
         }
         return this;
       },
@@ -231,6 +277,8 @@ const createSegmentedButton = (config: SegmentedButtonConfig = {}): SegmentedBut
       destroy() {
         segments.forEach(segment => {
           segment.element.removeEventListener('click', handleSegmentClick);
+          segment.element.removeEventListener('keydown', handleSegmentKeyDown);
+          segment.element.removeEventListener('focusin', handleSegmentFocus);
           segment.destroy();
         });
         emitter.clear();
