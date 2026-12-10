@@ -1,5 +1,6 @@
 // src/components/button-group/button-group.ts
 
+import { effectiveZoom } from '../../core/dom/zoom';
 import { pipe } from '../../core/compose/pipe';
 import { warnUnknownValue } from '../../core/utils/warn';
 import { createBase, withElement } from '../../core/compose/component';
@@ -230,7 +231,8 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
       const boxes = elements.map(element => {
         const style = view.getComputedStyle(element);
         return {
-          width: element.getBoundingClientRect().width,
+          // A rect reports zoomed pixels; a keyframe's width is a local one.
+          width: element.getBoundingClientRect().width / effectiveZoom(element),
           left: parseFloat(style.paddingLeft) || 0,
           right: parseFloat(style.paddingRight) || 0
         };
