@@ -177,6 +177,13 @@ $swap: v.spring-delay-scale('spring-fast-spatial-duration', 48ms);
     align-items: flex-end;
     gap: 4px;
     overflow-y: auto;
+    // Focus paints Level3, whose second shadow spreads 3px. The item sits
+    // flush with this scrolling list, so that spread is clipped. The padding
+    // is the room; the matching negative margin keeps the items where they
+    // were. scroll-padding keeps a focused item that far from the clip edge.
+    padding: 3px;
+    margin: -3px;
+    scroll-padding: 3px;
     visibility: hidden;
     // Hidden once the last item has left
     transition: visibility 0s linear var(--#{$component}-exit, 0ms);

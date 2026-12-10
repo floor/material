@@ -363,6 +363,21 @@ export const composeFabMenu = (
         shift = endLeft < 0 ? -endLeft : window.innerWidth - (endLeft + width);
       }
     }
+    // The list reserves 3px of padding for the focused Level3 shadow and
+    // cancels it with a negative margin, so the items stay put and the border
+    // box is 3px outside them. Keep that border inside the window. A list
+    // wider than the window keeps the start-edge pin and still overflows.
+    if (width > 0) {
+      const ring = 3;
+      const contentLeft = (start ? startLeft : endLeft) + shift;
+      const borderLeft = contentLeft - ring;
+      const borderWidth = width + ring * 2;
+      if (borderLeft < 0) {
+        shift -= borderLeft;
+      } else if (borderWidth <= window.innerWidth && borderLeft + borderWidth > window.innerWidth) {
+        shift += window.innerWidth - (borderLeft + borderWidth);
+      }
+    }
     root.classList.toggle(`${block}--list-start`, start);
     root.style.setProperty(`--${PREFIX}-fab-menu-shift`, `${shift}px`);
   };
