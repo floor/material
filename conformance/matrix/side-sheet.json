@@ -706,39 +706,6 @@
         "issue": null
       },
       {
-        "id": "side-sheet/m3/sheet/side/docked/container/height",
-        "property": "Container height",
-        "aspect": "size",
-        "m3Token": "md.comp.sheet.side.docked.container.height",
-        "case": "standard/ltr/end/light",
-        "element": "surface",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "100%",
-          "url": "https://m3.material.io/components/side-sheets/specs",
-          "section": "Tokens & specs · md.comp.sheet.side.docked.container.height",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "100%",
-          "engines": null
-        },
-        "status": {
-          "spec": "match",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
         "id": "side-sheet/m3/sheet/side/docked/container/shape",
         "property": "Container shape",
         "aspect": "shape",
@@ -1391,7 +1358,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "732cee96bbca83a260d1edd9c6cc16ffd524dfab283edd6efddbeaad1bddd0b4",
-    "measurementHash": "38afc808cb9b84e0e4037fcc184a59345bab753f185dd01bacf90aa27d449364"
+    "inputHash": "b4cdb2d8aa81b054315c02b2c5c4bb60d534f2c1f919c5d06a43e68e3c435d12",
+    "measurementHash": "63bf93dc476ed55e88ba3616ff3e5706b2284c0b4957095eaa77f97bfdd3b823"
   }
 }

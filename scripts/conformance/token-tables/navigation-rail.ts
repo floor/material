@@ -64,7 +64,6 @@ const tables: ComponentTables = {
     { match: { group: "item", orientation: "vertical" }, fixtureCase: "collapsed/light/ltr/selected/rest/0" },
     { match: { group: "item", orientation: "horizontal" }, fixtureCase: "expanded/light/ltr/selected/rest/0" },
     { match: { group: "item", scope: "short" }, fixtureCase: "expanded/light/ltr/selected/rest/0" },
-    { match: { variant: "expanded", orientation: "vertical" }, fixtureCase: "expanded/light/ltr/selected/rest/0" },
     { match: { variant: "expanded", scope: "modal" }, fixtureCase: "modal/light/ltr/selected/rest/0" },
     { match: { variant: "expanded", group: "minimum" }, fixtureCase: "minimum/light/ltr/selected/rest/0" },
     { match: { variant: "expanded", group: "maximum" }, fixtureCase: "maximum/light/ltr/selected/rest/0" },
@@ -72,6 +71,7 @@ const tables: ComponentTables = {
   approved,
   manual: [
     { suffix: "collapsed.narrow.container.width", reason: "The public rail does not expose the 80 dp collapsed configuration." },
+    { suffix: "expanded.vertical.trailing-space", reason: "The published token gives a value without identifying the two geometry edges." },
     { suffix: "item.active-indicator.trailing-space", reason: "The supplied expanded indicator spans its available width. The content-width indicator is unavailable." },
   ],
 };

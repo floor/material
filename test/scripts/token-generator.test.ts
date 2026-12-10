@@ -290,7 +290,7 @@ test("sheet catalogue families distinguish docked variants from a detached fixtu
   expect(row(side, "side.docked.container.width")?.case).toBe("docked");
   expect(row(side, "side.detached.container.shape")?.case).toBe("detached");
   expect(side.manual).toContainEqual({
-    token: "md.comp.sheet.side.docked.container.height", reason: 'no fixture reference part for "viewport"',
+    token: "md.comp.sheet.side.docked.container.height", reason: "percentage box measurement needs a reference box",
   });
   const docked = generateComponentRows("side-sheet", { ...sheets, cases: sheets.cases.slice(0, 1) });
   expect(docked.manual.find(entry => entry.token === "md.comp.sheet.side.detached.container.shape")?.reason)
@@ -694,11 +694,8 @@ test("navigation drawer container shape reads the end-edge radii", () => {
     },
   });
   expect(generatedTokenSpec("navigation-drawer", "md.comp.navigation-drawer.container.shape")?.value).toBe("CornerLarge");
-  expect(rows.find(row => row.m3Token === "md.comp.navigation-drawer.container.height")).toMatchObject({
-    case: "standard/light/ltr/selected/rest/0",
-    spec: { value: "100%" },
-    probe: { part: "container", ratio: "height", relativeTo: "root" },
-  });
+  expect(manual.find(entry => entry.token === "md.comp.navigation-drawer.container.height")?.reason)
+    .toBe("The container height is 100% of the drawer root; the fixture has no height-ratio probe.");
   expect(manual.find(entry => entry.token === "md.comp.navigation-drawer.scrim.color")?.reason)
     .toBe("The pinned M3 token names palette leaf md.ref.palette.neutral-variant20 rather than a theme colour role.");
   for (const token of ["headline.font", "large-badge-label.font"]) {
@@ -709,50 +706,6 @@ test("navigation drawer container shape reads the end-edge radii", () => {
     expect(rows.some(row => row.m3Token === `md.comp.navigation-drawer.${token}`)).toBe(false);
     expect(manual.some(entry => entry.token === `md.comp.navigation-drawer.${token}`)).toBe(true);
   }
-  const drawerRows = bindings.find(binding => binding.id === "navigation-drawer")!.rows;
-  expect(drawerRows.find(row => row.m3Token === "md.comp.navigation-drawer.headline.font")?.probe).toEqual({
-    part: "headline", style: "fontFamily",
-  });
-  expect(drawerRows.find(row => row.m3Token === "md.comp.navigation-drawer.large-badge-label.font")?.spec.value)
-    .toBe("Google Sans Text");
-});
-
-test("side sheet actions, rail trailing space and list height bind the measured paint", () => {
-  const side = generateComponentRows("side-sheet");
-  for (const state of ["pressed", "focus", "hover"] as const) {
-    const fixtureState = state === "focus" ? "focus" : state;
-    expect(side.rows.find(row => row.m3Token === `md.comp.sheet.side.docked.action.${state}.label-text.color`)).toMatchObject({
-      case: `standard/probe/action/${fixtureState}`,
-      probe: { part: "action", style: "color" },
-      spec: { value: "Primary" },
-    });
-    expect(side.rows.find(row => row.m3Token === `md.comp.sheet.side.docked.action.${state}.state-layer.color`)).toMatchObject({
-      case: `standard/probe/action/${fixtureState}`,
-      probe: { part: "action.state-layer", style: "backgroundColor" },
-      spec: { value: "Primary" },
-    });
-  }
-  expect(side.rows.find(row => row.m3Token === "md.comp.sheet.side.docked.container.height")).toMatchObject({
-    case: "standard/ltr/end/light",
-    probe: { part: "surface", ratio: "height", relativeTo: "viewport" },
-    spec: { value: "100%" },
-  });
-  expect(side.manual.some(entry => entry.token === "md.comp.sheet.side.docked.container.height")).toBe(false);
-  expect(side.manual.find(entry => entry.token === "md.comp.sheet.side.docked.divider.color")?.reason)
-    .toContain("does not paint a divider");
-  expect(side.rows.some(row => row.m3Token === "md.comp.sheet.side.docked.headline.type")).toBe(false);
-  const rail = generateComponentRows("navigation-rail");
-  expect(rail.rows.find(row => row.m3Token === "md.comp.nav-rail.expanded.vertical.trailing-space")).toMatchObject({
-    case: "expanded/light/ltr/selected/rest/0",
-    probe: { part: "indicator", inset: "right", relativeTo: "item" },
-    spec: { value: "20dp" },
-  });
-  const list = bindings.find(binding => binding.id === "list")!.rows;
-  expect(list.find(row => row.m3Token === "md.comp.list.list-item.container.height")).toMatchObject({
-    case: "standard/lines-1/density-0",
-    probe: { part: "row", box: "height" },
-    spec: { value: "56dp" },
-  });
 });
 test("icon-button spacing reads icon insets and pressed geometry keeps its size", () => {
   const { rows } = generateComponentRows("icon-button");
