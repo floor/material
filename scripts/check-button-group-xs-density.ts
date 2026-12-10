@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 // Button group xs density (#820): a connected xs group whose items follow the
-// container density in height, padding and minimum width together, while every
-// item keeps its 48px touch target.
+// container density in height and padding, while every item keeps its 48px
+// touch target, whose width is the item's width.
 //
 //   bun run scripts/check-button-group-xs-density.ts
 //
@@ -15,8 +15,9 @@
 // the reasoning in the pull request: 24px is the LabelLarge line height that
 // ButtonXSmallTokens names, the smallest height that does not clip the xs
 // label; item padding 12px - 2 x 4dp = 4px keeps a hairline gap at the pill
-// edge; minimum width 48px - 2 x 4dp = 40px keeps the 48px target while the
-// visual steps with the height. Density 0 keeps today's 32/48/12 exactly.
+// edge; the minimum width stays 48px at every density, because the button's
+// hit area only extends vertically, so the item's width is the target width.
+// Density 0 keeps today's 32/48/12 exactly.
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { chromium, webkit } from "playwright";
@@ -151,11 +152,11 @@ for (const engine of [chromium, webkit]) {
       const standard = await page.evaluate((mode) => window.xsFixture.mount(mode, null), mode) as Reading;
       assertCase(engine.name(), mode, null, standard, { height: 32, minWidth: 48, padding: 12 });
       const compact = await page.evaluate((mode) => window.xsFixture.mount(mode, "compact"), mode) as Reading;
-      assertCase(engine.name(), mode, "compact", compact, { height: 24, minWidth: 40, padding: 4 });
+      assertCase(engine.name(), mode, "compact", compact, { height: 24, minWidth: 48, padding: 4 });
       // The same under direction: rtl from CSS on the container (no dir
       // attribute): logical padding keeps the values and the target holds.
       const compactRtl = await page.evaluate((mode) => window.xsFixture.mount(mode, "compact", "rtl"), mode) as Reading;
-      assertCase(engine.name(), `${mode} rtl`, "compact", compactRtl, { height: 24, minWidth: 40, padding: 4 });
+      assertCase(engine.name(), `${mode} rtl`, "compact", compactRtl, { height: 24, minWidth: 48, padding: 4 });
     }
     console.log(`${engine.name()}: xs density cases run`);
   } finally {
