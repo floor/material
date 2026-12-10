@@ -42,7 +42,7 @@ const mount: Case["mount"] = (mtrl, host, data) => {
 const target = "#tooltip-target";
 const tooltip = ".mtrl-tooltip--visible";
 const properties = [...fieldProperties,
-  "textAlign", "position", "pointerEvents", "transitionDuration", "transitionTimingFunction", "borderTopWidth",
+  "maxHeight", "textAlign", "position", "pointerEvents", "transitionDuration", "transitionTimingFunction", "borderTopWidth",
 ];
 const parts = [
   part("target", target), part("surface", tooltip), part("container", tooltip),

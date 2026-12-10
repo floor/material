@@ -237,6 +237,8 @@ const missingVariants = [
     key: "date-picker/disabled-menu-button-icon",
     issue: 1312,
   },
+  { pattern: /^md\.comp\.rich-tooltip\.subhead\./, key: "tooltip/subhead", issue: 1158 },
+  { pattern: /^md\.comp\.rich-tooltip\.action\./, key: "tooltip/action", issue: 1159 },
 
 ] as const;
 
@@ -376,6 +378,12 @@ function resolveEntry(entry: CatalogueEntry, measured: boolean): Resolution {
     reason: deviation.reason, issueKey: deviation.key,
     ...(deviation.issue !== undefined && { issue: deviation.issue }),
   };
+  if (/^md\.comp\.rich-tooltip\.(?:supporting-text|subhead|action\.label-text)\.type$/.test(token) && value.value === null) {
+    return {
+      ...base, state: "no-value", inDenominator: false, reasonCode: "no-value",
+      reason: "Composite typography token has no resolved M3 typescale value.",
+    };
+  }
   const variant = missingVariants.find(gap => gap.pattern.test(token));
   if (variant) return {
     ...base, state: "not-implemented", reasonCode: "unimplemented-variant",

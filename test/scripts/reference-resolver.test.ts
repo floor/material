@@ -132,17 +132,26 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
     expect(resolveToken("md.comp.dialog.headline.type", { measured: new Set(["md.comp.dialog.headline.type"]) })).toMatchObject({
       state: "measured", inDenominator: true,
     });
+    for (const token of [
+      "md.comp.rich-tooltip.supporting-text.type",
+      "md.comp.rich-tooltip.subhead.type",
+      "md.comp.rich-tooltip.action.label-text.type",
+    ]) {
+      expect(resolveToken(token)).toMatchObject({
+        state: "no-value", inDenominator: false, reasonCode: "no-value",
+      });
+    }
     // Non-null palette references stay in the denominator, not no-value.
     expect(resolveToken("md.comp.navigation-drawer.scrim.color")).toMatchObject({
       state: "not-yet-measured", inDenominator: true,
     });
-    expect(missing).toHaveLength(349);
+    expect(missing).toHaveLength(370);
     expect(missing.every(row => row.inDenominator && row.reasonCode === "unimplemented-variant")).toBe(true);
     expect([...counts].map(([issue, tokens]) => [issue, tokens.length]).sort()).toEqual([
       [1125, 24], [1126, 33], [1134, 20], [1135, 21], [1136, 28],
       [1141, 13], [1142, 12], [1143, 15], [1144, 8],
       [1146, 6], [1147, 3], [1148, 7], [1150, 1],
-      [1154, 65], [1155, 3], [1161, 1], [1162, 1], [1163, 1], [1164, 1], [1166, 5], [1167, 2], [1168, 18],
+      [1154, 65], [1155, 3], [1158, 6], [1159, 15], [1161, 1], [1162, 1], [1163, 1], [1164, 1], [1166, 5], [1167, 2], [1168, 18],
       [1236, 3], [1237, 1], [1238, 5], [1306, 34], [1312, 2], [981, 16],
     ]);
     expect(resolveToken("md.comp.extended-fab.surface.container.color")).toMatchObject({
