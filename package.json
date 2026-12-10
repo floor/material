@@ -750,6 +750,7 @@
     "menu-item-checked:check": "bun run scripts/check-menu-item-checked.ts",
     "menu-focus-ring:check": "bun run scripts/check-menu-focus-ring.ts",
     "menu-drifts:check": "bun run scripts/check-menu-drifts.ts",
+    "menu-role-name:check": "bun run scripts/check-menu-role-name.ts",
     "menu-visible-startup:check": "bun run scripts/check-menu-visible-startup.ts",
     "menu-opening-focus:check": "bun run scripts/check-elements.ts menu-opening-focus && bun run scripts/check-elements.ts menu-opening-focus --webkit",
     "menu-submenu-state:check": "bun run scripts/check-menu-submenu-state.ts && bun run scripts/check-menu-appearance.ts",
