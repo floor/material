@@ -247,18 +247,18 @@ const menuSpec = {
     "selected-indicator": { type: "string", config: "selectedIndicator" },
     density: { type: "string", config: "density" },
     "max-height": { type: "string", config: "maxHeight", update: (c, v) => void (c.element.style.maxHeight = v === null ? "" : String(v)) },
-    // Names the surface; set again in setup, the factory takes no label
+    // Names the surface; falls back to the opener's name or "Menu" when removed
     "aria-label": {
       type: "string",
       update: (c, v) => {
-        const list = c.element.querySelector(".mtrl-menu__list");
-        if (v === null) {
-          c.element.removeAttribute("aria-label");
-          list?.removeAttribute("aria-label");
+        if (v === null || String(v).trim() === "") {
+          const opener = c.getOpener();
+          const fallback = opener?.getAttribute("aria-label")?.trim()
+            || opener?.textContent?.replace(/\s+/g, " ").trim()
+            || "Menu";
+          c.element.setAttribute("aria-label", fallback);
         } else {
-          const text = String(v);
-          c.element.setAttribute("aria-label", text);
-          list?.setAttribute("aria-label", text);
+          c.element.setAttribute("aria-label", String(v));
         }
       },
     },
@@ -298,8 +298,7 @@ const menuSpec = {
     if (host.hasAttribute(RENDERED_HOST_ATTRIBUTE)) host.querySelector(":scope > style[data-mtrl-ssr-menu]")?.remove();
     if (host.hasAttribute("aria-label")) {
       const label = host.getAttribute("aria-label") ?? "";
-      c.element.setAttribute("aria-label", label);
-      c.element.querySelector(".mtrl-menu__list")?.setAttribute("aria-label", label);
+      if (label.trim()) c.element.setAttribute("aria-label", label);
     }
     return () => {
       keep.disconnect();

@@ -75,9 +75,11 @@ describe("A9: menu item selection semantics and menu naming", () => {
     expect(rendered.every((el) => !el.hasAttribute("aria-selected"))).toBe(
       true
     );
+    expect(menu.element.getAttribute("role")).toBe("menu");
+    expect(menu.element.getAttribute("aria-label")).toBe("Actions");
     expect(
-      menu.element.querySelector(".mtrl-menu__list")?.getAttribute("aria-label")
-    ).toBe("Actions");
+      menu.element.querySelector(".mtrl-menu__list")?.getAttribute("role")
+    ).toBe("none");
     menu.destroy();
   });
 
