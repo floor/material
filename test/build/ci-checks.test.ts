@@ -73,6 +73,7 @@ describe("the browser matrix", () => {
       "scaffold-adapters:check",
       "scaffold-split-pane:check",
       "scaffold-pane-bars:check",
+      "scaffold-rail-regions:check",
       "scaffold-drag-handle:check",
       "scaffold-rulers:check",
       "scaffold-third-pane:check",

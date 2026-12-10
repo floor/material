@@ -879,6 +879,7 @@
     "scaffold-split-pane:check": "bun run scripts/check-scaffold-split-pane.ts",
     "scaffold-drag-handle:check": "bun run scripts/check-scaffold-drag-handle.ts",
     "scaffold-pane-bars:check": "bun run scripts/check-scaffold-pane-bars.ts",
+    "scaffold-rail-regions:check": "bun run scripts/check-scaffold-rail-regions.ts",
     "scaffold-rulers:check": "bun run scripts/check-scaffold-rulers.ts",
     "scaffold-third-pane:check": "bun run scripts/check-scaffold-third-pane.ts",
     "scaffold-nav-swap:check": "bun run scripts/check-scaffold-nav-swap.ts",
