@@ -142,6 +142,8 @@ export interface ScaffoldConfig {
   margins?: ScaffoldMargins;
   /** Pad the scaffold frame by `env(safe-area-inset-*)`. @default false */
   safeAreas?: boolean;
+  /** Stack the layout’s two panes when they cannot fit side by side. Defaults to false. */
+  reflow?: boolean;
   /** Publish measured CSS rulers after the first ResizeObserver sample. Use `var(--mtrl-scaffold-rail-edge, 0px)` before that. */
   measureRulers?: boolean;
   /** App-supplied pane names. The single pane has no default name. */

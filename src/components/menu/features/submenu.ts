@@ -310,7 +310,7 @@ const withSubmenu =
       }
     }
     submenuElement.setAttribute("role", "menu");
-    if (item.text) submenuElement.setAttribute("aria-label", item.text);
+    submenuElement.setAttribute("aria-label", item.text || "Menu");
     submenuElement.setAttribute("tabindex", "-1");
     submenuElement.setAttribute("data-level", currentLevel.toString());
     submenuElement.setAttribute("data-parent-item", item.id);
