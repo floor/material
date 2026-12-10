@@ -11,7 +11,7 @@ import {
   sameMatrixIndexContent, writeMatrixFile, type ComponentRecord, type MatrixHeader,
 } from "./matrix-store";
 import { bindings, matrixRowId } from "./matrix-bindings";
-import { colourThemes, parseColour, readColourRoles, type ResolvedColours, type ThemePalettes } from "./matrix-colours";
+import { colourThemes, parseColour, readBlendedColourRoles, readColourRoles, solveBlendedOpacity, type ResolvedColours, type ThemePalettes } from "./matrix-colours";
 import { elevationRole, measureMetric, metricProbe, shadowColour, typographyRoleValue, typographyScalar } from "./matrix-metrics";
 import { matrixTokens } from "./matrix-reference";
 import type { StockParts } from "./real-theme-parts";
@@ -108,8 +108,8 @@ function resolveColourReference<T extends SpecReference | ComposeReference>(refe
 }
 
 function compareColour(
-  probe: { part: string; style: string; backgroundUnder?: string; shadowColour?: true },
-  rows: { engine: Engine; result: CaseResult }[],
+  probe: { part: string; style: string; backgroundUnder?: string; shadowColour?: true; blendedOver?: { restCase: string; opacity: number } },
+  rows: { engine: Engine; measurements?: ReadonlyMap<string, CaseResult>; result: CaseResult }[],
   id: string,
 ) {
   const palettes = rows[0]!.result.themes?.palettes;
@@ -144,7 +144,23 @@ function compareColour(
       note: "The outer shadow is absent or does not carry one colour across its layers.",
     };
   }
-  const { role, transparent, resolved } = readColourRoles(painted, palettes);
+  const { role, transparent, resolved } = probe.blendedOver
+    ? readBlendedColourRoles(
+      painted,
+      rows.map(({ measurements }) => {
+        const restRow = measurements?.get(probe.blendedOver!.restCase);
+        if (!restRow) throw new Error(`${id}: missing rest case ${probe.blendedOver!.restCase}`);
+        const readRest = (theme: typeof colourThemes[number]) => {
+          const v = restRow.themes?.[theme][probe.part]?.style[probe.style];
+          if (!v) throw new Error(`${id}: missing rest ${probe.style} in ${theme}`);
+          return v;
+        };
+        return { light: readRest("light"), dark: readRest("dark"), seed: readRest("seed") };
+      }),
+      probe.blendedOver.opacity,
+      palettes,
+    )
+    : readColourRoles(painted, palettes);
   const primary = resolved[0]!;
   const comparison = role ?? (transparent ? "transparent" : null);
   const material: MaterialValue = {
@@ -203,6 +219,15 @@ export function readProbe(cases: ReadonlyMap<string, CaseResult>, row: CaseResul
       const color = style[probe.paint ?? "backgroundColor"];
       const ancestor = probe.opacityAncestor ? getPart(row, probe.opacityAncestor, id).style.opacity : "1";
       if (!color || !style.opacity || !ancestor) throw new Error(`${id}: missing paint colour or opacity`);
+      if (probe.blendedOver) {
+        const restRow = cases.get(probe.blendedOver.restCase);
+        if (!restRow) throw new Error(`${id}: missing rest case ${probe.blendedOver.restCase}`);
+        const restColor = getPart(restRow, probe.part, id).style[probe.paint ?? "backgroundColor"];
+        const palettes = row.themes?.palettes ?? restRow.themes?.palettes ?? [...cases.values()].find(c => c.themes?.palettes)?.themes?.palettes;
+        const layerHex = palettes?.light[probe.blendedOver.layerRole];
+        if (!restColor || !layerHex) throw new Error(`${id}: missing blended opacity inputs`);
+        return String(solveBlendedOpacity(color, restColor, layerHex));
+      }
       return String(decimal(parseColour(color).opacity * Number(style.opacity) * Number(ancestor)));
     }
     if (probe.read === "translateX") {
@@ -497,11 +522,16 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
   for (const binding of selected) {
     const entry = entries.get(binding.fixture)!;
     const cases = [...new Set(binding.rows.flatMap(row => "widthPair" in row.probe
-      ? [row.case, row.probe.widthPair] : [row.case]))];
+      ? [row.case, row.probe.widthPair]
+      : "blendedOver" in row.probe && row.probe.blendedOver
+        ? [row.case, row.probe.blendedOver.restCase]
+        : [row.case]))];
     const regular = cases.filter(id => id !== "behavior");
     const metricCases = [...new Set(binding.rows.filter(metricProbe).map(row => row.case))];
     const themeCases = [...new Set([
-      ...binding.rows.filter(row => colourProbe(row) || outlineColourProbe(row)).map(row => row.case), ...metricCases,
+      ...binding.rows.filter(row => colourProbe(row) || outlineColourProbe(row)).map(row => row.case),
+      ...binding.rows.flatMap(row => "blendedOver" in row.probe && row.probe.blendedOver ? [row.probe.blendedOver.restCase] : []),
+      ...metricCases,
     ])];
     let readings: FixtureReadings;
     if (options.readComponent) {

@@ -85,14 +85,19 @@ for (const type of ["dial", "input"] as const) {
   };
   if (type === "input") {
     add("scroll", { ...setup, experimental: "scroll" });
+    for (const state of ["hover", "focus", "pressed"] as const) {
+      add(`scroll-period-selected/${state}`, { ...setup, experimental: "scroll" }, "light", 0, state, selectedPeriod);
+    }
+    add("scroll-period-unselected/hover", { ...setup, experimental: "scroll" }, "light", 0, "hover", restPeriod);
     add("inline", { ...setup, experimental: "inline" });
   }
+  add("hours-rest/light", { ...setup, verifyRest: true }, "light");
   for (const scheme of ["light", "dark"] as const) {
     add(`base/${scheme}`, setup, scheme);
     add(`horizontal/${scheme}`, { ...setup, orientation: "horizontal" }, scheme);
     add(`24h/${scheme}`, { ...setup, format: "24h" }, scheme);
     for (const state of ["hover", "focus", "pressed"] as const) {
-      add(`hours/${state}/${scheme}`, setup, scheme, 0, state);
+      add(`hours/${state}/${scheme}`, state !== "focus" ? { ...setup, verifyRest: true } : setup, scheme, 0, state);
       add(`period-selected/${state}/${scheme}`, setup, scheme, 0, state, selectedPeriod);
       add(`period-unselected/${state}/${scheme}`, state === "focus" ? { ...setup, focusUnselected: "period" } : setup, scheme, 0, state, restPeriod);
       if (state === "hover" || (type === "dial" && (state === "pressed" || state === "focus"))) {
@@ -201,7 +206,7 @@ for (const [selected, name, target] of [
 addCapture("inline/period-selected/rest", "input", ".mtrl-time-picker__inline .mtrl-time-picker__period [aria-checked='true']",
   { variant: "inline", group: "period-selector", selected: true }, "rest", { experimental: "inline" });
 
-await runFieldFixture("timepicker", cases, id => id.includes("/v3/") ? ["stateTarget"] : id === "input/scroll" ? ["surface", "content", "actionButtons", "scroll", "separator", "period", "selectedPeriod", "restPeriod"] : id === "input/inline" ? ["inline", "inlineSide"] : [
+await runFieldFixture("timepicker", cases, id => id.includes("/v3/") ? ["stateTarget"] : id.startsWith("input/scroll") ? ["surface", "content", "actions", "actionButtons", "scroll", "separator", "period", "selectedPeriod", "restPeriod"] : id === "input/inline" ? ["inline", "inlineSide"] : [
   "surface", "title", "hours", "mins", "separator", "confirm", "cancel", "toggle",
   ...(id.includes("/24h/") || id.endsWith("/seconds") ? [] : ["period", "selectedPeriod", "restPeriod"]),
   ...(id.startsWith("dial/") ? ["dial", "handle", "center", "track", "dialRest", "dialSelected"] : ["inputLabel"]),
