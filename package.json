@@ -512,6 +512,11 @@
       "svelte": "./dist/svelte/SegmentedButton.svelte",
       "import": "./dist/svelte/SegmentedButton.svelte"
     },
+    "./svelte/segment": {
+      "types": "./dist/svelte/Segment.svelte.d.ts",
+      "svelte": "./dist/svelte/Segment.svelte",
+      "import": "./dist/svelte/Segment.svelte"
+    },
     "./core": {
       "types": "./dist/core/index.d.ts",
       "import": "./dist/core/index.js"
