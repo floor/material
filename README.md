@@ -149,13 +149,13 @@ What a bundler keeps, minified and gzipped (kB is 1,000 bytes), measured from th
 | Import | gzip |
 |--------|-----:|
 | `createButton` from `material`, with code splitting: the initial chunks (the progress indicator loads on demand) | 8.7 kB |
-| `createButton`, without code splitting (the progress indicator included) | 16.1 kB |
-| `createButton`, `createTextField` and `createCheckbox`, without code splitting | 22.8 kB |
-| Everything the root exports (`export * from 'material'`), without code splitting | 158.2 kB |
+| `createButton`, without code splitting (the progress indicator included) | 16.3 kB |
+| `createButton`, `createTextField` and `createCheckbox`, without code splitting | 23.3 kB |
+| Everything the root exports (`export * from 'material'`), without code splitting | 163.6 kB |
 | `material/styles/base` | 3.1 kB |
-| `material/styles/base-lite` | 1.7 kB |
+| `material/styles/base-lite` | 1.8 kB |
 | `material/styles/base` and `material/styles/button` | 5.8 kB |
-| `material/styles`, the full stylesheet | 70.1 kB |
+| `material/styles`, the full stylesheet | 58.6 kB |
 <!-- /sizes -->
 
 `bun run size` measures the initial and deferred JavaScript for each component. Release checks report the change from the previous release. Each component's page on [md3.io](https://md3.io/components/) gives its size. The measured table — minified, gzipped and deferred, per component against the core kernel — is in [SIZES.md](https://github.com/floor/material/blob/main/SIZES.md).
