@@ -591,7 +591,7 @@
         "m3Token": "md.comp.outlined-segmented-button.focus.indicator.color",
         "case": "single/focus (selected)",
         "element": "segment",
-        "state": "focus",
+        "state": "rest",
         "density": 0,
         "spec": {
           "value": "Secondary",
@@ -634,7 +634,7 @@
         "m3Token": "md.comp.outlined-segmented-button.focus.indicator.outline.offset",
         "case": "single/focus (selected)",
         "element": "segment",
-        "state": "focus",
+        "state": "rest",
         "density": 0,
         "spec": {
           "value": "2dp",
@@ -667,7 +667,7 @@
         "m3Token": "md.comp.outlined-segmented-button.focus.indicator.thickness",
         "case": "single/focus (selected)",
         "element": "segment",
-        "state": "focus",
+        "state": "rest",
         "density": 0,
         "spec": {
           "value": "3dp",
@@ -700,7 +700,7 @@
         "m3Token": "md.comp.outlined-segmented-button.focus.state-layer.opacity",
         "case": "single/focus (selected)",
         "element": "state layer",
-        "state": "focus",
+        "state": "rest",
         "density": 0,
         "spec": {
           "value": "0.1",
@@ -956,7 +956,7 @@
         "m3Token": "md.comp.outlined-segmented-button.selected.focus.icon.color",
         "case": "single/focus (selected)",
         "element": "icon",
-        "state": "focus",
+        "state": "rest",
         "density": 0,
         "spec": {
           "value": "OnSecondaryContainer",
@@ -1004,7 +1004,7 @@
         "m3Token": "md.comp.outlined-segmented-button.selected.focus.label-text.color",
         "case": "single/focus (selected)",
         "element": "label",
-        "state": "focus",
+        "state": "rest",
         "density": 0,
         "spec": {
           "value": "OnSecondaryContainer",
@@ -1052,7 +1052,7 @@
         "m3Token": "md.comp.outlined-segmented-button.selected.focus.state-layer.color",
         "case": "single/focus (selected)",
         "element": "state layer",
-        "state": "focus",
+        "state": "rest",
         "density": 0,
         "spec": {
           "value": "OnSecondaryContainer",
@@ -1373,7 +1373,7 @@
         "m3Token": "md.comp.outlined-segmented-button.unselected.focus.icon.color",
         "case": "single/focus (unselected)",
         "element": "icon",
-        "state": "focus",
+        "state": "rest",
         "density": 0,
         "spec": {
           "value": "OnSurface",
@@ -1421,7 +1421,7 @@
         "m3Token": "md.comp.outlined-segmented-button.unselected.focus.label-text.color",
         "case": "single/focus (unselected)",
         "element": "label",
-        "state": "focus",
+        "state": "rest",
         "density": 0,
         "spec": {
           "value": "OnSurface",
@@ -1469,7 +1469,7 @@
         "m3Token": "md.comp.outlined-segmented-button.unselected.focus.state-layer.color",
         "case": "single/focus (unselected)",
         "element": "state layer",
-        "state": "focus",
+        "state": "rest",
         "density": 0,
         "spec": {
           "value": "OnSurface",
@@ -2197,7 +2197,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "de0d70467b1b77e160f66c640405601de80c7da5bce1c621ad360904666cf8be",
-    "measurementHash": "5370a2b23d4371f765893213334906f546ab89398776a6664cd21bd5e9f0c0dd"
+    "inputHash": "240066474a1f30156cca44e19c8ed8aa86d6cdee82d2e6259cf8366012925eba",
+    "measurementHash": "0e9a17a47234616b71c6467739904e74f7eb64d1072411f8948e4d8f0c4c6a64"
   }
 }
