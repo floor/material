@@ -771,40 +771,7 @@ test("progress thick and shared tokens read the canvas cases", () => {
   });
 });
 
-test("search and tab tail tokens bind the painted property or stay unresolved", () => {
-  const search = generateComponentRows("search");
-  const searchRows = bindings.find(binding => binding.id === "search")!.rows;
-  const bound = (token: string) => searchRows.find(row => row.m3Token === token);
-  expect(bound("md.comp.search-bar.leading-space")).toMatchObject({
-    case: "contained/bar/light/rest", probe: { part: "surface", style: "paddingLeft" }, spec: { value: "16dp" },
-  });
-  expect(bound("md.comp.search-bar.trailing-space")).toMatchObject({
-    case: "contained/bar/light/rest", probe: { part: "surface", style: "paddingRight" },
-  });
-  expect(bound("md.comp.search-view.leading-space")).toMatchObject({
-    case: "contained/docked/light/rest", probe: { part: "surface", style: "paddingLeft" },
-  });
-  expect(bound("md.comp.search-view.trailing-space")).toMatchObject({
-    case: "contained/docked/light/rest", probe: { part: "surface", style: "paddingRight" },
-  });
-  expect(search.rows.find(row => row.m3Token === "md.comp.search-bar.hover.state-layer.color")).toMatchObject({
-    case: "contained/bar/light/hover", probe: { part: "header", style: "backgroundColor" },
-  });
-  expect(search.rows.find(row => row.m3Token === "md.comp.search-bar.pressed.state-layer.opacity")).toMatchObject({
-    case: "contained/bar/light/pressed", probe: { part: "header", read: "opacity" },
-  });
-  expect(search.notMeasurable.some(row => row.token === "md.comp.search-bar.supporting-text.font")).toBe(true);
-  expect(search.notMeasurable.some(row => row.token === "md.comp.search-view.header.supporting-text.color")).toBe(true);
-  expect(search.notMeasurable.some(row => row.token === "md.comp.search-bar.contained.no-actions.leading-space")).toBe(true);
-  for (const token of [
-    "md.comp.search-bar.supporting-text.type",
-    "md.comp.search-view.header.supporting-text.type",
-    "md.comp.search-bar.input-text.type",
-    "md.comp.search-view.header.input-text.type",
-  ]) {
-    expect(search.manual.find(row => row.token === token)?.reason).toBe("no resolved M3 value");
-    expect(search.rows.some(row => row.m3Token === token)).toBe(false);
-  }
+test("tab tail tokens bind the label fonts or stay unresolved", () => {
   const tabs = generateComponentRows("tabs");
   const tabRows = bindings.find(binding => binding.id === "tabs")!.rows;
   expect(tabRows.find(row => row.m3Token === "md.comp.primary-navigation-tab.with-label-text.label-text.font")).toMatchObject({

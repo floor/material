@@ -21,9 +21,6 @@ const tables: ComponentTables = {
     "trailing-icon": "trailingGlyph",
     "input-text": "input",
     "supporting-text": "label",
-    // Hover and pressed mix into the bar container. Pressed looks up its own part.
-    "state-layer": "header",
-    "pressed.state-layer": "header",
     avatar: "avatar",
     // The avatar's own box is the 30 dp child inside the 48 dp tap target.
     "avatar.size": "avatarGlyph",
@@ -69,20 +66,28 @@ const tables: ComponentTables = {
     { match: { variant: "view", state: "focus-visible" }, fixtureCase: "contained/docked/light/focus" },
     { match: { variant: "view", state: "rest" }, fixtureCase: "contained/docked/light/rest" },
   ],
-  declared: [
-    ...["md.comp.search-bar.supporting-text", "md.comp.search-view.header.supporting-text"].flatMap(prefix =>
-      ["color", "font", "size", "line-height", "tracking", "weight"].map(property => ({
-        suffix: `${prefix}.${property}`,
-        reason: "The bar and view header paint no supporting text. The label part is the input placeholder, and a suggestion line is a different element.",
-      }))),
-    {
-      suffix: "md.comp.search-bar.contained.no-actions.leading-space",
-      reason: "The bar always paints a leading icon, so the 16dp no-actions leading inset is never a separate edge.",
-    },
-  ],
   manual: [
     { suffix: "md.comp.search-view.container.elevation", reason: "the core keeps one container lookup per state, so a generated row would read the collapsed bar's header; the surface case measures the view" },
     { suffix: "md.comp.search-bar.container.elevation", reason: "The resting bar is Surface Container High with no default shadow, so Level3 is not a resting elevation; a hand check on 2026-12-07 confirmed it." },
+    ...["md.comp.search-bar.supporting-text", "md.comp.search-view.header.supporting-text"].flatMap(prefix =>
+      ["color", "font", "size", "line-height", "tracking", "weight", "type"].map(property => ({
+        suffix: `${prefix}.${property}`,
+        reason: "The fixture mounts no supporting text; its label part is the input placeholder, so a row would read the wrong element.",
+      }))),
+    ...["md.comp.search-bar", "md.comp.search-view"].flatMap(prefix =>
+      ["leading-space", "trailing-space"].map(property => ({
+        suffix: `${prefix}.${property}`,
+        reason: "The M3 space measures the bar's inset from the screen edge; the fixture bar is full width and the core rule reads the container padding, so the row is manual.",
+      }))),
+    {
+      suffix: "md.comp.search-bar.contained.no-actions.leading-space",
+      reason: "The bar always paints a leading icon, so this 16 dp inset is not a separate edge; the no-actions case only clears trailing actions.",
+    },
+    ...["hover", "pressed"].flatMap(state =>
+      ["color", "opacity"].map(property => ({
+        suffix: `md.comp.search-bar.${state}.state-layer.${property}`,
+        reason: "The bar mixes the state colour into the container background, so there is no separate state-layer element to read.",
+      }))),
   ],
 };
 
