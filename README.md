@@ -32,9 +32,10 @@ npm install material
 
 ## Why material
 
-- **Measured against Material 3.** For 3.17.2, the [published matrix](https://github.com/floor/material/blob/main/conformance/matrix/index.json)
-  has 886 rows across 38 component records, measured in Chromium and WebKit against the Material Design 3
-  guidelines (m3.material.io), read on a stated date, and Jetpack Compose Material 3 1.5.0, Google's own Material 3 library for Android. It covers 601 of 2,113 applicable Compose Material 3 component tokens (28.44%) and shows all 98 rows that differ from either reference.
+- **Measured against Material 3.** Every Material 3 component token is tracked against m3.material.io's
+  token tables and measured in Chromium and WebKit, with Jetpack Compose Material 3 1.5.0 compared.
+  Live figures and every differing row are published at [md3.io/specs](https://md3.io/specs), backed by
+  the [conformance matrix](https://github.com/floor/material/blob/main/conformance/matrix/index.json).
 - **One implementation across stacks.** Form controls participate in native forms and overlays use the
   browser's top layer.
 - **Server rendering.** Declarative shadow DOM on Node and Bun, styled at first paint.
