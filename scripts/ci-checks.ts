@@ -336,7 +336,14 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
   "datepicker-pressed-state:check": ["datepicker"],
   "search-trailing-space:check": ["search"],
   "search-focus-margins:check": ["search"],
-  "button-profile:check": ["button"],
+  "button-profile:check": ["button", "button-group"],
+  // The #820 width regression: these read the button-group sheet, and the
+  // fast tier missed them because they were not tagged to the component.
+  "preupgrade:check": ["button-group"],
+  "density:check": ["button-group"],
+  // check-spring-tokens.ts reads these sheets by path. A change to one of
+  // them has to run that check.
+  "spring-tokens:check": ["bottom-sheet", "button", "button-group", "checkbox", "chips", "drawer", "fab-menu", "list", "menu", "navigation-bar", "navigation-rail", "radios", "side-sheet", "slider", "snackbar", "split-button", "switch", "tabs", "timepicker", "toolbar"],
 };
 
 /**
@@ -414,6 +421,12 @@ export const classify = (file: string, components: ReadonlySet<string>, scripts:
   // The conformance matrix: its data and the modules that measure each component.
   if (file.startsWith("conformance/") || file.startsWith("scripts/conformance/")) {
     return { kind: "checks", checks: [CONFORMANCE, "matrix:variants:check"] };
+  }
+  // Element stylesheets feed the pre-upgrade sheet. A change there runs the
+  // styles group rather than the full matrix.
+  if (file.startsWith("src/styles/elements/")) {
+    const styles = GROUPS.find((group) => group.group === "styles");
+    if (styles) return { kind: "checks", checks: [...styles.checks] };
   }
   return { kind: "full", why: file };
 };
