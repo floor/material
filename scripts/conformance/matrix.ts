@@ -767,7 +767,7 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
                 }
               }
               if (bareSpecRole) {
-                if (result.role === null) return "no-value";
+                if (result.role === null) return metric.requireFont ? "drift" : "no-value";
                 return result.role === expected ? "match" : "drift";
               }
             }
@@ -790,7 +790,7 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
           throw new Error(`${id}: unsupported resolved reference for ${metric.style}`);
         };
         const manualScalar = (scalarSpec || scalar(compose) !== undefined) && measuredScalar === undefined;
-        const manualRole = bareSpecRole && result.role === null;
+        const manualRole = bareSpecRole && !metric.requireFont && result.role === null;
         const note = manualScalar || manualRole ? "Manual: the measured typography could not be resolved to a unique typescale value."
           : !weightOnly && result.role === null ? "The measured value could not be assigned a unique role." : "";
         component.properties.push({
