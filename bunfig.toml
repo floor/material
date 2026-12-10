@@ -1,0 +1,5 @@
+[test]
+# Browser and SSR fixtures spawn subprocess test runs and compile components on
+# first use; a loaded box can push an individual test past bun's 5 s default.
+# 20 s keeps a hang a failure and a slow machine out of the flake column.
+timeout = 20000
