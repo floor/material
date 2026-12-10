@@ -77,6 +77,7 @@ describe("the browser matrix", () => {
       "scaffold-drag-handle:check",
       "scaffold-rulers:check",
       "scaffold-third-pane:check",
+      "scaffold-reflow:check",
       "scaffold-nav-swap:check",
       "scaffold-webkit-zoom:check",
     ]);

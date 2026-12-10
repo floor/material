@@ -174,6 +174,7 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
   const marginMode = marginsOf(options.margins);
   if (marginMode !== "standard") root.setAttribute("data-margins", marginMode);
   if (options.safeAreas) root.setAttribute("data-safe-areas", "");
+  if (options.reflow) root.setAttribute("data-reflow", "");
 
   const widths = options.twoPaneMinWidth === undefined && options.fixedPaneWidth === undefined
     ? undefined : paneWidths(options.twoPaneMinWidth, options.fixedPaneWidth);
