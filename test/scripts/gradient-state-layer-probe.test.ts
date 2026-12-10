@@ -72,6 +72,25 @@ describe("linear-gradient state-layer probe", () => {
     expect(() => readProbe(new Map(), multi, probe, "bad/opacity", v => v)).toThrow(/solid linear-gradient/);
   });
 
+  test("pressed opacity combines both paints and requires the ripple to cover the layer", () => {
+    const row: CaseResult = {
+      id: "filled/m/ordinary/pressed composite", state: "pressed", density: 0, zoom: 1,
+      parts: {
+        layer: { rect: { x: 20, y: 20, width: 40, height: 40 }, style: { backgroundColor: "#FFFFFF", opacity: "0.08" } },
+        ripple: { rect: { x: 0, y: 0, width: 80, height: 80 }, style: { backgroundColor: "#FFFFFF", opacity: "0.1" } },
+      },
+    };
+    const probe = { part: "layer", read: "composite-opacity", overlay: "ripple" } as const;
+    const read = () => readProbe(new Map(), row, probe, row.id, v => v);
+    expect(read()).toBe("0.172");
+    row.parts.ripple!.style.backgroundColor = "rgba(255, 255, 255, 0.5)";
+    expect(read()).toBe("0.126");
+    row.parts.ripple!.rect.x = 40;
+    expect(read).toThrow("ripple does not cover");
+    row.parts.ripple = null;
+    expect(read).toThrow("missing part ripple");
+  });
+
   test("compareColour resolves a solid linear-gradient layer to its M3 colour role across themes", () => {
     const hover = makeCase(
       "linear-gradient(rgba(29, 27, 32, 0.08), rgba(29, 27, 32, 0.08))",

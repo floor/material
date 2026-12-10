@@ -19,10 +19,11 @@ import type { StateProbe } from "./state-driver";
 const SIZES = ["xs", "s", "m", "l", "xl"] as const;
 const VARIANTS = ["filled", "tonal", "outlined", "standard"] as const;
 
+const stateLayer = { name: "state layer", selector: ".mtrl-icon-button", pseudo: "::before" as const };
 const parts = [
   { name: "root", selector: ".mtrl-icon-button" },
   { name: "icon", selector: ".mtrl-icon-button__icon" },
-  { name: "state layer", selector: ".mtrl-icon-button", pseudo: "::before" as const },
+  stateLayer,
 ];
 
 // The control carries the interaction state; the icon and the state layer take
@@ -202,6 +203,36 @@ for (const variant of VARIANTS) {
 }
 addStateCase("outlined", "disabled", false);
 addStateCase("outlined", "disabled", true);
+
+// The steady pseudo is the clipped state-layer box. The transient wave is
+// deliberately larger and does not define the layer's dimensions.
+const stateLayerBox = { ...stateLayer, centeredPseudoBox: true };
+cases.push({
+  id: "filled/s/state-layer geometry", mount, config: { variant: "filled", size: "s" },
+  parts: [parts[0]!, stateLayerBox], properties,
+});
+
+const heldTarget = { selector: ".mtrl-icon-button:active:hover:not(:focus-visible)" };
+const heldWave = {
+  ...ripple,
+  selector: `${heldTarget.selector} > .mtrl-ripple > .mtrl-ripple-wave.active:not(.fade-out)`,
+};
+
+for (const { variant, selected } of [
+  ...VARIANTS.map(variant => ({ variant, selected: undefined })),
+  { variant: "filled", selected: false },
+  { variant: "filled", selected: true },
+]) {
+  const selection = selected === undefined ? undefined : selected ? "selected" : "unselected";
+  cases.push({
+    id: `${variant}/m/${selection ? `toggle ${selection}` : "ordinary"}/pressed composite`,
+    mount, config: { variant, size: "m", ...(selection && { toggle: true, selected }) },
+    state: "pressed",
+    stateProbe: { target, selection, marker: { selector: heldWave.selector } },
+    parts: [parts[0]!, stateLayerBox, heldWave, { name: "verifiedState", ...heldTarget }],
+    properties,
+  });
+}
 
 // Disabled, per variant.
 for (const variant of VARIANTS) {

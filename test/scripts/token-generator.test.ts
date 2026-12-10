@@ -754,6 +754,38 @@ test("icon-button spacing reads icon insets and pressed geometry keeps its size"
   expect(rows.find(row => row.m3Token === prefix + "medium.pressed.container.shape")?.case).toBe("filled/m/square pressed");
 });
 
+test("Icon Button pressed opacity and state-layer geometry use the painted parts", () => {
+  const { rows } = generateComponentRows("icon-button");
+  const row = (suffix: string) => rows.find(entry => entry.m3Token === `md.comp.icon-button.${suffix}`);
+  for (const [prefix, fixture] of [
+    ["", "filled/m/ordinary"],
+    ["filled.", "filled/m/ordinary"],
+    ["tonal.", "tonal/m/ordinary"],
+    ["standard.", "standard/m/ordinary"],
+    ["outlined.", "outlined/m/ordinary"],
+    ["unselected.", "filled/m/toggle unselected"],
+    ["selected.", "filled/m/toggle selected"],
+  ]) {
+    expect(row(prefix + "pressed.state-layer.opacity")).toMatchObject({
+      case: fixture + "/pressed composite",
+      probe: { part: "state layer", read: "composite-opacity", overlay: "ripple wave" },
+      spec: { value: "0.1" },
+    });
+  }
+  for (const dimension of ["size", "width", "height"]) {
+    expect(row("state-layer." + dimension)).toMatchObject({
+      case: "filled/s/state-layer geometry",
+      probe: { part: "state layer", box: dimension === "height" ? "height" : "width" },
+      spec: { value: "40dp" },
+    });
+  }
+  expect(row("state-layer.shape")).toMatchObject({
+    case: "filled/s/state-layer geometry",
+    probe: { part: "state layer", style: "borderTopLeftRadius" },
+    spec: { value: "CornerFull" },
+  });
+});
+
 test("progress thick and shared tokens read the canvas cases", () => {
   const rows = bindings.find(binding => binding.id === "progress")!.rows;
   const row = (token: string) => rows.find(entry => entry.m3Token === token || entry.m3Tokens?.includes(token));
