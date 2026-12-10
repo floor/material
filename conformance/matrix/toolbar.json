@@ -362,6 +362,72 @@
         "issue": null
       },
       {
+        "id": "toolbar/m3/toolbar/docked/container/max-spacing",
+        "property": "Container max spacing",
+        "aspect": "spacing",
+        "m3Token": "md.comp.toolbar.docked.container.max-spacing",
+        "case": "docked/standard/center",
+        "element": "bar",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "32dp (maximum)",
+          "url": "https://m3.material.io/components/toolbars/specs",
+          "section": "Tokens & specs · md.comp.toolbar.docked.container.max-spacing",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "32px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "toolbar/m3/toolbar/docked/container/min-spacing",
+        "property": "Container min spacing",
+        "aspect": "spacing",
+        "m3Token": "md.comp.toolbar.docked.container.min-spacing",
+        "case": "docked/standard/base/light",
+        "element": "bar",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "4dp (minimum)",
+          "url": "https://m3.material.io/components/toolbars/specs",
+          "section": "Tokens & specs · md.comp.toolbar.docked.container.min-spacing",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "4px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "toolbar/m3/toolbar/docked/container/shape",
         "property": "Container shape",
         "aspect": "shape",
@@ -4455,7 +4521,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "2dc5eabc26150d6f0b73c7181566d493a36d6d541b3b6f960c7f36316f8e77a4",
-    "measurementHash": "5311377fe2da0d0eecbf859430f3155863411e1e2bc2582ea8ce77fdf63f9cea"
+    "inputHash": "c810724957ca86250c5089bb923530df9e2f775f31fe22864cc891b35fd2c421",
+    "measurementHash": "f471ceaca2e9b9e94507bf66c283eecd792d5792c882cbca20af0b9113db2f12"
   }
 }
