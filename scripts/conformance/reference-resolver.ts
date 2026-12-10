@@ -234,6 +234,12 @@ const missingVariants = [
   { pattern: /^md\.comp\.(?:outlined|filled)-select\.text-field\.(?:error\.)?(?:hover\.|focus\.|disabled\.)?leading-icon\.(?:color|opacity|size)$/, key: "select/leading-icon", issue: 1168 },
   { pattern: /^md\.comp\.app-bar\.(?:small|medium|large)\.subtitle\.font$/, key: "app-bar/subtitle", issue: 1236 },
   { pattern: /^md\.comp\.sheet\.side\.detached\.container\.shape$/, key: "side-sheet/detached", issue: 1237 },
+  {
+    pattern: /^md\.comp\.sheet\.side\.docked\.divider\.color$/,
+    key: "side-sheet/docked-divider",
+    issue: 1379,
+    reason: "The docked side sheet does not paint a divider.",
+  },
   { pattern: /^md\.comp\.dialog\.with-icon\.icon\.(?:color|size)$/, key: "dialog/with-icon", issue: 1238 },
   { pattern: /^md\.comp\.full-screen-dialog\.(?:header\.on-scroll\.container\.(?:color|elevation)|action-bar\.on-scroll\.container\.elevation)$/, key: "full-screen-dialog/on-scroll", issue: 1238 },
   { pattern: /^md\.comp\.(?:filled|outlined)-autocomplete\.menu\./, key: "text-field/autocomplete-menu", issue: 1306 },
@@ -403,7 +409,8 @@ function resolveEntry(entry: CatalogueEntry, measured: boolean): Resolution {
   const variant = missingVariants.find(gap => gap.pattern.test(token));
   if (variant) return {
     ...base, state: "not-implemented", reasonCode: "unimplemented-variant",
-    reason: "The current M3 variant is missing from the library", issue: variant.issue, issueKey: variant.key,
+    reason: "reason" in variant ? variant.reason : "The current M3 variant is missing from the library",
+    issue: variant.issue, issueKey: variant.key,
   };
   const reasonCode = cannotMeasure(entry);
   if (reasonCode) return { ...base, state: "not-measurable", reasonCode, reason: measurementLimits[reasonCode] };

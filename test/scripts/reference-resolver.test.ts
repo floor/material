@@ -145,14 +145,14 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
     expect(resolveToken("md.comp.navigation-drawer.scrim.color")).toMatchObject({
       state: "not-yet-measured", inDenominator: true,
     });
-    expect(missing).toHaveLength(401);
+    expect(missing).toHaveLength(402);
     expect(missing.every(row => row.inDenominator && row.reasonCode === "unimplemented-variant")).toBe(true);
     expect([...counts].map(([issue, tokens]) => [issue, tokens.length]).sort()).toEqual([
       [1125, 24], [1126, 33], [1134, 20], [1135, 21], [1136, 28],
       [1141, 13], [1142, 12], [1143, 15], [1144, 8],
       [1146, 6], [1147, 3], [1148, 7], [1150, 1],
       [1154, 65], [1155, 3], [1158, 6], [1159, 15], [1161, 1], [1162, 1], [1163, 1], [1164, 1], [1166, 5], [1167, 2], [1168, 18],
-      [1236, 3], [1237, 1], [1238, 5], [1306, 34], [1312, 2], [1318, 25], [1334, 4], [1354, 2], [981, 16],
+      [1236, 3], [1237, 1], [1238, 5], [1306, 34], [1312, 2], [1318, 25], [1334, 4], [1354, 2], [1379, 1], [981, 16],
     ]);
     expect(resolveToken("md.comp.extended-fab.surface.container.color")).toMatchObject({
       state: "not-implemented", inDenominator: true, issue: 1154, issueKey: "fab/surface", reasonCode: "unimplemented-variant",
@@ -201,6 +201,13 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
         state: "not-implemented", inDenominator: true, issue, issueKey: key, reasonCode: "unimplemented-variant",
       });
     }
+  });
+
+  test("an absent side-sheet paint remains a tracked implementation gap", () => {
+    expect(resolveToken("md.comp.sheet.side.docked.divider.color")).toMatchObject({
+      state: "not-implemented", inDenominator: true, issue: 1379,
+      reason: "The docked side sheet does not paint a divider.",
+    });
   });
 
   test("the date-picker spec spelling typos leave the denominator and name their replacement", () => {

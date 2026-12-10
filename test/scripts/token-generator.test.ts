@@ -289,6 +289,11 @@ test("sheet catalogue families distinguish docked variants from a detached fixtu
   });
   expect(row(side, "side.docked.container.width")?.case).toBe("docked");
   expect(row(side, "side.detached.container.shape")?.case).toBe("detached");
+  expect(generateComponentRows("side-sheet").rows.find(entry => entry.m3Token === "md.comp.sheet.side.docked.container.height")).toMatchObject({
+    case: "standard/ltr/end/light",
+    probe: { part: "surface", ratio: "height", relativeTo: "viewport" },
+    spec: { value: "100%" },
+  });
   const docked = generateComponentRows("side-sheet", { ...sheets, cases: sheets.cases.slice(0, 1) });
   expect(docked.manual.find(entry => entry.token === "md.comp.sheet.side.detached.container.shape")?.reason)
     .toContain("no matching fixture case");
