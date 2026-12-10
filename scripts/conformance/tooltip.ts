@@ -75,6 +75,8 @@ const target = "#tooltip-target";
 const tooltip = ".mtrl-tooltip--visible";
 const properties = [...fieldProperties,
   "textAlign", "position", "pointerEvents", "transitionDuration", "transitionTimingFunction", "borderTopWidth",
+  // The plain limit tokens read these. The shared list has minHeight and maxWidth only.
+  "maxHeight", "minWidth",
 ];
 const parts = [
   part("target", target), part("surface", tooltip), part("container", tooltip),
