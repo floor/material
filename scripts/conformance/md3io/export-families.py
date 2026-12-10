@@ -540,6 +540,14 @@ def build(slug, comp):
             mstatus = {"match": "match", "drift": "differs", "no-value": "not-yet-measured"}.get(st, "not-yet-measured")
             if st == "no-value":
                 mreason = "measured but no comparable value"
+            # A declared not-measurable token with no comparable reference value
+            # stays not-measurable: its row measures the library side only.
+            declared = TOKEN_CLASS.get(n) or {}
+            if declared.get("declared") and (row.get("spec") or {}).get("value") is None:
+                mstatus = "not-measurable"
+                mreason = declared.get("reason") or ""
+                mval = None
+                mres = None
             if st == "drift" and row.get("candidate") is True:
                 mstatus = "drift-candidate"
         if not row and n in TOKEN_CLASS and TOKEN_CLASS[n]["state"] == "not-applicable":
