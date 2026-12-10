@@ -763,7 +763,7 @@ test("icon-button colour and large default space tokens alias the matching measu
 });
 
 test("navigation drawer container shape reads the end-edge radii", () => {
-  const { rows, manual, noValue } = generateComponentRows("navigation-drawer");
+  const { rows, manual, noValue, notMeasurable } = generateComponentRows("navigation-drawer");
   expect(rows.find(row => row.m3Token === "md.comp.navigation-drawer.container.shape")).toMatchObject({
     case: "standard/light/ltr/selected/rest/0",
     spec: { value: "CornerLarge" },
@@ -775,10 +775,20 @@ test("navigation drawer container shape reads the end-edge radii", () => {
   });
   expect(generatedTokenSpec("navigation-drawer", "md.comp.navigation-drawer.container.shape")?.value).toBe("CornerLarge");
   expect(rows.find(row => row.m3Token === "md.comp.navigation-drawer.container.height")).toMatchObject({
-    case: "standard/light/ltr/selected/rest/0", probe: { part: "container", ratio: "height", relativeTo: "root" },
+    case: "standard/light/ltr/selected/rest/0",
+    spec: { value: "100%" },
+    probe: { part: "container", ratio: "height", relativeTo: "root" },
   });
-  expect(manual.find(entry => entry.token === "md.comp.navigation-drawer.scrim.color")?.reason)
+  expect(notMeasurable.find(entry => entry.token === "md.comp.navigation-drawer.scrim.color")?.reason)
     .toBe("The pinned M3 token names palette leaf md.ref.palette.neutral-variant20 rather than a theme colour role.");
+  expect(generateComponentRows("navigation-bar").rows.find(row => row.m3Token === "md.comp.nav-bar.container.shadow-color")).toMatchObject({
+    case: "vertical/light/ltr/selected/rest/0",
+    probe: { part: "container", style: "boxShadow", shadowColour: true },
+    spec: { value: "Shadow" },
+  });
+  expect(generateComponentRows("navigation-rail").manual.find(entry =>
+    entry.token === "md.comp.nav-rail.expanded.vertical.trailing-space")?.reason)
+    .toBe("The published token gives a value without identifying the two geometry edges.");
   for (const token of ["headline.font", "large-badge-label.font"]) {
     expect(manual.find(entry => entry.token === `md.comp.navigation-drawer.${token}`)?.reason)
       .toBe("font-family comparison needs a shared font contract");

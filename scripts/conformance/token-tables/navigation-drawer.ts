@@ -47,7 +47,7 @@ const tables: ComponentTables = {
     "md.comp.navigation-drawer.container.width": "navigation-drawer/container-width/modal",
     "md.comp.navigation-drawer.active.label-text.weight": "navigation-drawer/label-weight/standard/selected",
   },
-  manual: [
+  declared: [
     { suffix: "scrim.color", reason: "The pinned M3 token names palette leaf md.ref.palette.neutral-variant20 rather than a theme colour role." },
   ],
 };
