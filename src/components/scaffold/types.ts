@@ -6,8 +6,8 @@ export type ScaffoldLayout = "list-detail" | "supporting-pane" | "split-pane" | 
 /** Pane names across the scaffold layouts. */
 export type ScaffoldPane = "list" | "detail" | "main" | "supporting" | "feed" | "primary" | "secondary" | "extra";
 
-/** The regions around the panes. */
-export type ScaffoldRegion = "top" | "bottom" | "leading" | "trailing";
+/** The regions around the panes. Top and bottom rails sit between the bars and the panes. */
+export type ScaffoldRegion = "top" | "bottom" | "leading" | "trailing" | "top-rail" | "bottom-rail";
 
 /** The edges of a single pane that can hold a pane-scoped bar. */
 export type ScaffoldPaneBarEdge = "top" | "bottom";
@@ -111,6 +111,13 @@ export interface ScaffoldConfig {
   leading?: HTMLElement;
   /** A rail at the trailing side. Not rendered under 600px. */
   trailing?: HTMLElement;
+  /**
+   * A control strip in the top rail region, between the top bar and the panes:
+   * a toolbar, a chat input or a FAB (M3 scaffold rails).
+   */
+  topRail?: HTMLElement;
+  /** A control strip in the bottom rail region, between the panes and the bottom bar: a toolbar, a chat input or a FAB. */
+  bottomRail?: HTMLElement;
   /** The content of each pane of the layout */
   panes?: Partial<Record<ScaffoldPane, HTMLElement>>;
   /** Declares pane-bar rows, including empty rows. Fill them with `setPaneBar`. */

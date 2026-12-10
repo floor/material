@@ -108,10 +108,12 @@ $page-preview: true !default;
   // columns empty.
   container-type: var(#{$p}-frame-container-type, inline-size);
   grid-template-columns: auto $one-column auto;
-  grid-template-rows: auto $one-column auto;
+  grid-template-rows: auto auto $one-column auto auto;
   grid-template-areas:
     "leading top trailing"
+    "leading top-rail trailing"
     "leading area trailing"
+    "leading bottom-rail trailing"
     "leading bottom trailing";
   @include scaffold-safe-rulers;
 
@@ -128,7 +130,9 @@ $page-preview: true !default;
   &__top,
   &__bottom,
   &__leading,
-  &__trailing {
+  &__trailing,
+  &__top-rail,
+  &__bottom-rail {
     // The frame is the query container, so its regions publish the column count.
     @include scaffold-ruler-size(4, 16px);
     #{$p}-margin-start: var(#{$p}-frame-leading-padding, var(#{$p}-margin-leading, var(#{$p}-margin-default)));
@@ -148,11 +152,11 @@ $page-preview: true !default;
   // Library margin density steps using Compose MeasurementTokens
   // (Space100=8dp, Space200=16dp, Space300=24dp, Space400=32dp); M3 specifies
   // only that margin rulers may be made narrower or wider.
-  &[data-margins="compact"] > :is(&__area, &__top, &__bottom, &__leading, &__trailing) {
+  &[data-margins="compact"] > :is(&__area, &__top, &__bottom, &__leading, &__trailing, &__top-rail, &__bottom-rail) {
     #{$p}-margin-default: 8px;
   }
 
-  &[data-margins="wide"] > :is(&__area, &__top, &__bottom, &__leading, &__trailing) {
+  &[data-margins="wide"] > :is(&__area, &__top, &__bottom, &__leading, &__trailing, &__top-rail, &__bottom-rail) {
     #{$p}-margin-default: 24px;
   }
 
@@ -170,6 +174,28 @@ $page-preview: true !default;
   &__bottom {
     grid-area: bottom;
     min-inline-size: 0;
+  }
+
+  // The top and bottom rail regions hold a toolbar, a chat input or a FAB
+  // between a bar and the panes (M3 scaffold rails, read 2026-12-10:
+  // "A toolbar sits above the navigation bar"; on compact screens the top and
+  // bottom regions hold "toolbars", "chat inputs", FABs). The inline margins
+  // are the panes' own, so a rail control starts where the pane content does.
+  // An empty region is an empty row: it takes no space.
+  &__top-rail,
+  &__bottom-rail {
+    box-sizing: border-box;
+    min-inline-size: 0;
+    min-block-size: 0;
+    padding-inline: var(#{$p}-margin-start) var(#{$p}-margin-end);
+  }
+
+  &__top-rail {
+    grid-area: top-rail;
+  }
+
+  &__bottom-rail {
+    grid-area: bottom-rail;
   }
 
   // Not rendered under 600px: Material puts a bar or a modal there.
@@ -525,15 +551,17 @@ $page-preview: true !default;
   .#{$component}__top,
   .#{$component}__bottom,
   .#{$component}__leading,
-  .#{$component}__trailing {
+  .#{$component}__trailing,
+  .#{$component}__top-rail,
+  .#{$component}__bottom-rail {
     @include scaffold-ruler-size(8, 24px);
   }
 
-  .#{$component}[data-margins="compact"] > :is(.#{$component}__area, .#{$component}__top, .#{$component}__bottom, .#{$component}__leading, .#{$component}__trailing) {
+  .#{$component}[data-margins="compact"] > :is(.#{$component}__area, .#{$component}__top, .#{$component}__bottom, .#{$component}__leading, .#{$component}__trailing, .#{$component}__top-rail, .#{$component}__bottom-rail) {
     #{$p}-margin-default: 16px;
   }
 
-  .#{$component}[data-margins="wide"] > :is(.#{$component}__area, .#{$component}__top, .#{$component}__bottom, .#{$component}__leading, .#{$component}__trailing) {
+  .#{$component}[data-margins="wide"] > :is(.#{$component}__area, .#{$component}__top, .#{$component}__bottom, .#{$component}__leading, .#{$component}__trailing, .#{$component}__top-rail, .#{$component}__bottom-rail) {
     #{$p}-margin-default: 32px;
   }
 
@@ -643,7 +671,9 @@ $page-preview: true !default;
   .#{$component}__top,
   .#{$component}__bottom,
   .#{$component}__leading,
-  .#{$component}__trailing {
+  .#{$component}__trailing,
+  .#{$component}__top-rail,
+  .#{$component}__bottom-rail {
     #{$p}-columns: 12;
   }
 
@@ -977,22 +1007,32 @@ $page-preview: true !default;
       // A single flex line puts these bars beside the panes, so the frame is
       // short until upgrade. Each bar takes its own row, above and below.
       > [slot='top'],
-      > [slot='bottom'] {
+      > [slot='bottom'],
+      > [slot='top-rail'],
+      > [slot='bottom-rail'] {
         flex-basis: 100%;
         flex-grow: 0;
         flex-shrink: 0;
       }
 
       > [slot='top'] {
-        order: -1;
+        order: -2;
       }
 
       > #{c.tag('app-bar')}[slot='top']:not(:defined) {
         position: static;
       }
 
-      > [slot='bottom'] {
+      > [slot='top-rail'] {
+        order: -1;
+      }
+
+      > [slot='bottom-rail'] {
         order: 1;
+      }
+
+      > [slot='bottom'] {
+        order: 2;
       }
 
       > :is([slot='leading'], [slot='trailing']) {
@@ -1015,11 +1055,11 @@ $page-preview: true !default;
       &:has(> [slot='leading'], > [slot='trailing']) {
         display: grid;
         grid-template-columns: auto auto #{$one-column} auto;
-        grid-template-rows: auto #{$one-column} auto;
+        grid-template-rows: auto auto #{$one-column} auto auto;
 
         > [slot='leading'] {
           grid-column: 1;
-          grid-row: 1 / 4;
+          grid-row: 1 / 6;
         }
 
         > [slot='top'] {
@@ -1028,20 +1068,30 @@ $page-preview: true !default;
           order: 0;
         }
 
-        > :is([slot='list'], [slot='detail']) {
+        > [slot='top-rail'] {
           grid-column: 2 / 4;
           grid-row: 2;
         }
 
-        > [slot='bottom'] {
+        > :is([slot='list'], [slot='detail']) {
           grid-column: 2 / 4;
           grid-row: 3;
+        }
+
+        > [slot='bottom-rail'] {
+          grid-column: 2 / 4;
+          grid-row: 4;
+        }
+
+        > [slot='bottom'] {
+          grid-column: 2 / 4;
+          grid-row: 5;
           order: 0;
         }
 
         > [slot='trailing'] {
           grid-column: 4;
-          grid-row: 1 / 4;
+          grid-row: 1 / 6;
         }
       }
 
@@ -1130,18 +1180,22 @@ $page-preview: true !default;
       container: mtrl-preupgrade-scaffold / inline-size;
 
       > [slot='top'],
-      > [slot='bottom'] {
+      > [slot='bottom'],
+      > [slot='top-rail'],
+      > [slot='bottom-rail'] {
         flex-basis: 100%;
         flex-grow: 0;
         flex-shrink: 0;
       }
 
-      > [slot='top'] { order: -2; }
+      > [slot='top'] { order: -3; }
+      > [slot='top-rail'] { order: -2; }
       > [slot='leading'] { order: -1; flex: 0 0 auto; }
       > [slot='primary'] { order: 0; }
       > [slot='secondary'] { order: 1; }
       > [slot='trailing'] { order: 2; flex: 0 0 auto; }
-      > [slot='bottom'] { order: 3; }
+      > [slot='bottom-rail'] { order: 3; }
+      > [slot='bottom'] { order: 4; }
 
       > :is([slot='leading'], [slot='trailing']) {
         display: none;
@@ -1206,15 +1260,17 @@ $page-preview: true !default;
         position: relative;
         display: grid;
         grid-template-columns: auto $one-column minmax(0, calc(50% - 12px)) auto;
-        grid-template-rows: auto $one-column auto;
+        grid-template-rows: auto auto $one-column auto auto;
         align-items: start;
         align-content: stretch;
 
         > [slot='top'] { grid-area: 1 / 1 / 2 / -1; }
-        > [slot='bottom'] { grid-area: 3 / 1 / 4 / -1; }
-        > [slot='leading'] { grid-area: 2 / 1; }
-        > [slot='trailing'] { grid-area: 2 / 4; }
-        > :is([slot='primary'], [slot='secondary']) { grid-area: 2 / 2 / 3 / 4; }
+        > [slot='top-rail'] { grid-area: 2 / 1 / 3 / -1; }
+        > [slot='bottom-rail'] { grid-area: 4 / 1 / 5 / -1; }
+        > [slot='bottom'] { grid-area: 5 / 1 / 6 / -1; }
+        > [slot='leading'] { grid-area: 3 / 1; }
+        > [slot='trailing'] { grid-area: 3 / 4; }
+        > :is([slot='primary'], [slot='secondary']) { grid-area: 3 / 2 / 4 / 4; }
 
         @container mtrl-preupgrade-scaffold (width >= 600px) {
           > [slot='primary'] { grid-column: 2; }
@@ -1226,7 +1282,7 @@ $page-preview: true !default;
           &::after {
             content: "";
             position: absolute;
-            grid-area: 2 / 1 / 3 / -1;
+            grid-area: 3 / 1 / 4 / -1;
             left: 50%;
             top: 50%;
             width: 4px;
@@ -1244,8 +1300,11 @@ $page-preview: true !default;
     // logical margins so the additional gap and the trailing pane mirror together.
     &:not([data-mtrl-ssr], :has(> style:first-child))[extra-open][layout='supporting-pane'] {
       > :is([slot='top'], [slot='bottom']) { flex: 0 0 100%; }
-      > [slot='top'] { order: -2; }
-      > [slot='bottom'] { order: 4; }
+      > [slot='top-rail'], > [slot='bottom-rail'] { flex: 0 0 100%; }
+      > [slot='top'] { order: -3; }
+      > [slot='top-rail'] { order: -2; }
+      > [slot='bottom-rail'] { order: 4; }
+      > [slot='bottom'] { order: 5; }
       > :is([slot='leading'], [slot='trailing']) { display: none; }
       > :is([slot='main'], [slot='supporting']) {
         min-inline-size: 0;
@@ -1322,11 +1381,13 @@ $page-preview: true !default;
       &:is(:not([layout]), [layout='list-detail']):has(> [slot='leading'], > [slot='trailing']) {
         grid-template-columns: auto auto #{$one-column} auto auto;
         > [slot='trailing'] { grid-column: 5; }
-        > :is([slot='top'], [slot='bottom']) { grid-column: 2 / 5; }
+        > :is([slot='top'], [slot='bottom'], [slot='top-rail'], [slot='bottom-rail']) { grid-column: 2 / 5; }
+        > [slot='top-rail'] { grid-row: 2; }
+        > [slot='bottom-rail'] { grid-row: 4; }
 
         @container mtrl-preupgrade-scaffold (width >= 1600px) {
           > [slot='extra'] {
-            grid-area: 2 / 4 / var(#{$p}-preview-extra-row-end, auto);
+            grid-area: 3 / 4 / var(#{$p}-preview-extra-row-end, auto);
           }
         }
       }
@@ -1339,8 +1400,8 @@ $page-preview: true !default;
     &:not([data-mtrl-ssr], :has(> style:first-child)):is(:not([layout]), [layout='list-detail']):has(> [slot='list-top'], > [slot='list-bottom'], > [slot='detail-top'], > [slot='detail-bottom']) {
       display: grid;
       grid-template-columns: auto auto #{$one-column} auto auto;
-      grid-template-rows: auto auto minmax(0, 1fr) auto auto;
-      #{$p}-preview-extra-row-end: 5;
+      grid-template-rows: auto auto auto minmax(0, 1fr) auto auto auto;
+      #{$p}-preview-extra-row-end: 7;
       column-gap: 0;
       box-sizing: border-box;
       block-size: 100%;
@@ -1349,12 +1410,12 @@ $page-preview: true !default;
 
       > [slot='leading'] {
         grid-column: 1;
-        grid-row: 1 / 6;
+        grid-row: 1 / 8;
       }
 
       > [slot='trailing'] {
         grid-column: 5;
-        grid-row: 1 / 6;
+        grid-row: 1 / 8;
       }
 
       > [slot='top'] {
@@ -1362,21 +1423,31 @@ $page-preview: true !default;
         grid-row: 1;
       }
 
+      > [slot='top-rail'] {
+        grid-column: 2 / 5;
+        grid-row: 2;
+      }
+
+      > [slot='bottom-rail'] {
+        grid-column: 2 / 5;
+        grid-row: 6;
+      }
+
       > [slot='bottom'] {
         grid-column: 2 / 5;
-        grid-row: 5;
+        grid-row: 7;
       }
 
       > :is([slot='list-top'], [slot='detail-top']) {
         grid-column: 2 / 4;
-        grid-row: 2;
+        grid-row: 3;
         min-inline-size: 0;
         margin-inline: 16px;
       }
 
       > :is([slot='list'], [slot='detail']) {
         grid-column: 2 / 4;
-        grid-row: 2 / 5;
+        grid-row: 3 / 6;
         box-sizing: border-box;
         min-inline-size: 0;
         min-block-size: 0;
@@ -1385,27 +1456,27 @@ $page-preview: true !default;
 
       > :is([slot='list-bottom'], [slot='detail-bottom']) {
         grid-column: 2 / 4;
-        grid-row: 4;
+        grid-row: 5;
         min-inline-size: 0;
         margin-inline: 16px;
       }
 
       &:has(> [slot='list-top']) > [slot='list'],
       &[align-pane-bars] > :is([slot='list'], [slot='detail']) {
-        grid-row-start: 3;
+        grid-row-start: 4;
       }
 
       &:has(> [slot='list-bottom']) > [slot='list'],
       &[align-pane-bars] > :is([slot='list'], [slot='detail']) {
-        grid-row-end: 4;
+        grid-row-end: 5;
       }
 
       &:has(> [slot='detail-top']) > [slot='detail'] {
-        grid-row-start: 3;
+        grid-row-start: 4;
       }
 
       &:has(> [slot='detail-bottom']) > [slot='detail'] {
-        grid-row-end: 4;
+        grid-row-end: 5;
       }
 
       @container mtrl-preupgrade-scaffold (width < 840px) {
@@ -1437,7 +1508,7 @@ $page-preview: true !default;
 
       &[extra-open]:has(> [slot='extra']) {
         @container mtrl-preupgrade-scaffold (width >= 1600px) {
-          > [slot='extra'] { grid-area: 2 / 4 / 5; }
+          > [slot='extra'] { grid-area: 3 / 4 / 6; }
           > :is([slot='detail'], [slot='detail-top'], [slot='detail-bottom']) {
             margin-inline-end: var(#{$p}-preview-extra-end, var(#{$p}-margin-end));
           }
@@ -1455,7 +1526,7 @@ $page-preview: true !default;
     &:not([data-mtrl-ssr], :has(> style:first-child))[layout='supporting-pane']:has(> [slot='main-top'], > [slot='main-bottom'], > [slot='supporting-top'], > [slot='supporting-bottom']) {
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto;
-      grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+      grid-template-rows: auto auto auto minmax(0, 1fr) auto auto auto;
       column-gap: 0;
       box-sizing: border-box;
       block-size: 100%;
@@ -1467,18 +1538,20 @@ $page-preview: true !default;
       }
 
       > [slot='top'] { grid-column: 1 / -1; grid-row: 1; }
-      > [slot='bottom'] { grid-column: 1 / -1; grid-row: 5; }
+      > [slot='top-rail'] { grid-column: 1 / -1; grid-row: 2; }
+      > [slot='bottom-rail'] { grid-column: 1 / -1; grid-row: 6; }
+      > [slot='bottom'] { grid-column: 1 / -1; grid-row: 7; }
 
       > :is([slot='main-top'], [slot='supporting-top']) {
         grid-column: 1 / -1;
-        grid-row: 2;
+        grid-row: 3;
         min-inline-size: 0;
         margin-inline: 16px;
       }
 
       > :is([slot='main'], [slot='supporting']) {
         grid-column: 1 / -1;
-        grid-row: 2 / 5;
+        grid-row: 3 / 6;
         box-sizing: border-box;
         min-inline-size: 0;
         min-block-size: 0;
@@ -1487,17 +1560,17 @@ $page-preview: true !default;
 
       > :is([slot='main-bottom'], [slot='supporting-bottom']) {
         grid-column: 1 / -1;
-        grid-row: 4;
+        grid-row: 5;
         min-inline-size: 0;
         margin-inline: 16px;
       }
 
       &:has(> [slot='main-top']) > [slot='main'],
-      &[align-pane-bars] > :is([slot='main'], [slot='supporting']) { grid-row-start: 3; }
+      &[align-pane-bars] > :is([slot='main'], [slot='supporting']) { grid-row-start: 4; }
       &:has(> [slot='main-bottom']) > [slot='main'],
-      &[align-pane-bars] > :is([slot='main'], [slot='supporting']) { grid-row-end: 4; }
-      &:has(> [slot='supporting-top']) > [slot='supporting'] { grid-row-start: 3; }
-      &:has(> [slot='supporting-bottom']) > [slot='supporting'] { grid-row-end: 4; }
+      &[align-pane-bars] > :is([slot='main'], [slot='supporting']) { grid-row-end: 5; }
+      &:has(> [slot='supporting-top']) > [slot='supporting'] { grid-row-start: 4; }
+      &:has(> [slot='supporting-bottom']) > [slot='supporting'] { grid-row-end: 5; }
 
       @container mtrl-preupgrade-scaffold (width < 840px) {
         &:not([pane='supporting']) > :is([slot='supporting'], [slot='supporting-top'], [slot='supporting-bottom']),
@@ -1549,7 +1622,7 @@ $page-preview: true !default;
     &:not([data-mtrl-ssr], :has(> style:first-child))[layout='split-pane']:has(> [slot='primary-top'], > [slot='primary-bottom'], > [slot='secondary-top'], > [slot='secondary-bottom']) {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, calc(50% - 12px));
-      grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+      grid-template-rows: auto auto auto minmax(0, 1fr) auto auto auto;
       column-gap: 0;
       box-sizing: border-box;
       block-size: 100%;
@@ -1557,18 +1630,20 @@ $page-preview: true !default;
       container: mtrl-preupgrade-scaffold / inline-size;
 
       > [slot='top'] { grid-column: 1 / -1; grid-row: 1; order: 0; }
-      > [slot='bottom'] { grid-column: 1 / -1; grid-row: 5; order: 0; }
+      > [slot='top-rail'] { grid-column: 1 / -1; grid-row: 2; order: 0; }
+      > [slot='bottom-rail'] { grid-column: 1 / -1; grid-row: 6; order: 0; }
+      > [slot='bottom'] { grid-column: 1 / -1; grid-row: 7; order: 0; }
 
       > :is([slot='primary-top'], [slot='secondary-top']) {
         grid-column: 1 / -1;
-        grid-row: 2;
+        grid-row: 3;
         min-inline-size: 0;
         margin-inline: 16px;
       }
 
       > :is([slot='primary'], [slot='secondary']) {
         grid-column: 1 / -1;
-        grid-row: 2 / 5;
+        grid-row: 3 / 6;
         box-sizing: border-box;
         min-inline-size: 0;
         min-block-size: 0;
@@ -1578,17 +1653,17 @@ $page-preview: true !default;
 
       > :is([slot='primary-bottom'], [slot='secondary-bottom']) {
         grid-column: 1 / -1;
-        grid-row: 4;
+        grid-row: 5;
         min-inline-size: 0;
         margin-inline: 16px;
       }
 
       &:has(> [slot='primary-top']) > [slot='primary'],
-      &[align-pane-bars] > :is([slot='primary'], [slot='secondary']) { grid-row-start: 3; }
+      &[align-pane-bars] > :is([slot='primary'], [slot='secondary']) { grid-row-start: 4; }
       &:has(> [slot='primary-bottom']) > [slot='primary'],
-      &[align-pane-bars] > :is([slot='primary'], [slot='secondary']) { grid-row-end: 4; }
-      &:has(> [slot='secondary-top']) > [slot='secondary'] { grid-row-start: 3; }
-      &:has(> [slot='secondary-bottom']) > [slot='secondary'] { grid-row-end: 4; }
+      &[align-pane-bars] > :is([slot='primary'], [slot='secondary']) { grid-row-end: 5; }
+      &:has(> [slot='secondary-top']) > [slot='secondary'] { grid-row-start: 4; }
+      &:has(> [slot='secondary-bottom']) > [slot='secondary'] { grid-row-end: 5; }
 
       @container mtrl-preupgrade-scaffold (width < 600px) {
         &:not([pane='secondary']) > :is([slot='secondary'], [slot='secondary-top'], [slot='secondary-bottom']),

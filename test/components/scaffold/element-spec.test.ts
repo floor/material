@@ -44,10 +44,10 @@ suite("the scaffold's spec, as the adapters read it", () => {
     expect(names.filter((name) => /^(size|visible|rulers)$/.test(name))).toEqual([]);
   });
 
-  test("the four events and the twenty-six slots, by name", () => {
+  test("the four events and the twenty-eight slots, by name", () => {
     expect(read.events).toEqual(["panerequest", "panechange", "sizechange", "paneresize"]);
     expect([...read.slots]).toEqual([
-      "leading", "top", "trailing", "bottom",
+      "leading", "top", "top-rail", "trailing", "bottom-rail", "bottom",
       "list", "detail", "main", "supporting", "feed", "primary", "secondary", "extra",
       "list-top", "list-bottom", "detail-top", "detail-bottom",
       "main-top", "main-bottom", "supporting-top", "supporting-bottom",
@@ -65,7 +65,7 @@ suite("the scaffold's spec, as the adapters read it", () => {
   test("a default scaffoldTree without paneBars emits no unused pane-bar slots", () => {
     const inDefaultTrees = new Set(Object.keys(PANES).flatMap((layout) =>
       [...scaffoldTree({ layout }).matchAll(/<slot name="([\w-]+)">/g)].map((match) => match[1]!)));
-    expect([...inDefaultTrees].sort()).toEqual(["bottom", "detail", "feed", "leading", "list", "main", "primary", "secondary", "supporting", "top", "trailing"]);
+    expect([...inDefaultTrees].sort()).toEqual(["bottom", "bottom-rail", "detail", "feed", "leading", "list", "main", "primary", "secondary", "supporting", "top", "top-rail", "trailing"]);
   });
 });
 
