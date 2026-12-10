@@ -2247,6 +2247,7 @@
   }
  },
  "navigation-rail/item-gap/expanded": {
+  "reason": "The pinned export gives this token only a unit (DIPS) and no value, so the measured gap has no number to compare.",
   "spec": {
    "value": null,
    "url": "https://m3.material.io/components/navigation-rail/specs",
