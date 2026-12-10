@@ -12,6 +12,16 @@ const tables: ComponentTables = {
   },
   approved: {
     "md.comp.filled-autocomplete.text-field.container.shape": "text-field/container-shape/filled/rest",
+    ...Object.fromEntries(
+      (["filled-text-field", "filled-autocomplete.text-field"] as const).flatMap(prefix =>
+        (["hover", "error.hover"] as const).flatMap(state =>
+          (["color", "opacity"] as const).map(metric => [
+            `md.comp.${prefix}.${state}.state-layer.${metric}`,
+            `text-field/m3/${prefix.replaceAll(".", "/")}/${state.replaceAll(".", "/")}/state-layer/${metric}`,
+          ]),
+        ),
+      ),
+    ),
   },
   manual: [
     { suffix: "state-layer.color", reason: "The fixture has no independent field state-layer paint probe. Filled hover paints a CSS gradient." },
