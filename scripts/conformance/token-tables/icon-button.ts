@@ -30,6 +30,17 @@ const tables: ComponentTables = {
     icon: "icon",
     "state-layer": "state layer",
     "pressed.state-layer.color": "ripple wave",
+    "pressed.state-layer.opacity": "ripple wave",
+    "state-layer.size": "state layer",
+    "state-layer.width": "state layer",
+    "state-layer.height": "state layer",
+    "state-layer.shape": "state layer",
+  },
+  propertyAliases: {
+    "state-layer.size": "container.size",
+    "state-layer.width": "container.width",
+    "state-layer.height": "container.height",
+    "state-layer.shape": "container.shape",
   },
   cases: [
     { match: { group: "default" }, fixtureCase: "filled/s/rest" },
@@ -97,9 +108,6 @@ const tables: ComponentTables = {
     "md.comp.icon-button.selected.container.shape.round": "icon-button/corner/selected-round-s",
     "md.comp.icon-button.selected.container.shape.square": "icon-button/corner/selected-square-s",
   },
-  manual: [
-    { suffix: "pressed.state-layer.opacity", reason: "The hover layer and held ripple paint simultaneously. The wave opacity alone does not establish a composite opacity." },
-  ],
 };
 
 export default tables;
