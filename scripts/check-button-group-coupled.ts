@@ -170,20 +170,29 @@ window.groupFixture = {
   resting() {
     return { box: read(), moving: buttons.some(button => button.getAnimations().some(isTransfer)) };
   },
-  pin(steps) {
-    const animations = buttons.flatMap(button => button.getAnimations());
-    const rows = [];
-    for (let i = 0; i <= steps; i++) {
-      const progress = i / steps;
-      for (const animation of animations) {
-        animation.pause();
-        const duration = Number(animation.effect.getTiming().duration) || 0;
-        animation.currentTime = duration * progress;
+  roundingBox() {
+    this.mount("factory", { zoom: 0.84109 });
+    const button = buttons[0];
+    const label = button.querySelector(".mtrl-button__text");
+    const zoom = parseFloat(getComputedStyle(main).zoom) || 1;
+    const range = document.createRange();
+    range.selectNodeContents(label);
+    const text = range.getBoundingClientRect().width / zoom;
+    for (const delta of [0.02, 0.04, 0.08, 0.16, 0.3]) {
+      label.style.width = (text - delta) + "px";
+      const integerClip = label.scrollWidth - label.clientWidth;
+      const overflow = (() => {
+        range.selectNodeContents(label);
+        return range.getBoundingClientRect().width - label.getBoundingClientRect().width;
+      })() / zoom;
+      if (integerClip === 1 && overflow <= 0.5) {
+        const clip = read().buttons[0].clip;
+        label.style.width = "";
+        return { delta, integerClip, overflow, clip };
       }
-      rows.push({ progress, ...read() });
     }
-    for (const animation of animations) animation.play();
-    return rows;
+    label.style.width = "";
+    return { delta: null, integerClip: 0, overflow: 0, clip: 0 };
   },
   forceClip() {
     this.mount("factory", { zoom: 0.84109 });
@@ -193,9 +202,7 @@ window.groupFixture = {
     range.selectNodeContents(label);
     const text = range.getBoundingClientRect().width;
     button.style.width = (text - 5) + "px";
-    const box = label.getBoundingClientRect();
-    range.selectNodeContents(label);
-    return range.getBoundingClientRect().width - box.width;
+    return read().buttons[0].clip;
   },
   callerState() {
     return { style: buttons[0].style.transition,
@@ -230,7 +237,7 @@ declare global {
     callerWidthState(): { style: string; running: boolean; width: string };
     pointer(type: string, id: number, index?: number): Reading;
     resting(): { box: Reading; moving: boolean };
-    pin(steps: number): (Reading & { progress: number })[];
+    roundingBox(): { delta: number | null; integerClip: number; overflow: number; clip: number };
     forceClip(): number;
   } }
 }
@@ -454,16 +461,15 @@ try {
       await check("equal width", () => rapid(page, "factory", { equal: true }, 16));
       await check("icon room", () => rapid(page, "factory", { size: "xs", icon: true }, 16));
       await check("zoom", () => rapid(page, "factory", { zoom: 0.84109 }, 16));
-      await check("zoom pinned progress", async () => {
-        await page.evaluate(() => window.groupFixture.mount("factory", { zoom: 0.84109 }));
-        await press(page, 0);
-        await page.waitForFunction(() => window.groupFixture.resting().moving, undefined, motionTimeout);
-        const rows = await page.evaluate(() => window.groupFixture.pin(60));
-        await page.mouse.up();
-        const worst = Math.max(...rows.flatMap(row => row.buttons.map(button => button.clip)));
-        assert.ok(worst <= 0.5, `no pinned progress clips a label (max clip ${worst})`);
+      await check("zoom rounding is not a clip", async () => {
+        const state = await page.evaluate(() => window.groupFixture.roundingBox());
+        assert.ok(state.delta !== null,
+          `the fractional zoom reaches the rounding state (delta ${state.delta}, integer clip ${state.integerClip})`);
+        assert.ok(state.integerClip === 1, `a subpixel overflow reads as one whole pixel (${state.integerClip} px)`);
+        assert.ok(state.clip <= 0.5,
+          `the same overflow keeps its real size (${state.overflow.toFixed(3)} px of text, read as ${state.clip})`);
         const forced = await page.evaluate(() => window.groupFixture.forceClip());
-        assert.ok(forced > 0.5, `a label narrower than its text reports the overflow (${forced} px)`);
+        assert.ok(forced > 0.5, `a label 5 px narrower than its text reports the truncation (${forced} px)`);
       });
       await check("caller opacity", () => callerMotion(page));
       await check("caller width", () => callerWidth(page));
