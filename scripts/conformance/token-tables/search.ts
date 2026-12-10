@@ -86,7 +86,7 @@ const tables: ComponentTables = {
     ...["hover", "pressed"].flatMap(state =>
       ["color", "opacity"].map(property => ({
         suffix: `md.comp.search-bar.${state}.state-layer.${property}`,
-        reason: "The bar mixes the state colour into the container background, so there is no separate state-layer element to read.",
+        reason: "The state layer is measured by the bar container blend bindings.",
       }))),
   ],
 };

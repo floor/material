@@ -647,6 +647,28 @@ test("fab-menu list item shadow colour reads the hover elevation", () => {
   expect(manual.some(row => row.token.endsWith("list-item.container.shadow-color"))).toBe(false);
 });
 
+test("Search binds the placeholder's line box and decomposes its painted state blends", () => {
+  const rows = bindings.find(binding => binding.id === "search")!.rows;
+  for (const token of ["search-bar.supporting-text.line-height", "search-view.header.supporting-text.line-height"]) {
+    expect(rows.find(row => row.m3Token === `md.comp.${token}`)).toMatchObject({
+      probe: { part: "input", style: "lineHeight", requireFont: "Roboto" }, spec: { value: "24.0sp" },
+    });
+  }
+  for (const [state, opacity] of [["hover", 0.08], ["pressed", 0.1]] as const) {
+    const prefix = `md.comp.search-bar.${state}.state-layer.`;
+    expect(rows.find(row => row.m3Token === prefix + "color")).toMatchObject({
+      case: `probe/bar/${state}`,
+      probe: { part: "container", style: "backgroundColor", blendedOver: { restCase: "probe/bar/rest", opacity } },
+      spec: { value: "OnSurface" },
+    });
+    expect(rows.find(row => row.m3Token === prefix + "opacity")).toMatchObject({
+      case: `probe/bar/${state}`,
+      probe: { part: "container", read: "opacity", blendedOver: { restCase: "probe/bar/rest", layerRole: "OnSurface" } },
+      spec: { value: String(opacity) },
+    });
+  }
+});
+
 test("state-free switch handle size and shadow stay manual", () => {
   const { manual } = generateComponentRows("switch");
   const reason = (token: string) => manual.find(row => row.token === token)?.reason;
