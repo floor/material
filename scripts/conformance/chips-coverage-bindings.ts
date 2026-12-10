@@ -593,7 +593,11 @@ function bindProbeContext(key: string, property: string, aspect: RowSpec[2], fix
 }
 const labelSize = css("label", "fontSize");
 const labelFont = css("label", "fontFamily");
-bindProbeContext("probe/chips/label-type", "Label type", "typography", "probe/chips/rest", labelSize, "md.comp.chips.label-text.type", "assist");
+// LabelLarge and TitleSmall share the painted metrics, so the role is not unique.
+// Requiring the pinned label-large family (Google Sans Text) records the Roboto
+// paint as a drift, the same contract the other type rows use.
+bindProbeContext("probe/chips/label-type", "Label type", "typography", "probe/chips/rest",
+  { part: "label", style: "fontSize", requireFont: "Google Sans Text" }, "md.comp.chips.label-text.type", "assist");
 bindProbeContext("probe/chips/label", "Label type", "typography", "probe/chips/rest", labelSize, "md.comp.chips.label-text", "assist");
 bindProbeContext("probe/input/outline-color", "Outline colour", "colour", "probe/input/rest", css("chip", "outlineColor"), "md.comp.input-chip.outline.color", "input");
 bindProbeContext("probe/input/dragged-trailing-icon", "Dragged trailing icon colour", "colour", "probe/input/trailing/dragged", css("trailing icon", "color"), "md.comp.input-chip.with-trailing-icon.dragged.trailing-icon.color", "input");
