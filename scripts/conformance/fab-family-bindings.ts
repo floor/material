@@ -2,8 +2,8 @@ import type { Aspect, Probe, RowSpec } from "./matrix-types";
 
 // FAB, FAB menu, and Extended FAB tokens bound against M3's token tables
 // (read 2026-12-06; cited in conformance/spec-values.json).
-// The fab-menu list-item shadow-color tokens are declared gaps: list items
-// paint Level0 with no outer shadow (documented in token-tables/fab-menu.ts).
+// Fab-menu list items are level 0 at rest. Their shadow colour is read on the
+// hover item, where elevation 4 paints the shadow (token-tables/fab-menu.ts).
 
 type BindingRow = [
   key: string, property: string, aspect: Aspect, fixture: string,

@@ -26,6 +26,8 @@ const tables: ComponentTables = {
     ...colours.flatMap(colour => [
       { match: { variant: colour, group: "close-button" }, fixtureCase: `${colour}/close rest` },
       { match: { variant: `${colour}-container`, group: "menu-item" }, fixtureCase: `${colour}/item rest` },
+      // Rest is level 0. Hover paints level 4, so the state-free shadow colour is read there.
+      { match: { variant: `${colour}-container`, group: "menu-item", state: "rest" }, fixtureCase: `${colour}/item hover`, properties: ["container.shadow-color"] },
       ...layerStates.flatMap(([state, name]) => [
         { match: { variant: colour, group: "close-button", state }, fixtureCase: `${colour}/close ${name}` },
         { match: { variant: `${colour}-container`, group: "menu-item", state }, fixtureCase: `${colour}/item ${name}` },
@@ -42,7 +44,6 @@ const tables: ComponentTables = {
     "md.comp.fab-menu.menu-item.label-text": "fab-menu/item-tracking",
   },
   manual: [
-    { suffix: "list-item.container.shadow-color", reason: "List items paint Level0 (no outer shadow) at rest and during interaction; no shadow colour is painted to sample." },
     { suffix: "close-button.between-space", reason: "The gap is between the list and the close button and depends on whether the list opens above or below the button." },
   ],
 };
