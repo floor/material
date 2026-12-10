@@ -29,8 +29,17 @@ const read = () => ({ width: root.getBoundingClientRect().width,
     const rect = button.getBoundingClientRect();
     const label = button.querySelector(".mtrl-button__text");
     const glyph = button.querySelector("svg");
+    // scrollWidth minus clientWidth reports whole pixels: at a fractional zoom
+    // a label whose text is 0.02 px wider than its box reads as a whole 1 px.
+    // The laid-out text and the label's own box are compared in their units.
+    let overflow = 0;
+    if (label) {
+      const range = document.createRange();
+      range.selectNodeContents(label);
+      overflow = Math.max(0, range.getBoundingClientRect().width - label.getBoundingClientRect().width);
+    }
     return { left: rect.left, width: rect.width,
-      clip: label ? label.scrollWidth - label.clientWidth : 0,
+      clip: overflow,
       iconRoom: glyph ? rect.width - glyph.getBoundingClientRect().width : null };
   })
 });
@@ -170,6 +179,40 @@ window.groupFixture = {
   resting() {
     return { box: read(), moving: buttons.some(button => button.getAnimations().some(isTransfer)) };
   },
+  roundingBox() {
+    this.mount("factory", { zoom: 0.84109 });
+    const button = buttons[0];
+    const label = button.querySelector(".mtrl-button__text");
+    const zoom = parseFloat(getComputedStyle(main).zoom) || 1;
+    const range = document.createRange();
+    range.selectNodeContents(label);
+    const text = range.getBoundingClientRect().width / zoom;
+    for (const delta of [0.02, 0.04, 0.08, 0.16, 0.3]) {
+      label.style.width = (text - delta) + "px";
+      const integerClip = label.scrollWidth - label.clientWidth;
+      const overflow = (() => {
+        range.selectNodeContents(label);
+        return range.getBoundingClientRect().width - label.getBoundingClientRect().width;
+      })() / zoom;
+      if (integerClip === 1 && overflow <= 0.5) {
+        const clip = read().buttons[0].clip;
+        label.style.width = "";
+        return { delta, integerClip, overflow, clip };
+      }
+    }
+    label.style.width = "";
+    return { delta: null, integerClip: 0, overflow: 0, clip: 0 };
+  },
+  forceClip() {
+    this.mount("factory", { zoom: 0.84109 });
+    const button = buttons[0];
+    const label = button.querySelector(".mtrl-button__text");
+    const range = document.createRange();
+    range.selectNodeContents(label);
+    const text = range.getBoundingClientRect().width;
+    button.style.width = (text - 5) + "px";
+    return read().buttons[0].clip;
+  },
   callerState() {
     return { style: buttons[0].style.transition,
       running: buttons[0].getAnimations().some(animation => animation.transitionProperty === "opacity" && animation.playState === "running") };
@@ -203,6 +246,8 @@ declare global {
     callerWidthState(): { style: string; running: boolean; width: string };
     pointer(type: string, id: number, index?: number): Reading;
     resting(): { box: Reading; moving: boolean };
+    roundingBox(): { delta: number | null; integerClip: number; overflow: number; clip: number };
+    forceClip(): number;
   } }
 }
 
@@ -397,7 +442,7 @@ async function measureChangedLayout(page: Page, kind: "label" | "font" | "font-f
   assert.ok(Math.abs(active.width - neutral) <= 0.5, `painted width ${active.width}, neutral width ${neutral}`);
   const transfer = active.buttons.reduce((total, button, index) => total + button.width - neutralButtons[index], 0);
   assert.ok(Math.abs(transfer) <= 0.5, `the buttons' total width moved by ${transfer} px`);
-  assert.ok(active.buttons.every(button => button.clip === 0), "the changed labels have their neutral width");
+  assert.ok(active.buttons.every(button => button.clip <= 0.5), "the changed labels have their neutral width");
 }
 
 const failures: string[] = [];
@@ -425,6 +470,18 @@ try {
       await check("equal width", () => rapid(page, "factory", { equal: true }, 16));
       await check("icon room", () => rapid(page, "factory", { size: "xs", icon: true }, 16));
       await check("zoom", () => rapid(page, "factory", { zoom: 0.84109 }, 16));
+      await check("zoom rounding is not a clip", async () => {
+        const state = await page.evaluate(() => window.groupFixture.roundingBox());
+        // Chromium rounds the pair alike and never reads the state; where it is
+        // reached the clip must keep the real subpixel size, not a whole pixel.
+        if (state.delta !== null) {
+          assert.equal(state.integerClip, 1, `a subpixel overflow reads as one whole pixel (${state.integerClip} px)`);
+          assert.ok(state.clip <= 0.5,
+            `the same overflow keeps its real size (${state.overflow.toFixed(3)} px of text, read as ${state.clip})`);
+        }
+        const forced = await page.evaluate(() => window.groupFixture.forceClip());
+        assert.ok(forced > 0.5, `a label 5 px narrower than its text reports the truncation (${forced} px)`);
+      });
       await check("caller opacity", () => callerMotion(page));
       await check("caller width", () => callerWidth(page));
       for (const mode of ["factory", "element"]) {
@@ -504,7 +561,7 @@ try {
           } finally { await session.detach(); }
         });
       }
-      console.log(`${engine.name()}: ${passed} / ${engine === chromium ? 39 : 36} cases passed`);
+      console.log(`${engine.name()}: ${passed} / ${engine === chromium ? 40 : 37} cases passed`);
     } finally { await browser.close(); }
   }
 } finally { server.stop(true); }
