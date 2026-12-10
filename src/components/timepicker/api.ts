@@ -17,7 +17,7 @@ import type { EventCallback } from '../../core/state/emitter';
 import type { ElementComponent } from '../../core/compose/component';
 import { compat } from '../../compat/hooks';
 import { setFormValue } from '../../core/dom/form-value';
-import { deepActiveElement } from '../../core/dom/focus';
+import { deepActiveElement, wrapTab } from '../../core/dom/focus';
 import { onModalEscape, type ModalEscape } from '../../core/dom/layer';
 
 interface ApiOptions {
@@ -440,6 +440,7 @@ export const createTimePickerAPI = (
   // in its fields moves between them and must not submit that form.
   dialog.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' && event.target instanceof HTMLInputElement) event.preventDefault();
+    if (!inline && isOpen) wrapTab(dialog, event);
   });
 
   // The initial render uses the same synchronization path as later renders.

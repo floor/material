@@ -731,6 +731,7 @@
     "text-field-pressed-state:check": "bun run scripts/check-text-field-pressed-state.ts",
     "text-field-preupgrade:check": "bun run scripts/check-text-field-select-preupgrade.ts && bun run scripts/check-text-field-ssr-notch.ts",
     "text-field-error-alert:check": "bun run scripts/check-text-field-error-alert.ts",
+    "modal-focus-trap:check": "bun run scripts/check-modal-focus-trap.ts",
     "upgrade-focus-rest:check": "bun run scripts/check-upgrade-focus-rest.ts && bun run scripts/check-upgrade-checked-adapters.ts --button-focus-known",
     "upgrade-focus:check": "bun run scripts/check-upgrade-focus.ts && bun run scripts/check-upgrade-focus.ts --engine=firefox && bun run scripts/check-upgrade-focus.ts --engine=webkit",
     "button-selected-square:check": "bun run scripts/check-button-selected-square.ts",
