@@ -48,6 +48,7 @@ const COMMANDS = [
   "ripple-zoom:check", "progress-updates:check", "progress-context-retry:check", "ssr-progress-first-frame:check",
   "datepicker-menu-buttons:check", "datepicker-pressed-state:check",
   "side-sheet-pressed-state:check",
+  "heap-budgets:check", "select-check-dense:check",
   // On the nightly run only.
   "matrix:determinism",
 ];
