@@ -148,6 +148,7 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
     expect(missing).toHaveLength(401);
     expect(missing.every(row => row.inDenominator && row.reasonCode === "unimplemented-variant")).toBe(true);
     expect([...counts].map(([issue, tokens]) => [issue, tokens.length]).sort()).toEqual([
+      [undefined, 2],
       [1125, 24], [1126, 33], [1134, 20], [1135, 21], [1136, 28],
       [1141, 13], [1142, 12], [1143, 15], [1144, 8],
       [1146, 6], [1147, 3], [1148, 7], [1150, 1],
@@ -264,6 +265,16 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
     expect(menu("md.comp.menu.list-item.with-trailing-icon.hover.icon.color")).toMatchObject({
       state: "not-implemented", inDenominator: true, issue: 1136,
     });
+    for (const token of [
+      "md.comp.menus.standard.section-label-text.color",
+      "md.comp.menus.vibrant.section-label-text.color",
+    ]) {
+      expect(menu(token)).toMatchObject({
+        state: "not-implemented", inDenominator: true, issueKey: "menu/section-label",
+        reason: "The menu has no section-label element.",
+      });
+      expect(menu(token).issue).toBeUndefined();
+    }
     expect(menu("md.comp.menu.container.surface-tint-layer.color")).toMatchObject({
       state: "accepted-deviation", inDenominator: true, reasonCode: "accepted-deviation",
     });
