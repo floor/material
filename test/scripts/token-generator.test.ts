@@ -372,6 +372,13 @@ test("a vibrant floating FAB and a standard docked bar use separate toolbar case
   expect(row("docked.container.max-spacing")).toMatchObject({
     case: "docked", probe: { part: "bar", style: "columnGap" }, spec: { value: "32dp (maximum)" },
   });
+  const docked = generateComponentRows("toolbar");
+  expect(docked.rows.find(entry => entry.m3Token === "md.comp.toolbar.docked.container.min-spacing")).toMatchObject({
+    case: "docked/standard/base/light", probe: { part: "bar", style: "columnGap" }, spec: { value: "4dp (minimum)" },
+  });
+  expect(docked.rows.find(entry => entry.m3Token === "md.comp.toolbar.docked.container.max-spacing")).toMatchObject({
+    case: "docked/standard/center", probe: { part: "bar", style: "columnGap" }, spec: { value: "32dp (maximum)" },
+  });
 });
 
 test("the plain tooltip gap requires both a surface and a trigger", () => {
