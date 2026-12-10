@@ -59,14 +59,12 @@ const tables: ComponentTables = {
       { match: { group, toggle: "selected" as const }, fixtureCase: `filled/s/selected (${group} toggle)` },
     ]),
   ],
-  manual: [
-    // LabelLarge and TitleSmall share 14px / 500 / 20px / 0.1px, so a role row
-    // has no unique role and the record stays without a comparable value.
-    ...["label-text", "small.label-text", "xsmall.label-text"].map(token => ({
-      suffix: `md.comp.button.${token}`,
-      reason: "The measured LabelLarge and TitleSmall metrics coincide. The fixture cannot identify the role from them alone.",
-    })),
-  ],
+  // All three catalogue values are LabelLarge. TitleSmall shares every pinned
+  // property, so a role citation has no unique role and stays without a value.
+  declared: ["label-text", "small.label-text", "xsmall.label-text"].map(token => ({
+    suffix: `md.comp.button.${token}`,
+    reason: "The measured pair is Roboto, 14px, weight 500, line-height 20px, tracking 0.1px. LabelLarge and TitleSmall share it on every pinned property (Compose Plain, 14sp, 20sp, 0.1sp, WeightMedium; site pin Google Sans Text, 14pt, 20pt, 500, 0pt).",
+  })),
 };
 
 export default tables;
