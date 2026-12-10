@@ -1,7 +1,7 @@
-import type { ComponentTables } from "../token-tables";
+import type { ComponentTables, TokenMatch, TokenState } from "../token-tables";
 
 const colours = ["primary", "secondary", "tertiary"] as const;
-const layerStates = [["hover", "hover"], ["focus-visible", "focus"], ["pressed", "pressed"]] as const;
+const layerStates: ReadonlyArray<readonly [TokenState, string]> = [["hover", "hover"], ["focus-visible", "focus"], ["pressed", "pressed"]];
 
 /** The expressive list presentation, with the original fixture's case IDs. */
 const tables: ComponentTables = {
@@ -27,10 +27,10 @@ const tables: ComponentTables = {
       { match: { variant: colour, group: "close-button" }, fixtureCase: `${colour}/close rest` },
       { match: { variant: `${colour}-container`, group: "menu-item" }, fixtureCase: `${colour}/item rest` },
       // Rest is level 0. Hover paints level 4, so the state-free shadow colour is read there.
-      { match: { variant: `${colour}-container`, group: "menu-item", state: "rest" }, fixtureCase: `${colour}/item hover`, properties: ["container.shadow-color"] },
-      ...layerStates.flatMap(([state, name]) => [
-        { match: { variant: colour, group: "close-button", state }, fixtureCase: `${colour}/close ${name}` },
-        { match: { variant: `${colour}-container`, group: "menu-item", state }, fixtureCase: `${colour}/item ${name}` },
+      { match: { variant: `${colour}-container`, group: "menu-item", state: "rest" as TokenState }, fixtureCase: `${colour}/item hover`, properties: ["container.shadow-color"] },
+      ...layerStates.flatMap(([state, name]): Array<{ match: TokenMatch; fixtureCase: string }> => [
+        { match: { variant: colour, group: "close-button", state: state as TokenState }, fixtureCase: `${colour}/close ${name}` },
+        { match: { variant: `${colour}-container`, group: "menu-item", state: state as TokenState }, fixtureCase: `${colour}/item ${name}` },
       ]),
     ]),
     { match: { group: "close-button" }, fixtureCase: "primary/open" },
