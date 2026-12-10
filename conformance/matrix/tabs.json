@@ -357,6 +357,88 @@
         "issue": null
       },
       {
+        "id": "tabs/label-font/primary",
+        "property": "Label font",
+        "aspect": "typography",
+        "m3Token": "md.comp.primary-navigation-tab.with-label-text.label-text.font",
+        "case": "primary-text/light/ltr/selected/rest/0",
+        "element": "label",
+        "variant": "primary",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Google Sans Text",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Tokens & specs · md.comp.primary-navigation-tab.with-label-text.label-text.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Roboto, sans-serif",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "tabs/label-font/secondary",
+        "property": "Label font",
+        "aspect": "typography",
+        "m3Token": "md.comp.secondary-navigation-tab.label-text.font",
+        "case": "secondary-text/light/ltr/selected/rest/0",
+        "element": "label",
+        "variant": "secondary",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Google Sans Text",
+          "url": "https://m3.material.io/components/tabs/specs",
+          "section": "Tokens & specs · md.comp.secondary-navigation-tab.label-text.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Roboto, sans-serif",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null,
+        "candidate": true
+      },
+      {
         "id": "tabs/label-line-height/primary/rest",
         "property": "Label line-height",
         "aspect": "typography",
@@ -3470,7 +3552,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "9b0b6a42792696d98cd2ea45842bfd6c9c769aa7bec35acb490772a27d49c339",
-    "measurementHash": "d8f67c8a0247f2c2f118ab13379b6779d28ed65a9874e08fede6733acae6d50b"
+    "inputHash": "80e936999f20807c04e5db19d0cd98ef16ea048f0d7ccfbabadeb05e192a05fc",
+    "measurementHash": "856c072fe877640368bf143c8038e14138a53e588c8712fe9f6a03b3ddb5e126"
   }
 }
