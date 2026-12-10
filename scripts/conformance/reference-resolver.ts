@@ -120,6 +120,11 @@ const notApplicableByPage: ReadonlyArray<{ cataloguePage: string; pattern: RegEx
     pattern: /^md\.comp\.date-(?:picker|input)\..+\.type$/,
     reason: "noValue (composite-typography ruling, 2026-12-09): the composite .type token's M3 value does not resolve (pinned null in the catalogue, https://m3.material.io/components/date-pickers/specs, read 2026-12-06); its individual metrics — size, weight, line-height, tracking, color — are measured as distinct tokens. Outside the total.",
   },
+  {
+    cataloguePage: "time-pickers",
+    pattern: /^md\.comp\.time-picker\.clock-dial\.(?:shape|color)\.ignore$/,
+    reason: "Not applicable: M3 spec table marks these two clock-dial entries .ignore (https://m3.material.io/components/time-pickers/specs, read 2026-12-06).",
+  },
 ];
 /** M3 spec spelling typos that duplicate a correctly spelled catalogue token. Each is counted
  * once through the correctly spelled token's row, so it leaves the denominator like not-applicable
@@ -236,6 +241,11 @@ const missingVariants = [
     pattern: /^md\.comp\.date-picker\.docked\.menu-button\.disabled\.icon\.(?:color|opacity)$/,
     key: "date-picker/disabled-menu-button-icon",
     issue: 1312,
+  },
+  {
+    pattern: /^md\.comp\.time-pickers\.(?:dial\.(?!selector\.transition$)|inline\.(?:scroll-field\.items\.gap$|period-selector\.(?:width|selected\.shape)$))/,
+    key: "time-pickers/expressive-dial-layout",
+    issue: 1318,
   },
   {
     pattern: /^md\.comp\.scroll-field\.container-(?:3|4)-digits\.min-width$/,
