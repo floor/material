@@ -13,7 +13,14 @@ const tables: ComponentTables = {
     "rest.container": "middle paint",
     "focus-visible.container": "segment",
     "label-text": "label",
-    "rest.label-text": "label",
+    // The measured type metrics follow the selected label, the state the M3
+    // specs publish them in (m3.material.io/components/segmented-buttons/specs,
+    // read 2026-12-10).
+    "label-text.font": "selected label",
+    "label-text.line-height": "selected label",
+    "label-text.size": "selected label",
+    "label-text.tracking": "selected label",
+    "label-text.weight": "selected label",
     icon: "icon",
     "rest.icon": "icon",
     "state-layer": "state layer",
@@ -36,6 +43,10 @@ const tables: ComponentTables = {
     { match: { state: "pressed" }, fixtureCase: "single/pressed (selected)" },
     { match: { state: "disabled" }, fixtureCase: "single/disabled (selected)" },
     { match: { state: "rest", group: "with-icon", toggle: "unselected" }, fixtureCase: "single/icons" },
+    // The five computed type properties are read from the selected label of
+    // the single-select rest fixture.
+    { match: { state: "rest" }, fixtureCase: "single/rest",
+      onlyProperties: ["label-text.font", "label-text.line-height", "label-text.size", "label-text.tracking", "label-text.weight"] },
     { match: { state: "rest", toggle: "unselected" }, fixtureCase: "single/rest" },
     { match: { state: "rest", group: "with-icon" }, fixtureCase: "single/icons" },
     { match: { state: "rest" }, fixtureCase: "single/rest" },
