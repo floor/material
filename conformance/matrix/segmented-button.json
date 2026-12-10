@@ -720,6 +720,162 @@
         "issue": null
       },
       {
+        "id": "segmented-button/m3/outlined-segmented-button/label-text/line-height",
+        "property": "Label text line height",
+        "aspect": "typography",
+        "m3Token": "md.comp.outlined-segmented-button.label-text.line-height",
+        "case": "single/rest",
+        "element": "selected label",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "20.0sp",
+          "url": "https://m3.material.io/components/segmented-buttons/specs",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.label-text.line-height",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "20px",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "issue": null
+      },
+      {
+        "id": "segmented-button/m3/outlined-segmented-button/label-text/size",
+        "property": "Label text size",
+        "aspect": "typography",
+        "m3Token": "md.comp.outlined-segmented-button.label-text.size",
+        "case": "single/rest",
+        "element": "selected label",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "14sp",
+          "url": "https://m3.material.io/components/segmented-buttons/specs",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.label-text.size",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "14px",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "issue": null
+      },
+      {
+        "id": "segmented-button/m3/outlined-segmented-button/label-text/tracking",
+        "property": "Label text tracking",
+        "aspect": "typography",
+        "m3Token": "md.comp.outlined-segmented-button.label-text.tracking",
+        "case": "single/rest",
+        "element": "selected label",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "0.1sp",
+          "url": "https://m3.material.io/components/segmented-buttons/specs",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.label-text.tracking",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1px",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "issue": null
+      },
+      {
+        "id": "segmented-button/m3/outlined-segmented-button/label-text/weight",
+        "property": "Label text weight",
+        "aspect": "typography",
+        "m3Token": "md.comp.outlined-segmented-button.label-text.weight",
+        "case": "single/rest",
+        "element": "selected label",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "500",
+          "url": "https://m3.material.io/components/segmented-buttons/specs",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.label-text.weight",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "500",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "issue": null
+      },
+      {
         "id": "segmented-button/m3/outlined-segmented-button/pressed/state-layer/opacity",
         "property": "State layer opacity",
         "aspect": "colour",
@@ -2001,7 +2157,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "34c0b58839ae82772c9ec2a3cd2f709c31c44e338afcd2b450dbee0d677fc380",
-    "measurementHash": "7ee30ec2303499c7417c1e36c64a42c6bedf88afff95358751d4750c2fb3687f"
+    "inputHash": "d2ed85a2ba358c5038233c4c98d03dd6fd4c0a322769619bd3776756eede9a98",
+    "measurementHash": "57be9888991f650b5b491785436085c8ddc21c5b6f3603a779775c63f8fd678b"
   }
 }

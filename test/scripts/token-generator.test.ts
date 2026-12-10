@@ -519,9 +519,21 @@ test("font-family tokens stay manual while unresolved null typography placeholde
     reason: "font-family comparison needs a shared font contract",
   });
   const segmented = generateComponentRows("segmented-button");
-  for (const property of ["font", "line-height", "size", "weight", "tracking", "type"]) {
-    expect(segmented.manual.find(row => row.token === `md.comp.outlined-segmented-button.label-text.${property}`)?.reason)
-      .toMatch(/^no resolved M3 value/);
+  expect(segmented.manual).toContainEqual({
+    token: "md.comp.outlined-segmented-button.label-text.font",
+    reason: "font-family comparison needs a shared font contract",
+  });
+  expect(segmented.manual.find(row => row.token === "md.comp.outlined-segmented-button.label-text.type")?.reason)
+    .toMatch(/^no resolved M3 value/);
+  // The curated export writes the type properties as placeholders ("Weight",
+  // "Size"); the all-components catalogue fills the system reference so the
+  // four computed values are placed against the selected label.
+  for (const [property, style, value] of [
+    ["line-height", "lineHeight", "20.0sp"], ["size", "fontSize", "14sp"],
+    ["tracking", "letterSpacing", "0.1sp"], ["weight", "fontWeight", "500"],
+  ] as const) {
+    expect(segmented.rows.find(row => row.m3Token === `md.comp.outlined-segmented-button.label-text.${property}`))
+      .toMatchObject({ case: "single/rest", element: "selected label", probe: { part: "selected label", style }, spec: { value } });
   }
   const snackbar = generateComponentRows("snackbar");
   expect(snackbar.noValue.find(row => row.token === "md.comp.snackbar.supporting-text.type")?.reason)

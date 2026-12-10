@@ -91,6 +91,8 @@ export function tokenComponentFor(page: string, token: string): string {
 let pinnedComponents: Map<string, Map<string, SpineToken>> | undefined;
 let pinnedValues: SystemValues["values"] | undefined;
 
+const typographyPlaceholders = /^(?:font|line-?height|size|weight|tracking|type)$/i;
+
 function systemValue(token: string): string | undefined {
   if (!pinnedValues) {
     const { file, sha256: expected } = referencePins.pins.m3SystemValues;
@@ -118,7 +120,16 @@ function pinnedSpine(): Map<string, Map<string, SpineToken>> {
         // These export pages each contain two separate matrix component families.
         const id = tokenComponentFor(page, token.token);
         const byId = components.get(id) ?? new Map<string, SpineToken>();
-        if (!byId.has(token.token)) byId.set(token.token, token);
+        const existing = byId.get(token.token);
+        if (!existing) byId.set(token.token, token);
+        // The curated export writes a symbol name ("Weight", "Size") where a
+        // typography property token has a system reference. A catalogue that
+        // publishes the reference fills that value; the curated record keeps
+        // its page and read date.
+        else if (typographyPlaceholders.test((existing.value ?? "").trim()) &&
+          token.value && !typographyPlaceholders.test(token.value.trim())) {
+          byId.set(token.token, { ...existing, value: token.value });
+        }
         components.set(id, byId);
       }
     }
@@ -130,8 +141,6 @@ function pinnedSpine(): Map<string, Map<string, SpineToken>> {
 export function pinnedComponentIds(): string[] {
   return [...pinnedSpine().keys()].sort();
 }
-
-const typographyPlaceholders = /^(?:font|line-?height|size|weight|tracking|type)$/i;
 
 const typescaleSymbols = {
   font: "Font", "line-height": "LineHeight", size: "Size", weight: "Weight", tracking: "Tracking",
