@@ -1,16 +1,22 @@
 import measuredProbeBindings from "../../conformance/probe-measurement-bindings.json";
 import { bottomSheetCoverageSpecs } from "./bottom-sheet-bindings";
+import { checkboxTailSpecs } from "./checkbox-bindings";
 import { chipCoverageSpecs } from "./chips-coverage-bindings";
+import { sideSheetCoverageSpecs } from "./side-sheet-bindings";
 import { datePickerCoverageSpecs } from "./datepicker-bindings";
 import { dialogCoverageSpecs } from "./dialog-bindings";
 import { splitButtonCoverageSpecs } from "./split-button-bindings";
 import { listCoverageSpecs } from "./list-bindings";
+import { loadingIndicatorCoverageSpecs } from "./loading-indicator-bindings";
 import { menuCoverageSpecs } from "./menu-bindings";
 import { searchCoverageSpecs } from "./search-bindings";
 import { selectCoverageSpecs } from "./select-bindings";
 import { sliderCoverageSpecs } from "./slider-bindings";
 import { textFieldCoverageSpecs } from "./text-field-bindings";
 import { timePickerCoverageSpecs } from "./timepicker-bindings";
+import { toolbarCoverageSpecs } from "./toolbar-bindings";
+import { extendedFabBindings, fabBindings, fabMenuBindings } from "./fab-family-bindings";
+import { snackbarBindings } from "./snackbar-bindings";
 import type { FixtureBinding, Probe, RowBinding, RowSpec, SpecReference } from "./matrix-types";
 import { appendGeneratedRows, generateComponentRows, generatedTokenSpec, loadComponentTables } from "./token-generator";
 import publishedSpecs from "../../conformance/spec-values.json";
@@ -333,16 +339,50 @@ const extendedGeometry = [["small", "Small"], ["medium", "Medium"], ["large", "L
 export const matrixRowId = (component: string, key: string) => /^top-app-bar\/[^/]+\/[^/]+\/[^/]+$/.test(key)
   ? key : `${component}/${key}`;
 
+const progressTail = (
+  key: string, property: string, aspect: Spec[2], fixtureCase: string, probe: Probe, tokenName: string, variant: string,
+): Spec => {
+  const token = `md.comp.progress-indicator.${tokenName}`;
+  const reference = generatedTokenSpec("progress", token);
+  if (!reference?.value) throw new Error(`progress token ${token} has no resolved value`);
+  return [key, property, aspect, fixtureCase, probe, undefined, variant, token, reference];
+};
+
+const progressTailRows: Spec[] = [
+  progressTail("active-thickness/default", "Active indicator thickness", "size", "linear/flat/half/light", canvasReading("activeThickness"), "active-indicator.thickness", "flat linear"),
+  progressTail("track-thickness/default", "Track thickness", "size", "linear/flat/half/light", canvasReading("trackThickness"), "track.thickness", "flat linear"),
+  progressTail("stop-size/default", "Stop indicator diameter", "size", "linear/flat/half/light", canvasReading("stopSize"), "stop-indicator.size", "flat linear"),
+  progressTail("track-gap/default", "Active indicator to track gap", "spacing", "linear/flat/half/light", canvasReading("trackGap"), "active-indicator-track-space", "flat linear"),
+  progressTail("height/linear/thick", "Thick container height", "size", "linear/flat/thick-example", height("canvas"), "linear.thick.height", "thick linear"),
+  progressTail("wave-height/linear/thick", "Thick wavy indicator height", "size", "linear/wavy/thick-example", height("canvas"), "linear.thick.with-wave.height", "thick wavy linear"),
+  progressTail("active-thickness/linear/thick", "Thick active indicator thickness", "size", "linear/flat/thick-example", canvasReading("activeThickness"), "linear.thick.active-indicator.thickness", "thick linear"),
+  progressTail("track-thickness/linear/thick", "Thick track thickness", "size", "linear/flat/thick-example", canvasReading("trackThickness"), "linear.thick.track.thickness", "thick linear"),
+  progressTail("stop-size/linear/thick", "Thick stop indicator diameter", "size", "linear/flat/thick-example", canvasReading("stopSize"), "linear.thick.stop-indicator.size", "thick linear"),
+  progressTail("track-gap/linear/thick", "Thick active indicator to track gap", "spacing", "linear/flat/thick-example", canvasReading("trackGap"), "linear.thick.track-active-indicator-space", "thick linear"),
+  progressTail("stop-trailing/linear/thick", "Thick stop indicator trailing space", "spacing", "linear/flat/thick-example", canvasReading("stopTrailing"), "linear.thick.stop-indicator.trailing-space", "thick linear"),
+  progressTail("size/circular/thick", "Thick indicator diameter", "size", "circular/wavy/custom-thickness", height("canvas"), "circular.thick.size", "wavy circular"),
+  progressTail("active-thickness/circular/thick", "Thick active indicator thickness", "size", "circular/flat/thick-example", canvasReading("activeThickness"), "circular.thick.active-indicator.thickness", "thick circular"),
+  progressTail("track-thickness/circular/thick", "Thick track thickness", "size", "circular/flat/thick-example", canvasReading("trackThickness"), "circular.thick.track.thickness", "thick circular"),
+  progressTail("track-gap/circular/thick", "Thick active indicator to track gap", "spacing", "circular/flat/thick-example", canvasReading("trackGap"), "circular.thick.track-active-indicator-space", "thick circular"),
+];
+
 export const bindings: FixtureBinding[] = [
   fixture("badge", "Badge", [
-    ["container-corner/small/rest", "Small badge corner shape", "shape", "small/base/light", corner("badge"), "BadgeTokens.Shape"],
-    ["container-corner/large/rest", "Large badge corner shape", "shape", "large/base/light", corner("badge"), "BadgeTokens.LargeShape"],
-    ["label-colour/large/rest", "Large badge label colour", "colour", "large/base/light", css("badge", "color"), "BadgeTokens.LargeLabelTextColor"],
-    ["container-height/small", "Container height", "size", "small/base/light", height("badge"), "BadgeTokens.Size", "small"],
+    ["container-corner/small/rest", "Small badge corner shape", "shape", "small/base/light", corner("badge"), "BadgeTokens.Shape", undefined,
+      "md.comp.badge.shape", generatedTokenSpec("badge", "md.comp.badge.shape")],
+    ["container-corner/large/rest", "Large badge corner shape", "shape", "large/base/light", corner("badge"), "BadgeTokens.LargeShape", undefined,
+      "md.comp.badge.large.shape", generatedTokenSpec("badge", "md.comp.badge.large.shape")],
+    ["label-colour/large/rest", "Large badge label colour", "colour", "large/base/light", css("badge", "color"), "BadgeTokens.LargeLabelTextColor", undefined,
+      "md.comp.badge.large.label-text.color", generatedTokenSpec("badge", "md.comp.badge.large.label-text.color")],
+    ["container-height/small", "Container height", "size", "small/base/light", height("badge"), "BadgeTokens.Size", "small",
+      "md.comp.badge.size", generatedTokenSpec("badge", "md.comp.badge.size")],
     ["container-width/small", "Container width", "size", "small/base/light", width("badge"), "BadgeTokens.Size", "small"],
-    ["container-colour/small", "Container tone", "colour", "small/base/light", colour("badge"), "BadgeTokens.Color", "small"],
-    ["container-height/large", "Container height", "size", "large/base/light", height("badge"), "BadgeTokens.LargeSize", "large"],
-    ["container-colour/large", "Container tone", "colour", "large/base/light", colour("badge"), "BadgeTokens.LargeColor", "large"],
+    ["container-colour/small", "Container tone", "colour", "small/base/light", colour("badge"), "BadgeTokens.Color", "small",
+      "md.comp.badge.color", generatedTokenSpec("badge", "md.comp.badge.color")],
+    ["container-height/large", "Container height", "size", "large/base/light", height("badge"), "BadgeTokens.LargeSize", "large",
+      "md.comp.badge.large.size", generatedTokenSpec("badge", "md.comp.badge.large.size")],
+    ["container-colour/large", "Container tone", "colour", "large/base/light", colour("badge"), "BadgeTokens.LargeColor", "large",
+      "md.comp.badge.large.color", generatedTokenSpec("badge", "md.comp.badge.large.color")],
   ]),
   fixture("bottom-app-bar", "Bottom app bar", [
     ["container-height/end-fab/rest", "Bar height with end FAB", "size", "end/base/light", height("root"), "BottomAppBarTokens.ContainerHeight"],
@@ -538,6 +578,7 @@ export const bindings: FixtureBinding[] = [
       [`error-${state}-state-layer-opacity`, `Error ${state} state layer opacity`, "colour", `unselected/error/${state}`,
         { part: "state layer", read: "opacity", paint: "backgroundColor" }],
     ]),
+    ...checkboxTailSpecs,
   ]),
   fixture("chips", "Chips", [
     ...chipSizes,
@@ -592,10 +633,12 @@ export const bindings: FixtureBinding[] = [
   fixture("extended-fab", "Extended FAB", [
     ...extendedGeometry,
     ["label-tracking/small", "Label letter spacing", "typography", "size/small/rest", css("text", "letterSpacing"), "TypeScaleTokens.TitleMediumTracking", "small"],
+    ...extendedFabBindings,
   ]),
   fixture("fab", "FAB", [
     ["focus-ring/default/focus", "Keyboard focus indicator", "focus", "primary-container/default/focus", outline("root")],
     ...fabGeometry,
+    ...fabBindings,
   ]),
   fixture("fab-menu", "FAB menu", [
     ["button-height", "Close button height", "size", "primary/open", height("fab"), "FabMenuBaselineTokens.CloseButtonContainerHeight"],
@@ -603,6 +646,7 @@ export const bindings: FixtureBinding[] = [
     ["item-height", "Item height", "size", "primary/open", height("item 1"), "FabMenuBaselineTokens.ListItemContainerHeight"],
     ["item-icon", "Item icon size", "size", "primary/open", width("item icon"), "FabMenuBaselineTokens.ListItemIconSize"],
     ["item-tracking", "Item letter spacing", "typography", "primary/open", css("item text", "letterSpacing"), "TypeScaleTokens.TitleMediumTracking"],
+    ...fabMenuBindings,
   ]),
   fixture("icon-button", "Icon button", [
     ["focus-ring/standard/focus", "Keyboard focus indicator", "focus", "standard/m/focus", outline("root")],
@@ -634,8 +678,11 @@ export const bindings: FixtureBinding[] = [
     ["focus/standard", "Row focus indicator", "focus", "standard/light/unselected/focus", outline("action"), undefined, "standard"],
   ]),
   fixture("loading-indicator", "Loading indicator", [
-    ["container-height", "Container height", "size", "contained/indeterminate/light", height("root"), "LoadingIndicatorTokens.ContainerHeight"],
-    ["container-width", "Container width", "size", "contained/indeterminate/light", width("root"), "LoadingIndicatorTokens.ContainerWidth"],
+    ["container-height", "Container height", "size", "contained/indeterminate/light", height("root"), "LoadingIndicatorTokens.ContainerHeight", undefined,
+      "md.comp.loading-indicator.container.height", generatedTokenSpec("loading-indicator", "md.comp.loading-indicator.container.height")],
+    ["container-width", "Container width", "size", "contained/indeterminate/light", width("root"), "LoadingIndicatorTokens.ContainerWidth", undefined,
+      "md.comp.loading-indicator.container.width", generatedTokenSpec("loading-indicator", "md.comp.loading-indicator.container.width")],
+    ...loadingIndicatorCoverageSpecs,
   ]),
   fixture("menu", "Menu", [
     ...menuCoverageSpecs,
@@ -822,6 +869,10 @@ export const bindings: FixtureBinding[] = [
       "ProgressIndicatorTokens.StopColor", "flat linear"],
     ["stop-shape", "Stop indicator shape", "shape", "linear/flat/half/light", canvasReading("stopShape"),
       "ProgressIndicatorTokens.StopShape", "flat linear"],
+    // The unsuffixed tokens name the same 4dp paint as the linear rows.
+    // Thick rows read the fixture's 8px stroke. The circular thick size reads the
+    // component's own wavy box; thick-example forces 44px flat and 52px wavy.
+    ...progressTailRows,
   ]),
   fixture("radio", "Radio buttons", [
     ["icon-size", "Icon size", "size", "unselected/rest", width("circle"), "RadioButtonTokens.IconSize"],
@@ -855,26 +906,36 @@ export const bindings: FixtureBinding[] = [
     ...searchCoverageSpecs,
   ]),
   fixture("segmented-button", "Segmented button", [
-    ["container-height", "Container height", "size", "single/rest", height("root"), "OutlinedSegmentedButtonTokens.ContainerHeight"],
+    ["container-height", "Container height", "size", "single/rest", height("root"), "OutlinedSegmentedButtonTokens.ContainerHeight", undefined,
+      "md.comp.outlined-segmented-button.container.height", generatedTokenSpec("segmented-button", "md.comp.outlined-segmented-button.container.height")],
     ...[-1, -2, -3].map((density): Spec => [`height/density-minus-${-density}`, "Container height at negative density", "density",
       `single/density ${density}`, height("root")]),
-    ["outline-width", "Outline width", "shape", "single/rest", css("middle paint", "borderTopWidth"), "OutlinedSegmentedButtonTokens.OutlineWidth"],
-    ["outline-colour", "Outline tone", "colour", "single/rest", css("middle paint", "borderTopColor"), "OutlinedSegmentedButtonTokens.OutlineColor"],
-    ["corner", "Container corner radius", "shape", "single/one segment", corner("first paint"), "OutlinedSegmentedButtonTokens.Shape", "one segment"],
+    ["outline-width", "Outline width", "shape", "single/rest", css("middle paint", "borderTopWidth"), "OutlinedSegmentedButtonTokens.OutlineWidth", undefined,
+      "md.comp.outlined-segmented-button.outline.width", generatedTokenSpec("segmented-button", "md.comp.outlined-segmented-button.outline.width")],
+    ["outline-colour", "Outline tone", "colour", "single/rest", css("middle paint", "borderTopColor"), "OutlinedSegmentedButtonTokens.OutlineColor", undefined,
+      "md.comp.outlined-segmented-button.outline.color", generatedTokenSpec("segmented-button", "md.comp.outlined-segmented-button.outline.color")],
+    ["corner", "Container corner radius", "shape", "single/one segment", corner("first paint"), "OutlinedSegmentedButtonTokens.Shape", "one segment",
+      "md.comp.outlined-segmented-button.shape", generatedTokenSpec("segmented-button", "md.comp.outlined-segmented-button.shape")],
     ["padding-start", "Content start inset from the segment edge", "spacing", "single/longest label selected",
       inset("checkmark", "last", "left")],
     ["checkmark-label-gap", "Checkmark to label space", "spacing", "single/rest", gap("checkmark", "selected label", "right")],
     ["hit-target-height", "Centred pointer target height", "size", "single/target", css("middle", "centredHitHeight")],
     ["checkmark-size", "Checkmark size", "size", "single/rest", width("checkmark"), "OutlinedSegmentedButtonTokens.IconSize"],
-    ["icon-size", "Icon size", "size", "single/icons", width("icon"), "OutlinedSegmentedButtonTokens.IconSize"],
+    ["icon-size", "Icon size", "size", "single/icons", width("icon"), "OutlinedSegmentedButtonTokens.IconSize", undefined,
+      "md.comp.outlined-segmented-button.with-icon.icon.size", generatedTokenSpec("segmented-button", "md.comp.outlined-segmented-button.with-icon.icon.size")],
+    ["selected-icon-colour", "Selected icon tone", "colour", "single/rest", css("checkmark", "color"), undefined, undefined,
+      "md.comp.outlined-segmented-button.selected.with-icon.icon.color", generatedTokenSpec("segmented-button", "md.comp.outlined-segmented-button.selected.with-icon.icon.color")],
     ["selected-container-colour/single", "Selected container tone", "colour", "single/rest", colour("first paint"),
-      "OutlinedSegmentedButtonTokens.SelectedContainerColor", "single-select"],
+      "OutlinedSegmentedButtonTokens.SelectedContainerColor", "single-select",
+      "md.comp.outlined-segmented-button.selected.container.color", generatedTokenSpec("segmented-button", "md.comp.outlined-segmented-button.selected.container.color")],
     ["selected-container-colour/multi", "Selected container tone", "colour", "multi/rest", colour("first paint"),
       "OutlinedSegmentedButtonTokens.SelectedContainerColor", "multi-select"],
     ["selected-label-colour", "Selected label tone", "colour", "single/rest", css("selected label", "color"),
-      "OutlinedSegmentedButtonTokens.SelectedLabelTextColor"],
+      "OutlinedSegmentedButtonTokens.SelectedLabelTextColor", undefined,
+      "md.comp.outlined-segmented-button.selected.label-text.color", generatedTokenSpec("segmented-button", "md.comp.outlined-segmented-button.selected.label-text.color")],
     ["unselected-label-colour", "Unselected label tone", "colour", "single/rest", css("label", "color"),
-      "OutlinedSegmentedButtonTokens.UnselectedLabelTextColor"],
+      "OutlinedSegmentedButtonTokens.UnselectedLabelTextColor", undefined,
+      "md.comp.outlined-segmented-button.unselected.label-text.color", generatedTokenSpec("segmented-button", "md.comp.outlined-segmented-button.unselected.label-text.color")],
   ]),
   fixture("select", "Select", [
     ...selectCoverageSpecs,
@@ -890,6 +951,7 @@ export const bindings: FixtureBinding[] = [
     ["header-padding/standard", "Header start padding", "spacing", "standard/ltr/start/light", css("header", "paddingLeft"), undefined, "standard"],
     ["content-padding/modal", "Content start padding", "spacing", "modal/ltr/start/light", css("content", "paddingLeft"), undefined, "modal"],
     ["close-target/standard", "Close hit target width", "size", "standard/ltr/start/light", css("target", "width"), undefined, "standard"],
+    ...sideSheetCoverageSpecs,
   ]),
   fixture("slider", "Slider", [
     ["active-track-height/xs", "Active track height · md.comp.slider.xsmall.active.track.height", "size", "xs/discrete/light", height("active"), "SliderTokens.ActiveTrackHeight", "size xs"],
@@ -956,6 +1018,7 @@ export const bindings: FixtureBinding[] = [
     ["container-colour", "Container tone", "colour", "light/message", colour("container"), "SnackbarTokens.ContainerColor"],
     ["label-tracking", "Message letter spacing", "typography", "light/message", css("message", "letterSpacing"), "TypeScaleTokens.BodyMediumTracking"],
     ["corner", "Container corner radius", "shape", "light/message", corner("container"), "SnackbarTokens.ContainerShape"],
+    ...snackbarBindings,
   ]),
   fixture("split-button", "Split button", [
     ["menu-icon-offset/filled-xs/rest", "Closed chevron inline offset", "spacing", "chevron offset/xs", css("chevron", "insetInlineStart")],
@@ -995,6 +1058,11 @@ export const bindings: FixtureBinding[] = [
     ["selected-handle-width", "Selected handle width", "size", "selected/rest", width("thumb"), "SwitchTokens.SelectedHandleWidth"],
     ["selected-track-colour", "Selected track tone", "colour", "selected/rest", colour("track"), "SwitchTokens.SelectedTrackColor"],
     ["selected-disabled-handle-colour", "Disabled selected handle tone", "colour", "selected/disabled", colour("thumb"), "SwitchTokens.DisabledSelectedHandleColor"],
+    // The thumb paints no shadow in any state. Rest is the default for this state-free token,
+    // and the reading is still Level0 against the Level1 spec.
+    ["m3/switch/handle/elevation", "Handle elevation", "elevation", "unselected/rest", elevation("thumb"),
+      undefined, undefined, "md.comp.switch.handle.elevation",
+      generatedTokenSpec("switch", "md.comp.switch.handle.elevation")],
   ]),
   fixture("tabs", "Tabs", [
     ["container-colour/primary/selected", "Container tone", "colour", "primary-text/light/ltr/selected/rest/0", colour("container"), "PrimaryNavigationTabTokens.ContainerColor"],
@@ -1122,6 +1190,7 @@ export const bindings: FixtureBinding[] = [
     ["floating/vibrant-colour", "Floating vibrant tone", "colour", "floating/vibrant/base/light", colour("bar"), "FloatingToolbarTokens.VibrantContainerColor"],
     ["floating/start-padding", "Floating start padding", "spacing", "floating/standard/base/light", css("bar", "paddingLeft"), "FloatingToolbarTokens.ContainerLeadingSpace"],
     ["docked/height", "Docked container height", "size", "docked/standard/base/light", height("bar"), "DockedToolbarTokens.ContainerHeight"],
+    ...toolbarCoverageSpecs,
   ]),
   fixture("tooltip", "Tooltip", [
     ["container-height/plain", "Container height", "size", "plain/short/light", height("surface"), undefined, "plain"],
@@ -1158,37 +1227,64 @@ export const bindings: FixtureBinding[] = [
     ["top-app-bar/trailing-icon-gap/small-compact-compat-3-16/rest", "Gap between small app bar trailing buttons at 480 px in 3.16 compatibility", "spacing", "small/trailing-gap/compact/compat-3.16", gap("trailing", "lastTrailing", "right")],
     ["top-app-bar/title-inset/medium-no-leading/rest", "Title inset without leading button", "spacing", "medium/no-leading", inset("title", "root", "left")],
     ["top-app-bar/title-inset/large-no-leading/rest", "Title inset without leading button", "spacing", "large/no-leading", inset("title", "root", "left")],
-    ["container-height/small", "Bar height", "size", "small/rest/light", height("root"), "AppBarSmallTokens.ContainerHeight", "small"],
+    ["container-height/small", "Bar height", "size", "small/rest/light", height("root"), "AppBarSmallTokens.ContainerHeight", "small",
+      "md.comp.app-bar.small.container.height", generatedTokenSpec("app-bar", "md.comp.app-bar.small.container.height")],
     ["container-height/centre", "Bar height", "size", "center/rest/light", height("root"), "AppBarSmallTokens.ContainerHeight", "centre-aligned"],
-    ["leading-icon-size/small", "Leading icon size", "size", "small/rest/light", width("leadingIcon"), "AppBarTokens.IconSize", "small"],
+    ["leading-icon-size/small", "Leading icon size", "size", "small/rest/light", width("leadingIcon"), "AppBarTokens.IconSize", "small",
+      "md.comp.app-bar.small.icon.size", generatedTokenSpec("app-bar", "md.comp.app-bar.small.icon.size")],
     ["leading-inset/small", "Leading target inset", "spacing", "small/rest/light", inset("leading", "root", "left"), undefined, "small"],
-    ["container-colour/small", "Container tone", "colour", "small/rest/light", css("root", "backgroundColor"), "AppBarTokens.ContainerColor", "small"],
-    ["scroll-colour/small", "Scrolled container tone", "colour", "small/scrolled/light", css("root", "backgroundColor"), "AppBarTokens.OnScrollContainerColor", "small, scrolled"],
-    ["leading-icon-colour/small", "Leading icon tone", "colour", "small/rest/light", css("leadingGlyph", "color"), "AppBarTokens.LeadingIconColor", "small"],
-    ["trailing-icon-colour/small", "Trailing icon tone", "colour", "small/rest/light", css("trailingGlyph", "color"), "AppBarTokens.TrailingIconColor", "small"],
-    ["title-colour/small", "Title tone", "colour", "small/rest/light", css("title", "color"), "AppBarTokens.TitleColor", "small"],
-    ["subtitle-colour/medium-flexible", "Subtitle tone", "colour", "small/subtitle", css("subtitle", "color"), "AppBarTokens.SubtitleColor", "medium flexible"],
-    ["container-shape/small", "Container radius", "shape", "small/rest/light", corner("root"), "AppBarTokens.ContainerShape", "small"],
-    ["container-elevation/small", "Container elevation", "elevation", "small/rest/light", elevation("root"), "AppBarTokens.ContainerElevation", "small"],
-    ["scroll-elevation/small", "Scrolled container elevation", "elevation", "small/scrolled/light", elevation("root"), "AppBarTokens.OnScrollContainerElevation", "small, scrolled"],
+    ["container-colour/small", "Container tone", "colour", "small/rest/light", css("root", "backgroundColor"), "AppBarTokens.ContainerColor", "small",
+      "md.comp.app-bar.container.color", generatedTokenSpec("app-bar", "md.comp.app-bar.container.color")],
+    ["scroll-colour/small", "Scrolled container tone", "colour", "small/scrolled/light", css("root", "backgroundColor"), "AppBarTokens.OnScrollContainerColor", "small, scrolled",
+      "md.comp.app-bar.on-scroll.container.color", generatedTokenSpec("app-bar", "md.comp.app-bar.on-scroll.container.color")],
+    ["leading-icon-colour/small", "Leading icon tone", "colour", "small/rest/light", css("leadingGlyph", "color"), "AppBarTokens.LeadingIconColor", "small",
+      "md.comp.app-bar.leading-icon.color", generatedTokenSpec("app-bar", "md.comp.app-bar.leading-icon.color")],
+    ["trailing-icon-colour/small", "Trailing icon tone", "colour", "small/rest/light", css("trailingGlyph", "color"), "AppBarTokens.TrailingIconColor", "small",
+      "md.comp.app-bar.trailing-icon.color", generatedTokenSpec("app-bar", "md.comp.app-bar.trailing-icon.color")],
+    ["title-colour/small", "Title tone", "colour", "small/rest/light", css("title", "color"), "AppBarTokens.TitleColor", "small",
+      "md.comp.app-bar.title.color", generatedTokenSpec("app-bar", "md.comp.app-bar.title.color")],
+    ["subtitle-colour/medium-flexible", "Subtitle tone", "colour", "small/subtitle", css("subtitle", "color"), "AppBarTokens.SubtitleColor", "medium flexible",
+      "md.comp.app-bar.subtitle.color", generatedTokenSpec("app-bar", "md.comp.app-bar.subtitle.color")],
+    ["container-shape/small", "Container radius", "shape", "small/rest/light", corner("root"), "AppBarTokens.ContainerShape", "small",
+      "md.comp.app-bar.container.shape", generatedTokenSpec("app-bar", "md.comp.app-bar.container.shape")],
+    ["container-elevation/small", "Container elevation", "elevation", "small/rest/light", elevation("root"), "AppBarTokens.ContainerElevation", "small",
+      "md.comp.app-bar.container.elevation", generatedTokenSpec("app-bar", "md.comp.app-bar.container.elevation")],
+    ["scroll-elevation/small", "Scrolled container elevation", "elevation", "small/scrolled/light", elevation("root"), "AppBarTokens.OnScrollContainerElevation", "small, scrolled",
+      "md.comp.app-bar.on-scroll.container.elevation", generatedTokenSpec("app-bar", "md.comp.app-bar.on-scroll.container.elevation")],
     ["scroll-elevation/medium-flexible", "Scrolled container elevation", "elevation", "medium-flexible/subtitle-scrolled", elevation("root"), "AppBarTokens.OnScrollContainerElevation", "medium flexible, scrolled"],
     ["scroll-elevation/large-flexible", "Scrolled container elevation", "elevation", "large-flexible/subtitle-scrolled", elevation("root"), "AppBarTokens.OnScrollContainerElevation", "large flexible, scrolled"],
-    ["trailing-icon-size/common", "Trailing icon size", "size", "small/rest/light", width("trailingIcon"), "AppBarTokens.IconSize", "small"],
-    ["title-type/small", "Title typography", "typography", "small/rest/light", css("title", "fontSize"), "AppBarSmallTokens.TitleFont", "small"],
-    ["container-height/medium", "Bar height", "size", "medium/rest/light", height("root"), "AppBarMediumTokens.ContainerHeight", "medium"],
-    ["leading-icon-size/medium", "Leading icon size", "size", "medium/rest/light", width("leadingIcon"), undefined, "medium"],
-    ["title-type/medium", "Title typography", "typography", "medium/rest/light", css("title", "fontSize"), "AppBarMediumTokens.TitleFont", "medium"],
-    ["container-height/medium-flexible", "Bar height", "size", "small/medium-flexible", height("root"), "AppBarMediumFlexibleTokens.ContainerHeight", "medium flexible"],
-    ["container-height/medium-flexible/with-subtitle", "Bar height with subtitle", "size", "small/subtitle", height("root"), "AppBarMediumFlexibleTokens.LargeContainerHeight", "medium flexible"],
-    ["title-type/medium-flexible", "Title typography", "typography", "small/medium-flexible", css("title", "fontSize"), "AppBarMediumFlexibleTokens.TitleFont", "medium flexible"],
+    ["trailing-icon-size/common", "Trailing icon size", "size", "small/rest/light", width("trailingIcon"), "AppBarTokens.IconSize", "small",
+      "md.comp.app-bar.icon.size", generatedTokenSpec("app-bar", "md.comp.app-bar.icon.size")],
+    ["title-type/small", "Title typography", "typography", "small/rest/light", css("title", "fontSize"), "AppBarSmallTokens.TitleFont", "small",
+      "md.comp.app-bar.small.title.font", generatedTokenSpec("app-bar", "md.comp.app-bar.small.title.font")],
+    ["container-height/medium", "Bar height", "size", "medium/rest/light", height("root"), "AppBarMediumTokens.ContainerHeight", "medium",
+      "md.comp.app-bar.medium.container.height", generatedTokenSpec("app-bar", "md.comp.app-bar.medium.container.height")],
+    ["leading-icon-size/medium", "Leading icon size", "size", "medium/rest/light", width("leadingIcon"), undefined, "medium",
+      "md.comp.app-bar.medium.icon.size", generatedTokenSpec("app-bar", "md.comp.app-bar.medium.icon.size")],
+    ["title-type/medium", "Title typography", "typography", "medium/rest/light", css("title", "fontSize"), "AppBarMediumTokens.TitleFont", "medium",
+      "md.comp.app-bar.medium.title.font", generatedTokenSpec("app-bar", "md.comp.app-bar.medium.title.font")],
+    ["container-height/medium-flexible", "Bar height", "size", "small/medium-flexible", height("root"), "AppBarMediumFlexibleTokens.ContainerHeight", "medium flexible",
+      "md.comp.app-bar.medium-flexible.container.height", generatedTokenSpec("app-bar", "md.comp.app-bar.medium-flexible.container.height")],
+    ["container-height/medium-flexible/with-subtitle", "Bar height with subtitle", "size", "small/subtitle", height("root"), "AppBarMediumFlexibleTokens.LargeContainerHeight", "medium flexible",
+      "md.comp.app-bar.medium-flexible.with-subtitle.container.height", generatedTokenSpec("app-bar", "md.comp.app-bar.medium-flexible.with-subtitle.container.height")],
+    ["title-type/medium-flexible", "Title typography", "typography", "small/medium-flexible", css("title", "fontSize"), "AppBarMediumFlexibleTokens.TitleFont", "medium flexible",
+      "md.comp.app-bar.medium-flexible.title.font", generatedTokenSpec("app-bar", "md.comp.app-bar.medium-flexible.title.font")],
     // The LabelLarge metrics also match TitleSmall. Compare weight and retain the full metrics.
-    ["subtitle-type/medium-flexible", "Subtitle typography", "typography", "small/subtitle", css("subtitle", "fontWeight"), "AppBarMediumFlexibleTokens.SubtitleFont", "medium flexible"],
-    ["container-height/large", "Bar height", "size", "large/rest/light", height("root"), "AppBarLargeTokens.ContainerHeight", "large"],
-    ["leading-icon-size/large", "Leading icon size", "size", "large/rest/light", width("leadingIcon"), undefined, "large"],
-    ["title-type/large", "Title typography", "typography", "large/rest/light", css("title", "fontSize"), "AppBarLargeTokens.TitleFont", "large"],
-    ["container-height/large-flexible", "Bar height", "size", "small/large-flexible", height("root"), "AppBarLargeFlexibleTokens.ContainerHeight", "large flexible"],
-    ["container-height/large-flexible/with-subtitle", "Bar height with subtitle", "size", "large-flexible/subtitle", height("root"), "AppBarLargeFlexibleTokens.LargeContainerHeight", "large flexible"],
-    ["title-type/large-flexible", "Title typography", "typography", "small/large-flexible", css("title", "fontSize"), "AppBarLargeFlexibleTokens.TitleFont", "large flexible"],
-    ["subtitle-type/large-flexible", "Subtitle typography", "typography", "large-flexible/subtitle", css("subtitle", "fontSize"), "AppBarLargeFlexibleTokens.SubtitleFont", "large flexible"],
+    ["subtitle-type/medium-flexible", "Subtitle typography", "typography", "small/subtitle", css("subtitle", "fontWeight"), "AppBarMediumFlexibleTokens.SubtitleFont", "medium flexible",
+      "md.comp.app-bar.medium-flexible.subtitle.font", generatedTokenSpec("app-bar", "md.comp.app-bar.medium-flexible.subtitle.font")],
+    ["container-height/large", "Bar height", "size", "large/rest/light", height("root"), "AppBarLargeTokens.ContainerHeight", "large",
+      "md.comp.app-bar.large.container.height", generatedTokenSpec("app-bar", "md.comp.app-bar.large.container.height")],
+    ["leading-icon-size/large", "Leading icon size", "size", "large/rest/light", width("leadingIcon"), undefined, "large",
+      "md.comp.app-bar.large.icon.size", generatedTokenSpec("app-bar", "md.comp.app-bar.large.icon.size")],
+    ["title-type/large", "Title typography", "typography", "large/rest/light", css("title", "fontSize"), "AppBarLargeTokens.TitleFont", "large",
+      "md.comp.app-bar.large.title.font", generatedTokenSpec("app-bar", "md.comp.app-bar.large.title.font")],
+    ["container-height/large-flexible", "Bar height", "size", "small/large-flexible", height("root"), "AppBarLargeFlexibleTokens.ContainerHeight", "large flexible",
+      "md.comp.app-bar.large-flexible.container.height", generatedTokenSpec("app-bar", "md.comp.app-bar.large-flexible.container.height")],
+    ["container-height/large-flexible/with-subtitle", "Bar height with subtitle", "size", "large-flexible/subtitle", height("root"), "AppBarLargeFlexibleTokens.LargeContainerHeight", "large flexible",
+      "md.comp.app-bar.large-flexible.with-subtitle.container.height", generatedTokenSpec("app-bar", "md.comp.app-bar.large-flexible.with-subtitle.container.height")],
+    ["title-type/large-flexible", "Title typography", "typography", "small/large-flexible", css("title", "fontSize"), "AppBarLargeFlexibleTokens.TitleFont", "large flexible",
+      "md.comp.app-bar.large-flexible.title.font", generatedTokenSpec("app-bar", "md.comp.app-bar.large-flexible.title.font")],
+    ["subtitle-type/large-flexible", "Subtitle typography", "typography", "large-flexible/subtitle", css("subtitle", "fontSize"), "AppBarLargeFlexibleTokens.SubtitleFont", "large flexible",
+      "md.comp.app-bar.large-flexible.subtitle.font", generatedTokenSpec("app-bar", "md.comp.app-bar.large-flexible.subtitle.font")],
   ], "app-bar"),
 ];

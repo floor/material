@@ -3,7 +3,8 @@ import type { ComponentTables } from "../token-tables";
 /**
  * Card. The fixture mounts one card per variant and interacts with it directly:
  * the card element is the container, with separate hover, drag and press
- * layers. Focus draws the card's outline. The fixture has no icon.
+ * layers. Focus paints the outline ring on the card and does not paint the
+ * state-layer pseudo. The fixture has no icon.
  */
 const tables: ComponentTables = {
   parts: {
@@ -11,6 +12,7 @@ const tables: ComponentTables = {
     "hover.state-layer": "layer",
     "dragged.state-layer": "layer",
     "pressed.state-layer": "layer",
+    "focus-visible.state-layer": "layer",
   },
   cases: [
     { match: { variant: "elevated", state: "hover" }, fixtureCase: "elevated/light/hover" },
@@ -33,10 +35,9 @@ const tables: ComponentTables = {
     { match: { variant: "outlined", state: "rest" }, fixtureCase: "outlined/light/rest" },
   ],
   manual: [
-    { suffix: "filled-card.container.shadow-color", reason: "The filled card at rest has no elevation shadow paint." },
-    { suffix: "outlined-card.container.shadow-color", reason: "The outlined card at rest has no elevation shadow paint." },
-    { suffix: "focus.state-layer.color", reason: "Keyboard focus draws a ring without a separate painted state layer." },
-    { suffix: "focus.state-layer.opacity", reason: "Keyboard focus draws a ring without a separate painted state layer." },
+    { suffix: "filled-card.container.shadow-color", reason: "Rest elevation is level 0, which paints no box-shadow, so there is no shadow colour to read." },
+    { suffix: "outlined-card.container.shadow-color", reason: "Rest elevation is level 0, which paints no box-shadow, so there is no shadow colour to read." },
+    { suffix: "icon.size", reason: "The card paints no icon. A slotted action is content, not this icon-size token." },
   ],
 };
 

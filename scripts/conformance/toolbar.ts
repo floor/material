@@ -77,6 +77,7 @@ const label = `${root} .mtrl-button`;
 const iconRipple = `${icon} .mtrl-ripple-wave`;
 const parts = [
   part("stage", "#mount"), part("root", root), part("bar", root+"__bar"), part("fabWrap", root+"__fab"),
+  part("external-space", root), part("external-edge", "#mount"),
   part("icon", icon), part("iconGlyph", icon+" svg"), part("iconLayer", icon, "::before"),
   part("iconTarget", icon, "::after"), part("label", label), part("labelLayer", label, "::before"),
   part("labelText", label+" .mtrl-button__text"), part("third", `${root} [aria-label='Third action']`),

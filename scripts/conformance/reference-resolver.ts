@@ -115,6 +115,21 @@ const notApplicableByPage: ReadonlyArray<{ cataloguePage: string; pattern: RegEx
     pattern: /^md\.comp\.button\.[^.]+\.(?:selected|unselected)\./,
     reason: "Not applicable to split button: unlike toggle buttons, the split button color doesn't change when selected; only a state layer is applied (https://m3.material.io/components/split-button/specs, read 2026-12-09).",
   },
+  {
+    cataloguePage: "date-pickers",
+    pattern: /^md\.comp\.date-(?:picker|input)\..+\.type$/,
+    reason: "noValue (composite-typography ruling, 2026-12-09): the composite .type token's M3 value does not resolve (pinned null in the catalogue, https://m3.material.io/components/date-pickers/specs, read 2026-12-06); its individual metrics — size, weight, line-height, tracking, color — are measured as distinct tokens. Outside the total.",
+  },
+];
+/** M3 spec spelling typos that duplicate a correctly spelled catalogue token. Each is counted
+ * once through the correctly spelled token's row, so it leaves the denominator like not-applicable
+ * and names the duplicate as its replacement. */
+const specSpellingTypos: ReadonlyArray<{ pattern: RegExp; replacementFor: (token: string) => string; reason: string }> = [
+  {
+    pattern: /^md\.comp\.date-picker\.modal\.range-selection\.date\.in-range\.(?:hover|focus|pressed)\.state-layer\.opcaity$/,
+    replacementFor: token => token.replace("opcaity", "opacity"),
+    reason: "M3 spec spelling typo duplicating the correctly spelled .state-layer.opacity token (https://m3.material.io/components/date-pickers/specs, read 2026-12-06); counted once.",
+  },
 ];
 /** Rows the accepted-deviation ruling covers: kept in the denominator, outside measured, with the reason.
  * M3 replaced the surface-tint overlay with the surface-container roles, which this library paints
@@ -214,9 +229,14 @@ const missingVariants = [
   { pattern: /^md\.comp\.(?:outlined|filled)-select\.text-field\.(?:error\.)?(?:hover\.|focus\.|disabled\.)?leading-icon\.(?:color|opacity|size)$/, key: "select/leading-icon", issue: 1168 },
   { pattern: /^md\.comp\.app-bar\.(?:small|medium|large)\.subtitle\.font$/, key: "app-bar/subtitle", issue: 1236 },
   { pattern: /^md\.comp\.sheet\.side\.detached\.container\.shape$/, key: "side-sheet/detached", issue: 1237 },
-  { pattern: /^md\.comp\.dialog\.with-icon\.icon\.color$/, key: "dialog/with-icon", issue: 1238 },
-  { pattern: /^md\.comp\.full-screen-dialog\.header\.on-scroll\.container\.color$/, key: "full-screen-dialog/on-scroll", issue: 1238 },
+  { pattern: /^md\.comp\.dialog\.with-icon\.icon\.(?:color|size)$/, key: "dialog/with-icon", issue: 1238 },
+  { pattern: /^md\.comp\.full-screen-dialog\.(?:header\.on-scroll\.container\.(?:color|elevation)|action-bar\.on-scroll\.container\.elevation)$/, key: "full-screen-dialog/on-scroll", issue: 1238 },
   { pattern: /^md\.comp\.(?:filled|outlined)-autocomplete\.menu\./, key: "text-field/autocomplete-menu", issue: 1306 },
+  {
+    pattern: /^md\.comp\.date-picker\.docked\.menu-button\.disabled\.icon\.(?:color|opacity)$/,
+    key: "date-picker/disabled-menu-button-icon",
+    issue: 1312,
+  },
 
 ] as const;
 
@@ -342,6 +362,13 @@ function resolveEntry(entry: CatalogueEntry, measured: boolean): Resolution {
     ...base, state: "not-applicable", inDenominator: false,
     reasonCode: "not-applicable",
     reason: pageNotApplicable.reason,
+  };
+  const typo = specSpellingTypos.find(rule => rule.pattern.test(token));
+  if (typo) return {
+    ...base, state: "not-applicable", inDenominator: false,
+    reasonCode: "not-applicable",
+    reason: typo.reason,
+    replacement: typo.replacementFor(token),
   };
   const deviation = acceptedDeviations.find(candidate => candidate.pattern.test(token));
   if (deviation) return {

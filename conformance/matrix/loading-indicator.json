@@ -7,6 +7,9 @@
         "id": "loading-indicator/container-height",
         "property": "Container height",
         "aspect": "size",
+        "m3Token": "md.comp.loading-indicator.container.height",
+        "case": "contained/indeterminate/light",
+        "element": "root",
         "m3Tokens": [
           "md.comp.loading-indicator.container.height"
         ],
@@ -15,8 +18,8 @@
         "spec": {
           "value": "48dp",
           "url": "https://m3.material.io/components/loading-indicator/specs",
-          "section": "Measurements",
-          "read": "2026-11-26"
+          "section": "Tokens & specs · md.comp.loading-indicator.container.height",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": "48.0dp",
@@ -40,6 +43,9 @@
         "id": "loading-indicator/container-width",
         "property": "Container width",
         "aspect": "size",
+        "m3Token": "md.comp.loading-indicator.container.width",
+        "case": "contained/indeterminate/light",
+        "element": "root",
         "m3Tokens": [
           "md.comp.loading-indicator.container.width"
         ],
@@ -48,8 +54,8 @@
         "spec": {
           "value": "48dp",
           "url": "https://m3.material.io/components/loading-indicator/specs",
-          "section": "Measurements",
-          "read": "2026-11-26"
+          "section": "Tokens & specs · md.comp.loading-indicator.container.width",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": "48.0dp",
@@ -61,6 +67,58 @@
         "material": {
           "value": "48px",
           "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "loading-indicator/m3/loading-indicator/contained/container/color",
+        "property": "Contained container colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.loading-indicator.contained.container.color",
+        "case": "contained/indeterminate/light",
+        "element": "root",
+        "m3Tokens": [
+          "md.comp.loading-indicator.contained.container.color"
+        ],
+        "variant": "contained",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "PrimaryContainer",
+          "url": "https://m3.material.io/components/loading-indicator/specs",
+          "section": "Tokens & specs · md.comp.loading-indicator.contained.container.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#EADDFF",
+            "dark": "#4F378B",
+            "seed": "#A8F2CE"
+          }
+        },
+        "compose": {
+          "value": "PrimaryContainer",
+          "file": "LoadingIndicatorTokens.kt",
+          "symbol": "ContainedContainerColor",
+          "line": 33,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/LoadingIndicatorTokens.kt#L33",
+          "resolved": {
+            "light": "#EADDFF",
+            "dark": "#4F378B",
+            "seed": "#A8F2CE"
+          }
+        },
+        "material": {
+          "value": "PrimaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#EADDFF",
+            "dark": "#4F378B",
+            "seed": "#A8F2CE"
+          }
         },
         "status": {
           "spec": "match",
@@ -108,7 +166,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "a1408b6b9070018332d421129fa636d9aebeca47c23823b89859af822be06406",
-    "measurementHash": "9d789f173b69006a18df1be8253b6a1b9eb7ef406492247fbbfe6b6eeb604d1d"
+    "inputHash": "945f668d53ed25bd87b732e0a722c939e22367eda1c9a10586a53f4d8fedd03c",
+    "measurementHash": "99750dfa4712c81ad3ec3301be02dd89ead956374a984353f55eb8634d8a25b8"
   }
 }

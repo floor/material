@@ -909,6 +909,46 @@
         "issue": null
       },
       {
+        "id": "snackbar/m3/snackbar/action/label-text/font",
+        "property": "Action label text font",
+        "aspect": "typography",
+        "m3Token": "md.comp.snackbar.action.label-text.font",
+        "case": "light/single/action-close",
+        "element": "action",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Google Sans Text",
+          "url": "https://m3.material.io/components/snackbar/specs",
+          "section": "Tokens & specs · md.comp.snackbar.action.label-text.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Roboto, sans-serif",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null,
+        "candidate": true
+      },
+      {
         "id": "snackbar/m3/snackbar/action/label-text/line-height",
         "property": "Action label text line height",
         "aspect": "typography",
@@ -1819,6 +1859,46 @@
         "issue": null
       },
       {
+        "id": "snackbar/m3/snackbar/supporting-text/font",
+        "property": "Supporting text font",
+        "aspect": "typography",
+        "m3Token": "md.comp.snackbar.supporting-text.font",
+        "case": "light/single/action-close",
+        "element": "message",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Google Sans Text",
+          "url": "https://m3.material.io/components/snackbar/specs",
+          "section": "Tokens & specs · md.comp.snackbar.supporting-text.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "BodyMedium",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "400",
+            "lineHeight": "20px",
+            "tracking": "0.25px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
         "id": "snackbar/m3/snackbar/supporting-text/line-height",
         "property": "Supporting text line height",
         "aspect": "typography",
@@ -2089,7 +2169,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "3a83de06d7f776edfab88f96873c90642960ff23ac0a554dccca3e071387aef4",
-    "measurementHash": "7456c683bf4da39dcd7fa28bfed33acb7f9feb96dee66c00d553509b0bff6e55"
+    "inputHash": "32c37691c168eb50b32627e0a318da5e4d58d4c365b441b2c92ebf6173148d01",
+    "measurementHash": "307660dcdc3c85a194663286daaadc66591f8a22a98b88e5e1dd0cbf83f7c3d5"
   }
 }

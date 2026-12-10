@@ -31,6 +31,8 @@ export type ComponentTables = {
   propertyAliases?: Record<string, string>;
   /** Optional suffixes the component cannot map safely with the current fixtures. */
   manual?: Array<{ suffix: string; reason: string }>;
+  /** Suffixes that stay in the denominator but are not a measurement: no paint, no magnitude, or a conflicting reference. */
+  declared?: Array<{ suffix: string; reason: string }>;
   /** Explicit M3 token ids already covered by an approved public row id. */
   approved?: Record<string, string>;
 };
@@ -351,9 +353,15 @@ const componentProbeRules: Readonly<Record<string, Readonly<Record<string, Prope
   "side-sheet": pickerAndDialogRules,
 };
 
-const sheetCorner = (edge: "top" | "start"): PropertyRule => ({
+const sheetCorner = (edge: "top" | "start" | "end"): PropertyRule => ({
   ...shape,
-  probe: part => ({ part, style: corners[0], corners: edge === "top" ? [corners[0], corners[1]] : [corners[0], corners[3]] }),
+  probe: part => ({
+    part,
+    style: edge === "end" ? corners[1] : corners[0],
+    corners: edge === "top" ? [corners[0], corners[1]]
+      : edge === "end" ? [corners[1], corners[2]]
+      : [corners[0], corners[3]],
+  }),
 });
 
 const searchRules: Readonly<Record<string, PropertyRule>> = {
@@ -397,6 +405,9 @@ export function contextualPropertyFor(component: string, tail: string, match: To
     const rule = drawerHeadlineRules[tail];
     if (rule?.aspect === "typography") return rule;
   }
+  if (component === "side-sheet" && tail === "divider.color") {
+    return style("divider", "colour", "backgroundColor");
+  }
   if (component === "side-sheet" && tail.startsWith("headline.")) {
     const rule = headlineLabelRules[tail];
     if (rule) return rule;
@@ -420,6 +431,8 @@ export function contextualPropertyFor(component: string, tail: string, match: To
   if (tail === "container.shape") {
     if (component === "bottom-sheet") return sheetCorner("top");
     if (component === "side-sheet" && match.variant === "modal") return sheetCorner("start");
+    // Start, LTR: the end edge is the right side. The standard sheet zeros it.
+    if (component === "navigation-drawer") return sheetCorner("end");
   }
   const componentRule = componentProbeRules[component]?.[tail];
   if (componentRule) return componentRule;
@@ -447,6 +460,7 @@ export const CHIP_PROPERTY_TABLE: Readonly<Record<string, PropertyRule>> = {
   "avatar.opacity": opacity("avatar", "color"),
   "avatar.size": box("avatar", "width"),
   "avatar.shape": { ...shape, part: "avatar" },
+  "gap.horizontal": { part: "set", aspect: "spacing", probe: part => ({ part, style: "columnGap" }) },
   "leading-icon.size": box("leading-icon", "width"),
   "trailing-icon.size": box("trailing-icon", "width"),
 };

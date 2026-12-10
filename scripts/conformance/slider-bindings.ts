@@ -13,6 +13,17 @@ const cite = (token: string) => {
 const css = (part: string, style: string): Probe => ({ part, style });
 const corner = (part: string, style: string, pill = false): Probe =>
   pill ? { part, style, pill: true } : { part, style };
+const elevation = (part: string): Probe => ({ part, read: "elevation" });
+const gap = (part: string, relativeTo: string, edge: "vertical"): Probe => ({ part, relativeTo, gap: edge });
+const inset = (part: string, relativeTo: string, edge: "left"): Probe => ({ part, relativeTo, inset: edge });
+
+/** A row the generator leaves manual, cited from the pinned slider token. */
+const cited = (
+  token: string, property: string, aspect: RowSpec[2], fixtureCase: string, probe: Probe, variant?: string,
+): RowSpec => [
+  `m3/${token.slice("md.comp.".length).replaceAll(".", "/")}`,
+  property, aspect, fixtureCase, probe, undefined, variant, token, cite(token),
+];
 
 const sized = ["xs", "s", "m", "l", "xl"] as const;
 const sizeWord = { xs: "xsmall", s: "small", m: "medium", l: "large", xl: "xlarge" } as const;
@@ -74,6 +85,21 @@ export const sliderCoverageSpecs: RowSpec[] = [
     "md.comp.slider.with-tick-marks.container.size",
     cite("md.comp.slider.with-tick-marks.container.size"),
   ],
+  // Both fonts are read on the value bubble. The citation is the pinned family.
+  // The typography metric also identifies the role from size, weight, line height
+  // and tracking. The label token names label-medium; the bubble is label-large.
+  cited("md.comp.slider.label.label-text.font", "Label text font", "typography", "xs/focus/light", css("bubble", "fontFamily")),
+  cited("md.comp.slider.value-indicator.label.label-text.font", "Value indicator font", "typography", "xs/focus/light", css("bubble", "fontFamily")),
+  // The handle and the track paint no shadow, so the reading is Level0.
+  cited("md.comp.slider.handle.elevation", "Handle elevation", "elevation", "xs/rest/light", elevation("handleInk")),
+  cited("md.comp.slider.track.elevation", "Track elevation", "elevation", "xs/rest/light", elevation("track")),
+  cited("md.comp.slider.disabled.handle.elevation", "Disabled handle elevation", "elevation", "xs/disabled/light", elevation("handleInk")),
+  // The bubble sits 12px above the painted handle, using the published handle height.
+  cited("md.comp.slider.value-indicator.active.bottom-space", "Value indicator gap above the handle", "spacing", "xs/focus/light", gap("paintedHandle", "bubble", "vertical")),
+  // The controller places the icon 10px from the start of the active track.
+  cited("md.comp.slider.medium.icon.padding", "Inset icon padding", "spacing", "m/rest/light", inset("insetIcon", "active", "left"), "size m"),
+  cited("md.comp.slider.large.icon.padding", "Inset icon padding", "spacing", "l/rest/light", inset("insetIcon", "active", "left"), "size l"),
+  cited("md.comp.slider.xlarge.icon.padding", "Inset icon padding", "spacing", "xl/rest/light", inset("insetIcon", "active", "left"), "size xl"),
 ];
 
 const painted: ReadonlyArray<readonly [string, string, string]> = [
@@ -159,15 +185,9 @@ export const sliderProbeTable: Pick<ComponentTables, "parts" | "cases" | "proper
     { suffix: "label.container.color", reason: "The slider label has no painted container." },
     { suffix: "label.container.height", reason: "The slider label has no painted container." },
     { suffix: "label.container.elevation", reason: "The slider label has no painted container." },
-    { suffix: "label.label-text.font", reason: "Font-family comparison needs a shared font contract." },
     { suffix: "label.label-text.type", reason: "The token has no resolved M3 value." },
-    { suffix: "value-indicator.label.label-text.font", reason: "Font-family comparison needs a shared font contract." },
     { suffix: "handle.shadow-color", reason: "The handle does not paint an independent shadow colour." },
-    { suffix: "handle.elevation", reason: "Elevation level uses the stock shadow reading." },
-    { suffix: "track.elevation", reason: "Elevation level uses the stock shadow reading." },
     { suffix: "active.track.inner-corner.corner-size", reason: "The token has no resolved M3 value." },
-    { suffix: "icon.padding", reason: "The inset icon is placed by a script offset, not a padding box." },
-    { suffix: "value-indicator.active.bottom-space", reason: "Measurement has no probe helper." },
     { suffix: "stop-indicator.trailing-space", reason: "Measurement has no probe helper." },
     { suffix: "active.handle.padding", reason: "Measurement has no probe helper." },
     { suffix: "active.handle.trailing-space", reason: "Measurement has no probe helper." },

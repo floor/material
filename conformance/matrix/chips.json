@@ -7200,6 +7200,41 @@
         "issue": null
       },
       {
+        "id": "chips/m3/chips/gap/horizontal",
+        "property": "Gap horizontal",
+        "aspect": "spacing",
+        "m3Token": "md.comp.chips.gap.horizontal",
+        "case": "chips/set/rest",
+        "element": "set",
+        "variant": "flat",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "4dp",
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Tokens & specs · md.comp.chips.gap.horizontal",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "8px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
         "id": "chips/m3/chips/height",
         "property": "Height",
         "aspect": "size",
@@ -21548,7 +21583,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "1b1403351de3119a9978756fb288031108ae05cdee2c19c4ee9cd9515c5c2c71",
-    "measurementHash": "a12b1eda7273036a82a094d4b8d9e80c547cabf7489f670c3b008e9e16dee15e"
+    "inputHash": "7cf78dd7ca7cb8b894601a302588fb4e6bb12857b8ec5e3d463ff893e07b5039",
+    "measurementHash": "2cc8f80d51462ab8e1970dfaf50d187956458d98871053dce6701496f4a73245"
   }
 }

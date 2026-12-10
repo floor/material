@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import matrixIndex from "../../conformance/matrix/index.json";
+import publishedSpecs from "../../conformance/spec-values.json";
 import { appendGeneratedRows, generateComponentRows, generatedTokenSpec, pinnedComponentIds } from "../../scripts/conformance/token-generator";
 import { resolveToken } from "../../scripts/conformance/reference-resolver";
 import { bindings } from "../../scripts/conformance/matrix-bindings";
@@ -415,6 +416,12 @@ test("chip family, variant and attachment select the measured paint", () => {
   });
   expect(row("suggestion-chip.label-text.tracking")?.spec.value).toBe("0.1sp");
   expect(manual.some(entry => entry.token === "md.comp.chips.selected.outline.width")).toBe(true);
+  expect(row("chips.label-text.type")).toMatchObject({
+    case: "assist/rest",
+    aspect: "typography",
+    probe: { part: "label", style: "fontSize" },
+    spec: { value: "LabelLarge" },
+  });
 });
 
 test("radio icon and steady layer use ring paint and layer geometry", () => {
@@ -521,8 +528,22 @@ test("font-family tokens and unresolved typography placeholders stay manual", ()
 test("qualified paint tokens stay manual where the fixture cannot sample a layer", () => {
   const card = generateComponentRows("card");
   expect(card.manual.some(row => row.token === "md.comp.filled-card.container.shadow-color")).toBe(true);
+  expect(card.manual.find(row => row.token === "md.comp.outlined-card.container.shadow-color")?.reason).toContain("level 0");
   expect(card.rows.some(row => row.m3Token === "md.comp.elevated-card.container.shadow-color")).toBe(true);
-  expect(card.manual.some(row => row.token === "md.comp.filled-card.focus.state-layer.opacity")).toBe(true);
+  expect(card.rows.find(row => row.m3Token === "md.comp.filled-card.focus.state-layer.color")).toMatchObject({
+    case: "filled/light/focus", probe: { part: "layer", style: "backgroundColor" },
+  });
+  expect(card.rows.find(row => row.m3Token === "md.comp.filled-card.focus.state-layer.opacity")).toMatchObject({
+    case: "filled/light/focus", probe: { part: "layer", read: "opacity" },
+  });
+  expect(card.rows.find(row => row.m3Token === "md.comp.filled-card.focus.indicator.color")).toMatchObject({
+    case: "filled/light/focus", probe: { part: "card", style: "outlineColor" },
+  });
+  for (const variant of ["elevated", "filled", "outlined"]) {
+    expect(card.manual.find(row => row.token === `md.comp.${variant}-card.icon.size`)?.reason).toContain("no icon");
+    expect(card.rows.find(row => row.m3Token === `md.comp.${variant}-card.focus.state-layer.color`)?.probe).toEqual({ part: "layer", style: "backgroundColor" });
+    expect(card.rows.find(row => row.m3Token === `md.comp.${variant}-card.focus.state-layer.opacity`)?.probe).toEqual({ part: "layer", read: "opacity" });
+  }
   expect(card.rows.some(row => row.m3Token === "md.comp.filled-card.hover.state-layer.opacity")).toBe(true);
   expect(generateComponentRows("slider").rows.some(row => row.m3Token.includes(".state-layer."))).toBe(false);
   const slider = bindings.find(binding => binding.id === "slider")!.rows;
@@ -573,17 +594,45 @@ test("qualified paint tokens stay manual where the fixture cannot sample a layer
   expect(generateComponentRows("tabs").manual.some(row => row.token === "md.comp.secondary-navigation-tab.container.shadow-color")).toBe(true);
 });
 
-test("chip default icon-colour cases leave conflicting toggle references manual", () => {
-  const { rows, manual } = generateComponentRows("chips");
+test("chip default icon-colour cases leave conflicting toggle references declared", () => {
+  const { rows, notMeasurable } = generateComponentRows("chips");
   const prefix = "md.comp.input-chip.with-leading-icon.";
   expect(rows.find(row => row.m3Token === prefix + "disabled.leading-icon.color")).toMatchObject({
     case: "input/icon/disabled", probe: { part: "leading icon", style: "color" },
   });
   expect(rows.find(row => row.m3Token === prefix + "unselected.hover.leading-icon.color")?.case).toBe("input/icon/hover");
-  expect(manual.find(row => row.token === prefix + "hover.leading-icon.color")?.reason).toContain("Both explicit toggle references");
+  expect(notMeasurable.find(row => row.token === prefix + "hover.leading-icon.color")?.reason).toContain("Both explicit toggle references");
   expect(rows.some(row => row.m3Token === prefix + "disabled.leading-icon.opacity")).toBe(true);
 });
 
+test("checkbox unselected error outlines read the error box", () => {
+  const { rows, notMeasurable } = generateComponentRows("checkbox");
+  for (const state of ["pressed", "focus", "hover"] as const) {
+    expect(rows.find(row => row.m3Token === `md.comp.checkbox.unselected.error.${state}.outline.width`)).toMatchObject({
+      case: `unselected/error/${state}`, probe: { part: "icon", style: "borderTopWidth" }, spec: { value: "2dp" },
+    });
+    expect(notMeasurable.some(row => row.token === `md.comp.checkbox.selected.error.${state}.outline.width`)).toBe(true);
+  }
+});
+
+test("state-free switch handle size and shadow stay manual", () => {
+  const { manual } = generateComponentRows("switch");
+  const reason = (token: string) => manual.find(row => row.token === token)?.reason;
+  expect(reason("md.comp.switch.handle.width")).toContain("16dp unselected and 24dp selected");
+  expect(reason("md.comp.switch.handle.height")).toContain("16dp unselected and 24dp selected");
+  expect(reason("md.comp.switch.handle.shadow-color")).toContain("no shadow");
+  expect(manual.some(row => row.token === "md.comp.switch.handle.elevation")).toBe(false);
+  const bound = bindings.find(binding => binding.id === "switch")!.rows
+    .find(row => row.m3Token === "md.comp.switch.handle.elevation");
+  expect(bound).toMatchObject({
+    key: "m3/switch/handle/elevation",
+    case: "unselected/rest",
+    probe: { part: "thumb", read: "elevation" },
+    spec: { value: "Level1", section: "Tokens & specs · md.comp.switch.handle.elevation" },
+  });
+  expect(bindings.find(binding => binding.id === "switch")!.rows
+    .filter(row => row.m3Token === "md.comp.switch.handle.elevation")).toHaveLength(1);
+});
 test("input chip default state-layer tokens use the equivalent unselected case", () => {
   const { rows, manual } = generateComponentRows("chips");
   const prefix = "md.comp.input-chip.";
@@ -609,6 +658,55 @@ test("button spacing uses the label-only case and shadow colour needs elevation"
   expect(rows.some(row => row.m3Token === prefix + "filled.container.shadow-color")).toBe(true);
 });
 
+test("icon-button colour and large default space tokens alias the matching measured rows", () => {
+  const rows = bindings.find(binding => binding.id === "icon-button")!.rows;
+  const aliases = new Map([
+    ["md.comp.icon-button.filled.container.color", "container-colour/filled/rest"],
+    ["md.comp.icon-button.filled.unselected.container.color", "container-colour/filled/unselected"],
+    ["md.comp.icon-button.filled.selected.container.color", "container-colour/filled/selected"],
+    ["md.comp.icon-button.tonal.container.color", "container-colour/tonal/rest"],
+    ["md.comp.icon-button.tonal.unselected.container.color", "container-colour/tonal/unselected"],
+    ["md.comp.icon-button.tonal.selected.container.color", "container-colour/tonal/selected"],
+    ["md.comp.icon-button.outlined.selected.container.color", "container-colour/outlined/selected"],
+    ["md.comp.icon-button.outlined.outline.color", "outline-colour/outlined"],
+    ["md.comp.icon-button.outlined.unselected.outline.color", "outline-colour/outlined/unselected"],
+    ["md.comp.icon-button.large.default.leading-space", "leading-space/l/default"],
+    ["md.comp.icon-button.large.default.trailing-space", "trailing-space/l/default"],
+  ]);
+  const published = publishedSpecs as Record<string, { value?: string }>;
+  for (const [token, key] of aliases) {
+    const row = rows.find(candidate => candidate.key === key);
+    expect(row?.m3Tokens).toContain(token);
+    expect(published[`icon-button/${key}`]?.value).toBe(generatedTokenSpec("icon-button", token)?.value);
+  }
+  expect(rows.some(row => row.key.startsWith("m3/icon-button/filled/container/color"))).toBe(false);
+});
+
+test("navigation drawer container shape reads the end-edge radii", () => {
+  const { rows, manual } = generateComponentRows("navigation-drawer");
+  expect(rows.find(row => row.m3Token === "md.comp.navigation-drawer.container.shape")).toMatchObject({
+    case: "standard/light/ltr/selected/rest/0",
+    spec: { value: "CornerLarge" },
+    probe: {
+      part: "container",
+      style: "borderTopRightRadius",
+      corners: ["borderTopRightRadius", "borderBottomRightRadius"],
+    },
+  });
+  expect(generatedTokenSpec("navigation-drawer", "md.comp.navigation-drawer.container.shape")?.value).toBe("CornerLarge");
+  expect(manual.find(entry => entry.token === "md.comp.navigation-drawer.container.height")?.reason)
+    .toBe("The container height is 100% of the drawer root; the fixture has no height-ratio probe.");
+  expect(manual.find(entry => entry.token === "md.comp.navigation-drawer.scrim.color")?.reason)
+    .toBe("The pinned M3 token names palette leaf md.ref.palette.neutral-variant20 rather than a theme colour role.");
+  for (const token of ["headline.font", "large-badge-label.font"]) {
+    expect(manual.find(entry => entry.token === `md.comp.navigation-drawer.${token}`)?.reason)
+      .toBe("font-family comparison needs a shared font contract");
+  }
+  for (const token of ["label-text.type", "headline.type", "large-badge-label.type"]) {
+    expect(rows.some(row => row.m3Token === `md.comp.navigation-drawer.${token}`)).toBe(false);
+    expect(manual.some(entry => entry.token === `md.comp.navigation-drawer.${token}`)).toBe(true);
+  }
+});
 test("icon-button spacing reads icon insets and pressed geometry keeps its size", () => {
   const { rows } = generateComponentRows("icon-button");
   const prefix = "md.comp.icon-button.";
@@ -619,4 +717,56 @@ test("icon-button spacing reads icon insets and pressed geometry keeps its size"
     case: "filled/xl/width wide", probe: { part: "icon", inset: "right", relativeTo: "root" },
   });
   expect(rows.find(row => row.m3Token === prefix + "medium.pressed.container.shape")?.case).toBe("filled/m/square pressed");
+});
+
+test("progress thick and shared tokens read the canvas cases", () => {
+  const rows = bindings.find(binding => binding.id === "progress")!.rows;
+  const row = (token: string) => rows.find(entry => entry.m3Token === token || entry.m3Tokens?.includes(token));
+  const prefix = "md.comp.progress-indicator.";
+  const canvas = (style: string) => ({ part: "canvas", style: `--conformance-${style}` });
+  expect(row(prefix + "active-indicator.thickness")).toMatchObject({
+    case: "linear/flat/half/light", probe: canvas("activeThickness"), spec: { value: "4dp" },
+  });
+  expect(row(prefix + "track.thickness")).toMatchObject({
+    case: "linear/flat/half/light", probe: canvas("trackThickness"), spec: { value: "4dp" },
+  });
+  expect(row(prefix + "stop-indicator.size")).toMatchObject({
+    case: "linear/flat/half/light", probe: canvas("stopSize"), spec: { value: "4dp" },
+  });
+  expect(row(prefix + "active-indicator-track-space")).toMatchObject({
+    case: "linear/flat/half/light", probe: canvas("trackGap"), spec: { value: "4dp" },
+  });
+  expect(row(prefix + "linear.thick.height")).toMatchObject({
+    case: "linear/flat/thick-example", probe: { part: "canvas", box: "height" }, spec: { value: "8dp" },
+  });
+  expect(row(prefix + "linear.thick.with-wave.height")).toMatchObject({
+    case: "linear/wavy/thick-example", probe: { part: "canvas", box: "height" }, spec: { value: "14dp" },
+  });
+  expect(row(prefix + "linear.thick.active-indicator.thickness")).toMatchObject({
+    case: "linear/flat/thick-example", probe: canvas("activeThickness"), spec: { value: "8dp" },
+  });
+  expect(row(prefix + "linear.thick.track.thickness")).toMatchObject({
+    case: "linear/flat/thick-example", probe: canvas("trackThickness"), spec: { value: "8dp" },
+  });
+  expect(row(prefix + "linear.thick.stop-indicator.size")).toMatchObject({
+    case: "linear/flat/thick-example", probe: canvas("stopSize"), spec: { value: "4dp" },
+  });
+  expect(row(prefix + "linear.thick.track-active-indicator-space")).toMatchObject({
+    case: "linear/flat/thick-example", probe: canvas("trackGap"), spec: { value: "4dp" },
+  });
+  expect(row(prefix + "linear.thick.stop-indicator.trailing-space")).toMatchObject({
+    case: "linear/flat/thick-example", probe: canvas("stopTrailing"), spec: { value: "2dp" },
+  });
+  expect(row(prefix + "circular.thick.size")).toMatchObject({
+    case: "circular/wavy/custom-thickness", probe: { part: "canvas", box: "height" }, spec: { value: "52dp" },
+  });
+  expect(row(prefix + "circular.thick.active-indicator.thickness")).toMatchObject({
+    case: "circular/flat/thick-example", probe: canvas("activeThickness"), spec: { value: "8dp" },
+  });
+  expect(row(prefix + "circular.thick.track.thickness")).toMatchObject({
+    case: "circular/flat/thick-example", probe: canvas("trackThickness"), spec: { value: "8dp" },
+  });
+  expect(row(prefix + "circular.thick.track-active-indicator-space")).toMatchObject({
+    case: "circular/flat/thick-example", probe: canvas("trackGap"), spec: { value: "4dp" },
+  });
 });

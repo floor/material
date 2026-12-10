@@ -86,6 +86,7 @@ export default {
     "indicator.color": "action",
     "indicator.thickness": "action",
     "indicator.outline.offset": "action",
+    set: "set",
     "padding.leading": "action",
     "padding.trailing": "action",
   },
@@ -100,9 +101,11 @@ export default {
   },
   cases: [
     ...scopedCases,
+    // Ranked above the shared rest case so only the set gap reads it.
+    { match: { group: "chips", variant: "flat" }, fixtureCase: "chips/set/rest", properties: ["gap.horizontal"] },
   ],
   approved,
-  manual: [
+  declared: [
     ...["hover", "focus", "pressed"].map(state => ({
       suffix: `md.comp.input-chip.with-leading-icon.${state}.leading-icon.color`,
       reason: "The no-toggle reference is OnSurfaceVariant. Both explicit toggle references specify Primary for this interaction.",
@@ -110,14 +113,16 @@ export default {
     { suffix: "md.comp.input-chip.with-trailing-icon.dragged.trailing-icon.color", reason: "The no-toggle reference is OnSurfaceVariant. Both explicit dragged toggle references specify Primary." },
     { suffix: "md.comp.chips.unselected.state-layer.color", reason: "At rest the state layer is transparent; the fixture only paints its token role during interaction." },
     { suffix: "md.comp.chips.selected.state-layer.color", reason: "At rest the state layer is transparent; the fixture only paints its token role during interaction." },
-    ...["selected.outline.width", "filter.elevated.unselected.outline.width"].map(suffix => ({
-      suffix,
-      reason: "The catalogue's DIPS entry has no numeric magnitude.",
-    })),
+    { suffix: "md.comp.chips.filter.elevated.unselected.outline.width", reason: "The catalogue's DIPS entry has no numeric magnitude." },
+    { suffix: "md.comp.chips.filter.elevated.unselected.container.color", reason: "The catalogue entry has no resolved colour." },
     { suffix: "md.comp.filter-chip.container.shadow-color", reason: "The flat resting filter chip has no painted shadow to sample." },
+    { suffix: "md.comp.chips.padding.top", reason: "The chip's block size comes from its height, not from padding-top." },
+    { suffix: "md.comp.chips.padding.bottom", reason: "The chip's block size comes from its height, not from padding-bottom." },
+  ],
+  manual: [
+    { suffix: "selected.outline.width", reason: "The catalogue's DIPS entry has no numeric magnitude." },
     { suffix: "container.surface-tint-layer.color", reason: "The fixture uses tonal container surfaces without a standalone surface-tint layer." },
     { suffix: "md.comp.chips.label-text", reason: "Composite typescale role already covered by approved chips/shared-label and individual chip label-text metric tokens." },
-    { suffix: "md.comp.chips.label-text.type", reason: "Composite typescale role already covered by approved chips/shared-label and individual chip label-text metric tokens." },
     { suffix: "md.comp.input-chip.outline.color", reason: "Common token (Outline) disagrees with the per-state unselected outline token (md.comp.input-chip.unselected.outline.color = OutlineVariant, matching Compose InputChipTokens.UnselectedOutlineColor)." },
     { suffix: "md.comp.chips.input.padding.trailing", reason: "Every input chip renders the remove action (with-trailing-icon 8dp layout); the no-trailing-icon 12dp layout never occurs." },
   ],

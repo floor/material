@@ -2,10 +2,10 @@ import type { SelectComponent, SelectConfig } from "../../src/components/select/
 import type { Case } from "./measure";
 import { fieldProperties, interaction, part, runFieldFixture, type ReadState } from "./field-fixture";
 
-type Data = { variant:"filled"|"outlined"; direction:"ltr"|"rtl"; state:ReadState; error?:boolean; compact?:boolean; popup?:boolean; baseline?:boolean; top?:boolean; nearBottom?:boolean; long?:boolean };
+type Data = { variant:"filled"|"outlined"; direction:"ltr"|"rtl"; state:ReadState; error?:boolean; compact?:boolean; popup?:boolean; menuExtras?:boolean; baseline?:boolean; top?:boolean; nearBottom?:boolean; long?:boolean };
 
 const mount:Case["mount"] = (mtrl,host,data) => {
-  const {variant,direction,state,error,compact,popup,baseline,top,nearBottom,long}=data as Data;
+  const {variant,direction,state,error,compact,popup,menuExtras,baseline,top,nearBottom,long}=data as Data;
   const page=window as Window & {conformanceSelect?:SelectComponent};
   page.conformanceSelect?.destroy();
   document.documentElement.dir=direction;
@@ -17,9 +17,12 @@ const mount:Case["mount"] = (mtrl,host,data) => {
     host.append(spacer);
   }
   const icon='<svg viewBox="0 0 24 24"><path fill="currentColor" d="M4 4h16v16H4z"/></svg>';
-  const options=Array.from({length:long?16:4},(_,index)=>({
+  const baseOptions=Array.from({length:long?16:4},(_,index)=>({
     id:String(index),text:`Option ${index+1}`,icon,disabled:index===3,
   }));
+  const options=(menuExtras
+    ? [...baseOptions, { type: "divider" }, { id: "sub", text: "More", icon, hasSubmenu: true, submenu: [{ id: "child", text: "Child" }] }]
+    : baseOptions) as unknown as SelectConfig["options"];
   const create=mtrl.createSelect as unknown as (config:SelectConfig)=>SelectComponent;
   const menuConfig = {
     ...(nearBottom ? { container: document.body, maxHeight: "280px" } : {}),
@@ -33,7 +36,7 @@ const mount:Case["mount"] = (mtrl,host,data) => {
   page.conformanceSelect=select;
   host.append(select.element);
   const input=select.textField.input;
-  if(!input || input.disabled!==(state==="disabled") || input.getAttribute("role")!=="combobox") throw new Error("Select control did not mount with the requested state");
+  if(!input || input.disabled!==(state==="disabled") || (!menuExtras && input.getAttribute("role")!=="combobox")) throw new Error("Select control did not mount with the requested state");
   if(popup) select.open("keyboard");
 };
 
@@ -87,10 +90,15 @@ for(const variant of ["filled","outlined"] as const){
 // label-text part, and the menu's unpainted surface tint declared with evidence.
 for(const variant of ["filled","outlined"] as const){
   cases.push({
-    id:`${variant}/probe/menu`, mount, scheme:"light",
-    config:{variant,direction:"ltr",state:"rest",popup:true,group:"menu-item"},
+    id:`${variant}/probe/menu`, mount, scheme:"light", before:380,
+    config:{variant,direction:"ltr",state:"rest",popup:true,menuExtras:true},
     properties:[...fieldProperties,"webkitTextFillColor"],
-    parts:[...parts,part("label-text",option+" .mtrl-menu__item-text")],
+    parts:[
+      ...parts,
+      part("label-text",option+" .mtrl-menu__item-text"),
+      part("divider",popup+" .mtrl-menu__divider"),
+      part("submenuArrow",popup+" .mtrl-menu__item[data-id='sub']","::after"),
+    ],
     stateProbe:{ target:{selector:popup,document:true} },
     declaredGaps:[{ part:"surface-tint-layer", reason:"The select's option menu paints its surface without a separate tint layer.", disposition:"literal" }],
   });

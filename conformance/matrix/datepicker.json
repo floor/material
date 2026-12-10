@@ -1143,12 +1143,12 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnPrimary",
+          "value": "OnSurfaceVariant",
           "engines": null,
           "resolved": {
-            "light": "#FFFFFF",
-            "dark": "#381E72",
-            "seed": "#FFFFFF"
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
           }
         },
         "status": {
@@ -1187,12 +1187,12 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnPrimary",
+          "value": "OnSurfaceVariant",
           "engines": null,
           "resolved": {
-            "light": "#FFFFFF",
-            "dark": "#381E72",
-            "seed": "#FFFFFF"
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
           }
         },
         "status": {
@@ -1232,16 +1232,16 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnPrimary",
+          "value": "Primary",
           "engines": null,
           "resolved": {
-            "light": "#FFFFFF",
-            "dark": "#381E72",
-            "seed": "#FFFFFF"
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
@@ -1353,12 +1353,12 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnPrimary",
+          "value": "OnSurfaceVariant",
           "engines": null,
           "resolved": {
-            "light": "#FFFFFF",
-            "dark": "#381E72",
-            "seed": "#FFFFFF"
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
           }
         },
         "status": {
@@ -1642,6 +1642,46 @@
         },
         "note": "",
         "issue": null
+      },
+      {
+        "id": "datepicker/docked/menu-button-label-font",
+        "property": "Menu button label text font",
+        "aspect": "typography",
+        "m3Token": "md.comp.date-picker.docked.menu-button.label-text.font",
+        "case": "docked/single/day/light",
+        "element": "monthSelector",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Google Sans Text",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "section": "Tokens & specs · md.comp.date-picker.docked.menu-button.label-text.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Roboto, sans-serif",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "datepicker/docked/menu-list-item-focus-label-colour",
@@ -6114,12 +6154,12 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnPrimary",
+          "value": "OnSurfaceVariant",
           "engines": null,
           "resolved": {
-            "light": "#FFFFFF",
-            "dark": "#381E72",
-            "seed": "#FFFFFF"
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
           }
         },
         "status": {
@@ -6158,12 +6198,12 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnPrimary",
+          "value": "OnSurfaceVariant",
           "engines": null,
           "resolved": {
-            "light": "#FFFFFF",
-            "dark": "#381E72",
-            "seed": "#FFFFFF"
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
           }
         },
         "status": {
@@ -6203,16 +6243,16 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnPrimary",
+          "value": "Primary",
           "engines": null,
           "resolved": {
-            "light": "#FFFFFF",
-            "dark": "#381E72",
-            "seed": "#FFFFFF"
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
@@ -6324,12 +6364,12 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnPrimary",
+          "value": "OnSurfaceVariant",
           "engines": null,
           "resolved": {
-            "light": "#FFFFFF",
-            "dark": "#381E72",
-            "seed": "#FFFFFF"
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
           }
         },
         "status": {
@@ -7366,6 +7406,46 @@
         },
         "note": "",
         "issue": null
+      },
+      {
+        "id": "datepicker/modal/range-subhead-font",
+        "property": "Range selection month subhead font",
+        "aspect": "typography",
+        "m3Token": "md.comp.date-picker.modal.range-selection.month.subhead.font",
+        "case": "fullscreen/range/day/light",
+        "element": "subhead",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Google Sans Text",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "section": "Tokens & specs · md.comp.date-picker.modal.range-selection.month.subhead.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Roboto, sans-serif",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "datepicker/modal/support-colour",
@@ -8569,7 +8649,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "44ce7952501b4c867fd5fa9bb274eb9b0e131a9d65ae5765cc359d3586514583",
-    "measurementHash": "9982b6f0da33d4c0f6abed5d57061cd3c55619ef122b8922bf19d31c041e38d6"
+    "inputHash": "2a4d67debfe3e8ce74a8cdc9b2de58edf08586738c0479953658f88456a4ccb0",
+    "measurementHash": "1e63bb97cc0b27b90b3b0fa484cabcb0bf6076979c5e729605cf0c1e8f4ae51c"
   }
 }

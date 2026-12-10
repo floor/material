@@ -7,6 +7,9 @@
         "id": "icon-button/container-colour/filled/rest",
         "property": "Container colour",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.icon-button.filled.container.color"
+        ],
         "variant": "filled",
         "state": "rest",
         "density": 0,
@@ -53,6 +56,9 @@
         "id": "icon-button/container-colour/filled/selected",
         "property": "Container colour",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.icon-button.filled.selected.container.color"
+        ],
         "variant": "filled, toggle selected",
         "state": "selected",
         "density": 0,
@@ -99,6 +105,9 @@
         "id": "icon-button/container-colour/filled/unselected",
         "property": "Container colour",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.icon-button.filled.unselected.container.color"
+        ],
         "variant": "filled, toggle unselected",
         "state": "unselected",
         "density": 0,
@@ -145,6 +154,9 @@
         "id": "icon-button/container-colour/outlined/selected",
         "property": "Container colour",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.icon-button.outlined.selected.container.color"
+        ],
         "variant": "outlined, toggle selected",
         "state": "selected",
         "density": 0,
@@ -191,6 +203,9 @@
         "id": "icon-button/container-colour/tonal/rest",
         "property": "Container colour",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.icon-button.tonal.container.color"
+        ],
         "variant": "tonal",
         "state": "rest",
         "density": 0,
@@ -237,6 +252,9 @@
         "id": "icon-button/container-colour/tonal/selected",
         "property": "Container colour",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.icon-button.tonal.selected.container.color"
+        ],
         "variant": "tonal, toggle selected",
         "state": "selected",
         "density": 0,
@@ -283,6 +301,9 @@
         "id": "icon-button/container-colour/tonal/unselected",
         "property": "Container colour",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.icon-button.tonal.unselected.container.color"
+        ],
         "variant": "tonal, toggle unselected",
         "state": "unselected",
         "density": 0,
@@ -2519,6 +2540,9 @@
         "id": "icon-button/leading-space/l/default",
         "property": "Leading space",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.icon-button.large.default.leading-space"
+        ],
         "variant": "filled, size l, default width",
         "state": "default",
         "density": 0,
@@ -9136,6 +9160,9 @@
         "id": "icon-button/outline-colour/outlined",
         "property": "Outline colour",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.icon-button.outlined.outline.color"
+        ],
         "variant": "outlined",
         "state": "rest",
         "density": 0,
@@ -9182,6 +9209,9 @@
         "id": "icon-button/outline-colour/outlined/unselected",
         "property": "Outline colour",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.icon-button.outlined.unselected.outline.color"
+        ],
         "variant": "outlined, toggle unselected",
         "state": "unselected",
         "density": 0,
@@ -11662,6 +11692,9 @@
         "id": "icon-button/trailing-space/l/default",
         "property": "Trailing space",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.icon-button.large.default.trailing-space"
+        ],
         "variant": "filled, size l, default width",
         "state": "default",
         "density": 0,
@@ -12126,7 +12159,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "18e89cc984c886cd6262af7b81927b4776b45a1971416055e960f906abdc5a48",
-    "measurementHash": "ff40725d72f9ad8709091dbbcbabaa4d7b007d8ecb714dc12cf2d48a86356827"
+    "inputHash": "bd78754ba17c921ff4da126af6eb4d880352a92b1942447480fa4bb24bae7ac6",
+    "measurementHash": "be07501591b1e8072e26bf5d8ca4e8c428bc00d623c339fa1c5b08302c1eebe9"
   }
 }

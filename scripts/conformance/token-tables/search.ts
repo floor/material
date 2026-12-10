@@ -79,6 +79,15 @@ const tables: ComponentTables = {
         suffix: `${prefix}.${property}`,
         reason: "The M3 space measures the bar's inset from the screen edge; the fixture bar is full width and the core rule reads the container padding, so the row is manual.",
       }))),
+    {
+      suffix: "md.comp.search-bar.contained.no-actions.leading-space",
+      reason: "The bar always paints a leading icon, so this 16 dp inset is not a separate edge; the no-actions case only clears trailing actions.",
+    },
+    ...["hover", "pressed"].flatMap(state =>
+      ["color", "opacity"].map(property => ({
+        suffix: `md.comp.search-bar.${state}.state-layer.${property}`,
+        reason: "The bar mixes the state colour into the container background, so there is no separate state-layer element to read.",
+      }))),
   ],
 };
 

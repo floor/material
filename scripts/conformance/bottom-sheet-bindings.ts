@@ -1,4 +1,5 @@
 import type { Aspect, Probe, RowSpec } from "./matrix-types";
+import { generatedTokenSpec } from "./token-generator";
 
 // The bottom sheet's CSS-measurable tokens, bound against M3's own bottom sheet
 // token table (the "Sheets - Bottom" set on the bottom-sheets specs page, read
@@ -9,7 +10,7 @@ import type { Aspect, Probe, RowSpec } from "./matrix-types";
 
 type BottomSheetRow = [
   key: string, property: string, aspect: Aspect, fixture: string,
-  probe: Probe, token?: string, variant?: string,
+  probe: Probe, token?: string, variant?: string, m3Token?: string,
 ];
 const css = (part: string, style: string): Probe => ({ part, style });
 const width = (part: string): Probe => ({ part, box: "width" });
@@ -30,7 +31,7 @@ const rows: BottomSheetRow[] = [
   ["top-clearance/standard/expanded", "Top clearance", "spacing", "standard/full/light", inset("surface", "viewport", "top")],
   ["corner/modal-partial", "Top corner radius", "shape", "modal/partial/light", corner("surface"), undefined, "modal, partial"],
   ["container-colour/modal", "Container tone", "colour", "modal/partial/light", colour("surface"),
-    "SheetBottomTokens.DockedContainerColor", "modal"],
+    "SheetBottomTokens.DockedContainerColor", "modal", "md.comp.sheet.bottom.docked.container.color"],
   ["max-width/modal", "Maximum width", "size", "modal/full/light", width("surface"), undefined, "modal"],
   ["top-clearance/modal/expanded", "Top clearance", "spacing", "modal/full/light", inset("surface", "viewport", "top"), undefined, "modal, expanded"],
   ["focus-ring/handle/focus", "Handle focus indicator", "focus", "modal/focus", outline("handle")],
@@ -38,27 +39,30 @@ const rows: BottomSheetRow[] = [
   // The stylesheet squares the top corners when the expanded sheet reaches the
   // top of the viewport; that is the one place it applies the minimized shape.
   ["corner/minimized-modal", "Minimized container corner radius", "shape", "modal/full/light", corner("surface"),
-    "SheetBottomTokens.DockedMinimizedContainerShape", "modal, minimized"],
+    "SheetBottomTokens.DockedMinimizedContainerShape", "modal, minimized", "md.comp.sheet.bottom.docked.minimized.container.shape"],
   ["container-elevation/modal", "Modal container elevation", "elevation", "modal/partial/light", elevation("surface"),
-    "SheetBottomTokens.DockedModalContainerElevation", "modal"],
+    "SheetBottomTokens.DockedModalContainerElevation", "modal", "md.comp.sheet.bottom.docked.modal.container.elevation"],
   ["container-elevation/standard", "Standard container elevation", "elevation", "standard/partial/light", elevation("surface"),
-    "SheetBottomTokens.DockedStandardContainerElevation", "standard"],
+    "SheetBottomTokens.DockedStandardContainerElevation", "standard", "md.comp.sheet.bottom.docked.standard.container.elevation"],
 
   // The 32 x 4 dp drag handle bar, painted by the handle's ::before part.
   ["drag-handle-colour/modal", "Drag handle tone", "colour", "modal/partial/light", colour("handleInk"),
-    "SheetBottomTokens.DockedDragHandleColor", "modal"],
+    "SheetBottomTokens.DockedDragHandleColor", "modal", "md.comp.sheet.bottom.docked.drag-handle.color"],
   ["drag-handle-height/modal", "Drag handle height", "size", "modal/partial/light", height("handleInk"),
-    "SheetBottomTokens.DockedDragHandleHeight", "modal"],
+    "SheetBottomTokens.DockedDragHandleHeight", "modal", "md.comp.sheet.bottom.docked.drag-handle.height"],
   ["drag-handle-width/modal", "Drag handle width", "size", "modal/partial/light", width("handleInk"),
-    "SheetBottomTokens.DockedDragHandleWidth", "modal"],
+    "SheetBottomTokens.DockedDragHandleWidth", "modal", "md.comp.sheet.bottom.docked.drag-handle.width"],
 
   // The focus indicator on the handle: colour through Compose, thickness and
   // outer offset from M3's system tokens.
   ["focus-indicator-colour/modal", "Focus indicator tone", "colour", "modal/focus", css("handle", "outlineColor"),
-    "SheetBottomTokens.FocusIndicatorColor", "modal"],
-  ["focus-indicator-thickness/modal", "Focus indicator thickness", "focus", "modal/focus", css("handle", "outlineWidth"), undefined, "modal"],
-  ["focus-indicator-offset/modal", "Focus indicator outer offset", "focus", "modal/focus", css("handle", "outlineOffset"), undefined, "modal"],
+    "SheetBottomTokens.FocusIndicatorColor", "modal", "md.comp.sheet.bottom.focus.indicator.color"],
+  ["focus-indicator-thickness/modal", "Focus indicator thickness", "focus", "modal/focus", css("handle", "outlineWidth"),
+    undefined, "modal", "md.comp.sheet.bottom.focus.indicator.thickness"],
+  ["focus-indicator-offset/modal", "Focus indicator outer offset", "focus", "modal/focus", css("handle", "outlineOffset"),
+    undefined, "modal", "md.comp.sheet.bottom.focus.indicator.outline.offset"],
 ];
 
-export const bottomSheetCoverageSpecs: RowSpec[] = rows.map(([key, property, aspect, fixture, probe, token, variant]) =>
-  [key, property, aspect, fixture, probe, token, variant]);
+export const bottomSheetCoverageSpecs: RowSpec[] = rows.map(([key, property, aspect, fixture, probe, token, variant, m3Token]) =>
+  [key, property, aspect, fixture, probe, token, variant, m3Token,
+    m3Token ? generatedTokenSpec("bottom-sheet", m3Token) : undefined]);

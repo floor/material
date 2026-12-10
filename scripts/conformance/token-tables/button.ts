@@ -26,6 +26,8 @@ const tables: ComponentTables = {
     icon: "icon",
     "label-text": "text",
     "state-layer": "state layer",
+    // The wave is the pressed layer. The resting ::before is cleared while it is held.
+    "pressed.state-layer": "ripple wave",
     "pressed.state-layer.color": "ripple wave",
   },
   cases: [
@@ -58,7 +60,8 @@ const tables: ComponentTables = {
     ]),
   ],
   manual: [
-    { suffix: "pressed.state-layer.opacity", reason: "The held ripple and hover layer paint simultaneously. The wave opacity alone does not establish a composite opacity." },
+    // LabelLarge and TitleSmall share 14px / 500 / 20px / 0.1px, so a role row
+    // has no unique role and the record stays without a comparable value.
     ...["label-text", "small.label-text", "xsmall.label-text"].map(token => ({
       suffix: `md.comp.button.${token}`,
       reason: "The measured LabelLarge and TitleSmall metrics coincide. The fixture cannot identify the role from them alone.",

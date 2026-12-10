@@ -2,10 +2,10 @@ import type { SearchComponent, SearchConfig, SearchVariant } from "../../src/com
 import type { Case } from "./measure";
 import { fieldProperties,interaction,part,runFieldFixture,type ReadState } from "./field-fixture";
 
-type Data={searchVariant:SearchVariant; variant:"bar"|"view"; scope?:"avatar"|"fullscreen"; view:"bar"|"docked"|"fullscreen"; direction:"ltr"|"rtl"; state:ReadState; avatar?:boolean; clickable?:boolean; empty?:boolean; noActions?:boolean; intrinsic?:boolean; dockedContent?:"short"|"tall"; blurOnRest?:boolean};
+type Data={searchVariant:SearchVariant; variant:"bar"|"view"; scope?:"avatar"|"fullscreen"; view:"bar"|"docked"|"fullscreen"; direction:"ltr"|"rtl"; state:ReadState; avatar?:boolean; clickable?:boolean; empty?:boolean; noActions?:boolean; intrinsic?:boolean; dockedContent?:"short"|"tall"; blurOnRest?:boolean; trailingPair?:boolean};
 
 const mount:Case["mount"]=(mtrl,host,data)=>{
-  const {searchVariant,view,direction,state,avatar,clickable,empty,noActions,intrinsic,dockedContent,blurOnRest}=data as Data;
+  const {searchVariant,view,direction,state,avatar,clickable,empty,noActions,intrinsic,dockedContent,blurOnRest,trailingPair}=data as Data;
   const page=window as Window & {conformanceSearch?:SearchComponent};
   page.conformanceSearch?.destroy();
   document.documentElement.dir=direction;
@@ -20,7 +20,10 @@ const mount:Case["mount"]=(mtrl,host,data)=>{
     variant:searchVariant,viewMode:view==="fullscreen"?"fullscreen":"docked",
     disabled:state==="disabled", expandOnFocus:false,collapseOnBlur:false, fullWidth:!intrinsic, placeholder:"Search records",
     value:empty?"":"Notes",showClearButton:!empty&&!noActions,
-    leadingIcon:icon,trailingItems:noActions?[]:[{id:"profile",content:avatar?"<span>A</span>":icon,type:avatar?"avatar":"icon",ariaLabel:"Profile",...(avatar&&clickable?{onClick:()=>{}}:{})}],
+    leadingIcon:icon,trailingItems:noActions?[]:[
+      {id:"profile",content:avatar?"<span>A</span>":icon,type:avatar?"avatar":"icon",ariaLabel:"Profile",...(avatar&&clickable?{onClick:()=>{}}:{})},
+      ...(trailingPair?[{id:"filter",content:icon,type:"icon" as const,ariaLabel:"Filter"}]:[]),
+    ],
     suggestions,
   });
   page.conformanceSearch=search;
@@ -108,6 +111,22 @@ const parts = [
   part("suggestionSupporting",".mtrl-search__suggestion-supporting"),
 ];
 
+const surfaceTintGap = {
+  part: "surface-tint-layer",
+  reason: "The search bar and view paint their tonal surface directly without a separate surface-tint layer.",
+  disposition: "literal" as const,
+};
+const supportingTextGap = {
+  part: "supporting-text",
+  reason: "The bar and view header have no supporting-text element; the label part is the input placeholder, and a suggestion's supporting line is a different element.",
+  disposition: "literal" as const,
+};
+const stateLayerGap = {
+  part: "state-layer",
+  reason: "The bar mixes the state colour into the container background, so there is no separate state-layer element to read.",
+  disposition: "literal" as const,
+};
+
 const cases:Case[]=[];
 for(const searchVariant of ["contained","divided"] as const) {
   const base:Data={searchVariant,variant:"bar",view:"bar",direction:"ltr",state:"rest",empty:true};
@@ -127,12 +146,11 @@ for(const searchVariant of ["contained","divided"] as const) {
       id:`${searchVariant}/${id}`,mount,config:fullConfig,scheme,density,properties:fieldProperties,before:config.view==="bar"?0:380,
       state:config.state,focusTarget:config.state==="focus"?input:undefined,
       parts:[...parts,...restSettled],
-      ...(config.state === "rest" ? {
-        declaredGaps: [{
-          part: "surface-tint-layer",
-          reason: "The search bar and view paint their tonal surface directly without a separate surface-tint layer.",
-          disposition: "literal" as const,
-        }],
+      ...((config.state === "rest" || config.state === "hover" || config.state === "pressed") ? {
+        declaredGaps: [
+          ...(config.state === "rest" ? [surfaceTintGap, supportingTextGap] : []),
+          ...(config.state === "hover" || config.state === "pressed" ? [stateLayerGap] : []),
+        ],
       } : {}),
     });
   };
@@ -168,11 +186,6 @@ for(const searchVariant of ["contained","divided"] as const) {
 // and the open view's header input and container colour had no landed case
 // with a measured witness. The view probe releases the expand focus and waits
 // for it to settle, as the landed rest views do.
-const surfaceTintGap = {
-  part: "surface-tint-layer",
-  reason: "The search bar and view paint their tonal surface directly without a separate surface-tint layer.",
-  disposition: "literal" as const,
-};
 const probe = (id: string, config: Data, extras: ReturnType<typeof part>[], declaredGaps?: Case["declaredGaps"]) => {
   cases.push({
     id, mount, config, scheme: "light", properties: fieldProperties,
@@ -182,8 +195,14 @@ const probe = (id: string, config: Data, extras: ReturnType<typeof part>[], decl
   });
 };
 const barProbe: Data = { searchVariant: "contained", variant: "bar", view: "bar", direction: "ltr", state: "rest", empty: true, blurOnRest: true };
-probe("probe/bar/rest", barProbe, [], [surfaceTintGap]);
-probe("probe/bar/hover", { ...barProbe, state: "hover", blurOnRest: false }, []);
-probe("probe/bar/pressed", { ...barProbe, state: "pressed", blurOnRest: false }, []);
-probe("probe/view/rest", { searchVariant: "contained", variant: "view", view: "docked", direction: "ltr", state: "rest", empty: false, blurOnRest: true }, [], [surfaceTintGap]);
+const viewProbe: Data = { searchVariant: "contained", variant: "view", view: "docked", direction: "ltr", state: "rest", empty: false, blurOnRest: true };
+probe("probe/bar/rest", barProbe, [], [surfaceTintGap, supportingTextGap]);
+probe("probe/bar/hover", { ...barProbe, state: "hover", blurOnRest: false }, [], [stateLayerGap]);
+probe("probe/bar/pressed", { ...barProbe, state: "pressed", blurOnRest: false }, [], [stateLayerGap]);
+probe("probe/bar/trailing-pair", {
+  ...barProbe,
+  trailingPair: true,
+}, [part("trailingNext", ".mtrl-search__trailing > :nth-child(2)")], [surfaceTintGap, supportingTextGap]);
+probe("probe/view/rest", viewProbe, [], [surfaceTintGap, supportingTextGap]);
+probe("probe/view/empty", { ...viewProbe, empty: true }, [], [surfaceTintGap, supportingTextGap]);
 await runFieldFixture("search",cases,id=>["root","header","input","surface","leading","leadingGlyph",...(id.includes("/docked/")||id.includes("/fullscreen/")?["results","suggestion","suggestionText"]:[])]);
