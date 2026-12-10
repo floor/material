@@ -26,7 +26,7 @@ export type CornerProperty = "borderTopLeftRadius" | "borderTopRightRadius" | "b
 type Box = "width" | "height" | "x" | "y";
 export type Probe =
   | { part: string; box: Box }
-  | { part: string; style: string; backgroundUnder?: string; resolveRadiusPercent?: boolean; corners?: readonly CornerProperty[]; shadowColour?: true; pill?: true }
+  | { part: string; style: string; backgroundUnder?: string; resolveRadiusPercent?: boolean; corners?: readonly CornerProperty[]; shadowColour?: true; pill?: true; gradientLayer?: true }
   | { part: string; styles: readonly [string, string] }
   | { part: string; inset: "left" | "right" | "top" | "bottom"; relativeTo: string }
   | { part: string; outline: true }
