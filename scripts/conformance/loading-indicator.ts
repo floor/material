@@ -5,6 +5,8 @@ import { fieldProperties,part,runFieldFixture } from "./field-fixture";
 
 type Config={contained:boolean; value?:number; size?:number; direction:"ltr"|"rtl"};
 
+const loadingProperties = [...fieldProperties, "--conformance-activeColor", "--conformance-activeSize"];
+
 const mount:Case["mount"]=(mtrl,host,data)=>{
   const config=data as Config;
   const page=window as Window & { measuredLoading?:LoadingIndicatorComponent };
@@ -14,6 +16,32 @@ const mount:Case["mount"]=(mtrl,host,data)=>{
   const indicator=create({contained:config.contained,value:config.value,size:config.size,ariaLabel:"Loading results"});
   host.append(indicator.element);
   page.measuredLoading=indicator;
+  if(config.value!==undefined){
+    const recordCanvas=()=>{
+      const canvas=indicator.canvas;
+      const ctx=canvas.getContext("2d");
+      if(!ctx)return;
+      const{width,height}=canvas;
+      const data=ctx.getImageData(0,0,width,height).data;
+      let farthest=0;
+      const counts=new Map<string,number>();
+      for(let i=0;i<data.length;i+=4){
+        const a=data[i+3]!;
+        if(a<230)continue;
+        const rgb=`rgb(${data[i]}, ${data[i+1]}, ${data[i+2]})`;
+        counts.set(rgb,(counts.get(rgb)??0)+1);
+        const p=i/4;
+        farthest=Math.max(farthest,Math.hypot(p%width+.5-width/2,Math.floor(p/width)+.5-height/2));
+      }
+      if(farthest>0){
+        const topColor=[...counts.entries()].sort((a,b)=>b[1]-a[1])[0]?.[0];
+        const diameter=2*farthest*canvas.getBoundingClientRect().width/width;
+        if(topColor)canvas.style.setProperty("--conformance-activeColor",topColor);
+        canvas.style.setProperty("--conformance-activeSize",`${Math.round(diameter*100)/100}px`);
+      }
+    };
+    requestAnimationFrame(()=>requestAnimationFrame(recordCanvas));
+  }
 };
 
 const root=".mtrl-loading-indicator";
@@ -28,7 +56,7 @@ for(const contained of [false,true]){
   const add=(id:string,cfg:Partial<Config>,scheme:"light"|"dark"="light",density=0)=>{
     cases.push({
       id:`${contained?"contained":"default"}/${id}`,mount,config:{contained,direction:"ltr",...cfg} satisfies Config,
-      parts,scheme,density,properties:fieldProperties,before:240,
+      parts,scheme,density,properties:loadingProperties,before:240,
       // The active indicator is drawn on the bitmap canvas; no separately
       // painted element carries it.
       declaredGaps:[{ part:"active-indicator", reason:"The loading indicator draws its active indicator on the bitmap canvas; no separately painted element carries it.", disposition:"literal" }],

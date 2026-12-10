@@ -595,6 +595,7 @@ const labelSize = css("label", "fontSize");
 const labelFont = css("label", "fontFamily");
 bindProbeContext("probe/chips/label-type", "Label type", "typography", "probe/chips/rest", labelSize, "md.comp.chips.label-text.type", "assist");
 bindProbeContext("probe/chips/label", "Label type", "typography", "probe/chips/rest", labelSize, "md.comp.chips.label-text", "assist");
+bindProbeContext("probe/input/outline-color", "Outline colour", "colour", "probe/input/rest", css("chip", "outlineColor"), "md.comp.input-chip.outline.color", "input");
 bindProbeContext("probe/input/dragged-trailing-icon", "Dragged trailing icon colour", "colour", "probe/input/trailing/dragged", css("trailing icon", "color"), "md.comp.input-chip.with-trailing-icon.dragged.trailing-icon.color", "input");
 bindProbeContext("probe/input/pressed-leading-icon", "Pressed leading icon colour", "colour", "probe/input/icon/pressed", css("leading icon", "color"), "md.comp.input-chip.with-leading-icon.pressed.leading-icon.color", "input");
 bindProbeContext("probe/input/focus-leading-icon", "Focus leading icon colour", "colour", "probe/input/icon/focus", css("leading icon", "color"), "md.comp.input-chip.with-leading-icon.focus.leading-icon.color", "input");

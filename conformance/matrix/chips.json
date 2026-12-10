@@ -15874,6 +15874,54 @@
         "candidate": true
       },
       {
+        "id": "chips/probe/input/outline-color",
+        "property": "Outline colour · md.comp.input-chip.outline.color",
+        "aspect": "colour",
+        "m3Token": "md.comp.input-chip.outline.color",
+        "case": "probe/input/rest",
+        "element": "chip",
+        "m3Tokens": [
+          "md.comp.input-chip.outline.color"
+        ],
+        "variant": "input",
+        "state": "outline-color",
+        "density": 0,
+        "spec": {
+          "value": "Outline",
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Tokens & specs · md.comp.input-chip.outline.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#79747E",
+            "dark": "#938F99",
+            "seed": "#707973"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OutlineVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
         "id": "chips/probe/input/pressed-leading-icon",
         "property": "Pressed leading icon colour · md.comp.input-chip.with-leading-icon.pressed.leading-icon.color",
         "aspect": "colour",
@@ -21583,7 +21631,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "7cf78dd7ca7cb8b894601a302588fb4e6bb12857b8ec5e3d463ff893e07b5039",
-    "measurementHash": "2cc8f80d51462ab8e1970dfaf50d187956458d98871053dce6701496f4a73245"
+    "inputHash": "1e7ab0a7bb167f83338446ada4dd8d23dd289ab90c785d3e491a7895f7ff87e5",
+    "measurementHash": "1e49b0283d3b02130c004ec5b2c6fc09737cc120de2b6c5d61772b348d33cf97"
   }
 }

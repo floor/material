@@ -15,6 +15,7 @@ type BottomSheetRow = [
 const css = (part: string, style: string): Probe => ({ part, style });
 const width = (part: string): Probe => ({ part, box: "width" });
 const height = (part: string): Probe => ({ part, box: "height" });
+const opacity = (part: string): Probe => ({ part, read: "opacity" });
 const colour = (part: string): Probe => css(part, "backgroundColor");
 const corner = (part: string): Probe => css(part, "borderTopLeftRadius");
 const outline = (part: string): Probe => ({ part, outline: true });
@@ -52,6 +53,8 @@ const rows: BottomSheetRow[] = [
     "SheetBottomTokens.DockedDragHandleHeight", "modal", "md.comp.sheet.bottom.docked.drag-handle.height"],
   ["drag-handle-width/modal", "Drag handle width", "size", "modal/partial/light", width("handleInk"),
     "SheetBottomTokens.DockedDragHandleWidth", "modal", "md.comp.sheet.bottom.docked.drag-handle.width"],
+  ["m3/sheet/bottom/docked/drag-handle/opacity", "Drag handle opacity", "colour", "modal/partial/light", opacity("handleInk"),
+    undefined, "modal", "md.comp.sheet.bottom.docked.drag-handle.opacity"],
 
   // The focus indicator on the handle: colour through Compose, thickness and
   // outer offset from M3's system tokens.

@@ -2,6 +2,7 @@ import type { Probe, RowSpec } from "./matrix-types";
 import { generatedTokenSpec } from "./token-generator";
 
 const colour = (part: string): Probe => ({ part, style: "backgroundColor" });
+const canvasReading = (property: string): Probe => ({ part: "canvas", style: `--conformance-${property}` });
 const spec = (token: string) => generatedTokenSpec("loading-indicator", token);
 
 export const loadingIndicatorCoverageSpecs: RowSpec[] = [
@@ -15,5 +16,38 @@ export const loadingIndicatorCoverageSpecs: RowSpec[] = [
     "contained",
     "md.comp.loading-indicator.contained.container.color",
     spec("md.comp.loading-indicator.contained.container.color"),
+  ],
+  [
+    "m3/loading-indicator/active-indicator/color",
+    "Active indicator colour",
+    "colour",
+    "default/value-0.5/light",
+    canvasReading("activeColor"),
+    "LoadingIndicatorTokens.ActiveIndicatorColor",
+    "default",
+    "md.comp.loading-indicator.active-indicator.color",
+    spec("md.comp.loading-indicator.active-indicator.color"),
+  ],
+  [
+    "m3/loading-indicator/active-indicator/size",
+    "Active indicator size",
+    "size",
+    "default/value-0.5/light",
+    canvasReading("activeSize"),
+    "LoadingIndicatorTokens.ActiveSize",
+    "default",
+    "md.comp.loading-indicator.active-indicator.size",
+    spec("md.comp.loading-indicator.active-indicator.size"),
+  ],
+  [
+    "m3/loading-indicator/contained/active-indicator/color",
+    "Contained active indicator colour",
+    "colour",
+    "contained/value-0.5/light",
+    canvasReading("activeColor"),
+    "LoadingIndicatorTokens.ContainedActiveColor",
+    "contained",
+    "md.comp.loading-indicator.contained.active-indicator.color",
+    spec("md.comp.loading-indicator.contained.active-indicator.color"),
   ],
 ];

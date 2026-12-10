@@ -13119,5 +13119,23 @@
   "url": "https://m3.material.io/components/extended-fab/specs",
   "section": "Tokens & specs · md.comp.extended-fab.label-text",
   "read": "2026-12-06"
+ },
+ "badge/m3/badge/large/label-text/font": {
+  "value": "Google Sans Text",
+  "url": "https://m3.material.io/components/badges/specs",
+  "section": "Tokens & specs · md.comp.badge.large.label-text.font",
+  "read": "2026-12-06"
+ },
+ "bottom-sheet/m3/sheet/bottom/docked/drag-handle/opacity": {
+  "value": "0.4",
+  "url": "https://m3.material.io/components/bottom-sheets/specs",
+  "section": "Tokens & specs · md.comp.sheet.bottom.docked.drag-handle.opacity",
+  "read": "2026-12-06"
+ },
+ "chips/probe/input/outline-color": {
+  "value": "Outline",
+  "url": "https://m3.material.io/components/chips/specs",
+  "section": "Tokens & specs · md.comp.input-chip.outline.color",
+  "read": "2026-12-06"
  }
 }
