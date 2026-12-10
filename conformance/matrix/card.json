@@ -1392,6 +1392,50 @@
         "issue": null
       },
       {
+        "id": "card/m3/filled-card/container/shadow-color",
+        "property": "Container shadow color",
+        "aspect": "colour",
+        "m3Token": "md.comp.filled-card.container.shadow-color",
+        "case": "filled/light/hover",
+        "element": "card",
+        "variant": "filled",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "Shadow",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · md.comp.filled-card.container.shadow-color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "#000000",
+          "engines": null,
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The measured colour does not resolve to a unique theme role across all three themes.",
+        "issue": null
+      },
+      {
         "id": "card/m3/filled-card/container/shape",
         "property": "Container shape",
         "aspect": "shape",
@@ -2204,6 +2248,50 @@
           "compose": "no-value"
         },
         "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/m3/outlined-card/container/shadow-color",
+        "property": "Container shadow color",
+        "aspect": "colour",
+        "m3Token": "md.comp.outlined-card.container.shadow-color",
+        "case": "outlined/light/hover",
+        "element": "card",
+        "variant": "outlined",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "Shadow",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · md.comp.outlined-card.container.shadow-color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "#000000",
+          "engines": null,
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The measured colour does not resolve to a unique theme role across all three themes.",
         "issue": null
       },
       {
@@ -3398,7 +3486,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "e2772dd351e1ca862eea38cea920abf947c3e7331c2cbd9fed7293cfb2318445",
-    "measurementHash": "de2c62de1ef501824c08723947ac98f25a2729b0f7348ed645752a7628d12da5"
+    "inputHash": "795486d5a7fb29ea33ce3ebf4e9715540a4b0ccdb7a45325b447e7f8762a9ec3",
+    "measurementHash": "5a4e1fbd329d672ae1104b5aca8404f7014c9e33a103f65b79c21bc937fb2e81"
   }
 }

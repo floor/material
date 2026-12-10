@@ -587,6 +587,50 @@
         "issue": null
       },
       {
+        "id": "fab-menu/m3/fab-menu/primary-container/list-item/container/shadow-color",
+        "property": "Container shadow color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab-menu.primary-container.list-item.container.shadow-color",
+        "case": "primary/item hover",
+        "element": "item 1",
+        "variant": "primary-container",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "Shadow",
+          "url": "https://m3.material.io/components/fab-menu/specs",
+          "section": "Tokens & specs · md.comp.fab-menu.primary-container.list-item.container.shadow-color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "#000000",
+          "engines": null,
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The measured colour does not resolve to a unique theme role across all three themes.",
+        "issue": null
+      },
+      {
         "id": "fab-menu/m3/fab-menu/primary-container/list-item/focused/container/elevation",
         "property": "Container elevation",
         "aspect": "elevation",
@@ -1940,6 +1984,50 @@
           "compose": "no-value"
         },
         "note": "",
+        "issue": null
+      },
+      {
+        "id": "fab-menu/m3/fab-menu/secondary-container/list-item/container/shadow-color",
+        "property": "Container shadow color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab-menu.secondary-container.list-item.container.shadow-color",
+        "case": "secondary/item hover",
+        "element": "item 1",
+        "variant": "secondary-container",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "Shadow",
+          "url": "https://m3.material.io/components/fab-menu/specs",
+          "section": "Tokens & specs · md.comp.fab-menu.secondary-container.list-item.container.shadow-color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "#000000",
+          "engines": null,
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The measured colour does not resolve to a unique theme role across all three themes.",
         "issue": null
       },
       {
@@ -3299,6 +3387,50 @@
         "issue": null
       },
       {
+        "id": "fab-menu/m3/fab-menu/tertiary-container/list-item/container/shadow-color",
+        "property": "Container shadow color",
+        "aspect": "colour",
+        "m3Token": "md.comp.fab-menu.tertiary-container.list-item.container.shadow-color",
+        "case": "tertiary/item hover",
+        "element": "item 1",
+        "variant": "tertiary-container",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "Shadow",
+          "url": "https://m3.material.io/components/fab-menu/specs",
+          "section": "Tokens & specs · md.comp.fab-menu.tertiary-container.list-item.container.shadow-color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "#000000",
+          "engines": null,
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The measured colour does not resolve to a unique theme role across all three themes.",
+        "issue": null
+      },
+      {
         "id": "fab-menu/m3/fab-menu/tertiary-container/list-item/focused/container/elevation",
         "property": "Container elevation",
         "aspect": "elevation",
@@ -4613,7 +4745,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "0490aa1acd7914e2307c3d9966264819116f960e3113229f3079958639ef38e7",
-    "measurementHash": "831adb52f1d5dcfdea226b0af0723448e966a2b284ccf907dafc23101cd29fbf"
+    "inputHash": "88e98bd6a2f70f2ded9b7b5b7357fc70be92651ba47014a6189bc36967d874fe",
+    "measurementHash": "5ba93fd949b765607e77c789029c7323deec8d735cb449fc4fb9294488168dea"
   }
 }

@@ -8034,6 +8034,48 @@
         "issue": null
       },
       {
+        "id": "timepicker/probe/expressive/period-selected-type",
+        "property": "Expressive selected period label typography",
+        "aspect": "typography",
+        "m3Token": "md.comp.time-pickers.period-selector.selected.label-text.type",
+        "case": "input/scroll",
+        "element": "selectedPeriod",
+        "variant": "expressive",
+        "state": "period-selected-type",
+        "density": 0,
+        "spec": {
+          "value": "md.sys.typescale.emphasized.title-medium",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-pickers.period-selector.selected.label-text.type",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null,
+          "resolved": {
+            "font": "Roboto, sans-serif",
+            "size": "16px",
+            "weight": "700",
+            "lineHeight": "24px",
+            "tracking": "0.15px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null,
+        "candidate": true
+      },
+      {
         "id": "timepicker/probe/expressive/period-unselected-container-color",
         "property": "Expressive unselected period container colour",
         "aspect": "colour",
@@ -8156,11 +8198,12 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "drift",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
-        "issue": null
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "timepicker/probe/expressive/pressed-opacity",
@@ -8195,6 +8238,48 @@
         },
         "note": "",
         "issue": null
+      },
+      {
+        "id": "timepicker/probe/expressive/separator-type",
+        "property": "Expressive separator label typography",
+        "aspect": "typography",
+        "m3Token": "md.comp.time-pickers.separator.label-text.type",
+        "case": "input/scroll",
+        "element": "separator",
+        "variant": "expressive",
+        "state": "separator-type",
+        "density": 0,
+        "spec": {
+          "value": "md.sys.typescale.emphasized.display-large",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-pickers.separator.label-text.type",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "57px",
+          "engines": null,
+          "resolved": {
+            "font": "Roboto, sans-serif",
+            "size": "57px",
+            "weight": "500",
+            "lineHeight": "64px",
+            "tracking": "-0.25px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "timepicker/probe/inline/gap-periods-input-toggle",
@@ -8958,6 +9043,980 @@
         "candidate": true
       },
       {
+        "id": "timepicker/probe/scroll-field/active-caret-color",
+        "property": "Scroll field active caret colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.scroll-field.active.caret.color",
+        "case": "input/scroll-active/light",
+        "element": "hours",
+        "variant": "scroll",
+        "state": "active-caret-color",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/scroll-fields/specs",
+          "section": "Tokens & specs · md.comp.scroll-field.active.caret.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/scroll-field/active-container-disabled-outline-color",
+        "property": "Scroll field active disabled outline colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.scroll-field.active.container.disabled.outline.color",
+        "case": "input/scroll-active-disabled/light",
+        "element": "inline",
+        "variant": "scroll",
+        "state": "active-container-disabled-outline-color",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/scroll-fields/specs",
+          "section": "Tokens & specs · md.comp.scroll-field.active.container.disabled.outline.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/scroll-field/active-container-disabled-outline-opacity",
+        "property": "Scroll field active disabled outline opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.scroll-field.active.container.disabled.outline.opacity",
+        "case": "input/scroll-active-disabled/light",
+        "element": "inline",
+        "variant": "scroll",
+        "state": "active-container-disabled-outline-opacity",
+        "density": 0,
+        "spec": {
+          "value": "0.38",
+          "url": "https://m3.material.io/components/scroll-fields/specs",
+          "section": "Tokens & specs · md.comp.scroll-field.active.container.disabled.outline.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.38",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/scroll-field/active-container-outline-color",
+        "property": "Scroll field active container outline colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.scroll-field.active.container.outline.color",
+        "case": "input/scroll-active/light",
+        "element": "hours",
+        "variant": "scroll",
+        "state": "active-container-outline-color",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/scroll-fields/specs",
+          "section": "Tokens & specs · md.comp.scroll-field.active.container.outline.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/scroll-field/active-container-outline-width",
+        "property": "Scroll field active container outline width",
+        "aspect": "size",
+        "m3Token": "md.comp.scroll-field.active.container.outline.width",
+        "case": "input/scroll-active/light",
+        "element": "hours",
+        "variant": "scroll",
+        "state": "active-container-outline-width",
+        "density": 0,
+        "spec": {
+          "value": "2dp",
+          "url": "https://m3.material.io/components/scroll-fields/specs",
+          "section": "Tokens & specs · md.comp.scroll-field.active.container.outline.width",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "2px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/scroll-field/active-item-selected-color",
+        "property": "Scroll field active selected item colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.scroll-field.active.item.selected.color",
+        "case": "input/scroll-active/light",
+        "element": "hours",
+        "variant": "scroll",
+        "state": "active-item-selected-color",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/scroll-fields/specs",
+          "section": "Tokens & specs · md.comp.scroll-field.active.item.selected.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/scroll-field/active-item-selected-disabled-color",
+        "property": "Scroll field active disabled item colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.scroll-field.active.item.selected.disabled.color",
+        "case": "input/scroll-disabled/light",
+        "element": "inlineScrollSelectedLabel",
+        "variant": "scroll",
+        "state": "active-item-selected-disabled-color",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/scroll-fields/specs",
+          "section": "Tokens & specs · md.comp.scroll-field.active.item.selected.disabled.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/scroll-field/container-2-digits-min-width",
+        "property": "Scroll field 2-digit min width",
+        "aspect": "size",
+        "m3Token": "md.comp.scroll-field.container-2-digits.min-width",
+        "case": "input/scroll/light",
+        "element": "scroll",
+        "variant": "scroll",
+        "state": "container-2-digits-min-width",
+        "density": 0,
+        "spec": {
+          "value": "100dp",
+          "url": "https://m3.material.io/components/scroll-fields/specs",
+          "section": "Tokens & specs · md.comp.scroll-field.container-2-digits.min-width",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "100px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/scroll-field/container-color",
+        "property": "Scroll field container colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.scroll-field.container.color",
+        "case": "input/scroll/light",
+        "element": "scroll",
+        "variant": "scroll",
+        "state": "container-color",
+        "density": 0,
+        "spec": {
+          "value": "SurfaceContainerLowest",
+          "url": "https://m3.material.io/components/scroll-fields/specs",
+          "section": "Tokens & specs · md.comp.scroll-field.container.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#0F0D13",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "SurfaceContainerLowest",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#0F0D13",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/scroll-field/container-disabled-opacity",
+        "property": "Scroll field disabled container opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.scroll-field.container.disabled.opacity",
+        "case": "input/scroll-disabled/light",
+        "element": "inlineScroll",
+        "variant": "scroll",
+        "state": "container-disabled-opacity",
+        "density": 0,
+        "spec": {
+          "value": "0.38",
+          "url": "https://m3.material.io/components/scroll-fields/specs",
+          "section": "Tokens & specs · md.comp.scroll-field.container.disabled.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "1",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "timepicker/probe/scroll-field/container-height",
+        "property": "Scroll field container height",
+        "aspect": "size",
+        "m3Token": "md.comp.scroll-field.container.height",
+        "case": "input/scroll/light",
+        "element": "scroll",
+        "variant": "scroll",
+        "state": "container-height",
+        "density": 0,
+        "spec": {
+          "value": "200dp",
+          "url": "https://m3.material.io/components/scroll-fields/specs",
+          "section": "Tokens & specs · md.comp.scroll-field.container.height",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "120px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "timepicker/probe/scroll-field/container-min-height",
+        "property": "Scroll field container min height",
+        "aspect": "size",
+        "m3Token": "md.comp.scroll-field.container.min-height",
+        "case": "input/scroll/light",
+        "element": "scroll",
+        "variant": "scroll",
+        "state": "container-min-height",
+        "density": 0,
+        "spec": {
+          "value": "120dp",
+          "url": "https://m3.material.io/components/scroll-fields/specs",
+          "section": "Tokens & specs · md.comp.scroll-field.container.min-height",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "auto",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "timepicker/probe/scroll-field/container-shape",
+        "property": "Scroll field container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.scroll-field.container.shape",
+        "case": "input/scroll/light",
+        "element": "scroll",
+        "variant": "scroll",
+        "state": "container-shape",
+        "density": 0,
+        "spec": {
+          "value": "CornerLarge",
+          "url": "https://m3.material.io/components/scroll-fields/specs",
+          "section": "Tokens & specs · md.comp.scroll-field.container.shape",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "16px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/scroll-field/focused-indicator-color",
+        "property": "Scroll field focus indicator colour",
+        "aspect": "focus",
+        "m3Token": "md.comp.scroll-field.focused.indicator.color",
+        "case": "input/v3/scroll/field-focus",
+        "element": "stateTarget",
+        "variant": "scroll",
+        "state": "focused-indicator-color",
+        "density": 0,
+        "spec": {
+          "value": "Secondary",
+          "url": "https://m3.material.io/components/scroll-fields/specs",
+          "section": "Tokens & specs · md.comp.scroll-field.focused.indicator.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Secondary",
+          "engines": null,
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/scroll-field/focused-indicator-offset",
+        "property": "Scroll field focus indicator outer offset",
+        "aspect": "focus",
+        "m3Token": "md.comp.scroll-field.focused.indicator.outline.outer-offset",
+        "case": "input/v3/scroll/field-focus",
+        "element": "stateTarget",
+        "variant": "scroll",
+        "state": "focused-indicator-offset",
+        "density": 0,
+        "spec": {
+          "value": "2dp",
+          "url": "https://m3.material.io/components/scroll-fields/specs",
+          "section": "Tokens & specs · md.comp.scroll-field.focused.indicator.outline.outer-offset",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "2px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/scroll-field/focused-indicator-thickness",
+        "property": "Scroll field focus indicator thickness",
+        "aspect": "focus",
+        "m3Token": "md.comp.scroll-field.focused.indicator.thickness",
+        "case": "input/v3/scroll/field-focus",
+        "element": "stateTarget",
+        "variant": "scroll",
+        "state": "focused-indicator-thickness",
+        "density": 0,
+        "spec": {
+          "value": "3dp",
+          "url": "https://m3.material.io/components/scroll-fields/specs",
+          "section": "Tokens & specs · md.comp.scroll-field.focused.indicator.thickness",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "3px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/scroll-field/focused-state-layer-opacity",
+        "property": "Scroll field focus state-layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.scroll-field.focused.state-layer.opacity",
+        "case": "input/v3/scroll/field-focus",
+        "element": "stateTarget",
+        "variant": "scroll",
+        "state": "focused-state-layer-opacity",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/scroll-fields/specs",
+          "section": "Tokens & specs · md.comp.scroll-field.focused.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "timepicker/probe/scroll-field/hovered-state-layer-opacity",
+        "property": "Scroll field hover state-layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.scroll-field.hovered.state-layer.opacity",
+        "case": "input/scroll-hover/light",
+        "element": "scroll",
+        "variant": "scroll",
+        "state": "hovered-state-layer-opacity",
+        "density": 0,
+        "spec": {
+          "value": "0.08",
+          "url": "https://m3.material.io/components/scroll-fields/specs",
+          "section": "Tokens & specs · md.comp.scroll-field.hovered.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.08",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/scroll-field/item-disabled-opacity",
+        "property": "Scroll field disabled item opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.scroll-field.item.disabled.opacity",
+        "case": "input/scroll-disabled/light",
+        "element": "inlineScrollSelectedLabel",
+        "variant": "scroll",
+        "state": "item-disabled-opacity",
+        "density": 0,
+        "spec": {
+          "value": "0.38",
+          "url": "https://m3.material.io/components/scroll-fields/specs",
+          "section": "Tokens & specs · md.comp.scroll-field.item.disabled.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.38",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/scroll-field/item-selected-color",
+        "property": "Scroll field selected item colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.scroll-field.item.selected.color",
+        "case": "input/scroll/light",
+        "element": "scrollSelectedLabel",
+        "variant": "scroll",
+        "state": "item-selected-color",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/scroll-fields/specs",
+          "section": "Tokens & specs · md.comp.scroll-field.item.selected.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/scroll-field/item-selected-type",
+        "property": "Scroll field selected item typography",
+        "aspect": "typography",
+        "m3Token": "md.comp.scroll-field.item.selected.label-text.type",
+        "case": "input/scroll/light",
+        "element": "scrollSelectedLabel",
+        "variant": "scroll",
+        "state": "item-selected-type",
+        "density": 0,
+        "spec": {
+          "value": "md.sys.typescale.emphasized.display-large",
+          "url": "https://m3.material.io/components/scroll-fields/specs",
+          "section": "Tokens & specs · md.comp.scroll-field.item.selected.label-text.type",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "57px",
+          "engines": null,
+          "resolved": {
+            "font": "Roboto, sans-serif",
+            "size": "57px",
+            "weight": "500",
+            "lineHeight": "57px",
+            "tracking": "-0.25px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "timepicker/probe/scroll-field/item-unselected-color",
+        "property": "Scroll field unselected item colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.scroll-field.item.unselected.color",
+        "case": "input/scroll/light",
+        "element": "scrollUnselectedLabel",
+        "variant": "scroll",
+        "state": "item-unselected-color",
+        "density": 0,
+        "spec": {
+          "value": "Outline",
+          "url": "https://m3.material.io/components/scroll-fields/specs",
+          "section": "Tokens & specs · md.comp.scroll-field.item.unselected.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#79747E",
+            "dark": "#938F99",
+            "seed": "#707973"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Outline",
+          "engines": null,
+          "resolved": {
+            "light": "#79747E",
+            "dark": "#938F99",
+            "seed": "#707973"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/scroll-field/item-unselected-type",
+        "property": "Scroll field unselected item typography",
+        "aspect": "typography",
+        "m3Token": "md.comp.scroll-field.item.unselected.label-text.type",
+        "case": "input/scroll/light",
+        "element": "scrollUnselectedPainted",
+        "variant": "scroll",
+        "state": "item-unselected-type",
+        "density": 0,
+        "spec": {
+          "value": "DisplayMedium",
+          "url": "https://m3.material.io/components/scroll-fields/specs",
+          "section": "Tokens & specs · md.comp.scroll-field.item.unselected.label-text.type",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "45px",
+          "engines": null,
+          "resolved": {
+            "font": "Roboto, sans-serif",
+            "size": "45px",
+            "weight": "400",
+            "lineHeight": "45px",
+            "tracking": "-0.25px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "timepicker/probe/scroll-field/items-gap",
+        "property": "Scroll field items gap",
+        "aspect": "spacing",
+        "m3Token": "md.comp.scroll-field.items.gap",
+        "case": "input/scroll/light",
+        "element": "scrollSelectedItem",
+        "variant": "scroll",
+        "state": "items-gap",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/scroll-fields/specs",
+          "section": "Tokens & specs · md.comp.scroll-field.items.gap",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "timepicker/probe/scroll-field/state-layer-color",
+        "property": "Scroll field hover state-layer colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.scroll-field.state-layer.color",
+        "case": "input/scroll-hover/light",
+        "element": "scroll",
+        "variant": "scroll",
+        "state": "state-layer-color",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/scroll-fields/specs",
+          "section": "Tokens & specs · md.comp.scroll-field.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#EDEDED",
+            "dark": "#201E24",
+            "seed": "#ECEDED"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "timepicker/probe/time-input/time-input-field/separator/color",
         "property": "md.comp.time-input.time-input-field.separator.color",
         "aspect": "colour",
@@ -9697,7 +10756,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "06ca36d49da221662aeef83d6326d928cf6640fe898dd40789b84fadbc724c9f",
-    "measurementHash": "58524c42dc13d65c9f9f252a86535bd64744ddbfa6dfd48db95f0fe994e893c0"
+    "inputHash": "1362ba0acef6d581698dc02ce89034b0c65ef962f7b4157560d710f1f1b8730d",
+    "measurementHash": "6c766db8134230455ecfc8114daae3fa459746e9fe37203ac0f37c3883147caa"
   }
 }
