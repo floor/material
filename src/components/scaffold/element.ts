@@ -116,10 +116,10 @@ export const scaffoldTree = (options: ScaffoldTreeOptions = {}): string => {
   const widthAttr = inlineWidths ? ` style="${inlineWidths}"` : "";
   const navAttr = options.navigation === "auto" ? ' data-navigation="auto"' : "";
   return `<div class="${BLOCK}" data-layout="${layout}" data-pane="${paneOf(layout, options.pane)}"${layout === "supporting-pane" ? ` data-supporting="${side}"` : ""}${geometry}${resizeAttrs}${align}${marginAttr}${safeAttr}${navAttr}${extraAttr}${widthAttr}>` +
-    region("leading") + region("top") +
+    region("leading") + region("top") + region("top-rail") +
     `<div class="${BLOCK}__area"><div class="${BLOCK}__panes"><div class="${BLOCK}__grid"><div class="${BLOCK}__state"></div>` +
     body + (extra ? cell("extra") : "") +
-    `</div></div></div>` + region("trailing") + region("bottom") + `</div>`;
+    `</div></div></div>` + region("trailing") + region("bottom-rail") + region("bottom") + `</div>`;
 };
 
 const placePaneCell = (doc: Document, layout: ScaffoldLayout, name: ScaffoldPane, label?: string | null): HTMLElement => {
@@ -178,8 +178,10 @@ const placeTree = (doc: Document, options: ScaffoldTreeOptions = {}): HTMLElemen
   root.append(
     regionNode("leading"),
     regionNode("top"),
+    regionNode("top-rail"),
     block("area", [block("panes", [block("grid", [block("state", []), ...paneOrder(layout, side).flatMap(cell)])])]),
     regionNode("trailing"),
+    regionNode("bottom-rail"),
     regionNode("bottom"),
   );
   return root;
@@ -348,7 +350,7 @@ export const scaffoldSpec = {
     paneresize: {} as { detail: (payload: never) => ScaffoldPaneResizeDetail },
   },
   slots: [
-    "leading", "top", "trailing", "bottom",
+    "leading", "top", "top-rail", "trailing", "bottom-rail", "bottom",
     "list", "detail", "main", "supporting", "feed", "primary", "secondary", "extra",
     "list-top", "list-bottom", "detail-top", "detail-bottom",
     "main-top", "main-bottom", "supporting-top", "supporting-bottom",
@@ -1017,6 +1019,22 @@ const createScaffoldClass = (): CustomElementConstructor => {
       else cell.setAttribute("aria-label", label ?? "");
     }
 
+    /** Adds the rail regions to a tree an older server wrote without them. */
+    #ensureRegions(tree: HTMLElement): void {
+      const area = tree.querySelector<HTMLElement>(`:scope > .${BLOCK}__area`);
+      if (!area) return;
+      const region = (name: string): HTMLElement => {
+        const node = this.ownerDocument.createElement("div");
+        node.className = `${BLOCK}__${name}`;
+        const slot = this.ownerDocument.createElement("slot");
+        slot.name = name;
+        node.append(slot);
+        return node;
+      };
+      if (!tree.querySelector(`:scope > .${BLOCK}__top-rail`)) tree.insertBefore(region("top-rail"), area);
+      if (!tree.querySelector(`:scope > .${BLOCK}__bottom-rail`)) tree.insertBefore(region("bottom-rail"), area.nextSibling);
+    }
+
     /** Whether a slot of the tree has anything assigned to it. */
     #filled(part: string): boolean {
       const slot = this.#tree?.querySelector<HTMLSlotElement>(`.${BLOCK}__${part} > slot`);
@@ -1090,6 +1108,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
         root.append(tree);
       }
       this.#tree = tree;
+      this.#ensureRegions(tree);
       if (this.hasAttribute(ALIGN_PANE_BARS)) tree.setAttribute("data-align-pane-bars", "");
       else tree.removeAttribute("data-align-pane-bars");
       this.#applyRulerAttrs();
@@ -1130,7 +1149,10 @@ const createScaffoldClass = (): CustomElementConstructor => {
           grid: part("grid"),
           state: part("state"),
           cells,
-          regions: { top: part("top"), bottom: part("bottom"), leading: part("leading"), trailing: part("trailing") },
+          regions: {
+            top: part("top"), bottom: part("bottom"), leading: part("leading"), trailing: part("trailing"),
+            "top-rail": part("top-rail"), "bottom-rail": part("bottom-rail"),
+          },
         },
         layout,
         // The side the tree has now; the side in force is applied below, by moving a cell.

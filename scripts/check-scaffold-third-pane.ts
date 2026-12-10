@@ -366,8 +366,8 @@ const defaultScaffold = async (browser: Browser, js: string) => {
   const actual = { bytes: Buffer.byteLength(html), sha256, live };
   read(actual);
   assert.deepEqual(actual, {
-    bytes: 1229,
-    sha256: "1c4da50c1264624bc4f15ab6899121cb0d98170ff3f816d000c0a6d49c5999d3",
+    bytes: 1379,
+    sha256: "0cc6a3e013fe9ddb665fc8d97ee20a629897d77690b6c9ec53fce4470b680a71",
     live: { visible: twoPanes, cells: 2, extraSlot: false, extraState: false },
   }, "the default scaffold preserves its markup bytes and has only two live panes");
   await page.close();

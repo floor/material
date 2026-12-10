@@ -1786,8 +1786,10 @@
     "kind": "union",
     "members": [
       "\"bottom\"",
+      "\"bottom-rail\"",
       "\"leading\"",
       "\"top\"",
+      "\"top-rail\"",
       "\"trailing\""
     ]
   },
