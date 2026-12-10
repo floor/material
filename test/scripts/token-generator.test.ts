@@ -647,11 +647,14 @@ test("fab-menu list item shadow colour reads the hover elevation", () => {
   expect(manual.some(row => row.token.endsWith("list-item.container.shadow-color"))).toBe(false);
 });
 
-test("state-free switch handle size and shadow stay manual", () => {
-  const { manual } = generateComponentRows("switch");
+test("state-free switch handle dimensions read both rest states", () => {
+  const { manual, rows } = generateComponentRows("switch");
   const reason = (token: string) => manual.find(row => row.token === token)?.reason;
-  expect(reason("md.comp.switch.handle.width")).toContain("16dp unselected and 24dp selected");
-  expect(reason("md.comp.switch.handle.height")).toContain("16dp unselected and 24dp selected");
+  for (const axis of ["width", "height"] as const) {
+    expect(rows.find(row => row.m3Token === `md.comp.switch.handle.${axis}`)).toMatchObject({
+      case: "unselected/rest", probe: { part: "thumb", [`${axis}Pair`]: "selected/rest" }, spec: { value: "20dp" },
+    });
+  }
   expect(reason("md.comp.switch.handle.shadow-color")).toContain("no shadow");
   expect(manual.some(row => row.token === "md.comp.switch.handle.elevation")).toBe(false);
   const bound = bindings.find(binding => binding.id === "switch")!.rows

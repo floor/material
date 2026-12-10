@@ -374,10 +374,12 @@ export function readProbe(cases: ReadonlyMap<string, CaseResult>, row: CaseResul
     const size = (box: typeof rect) => probe.different === "aspectRatio" ? box.width / box.height : box[probe.different];
     return Math.abs(size(rect) - size(other)) > 0.01 ? "Present" : "Absent";
   }
-  if ("widthPair" in probe) {
-    const other = cases.get(probe.widthPair);
-    if (!other) throw new Error(`${id}: missing width comparison ${probe.widthPair}`);
-    return `${px(rect.width)} / ${px(getPart(other, probe.part, id).rect.width)}`;
+  if ("widthPair" in probe || "heightPair" in probe) {
+    const axis = "widthPair" in probe ? "width" : "height";
+    const secondCase = "widthPair" in probe ? probe.widthPair : probe.heightPair;
+    const other = cases.get(secondCase);
+    if (!other) throw new Error(`${id}: missing ${axis} comparison ${secondCase}`);
+    return `${px(rect[axis])} / ${px(getPart(other, probe.part, id).rect[axis])}`;
   }
   if ("ratio" in probe) {
     const base = getPart(row, probe.relativeTo, id).rect[probe.ratio];
@@ -630,6 +632,7 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
     const entry = entries.get(binding.fixture)!;
     const cases = [...new Set(binding.rows.flatMap(row => "widthPair" in row.probe
       ? [row.case, row.probe.widthPair]
+      : "heightPair" in row.probe ? [row.case, row.probe.heightPair]
       : "blendedOver" in row.probe && row.probe.blendedOver
         ? [row.case, row.probe.blendedOver.restCase]
         : [row.case]))];
@@ -714,6 +717,8 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
       );
       const primaryValue = values[0]![1];
       const engineValues = values.every(([, value]) => value === primaryValue) ? null : Object.fromEntries(values);
+      const pairedCase = "widthPair" in row.probe ? row.probe.widthPair
+        : "heightPair" in row.probe ? row.probe.heightPair : undefined;
       const status = (reference: string | null, fromPublishedSpecs = false): Status => {
         if (reference === null) return "no-value";
         const comparison = fromPublishedSpecs
@@ -748,6 +753,9 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
           }
           const bound = meetsBoundLimit(reference, value);
           if (bound !== undefined) return bound;
+          if (row.m3Token && pairedCase && !comparison.includes(" / ")) {
+            return value.split(" / ").every(measurement => comparable(measurement) === target);
+          }
           return comparable(value) === target;
         };
         return values.every(([, value]) => agrees(value)) ? "match" : "drift";
@@ -844,7 +852,10 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
           }),
         },
         status: { spec: status(spec.value, Boolean(publishedSpec)), compose: status(composeComparisonValue(compose)) },
-        note: [reason, measuredOutline?.note].filter(Boolean).join(" "), issue: null,
+        note: [
+          reason, measuredOutline?.note,
+          row.m3Token && pairedCase && `Paired readings are ${row.case} / ${pairedCase}.`,
+        ].filter(Boolean).join(" "), issue: null,
       });
     }
     return { component, cases: cases.length, fixture: binding.fixture };
