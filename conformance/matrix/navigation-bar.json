@@ -2544,11 +2544,51 @@
         "note": "",
         "issue": null,
         "candidate": true
+      },
+      {
+        "id": "navigation-bar/m3/nav-bar/item/vertical/label-text/font",
+        "property": "Vertical item label font",
+        "aspect": "typography",
+        "m3Token": "md.comp.nav-bar.item.vertical.label-text.font",
+        "case": "vertical/light/ltr/selected/rest/0",
+        "element": "label",
+        "variant": "vertical",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "LabelMedium",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · md.comp.nav-bar.item.vertical.label-text.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "LabelMedium",
+          "engines": null,
+          "resolved": {
+            "size": "12px",
+            "weight": "500",
+            "lineHeight": "16px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
       }
     ]
   },
   "provenance": {
-    "inputHash": "61a5f4a6632f1700c6804406046fe6add908484321537cf8c8357b4e3e2178a8",
-    "measurementHash": "d6c2fa0eac62ee3aa85f7515fb6796a4a00a5b02d9d89dbd400644dc3f4ee8fc"
+    "inputHash": "dde862d56b39b48b2721483a87abee15e02d00f6ffe09c741b42b0fb4c30a8d5",
+    "measurementHash": "b2f35ef4a7521e67f183344b769863dc188c212c0253a2b374f758880a64c216"
   }
 }

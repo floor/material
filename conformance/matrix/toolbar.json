@@ -1487,6 +1487,50 @@
         "issue": null
       },
       {
+        "id": "toolbar/m3/toolbar/floating/vibrant/button/selected/text/color",
+        "property": "Selected label colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.toolbar.floating.vibrant.button.selected.text.color",
+        "case": "floating/vibrant/label/selected/rest/light",
+        "element": "labelText",
+        "variant": "vibrant",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/toolbars/specs",
+          "section": "Tokens & specs · md.comp.toolbar.floating.vibrant.button.selected.text.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "toolbar/m3/toolbar/floating/vibrant/button/unselected/icon/color",
         "property": "Button icon color",
         "aspect": "colour",
@@ -1500,6 +1544,50 @@
           "value": "OnPrimaryContainer",
           "url": "https://m3.material.io/components/toolbars/specs",
           "section": "Tokens & specs · md.comp.toolbar.floating.vibrant.button.unselected.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#21005D",
+            "dark": "#EADDFF",
+            "seed": "#005138"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnPrimaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#21005D",
+            "dark": "#EADDFF",
+            "seed": "#005138"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "toolbar/m3/toolbar/floating/vibrant/button/unselected/text/color",
+        "property": "Unselected label colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.toolbar.floating.vibrant.button.unselected.text.color",
+        "case": "floating/vibrant/label/unselected/rest/light",
+        "element": "labelText",
+        "variant": "vibrant",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimaryContainer",
+          "url": "https://m3.material.io/components/toolbars/specs",
+          "section": "Tokens & specs · md.comp.toolbar.floating.vibrant.button.unselected.text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#21005D",
@@ -4367,7 +4455,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "0d6145ba20eee1c7c1b79d2737b6a6b6b9e3a56e32e4437f944657eaf1f94fa3",
-    "measurementHash": "a952f79dcc4f6c03d352313ea6b376a5ae1afaf136f403bce5adb45d71dca431"
+    "inputHash": "fca860cd8dc115484668ee27ffe2a0ba949be177658d0cd783b4bae0de17cd0e",
+    "measurementHash": "04077aa400d3d0fd7e32ac43fea04e3c1b621be8aff0ffb229998143e4751e4a"
   }
 }

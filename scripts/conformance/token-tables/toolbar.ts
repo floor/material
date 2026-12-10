@@ -57,6 +57,16 @@ const tables: ComponentTables = {
       fixtureCase: `floating/vibrant/icon/${toggle}/rest/light`,
     })),
   ],
+  manual: [
+    {
+      suffix: "docked.container.min-spacing",
+      reason: "Bound token (4dp minimum): the citation reads '4dp (minimum)', which matrix.ts's limit rule does not accept until #1345 lands in train 7, so the row would status a false drift.",
+    },
+    {
+      suffix: "docked.container.max-spacing",
+      reason: "Bound token (32dp maximum): the citation reads '32dp (maximum)', which matrix.ts's limit rule does not accept until #1345 lands in train 7, so the row would status a false drift.",
+    },
+  ],
 };
 
 export default tables;
