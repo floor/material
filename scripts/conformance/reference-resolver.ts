@@ -193,6 +193,12 @@ const missingVariants: ReadonlyArray<{ pattern: RegExp; key: string; issue: numb
     reason: "The carousel item at rest paints a surface fill with no elevation shadow (src/styles/components/_carousel.scss:60–71).",
   },
   {
+    pattern: /^md\.comp\.menus\.(?:standard|vibrant)\.section-label-text\.color$/,
+    key: "menu/section-label",
+    issue: 1383,
+    reason: "The menu has no section-label element.",
+  },
+  {
     pattern: /^md\.comp\.carousel-item\.(?:hover|focus|pressed)\.state-layer\.(?:color|opacity)$/,
     key: "carousel/item-state-layer",
     issue: 1146,
@@ -416,7 +422,8 @@ function resolveEntry(entry: CatalogueEntry, measured: boolean): Resolution {
   if (variant) return {
     ...base, state: "not-implemented", reasonCode: "unimplemented-variant",
     reason: variant.reason ?? "The current M3 variant is missing from the library",
-    issue: variant.issue, issueKey: variant.key,
+    ...(variant.issue !== undefined && { issue: variant.issue }),
+    issueKey: variant.key,
   };
   const reasonCode = cannotMeasure(entry);
   if (reasonCode) return { ...base, state: "not-measurable", reasonCode, reason: measurementLimits[reasonCode] };

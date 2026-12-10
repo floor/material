@@ -571,8 +571,10 @@ def build(slug, comp):
             mstatus = "not-implemented"
             mval = None
             mres = None
-            mreason = "the library does not implement this variant or API"
-            mise = "floor/material#%s" % ni_entry["issue"]
+            stated = ni_entry.get("reason")
+            mreason = stated if stated and stated != "The current M3 variant is missing from the library" else "the library does not implement this variant or API"
+            if ni_entry.get("issue"):
+                mise = "floor/material#%s" % ni_entry["issue"]
         fval = None
         fstatus = "no-value"
         if n in FL:

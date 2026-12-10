@@ -1935,84 +1935,6 @@
         "issue": null
       },
       {
-        "id": "search/probe/bar/hover-layer-color",
-        "property": "Bar hover blend layer color",
-        "aspect": "colour",
-        "m3Token": "md.comp.search-bar.hover.state-layer.color",
-        "case": "probe/bar/hover",
-        "element": "container",
-        "variant": "bar",
-        "state": "hover-layer-color",
-        "density": 0,
-        "spec": {
-          "value": "OnSurface",
-          "url": "https://m3.material.io/components/search/specs",
-          "section": "Tokens & specs · md.comp.search-bar.hover.state-layer.color",
-          "read": "2026-12-06",
-          "resolved": {
-            "light": "#1D1B20",
-            "dark": "#E6E0E9",
-            "seed": "#171D1A"
-          }
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "OnSurface",
-          "engines": null,
-          "resolved": {
-            "light": "#DBD6DF",
-            "dark": "#3A383F",
-            "seed": "#D4DAD4"
-          }
-        },
-        "status": {
-          "spec": "match",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "search/probe/bar/hover-layer-opacity",
-        "property": "Bar hover blend layer opacity",
-        "aspect": "colour",
-        "m3Token": "md.comp.search-bar.hover.state-layer.opacity",
-        "case": "probe/bar/hover",
-        "element": "container",
-        "variant": "bar",
-        "state": "hover-layer-opacity",
-        "density": 0,
-        "spec": {
-          "value": "0.08",
-          "url": "https://m3.material.io/components/search/specs",
-          "section": "Tokens & specs · md.comp.search-bar.hover.state-layer.opacity",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "0.08",
-          "engines": null
-        },
-        "status": {
-          "spec": "match",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
         "id": "search/probe/bar/icon-label-gap",
         "property": "Leading target to input",
         "aspect": "spacing",
@@ -2190,84 +2112,6 @@
         "issue": null
       },
       {
-        "id": "search/probe/bar/pressed-layer-color",
-        "property": "Bar pressed blend layer color",
-        "aspect": "colour",
-        "m3Token": "md.comp.search-bar.pressed.state-layer.color",
-        "case": "probe/bar/pressed",
-        "element": "container",
-        "variant": "bar",
-        "state": "pressed-layer-color",
-        "density": 0,
-        "spec": {
-          "value": "OnSurface",
-          "url": "https://m3.material.io/components/search/specs",
-          "section": "Tokens & specs · md.comp.search-bar.pressed.state-layer.color",
-          "read": "2026-12-06",
-          "resolved": {
-            "light": "#1D1B20",
-            "dark": "#E6E0E9",
-            "seed": "#171D1A"
-          }
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "OnSurface",
-          "engines": null,
-          "resolved": {
-            "light": "#D7D2DB",
-            "dark": "#3E3B42",
-            "seed": "#CFD6D0"
-          }
-        },
-        "status": {
-          "spec": "match",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "search/probe/bar/pressed-layer-opacity",
-        "property": "Bar pressed blend layer opacity",
-        "aspect": "colour",
-        "m3Token": "md.comp.search-bar.pressed.state-layer.opacity",
-        "case": "probe/bar/pressed",
-        "element": "container",
-        "variant": "bar",
-        "state": "pressed-layer-opacity",
-        "density": 0,
-        "spec": {
-          "value": "0.1",
-          "url": "https://m3.material.io/components/search/specs",
-          "section": "Tokens & specs · md.comp.search-bar.pressed.state-layer.opacity",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "0.1",
-          "engines": null
-        },
-        "status": {
-          "spec": "match",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
         "id": "search/probe/bar/supporting-text-color",
         "property": "Supporting text color",
         "aspect": "colour",
@@ -2358,7 +2202,7 @@
         "aspect": "typography",
         "m3Token": "md.comp.search-bar.supporting-text.line-height",
         "case": "probe/bar/rest",
-        "element": "input",
+        "element": "label",
         "variant": "bar",
         "state": "supporting-text-line-height",
         "density": 0,
@@ -2376,21 +2220,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "24px",
+          "value": "normal",
           "engines": null,
           "resolved": {
-            "font": "Roboto, sans-serif",
             "size": "16px",
             "weight": "400",
-            "lineHeight": "24px",
+            "lineHeight": "normal",
             "tracking": "0.5px"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "no-value",
           "compose": "no-value"
         },
-        "note": "",
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
       },
       {
@@ -3030,7 +2873,7 @@
         "aspect": "typography",
         "m3Token": "md.comp.search-view.header.supporting-text.line-height",
         "case": "probe/view/empty",
-        "element": "input",
+        "element": "label",
         "variant": "view",
         "state": "supporting-text-line-height",
         "density": 0,
@@ -3048,21 +2891,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "24px",
+          "value": "normal",
           "engines": null,
           "resolved": {
-            "font": "Roboto, sans-serif",
             "size": "16px",
             "weight": "400",
-            "lineHeight": "24px",
+            "lineHeight": "normal",
             "tracking": "0.5px"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "no-value",
           "compose": "no-value"
         },
-        "note": "",
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
       },
       {
@@ -3318,7 +3160,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "482becb68562d4edb487d7c3d5c071192646eecd6afc582615cb64cdacb5e351",
-    "measurementHash": "00f4c97b60c416173a313023df36a495b33243ce77e34f79234d45c1b83840cc"
+    "inputHash": "0ade87ff5f4c645d17f2ddfa1d427e26377bdc07e99b2e76eaf5f7fd4b38501f",
+    "measurementHash": "c695a3b4d1f6af2270cba32cff0ef16c0d2ee8e7ff84db7a07a4e0853e61ebe7"
   }
 }
