@@ -48,11 +48,11 @@ const mount: Case["mount"] = (mtrl, host, data) => {
     subhead.textContent = "Title";
     const supporting = document.createElement("p");
     supporting.textContent = "Supporting help about this option.";
-    // The action is author HTML: the app styles its own control inside the
-    // rich tooltip, and the fixture reads what that control paints.
-    const action = document.createElement("button");
-    action.type = "button";
-    action.textContent = "Learn more";
+    // The action is the library's text button: the rows must measure the
+    // library's own paint and state layers, not author HTML.
+    const createButton = mtrl.createButton as unknown as
+      (settings: Record<string, unknown>) => { element: HTMLElement };
+    const action = createButton({ text: "Learn more", variant: "text", ariaLabel: "Learn more" }).element;
     const arrow = tooltip.element.querySelector(".mtrl-tooltip__arrow");
     const anchor = arrow?.parentNode === tooltip.element ? arrow : null;
     tooltip.element.insertBefore(subhead, anchor);
@@ -111,17 +111,17 @@ for (const variant of ["plain","rich"] as const) {
           },
           {
             part: "subhead",
-            reason: "Rich tooltip structured subhead slot is an untracked API gap (#1158).",
+            reason: "The text-only rich tooltip mounts no structured subhead; rich/content measures the app-supplied one.",
             disposition: "literal" as const,
           },
           {
             part: "action",
-            reason: "Rich tooltip structured action slot is an untracked API gap (#1159).",
+            reason: "The text-only rich tooltip mounts no action; rich/content measures the library button action.",
             disposition: "literal" as const,
           },
           {
             part: "action.state-layer",
-            reason: "Rich tooltip structured action state layer depends on the action slot API gap (#1159).",
+            reason: "The text-only rich tooltip paints no action layer; the content case measures the library button's own layer tokens.",
             disposition: "literal" as const,
           },
         ],
@@ -150,17 +150,17 @@ for (const variant of ["plain","rich"] as const) {
 // the pressed reading is the anchor alone.
 const subheadGap = {
   part: "subhead",
-  reason: "The rich tooltip paints its text on the surface and mounts no subhead.",
+  reason: "The text-only rich tooltip mounts no subhead; rich/content measures the app-supplied one.",
   disposition: "literal" as const,
 };
 const actionGap = {
   part: "action",
-  reason: "The rich tooltip mounts no action.",
+  reason: "The text-only rich tooltip mounts no action; rich/content measures the library button action.",
   disposition: "literal" as const,
 };
 const actionLayerGap = {
   part: "action.state-layer",
-  reason: "The rich tooltip mounts no action, so it paints no action state layer.",
+  reason: "The text-only rich tooltip paints no action layer; the content case measures the library button's own layer.",
   disposition: "literal" as const,
 };
 const richProbe: Config = { variant: "rich", position: "bottom", direction: "ltr", state: "rest" };
@@ -289,4 +289,4 @@ async function measureTooltipBehavior() {
 }
 
 if (process.argv.includes("--behavior") || process.argv.includes("--matrix-behavior")) await measureTooltipBehavior();
-else await runFieldFixture("tooltip", cases, id => id === "rich/persistent" || id === "probe/rich/pressed" ? ["target"] : ["target", "surface", "supporting-text"]);
+else await runFieldFixture("tooltip", cases, id => id === "rich/persistent" || id === "probe/rich/pressed" ? ["target"] : ["target", "surface", "supporting-text"], true);
