@@ -111,7 +111,7 @@ export const GROUPS: readonly Group[] = [
   // engine per group, and each group is its own shard.
   { group: "carousel-layout-padding-chromium", browsers: "chromium", checks: ["carousel-layout-padding-chromium:check"] },
   { group: "carousel-layout-padding-webkit", browsers: "webkit", checks: ["carousel-layout-padding-webkit:check"] },
-  { group: "carousel-uncontained-widths", browsers: "chromium", checks: ["carousel-uncontained-widths:check"] },
+  { group: "carousel-uncontained-widths", browsers: "chromium firefox webkit", checks: ["carousel-uncontained-widths:check"] },
   { group: "carousel-fluid", browsers: "chromium", checks: ["carousel-fluid-sweep:check"] },
   { group: "carousel-fluid-firefox", browsers: "firefox", checks: ["carousel-fluid-sweep-firefox:check"] },
   { group: "carousel-fluid-webkit", browsers: "webkit", checks: ["carousel-fluid-sweep-webkit:check"] },

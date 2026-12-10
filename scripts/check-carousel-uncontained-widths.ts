@@ -11,11 +11,15 @@
  * The factory, the element and server rendering all take the width. Snap,
  * loop and the keyboard use those widths. The server case takes direction
  * from CSS (`direction: rtl` on the host) and sets no dir attribute.
+ *
+ * The whole check runs in Chromium, Firefox and WebKit; a failure names the
+ * engine it came from.
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { compileString } from "sass";
+import { firefox, webkit, type Browser, type BrowserContext } from "playwright";
 import { launchChromium } from "./browser-profile";
 import { renderElement } from "../src/ssr/render-element";
 import { carouselItemDeclaration } from "../src/elements/carousel";
@@ -66,10 +70,10 @@ const children = widths.map((width, index) =>
 
 type Reading = { index: number; start: number; width: number; top: number };
 
-const context = await launchChromium({ headless: true });
-const page = await context.newPage();
-await page.emulateMedia({ reducedMotion: "reduce" });
-try {
+const check = async (engine: string, browser: Browser | BrowserContext): Promise<void> => {
+  const page = await browser.newPage();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  try {
   const read = () => page.evaluate(async () => {
     const host = document.querySelector<HTMLElement>("#host")!;
     const carousel = host.querySelector("m-carousel") ?? host.querySelector(".mtrl-carousel");
@@ -210,8 +214,22 @@ try {
     assert.ok(readFileSync(resolve(root, file), "utf8").includes("carouselItemDeclaration"), `${file} does not use the item declaration`);
   }
   assert.equal(carouselItemDeclaration.attributes["item-width"]?.type, "number");
-} finally {
-  await context.close();
-}
+  } finally {
+    await browser.close();
+  }
+};
 
-console.log("Uncontained carousel widths check passed.");
+const engines = [
+  { name: "chromium", open: () => launchChromium({ headless: true }) },
+  { name: "firefox", open: () => firefox.launch({ headless: true }) },
+  { name: "webkit", open: () => webkit.launch({ headless: true }) },
+] as const;
+for (const engine of engines) {
+  const browser = await engine.open();
+  try {
+    await check(engine.name, browser);
+  } catch (error) {
+    throw new Error(`${engine.name}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+  }
+  console.log(`Uncontained carousel widths check passed (${engine.name}).`);
+}
