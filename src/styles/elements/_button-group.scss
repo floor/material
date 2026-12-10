@@ -24,7 +24,7 @@ $icon-first: ':has(> [icon]:empty:first-child)';
   $type: map.get(v.$typescale, list.nth($t, 4));
   $role: list.nth($t, 4);
   // Match the visible height before and after upgrade when density is inherited.
-  height: f.density(list.nth($t, 1), f.button-density-floor($size));
+  height: f.density(list.nth($t, 1), if($size == 'xs', 24px, f.button-density-floor($size)));
   padding: 0 list.nth($t, 3);
   @if $font {
     @if emit.$typescale-tokens {
@@ -71,6 +71,9 @@ $icon-first: ':has(> [icon]:empty:first-child)';
   @each $size in ('xs', 'm', 'l', 'xl') {
     &[size='#{$size}'] {
       $t: map.get($sizes, $size);
+      // The xs group follows density down to 24px, as the runtime rule does;
+      // the other sizes stop at the 32px visible height.
+      $floor: if($size == 'xs', 24px, 32px);
 
       > * {
         @if $size == 'xs' { @include item($size, $font: false, $weight: false); }
@@ -79,7 +82,12 @@ $icon-first: ':has(> [icon]:empty:first-child)';
       }
 
       @each $density, $step in $densities {
-        &[density='#{$density}'] > * { height: max(32px, list.nth($t, 1) - $step); }
+        &[density='#{$density}'] > * {
+          height: max($floor, list.nth($t, 1) - $step);
+          // The runtime item padding takes the same 4dp step, down to its 4px
+          // floor (styles/components/_button-group.scss).
+          padding: 0 max(4px, list.nth($t, 3) - $step);
+        }
       }
 
       &::before {
@@ -113,10 +121,11 @@ $icon-first: ':has(> [icon]:empty:first-child)';
 
   @each $size in ('xs', 'm', 'l', 'xl') {
     $t: map.get($sizes, $size);
+    $floor: if($size == 'xs', 24px, 32px);
 
     @each $density, $step in $densities {
       &[size='#{$size}'][density='#{$density}']::before {
-        margin-block-start: min($step, list.nth($t, 1) - 32px) * -0.5;
+        margin-block-start: min($step, list.nth($t, 1) - $floor) * -0.5;
       }
     }
   }
