@@ -1,3 +1,3 @@
-Section: Fixed
+Section: Added
 
-**Search**: Set noSuggestionsText or no-suggestions-text for the empty message. Repeating it leaves the live region; clearing the query removes it. (#892)
+**Search**: Add `noSuggestionsText` / `no-suggestions-text` to customize the empty-results live-region message. (#892)

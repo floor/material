@@ -1,3 +1,3 @@
-Section: Added
+Section: Changed
 
-**Segmented button**: Arrow keys move one tab stop between segments, mirrored in right-to-left. (#834)
+**Segmented button**: Use one roving tab stop and move between segments with arrow keys, mirrored in right-to-left. (#834)

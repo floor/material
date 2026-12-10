@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Button group**: load press-motion lazily on first pointerdown so it stays out of the entry chunk (#1130)
+**Button group**: Load press-motion lazily (warmed on idle or first pointerdown) so it stays out of the entry chunk. (#1130)

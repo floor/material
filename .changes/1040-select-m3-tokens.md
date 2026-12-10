@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Select**: align M3 tokens; baseline selection uses SurfaceContainerHighest (M3 Select), vertical keeps TertiaryContainer (M3 Menu, 2026-12-09) (#1040)
+**Select**: Align M3 tokens; baseline selection uses `surface-container-highest` while vertical select keeps `tertiary-container`. (#1040)

@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Carousel**: The final slide in a reduced-motion fluid SSR multi-browse carousel now reaches the 16px trailing inset. (#1122)
+**Carousel**: Reduced-motion multi-browse carousels reach the 16 px trailing inset on client renders, authored-width SSR, and fluid SSR. (#1122)
