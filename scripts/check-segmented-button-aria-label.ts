@@ -1,13 +1,14 @@
 #!/usr/bin/env bun
 // scripts/check-segmented-button-aria-label.ts
 /**
- * Verify that `<m-segment aria-label="...">` forwards to the rendered segment
+ * Check opt-in radio and checkbox roles and checked states, and verify
+ * that `<m-segment aria-label="...">` forwards to the rendered segment
  * button's accessible name in Chromium and WebKit, matching the factory's
  * `ariaLabel` option, and that changing or removing `aria-label` updates the
  * button in place without dropping focus.
  *
  * Source: Material Design 3 — Segmented buttons accessibility, Labeling elements
- * (https://m3.material.io/components/segmented-buttons/accessibility):
+ * (https://m3.material.io/components/segmented-buttons/accessibility, read 2026-12-10):
  * an icon-only segment's accessibility label must describe the option it
  * represents (for example, "Inexpensive" for a single currency icon).
  */
@@ -75,6 +76,13 @@ const html = `<!doctype html>
     <m-segment value="p2" icon='${icon}'></m-segment>
     <m-segment value="p3" icon='${icon}' aria-label="   "></m-segment>
     <m-segment value="p4">All</m-segment>
+  </m-segmented-button>
+
+  <m-segmented-button id="single-choice" aria-label="View" selection-semantics>
+    <m-segment value="day" selected>Day</m-segment><m-segment value="week">Week</m-segment>
+  </m-segmented-button>
+  <m-segmented-button id="multi-choice" aria-label="Format" selection-semantics mode="multi">
+    <m-segment value="bold" selected>Bold</m-segment><m-segment value="italic">Italic</m-segment>
   </m-segmented-button>
 </body>
 </html>`;
@@ -171,6 +179,33 @@ const check = async (context: BrowserContext, engine: string) => {
     });
     if (!focusAfterRemove) {
       failures.push(`${engine} element label removal: focus dropped from segment button after aria-label removal`);
+    }
+
+    const single = page.locator("#single-choice").getByRole("radiogroup", { name: "View" });
+    const multi = page.locator("#multi-choice").getByRole("group", { name: "Format" });
+    const radios = single.getByRole("radio");
+    const checkboxes = multi.getByRole("checkbox");
+    const initial = [await radios.count(), await checkboxes.count()];
+    if (initial[0] !== 2 || initial[1] !== 2) {
+      failures.push(`${engine} selection semantics: expected 2 radios and 2 checkboxes, found ${initial.join(" and ")}`);
+    } else {
+      assert.equal(await radios.nth(0).getAttribute("aria-checked"), "true");
+      assert.equal(await checkboxes.nth(1).getAttribute("aria-checked"), "false");
+      await radios.nth(1).click();
+      await checkboxes.nth(1).click();
+      for (const [controls, expected] of [[radios, ["false", "true"]], [checkboxes, ["true", "true"]]] as const) {
+        const readings = await controls.evaluateAll(nodes => nodes.map(node => (
+          [node.getAttribute("aria-checked"), node.getAttribute("aria-pressed")]
+        )));
+        assert.deepEqual(readings, expected.map(value => [value, null]));
+      }
+      const selectedButton = await radios.nth(1).elementHandle();
+      await page.locator("#single-choice").evaluate(host => host.removeAttribute("selection-semantics"));
+      assert.equal(await selectedButton?.getAttribute("role"), null);
+      assert.equal(await selectedButton?.getAttribute("aria-pressed"), "true");
+      assert.equal(await selectedButton?.getAttribute("aria-checked"), null);
+      assert.equal(await selectedButton?.evaluate(button => button.isConnected), true);
+      console.log(`${engine} selection semantics: 2 radios and 2 checkboxes, checked state follows clicks.`);
     }
 
     assert.deepEqual(pageErrors, []);

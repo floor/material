@@ -7,7 +7,20 @@ import { createEmitter } from '../../core/state/emitter';
 import { warnUnknownValue } from '../../core/utils/warn';
 import { SegmentedButtonConfig, SegmentedButtonComponent, SegmentedButtonEvent, SelectionMode, Density, Segment } from './types';
 import { createBaseConfig, getContainerConfig, toDensity, densityValue } from './config';
-import { createSegment } from './segment';
+import { applySegmentSelectionRole, createSegment } from './segment';
+
+/** Applies the optional selection roles without changing keyboard handling or focus. */
+export function applySelectionSemantics(component: SegmentedButtonComponent, enabled: boolean): void {
+  const multi = component.element.getAttribute("data-mode") === SelectionMode.MULTI;
+  const role = enabled ? (multi ? "checkbox" : "radio") : undefined;
+  component.element.setAttribute("role", role === "radio" ? "radiogroup" : "group");
+  if (role === "radio") {
+    // A caller can declare more than one selected segment. Keep the first
+    // selected one when presenting the row as a radio group.
+    for (const segment of component.getSelected().slice(1)) segment.setSelected(false);
+  }
+  for (const segment of component.segments) applySegmentSelectionRole(segment, role);
+}
 
 /**
  * Creates a new Segmented Button component
@@ -229,6 +242,7 @@ const createSegmentedButton = (config: SegmentedButtonConfig = {}): SegmentedBut
     // listener the caller adds afterwards.
     if (baseConfig.on?.change) segmentedButton.on('change', baseConfig.on.change);
 
+    if (baseConfig.selectionSemantics === true) applySelectionSemantics(segmentedButton, true);
     return segmentedButton;
   } catch (error) {
     console.error('Segmented Button creation error:', error);
