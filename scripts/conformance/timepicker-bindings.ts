@@ -1,12 +1,22 @@
 // Font and separator metrics the existing rows read as a size rather than the token property.
 // Each citation is the pinned token table (time picker specs, read 2026-12-06).
-import type { Aspect, Probe, RowSpec } from "./matrix-types";
+import type { Aspect, Probe, RowSpec, SpecReference } from "./matrix-types";
 import { generatedTokenSpec } from "./token-generator";
 
 const css = (part: string, style: string): Probe => ({ part, style });
 const width = (part: string): Probe => ({ part, box: "width" });
+const height = (part: string): Probe => ({ part, box: "height" });
 const corner = (part: string): Probe => css(part, "borderTopLeftRadius");
 const opacity = (part: string): Probe => ({ part, read: "opacity" });
+const scrollSpec = (token: string, value: string): SpecReference => ({
+  value,
+  url: "https://m3.material.io/components/scroll-fields/specs",
+  section: `Tokens & specs · ${token}`,
+  read: "2026-12-06",
+});
+const scrollRow = (
+  key: string, property: string, aspect: Aspect, fixtureCase: string, probe: Probe, token: string, value: string,
+): RowSpec => [key, property, aspect, fixtureCase, probe, undefined, "scroll", token, scrollSpec(token, value)];
 const row = (key: string, property: string, aspect: Aspect, fixtureCase: string, probe: Probe, variant: string, token: string): RowSpec => [
   key, property, aspect, fixtureCase, probe, undefined, variant, token, generatedTokenSpec("timepicker", token),
 ];
@@ -65,4 +75,30 @@ export const timePickerCoverageSpecs: RowSpec[] = [
   row("probe/dial/period-pressed-opacity", "Period pressed state-layer opacity", "colour", "dial/period-unselected/pressed/light", opacity("restPeriod"), "dial", "md.comp.time-picker.period-selector.pressed.state-layer.opacity"),
   row("probe/input/period-hover-opacity", "Period hover state-layer opacity", "colour", "input/period-unselected/hover/light", opacity("restPeriod"), "input", "md.comp.time-input.period-selector.hover.state-layer.opacity"),
   row("probe/input/period-pressed-opacity", "Period pressed state-layer opacity", "colour", "input/period-unselected/pressed/light", opacity("restPeriod"), "input", "md.comp.time-input.period-selector.pressed.state-layer.opacity"),
+  // M3 Scroll fields (https://m3.material.io/components/scroll-fields/specs, read 2026-12-06).
+  scrollRow("probe/scroll-field/container-color", "Scroll field container colour", "colour", "input/scroll/light", css("scroll", "backgroundColor"), "md.comp.scroll-field.container.color", "SurfaceContainerLowest"),
+  scrollRow("probe/scroll-field/container-shape", "Scroll field container shape", "shape", "input/scroll/light", corner("scroll"), "md.comp.scroll-field.container.shape", "CornerLarge"),
+  scrollRow("probe/scroll-field/container-height", "Scroll field container height", "size", "input/scroll/light", height("scroll"), "md.comp.scroll-field.container.height", "200dp"),
+  scrollRow("probe/scroll-field/container-min-height", "Scroll field container min height", "size", "input/scroll/light", height("scroll"), "md.comp.scroll-field.container.min-height", "120dp"),
+  scrollRow("probe/scroll-field/container-2-digits-min-width", "Scroll field 2-digit min width", "size", "input/scroll/light", width("scroll"), "md.comp.scroll-field.container-2-digits.min-width", "100dp"),
+  scrollRow("probe/scroll-field/items-gap", "Scroll field items gap", "spacing", "input/scroll/light", { part: "scrollSelectedItem", gap: "vertical", relativeTo: "scrollNextItem" }, "md.comp.scroll-field.items.gap", "16dp"),
+  scrollRow("probe/scroll-field/item-selected-color", "Scroll field selected item colour", "colour", "input/scroll/light", css("scrollSelectedLabel", "color"), "md.comp.scroll-field.item.selected.color", "OnSurface"),
+  scrollRow("probe/scroll-field/item-unselected-color", "Scroll field unselected item colour", "colour", "input/scroll/light", css("scrollUnselectedLabel", "color"), "md.comp.scroll-field.item.unselected.color", "Outline"),
+  scrollRow("probe/scroll-field/item-selected-type", "Scroll field selected item typography", "typography", "input/scroll/light", css("scrollSelectedLabel", "fontSize"), "md.comp.scroll-field.item.selected.label-text.type", "DisplayLarge"),
+  scrollRow("probe/scroll-field/item-unselected-type", "Scroll field unselected item typography", "typography", "input/scroll/light", css("scrollUnselectedPainted", "fontSize"), "md.comp.scroll-field.item.unselected.label-text.type", "DisplayMedium"),
+  scrollRow("probe/scroll-field/focused-indicator-color", "Scroll field focus indicator colour", "focus", "input/scroll-focus/light", css("scroll", "outlineColor"), "md.comp.scroll-field.focused.indicator.color", "Secondary"),
+  scrollRow("probe/scroll-field/focused-indicator-thickness", "Scroll field focus indicator thickness", "focus", "input/scroll-focus/light", css("scroll", "outlineWidth"), "md.comp.scroll-field.focused.indicator.thickness", "3dp"),
+  scrollRow("probe/scroll-field/focused-indicator-offset", "Scroll field focus indicator outer offset", "focus", "input/scroll-focus/light", css("scroll", "outlineOffset"), "md.comp.scroll-field.focused.indicator.outline.outer-offset", "2dp"),
+  scrollRow("probe/scroll-field/state-layer-color", "Scroll field hover state-layer colour", "colour", "input/scroll-hover/light", css("scroll", "backgroundColor"), "md.comp.scroll-field.state-layer.color", "OnSurface"),
+  scrollRow("probe/scroll-field/hovered-state-layer-opacity", "Scroll field hover state-layer opacity", "colour", "input/scroll-hover/light", opacity("scroll"), "md.comp.scroll-field.hovered.state-layer.opacity", "0.08"),
+  scrollRow("probe/scroll-field/focused-state-layer-opacity", "Scroll field focus state-layer opacity", "colour", "input/scroll-focus/light", opacity("scroll"), "md.comp.scroll-field.focused.state-layer.opacity", "0.1"),
+  scrollRow("probe/scroll-field/active-caret-color", "Scroll field active caret colour", "colour", "input/scroll-active/light", css("hours", "caretColor"), "md.comp.scroll-field.active.caret.color", "Primary"),
+  scrollRow("probe/scroll-field/active-item-selected-color", "Scroll field active selected item colour", "colour", "input/scroll-active/light", css("hours", "color"), "md.comp.scroll-field.active.item.selected.color", "Primary"),
+  scrollRow("probe/scroll-field/active-container-outline-color", "Scroll field active container outline colour", "colour", "input/scroll-active/light", { part: "hours", style: "boxShadow", shadowColour: true }, "md.comp.scroll-field.active.container.outline.color", "Primary"),
+  scrollRow("probe/scroll-field/active-container-outline-width", "Scroll field active container outline width", "size", "input/scroll-active/light", css("hours", "borderTopWidth"), "md.comp.scroll-field.active.container.outline.width", "2dp"),
+  scrollRow("probe/scroll-field/container-disabled-opacity", "Scroll field disabled container opacity", "colour", "input/scroll-disabled/light", opacity("inlineScroll"), "md.comp.scroll-field.container.disabled.opacity", "0.38"),
+  scrollRow("probe/scroll-field/item-disabled-opacity", "Scroll field disabled item opacity", "colour", "input/scroll-disabled/light", { part: "inlineScrollSelectedLabel", read: "opacity", paint: "color" }, "md.comp.scroll-field.item.disabled.opacity", "0.38"),
+  scrollRow("probe/scroll-field/active-item-selected-disabled-color", "Scroll field active disabled item colour", "colour", "input/scroll-disabled/light", css("inlineScrollSelectedLabel", "color"), "md.comp.scroll-field.active.item.selected.disabled.color", "OnSurface"),
+  scrollRow("probe/scroll-field/active-container-disabled-outline-color", "Scroll field active disabled outline colour", "colour", "input/scroll-active-disabled/light", { part: "inline", style: "boxShadow", shadowColour: true }, "md.comp.scroll-field.active.container.disabled.outline.color", "OnSurface"),
+  scrollRow("probe/scroll-field/active-container-disabled-outline-opacity", "Scroll field active disabled outline opacity", "colour", "input/scroll-active-disabled/light", { part: "inline", read: "opacity", paint: "borderTopColor" }, "md.comp.scroll-field.active.container.disabled.outline.opacity", "0.38"),
 ];
