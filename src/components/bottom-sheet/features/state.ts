@@ -7,7 +7,7 @@ import {
   BOTTOM_SHEET_STATES,
   BOTTOM_SHEET_VARIANTS,
 } from "../constants";
-import { deepActiveElement, wrapTab } from "../../../core/dom/focus";
+import { createFocusTrap } from "../../../core/dom/focus";
 import {
   hideFromTopLayer,
   inertOutside,
@@ -48,8 +48,7 @@ export const withState =
 
     let state: BottomSheetState =
       config.initialState ?? BOTTOM_SHEET_STATES.HIDDEN;
-    /** What had focus before a modal sheet took it */
-    let previouslyFocused: HTMLElement | null = null;
+    const focusTrap = createFocusTrap(element, { initialFocus: false, wrap: isModal });
     /** Undoes the inert page of a modal sheet outside the top layer */
     let restorePage: (() => void) | undefined;
     let escape: ModalEscape | undefined;
@@ -73,8 +72,6 @@ export const withState =
       if (!isModal || top) return;
       restorePage?.();
       restorePage = on ? inertOutside(element) : undefined;
-      if (on) element.addEventListener("keydown", handleTab);
-      else element.removeEventListener("keydown", handleTab);
     };
 
     const applyState = (next: BottomSheetState): void => {
@@ -142,16 +139,12 @@ export const withState =
         close();
     };
 
-    // showModal() keeps focus off the page; Tab wraps at the ends rather than
-    // leaving for the browser's own controls
-    const handleTab = (event: KeyboardEvent): void => wrapTab(element, event);
-
     function open(to: BottomSheetState = BOTTOM_SHEET_STATES.PARTIAL): void {
       if (state === to) return;
       const wasHidden = state === BOTTOM_SHEET_STATES.HIDDEN;
 
       if (wasHidden && isModal) {
-        previouslyFocused = deepActiveElement() as HTMLElement | null;
+        focusTrap.capture();
       }
 
       if (wasHidden && top) {
@@ -165,15 +158,16 @@ export const withState =
 
       if (wasHidden) {
         trap(true);
-        if (isModal) structure.container.focus();
+        if (isModal) {
+          focusTrap.activate();
+          structure.container.focus();
+        }
         component.emit(BOTTOM_SHEET_EVENTS.OPEN);
       }
     }
 
     function close(): void {
       if (state === BOTTOM_SHEET_STATES.HIDDEN) return;
-      const returnFocus = previouslyFocused;
-      previouslyFocused = null;
       setState(BOTTOM_SHEET_STATES.HIDDEN);
       trap(false);
       // out of the top layer first: the page is inert until then. The
@@ -182,7 +176,7 @@ export const withState =
 
       // focus goes back where it came from, so a keyboard user is not dropped
       // at the top of the page
-      if (isModal && returnFocus?.isConnected) returnFocus.focus();
+      if (isModal) focusTrap.deactivate(true);
 
       component.emit(BOTTOM_SHEET_EVENTS.CLOSE);
     }
@@ -198,11 +192,11 @@ export const withState =
     let stopCloses: (() => void) | null = null;
     if (top) {
       element.addEventListener("click", handleScrimClick);
-      element.addEventListener("keydown", handleTab);
       // a close the browser made on its own still closes the sheet
       stopCloses = onTopLayerClose(element, close);
       if (state !== BOTTOM_SHEET_STATES.HIDDEN && element.isConnected) {
         showInTopLayer(element, { kind: "modal" });
+        if (isModal) focusTrap.activate();
       }
     } else if (!isModal && config.closeOnEscape) {
       document.addEventListener("keydown", handleKeydown);
@@ -226,7 +220,7 @@ export const withState =
           document.removeEventListener("keydown", handleKeydown);
           structure.scrim?.removeEventListener("click", handleScrimClick);
           element.removeEventListener("click", handleScrimClick);
-          element.removeEventListener("keydown", handleTab);
+          focusTrap.deactivate(false);
           trap(false);
           stopCloses?.();
           if (top) hideFromTopLayer(element);
