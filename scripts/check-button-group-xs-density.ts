@@ -5,10 +5,18 @@
 //
 //   bun run scripts/check-button-group-xs-density.ts
 //
-// Compose Material 3 has no xs group density rule (ConnectedButtonGroupSmallTokens
-// is 40dp, ButtonXSmallTokens 32dp), so the expectation is the additive one this
-// change defines: density 0 keeps today's 32px / 48px / 12px, and two density
-// steps reach 24px / 40px / 4px with the 48px target held.
+// M3 ('Grids and spacing - density', read 2026-12-10: "decreasing the top and
+// bottom padding or overall height by 4dp", the scale 0, -1, -2, -3) gives the
+// step and the target rule ("a shorter visual with a 48dp interaction target"),
+// and the button group specs page (read 2026-12-10) sets no xs density rule and
+// no item padding or minimum-width token. Compose at pin 08ec699d has no xs
+// group tokens either (ConnectedButtonGroupSmallTokens 40dp, ButtonXSmallTokens
+// 32dp), so where M3 is silent the floors below are this library's choice, with
+// the reasoning in the pull request: 24px is the LabelLarge line height that
+// ButtonXSmallTokens names, the smallest height that does not clip the xs
+// label; item padding 12px - 2 x 4dp = 4px keeps a hairline gap at the pill
+// edge; minimum width 48px - 2 x 4dp = 40px keeps the 48px target while the
+// visual steps with the height. Density 0 keeps today's 32/48/12 exactly.
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { chromium, webkit } from "playwright";
