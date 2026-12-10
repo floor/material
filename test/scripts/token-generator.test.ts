@@ -788,7 +788,7 @@ test("navigation drawer container shape reads the end-edge radii", () => {
   });
   expect(generateComponentRows("navigation-rail").manual.find(entry =>
     entry.token === "md.comp.nav-rail.expanded.vertical.trailing-space")?.reason)
-    .toBe("The published token gives a value without identifying the two geometry edges.");
+    .toBe("The published token gives 20 dp without identifying the two geometry edges it measures.");
   for (const token of ["headline.font", "large-badge-label.font"]) {
     expect(manual.find(entry => entry.token === `md.comp.navigation-drawer.${token}`)?.reason)
       .toBe("font-family comparison needs a shared font contract");
