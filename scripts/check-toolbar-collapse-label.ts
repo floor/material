@@ -115,6 +115,69 @@ const append = (page: Page, parent: string, id: string, tag = "m-button"): Promi
 const ready = (page: Page) =>
   page.waitForFunction(() => Reflect.get(window, "ready") === true);
 
+const firstScrollInitialization = async (page: Page): Promise<void> => {
+  const cases = await page.evaluate(() => {
+    const results: { behavior: string; initial: number; hiddenAfterFirst: boolean; hiddenAfterThreshold: boolean }[] = [];
+    const hidden = (host: HTMLElement, behavior: string): boolean =>
+      behavior === "exit"
+        ? !!host.shadowRoot?.querySelector(".mtrl-toolbar--hidden")
+        : host.classList.contains("mtrl-toolbar--collapsed");
+
+    for (const behavior of ["exit", "collapse"]) {
+      for (const [initial, first] of [[400, 401], [0, 1]]) {
+        window.scrollTo(0, initial);
+        const host = document.createElement("m-toolbar");
+        host.setAttribute("scroll-behavior", behavior);
+        host.setAttribute("scroll-threshold", "24");
+        document.body.append(host);
+        window.scrollTo(0, first);
+        window.dispatchEvent(new Event("scroll"));
+        const hiddenAfterFirst = hidden(host, behavior);
+        window.scrollTo(0, first + 25);
+        window.dispatchEvent(new Event("scroll"));
+        const hiddenAfterThreshold = hidden(host, behavior);
+        host.remove();
+        results.push({ behavior, initial, hiddenAfterFirst, hiddenAfterThreshold });
+      }
+    }
+    return results;
+  });
+  assert.deepEqual(cases, [
+    { behavior: "exit", initial: 400, hiddenAfterFirst: false, hiddenAfterThreshold: true },
+    { behavior: "exit", initial: 0, hiddenAfterFirst: false, hiddenAfterThreshold: true },
+    { behavior: "collapse", initial: 400, hiddenAfterFirst: false, hiddenAfterThreshold: true },
+    { behavior: "collapse", initial: 0, hiddenAfterFirst: false, hiddenAfterThreshold: true },
+  ], "the first scroll establishes the baseline before applying the threshold");
+
+  const creationReads = await page.evaluate(() => {
+    const scrollYDescriptor = Object.getOwnPropertyDescriptor(window, "scrollY")
+      ?? Object.getOwnPropertyDescriptor(Object.getPrototypeOf(window), "scrollY");
+    if (!scrollYDescriptor?.get) throw new Error("window.scrollY has no getter to measure");
+    const getScrollY = scrollYDescriptor.get;
+    const counts: Record<string, number> = {};
+    for (const behavior of ["exit", "collapse"]) {
+      let reads = 0;
+      Object.defineProperty(window, "scrollY", {
+        configurable: true,
+        get: () => { reads++; return getScrollY.call(window); },
+      });
+      const hosts: HTMLElement[] = [];
+      for (let i = 0; i < 100; i++) {
+        const host = document.createElement("m-toolbar");
+        host.setAttribute("scroll-behavior", behavior);
+        document.body.append(host);
+        hosts.push(host);
+      }
+      counts[behavior] = reads;
+      hosts.forEach(host => host.remove());
+      Reflect.deleteProperty(window, "scrollY");
+    }
+    return counts;
+  });
+  assert(creationReads.exit <= 1, "exit must read scrollY at most once while connecting 100 toolbars");
+  assert(creationReads.collapse <= 1, "collapse must read scrollY at most once while connecting 100 toolbars");
+};
+
 try {
   for (const engine of engines) {
     const browser = await engine.launch();
@@ -195,6 +258,8 @@ try {
       assert.deepEqual(directDestroy, { connected: true, marked: false }, "direct destroy leaves no item mark");
       await page.locator("#pair").evaluate(host => document.body.append(host));
       assert.equal((await read(page, "pair")).position, "static", "a destroyed toolbar leaves no state on its former item");
+      await firstScrollInitialization(page);
+      console.log(engine.name() + ": first scroll establishes a baseline for exit and collapse");
 
       await page.goto(server.url.href);
       await ready(page);

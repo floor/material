@@ -20,8 +20,12 @@ g.KeyboardEvent = dom.window.KeyboardEvent;
 g.FocusEvent = dom.window.FocusEvent;
 g.CustomEvent = dom.window.CustomEvent;
 g.MutationObserver = dom.window.MutationObserver;
+// The frame stub lives on the document's window too: the toolbar schedules on
+// its own document's view, as a browser does (window is the global there).
 g.requestAnimationFrame = (cb: FrameRequestCallback) => setTimeout(() => cb(Date.now()), 0);
 g.cancelAnimationFrame = () => {};
+dom.window.requestAnimationFrame = g.requestAnimationFrame as typeof dom.window.requestAnimationFrame;
+dom.window.cancelAnimationFrame = g.cancelAnimationFrame as typeof dom.window.cancelAnimationFrame;
 
 import createToolbar from "../../../src/components/toolbar";
 import type { ToolbarComponent, ToolbarConfig } from "../../../src/components/toolbar";
@@ -331,6 +335,7 @@ describe("toolbar visibility", () => {
     el.scrollTop = y;
     el.dispatchEvent(new dom.window.Event("scroll"));
   };
+  const firstFrame = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
   test("hide takes the toolbar out of the focus order, show brings it back, each once", () => {
     const t = make({ items: icons("A") });
@@ -348,9 +353,10 @@ describe("toolbar visibility", () => {
     expect(seen).toEqual(["hide", "show"]);
   });
 
-  test("exit: leaves after the threshold forward, returns after the threshold back", () => {
+  test("exit: leaves after the threshold forward, returns after the threshold back", async () => {
     const el = scroller();
     const t = make({ variant: "floating", placement: "bottom", scrollBehavior: "exit", scrollTarget: el });
+    await firstFrame();
     scrollTo(el, 39);
     expect(t.isVisible()).toBe(true);
     scrollTo(el, 45);
@@ -362,17 +368,79 @@ describe("toolbar visibility", () => {
     expect(t.isVisible()).toBe(true);
   });
 
-  test("exit: back at the top, the toolbar shows", () => {
+  test("exit: back at the top, the toolbar shows", async () => {
     const el = scroller();
     const t = make({ scrollBehavior: "exit", scrollTarget: el, scrollThreshold: 100 });
+    await firstFrame();
     scrollTo(el, 150);
     expect(t.isVisible()).toBe(false);
     scrollTo(el, 0);
     expect(t.isVisible()).toBe(true);
   });
 
-  test("exit follows the window by default", () => {
+  test("creating connected scroll toolbars does not read the scroll position", () => {
+    // Each read of the position while the element is connected forces a layout;
+    // the first reading is taken on the next frame instead.
+    let reads = 0;
+    Object.defineProperty(window, "scrollY", { get: () => (reads++, 0), configurable: true });
+    try {
+      for (const scrollBehavior of ["exit", "collapse"]) {
+        reads = 0;
+        const made: ToolbarComponent[] = [];
+        for (let i = 0; i < 100; i++) {
+          const t = createToolbar({ scrollBehavior });
+          document.body.appendChild(t.element);
+          made.push(t);
+        }
+        expect(reads).toBeLessThanOrEqual(1);
+        made.forEach((t) => t.destroy());
+        document.body.replaceChildren();
+      }
+    } finally {
+      Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
+    }
+  });
+
+  test("the first scroll event establishes a baseline before the first frame", () => {
+    for (const scrollBehavior of ["exit", "collapse"] as const) {
+      Object.defineProperty(window, "scrollY", { value: 400, configurable: true });
+      const t = make({ scrollBehavior, scrollThreshold: 24 });
+      Object.defineProperty(window, "scrollY", { value: 401, configurable: true });
+      window.dispatchEvent(new dom.window.Event("scroll"));
+
+      if (scrollBehavior === "exit") expect(t.isVisible()).toBe(true);
+      else expect(has(t, "collapsed")).toBe(false);
+
+      Object.defineProperty(window, "scrollY", { value: 426, configurable: true });
+      window.dispatchEvent(new dom.window.Event("scroll"));
+      if (scrollBehavior === "exit") expect(t.isVisible()).toBe(false);
+      else expect(has(t, "collapsed")).toBe(true);
+
+      t.destroy();
+      document.body.replaceChildren();
+    }
+    Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
+  });
+
+  test("the first scroll from the top keeps exit and collapse open", () => {
+    for (const scrollBehavior of ["exit", "collapse"] as const) {
+      Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
+      const t = make({ scrollBehavior, scrollThreshold: 24 });
+      Object.defineProperty(window, "scrollY", { value: 1, configurable: true });
+      window.dispatchEvent(new dom.window.Event("scroll"));
+
+      if (scrollBehavior === "exit") expect(t.isVisible()).toBe(true);
+      else expect(has(t, "collapsed")).toBe(false);
+
+      t.destroy();
+      document.body.replaceChildren();
+    }
+    Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
+  });
+
+  test("exit follows the window by default", async () => {
     const t = make({ scrollBehavior: "exit" });
+    await firstFrame();
     Object.defineProperty(window, "scrollY", { value: 80, configurable: true });
     window.dispatchEvent(new dom.window.Event("scroll"));
     expect(t.isVisible()).toBe(false);
@@ -397,10 +465,12 @@ describe("toolbar collapse", () => {
     el.scrollTop = y;
     el.dispatchEvent(new dom.window.Event("scroll"));
   };
+  const firstFrame = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
-  test("collapse: a docked toolbar shrinks after the threshold, restores at the top", () => {
+  test("collapse: a docked toolbar shrinks after the threshold, restores at the top", async () => {
     const el = scroller();
     const t = make({ scrollBehavior: "collapse", scrollTarget: el });
+    await firstFrame();
     scrollTo(el, 39);
     expect(has(t, "collapsed")).toBe(false);
     scrollTo(el, 45);
@@ -417,9 +487,10 @@ describe("toolbar collapse", () => {
     expect(has(t, "collapsed")).toBe(false);
   });
 
-  test("collapse is not exit: the toolbar stays on screen, focusable and named", () => {
+  test("collapse is not exit: the toolbar stays on screen, focusable and named", async () => {
     const el = scroller();
     const t = make({ items: icons("A", "B"), scrollBehavior: "collapse", scrollTarget: el });
+    await firstFrame();
     scrollTo(el, 500);
     expect(has(t, "collapsed")).toBe(true);
     expect(t.isVisible()).toBe(true);
@@ -429,9 +500,10 @@ describe("toolbar collapse", () => {
     expect(t.getItems().map((item) => item.getAttribute("aria-label"))).toEqual(["A", "B"]);
   });
 
-  test("collapse and expand fire once per change, never on a no-op scroll", () => {
+  test("collapse and expand fire once per change, never on a no-op scroll", async () => {
     const el = scroller();
     const t = make({ scrollBehavior: "collapse", scrollTarget: el });
+    await firstFrame();
     const seen: string[] = [];
     t.on("collapse", () => seen.push("collapse"));
     t.on("expand", () => seen.push("expand"));
@@ -444,7 +516,7 @@ describe("toolbar collapse", () => {
     expect(seen).toEqual(["collapse", "expand"]);
   });
 
-  test("a floating toolbar ignores collapse: no class, no listener, no events", () => {
+  test("a floating toolbar ignores collapse: no class, no listener, no events", async () => {
     const el = scroller();
     const t = make({
       variant: "floating",
@@ -452,6 +524,7 @@ describe("toolbar collapse", () => {
       scrollBehavior: "collapse",
       scrollTarget: el,
     });
+    await firstFrame();
     const seen: string[] = [];
     t.on("collapse", () => seen.push("collapse"));
     t.on("expand", () => seen.push("expand"));
