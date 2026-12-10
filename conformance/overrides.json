@@ -3743,8 +3743,5 @@
  },
  "text-field/m3/outlined-autocomplete/text-field/error/hover/state-layer/opacity": {
   "reason": "Outlined hover paints no state layer, so the input background stays transparent."
- },
- "timepicker/probe/expressive/period-unselected-type": {
-  "reason": "Composite TitleMedium typography: size (16px), weight (500), line-height (24px), and tracking (0.15px) match; font-family drifts (Roboto vs Google Sans Text)."
  }
 }
