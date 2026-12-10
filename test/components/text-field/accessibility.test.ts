@@ -148,6 +148,40 @@ describe("the error is read when it appears", () => {
     mount({ supportingText: "Help", error: true });
     expect(frames.size).toBe(0);
   });
+
+  test("the supporting text carries role=alert only while an error is showing", () => {
+    const field = mount({ supportingText: "We never share it" });
+    expect(helper(field)?.getAttribute("role")).toBeNull();
+
+    field.setError(true, "Invalid email");
+    expect(helper(field)?.getAttribute("role")).toBe("alert");
+
+    field.setError(true, "Use a valid domain");
+    expect(helper(field)?.getAttribute("role")).toBe("alert");
+
+    field.setError(false);
+    expect(helper(field)?.textContent).toBe("We never share it");
+    expect(helper(field)?.getAttribute("role")).toBeNull();
+  });
+
+  test("an initial error carries role=alert and loses it when cleared", () => {
+    const field = mount({ supportingText: "Required", error: true });
+    expect(helper(field)?.getAttribute("role")).toBe("alert");
+
+    field.setError(false);
+    expect(helper(field)?.getAttribute("role")).toBeNull();
+  });
+
+  test("a bare field gains role=alert on error and removes it when cleared", () => {
+    const field = mount();
+    expect(helper(field)).toBeNull();
+
+    field.setError(true, "Missing value");
+    expect(helper(field)?.getAttribute("role")).toBe("alert");
+
+    field.setError(false);
+    expect(helper(field)).toBeNull();
+  });
 });
 
 describe("decorative icons are hidden", () => {
