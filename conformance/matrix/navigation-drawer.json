@@ -1176,6 +1176,46 @@
         "issue": null
       },
       {
+        "id": "navigation-drawer/m3/navigation-drawer/headline/font",
+        "property": "Headline font",
+        "aspect": "typography",
+        "m3Token": "md.comp.navigation-drawer.headline.font",
+        "case": "standard/light/ltr/selected/rest/0",
+        "element": "headline",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Google Sans Text",
+          "url": "https://m3.material.io/components/navigation-drawer/specs",
+          "section": "Tokens & specs · md.comp.navigation-drawer.headline.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Roboto, sans-serif",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null,
+        "candidate": true
+      },
+      {
         "id": "navigation-drawer/m3/navigation-drawer/headline/line-height",
         "property": "Headline line height",
         "aspect": "typography",
@@ -2071,6 +2111,46 @@
         "issue": null
       },
       {
+        "id": "navigation-drawer/m3/navigation-drawer/large-badge-label/font",
+        "property": "Large badge label font",
+        "aspect": "typography",
+        "m3Token": "md.comp.navigation-drawer.large-badge-label.font",
+        "case": "standard/light/ltr/selected/rest/0",
+        "element": "badge",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Google Sans Text",
+          "url": "https://m3.material.io/components/navigation-drawer/specs",
+          "section": "Tokens & specs · md.comp.navigation-drawer.large-badge-label.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Roboto, sans-serif",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null,
+        "candidate": true
+      },
+      {
         "id": "navigation-drawer/m3/navigation-drawer/large-badge-label/line-height",
         "property": "Large badge label line height",
         "aspect": "typography",
@@ -2459,7 +2539,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "bf389b43981603709d9759e618abc9c1119b5b08312ddae5b95946ee81951fb0",
-    "measurementHash": "209e17c6f84a92142cf3aef2e1ec72e31bee29a43c5aeb921df2e9b5b25f236c"
+    "inputHash": "ce1829516b234bb568614d2d38f128f866cbd74b4dc636810065f45aec77f6f4",
+    "measurementHash": "3b21575f48a1e99b9695617877ce272422f3ced225feca78d3229b6fffd178d4"
   }
 }

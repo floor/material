@@ -943,6 +943,40 @@
         "issue": null
       },
       {
+        "id": "list/item-container-height/standard/rest",
+        "property": "Item container height",
+        "aspect": "size",
+        "m3Token": "md.comp.list.list-item.container.height",
+        "case": "standard/lines-1/density-0",
+        "element": "row",
+        "variant": "standard",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "56dp",
+          "url": "https://m3.material.io/components/lists/specs",
+          "section": "Tokens & specs · md.comp.list.list-item.container.height",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "56px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "list/item-content-gap/segmented/rest",
         "property": "Spacing from leading icon to text",
         "aspect": "spacing",
@@ -6416,7 +6450,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "be09a95e390ecacb1191b3095fc3b4cd2aacc0e73de752599ed03b518fc65fcc",
-    "measurementHash": "7df117594a57b7b2d8b1e84a23015c7b7dafa061feaf305a2a845b49b4d69394"
+    "inputHash": "5a34eee5a90ba103d06ed56be22594c931e9022a62ea4655a91c58e9aa2198b8",
+    "measurementHash": "5c1a4255f6e07d5dcec5fb2df5a7b837f3c43010c1e7511c620f93efa3c770c4"
   }
 }

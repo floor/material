@@ -405,6 +405,264 @@
         "issue": null
       },
       {
+        "id": "side-sheet/m3/sheet/side/docked/action/focus/label-text/color",
+        "property": "Action label text color",
+        "aspect": "colour",
+        "m3Token": "md.comp.sheet.side.docked.action.focus.label-text.color",
+        "case": "standard/probe/action/focus",
+        "element": "action",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/side-sheets/specs",
+          "section": "Tokens & specs · md.comp.sheet.side.docked.action.focus.label-text.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "side-sheet/m3/sheet/side/docked/action/focus/state-layer/color",
+        "property": "Action state layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.sheet.side.docked.action.focus.state-layer.color",
+        "case": "standard/probe/action/focus",
+        "element": "action.state-layer",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/side-sheets/specs",
+          "section": "Tokens & specs · md.comp.sheet.side.docked.action.focus.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "side-sheet/m3/sheet/side/docked/action/hover/label-text/color",
+        "property": "Action label text color",
+        "aspect": "colour",
+        "m3Token": "md.comp.sheet.side.docked.action.hover.label-text.color",
+        "case": "standard/probe/action/hover",
+        "element": "action",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/side-sheets/specs",
+          "section": "Tokens & specs · md.comp.sheet.side.docked.action.hover.label-text.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "side-sheet/m3/sheet/side/docked/action/hover/state-layer/color",
+        "property": "Action state layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.sheet.side.docked.action.hover.state-layer.color",
+        "case": "standard/probe/action/hover",
+        "element": "action.state-layer",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/side-sheets/specs",
+          "section": "Tokens & specs · md.comp.sheet.side.docked.action.hover.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "side-sheet/m3/sheet/side/docked/action/pressed/label-text/color",
+        "property": "Action label text color",
+        "aspect": "colour",
+        "m3Token": "md.comp.sheet.side.docked.action.pressed.label-text.color",
+        "case": "standard/probe/action/pressed",
+        "element": "action",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/side-sheets/specs",
+          "section": "Tokens & specs · md.comp.sheet.side.docked.action.pressed.label-text.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "side-sheet/m3/sheet/side/docked/action/pressed/state-layer/color",
+        "property": "Action state layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.sheet.side.docked.action.pressed.state-layer.color",
+        "case": "standard/probe/action/pressed",
+        "element": "action.state-layer",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/side-sheets/specs",
+          "section": "Tokens & specs · md.comp.sheet.side.docked.action.pressed.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "side-sheet/m3/sheet/side/docked/container/color",
         "property": "Container color",
         "aspect": "colour",
@@ -667,6 +925,47 @@
         },
         "note": "",
         "issue": null
+      },
+      {
+        "id": "side-sheet/m3/sheet/side/docked/headline/font",
+        "property": "Headline font",
+        "aspect": "typography",
+        "m3Token": "md.comp.sheet.side.docked.headline.font",
+        "case": "standard/ltr/end/light",
+        "element": "title",
+        "variant": "standard",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Google Sans",
+          "url": "https://m3.material.io/components/side-sheets/specs",
+          "section": "Tokens & specs · md.comp.sheet.side.docked.headline.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "TitleLarge",
+          "engines": null,
+          "resolved": {
+            "size": "22px",
+            "weight": "400",
+            "lineHeight": "28px",
+            "tracking": "0px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "side-sheet/m3/sheet/side/docked/headline/line-height",
@@ -1059,7 +1358,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "d20fd3cb9495bcbee5f29d0f3df122d426d5859fd022ad7ce19346171a8500d0",
-    "measurementHash": "9a894a3c4d295b44bbd75ce4538a6894e4fb94d8d193f534d8adbe5de7f80e0a"
+    "inputHash": "b4cdb2d8aa81b054315c02b2c5c4bb60d534f2c1f919c5d06a43e68e3c435d12",
+    "measurementHash": "63bf93dc476ed55e88ba3616ff3e5706b2284c0b4957095eaa77f97bfdd3b823"
   }
 }
