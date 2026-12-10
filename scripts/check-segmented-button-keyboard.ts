@@ -36,7 +36,8 @@ const bundle = await Bun.build({
   }],
 });
 assert(bundle.success, bundle.logs.map((log) => log.message).join("\n"));
-const js = bundle.outputs[0]!.text();
+const js = await bundle.outputs[0]!.text();
+assert.equal(typeof js, "string");
 
 const row = (id: string, attrs: string, disabled = ""): string =>
   `<m-segmented-button id="${id}" ${attrs}><m-segment value="day">Day</m-segment><m-segment value="week" ${disabled}>Week</m-segment><m-segment value="month">Month</m-segment></m-segmented-button>`;
