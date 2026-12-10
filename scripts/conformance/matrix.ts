@@ -83,6 +83,22 @@ export function composeComparisonValue(reference: Pick<ComposeReference, "value"
   return reference.value;
 }
 
+/** Parse a bound citation like "4dp minimum", "4dp (minimum)", or "32dp (maximum)". */
+export function parseBoundLimit(reference: string): { limit: number; kind: "minimum" | "maximum" } | undefined {
+  const match = /^([\d.]+)dp (?:\((minimum|maximum)\)|(minimum|maximum))$/.exec(reference);
+  if (!match) return undefined;
+  return { limit: Number(match[1]), kind: (match[2] ?? match[3]) as "minimum" | "maximum" };
+}
+
+/** Test a measured pixel string against a bound citation; returns undefined when reference is not a bound. */
+export function meetsBoundLimit(reference: string, value: string): boolean | undefined {
+  const bound = parseBoundLimit(reference);
+  if (!bound || !value.endsWith("px")) return undefined;
+  const amount = Number.parseFloat(value);
+  if (!Number.isFinite(amount)) return undefined;
+  return bound.kind === "minimum" ? amount >= bound.limit : amount <= bound.limit;
+}
+
 function getPart(row: CaseResult, name: string, id: string): PartResult {
   const part = row.parts[name];
   if (!part) throw new Error(`${id}: missing part ${name} in ${row.id}`);
@@ -637,11 +653,8 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
           if (fromPublishedSpecs && row.aspect === "elevation" && reference === "0dp") {
             return value === "none" || value === "Level 0";
           }
-          const limit = /^([\d.]+)dp (minimum|maximum)$/.exec(reference);
-          if (limit && value.endsWith("px")) {
-            const amount = Number.parseFloat(value);
-            return limit[2] === "minimum" ? amount >= Number(limit[1]) : amount <= Number(limit[1]);
-          }
+          const bound = meetsBoundLimit(reference, value);
+          if (bound !== undefined) return bound;
           return comparable(value) === target;
         };
         return values.every(([, value]) => agrees(value)) ? "match" : "drift";
