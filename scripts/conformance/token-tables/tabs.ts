@@ -77,7 +77,7 @@ const tables: ComponentTables = {
     "md.comp.secondary-navigation-tab.container.height": "tabs/container-height/secondary-text",
     "md.comp.secondary-navigation-tab.label-text.line-height": "tabs/label-line-height/secondary/rest",
   },
-  manual: [
+  declared: [
     { suffix: "secondary-navigation-tab.container.shadow-color", reason: "The secondary tab container at rest has no elevation shadow paint." },
   ],
 };
