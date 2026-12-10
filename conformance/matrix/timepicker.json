@@ -8674,7 +8674,7 @@
       {
         "id": "timepicker/probe/scroll-field/item-unselected-type",
         "property": "Scroll field unselected item typography",
-        "aspect": "typography",
+        "aspect": "other",
         "m3Token": "md.comp.scroll-field.item.unselected.label-text.type",
         "case": "input/scroll/light",
         "element": "scrollUnselectedPainted",
@@ -8695,21 +8695,16 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "45px",
-          "engines": null,
-          "resolved": {
-            "size": "45px",
-            "weight": "400",
-            "lineHeight": "45px",
-            "tracking": "-0.25px"
-          }
+          "value": "Roboto, sans-serif",
+          "engines": null
         },
         "status": {
-          "spec": "no-value",
+          "spec": "drift",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
-        "issue": null
+        "note": "Composite DisplayMedium typography: size (45px) and weight (400) match, while line-height (45px vs 52sp), tracking (-0.25px vs 0sp), and font-family (Roboto vs Google Sans) drift.",
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "timepicker/probe/scroll-field/items-gap",
@@ -9531,7 +9526,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "fecd7d75a0c96343fa6206ff5c031893e8c8a7d703b965c41872fe6ab3a4f516",
-    "measurementHash": "93194453cc1da538070eadaafed1a0086dd35af27038b71ace42dd3ffd2e6b28"
+    "inputHash": "285aab1b2e9f2a1468e7952f1a9eefa7a53c97e8fb763811ae54983753053c39",
+    "measurementHash": "653e12aecba603d607454bd43fa68916144abab41a7fdb5556f96bda6d34de5f"
   }
 }
