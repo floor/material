@@ -18,6 +18,16 @@ const tables: ComponentTables = {
   },
   approved: {
     "md.comp.filled-autocomplete.text-field.container.shape": "text-field/container-shape/filled/rest",
+    ...Object.fromEntries(
+      (["filled-text-field", "filled-autocomplete.text-field"] as const).flatMap(prefix =>
+        (["hover", "error.hover"] as const).flatMap(state =>
+          (["color", "opacity"] as const).map(metric => [
+            `md.comp.${prefix}.${state}.state-layer.${metric}`,
+            `text-field/m3/${prefix.replaceAll(".", "/")}/${state.replaceAll(".", "/")}/state-layer/${metric}`,
+          ]),
+        ),
+      ),
+    ),
   },
   // Filled hover draws the state layer as a gradient on the input. The colour
   // reader scores a solid background, so those tokens stay hand-measured or

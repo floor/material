@@ -236,10 +236,40 @@ const outlinedStateLayerRows: RowSpec[] = (["hover", "error.hover"] as const).fl
   });
 });
 
+const filledHoverStateLayerSpecs: RowSpec[] = (["filled-text-field", "filled-autocomplete.text-field"] as const).flatMap(prefix =>
+  (["hover", "error.hover"] as const).flatMap(state => {
+    const fixture = state === "hover" ? "filled/coverage/hover" : "filled/coverage/error-hover";
+    return (["color", "opacity"] as const).map((metric): RowSpec => {
+      const token = `md.comp.${prefix}.${state}.state-layer.${metric}`;
+      const spec: SpecReference = {
+        value: metric === "color" ? "OnSurface" : "0.08",
+        url: "https://m3.material.io/components/text-fields/specs",
+        section: `Tokens & specs · ${token}`,
+        read: "2026-12-06",
+      };
+      const probe: Probe = metric === "color"
+        ? { part: "input", style: "backgroundImage", gradientLayer: true }
+        : { part: "input", read: "opacity", paint: "backgroundImage" };
+      return [
+        `m3/${token.slice("md.comp.".length).replaceAll(".", "/")}`,
+        metric === "color" ? "Hover state layer colour" : "Hover state layer opacity",
+        "colour",
+        fixture,
+        probe,
+        undefined,
+        "filled",
+        token,
+        spec,
+      ];
+    });
+  }),
+);
+
 export const textFieldCoverageSpecs: RowSpec[] = [
   ...bind("filled", "FilledTextFieldTokens", filled),
   ...bind("outlined", "OutlinedTextFieldTokens", outlined),
   ...fontFamilyRows,
   ...outlinedPopulatedRows,
   ...outlinedStateLayerRows,
+  ...filledHoverStateLayerSpecs,
 ];
