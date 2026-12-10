@@ -1,4 +1,4 @@
-import type { TimePickerComponent, TimePickerConfig } from "../../src/components/timepicker/types";
+import type { TimePickerComponent, TimePickerConfig, TimePickerType } from "../../src/components/timepicker/types";
 import type { Case } from "./measure";
 import { fieldProperties, interaction, part, runFieldFixture, type ReadState } from "./field-fixture";
 
@@ -32,7 +32,7 @@ const mount: Case["mount"] = (mtrl, host, data) => {
   host.append(picker.element);
   page.measuredTimepicker = picker;
   if (!disabled) picker.open();
-  if (toggleToInput) picker.setType("input" as TimePickerConfig["type"]);
+  if (toggleToInput) picker.setType("input" as TimePickerType);
   if (experimental === "scroll" && !toggleToInput) {
     const unselected = picker.element.querySelector<HTMLElement>(".mtrl-time-picker__scroll-item:not([data-selected]) > .mtrl-time-picker__scroll-label");
     if (unselected) {
