@@ -338,6 +338,10 @@ const componentProbeRules: Readonly<Record<string, Readonly<Record<string, Prope
     "gap": { ...axisGap, probe: part => ({ part, style: "rowGap" }) },
   },
   "icon-button": {
+    "state-layer.size": box("state-layer", "width"),
+    "state-layer.width": box("state-layer", "width"),
+    "state-layer.height": box("state-layer", "height"),
+    "state-layer.shape": { ...shape, part: "state-layer" },
     "leading-space": insetBetween("icon", "container", "left"),
     "trailing-space": insetBetween("icon", "container", "right"),
   },
@@ -395,6 +399,12 @@ const tabRules: Readonly<Record<string, PropertyRule>> = {
 const headlineLabelRules: Readonly<Record<string, PropertyRule>> = textRules("headline", "label-text");
 
 export function contextualPropertyFor(component: string, tail: string, match: TokenMatch): PropertyRule | undefined {
+  if (component === "icon-button" && match.state === "pressed" && tail === "state-layer.opacity") {
+    return {
+      part: "state-layer", aspect: "colour",
+      probe: part => ({ part, read: "composite-opacity", overlay: "ripple wave" }),
+    };
+  }
   if (component === "tabs") {
     const rule = tabRules[tail];
     if (rule) return rule;

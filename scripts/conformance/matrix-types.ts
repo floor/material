@@ -35,6 +35,7 @@ export type Probe =
   | { part: string; transitionDuration: string }
   | { part: string; read: "present" | "elevation" | "translateX" }
   | { part: string; read: "opacity"; paint?: string; opacityAncestor?: string; blendedOver?: { restCase: string; layerRole: string } }
+  | { part: string; read: "composite-opacity"; overlay: string }
   | { part: string; sideInsets: string }
   | { part: string; widthPair: string }
   | { part: string; different: "width" | "height" | "aspectRatio"; relativeTo: string }

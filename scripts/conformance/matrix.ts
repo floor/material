@@ -270,6 +270,32 @@ function visibleRect(part: PartResult): PartResult["rect"] {
 
 const decimal = (value: number) => Math.round(value * 100) / 100;
 
+/** Effective alpha where a centred, circular overlay covers the entire steady layer. */
+function readCompositeOpacity(base: PartResult, overlay: PartResult, id: string): string {
+  const wave = overlay.rect;
+  const layer = base.rect;
+  const radius = Math.min(wave.height, wave.width) / 2;
+  const offsetX = Math.abs(wave.x + wave.width / 2 - layer.x - layer.width / 2);
+  const offsetY = Math.abs(wave.y + wave.height / 2 - layer.y - layer.height / 2);
+  if (layer.width <= 0 || layer.height <= 0 ||
+      Math.hypot(offsetX + layer.width / 2, offsetY + layer.height / 2) > radius) {
+    throw new Error(`${id}: ripple does not cover the steady state layer`);
+  }
+  const readPaint = ({ style }: PartResult) => {
+    const { backgroundColor, opacity } = style;
+    if (!backgroundColor || !opacity || !Number.isFinite(Number(opacity)) || Number(opacity) <= 0 || Number(opacity) > 1) {
+      throw new Error(`${id}: missing painted layer colour or opacity`);
+    }
+    const paint = parseColour(backgroundColor);
+    if (paint.opacity <= 0) throw new Error(`${id}: state layer is transparent`);
+    return { hex: paint.hex, alpha: paint.opacity * Number(opacity) };
+  };
+  const lower = readPaint(base);
+  const upper = readPaint(overlay);
+  if (lower.hex !== upper.hex) throw new Error(`${id}: the layers paint different colours`);
+  return String(Math.round((upper.alpha + lower.alpha * (1 - upper.alpha)) * 1e6) / 1e6);
+}
+
 export function readProbe(cases: ReadonlyMap<string, CaseResult>, row: CaseResult, probe: Probe, id: string, roleFor: (value: string) => string): string {
   if ("read" in probe && probe.read === "present") {
     if (!Object.hasOwn(row.parts, probe.part)) throw new Error(`${id}: missing presence probe ${probe.part}`);
@@ -294,6 +320,9 @@ export function readProbe(cases: ReadonlyMap<string, CaseResult>, row: CaseResul
     return px(distances[side] + padding + border);
   }
   if ("read" in probe) {
+    if (probe.read === "composite-opacity") {
+      return readCompositeOpacity(part, getPart(row, probe.overlay, id), id);
+    }
     if (probe.read === "opacity") {
       const raw = style[probe.paint ?? "backgroundColor"];
       const ancestor = probe.opacityAncestor ? getPart(row, probe.opacityAncestor, id).style.opacity : "1";
