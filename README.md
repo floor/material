@@ -214,6 +214,7 @@ Try material in a real app and tell us what worked and where you got stuck.
   what you made. For a specification question, post in Q&A and mention conformance in the title so a
   maintainer can label it.
 - To contribute a fix, start with a [good first issue](https://github.com/floor/material/labels/good%20first%20issue).
+- See the [roadmap](https://github.com/floor/material/issues/1514) for what is shipping next and where the open work lives.
 
 Report vulnerabilities privately using [SECURITY.md](https://github.com/floor/material/blob/main/SECURITY.md).
 
