@@ -1,4 +1,5 @@
 import measuredProbeBindings from "../../conformance/probe-measurement-bindings.json";
+import { badgeBindings } from "./badge-bindings";
 import { bottomSheetCoverageSpecs } from "./bottom-sheet-bindings";
 import { checkboxTailSpecs } from "./checkbox-bindings";
 import { chipCoverageSpecs } from "./chips-coverage-bindings";
@@ -384,6 +385,7 @@ export const bindings: FixtureBinding[] = [
       "md.comp.badge.large.size", generatedTokenSpec("badge", "md.comp.badge.large.size")],
     ["container-colour/large", "Container tone", "colour", "large/base/light", colour("badge"), "BadgeTokens.LargeColor", "large",
       "md.comp.badge.large.color", generatedTokenSpec("badge", "md.comp.badge.large.color")],
+    ...badgeBindings,
   ]),
   fixture("bottom-app-bar", "Bottom app bar", [
     ["container-height/end-fab/rest", "Bar height with end FAB", "size", "end/base/light", height("root"), "BottomAppBarTokens.ContainerHeight"],

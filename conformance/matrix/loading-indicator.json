@@ -76,6 +76,138 @@
         "issue": null
       },
       {
+        "id": "loading-indicator/m3/loading-indicator/active-indicator/color",
+        "property": "Active indicator colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.loading-indicator.active-indicator.color",
+        "case": "default/value-0.5/light",
+        "element": "canvas",
+        "variant": "default",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/loading-indicator/specs",
+          "section": "Tokens & specs · md.comp.loading-indicator.active-indicator.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": "Primary",
+          "file": "LoadingIndicatorTokens.kt",
+          "symbol": "ActiveIndicatorColor",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/LoadingIndicatorTokens.kt#L24",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "loading-indicator/m3/loading-indicator/active-indicator/size",
+        "property": "Active indicator size",
+        "aspect": "size",
+        "m3Token": "md.comp.loading-indicator.active-indicator.size",
+        "case": "default/value-0/light",
+        "element": "canvas",
+        "variant": "default",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "38dp",
+          "url": "https://m3.material.io/components/loading-indicator/specs",
+          "section": "Tokens & specs · md.comp.loading-indicator.active-indicator.size",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "38.0dp",
+          "file": "LoadingIndicatorTokens.kt",
+          "symbol": "ActiveSize",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/LoadingIndicatorTokens.kt#L27"
+        },
+        "material": {
+          "value": "38px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "loading-indicator/m3/loading-indicator/contained/active-indicator/color",
+        "property": "Contained active indicator colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.loading-indicator.contained.active-indicator.color",
+        "case": "contained/value-0.5/light",
+        "element": "canvas",
+        "variant": "contained",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimaryContainer",
+          "url": "https://m3.material.io/components/loading-indicator/specs",
+          "section": "Tokens & specs · md.comp.loading-indicator.contained.active-indicator.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#21005D",
+            "dark": "#EADDFF",
+            "seed": "#005138"
+          }
+        },
+        "compose": {
+          "value": "OnPrimaryContainer",
+          "file": "LoadingIndicatorTokens.kt",
+          "symbol": "ContainedActiveColor",
+          "line": 30,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/LoadingIndicatorTokens.kt#L30",
+          "resolved": {
+            "light": "#21005D",
+            "dark": "#EADDFF",
+            "seed": "#005138"
+          }
+        },
+        "material": {
+          "value": "OnPrimaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#21005D",
+            "dark": "#EADDFF",
+            "seed": "#005138"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "loading-indicator/m3/loading-indicator/contained/container/color",
         "property": "Contained container colour",
         "aspect": "colour",
@@ -166,7 +298,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "945f668d53ed25bd87b732e0a722c939e22367eda1c9a10586a53f4d8fedd03c",
-    "measurementHash": "99750dfa4712c81ad3ec3301be02dd89ead956374a984353f55eb8634d8a25b8"
+    "inputHash": "321de5e51bd71e7380f384792eb42255c8843d817f0c009809c3a7c665354fad",
+    "measurementHash": "fc78e1cab074f5f28344de5aff23fe510784261c2628c0279c7872b1cb36bdcf"
   }
 }

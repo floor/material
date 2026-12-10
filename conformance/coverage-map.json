@@ -496,9 +496,6 @@
   "loading-indicator": {
     "LoadingIndicatorTokens.kt": {
       "unmeasured": [
-        "ActiveIndicatorColor",
-        "ActiveSize",
-        "ContainedActiveColor",
         "ContainerShape"
       ]
     }
