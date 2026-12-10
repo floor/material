@@ -34,6 +34,13 @@ let ids = 0;
 /** The margin a placed FAB menu keeps from the window's top, for the list's height. */
 const WINDOW_MARGIN = 16;
 
+/**
+ * Padding on the list so the focused Level 3 shadow is not clipped. The
+ * matching negative margin keeps the margin box where it was, so the border
+ * box is this far outside the items on every side.
+ */
+const LIST_RING = 3;
+
 const matches = (query: string): boolean =>
   typeof window.matchMedia === "function" && window.matchMedia(query).matches;
 
@@ -322,15 +329,20 @@ export const composeFabMenu = (
     const below = window.innerHeight - fab.bottom - FAB_MENU_LIST_GAP - WINDOW_MARGIN;
     // The list's own height, measured while closed: the items are laid out
     // at their full 56dp, only their width is held at 0.
-    const fit = fitVertically({ preferred: "top", height: list.scrollHeight, above, below });
+    // scrollHeight includes the padding. The negative margin cancels it, so
+    // the margin box is what has to fit in the room. The cap limits the
+    // border box, which is the padding larger than that margin box.
+    const pad = LIST_RING * 2;
+    const fit = fitVertically({ preferred: "top", height: Math.max(0, list.scrollHeight - pad), above, below });
     const downward = fit.side === "bottom";
     root.classList.toggle(`${block}--list-down`, downward);
     placeHorizontally(fab);
     // Upward, the room above is the ceiling it has always had; downward, only
     // when that side cannot hold it.
+    const borderCap = (room: number): string => `${room + pad}px`;
     list.style.maxHeight = downward
-      ? fit.maxHeight === null ? "" : `${fit.maxHeight}px`
-      : above > 0 ? `${above}px` : "";
+      ? fit.maxHeight === null ? "" : borderCap(fit.maxHeight)
+      : above > 0 ? borderCap(above) : "";
     return downward;
   };
 
@@ -368,10 +380,9 @@ export const composeFabMenu = (
     // box is 3px outside them. Keep that border inside the window. A list
     // wider than the window keeps the start-edge pin and still overflows.
     if (width > 0) {
-      const ring = 3;
       const contentLeft = (start ? startLeft : endLeft) + shift;
-      const borderLeft = contentLeft - ring;
-      const borderWidth = width + ring * 2;
+      const borderLeft = contentLeft - LIST_RING;
+      const borderWidth = width + LIST_RING * 2;
       if (borderLeft < 0) {
         shift -= borderLeft;
       } else if (borderWidth <= window.innerWidth && borderLeft + borderWidth > window.innerWidth) {
