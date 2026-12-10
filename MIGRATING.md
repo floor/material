@@ -141,8 +141,8 @@ See the [usage example](#bottom-app-bar-compatibility-entry) and [measured costs
 | Retired name in 3.0.0 | Replacement |
 | --- | --- |
 | `material` | `baseline` |
-| `winter` | `ocean` |
-| `browngreen` | `brownbeige` |
+| `winter` | `ocean` (removed in 3.18.0; see the 3.18.0 section) |
+| `browngreen` | `brownbeige` (removed in 3.18.0; see the 3.18.0 section) |
 | `legacy` | No direct replacement: choose a current theme or supply your own color custom properties. |
 
 Replace the name in both imports and `data-theme`. At the root, a retired name gets baseline colors in the **system** light/dark scheme: that element's `data-theme-mode` and `data-theme-contrast` are ignored. The system contrast preference is ignored too.
