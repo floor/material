@@ -145,15 +145,14 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
     expect(resolveToken("md.comp.navigation-drawer.scrim.color")).toMatchObject({
       state: "not-yet-measured", inDenominator: true,
     });
-    expect(missing).toHaveLength(401);
+    expect(missing).toHaveLength(403);
     expect(missing.every(row => row.inDenominator && row.reasonCode === "unimplemented-variant")).toBe(true);
     expect([...counts].map(([issue, tokens]) => [issue, tokens.length]).sort()).toEqual([
-      [undefined, 2],
       [1125, 24], [1126, 33], [1134, 20], [1135, 21], [1136, 28],
       [1141, 13], [1142, 12], [1143, 15], [1144, 8],
       [1146, 6], [1147, 3], [1148, 7], [1150, 1],
       [1154, 65], [1155, 3], [1158, 6], [1159, 15], [1161, 1], [1162, 1], [1163, 1], [1164, 1], [1166, 5], [1167, 2], [1168, 18],
-      [1236, 3], [1237, 1], [1238, 5], [1306, 34], [1312, 2], [1318, 25], [1334, 4], [1354, 2], [981, 16],
+      [1236, 3], [1237, 1], [1238, 5], [1306, 34], [1312, 2], [1318, 25], [1334, 4], [1354, 2], [1383, 2], [981, 16],
     ]);
     expect(resolveToken("md.comp.extended-fab.surface.container.color")).toMatchObject({
       state: "not-implemented", inDenominator: true, issue: 1154, issueKey: "fab/surface", reasonCode: "unimplemented-variant",
@@ -270,10 +269,9 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
       "md.comp.menus.vibrant.section-label-text.color",
     ]) {
       expect(menu(token)).toMatchObject({
-        state: "not-implemented", inDenominator: true, issueKey: "menu/section-label",
+        state: "not-implemented", inDenominator: true, issue: 1383, issueKey: "menu/section-label",
         reason: "The menu has no section-label element.",
       });
-      expect(menu(token).issue).toBeUndefined();
     }
     expect(menu("md.comp.menu.container.surface-tint-layer.color")).toMatchObject({
       state: "accepted-deviation", inDenominator: true, reasonCode: "accepted-deviation",

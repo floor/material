@@ -183,6 +183,7 @@ const missingVariants = [
   {
     pattern: /^md\.comp\.menus\.(?:standard|vibrant)\.section-label-text\.color$/,
     key: "menu/section-label",
+    issue: 1383,
     reason: "The menu has no section-label element.",
   },
   {
