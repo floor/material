@@ -60,7 +60,7 @@ const createSearch = (config: SearchConfig = {}): SearchComponent => {
       withStructure(baseConfig),
       withStates(baseConfig, (): SearchComponent => search),
       withInput(baseConfig, (): SearchComponent => search),
-      withSuggestions(),
+      withSuggestions(baseConfig),
       withLifecycle(),
     )(baseConfig);
 

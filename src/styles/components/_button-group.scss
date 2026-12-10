@@ -27,7 +27,7 @@ $shape: '--#{base.$prefix}-button-shape';
 //   swaps round and square like a standalone button; a pressed button
 //   widens by 15% (set from the component)
 // - connected: 2dp between buttons; round outer corners, square inner
-//   corners (4/8/8/16/20dp by size), pressed inner corners 4/4/4/12/16dp
+//   corners (8/8/8/16/20dp by size), pressed inner corners 4/4/4/12/16dp
 //   by size; a selected button becomes a full pill
 //
 // The component sets --#{base.$prefix}-button-group-height, --#{base.$prefix}-button-group-icon,
@@ -76,9 +76,29 @@ $shape: '--#{base.$prefix}-button-shape';
   // radius is half the scaled height.
   --#{base.$prefix}-button-group-height-scale: #{f.density(var(--#{base.$prefix}-button-group-height), 32px)};
   --#{base.$prefix}-button-group-radius: calc(var(--#{base.$prefix}-button-group-height-scale) / 2);
+  // Item padding follows the group density in the same 4dp steps as the
+  // height, so a dense connected group shrinks as one shape and no item
+  // overflows. The minimum width holds 48px at every density: the button's
+  // 48px target (its ::after) extends above and below only, so an item's width
+  // is its target width (m3.material.io/m3/pages/grids-spacing/density, read
+  // 2026-12-10: a shorter visual with a 48dp target is acceptable).
+  --#{base.$prefix}-button-group-item-padding: #{f.density(v.button('padding-xs'), 4px)};
+  --#{base.$prefix}-button-group-item-min-width: #{f.density(48px, 48px)};
+
+  &--size-xs {
+    // Density reaches the xs group: 32dp at rest down to 24dp, the visual
+    // floor the density scale allows a 48dp target to carry.
+    --#{base.$prefix}-button-group-height-scale: #{f.density(var(--#{base.$prefix}-button-group-height), 24px)};
+  }
 
   &--size-s {
     --#{base.$prefix}-button-group-height-scale: #{f.density(var(--#{base.$prefix}-button-group-height), f.button-density-floor('s'))};
+  }
+
+  @each $size, $padding in (xs: v.button('padding-xs'), s: v.button('padding-s'), m: v.button('padding-m'), l: v.button('padding-l'), xl: v.button('padding-xl')) {
+    &--size-#{$size} {
+      --#{base.$prefix}-button-group-item-padding: #{f.density($padding, 4px)};
+    }
   }
 
   // The default above is the xs, s and m pressed corner. Large and extra-large
@@ -89,6 +109,12 @@ $shape: '--#{base.$prefix}-button-shape';
 
   &--size-xl {
     --#{base.$prefix}-button-group-pressed-corner: #{v.shape('large')};
+  }
+
+  // The group owns the item's horizontal padding through the token so the
+  // density steps reach it; the button's size rule keeps every other side.
+  > .#{$button} {
+    padding-inline: var(--#{base.$prefix}-button-group-item-padding);
   }
 
   // The press animation moves both widths and the facing padding together.
@@ -178,6 +204,8 @@ $shape: '--#{base.$prefix}-button-shape';
   // Connected groups: corner shapes per position
   // ---------------------------------------------------------------------------
   &--connected {
+    --#{base.$prefix}-button-group-rest-outer-corner: var(--#{base.$prefix}-button-group-radius);
+
     > .#{$button},
     > .#{$icon-button} {
       #{$shape}: var(--#{base.$prefix}-button-group-inner-corner);
@@ -186,48 +214,55 @@ $shape: '--#{base.$prefix}-button-shape';
     }
 
     > .#{$component}__button--first {
-      #{$shape}: var(--#{base.$prefix}-button-group-radius) var(--#{base.$prefix}-button-group-inner-corner) var(--#{base.$prefix}-button-group-inner-corner) var(--#{base.$prefix}-button-group-radius);
+      #{$shape}: var(--#{base.$prefix}-button-group-rest-outer-corner) var(--#{base.$prefix}-button-group-inner-corner) var(--#{base.$prefix}-button-group-inner-corner) var(--#{base.$prefix}-button-group-rest-outer-corner);
       #{$shape}-pressed: var(--#{base.$prefix}-button-group-radius) var(--#{base.$prefix}-button-group-pressed-corner) var(--#{base.$prefix}-button-group-pressed-corner) var(--#{base.$prefix}-button-group-radius);
     }
 
     > .#{$component}__button--last {
-      #{$shape}: var(--#{base.$prefix}-button-group-inner-corner) var(--#{base.$prefix}-button-group-radius) var(--#{base.$prefix}-button-group-radius) var(--#{base.$prefix}-button-group-inner-corner);
+      #{$shape}: var(--#{base.$prefix}-button-group-inner-corner) var(--#{base.$prefix}-button-group-rest-outer-corner) var(--#{base.$prefix}-button-group-rest-outer-corner) var(--#{base.$prefix}-button-group-inner-corner);
       #{$shape}-pressed: var(--#{base.$prefix}-button-group-pressed-corner) var(--#{base.$prefix}-button-group-radius) var(--#{base.$prefix}-button-group-radius) var(--#{base.$prefix}-button-group-pressed-corner);
     }
 
     > .#{$component}__button--single {
-      #{$shape}: var(--#{base.$prefix}-button-group-radius);
+      #{$shape}: var(--#{base.$prefix}-button-group-rest-outer-corner);
       #{$shape}-pressed: var(--#{base.$prefix}-button-group-radius);
     }
 
     &.#{$component}--vertical {
       > .#{$component}__button--first {
-        #{$shape}: var(--#{base.$prefix}-button-group-radius) var(--#{base.$prefix}-button-group-radius) var(--#{base.$prefix}-button-group-inner-corner) var(--#{base.$prefix}-button-group-inner-corner);
+        #{$shape}: var(--#{base.$prefix}-button-group-rest-outer-corner) var(--#{base.$prefix}-button-group-rest-outer-corner) var(--#{base.$prefix}-button-group-inner-corner) var(--#{base.$prefix}-button-group-inner-corner);
         #{$shape}-pressed: var(--#{base.$prefix}-button-group-radius) var(--#{base.$prefix}-button-group-radius) var(--#{base.$prefix}-button-group-pressed-corner) var(--#{base.$prefix}-button-group-pressed-corner);
       }
 
       > .#{$component}__button--last {
-        #{$shape}: var(--#{base.$prefix}-button-group-inner-corner) var(--#{base.$prefix}-button-group-inner-corner) var(--#{base.$prefix}-button-group-radius) var(--#{base.$prefix}-button-group-radius);
+        #{$shape}: var(--#{base.$prefix}-button-group-inner-corner) var(--#{base.$prefix}-button-group-inner-corner) var(--#{base.$prefix}-button-group-rest-outer-corner) var(--#{base.$prefix}-button-group-rest-outer-corner);
         #{$shape}-pressed: var(--#{base.$prefix}-button-group-pressed-corner) var(--#{base.$prefix}-button-group-pressed-corner) var(--#{base.$prefix}-button-group-radius) var(--#{base.$prefix}-button-group-radius);
       }
     }
 
-    // Square connected groups: the outer corners take the inner corner size
     &.#{$component}--square {
+      --#{base.$prefix}-button-group-rest-outer-corner: var(--#{base.$prefix}-button-group-inner-corner);
+
+      // The XS resting inner token is 8dp. The square silhouette's
+      // exposed corners retain the 4dp radius from the measurements.
+      &.#{$component}--size-xs {
+        --#{base.$prefix}-button-group-rest-outer-corner: #{v.shape('extra-small')};
+      }
+
       > .#{$component}__button--first,
       > .#{$component}__button--last,
       > .#{$component}__button--single {
-        #{$shape}: var(--#{base.$prefix}-button-group-inner-corner);
         #{$shape}-pressed: var(--#{base.$prefix}-button-group-pressed-corner);
       }
     }
 
-    // xs and s connected groups keep a 48dp minimum width per button
+    // xs and s connected groups keep a 48dp minimum width per button at every
+    // density; only the padding and the height take the 4dp steps.
     &.#{$component}--size-xs,
     &.#{$component}--size-s {
       > .#{$button},
       > .#{$icon-button} {
-        min-width: 48px;
+        min-width: var(--#{base.$prefix}-button-group-item-min-width);
       }
     }
   }

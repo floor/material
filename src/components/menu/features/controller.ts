@@ -206,6 +206,16 @@ const withController =
     const contentContainer = document.createElement("span");
     contentContainer.className = `${component.getClass("menu__item-content")}`;
 
+    // The leading check is a slot on every item, selected or not, so the
+    // labels share one inline start. The glyph is painted only on the
+    // selected item.
+    if (config.selectedIndicator === "check") {
+      const mark = document.createElement("span");
+      mark.className = `${component.getClass("menu__item-check")}`;
+      mark.setAttribute("aria-hidden", "true");
+      contentContainer.appendChild(mark);
+    }
+
     // Add icon if provided
     if (item.icon) {
       const iconElement = document.createElement("span");
@@ -309,14 +319,11 @@ const withController =
   const renderMenuItems = (): void => {
     const menuList = document.createElement("ul");
     menuList.className = `${component.getClass("menu__list")}`;
-    menuList.setAttribute("role", listbox ? "listbox" : "menu");
+    // As a listbox popup the list is the listbox; as a menu the outer surface
+    // already carries role="menu" (matching submenus), so the inner list is
+    // presentational and exposes a single menu role.
+    menuList.setAttribute("role", listbox ? "listbox" : "none");
     if (listbox) menuList.id = `${optionIdPrefix}-listbox`;
-    else {
-      const label = component.element.getAttribute("aria-label");
-      const labelledby = component.element.getAttribute("aria-labelledby");
-      if (label) menuList.setAttribute("aria-label", label);
-      if (labelledby) menuList.setAttribute("aria-labelledby", labelledby);
-    }
 
     // A gap separates groups rather than drawing a line across one surface, so
     // the items on either side of it go into their own list. Everything else

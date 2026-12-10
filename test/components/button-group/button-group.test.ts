@@ -264,6 +264,24 @@ describe("Button Group Component", () => {
       ).toBe(true);
     });
 
+    it("should move an xs connected group by two density steps", () => {
+      const buttonGroup = createButtonGroup({
+        kind: "connected",
+        size: "xs",
+        density: "compact",
+        buttons: [{ text: "One" }, { text: "Two" }],
+      });
+
+      // Compact is two steps; the stylesheet turns the property into the
+      // height, item padding and minimum width in 4px steps.
+      expect(buttonGroup.element.style.getPropertyValue("--mtrl-density")).toBe("-2");
+      const items = [...buttonGroup.element.querySelectorAll("button")];
+      expect(items).toHaveLength(2);
+      for (const item of items) {
+        expect(item.classList.contains("mtrl-button--xs")).toBe(true);
+      }
+    });
+
     it("should change density dynamically", () => {
       const buttonGroup = createButtonGroup({
         buttons: [{ text: "Test" }],

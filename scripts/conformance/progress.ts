@@ -9,6 +9,8 @@ type Config={
   state:"determinate"|"indeterminate";
   direction:"ltr"|"rtl";
   value?:number;
+  size?:number;
+  probe?:"strokes"|"wave";
   thickness?:ProgressConfig["thickness"];
   stop?:boolean;
   disabled?:boolean;
@@ -24,11 +26,127 @@ const mount:Case["mount"]=(mtrl,host,data)=>{
   const progress=create({
     variant:options.variant,shape:options.shape,value:options.value ?? 50,
     indeterminate:options.state==="indeterminate",showLabel:false,
-    thickness:options.thickness, showStopIndicator:options.stop,disabled:options.disabled,
+    size:options.size,thickness:options.thickness, showStopIndicator:options.stop,disabled:options.disabled,
     ariaLabel:"Upload",
   });
+  if (options.probe === "wave" && options.state === "determinate") {
+    // Sample a fixed wave phase so the circular peak interpolation repeats.
+    progress.element.style.setProperty("--mtrl-progress-wave-speed", "0");
+  }
   host.append(progress.element);
   page.measuredProgress=progress;
+  if (!options.probe) return;
+
+  const canvas = progress.element.querySelector("canvas")!;
+  const ctx = canvas.getContext("2d")!;
+  const circular = options.variant === "circular";
+  // Pass the drawing readings through the fixture's existing part reader so
+  // the matrix can use its regular per-engine and per-theme comparisons.
+  const record = (key: string, value: string) => canvas.style.setProperty(`--conformance-${key}`, value);
+  const length = (key: string, value: number) => record(key, `${value}px`);
+  const shape = (key: string, cap: CanvasLineCap) => record(key, cap === "round" ? "CornerFull" : cap);
+
+  type Point = [number, number];
+  type Arc = { x: number; y: number; radius: number; start: number; end: number };
+  type Stroke = { points: Point[]; arc?: Arc; width: number; cap: CanvasLineCap; color: string };
+  let points: Point[] = [];
+  let arc: Arc | undefined;
+  let track: Stroke | undefined;
+  let waveRead = false;
+  const clear = ctx.clearRect.bind(ctx);
+  const begin = ctx.beginPath.bind(ctx);
+  const move = ctx.moveTo.bind(ctx);
+  const line = ctx.lineTo.bind(ctx);
+  const drawArc = ctx.arc.bind(ctx);
+  const stroke = ctx.stroke.bind(ctx);
+  const fill = ctx.fill.bind(ctx);
+  ctx.clearRect = (x, y, width, height) => {
+    track = undefined;
+    clear(x, y, width, height);
+  };
+  ctx.beginPath = () => {
+    points = [];
+    arc = undefined;
+    begin();
+  };
+  ctx.moveTo = (x, y) => { points.push([x, y]); move(x, y); };
+  ctx.lineTo = (x, y) => { points.push([x, y]); line(x, y); };
+  ctx.arc = (x, y, radius, start, end, counterclockwise) => {
+    arc = { x, y, radius, start, end };
+    drawArc(x, y, radius, start, end, counterclockwise);
+  };
+  ctx.stroke = () => {
+    const active: Stroke = { points, arc, width: ctx.lineWidth, cap: ctx.lineCap, color: String(ctx.strokeStyle) };
+    if (options.probe === "wave") {
+      if (!waveRead && points.length > 4) {
+        const centre = track?.arc;
+        if (!circular || centre) {
+          let previousAngle = 0;
+          let travelled = 0;
+          const samples = points.map(([x, y], i) => {
+            if (!centre) return { position: x, height: y };
+            const angle = Math.atan2(y - centre.y, x - centre.x);
+            if (i) travelled += (angle - previousAngle + 2 * Math.PI) % (2 * Math.PI);
+            previousAngle = angle;
+            return { position: travelled * centre.radius, height: Math.hypot(x - centre.x, y - centre.y) };
+          });
+          // Use interior crests, with a parabolic interpolation for circular
+          // paths whose renderer steps can fall on either side of the peak.
+          const peaks: number[] = [];
+          for (let i = 2; i < samples.length - 2; i++) {
+            const left = samples[i - 1]!, crest = samples[i]!, right = samples[i + 1]!;
+            if (crest.height <= left.height || crest.height < right.height) continue;
+            const curvature = left.height + right.height - 2 * crest.height;
+            peaks.push(crest.position + (left.height - right.height) / (2 * curvature) * (right.position - crest.position));
+          }
+          if (peaks.length >= 2) {
+            const heights = samples.map(sample => sample.height);
+            const amplitude = (Math.max(...heights) - Math.min(...heights)) / 2;
+            const wavelength = (peaks.at(-1)! - peaks[0]!) / (peaks.length - 1);
+            // Report wave geometry to a tenth of a CSS pixel because the
+            // circular curve is sampled as a sequence of straight segments.
+            length("waveAmplitude", Math.round(amplitude * 10) / 10);
+            length("waveWavelength", Math.round(wavelength * 10) / 10);
+            waveRead = true;
+          }
+        }
+      }
+    }
+    if (track && options.state === "determinate") {
+      length("activeThickness", active.width);
+      length("trackThickness", track.width);
+      record("activeColor", active.color);
+      record("trackColor", track.color);
+      shape("activeShape", active.cap);
+      shape("trackShape", track.cap);
+      const end = active.points.at(-1);
+      let centrelineGap: number;
+      if (track.arc) {
+        const { x, y, start, radius } = track.arc;
+        const activeEnd = active.arc?.end ?? Math.atan2(end![1] - y, end![0] - x);
+        const turn = 2 * Math.PI;
+        centrelineGap = ((start - activeEnd + turn) % turn) * radius;
+      } else {
+        centrelineGap = track.points[0]![0] - end![0];
+      }
+      const capExtension = (item: Stroke) => item.cap === "butt" ? 0 : item.width / 2;
+      length("trackGap", centrelineGap - capExtension(active) - capExtension(track));
+    }
+    track = active;
+    stroke();
+  };
+  ctx.fill = () => {
+    if (options.state === "determinate" && arc) {
+      length("stopSize", 2 * arc.radius);
+      length("stopTrailing", canvas.width / ctx.getTransform().a - arc.x - arc.radius);
+      record("stopColor", String(ctx.fillStyle));
+      record("stopShape", arc.end - arc.start >= 2 * Math.PI ? "CornerFull" : "Partial arc");
+    }
+    fill();
+  };
+  // Capture a draw after mounting, including for flat indicators that do not
+  // have a frame loop. Later redraws also capture the applied theme palette.
+  progress.setValue(options.value ?? 50, false);
 };
 
 const canvas=part("canvas",".mtrl-progress canvas");
@@ -39,17 +157,40 @@ const parts=[
   part("disabled",".mtrl-progress[aria-disabled='true']"),
 ];
 const cases:Case[]=[];
+const canvasProperties = [
+  "activeThickness", "trackThickness", "trackGap", "activeColor", "trackColor", "stopColor",
+  "activeShape", "trackShape", "stopShape", "stopSize", "stopTrailing", "waveAmplitude", "waveWavelength",
+].map(name => `--conformance-${name}`);
 for(const variant of ["linear","circular"] as const)for(const shape of ["flat","wavy"] as const){
   const add=(id:string,custom:Partial<Config>,scheme:"light"|"dark"="light",density=0)=>{
     const config:Config={variant,shape,state:"determinate",direction:"ltr",...custom};
-    cases.push({id:`${variant}/${shape}/${id}`,mount,config,parts,scheme,density,
-      before:240,properties:[...fieldProperties,"transitionDuration"]});
+    const animated = shape === "wavy" || config.state === "indeterminate";
+    const measuringIndeterminateWave = config.probe === "wave" && config.state === "indeterminate";
+    cases.push({id:`${variant}/${shape}/${id}`,mount,config,
+      // Animated bitmaps cannot satisfy the harness's stability check.
+      parts:animated ? parts.map(part => ({...part,bitmap:false})) : parts,scheme,density,
+      before:measuringIndeterminateWave ? 600 : 240,
+      properties:[...fieldProperties,"transitionDuration",...(config.probe ? canvasProperties : [])]});
   };
   for(const scheme of ["light","dark"] as const){
-    add(`half/${scheme}`,{},scheme);
+    add(`half/${scheme}`,{probe:shape === "flat" ? "strokes" : "wave"},scheme);
     add(`quarter/${scheme}`,{value:25},scheme);
     add(`indeterminate/${scheme}`,{state:"indeterminate"},scheme);
   }
+  if (shape === "wavy" && variant === "linear") {
+    add("indeterminate/geometry", {state:"indeterminate",probe:"wave"});
+  }
+  // The Measurements diagrams pair 8px strokes with 44px flat and 52px
+  // wavy circular containers. Linear samples derive their height from stroke and wave.
+  // The thick circular size token is 52dp, so it has its own flat case.
+  if (variant === "circular" && shape === "flat") {
+    add("thick-size", { thickness: "thick", size: 52, probe: "strokes" });
+  }
+  add("thick-example", {
+    thickness:8,
+    size:variant === "circular" ? (shape === "flat" ? 44 : 52) : undefined,
+    probe:shape === "flat" ? "strokes" : "wave",
+  });
   add("zero",{value:0});
   add("full",{value:100});
   add("rtl",{direction:"rtl"});

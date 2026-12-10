@@ -6,7 +6,8 @@
  * - `media`: at the top, clipped to the card's shape;
  * - `avatar`, `headline`, `subhead` and `header-action`: the header, whose
  *   headline names the card (`headline` and `subhead` attributes are the
- *   fallback text);
+ *   fallback text; `heading-level` picks `h1`–`h6`, defaulting to `3`, and
+ *   exposes `headingLevel` in frameworks);
  * - the default slot: the supporting content, padded;
  * - `actions`: the row of actions at the bottom.
  *   `actions-align` takes `start`, `center`, `end` (default), or
@@ -31,7 +32,7 @@ import { keepingSingleControl } from "./keep";
 import createCard from "../components/card";
 import { syncCardHeadline } from "../components/card/api";
 import { createCardActions, createCardContent, createCardHeader, createCardMedia } from "../components/card/content";
-import type { CardActionsConfig, CardComponent, CardConfig } from "../components/card/types";
+import type { CardActionsConfig, CardComponent, CardConfig, CardHeaderConfig } from "../components/card/types";
 import { PREFIX } from "../core/config";
 import { defineElement, type Config, type DefineOptions, type ElementInstance, type ElementSpec } from "./define";
 
@@ -42,6 +43,7 @@ interface CardElementConfig extends CardConfig {
   regions?: Region[];
   headline?: string;
   subhead?: string;
+  headingLevel?: CardHeaderConfig["headingLevel"];
   ariaLabel?: string;
   actionsAlign?: CardActionsConfig["align"];
 }
@@ -87,6 +89,7 @@ const header = (config: CardElementConfig, regions: Region[]): HTMLElement => {
   action.append(slot("header-action"));
   const element = createCardHeader({
     title: has("headline") ? " " : undefined,
+    headingLevel: config.headingLevel,
     subtitle: has("subhead") ? " " : undefined,
     avatar: has("avatar") ? avatar : undefined,
     action: has("header-action") ? action : undefined,
@@ -97,12 +100,12 @@ const header = (config: CardElementConfig, regions: Region[]): HTMLElement => {
 };
 
 const create = (config: CardElementConfig): CardComponent => {
-  const { regions = [], headline, subhead, ariaLabel, actionsAlign = "end", ...rest } = config;
+  const { regions = [], headline, subhead, headingLevel, ariaLabel, actionsAlign = "end", ...rest } = config;
   const card = createCard({ ...rest, aria: ariaLabel?.trim() ? { label: ariaLabel } : undefined });
   const has = (region: Region): boolean => regions.includes(region);
   if (has("media")) card.addMedia(createCardMedia({ element: slot("media") }));
   if (has("avatar") || has("headline") || has("subhead") || has("header-action")) {
-    card.setHeader(header({ headline, subhead }, regions));
+    card.setHeader(header({ headline, subhead, headingLevel }, regions));
   }
   if (has("content")) card.addContent(createCardContent({ children: [slot()] }));
   if (has("actions")) {
@@ -175,6 +178,7 @@ const cardSpec = {
     },
     headline: { type: "string", config: "headline" },
     subhead: { type: "string", config: "subhead" },
+    "heading-level": { type: "number", config: "headingLevel" },
     "actions-align": { type: "string", config: "actionsAlign" },
     disabled: { type: "boolean", update: (c, v) => setDisabled(c, !!v) },
     "aria-label": { type: "string", config: "ariaLabel", update: (c, v) => setAriaLabel(c, v === null ? null : String(v)) },

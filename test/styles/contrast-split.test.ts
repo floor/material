@@ -21,15 +21,15 @@ const fixture = JSON.parse(readFileSync(new URL("./fixtures/contrast-states.json
   commit: string;
   roles: string[];
   states: number;
-  ocean: Record<string, string[]>;
-  desert: Record<string, string[]>;
+  vibrant: Record<string, string[]>;
+  expressive: Record<string, string[]>;
 };
 
-const themes = ["ocean", "desert"] as const;
+const themes = ["vibrant", "expressive"] as const;
 type ThemeName = (typeof themes)[number];
 const themeAxes: Record<ThemeName, (string | null)[]> = {
-  ocean: [null, "baseline", "ocean"],
-  desert: [null, "baseline", "desert"],
+  vibrant: [null, "baseline", "vibrant"],
+  expressive: [null, "baseline", "expressive"],
 };
 
 function mismatches(theme: ThemeName, mode: "today" | "with" | "without", contrastFirst = false) {
@@ -40,7 +40,7 @@ function mismatches(theme: ThemeName, mode: "today" | "with" | "without", contra
   let total = 0;
   for (const state of grid(themeAxes[theme])) {
     const key = stateKey(state);
-    const actual = roleColors(sheetList, state, parents);
+    const actual = roleColors(sheetList, state, parents, fixture.roles);
     const explicit = state.el.contrast === "medium" || state.el.contrast === "high";
     const unthemedChild = state.target === "element" && state.el.theme === null;
     const wantKey = mode === "without" && explicit && !unthemedChild
@@ -52,7 +52,7 @@ function mismatches(theme: ThemeName, mode: "today" | "with" | "without", contra
       total++;
       if (sample.length < 12) {
         const index = actual.findIndex((hex, i) => hex !== want[i]);
-        sample.push(`${key} ${THEME_ROLES[index]} ${actual[index]} != ${want[index]} (${wantKey})`);
+        sample.push(`${key} ${fixture.roles[index]} ${actual[index]} != ${want[index]} (${wantKey})`);
       }
     }
   }
@@ -62,9 +62,9 @@ function mismatches(theme: ThemeName, mode: "today" | "with" | "without", contra
 describe("explicit contrast levels are opt-in", () => {
   test("the fixture is origin/next's resolved colours", () => {
     expect(fixture.commit).toBe(ORIGIN_COMMIT);
-    expect(fixture.roles).toEqual([...THEME_ROLES]);
+    expect(fixture.roles).toEqual(THEME_ROLES.filter(role => role !== "surface-tint"));
     expect(fixture.states).toBe(STATE_COUNT);
-    expect(grid([null, "baseline", "ocean"])).toHaveLength(STATE_COUNT);
+    expect(grid([null, "baseline", "vibrant"])).toHaveLength(STATE_COUNT);
   });
 
   test("specificity of the baseline contrast scope is static", () => {
@@ -83,7 +83,7 @@ describe("explicit contrast levels are opt-in", () => {
   });
 
   test("golden primary colours, from the unsplit sheet", () => {
-    const today = sheets("ocean", "today");
+    const today = sheets("vibrant", "today");
     const root = { root: true, theme: null, mode: null, contrast: null, dark: false };
     const light = { scheme: "light", contrast: "no-preference" } as const;
     const more = { scheme: "light", contrast: "more" } as const;
@@ -139,7 +139,7 @@ describe("explicit contrast levels are opt-in", () => {
     for (const theme of themes) expect(mismatches(theme, "without")).toEqual({ total: 0, sample: [] });
     // The guard. Root, no theme, OS asks for more, attribute high: the media
     // rule does not match, so the standard :root rule wins (#6750a4, not high #312259).
-    const without = sheets("ocean", "without");
+    const without = sheets("vibrant", "without");
     const root = { root: true, theme: null, mode: null, contrast: "high" as const, dark: false };
     const more = { scheme: "light" as const, contrast: "more" as const };
     expect(primaryOf(without, root, more)).toBe("#6750a4");
@@ -147,8 +147,8 @@ describe("explicit contrast levels are opt-in", () => {
     expect(compilePreference(["themes/baseline"])).toContain(
       ":is([data-theme=baseline],:root:not([data-theme])):not([data-theme-contrast])",
     );
-    // A themed element is the same: [data-theme=ocean]:not([data-theme-contrast]) does not match.
-    expect(primaryOf(without, { root: false, theme: "ocean", mode: null, contrast: "high", dark: false }, more)).toBe("#006493");
+    // A themed element is the same: [data-theme=vibrant]:not([data-theme-contrast]) does not match.
+    expect(primaryOf(without, { root: false, theme: "vibrant", mode: null, contrast: "high", dark: false }, more)).toBe("#6f19ff");
     // An unthemed child is not that case. Nothing selects its attribute, so it
     // inherits the root, which is still high when the OS asks for more.
     expect(primaryOf(without, { root: false, theme: null, mode: null, contrast: "high", dark: false }, more)).toBe("#312259");

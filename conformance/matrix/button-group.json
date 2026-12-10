@@ -7,6 +7,9 @@
         "id": "button-group/button-height/connected/round/l",
         "property": "Button height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.button-group.connected.large.container.height"
+        ],
         "variant": "connected round, size l",
         "state": "rest",
         "density": 0,
@@ -14,7 +17,8 @@
           "value": "96dp",
           "url": "https://m3.material.io/components/button-groups/specs",
           "section": "Tokens & specs · Button group connected - Size - Large · Button group connected large container height",
-          "read": "2026-11-26"
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.connected.large.container.height"
         },
         "compose": {
           "value": "96.0dp",
@@ -38,6 +42,9 @@
         "id": "button-group/button-height/connected/round/m",
         "property": "Button height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.button-group.connected.medium.container.height"
+        ],
         "variant": "connected round, size m",
         "state": "rest",
         "density": 0,
@@ -45,7 +52,8 @@
           "value": "56dp",
           "url": "https://m3.material.io/components/button-groups/specs",
           "section": "Tokens & specs · Button group connected - Size - Medium · Button group connected medium container height",
-          "read": "2026-11-26"
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.connected.medium.container.height"
         },
         "compose": {
           "value": "56.0dp",
@@ -69,6 +77,9 @@
         "id": "button-group/button-height/connected/round/s",
         "property": "Button height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.button-group.connected.small.container.height"
+        ],
         "variant": "connected round, size s",
         "state": "rest",
         "density": 0,
@@ -76,7 +87,8 @@
           "value": "40dp",
           "url": "https://m3.material.io/components/button-groups/specs",
           "section": "Tokens & specs · Button group connected - Size - Small · Button group connected small container height",
-          "read": "2026-11-26"
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.connected.small.container.height"
         },
         "compose": {
           "value": "40.0dp",
@@ -100,6 +112,9 @@
         "id": "button-group/button-height/connected/round/xl",
         "property": "Button height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.button-group.connected.xlarge.container.height"
+        ],
         "variant": "connected round, size xl",
         "state": "rest",
         "density": 0,
@@ -107,7 +122,8 @@
           "value": "136dp",
           "url": "https://m3.material.io/components/button-groups/specs",
           "section": "Tokens & specs · Button group connected - Size - Xlarge · Button group connected xlarge container height",
-          "read": "2026-11-26"
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.connected.xlarge.container.height"
         },
         "compose": {
           "value": "136.0dp",
@@ -131,6 +147,9 @@
         "id": "button-group/button-height/connected/round/xs",
         "property": "Button height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.button-group.connected.xsmall.container.height"
+        ],
         "variant": "connected round, size xs",
         "state": "rest",
         "density": 0,
@@ -138,7 +157,8 @@
           "value": "32dp",
           "url": "https://m3.material.io/components/button-groups/specs",
           "section": "Tokens & specs · Button group connected - Size - Xsmall · Button group connected xsmall container height",
-          "read": "2026-11-26"
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.connected.xsmall.container.height"
         },
         "compose": {
           "value": "32.0dp",
@@ -193,6 +213,9 @@
         "id": "button-group/button-height/connected/square/l",
         "property": "Button height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.button-group.connected.large.container.height"
+        ],
         "variant": "connected square, size l",
         "state": "rest",
         "density": 0,
@@ -200,7 +223,8 @@
           "value": "96dp",
           "url": "https://m3.material.io/components/button-groups/specs",
           "section": "Tokens & specs · Button group connected - Size - Large · Button group connected large container height",
-          "read": "2026-11-26"
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.connected.large.container.height"
         },
         "compose": {
           "value": "96.0dp",
@@ -224,6 +248,9 @@
         "id": "button-group/button-height/connected/square/m",
         "property": "Button height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.button-group.connected.medium.container.height"
+        ],
         "variant": "connected square, size m",
         "state": "rest",
         "density": 0,
@@ -231,7 +258,8 @@
           "value": "56dp",
           "url": "https://m3.material.io/components/button-groups/specs",
           "section": "Tokens & specs · Button group connected - Size - Medium · Button group connected medium container height",
-          "read": "2026-11-26"
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.connected.medium.container.height"
         },
         "compose": {
           "value": "56.0dp",
@@ -255,6 +283,9 @@
         "id": "button-group/button-height/connected/square/s",
         "property": "Button height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.button-group.connected.small.container.height"
+        ],
         "variant": "connected square, size s",
         "state": "rest",
         "density": 0,
@@ -262,7 +293,8 @@
           "value": "40dp",
           "url": "https://m3.material.io/components/button-groups/specs",
           "section": "Tokens & specs · Button group connected - Size - Small · Button group connected small container height",
-          "read": "2026-11-26"
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.connected.small.container.height"
         },
         "compose": {
           "value": "40.0dp",
@@ -286,6 +318,9 @@
         "id": "button-group/button-height/connected/square/xl",
         "property": "Button height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.button-group.connected.xlarge.container.height"
+        ],
         "variant": "connected square, size xl",
         "state": "rest",
         "density": 0,
@@ -293,7 +328,8 @@
           "value": "136dp",
           "url": "https://m3.material.io/components/button-groups/specs",
           "section": "Tokens & specs · Button group connected - Size - Xlarge · Button group connected xlarge container height",
-          "read": "2026-11-26"
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.connected.xlarge.container.height"
         },
         "compose": {
           "value": "136.0dp",
@@ -317,6 +353,9 @@
         "id": "button-group/button-height/connected/square/xs",
         "property": "Button height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.button-group.connected.xsmall.container.height"
+        ],
         "variant": "connected square, size xs",
         "state": "rest",
         "density": 0,
@@ -324,7 +363,8 @@
           "value": "32dp",
           "url": "https://m3.material.io/components/button-groups/specs",
           "section": "Tokens & specs · Button group connected - Size - Xsmall · Button group connected xsmall container height",
-          "read": "2026-11-26"
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.connected.xsmall.container.height"
         },
         "compose": {
           "value": "32.0dp",
@@ -348,6 +388,9 @@
         "id": "button-group/button-height/standard/l",
         "property": "Button height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.button-group.standard.large.container.height"
+        ],
         "variant": "standard, size l",
         "state": "rest",
         "density": 0,
@@ -355,7 +398,8 @@
           "value": "96dp",
           "url": "https://m3.material.io/components/button-groups/specs",
           "section": "Tokens & specs · Button group standard - Size - Large · Button group large container height",
-          "read": "2026-11-26"
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.standard.large.container.height"
         },
         "compose": {
           "value": "96.0dp",
@@ -379,6 +423,9 @@
         "id": "button-group/button-height/standard/m",
         "property": "Button height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.button-group.standard.medium.container.height"
+        ],
         "variant": "standard, size m",
         "state": "rest",
         "density": 0,
@@ -386,7 +433,8 @@
           "value": "56dp",
           "url": "https://m3.material.io/components/button-groups/specs",
           "section": "Tokens & specs · Button group standard - Size - Medium · Button group medium container height",
-          "read": "2026-11-26"
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.standard.medium.container.height"
         },
         "compose": {
           "value": "56.0dp",
@@ -410,6 +458,9 @@
         "id": "button-group/button-height/standard/s",
         "property": "Button height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.button-group.standard.small.container.height"
+        ],
         "variant": "standard, size s",
         "state": "rest",
         "density": 0,
@@ -417,7 +468,8 @@
           "value": "40dp",
           "url": "https://m3.material.io/components/button-groups/specs",
           "section": "Tokens & specs · Button group standard - Size - Small · Button group small container height",
-          "read": "2026-11-26"
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.standard.small.container.height"
         },
         "compose": {
           "value": "40.0dp",
@@ -472,6 +524,9 @@
         "id": "button-group/button-height/standard/xl",
         "property": "Button height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.button-group.standard.xlarge.container.height"
+        ],
         "variant": "standard, size xl",
         "state": "rest",
         "density": 0,
@@ -479,7 +534,8 @@
           "value": "136dp",
           "url": "https://m3.material.io/components/button-groups/specs",
           "section": "Tokens & specs · Button group standard - Size - Xlarge · Button group xlarge container height",
-          "read": "2026-11-26"
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.standard.xlarge.container.height"
         },
         "compose": {
           "value": "136.0dp",
@@ -503,6 +559,9 @@
         "id": "button-group/button-height/standard/xs",
         "property": "Button height",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.button-group.standard.xsmall.container.height"
+        ],
         "variant": "standard, size xs",
         "state": "rest",
         "density": 0,
@@ -510,7 +569,8 @@
           "value": "32dp",
           "url": "https://m3.material.io/components/button-groups/specs",
           "section": "Tokens & specs · Button group standard - Size - Xsmall · Button group xsmall container height",
-          "read": "2026-11-26"
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.standard.xsmall.container.height"
         },
         "compose": {
           "value": "32.0dp",
@@ -534,14 +594,53 @@
         "id": "button-group/gap/connected",
         "property": "Button gap",
         "aspect": "spacing",
-        "variant": "connected",
+        "m3Tokens": [
+          "md.comp.button-group.connected.small.between-space"
+        ],
+        "variant": "connected, size s",
         "state": "rest",
         "density": 0,
         "spec": {
           "value": "2dp",
           "url": "https://m3.material.io/components/button-groups/specs",
-          "section": "Measurements",
-          "read": "2026-11-26"
+          "section": "Tokens & specs · Button group connected - Size - Small · Button group connected small space between buttons",
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.connected.small.between-space"
+        },
+        "compose": {
+          "value": "2.0dp",
+          "file": "ConnectedButtonGroupSmallTokens.kt",
+          "symbol": "BetweenSpace",
+          "line": 25,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ConnectedButtonGroupSmallTokens.kt#L25"
+        },
+        "material": {
+          "value": "2px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/gap/connected/l",
+        "property": "Button gap",
+        "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.button-group.connected.large.between-space"
+        ],
+        "variant": "connected, size l",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "2dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group connected - Size - Large · Button group connected large space between buttons",
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.connected.large.between-space"
         },
         "compose": {
           "value": null,
@@ -558,13 +657,121 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "The website gives the connected group spacing.",
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/gap/connected/m",
+        "property": "Button gap",
+        "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.button-group.connected.medium.between-space"
+        ],
+        "variant": "connected, size m",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "2dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group connected - Size - Medium · Button group connected medium space between buttons",
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.connected.medium.between-space"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "2px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/gap/connected/xl",
+        "property": "Button gap",
+        "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.button-group.connected.xlarge.between-space"
+        ],
+        "variant": "connected, size xl",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "2dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group connected - Size - Xlarge · Button group connected xlarge space between buttons",
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.connected.xlarge.between-space"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "2px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/gap/connected/xs",
+        "property": "Button gap",
+        "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.button-group.connected.xsmall.between-space"
+        ],
+        "variant": "connected, size xs",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "2dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group connected - Size - Xsmall · Button group connected xsmall space between buttons",
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.connected.xsmall.between-space"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "2px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
         "issue": null
       },
       {
         "id": "button-group/gap/standard",
         "property": "Button gap",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.button-group.standard.small.between-space"
+        ],
         "variant": "standard",
         "state": "rest",
         "density": 0,
@@ -572,7 +779,8 @@
           "value": "12dp",
           "url": "https://m3.material.io/components/button-groups/specs",
           "section": "Tokens & specs · Button group standard - Size - Small · Button group small between space",
-          "read": "2026-11-26"
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.standard.small.between-space"
         },
         "compose": {
           "value": "12.0dp",
@@ -588,6 +796,949 @@
         "status": {
           "spec": "match",
           "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/gap/standard/l",
+        "property": "Button gap",
+        "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.button-group.standard.large.between-space"
+        ],
+        "variant": "standard, size l",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "8dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group standard - Size - Large · Button group large between space",
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.standard.large.between-space"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "8px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/gap/standard/m",
+        "property": "Button gap",
+        "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.button-group.standard.medium.between-space"
+        ],
+        "variant": "standard, size m",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "8dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group standard - Size - Medium · Button group medium between space",
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.standard.medium.between-space"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "8px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/gap/standard/xl",
+        "property": "Button gap",
+        "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.button-group.standard.xlarge.between-space"
+        ],
+        "variant": "standard, size xl",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "8dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group standard - Size - Xlarge · Button group xlarge between space",
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.standard.xlarge.between-space"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "8px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/gap/standard/xs",
+        "property": "Button gap",
+        "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.button-group.standard.xsmall.between-space"
+        ],
+        "variant": "standard, size xs",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "18dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group standard - Size - Xsmall · Button group xsmall between space",
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.standard.xsmall.between-space"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "18px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/group-height/connected/s",
+        "property": "Group height",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.button-group.connected.small.container.height"
+        ],
+        "variant": "connected, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "40dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group connected - Size - Small · Button group connected small container height",
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.connected.small.container.height"
+        },
+        "compose": {
+          "value": "40.0dp",
+          "file": "ConnectedButtonGroupSmallTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 28,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ConnectedButtonGroupSmallTokens.kt#L28"
+        },
+        "material": {
+          "value": "40px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/group-height/standard/s",
+        "property": "Group height",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.button-group.standard.small.container.height"
+        ],
+        "variant": "standard, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "40dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group standard - Size - Small · Button group small container height",
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.standard.small.container.height"
+        },
+        "compose": {
+          "value": "40.0dp",
+          "file": "ButtonGroupSmallTokens.kt",
+          "symbol": "ContainerHeight",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonGroupSmallTokens.kt#L27"
+        },
+        "material": {
+          "value": "40px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/icon-gap/standard/l",
+        "property": "Item icon-to-label gap",
+        "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.button.large.icon-label-space"
+        ],
+        "variant": "standard, size l",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "12dp",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Large · Button large between icon label space",
+          "read": "2026-12-06",
+          "token": "md.comp.button.large.icon-label-space"
+        },
+        "compose": {
+          "value": "12.0dp",
+          "file": "ButtonLargeTokens.kt",
+          "symbol": "IconLabelSpace",
+          "line": 33,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonLargeTokens.kt#L33"
+        },
+        "material": {
+          "value": "12px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/icon-gap/standard/m",
+        "property": "Item icon-to-label gap",
+        "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.button.medium.icon-label-space"
+        ],
+        "variant": "standard, size m",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "8dp",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Medium · Button medium between icon label space",
+          "read": "2026-12-06",
+          "token": "md.comp.button.medium.icon-label-space"
+        },
+        "compose": {
+          "value": "8.0dp",
+          "file": "ButtonMediumTokens.kt",
+          "symbol": "IconLabelSpace",
+          "line": 33,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonMediumTokens.kt#L33"
+        },
+        "material": {
+          "value": "8px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/icon-gap/standard/s",
+        "property": "Item icon-to-label gap",
+        "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.button.small.icon-label-space"
+        ],
+        "variant": "standard, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "8dp",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Small · Button small between icon label space",
+          "read": "2026-12-06",
+          "token": "md.comp.button.small.icon-label-space"
+        },
+        "compose": {
+          "value": "8.0dp",
+          "file": "ButtonSmallTokens.kt",
+          "symbol": "IconLabelSpace",
+          "line": 33,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonSmallTokens.kt#L33"
+        },
+        "material": {
+          "value": "8px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/icon-gap/standard/xl",
+        "property": "Item icon-to-label gap",
+        "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.button.xlarge.icon-label-space"
+        ],
+        "variant": "standard, size xl",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Xlarge · Button xlarge between icon label space",
+          "read": "2026-12-06",
+          "token": "md.comp.button.xlarge.icon-label-space"
+        },
+        "compose": {
+          "value": "16.0dp",
+          "file": "ButtonXLargeTokens.kt",
+          "symbol": "IconLabelSpace",
+          "line": 33,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonXLargeTokens.kt#L33"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/icon-gap/standard/xs",
+        "property": "Item icon-to-label gap",
+        "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.button.xsmall.icon-label-space"
+        ],
+        "variant": "standard, size xs",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "4dp",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Xsmall · Button xsmall between icon label space",
+          "read": "2026-12-06",
+          "token": "md.comp.button.xsmall.icon-label-space"
+        },
+        "compose": {
+          "value": "8.0dp",
+          "file": "ButtonXSmallTokens.kt",
+          "symbol": "IconLabelSpace",
+          "line": 33,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonXSmallTokens.kt#L33"
+        },
+        "material": {
+          "value": "4px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/icon-size/standard/l",
+        "property": "Item icon size",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.button.large.icon.size"
+        ],
+        "variant": "standard, size l",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "32dp",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Large · Button large icon size",
+          "read": "2026-12-06",
+          "token": "md.comp.button.large.icon.size"
+        },
+        "compose": {
+          "value": "32.0dp",
+          "file": "ButtonLargeTokens.kt",
+          "symbol": "IconSize",
+          "line": 36,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonLargeTokens.kt#L36"
+        },
+        "material": {
+          "value": "32px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/icon-size/standard/m",
+        "property": "Item icon size",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.button.medium.icon.size"
+        ],
+        "variant": "standard, size m",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "24dp",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Medium · Button medium icon size",
+          "read": "2026-12-06",
+          "token": "md.comp.button.medium.icon.size"
+        },
+        "compose": {
+          "value": "24.0dp",
+          "file": "ButtonMediumTokens.kt",
+          "symbol": "IconSize",
+          "line": 36,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonMediumTokens.kt#L36"
+        },
+        "material": {
+          "value": "24px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/icon-size/standard/s",
+        "property": "Item icon size",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.button.small.icon.size"
+        ],
+        "variant": "standard, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "20dp",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Small · Button small icon size",
+          "read": "2026-12-06",
+          "token": "md.comp.button.small.icon.size"
+        },
+        "compose": {
+          "value": "20.0dp",
+          "file": "ButtonSmallTokens.kt",
+          "symbol": "IconSize",
+          "line": 36,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonSmallTokens.kt#L36"
+        },
+        "material": {
+          "value": "20px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/icon-size/standard/xl",
+        "property": "Item icon size",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.button.xlarge.icon.size"
+        ],
+        "variant": "standard, size xl",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "40dp",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Xlarge · Button xlarge icon size",
+          "read": "2026-12-06",
+          "token": "md.comp.button.xlarge.icon.size"
+        },
+        "compose": {
+          "value": "40.0dp",
+          "file": "ButtonXLargeTokens.kt",
+          "symbol": "IconSize",
+          "line": 36,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonXLargeTokens.kt#L36"
+        },
+        "material": {
+          "value": "40px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/icon-size/standard/xs",
+        "property": "Item icon size",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.button.xsmall.icon.size"
+        ],
+        "variant": "standard, size xs",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "20dp",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Xsmall · Button xsmall icon size",
+          "read": "2026-12-06",
+          "token": "md.comp.button.xsmall.icon.size"
+        },
+        "compose": {
+          "value": "20.0dp",
+          "file": "ButtonXSmallTokens.kt",
+          "symbol": "IconSize",
+          "line": 36,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonXSmallTokens.kt#L36"
+        },
+        "material": {
+          "value": "20px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/inner-corner/connected/round/l",
+        "property": "Resting inner corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button-group.connected.large.inner-corner.corner-size"
+        ],
+        "variant": "connected round, size l",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group connected - Size - Large · Button group connected large inner corner size",
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.connected.large.inner-corner.corner-size"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "16px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/inner-corner/connected/round/m",
+        "property": "Resting inner corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button-group.connected.medium.inner-corner.corner-size"
+        ],
+        "variant": "connected round, size m",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "8dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group connected - Size - Medium · Button group connected medium inner corner size",
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.connected.medium.inner-corner.corner-size"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerSmall",
+          "engines": null,
+          "resolved": {
+            "radius": "8px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/inner-corner/connected/round/s",
+        "property": "Resting inner corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button-group.connected.small.inner-corner.corner-size"
+        ],
+        "variant": "connected round, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "8dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group connected - Size - Small · Button group connected small inner corner size",
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.connected.small.inner-corner.corner-size"
+        },
+        "compose": {
+          "value": "CornerSmall",
+          "file": "ConnectedButtonGroupSmallTokens.kt",
+          "symbol": "InnerCornerCornerSize",
+          "line": 34,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ConnectedButtonGroupSmallTokens.kt#L34",
+          "resolved": {
+            "radius": "8.0dp corner size"
+          }
+        },
+        "material": {
+          "value": "CornerSmall",
+          "engines": null,
+          "resolved": {
+            "radius": "8px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/inner-corner/connected/round/xl",
+        "property": "Resting inner corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button-group.connected.xlarge.inner-corner.corner-size"
+        ],
+        "variant": "connected round, size xl",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "20dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group connected - Size - Xlarge · Button group connected xlarge inner corner size",
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.connected.xlarge.inner-corner.corner-size"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerLargeIncreased",
+          "engines": null,
+          "resolved": {
+            "radius": "20px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/inner-corner/connected/round/xs",
+        "property": "Resting inner corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button-group.connected.xsmall.inner-corner.corner-size"
+        ],
+        "variant": "connected round, size xs",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "8dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group connected - Size - Xsmall · Button group connected xsmall inner corner size",
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.connected.xsmall.inner-corner.corner-size"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerSmall",
+          "engines": null,
+          "resolved": {
+            "radius": "8px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/inner-corner/connected/square/l",
+        "property": "Resting inner corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button-group.connected.large.inner-corner.corner-size"
+        ],
+        "variant": "connected square, size l",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group connected - Size - Large · Button group connected large inner corner size",
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.connected.large.inner-corner.corner-size"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "16px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/inner-corner/connected/square/m",
+        "property": "Resting inner corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button-group.connected.medium.inner-corner.corner-size"
+        ],
+        "variant": "connected square, size m",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "8dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group connected - Size - Medium · Button group connected medium inner corner size",
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.connected.medium.inner-corner.corner-size"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerSmall",
+          "engines": null,
+          "resolved": {
+            "radius": "8px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/inner-corner/connected/square/s",
+        "property": "Resting inner corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button-group.connected.small.inner-corner.corner-size"
+        ],
+        "variant": "connected square, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "8dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group connected - Size - Small · Button group connected small inner corner size",
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.connected.small.inner-corner.corner-size"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerSmall",
+          "engines": null,
+          "resolved": {
+            "radius": "8px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/inner-corner/connected/square/xl",
+        "property": "Resting inner corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button-group.connected.xlarge.inner-corner.corner-size"
+        ],
+        "variant": "connected square, size xl",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "20dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group connected - Size - Xlarge · Button group connected xlarge inner corner size",
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.connected.xlarge.inner-corner.corner-size"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerLargeIncreased",
+          "engines": null,
+          "resolved": {
+            "radius": "20px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/inner-corner/connected/square/xs",
+        "property": "Resting inner corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button-group.connected.xsmall.inner-corner.corner-size"
+        ],
+        "variant": "connected square, size xs",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "8dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group connected - Size - Xsmall · Button group connected xsmall inner corner size",
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.connected.xsmall.inner-corner.corner-size"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerSmall",
+          "engines": null,
+          "resolved": {
+            "radius": "8px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
         },
         "note": "",
         "issue": null
@@ -686,17 +1837,1328 @@
         "issue": null
       },
       {
+        "id": "button-group/minimum-width/connected/s",
+        "property": "Minimum item width",
+        "aspect": "size",
+        "variant": "connected, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "48dp minimum",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Measurements",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "48px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/minimum-width/connected/xs",
+        "property": "Minimum item width",
+        "aspect": "size",
+        "variant": "connected, size xs",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "48dp minimum",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Measurements",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "48px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/outer-end/connected/round/l",
+        "property": "Trailing outer corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button-group.connected.large.container.shape"
+        ],
+        "variant": "connected round, size l",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "48dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group connected - Size - Large · Button group connected large container shape",
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.connected.large.container.shape"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "48px",
+          "engines": null,
+          "resolved": {
+            "radius": "48px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null
+      },
+      {
+        "id": "button-group/outer-end/connected/round/m",
+        "property": "Trailing outer corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button-group.connected.medium.container.shape"
+        ],
+        "variant": "connected round, size m",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "28dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group connected - Size - Medium · Button group connected medium container shape",
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.connected.medium.container.shape"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "28px",
+          "engines": null,
+          "resolved": {
+            "radius": "28px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null
+      },
+      {
+        "id": "button-group/outer-end/connected/round/s",
+        "property": "Trailing outer corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button-group.connected.small.container.shape"
+        ],
+        "variant": "connected round, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "20dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group connected - Size - Small · Button group connected small container shape",
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.connected.small.container.shape"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "20px",
+          "engines": null,
+          "resolved": {
+            "radius": "20px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null
+      },
+      {
+        "id": "button-group/outer-end/connected/round/xl",
+        "property": "Trailing outer corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button-group.connected.xlarge.container.shape"
+        ],
+        "variant": "connected round, size xl",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "68dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group connected - Size - Xlarge · Button group connected xlarge container shape",
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.connected.xlarge.container.shape"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "68px",
+          "engines": null,
+          "resolved": {
+            "radius": "68px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null
+      },
+      {
+        "id": "button-group/outer-end/connected/round/xs",
+        "property": "Trailing outer corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button-group.connected.xsmall.container.shape"
+        ],
+        "variant": "connected round, size xs",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group connected - Size - Xsmall · Button group connected xsmall container shape",
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.connected.xsmall.container.shape"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null,
+          "resolved": {
+            "radius": "16px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null
+      },
+      {
+        "id": "button-group/outer-end/connected/square/l",
+        "property": "Trailing outer corner",
+        "aspect": "shape",
+        "variant": "connected square, size l",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Measurements",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "16px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/outer-end/connected/square/m",
+        "property": "Trailing outer corner",
+        "aspect": "shape",
+        "variant": "connected square, size m",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "8dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Measurements",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerSmall",
+          "engines": null,
+          "resolved": {
+            "radius": "8px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/outer-end/connected/square/s",
+        "property": "Trailing outer corner",
+        "aspect": "shape",
+        "variant": "connected square, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "8dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Measurements",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerSmall",
+          "engines": null,
+          "resolved": {
+            "radius": "8px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/outer-end/connected/square/xl",
+        "property": "Trailing outer corner",
+        "aspect": "shape",
+        "variant": "connected square, size xl",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "20dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Measurements",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerLargeIncreased",
+          "engines": null,
+          "resolved": {
+            "radius": "20px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/outer-end/connected/square/xs",
+        "property": "Trailing outer corner",
+        "aspect": "shape",
+        "variant": "connected square, size xs",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "4dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Measurements",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerExtraSmall",
+          "engines": null,
+          "resolved": {
+            "radius": "4px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/outer-start/connected/round/l",
+        "property": "Leading outer corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button-group.connected.large.container.shape"
+        ],
+        "variant": "connected round, size l",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "48dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group connected - Size - Large · Button group connected large container shape",
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.connected.large.container.shape"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "48px",
+          "engines": null,
+          "resolved": {
+            "radius": "48px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null
+      },
+      {
+        "id": "button-group/outer-start/connected/round/m",
+        "property": "Leading outer corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button-group.connected.medium.container.shape"
+        ],
+        "variant": "connected round, size m",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "28dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group connected - Size - Medium · Button group connected medium container shape",
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.connected.medium.container.shape"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "28px",
+          "engines": null,
+          "resolved": {
+            "radius": "28px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null
+      },
+      {
+        "id": "button-group/outer-start/connected/round/s",
+        "property": "Leading outer corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button-group.connected.small.container.shape"
+        ],
+        "variant": "connected round, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "20dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group connected - Size - Small · Button group connected small container shape",
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.connected.small.container.shape"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "20px",
+          "engines": null,
+          "resolved": {
+            "radius": "20px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null
+      },
+      {
+        "id": "button-group/outer-start/connected/round/xl",
+        "property": "Leading outer corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button-group.connected.xlarge.container.shape"
+        ],
+        "variant": "connected round, size xl",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "68dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group connected - Size - Xlarge · Button group connected xlarge container shape",
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.connected.xlarge.container.shape"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "68px",
+          "engines": null,
+          "resolved": {
+            "radius": "68px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null
+      },
+      {
+        "id": "button-group/outer-start/connected/round/xs",
+        "property": "Leading outer corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button-group.connected.xsmall.container.shape"
+        ],
+        "variant": "connected round, size xs",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group connected - Size - Xsmall · Button group connected xsmall container shape",
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.connected.xsmall.container.shape"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null,
+          "resolved": {
+            "radius": "16px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null
+      },
+      {
+        "id": "button-group/outer-start/connected/square/l",
+        "property": "Leading outer corner",
+        "aspect": "shape",
+        "variant": "connected square, size l",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Measurements",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "16px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/outer-start/connected/square/m",
+        "property": "Leading outer corner",
+        "aspect": "shape",
+        "variant": "connected square, size m",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "8dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Measurements",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerSmall",
+          "engines": null,
+          "resolved": {
+            "radius": "8px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/outer-start/connected/square/s",
+        "property": "Leading outer corner",
+        "aspect": "shape",
+        "variant": "connected square, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "8dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Measurements",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerSmall",
+          "engines": null,
+          "resolved": {
+            "radius": "8px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/outer-start/connected/square/xl",
+        "property": "Leading outer corner",
+        "aspect": "shape",
+        "variant": "connected square, size xl",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "20dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Measurements",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerLargeIncreased",
+          "engines": null,
+          "resolved": {
+            "radius": "20px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/outer-start/connected/square/xs",
+        "property": "Leading outer corner",
+        "aspect": "shape",
+        "variant": "connected square, size xs",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "4dp",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Measurements",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerExtraSmall",
+          "engines": null,
+          "resolved": {
+            "radius": "4px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/outline/standard/l",
+        "property": "Outlined item stroke",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.large.outlined.outline.width"
+        ],
+        "variant": "standard, size l",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "2dp",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Large · Button large outline width",
+          "read": "2026-12-06",
+          "token": "md.comp.button.large.outlined.outline.width"
+        },
+        "compose": {
+          "value": "2.0dp",
+          "file": "ButtonLargeTokens.kt",
+          "symbol": "OutlinedOutlineWidth",
+          "line": 42,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonLargeTokens.kt#L42"
+        },
+        "material": {
+          "value": "2px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/outline/standard/m",
+        "property": "Outlined item stroke",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.medium.outlined.outline.width"
+        ],
+        "variant": "standard, size m",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "1dp",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Medium · Button medium outline width",
+          "read": "2026-12-06",
+          "token": "md.comp.button.medium.outlined.outline.width"
+        },
+        "compose": {
+          "value": "1.0dp",
+          "file": "ButtonMediumTokens.kt",
+          "symbol": "OutlinedOutlineWidth",
+          "line": 42,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonMediumTokens.kt#L42"
+        },
+        "material": {
+          "value": "1px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/outline/standard/s",
+        "property": "Outlined item stroke",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.small.outlined.outline.width"
+        ],
+        "variant": "standard, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "1dp",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Small · Button small outline width",
+          "read": "2026-12-06",
+          "token": "md.comp.button.small.outlined.outline.width"
+        },
+        "compose": {
+          "value": "1.0dp",
+          "file": "ButtonSmallTokens.kt",
+          "symbol": "OutlinedOutlineWidth",
+          "line": 42,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonSmallTokens.kt#L42"
+        },
+        "material": {
+          "value": "1px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/outline/standard/xl",
+        "property": "Outlined item stroke",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.xlarge.outlined.outline.width"
+        ],
+        "variant": "standard, size xl",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "3dp",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Xlarge · Button xlarge outline width",
+          "read": "2026-12-06",
+          "token": "md.comp.button.xlarge.outlined.outline.width"
+        },
+        "compose": {
+          "value": "3.0dp",
+          "file": "ButtonXLargeTokens.kt",
+          "symbol": "OutlinedOutlineWidth",
+          "line": 42,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonXLargeTokens.kt#L42"
+        },
+        "material": {
+          "value": "3px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/outline/standard/xs",
+        "property": "Outlined item stroke",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.xsmall.outlined.outline.width"
+        ],
+        "variant": "standard, size xs",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "1dp",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Xsmall · Button xsmall outline width",
+          "read": "2026-12-06",
+          "token": "md.comp.button.xsmall.outlined.outline.width"
+        },
+        "compose": {
+          "value": "1.0dp",
+          "file": "ButtonXSmallTokens.kt",
+          "symbol": "OutlinedOutlineWidth",
+          "line": 42,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonXSmallTokens.kt#L42"
+        },
+        "material": {
+          "value": "1px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/padding-end/standard/l",
+        "property": "Item end padding",
+        "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.button.large.trailing-space"
+        ],
+        "variant": "standard, size l",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "48dp",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Large · Button large trailing space",
+          "read": "2026-12-06",
+          "token": "md.comp.button.large.trailing-space"
+        },
+        "compose": {
+          "value": "48.0dp",
+          "file": "ButtonLargeTokens.kt",
+          "symbol": "TrailingSpace",
+          "line": 54,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonLargeTokens.kt#L54"
+        },
+        "material": {
+          "value": "48px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/padding-end/standard/m",
+        "property": "Item end padding",
+        "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.button.medium.trailing-space"
+        ],
+        "variant": "standard, size m",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "24dp",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Medium · Button medium trailing space",
+          "read": "2026-12-06",
+          "token": "md.comp.button.medium.trailing-space"
+        },
+        "compose": {
+          "value": "24.0dp",
+          "file": "ButtonMediumTokens.kt",
+          "symbol": "TrailingSpace",
+          "line": 54,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonMediumTokens.kt#L54"
+        },
+        "material": {
+          "value": "24px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/padding-end/standard/s",
+        "property": "Item end padding",
+        "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.button.small.trailing-space"
+        ],
+        "variant": "standard, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Small · Button small trailing space",
+          "read": "2026-12-06",
+          "token": "md.comp.button.small.trailing-space"
+        },
+        "compose": {
+          "value": "16.0dp",
+          "file": "ButtonSmallTokens.kt",
+          "symbol": "TrailingSpace",
+          "line": 54,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonSmallTokens.kt#L54"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/padding-end/standard/xl",
+        "property": "Item end padding",
+        "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.button.xlarge.trailing-space"
+        ],
+        "variant": "standard, size xl",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "64dp",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Xlarge · Button xlarge trailing space",
+          "read": "2026-12-06",
+          "token": "md.comp.button.xlarge.trailing-space"
+        },
+        "compose": {
+          "value": "64.0dp",
+          "file": "ButtonXLargeTokens.kt",
+          "symbol": "TrailingSpace",
+          "line": 54,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonXLargeTokens.kt#L54"
+        },
+        "material": {
+          "value": "64px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/padding-end/standard/xs",
+        "property": "Item end padding",
+        "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.button.xsmall.trailing-space"
+        ],
+        "variant": "standard, size xs",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "12dp",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Xsmall · Button xsmall trailing space",
+          "read": "2026-12-06",
+          "token": "md.comp.button.xsmall.trailing-space"
+        },
+        "compose": {
+          "value": "16.0dp",
+          "file": "ButtonXSmallTokens.kt",
+          "symbol": "TrailingSpace",
+          "line": 54,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonXSmallTokens.kt#L54"
+        },
+        "material": {
+          "value": "12px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/padding-start/standard/l",
+        "property": "Item start padding",
+        "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.button.large.leading-space"
+        ],
+        "variant": "standard, size l",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "48dp",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Large · Button large leading space",
+          "read": "2026-12-06",
+          "token": "md.comp.button.large.leading-space"
+        },
+        "compose": {
+          "value": "48.0dp",
+          "file": "ButtonLargeTokens.kt",
+          "symbol": "LeadingSpace",
+          "line": 39,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonLargeTokens.kt#L39"
+        },
+        "material": {
+          "value": "48px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/padding-start/standard/m",
+        "property": "Item start padding",
+        "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.button.medium.leading-space"
+        ],
+        "variant": "standard, size m",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "24dp",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Medium · Button medium leading space",
+          "read": "2026-12-06",
+          "token": "md.comp.button.medium.leading-space"
+        },
+        "compose": {
+          "value": "24.0dp",
+          "file": "ButtonMediumTokens.kt",
+          "symbol": "LeadingSpace",
+          "line": 39,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonMediumTokens.kt#L39"
+        },
+        "material": {
+          "value": "24px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/padding-start/standard/s",
+        "property": "Item start padding",
+        "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.button.small.leading-space"
+        ],
+        "variant": "standard, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Small · Button small leading space",
+          "read": "2026-12-06",
+          "token": "md.comp.button.small.leading-space"
+        },
+        "compose": {
+          "value": "16.0dp",
+          "file": "ButtonSmallTokens.kt",
+          "symbol": "LeadingSpace",
+          "line": 39,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonSmallTokens.kt#L39"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/padding-start/standard/xl",
+        "property": "Item start padding",
+        "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.button.xlarge.leading-space"
+        ],
+        "variant": "standard, size xl",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "64dp",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Xlarge · Button xlarge leading space",
+          "read": "2026-12-06",
+          "token": "md.comp.button.xlarge.leading-space"
+        },
+        "compose": {
+          "value": "64.0dp",
+          "file": "ButtonXLargeTokens.kt",
+          "symbol": "LeadingSpace",
+          "line": 39,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonXLargeTokens.kt#L39"
+        },
+        "material": {
+          "value": "64px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/padding-start/standard/xs",
+        "property": "Item start padding",
+        "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.button.xsmall.leading-space"
+        ],
+        "variant": "standard, size xs",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "12dp",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Xsmall · Button xsmall leading space",
+          "read": "2026-12-06",
+          "token": "md.comp.button.xsmall.leading-space"
+        },
+        "compose": {
+          "value": "16.0dp",
+          "file": "ButtonXSmallTokens.kt",
+          "symbol": "LeadingSpace",
+          "line": 39,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonXSmallTokens.kt#L39"
+        },
+        "material": {
+          "value": "12px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "button-group/pressed-corner/l",
         "property": "Pressed inner corner",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button-group.connected.large.pressed.inner-corner.corner-size"
+        ],
         "variant": "connected, size l",
         "state": "pressed",
         "density": 0,
         "spec": {
           "value": "12dp",
           "url": "https://m3.material.io/components/button-groups/specs",
-          "section": "Tokens & specs · Button group connected - Size - Large · Pressed inner corner",
-          "read": "2026-11-29"
+          "section": "Tokens & specs · Button group connected - Size - Large · Button group connected large pressed inner corner size",
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.connected.large.pressed.inner-corner.corner-size"
         },
         "compose": {
           "value": null,
@@ -723,14 +3185,18 @@
         "id": "button-group/pressed-corner/m",
         "property": "Pressed inner corner",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button-group.connected.medium.pressed.inner-corner.corner-size"
+        ],
         "variant": "connected, size m",
         "state": "pressed",
         "density": 0,
         "spec": {
           "value": "4dp",
           "url": "https://m3.material.io/components/button-groups/specs",
-          "section": "Tokens & specs · Button group connected - Size - Medium · Pressed inner corner",
-          "read": "2026-11-29"
+          "section": "Tokens & specs · Button group connected - Size - Medium · Button group connected medium pressed inner corner size",
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.connected.medium.pressed.inner-corner.corner-size"
         },
         "compose": {
           "value": null,
@@ -757,21 +3223,28 @@
         "id": "button-group/pressed-corner/s",
         "property": "Pressed inner corner",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button-group.connected.small.pressed.inner-corner.corner-size"
+        ],
         "variant": "connected, size s",
         "state": "pressed",
         "density": 0,
         "spec": {
           "value": "4dp",
           "url": "https://m3.material.io/components/button-groups/specs",
-          "section": "Tokens & specs · Button group connected - Size - Small · Pressed inner corner",
-          "read": "2026-11-29"
+          "section": "Tokens & specs · Button group connected - Size - Small · Button group connected small pressed inner corner size",
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.connected.small.pressed.inner-corner.corner-size"
         },
         "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+          "value": "CornerExtraSmall",
+          "file": "ConnectedButtonGroupSmallTokens.kt",
+          "symbol": "PressedInnerCornerCornerSize",
+          "line": 35,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ConnectedButtonGroupSmallTokens.kt#L35",
+          "resolved": {
+            "radius": "4.0dp corner size"
+          }
         },
         "material": {
           "value": "CornerExtraSmall",
@@ -782,7 +3255,227 @@
         },
         "status": {
           "spec": "match",
-          "compose": "no-value"
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/pressed-corner/standard/l",
+        "property": "Pressed item corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.large.pressed.container.shape"
+        ],
+        "variant": "standard, size l",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "CornerLarge",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Large · Button large shape pressed morph",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "16dp"
+          },
+          "token": "md.comp.button.large.pressed.container.shape"
+        },
+        "compose": {
+          "value": "CornerLarge",
+          "file": "ButtonLargeTokens.kt",
+          "symbol": "PressedContainerShape",
+          "line": 45,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonLargeTokens.kt#L45",
+          "resolved": {
+            "radius": "16.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "16px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/pressed-corner/standard/m",
+        "property": "Pressed item corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.medium.pressed.container.shape"
+        ],
+        "variant": "standard, size m",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "CornerMedium",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Medium · Button medium shape pressed morph",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "12dp"
+          },
+          "token": "md.comp.button.medium.pressed.container.shape"
+        },
+        "compose": {
+          "value": "CornerMedium",
+          "file": "ButtonMediumTokens.kt",
+          "symbol": "PressedContainerShape",
+          "line": 45,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonMediumTokens.kt#L45",
+          "resolved": {
+            "radius": "12.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerMedium",
+          "engines": null,
+          "resolved": {
+            "radius": "12px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/pressed-corner/standard/s",
+        "property": "Pressed item corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.small.pressed.container.shape"
+        ],
+        "variant": "standard, size s",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "CornerSmall",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Small · Button small shape pressed morph",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "8dp"
+          },
+          "token": "md.comp.button.small.pressed.container.shape"
+        },
+        "compose": {
+          "value": "CornerSmall",
+          "file": "ButtonSmallTokens.kt",
+          "symbol": "PressedContainerShape",
+          "line": 45,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonSmallTokens.kt#L45",
+          "resolved": {
+            "radius": "8.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerSmall",
+          "engines": null,
+          "resolved": {
+            "radius": "8px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/pressed-corner/standard/xl",
+        "property": "Pressed item corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.xlarge.pressed.container.shape"
+        ],
+        "variant": "standard, size xl",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "CornerLarge",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Xlarge · Button xlarge shape pressed morph",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "16dp"
+          },
+          "token": "md.comp.button.xlarge.pressed.container.shape"
+        },
+        "compose": {
+          "value": "CornerLarge",
+          "file": "ButtonXLargeTokens.kt",
+          "symbol": "PressedContainerShape",
+          "line": 45,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonXLargeTokens.kt#L45",
+          "resolved": {
+            "radius": "16.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "16px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/pressed-corner/standard/xs",
+        "property": "Pressed item corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.xsmall.pressed.container.shape"
+        ],
+        "variant": "standard, size xs",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "CornerSmall",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Xsmall · Button xsmall shape pressed morph",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "8dp"
+          },
+          "token": "md.comp.button.xsmall.pressed.container.shape"
+        },
+        "compose": {
+          "value": "CornerSmall",
+          "file": "ButtonXSmallTokens.kt",
+          "symbol": "PressedContainerShape",
+          "line": 45,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonXSmallTokens.kt#L45",
+          "resolved": {
+            "radius": "8.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerSmall",
+          "engines": null,
+          "resolved": {
+            "radius": "8px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -791,14 +3484,18 @@
         "id": "button-group/pressed-corner/xl",
         "property": "Pressed inner corner",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button-group.connected.xlarge.pressed.inner-corner.corner-size"
+        ],
         "variant": "connected, size xl",
         "state": "pressed",
         "density": 0,
         "spec": {
           "value": "16dp",
           "url": "https://m3.material.io/components/button-groups/specs",
-          "section": "Tokens & specs · Button group connected - Size - Xlarge · Pressed inner corner",
-          "read": "2026-11-29"
+          "section": "Tokens & specs · Button group connected - Size - Xlarge · Button group connected xlarge pressed inner corner size",
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.connected.xlarge.pressed.inner-corner.corner-size"
         },
         "compose": {
           "value": null,
@@ -825,14 +3522,18 @@
         "id": "button-group/pressed-corner/xs",
         "property": "Pressed inner corner",
         "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button-group.connected.xsmall.pressed.inner-corner.corner-size"
+        ],
         "variant": "connected, size xs",
         "state": "pressed",
         "density": 0,
         "spec": {
           "value": "4dp",
           "url": "https://m3.material.io/components/button-groups/specs",
-          "section": "Tokens & specs · Button group connected - Size - Xsmall · Pressed inner corner",
-          "read": "2026-11-29"
+          "section": "Tokens & specs · Button group connected - Size - Xsmall · Button group connected xsmall pressed inner corner size",
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.connected.xsmall.pressed.inner-corner.corner-size"
         },
         "compose": {
           "value": null,
@@ -854,11 +3555,1460 @@
         },
         "note": "",
         "issue": null
+      },
+      {
+        "id": "button-group/round-corner/standard/l",
+        "property": "Round item corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.large.container.shape.round"
+        ],
+        "variant": "standard round, size l",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Large · Button large shape round",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          },
+          "token": "md.comp.button.large.container.shape.round"
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "ButtonLargeTokens.kt",
+          "symbol": "ContainerShapeRound",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonLargeTokens.kt#L27",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "48px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/round-corner/standard/m",
+        "property": "Round item corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.medium.container.shape.round"
+        ],
+        "variant": "standard round, size m",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Medium · Button medium shape round",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          },
+          "token": "md.comp.button.medium.container.shape.round"
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "ButtonMediumTokens.kt",
+          "symbol": "ContainerShapeRound",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonMediumTokens.kt#L27",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "28px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/round-corner/standard/s",
+        "property": "Round item corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.small.container.shape.round"
+        ],
+        "variant": "standard round, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Small · Button small shape round",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          },
+          "token": "md.comp.button.small.container.shape.round"
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "ButtonSmallTokens.kt",
+          "symbol": "ContainerShapeRound",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonSmallTokens.kt#L27",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "20px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/round-corner/standard/xl",
+        "property": "Round item corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.xlarge.container.shape.round"
+        ],
+        "variant": "standard round, size xl",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Xlarge · Button xlarge shape round",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          },
+          "token": "md.comp.button.xlarge.container.shape.round"
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "ButtonXLargeTokens.kt",
+          "symbol": "ContainerShapeRound",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonXLargeTokens.kt#L27",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "68px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/round-corner/standard/xs",
+        "property": "Round item corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.xsmall.container.shape.round"
+        ],
+        "variant": "standard round, size xs",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Xsmall · Button xsmall shape round",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          },
+          "token": "md.comp.button.xsmall.container.shape.round"
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "ButtonXSmallTokens.kt",
+          "symbol": "ContainerShapeRound",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonXSmallTokens.kt#L27",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "16px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/selected-corner/standard/round/l",
+        "property": "Selected item corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.large.selected.container.shape.round"
+        ],
+        "variant": "standard round, size l",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerExtraLarge",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Large · Button large selected container shape round",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "28dp"
+          },
+          "token": "md.comp.button.large.selected.container.shape.round"
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "ButtonLargeTokens.kt",
+          "symbol": "SelectedContainerShapeRound",
+          "line": 48,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonLargeTokens.kt#L48",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerExtraLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "28px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/selected-corner/standard/round/m",
+        "property": "Selected item corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.medium.selected.container.shape.round"
+        ],
+        "variant": "standard round, size m",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerLarge",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Medium · Button medium selected container shape round",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "16dp"
+          },
+          "token": "md.comp.button.medium.selected.container.shape.round"
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "ButtonMediumTokens.kt",
+          "symbol": "SelectedContainerShapeRound",
+          "line": 48,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonMediumTokens.kt#L48",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "16px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/selected-corner/standard/round/s",
+        "property": "Selected item corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.small.selected.container.shape.round"
+        ],
+        "variant": "standard round, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerMedium",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Small · Button small selected container shape round",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "12dp"
+          },
+          "token": "md.comp.button.small.selected.container.shape.round"
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "ButtonSmallTokens.kt",
+          "symbol": "SelectedContainerShapeRound",
+          "line": 48,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonSmallTokens.kt#L48",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerMedium",
+          "engines": null,
+          "resolved": {
+            "radius": "12px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/selected-corner/standard/round/xl",
+        "property": "Selected item corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.xlarge.selected.container.shape.round"
+        ],
+        "variant": "standard round, size xl",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerExtraLarge",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Xlarge · Button xlarge selected container shape round",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "28dp"
+          },
+          "token": "md.comp.button.xlarge.selected.container.shape.round"
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "ButtonXLargeTokens.kt",
+          "symbol": "SelectedContainerShapeRound",
+          "line": 48,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonXLargeTokens.kt#L48",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerExtraLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "28px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/selected-corner/standard/round/xs",
+        "property": "Selected item corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.xsmall.selected.container.shape.round"
+        ],
+        "variant": "standard round, size xs",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerMedium",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Xsmall · Button xsmall selected container shape round",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "12dp"
+          },
+          "token": "md.comp.button.xsmall.selected.container.shape.round"
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "ButtonXSmallTokens.kt",
+          "symbol": "SelectedContainerShapeRound",
+          "line": 48,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonXSmallTokens.kt#L48",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerMedium",
+          "engines": null,
+          "resolved": {
+            "radius": "12px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/selected-corner/standard/square/l",
+        "property": "Selected item corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.large.selected.container.shape.square"
+        ],
+        "variant": "standard square, size l",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Large · Button large selected container shape square",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          },
+          "token": "md.comp.button.large.selected.container.shape.square"
+        },
+        "compose": {
+          "value": "CornerExtraLarge",
+          "file": "ButtonLargeTokens.kt",
+          "symbol": "SelectedContainerShapeSquare",
+          "line": 51,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonLargeTokens.kt#L51",
+          "resolved": {
+            "radius": "28.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "48px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/selected-corner/standard/square/m",
+        "property": "Selected item corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.medium.selected.container.shape.square"
+        ],
+        "variant": "standard square, size m",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Medium · Button medium selected container shape square",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          },
+          "token": "md.comp.button.medium.selected.container.shape.square"
+        },
+        "compose": {
+          "value": "CornerLarge",
+          "file": "ButtonMediumTokens.kt",
+          "symbol": "SelectedContainerShapeSquare",
+          "line": 51,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonMediumTokens.kt#L51",
+          "resolved": {
+            "radius": "16.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "28px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/selected-corner/standard/square/s",
+        "property": "Selected item corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.small.selected.container.shape.square"
+        ],
+        "variant": "standard square, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Small · Button small selected container shape square",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          },
+          "token": "md.comp.button.small.selected.container.shape.square"
+        },
+        "compose": {
+          "value": "CornerMedium",
+          "file": "ButtonSmallTokens.kt",
+          "symbol": "SelectedContainerShapeSquare",
+          "line": 51,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonSmallTokens.kt#L51",
+          "resolved": {
+            "radius": "12.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "20px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/selected-corner/standard/square/xl",
+        "property": "Selected item corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.xlarge.selected.container.shape.square"
+        ],
+        "variant": "standard square, size xl",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Xlarge · Button xlarge selected container shape square",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          },
+          "token": "md.comp.button.xlarge.selected.container.shape.square"
+        },
+        "compose": {
+          "value": "CornerExtraLarge",
+          "file": "ButtonXLargeTokens.kt",
+          "symbol": "SelectedContainerShapeSquare",
+          "line": 51,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonXLargeTokens.kt#L51",
+          "resolved": {
+            "radius": "28.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "68px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/selected-corner/standard/square/xs",
+        "property": "Selected item corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.xsmall.selected.container.shape.square"
+        ],
+        "variant": "standard square, size xs",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Xsmall · Button xsmall selected container shape square",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          },
+          "token": "md.comp.button.xsmall.selected.container.shape.square"
+        },
+        "compose": {
+          "value": "CornerMedium",
+          "file": "ButtonXSmallTokens.kt",
+          "symbol": "SelectedContainerShapeSquare",
+          "line": 51,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonXSmallTokens.kt#L51",
+          "resolved": {
+            "radius": "12.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "16px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "drift"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/selected-inner/connected/round/l",
+        "property": "Selected inner corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button-group.connected.large.selected.inner-corner.corner-size"
+        ],
+        "variant": "connected round, size l",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "50%",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group connected - Size - Large · Button group connected large selected inner corner size",
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.connected.large.selected.inner-corner.corner-size"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "50%",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/selected-inner/connected/round/m",
+        "property": "Selected inner corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button-group.connected.medium.selected.inner-corner.corner-size"
+        ],
+        "variant": "connected round, size m",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "50%",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group connected - Size - Medium · Button group connected medium selected inner corner size",
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.connected.medium.selected.inner-corner.corner-size"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "50%",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/selected-inner/connected/round/s",
+        "property": "Selected inner corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button-group.connected.small.selected.inner-corner.corner-size"
+        ],
+        "variant": "connected round, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "50%",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group connected - Size - Small · Button group connected small selected inner corner size",
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.connected.small.selected.inner-corner.corner-size"
+        },
+        "compose": {
+          "value": "50.0",
+          "file": "ConnectedButtonGroupSmallTokens.kt",
+          "symbol": "SelectedInnerCornerCornerSizePercent",
+          "line": 36,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ConnectedButtonGroupSmallTokens.kt#L36"
+        },
+        "material": {
+          "value": "50%",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/selected-inner/connected/round/xl",
+        "property": "Selected inner corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button-group.connected.xlarge.selected.inner-corner.corner-size"
+        ],
+        "variant": "connected round, size xl",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "50%",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group connected - Size - Xlarge · Button group connected xlarge selected inner corner size",
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.connected.xlarge.selected.inner-corner.corner-size"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "50%",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/selected-inner/connected/round/xs",
+        "property": "Selected inner corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button-group.connected.xsmall.selected.inner-corner.corner-size"
+        ],
+        "variant": "connected round, size xs",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "50%",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group connected - Size - Xsmall · Button group connected xsmall selected inner corner size",
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.connected.xsmall.selected.inner-corner.corner-size"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "50%",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/selected-inner/connected/square/l",
+        "property": "Selected inner corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button-group.connected.large.selected.inner-corner.corner-size"
+        ],
+        "variant": "connected square, size l",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "50%",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group connected - Size - Large · Button group connected large selected inner corner size",
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.connected.large.selected.inner-corner.corner-size"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "50%",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/selected-inner/connected/square/m",
+        "property": "Selected inner corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button-group.connected.medium.selected.inner-corner.corner-size"
+        ],
+        "variant": "connected square, size m",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "50%",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group connected - Size - Medium · Button group connected medium selected inner corner size",
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.connected.medium.selected.inner-corner.corner-size"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "50%",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/selected-inner/connected/square/s",
+        "property": "Selected inner corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button-group.connected.small.selected.inner-corner.corner-size"
+        ],
+        "variant": "connected square, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "50%",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group connected - Size - Small · Button group connected small selected inner corner size",
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.connected.small.selected.inner-corner.corner-size"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "50%",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/selected-inner/connected/square/xl",
+        "property": "Selected inner corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button-group.connected.xlarge.selected.inner-corner.corner-size"
+        ],
+        "variant": "connected square, size xl",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "50%",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group connected - Size - Xlarge · Button group connected xlarge selected inner corner size",
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.connected.xlarge.selected.inner-corner.corner-size"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "50%",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/selected-inner/connected/square/xs",
+        "property": "Selected inner corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button-group.connected.xsmall.selected.inner-corner.corner-size"
+        ],
+        "variant": "connected square, size xs",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "50%",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group connected - Size - Xsmall · Button group connected xsmall selected inner corner size",
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.connected.xsmall.selected.inner-corner.corner-size"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "50%",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/single-corner/connected/s",
+        "property": "Single round connected item",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button-group.connected.small.container.shape"
+        ],
+        "variant": "connected round, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group connected - Size - Small · Button group connected small container shape",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          },
+          "token": "md.comp.button-group.connected.small.container.shape"
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "ConnectedButtonGroupSmallTokens.kt",
+          "symbol": "ContainerShape",
+          "line": 31,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ConnectedButtonGroupSmallTokens.kt#L31",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "20px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/square-corner/standard/l",
+        "property": "Square item corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.large.container.shape.square"
+        ],
+        "variant": "standard square, size l",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerExtraLarge",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Large · Button large shape square",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "28dp"
+          },
+          "token": "md.comp.button.large.container.shape.square"
+        },
+        "compose": {
+          "value": "CornerExtraLarge",
+          "file": "ButtonLargeTokens.kt",
+          "symbol": "ContainerShapeSquare",
+          "line": 30,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonLargeTokens.kt#L30",
+          "resolved": {
+            "radius": "28.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerExtraLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "28px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/square-corner/standard/m",
+        "property": "Square item corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.medium.container.shape.square"
+        ],
+        "variant": "standard square, size m",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerLarge",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Medium · Button medium shape square",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "16dp"
+          },
+          "token": "md.comp.button.medium.container.shape.square"
+        },
+        "compose": {
+          "value": "CornerLarge",
+          "file": "ButtonMediumTokens.kt",
+          "symbol": "ContainerShapeSquare",
+          "line": 30,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonMediumTokens.kt#L30",
+          "resolved": {
+            "radius": "16.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "16px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/square-corner/standard/s",
+        "property": "Square item corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.small.container.shape.square"
+        ],
+        "variant": "standard square, size s",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerMedium",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Small · Button small shape square",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "12dp"
+          },
+          "token": "md.comp.button.small.container.shape.square"
+        },
+        "compose": {
+          "value": "CornerMedium",
+          "file": "ButtonSmallTokens.kt",
+          "symbol": "ContainerShapeSquare",
+          "line": 30,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonSmallTokens.kt#L30",
+          "resolved": {
+            "radius": "12.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerMedium",
+          "engines": null,
+          "resolved": {
+            "radius": "12px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/square-corner/standard/xl",
+        "property": "Square item corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.xlarge.container.shape.square"
+        ],
+        "variant": "standard square, size xl",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerExtraLarge",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Xlarge · Button xlarge shape square",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "28dp"
+          },
+          "token": "md.comp.button.xlarge.container.shape.square"
+        },
+        "compose": {
+          "value": "CornerExtraLarge",
+          "file": "ButtonXLargeTokens.kt",
+          "symbol": "ContainerShapeSquare",
+          "line": 30,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonXLargeTokens.kt#L30",
+          "resolved": {
+            "radius": "28.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerExtraLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "28px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/square-corner/standard/xs",
+        "property": "Square item corner",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.button.xsmall.container.shape.square"
+        ],
+        "variant": "standard square, size xs",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerMedium",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · Button - Size - Xsmall · Button xsmall shape square",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "12dp"
+          },
+          "token": "md.comp.button.xsmall.container.shape.square"
+        },
+        "compose": {
+          "value": "CornerMedium",
+          "file": "ButtonXSmallTokens.kt",
+          "symbol": "ContainerShapeSquare",
+          "line": 30,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ButtonXSmallTokens.kt#L30",
+          "resolved": {
+            "radius": "12.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerMedium",
+          "engines": null,
+          "resolved": {
+            "radius": "12px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/width-change/standard/l/pressed",
+        "property": "Pressed item width change",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.button-group.standard.large.pressed.item.width.multiplier"
+        ],
+        "variant": "standard, size l",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "15%",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group standard - Size - Large · Button group large pressed width multiplier",
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.standard.large.pressed.item.width.multiplier"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "15%",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/width-change/standard/m/pressed",
+        "property": "Pressed item width change",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.button-group.standard.medium.pressed.item.width.multiplier"
+        ],
+        "variant": "standard, size m",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "15%",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group standard - Size - Medium · Button group medium pressed width multiplier",
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.standard.medium.pressed.item.width.multiplier"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "15%",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/width-change/standard/s/pressed",
+        "property": "Pressed item width change",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.button-group.standard.small.pressed.item.width.multiplier"
+        ],
+        "variant": "standard, size s",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "15%",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group standard - Size - Small · Button group small pressed width multiplier",
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.standard.small.pressed.item.width.multiplier"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "15%",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/width-change/standard/xl/pressed",
+        "property": "Pressed item width change",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.button-group.standard.xlarge.pressed.item.width.multiplier"
+        ],
+        "variant": "standard, size xl",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "15%",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group standard - Size - Xlarge · Button group xlarge pressed width multiplier",
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.standard.xlarge.pressed.item.width.multiplier"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "15%",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button-group/width-change/standard/xs/pressed",
+        "property": "Pressed item width change",
+        "aspect": "size",
+        "m3Tokens": [
+          "md.comp.button-group.standard.xsmall.pressed.item.width.multiplier"
+        ],
+        "variant": "standard, size xs",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "15%",
+          "url": "https://m3.material.io/components/button-groups/specs",
+          "section": "Tokens & specs · Button group standard - Size - Xsmall · Button group xsmall pressed width multiplier",
+          "read": "2026-12-06",
+          "token": "md.comp.button-group.standard.xsmall.pressed.item.width.multiplier"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "15%",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
       }
     ]
   },
   "provenance": {
-    "inputHash": "47f194607fcb227a682b387b7eb098ef91ca5a2fb4e8fcb1f1c40990b450af9d",
-    "measurementHash": "fbd74ae4567f5e71162259d0730be0f3c3b7603f0c5ba7b885a8afaf14426d6a"
+    "inputHash": "876855fda8cfd2eeb0170e3a2e8bbabab9de0886a3532a69510a64ecc9083d21",
+    "measurementHash": "71d49b30993a734878a5c26544e61612d4c07cd87e6816c0e72cb02a89bd08d5"
   }
 }

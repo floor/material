@@ -37,7 +37,7 @@
  *
  *   bun run scripts/conformance/measure.ts button     # the worked example
  */
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 import * as sass from "sass";
@@ -48,6 +48,10 @@ import { settle } from "../browser-settle";
 import { THEME_ROLES } from "../../src/core/theme/tokens";
 import { matrixSeed, parseColour, type ThemePalettes } from "./matrix-colours";
 import { pascal, shapeOverrides, typographyRoles, type TypographyDetails } from "./matrix-metrics";
+import { createSnapshotCapture, type DeclaredProbeGap, type SnapshotCase } from "./probe-snapshot";
+import type { BoundPart, StockParts } from "./real-theme-parts";
+import { driveState, readState, stateProperties, type State, type StateProbe, type StateReading } from "./state-driver";
+export type { State } from "./state-driver";
 
 const root = resolve(import.meta.dir, "..", "..");
 
@@ -70,6 +74,8 @@ export type ConformanceProperty = (typeof CONFORMANCE_PROPERTIES)[number];
 
 export type Part = {
   name: string;
+  /** Exact address proven by the probe sweep. */
+  bound?: BoundPart;
   /** A selector inside the mount root; `>>>` steps into a shadow root. */
   selector: string;
   /** A portalled part within the current browser document. */
@@ -84,9 +90,13 @@ export type Part = {
   centredHitHeight?: boolean;
   /** Measure the pointer hit width centred on this part. */
   centredHitWidth?: boolean;
+  /**
+   * Styles to report in the element's painted size: a floated label keeps its
+   * computed font metrics and scales with a transform, so the listed px values
+   * are multiplied by the resolved transform scale.
+   */
+  applyScaleTo?: string[];
 };
-
-export type State = "rest" | "hover" | "focus" | "pressed" | "disabled" | "dragged";
 
 export type Case = {
   /** The row id the table uses, e.g. "filled/m/rest". */
@@ -98,9 +108,13 @@ export type Case = {
   mount: (mtrl: Record<string, (...args: never[]) => unknown>, host: HTMLElement, config?: unknown) => void;
   /** The case's data for `mount`. */
   config?: unknown;
+  /** Parts unavailable at this case's captured state, for the probe binder. */
+  declaredGaps?: readonly DeclaredProbeGap[];
   /** The parts to read, relative to the mount root. */
   parts: Part[];
   state?: State;
+  /** An explicit interaction target, state proof and optional paint probes. */
+  stateProbe?: StateProbe;
   /** Tab through intervening stops until this light-DOM selector owns focus. */
   focusTarget?: string;
   /** Real keyboard input applied after the mounted component settles. */
@@ -141,6 +155,7 @@ export type PartResult = {
 export type CaseResult = {
   id: string;
   state: State;
+  stateReading?: StateReading;
   density: number;
   zoom: number;
   parts: Record<string, PartResult | null>;
@@ -189,20 +204,32 @@ export function fixtureEngine(): Engine {
   return process.argv.includes("--webkit") ? "webkit" : "chromium";
 }
 
+let snapshotCaseIds: Set<string> | undefined;
+
 export const selectFixtureCases = <T extends { id: string }>(cases: T[]): T[] => {
   const args = process.argv.slice(2);
   const exact = args.find(arg => arg.startsWith("--cases="));
+  let selected: T[];
   if (exact) {
     const ids = new Set<string>(JSON.parse(exact.slice("--cases=".length)));
-    const selected = cases.filter(row => ids.has(row.id));
+    selected = cases.filter(row => ids.has(row.id));
     for (const row of selected) ids.delete(row.id);
     if (ids.size || !selected.length) throw new Error(`Missing fixture cases: ${JSON.stringify([...ids])}`);
-    return selected;
+  } else {
+    const flag = args.find(arg => arg.startsWith("--case="));
+    const filter = flag ? flag.slice("--case=".length) : args.find(arg => !arg.startsWith("--"));
+    selected = filter === undefined ? cases : cases.filter(row => filter && row.id.includes(filter));
+    if (!selected.length) throw new Error(filter ? `No case matches ${JSON.stringify(filter)}` : "No fixture cases selected");
   }
-  const flag = args.find(arg => arg.startsWith("--case="));
-  const filter = flag ? flag.slice("--case=".length) : args.find(arg => !arg.startsWith("--"));
-  const selected = filter === undefined ? cases : cases.filter(row => filter && row.id.includes(filter));
-  if (!selected.length) throw new Error(filter ? `No case matches ${JSON.stringify(filter)}` : "No fixture cases selected");
+  const planning = process.env.MATERIAL_CONFORMANCE_SNAPSHOT_PLAN === "1";
+  if (planning || process.env.MATERIAL_CONFORMANCE_SNAPSHOT_FILE) {
+    snapshotCaseIds = new Set(selected.map(row => row.id));
+    if (snapshotCaseIds.size !== selected.length) throw new Error("Duplicate snapshot fixture case ID");
+  }
+  if (planning) {
+    writeFileSync(1, JSON.stringify(selected.map(row => ({ id: row.id, state: ("state" in row && row.state) || "rest" }))) + "\n");
+    process.exit(0);
+  }
   return selected;
 };
 
@@ -235,9 +262,9 @@ export type HarnessOptions = {
 
 
 /** `dist/components/<name>/index.js` when it exists, else a bundle of the source. */
-const loadEntry = async (options: HarnessOptions): Promise<{ source: "dist" | "src"; code: string }> => {
+const loadEntry = async (options: HarnessOptions, dist = join(root, "dist")): Promise<{ source: "dist" | "src"; code: string }> => {
   const folder = options.packageEntry ? [] : ["components", options.component];
-  const built = join(root, "dist", ...folder, "index.js");
+  const built = join(dist, ...folder, "index.js");
   const source = existsSync(built) && statSync(built).size > 0 ? "dist" : "src";
   const entry = source === "dist" ? built : resolve(root, "src", ...folder, "index.ts");
   const bundle = await Bun.build({ entrypoints: [entry], target: "browser", format: "esm", minify: true });
@@ -249,14 +276,15 @@ const loadEntry = async (options: HarnessOptions): Promise<{ source: "dist" | "s
  * The stylesheet the component draws with: the built one, else a compiled
  * source sheet, followed by any opt-in sheets the component needs.
  */
-const loadStyles = (optIn: readonly string[] = [], baseSheet: "full" | "base" = "full"): string => {
-  const built = join(root, "dist", "styles.css");
+const loadStyles = (optIn: readonly string[] = [], baseSheet: "full" | "base" = "full", probeStyles?: string): string => {
+  const dist = probeStyles ?? join(root, "dist");
+  const built = join(dist, "styles.css");
   if (baseSheet === "base") {
-    return [join(root, "dist", "styles", "base.css"), ...optIn.map(name => join(root, "dist", "styles", `${name}.css`))]
+    return [join(dist, "styles", "base.css"), ...optIn.map(name => join(dist, "styles", `${name}.css`))]
       .map(path => readFileSync(path, "utf8")).join("\n");
   }
-  if (existsSync(built)) {
-    return [built, ...optIn.map(name => join(root, "dist", "styles", `${name}.css`))]
+  if (probeStyles || existsSync(built)) {
+    return [built, ...optIn.map(name => join(dist, "styles", `${name}.css`))]
       .map(path => readFileSync(path, "utf8")).join("\n");
   }
   return [
@@ -276,83 +304,59 @@ const PAGE = `<!doctype html><html data-theme="baseline"><head>
   window.__ready = true;
 </script></body></html>`;
 
-const serve = (entryCode: string, themeCode: string | undefined, optIn: readonly string[], baseSheet: "full" | "base") =>
+const serve = (entryCode: string, themeCode: string | undefined, styles: () => string) =>
   Bun.serve({
     hostname: "127.0.0.1",
     port: 0,
     fetch(request) {
       const path = new URL(request.url).pathname;
-      if (path === "/__styles.css") return new Response(loadStyles(optIn, baseSheet), { headers: { "Content-Type": "text/css" } });
+      if (path === "/__styles.css") return new Response(styles(), { headers: { "Content-Type": "text/css" } });
       if (path === "/__component.js") return new Response(entryCode, { headers: { "Content-Type": "text/javascript" } });
       if (path === "/__theme.js" && themeCode) return new Response(themeCode, { headers: { "Content-Type": "text/javascript" } });
       return new Response(PAGE, { headers: { "Content-Type": "text/html" } });
     },
   });
 
-const applyState = async (page: Page, selector: string, state: State, focusTarget?: string) => {
-  if (state === "hover") await page.hover(selector);
-  else if (state === "focus") {
-    // A programmatic focus does not match `:focus-visible`: the ring is read
-    // from a real tab stop, so the keyboard moves it there.
-    // An open modal can already own focus. Keep its entry stop so the
-    // fixture exercises natural Tab movement inside it.
-    if (!focusTarget) await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur?.());
-    const isWebKit = page.context().browser()?.browserType().name() === "webkit";
-    for (let attempt = 0; attempt < 12; attempt++) {
-      // WebKit on macOS can skip links and buttons on unmodified Tab.
-      // The alternate sequence also lets custom focus traps see plain Tab.
-      const alternate = focusTarget ? attempt >= 6 : attempt < 6;
-      await page.keyboard.press(isWebKit && alternate ? "Alt+Tab" : "Tab");
-      // Default to the first stop inside the mount. A fixture can name its target.
-      const inside = await page.evaluate((target) => {
-        const host = document.querySelector("#mount");
-        const active = document.activeElement;
-        return !!active && (target ? active.matches(target) : !!host && host.contains(active));
-      }, focusTarget);
-      if (inside) break;
-    }
-  }
-  else if (state === "disabled") {
-    // The case's mount built it disabled; the state names the row.
-  } else if (state === "pressed" || state === "dragged") {
-    const box = await page.locator(selector).first().boundingBox();
-    if (!box) throw new Error(`${state}: ${selector} has no box`);
-    const x = box.x + box.width / 2;
-    const y = box.y + box.height / 2;
-    await page.mouse.move(x, y);
-    await page.mouse.down();
-    // A native drag starts only after the pointer moves past the platform
-    // threshold. The button stays down through the read; release ends it.
-    if (state === "dragged") await page.mouse.move(x + 40, y + 40, { steps: 10 });
-  }
-};
-
-const releaseState = async (page: Page, state: State) => {
-  if (state === "pressed" || state === "dragged") await page.mouse.up();
-  if (state !== "rest") await page.mouse.move(0, 0);
-};
-
 /**
  * Boot one harness: a page that imports the component, and a `measure` that
  * runs the cases. The caller closes it.
  */
 export const createConformanceHarness = async (options: HarnessOptions): Promise<Harness> => {
-  const entry = await loadEntry(options);
+  if (process.env.MATERIAL_CONFORMANCE_SNAPSHOT_PLAN === "1") {
+    throw new Error("Select the declared fixture cases before opening a browser");
+  }
+  const snapshotFile = process.env.MATERIAL_CONFORMANCE_SNAPSHOT_FILE;
+  const probeStyles = snapshotFile ? process.env.MATERIAL_CONFORMANCE_PROBE_STYLES : undefined;
+  const probeDist = probeStyles && existsSync(join(probeStyles, "index.js")) ? probeStyles : undefined;
+  const probeVariables = snapshotFile && process.env.MATERIAL_CONFORMANCE_PROBE_VARIABLES
+    ? Object.entries(JSON.parse(process.env.MATERIAL_CONFORMANCE_PROBE_VARIABLES) as Record<string, string>) : [];
+  const entry = await loadEntry(options, probeDist);
   const selectedCases = (flag: string) => {
     const arg = process.argv.find(arg => arg.startsWith(flag));
     return new Set<string>(arg ? JSON.parse(arg.slice(flag.length)) : []);
   };
+  const boundPartsFile = process.env.MATERIAL_CONFORMANCE_STOCK_PARTS;
+  if (boundPartsFile && snapshotFile) throw new Error("Bound reads require the stock theme");
+  const boundParts: StockParts = boundPartsFile ? JSON.parse(readFileSync(boundPartsFile, "utf8")) : {};
   const themeCases = selectedCases("--theme-cases=");
   const metricCases = selectedCases("--metric-cases=");
+  const requestedEngines = options.engines ?? [options.engine ?? "chromium"];
+  if (snapshotFile && (entry.source !== "dist" || !probeStyles || themeCases.size || metricCases.size ||
+    requestedEngines.length !== 1 || requestedEngines[0] !== "chromium")) {
+    throw new Error("Snapshot capture requires a built package, probe stylesheets and one Chromium pass");
+  }
   let themeCode: string | undefined;
   if (themeCases.size) {
     const bundle = await Bun.build({ entrypoints: [join(root, "dist", "theme", "index.js")], target: "browser", format: "esm" });
     if (!bundle.success) throw new Error(`bundling the runtime theme: ${bundle.logs.join("\n")}`);
     themeCode = await bundle.outputs[0]!.text();
   }
-  const server = serve(entry.code, themeCode, options.optInStyles ?? [], options.baseSheet ?? "full");
+  const styles = () => loadStyles(options.optInStyles, options.baseSheet, probeStyles);
+  // A probe read must fail before navigation if any of its selected sheets are missing.
+  const snapshotCss = probeStyles ? styles() : undefined;
+  const server = serve(entry.code, themeCode, () => snapshotCss ?? styles());
   const url = `http://127.0.0.1:${server.port}`;
-  const engines = (options.engines ?? [options.engine ?? "chromium"]).map(engine => browserTypes[engine]);
+  const engines = requestedEngines.map(engine => browserTypes[engine]);
   const browsers: Browser[] = [];
   const pages: Page[] = [];
   for (const engine of engines) {
@@ -364,6 +368,7 @@ export const createConformanceHarness = async (options: HarnessOptions): Promise
     pages.push(page);
   }
 
+  const captureSnapshot = snapshotFile ? await createSnapshotCapture(pages[0]!) : undefined;
   const measureOn = async (page: Page, cases: Case[], scheme?: "light" | "dark", densityOverride?: number, themeLabel?: string): Promise<CaseResult[]> => {
     const rows: CaseResult[] = [];
     const defaultViewport = page.viewportSize()!;
@@ -377,7 +382,7 @@ export const createConformanceHarness = async (options: HarnessOptions): Promise
       // The mount is a function, so it crosses as source and is rebuilt
       // inside the page, where the module namespace lives.
       await page.evaluate(
-        async ({ mountSource, mountConfig, density, zoom, scheme }) => {
+        async ({ mountSource, mountConfig, density, zoom, scheme, probeVariables }) => {
           const host = document.querySelector<HTMLElement>("#mount")!;
           host.replaceChildren();
           document.documentElement.style.zoom = String(zoom);
@@ -391,6 +396,7 @@ export const createConformanceHarness = async (options: HarnessOptions): Promise
             config: unknown,
           ) => void;
           mount(mtrl, host, mountConfig);
+          for (const [property, value] of probeVariables) document.documentElement.style.setProperty(property, value);
           // A mount that returns before its layout settles (a font, an image,
           // a transition's first frame) gets two frames to commit.
           await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
@@ -401,56 +407,23 @@ export const createConformanceHarness = async (options: HarnessOptions): Promise
           density: densityOverride ?? testCase.density ?? null,
           zoom: testCase.zoom ?? 1,
           scheme: scheme ?? testCase.scheme ?? "light",
+          probeVariables,
         },
       );
       if (testCase.before) await page.waitForTimeout(testCase.before);
       for (const key of testCase.keys ?? []) await page.keyboard.press(key);
-      // The state is applied from the outside: Playwright's pointer and focus,
-      // not a simulated class.
-      try {
-        await applyState(page, testCase.parts[0]!.selector, state, testCase.focusTarget);
-      } catch {
-        // A part that cannot take the state is read at rest.
-      }
-      // A keyboard state lands after its key: a menu's ArrowDown opens the menu
-      // and moves focus to its first item a frame or more later, and a read
-      // taken at the first quiet frame sees an unfocused item -- in WebKit on a
-      // cold page that was an `outline-style: none` ring in the seed theme,
-      // which resolved to transparent (#00000000). The case's own state
-      // selector is the contract that the state landed; wait for it before
-      // settling, so the read is of the state the case names.
-      const verified = testCase.parts.find((part) => part.name === "verifiedState");
-      if (verified) {
-        // The same resolver and scope the read uses: the part's document flag,
-        // and `>>>` crossing into a shadow root.
-        const landed = await page.waitForFunction(
-          ({ selector, documentScope }) => {
-            const mount = document.querySelector("#mount");
-            if (!mount) return false;
-            if (selector === ":root") return true;
-            let scope: ParentNode = documentScope ? document : mount;
-            let found: Element | null = null;
-            for (const step of selector.split(">>>").map((entry) => entry.trim())) {
-              found = scope.querySelector(step);
-              if (!found) return false;
-              scope = found.shadowRoot ?? found;
-            }
-            return found !== null;
-          },
-          { selector: verified.selector, documentScope: verified.document ?? false },
-          { timeout: 5000, polling: 100 },
-        ).catch(() => null);
-        if (!landed) {
-          const theme = themeLabel ?? testCase.scheme ?? "light";
-          throw new Error(`${testCase.id} (${theme}): the verified state never landed: no element matches ${verified.selector}`);
-        }
-      }
+      const addressedParts: Part[] = Object.entries(boundParts[testCase.id] ?? {}).map(([name, bound]) => ({
+        name, selector: "", bound,
+      }));
+      const partsToRead = [...testCase.parts, ...addressedParts];
+      const properties = [...new Set([...(testCase.properties ?? CONFORMANCE_PROPERTIES), ...stateProperties(testCase.stateProbe),
+        ...(addressedParts.length ? CONFORMANCE_PROPERTIES : []), ...addressedParts.map(part => part.bound!.property)])];
       // Settle running animations, including a colour transition that starts on
       // a later frame, then the scrollers and the measured parts. Indefinite
       // loading indicators redraw their canvas on every frame and are excluded
       // from the frame-to-frame bitmap stability poll.
       const readParts = (excludeIndefinite = false) => page.evaluate(
-        ({ parts, properties, excludeIndefinite }) => {
+        ({ parts, properties, excludeIndefinite, state }) => {
           const root = document.querySelector<HTMLElement>("#mount")!;
           // `a >>> b` enters a's shadow root for b, then b's for the next.
           const resolve = (selector: string, documentScope = false): HTMLElement | null => {
@@ -525,8 +498,32 @@ export const createConformanceHarness = async (options: HarnessOptions): Promise
             });
             return `${2 * Math.min(...halves)}px`;
           }
+          const addressed = (path: string, identity?: BoundPart["identity"]): Element | null => {
+            let scope: ParentNode = document;
+            let element: Element | null = null;
+            let index = 0;
+            for (const step of path.split("/")) {
+              if (step === "shadow") {
+                if (!element?.shadowRoot) return null;
+                scope = element.shadowRoot;
+                continue;
+              }
+              element = scope.children.item(Number(step));
+              if (!element) return null;
+              const expected = identity?.[index++];
+              if (expected && (element.localName !== expected.tag ||
+                  expected.classes.some(name => !element!.classList.contains(name)))) return null;
+              scope = element;
+            }
+            return element;
+          };
           for (const part of parts) {
-            const element = resolve(part.selector, part.document);
+            const proof = part.bound;
+            const [path, pseudo] = proof?.path.split("::") ?? [];
+            const interaction = proof?.interaction;
+            const entered = !proof || (proof.state === state &&
+              (!interaction || addressed(interaction.path)?.matches(interaction.selector)));
+            const element = !entered ? null : proof ? addressed(path!, proof.identity) : resolve(part.selector, part.document);
             if (!element) {
               result[part.name] = null;
               continue;
@@ -534,10 +531,30 @@ export const createConformanceHarness = async (options: HarnessOptions): Promise
             const rect = element.getBoundingClientRect();
             // A pseudo-element has no rect of its own through the DOM: its
             // inset is read as the style, and its box is the host's.
-            const computed = getComputedStyle(element, part.pseudo ?? undefined);
+            const computed = getComputedStyle(element, pseudo ? `::${pseudo}` : part.pseudo);
+            if (proof) {
+              const invisible = computed.display === "none" || computed.visibility !== "visible" ||
+                Number(computed.opacity) <= 0 || rect.width <= 0 || rect.height <= 0;
+              const absentPseudo = (pseudo === "before" || pseudo === "after") &&
+                (computed.content === "none" || computed.content === "normal");
+              if (invisible || absentPseudo || (pseudo === "placeholder" && !element.matches(":placeholder-shown"))) {
+                result[part.name] = null;
+                continue;
+              }
+            }
             const style: Record<string, string> = {};
             for (const property of properties) {
               style[property] = computed.getPropertyValue(property) || computed[property as keyof CSSStyleDeclaration]?.toString() || "";
+            }
+            if (part.applyScaleTo?.length) {
+              const matrix = /^matrix\(([^,]+),/.exec(computed.transform);
+              const scale = matrix ? Number.parseFloat(matrix[1]!) : 1;
+              if (Number.isFinite(scale) && scale !== 1) {
+                for (const property of part.applyScaleTo) {
+                  const px = /^([\d.]+)px$/.exec(style[property] ?? "");
+                  if (px) style[property] = `${Math.round(Number.parseFloat(px[1]!) * scale * 100) / 100}px`;
+                }
+              }
             }
             if (part.centredHitHeight) style.centredHitHeight = centredHitSize(element, rect, true);
             if (part.centredHitWidth) style.centredHitWidth = centredHitSize(element, rect, false);
@@ -559,30 +576,83 @@ export const createConformanceHarness = async (options: HarnessOptions): Promise
           }
           return result;
         },
-        { parts: testCase.parts, properties: testCase.properties ?? [...CONFORMANCE_PROPERTIES] as string[], excludeIndefinite },
+        { parts: partsToRead, properties, excludeIndefinite, state: testCase.state ?? "rest" },
       );
-      const isIndefiniteLoading = options.component === "loading-indicator" && testCase.id.includes("indeterminate");
-      if (!isIndefiniteLoading) {
-        await settle(page, { read: () => readParts(true) });
-      } else {
-        await settle(page);
-      }
-      const parts = await readParts(false);
-      // The state can also go away between the wait and this read: a finite
-      // animation that carries the marker can complete during the settle.
-      // The read is the state the case names only if the marker is still
-      // there, so a vanished one throws with the same diagnostics.
-      if (verified && !parts[verified.name]) {
-        const theme = themeLabel ?? testCase.scheme ?? "light";
-        throw new Error(`${testCase.id} (${theme}): the verified state vanished before the read: no element matches ${verified.selector}`);
-      }
-      await releaseState(page, state);
+      let snapshot: SnapshotCase | undefined;
+      const parts = await driveState(page, {
+        id: testCase.id,
+        state,
+        firstPart: testCase.parts[0]?.selector,
+        focusTarget: testCase.focusTarget,
+        probe: testCase.stateProbe,
+      }, async () => {
+        // A keyboard state lands after its key: a menu's ArrowDown opens the menu
+        // and moves focus to its first item a frame or more later, and a read
+        // taken at the first quiet frame sees an unfocused item -- in WebKit on a
+        // cold page that was an `outline-style: none` ring in the seed theme,
+        // which resolved to transparent (#00000000). The case's own state
+        // selector is the contract that the state landed; wait for it before
+        // settling, so the read is of the state the case names.
+        const verified = testCase.parts.find((part) => part.name === "verifiedState");
+        if (verified) {
+          // The same resolver and scope the read uses: the part's document flag,
+          // and `>>>` crossing into a shadow root.
+          const landed = await page.waitForFunction(
+            ({ selector, documentScope }) => {
+              const mount = document.querySelector("#mount");
+              if (!mount) return false;
+              if (selector === ":root") return true;
+              let scope: ParentNode = documentScope ? document : mount;
+              let found: Element | null = null;
+              for (const step of selector.split(">>>").map((entry) => entry.trim())) {
+                found = scope.querySelector(step);
+                if (!found) return false;
+                scope = found.shadowRoot ?? found;
+              }
+              return found !== null;
+            },
+            { selector: verified.selector, documentScope: verified.document ?? false },
+            { timeout: 5000, polling: 100 },
+          ).catch(() => null);
+          if (!landed) {
+            const theme = themeLabel ?? testCase.scheme ?? "light";
+            throw new Error(`${testCase.id} (${theme}): the verified state never landed: no element matches ${verified.selector}`);
+          }
+        }
+        const isIndefiniteLoading = options.component === "loading-indicator" && testCase.id.includes("indeterminate");
+        if (!isIndefiniteLoading) {
+          await settle(page, { read: () => readParts(true) });
+        } else {
+          await settle(page);
+        }
+        const parts = await readParts(false);
+        // The state can also go away between the wait and this read: a finite
+        // animation that carries the marker can complete during the settle.
+        // The read is the state the case names only if the marker is still
+        // there, so a vanished one throws with the same diagnostics.
+        if (verified && !parts[verified.name]) {
+          const theme = themeLabel ?? testCase.scheme ?? "light";
+          throw new Error(`${testCase.id} (${theme}): the verified state vanished before the read: no element matches ${verified.selector}`);
+        }
+        if (captureSnapshot && snapshotCaseIds?.has(testCase.id)) {
+          snapshot = await captureSnapshot(testCase);
+          const rootStyle = snapshot.nodes[0]?.style;
+          for (const [property, value] of probeVariables) {
+            if (rootStyle?.[property]?.trim().toLowerCase() !== value.toLowerCase()) {
+              throw new Error(`${testCase.id}: the probe override for ${property} was lost`);
+            }
+          }
+        }
+        return parts as CaseResult["parts"];
+      });
+      if (snapshotFile && snapshot) appendFileSync(snapshotFile, JSON.stringify(snapshot) + "\n");
       rows.push({
         id: testCase.id,
         state,
         density: testCase.density ?? 0,
         zoom: testCase.zoom ?? 1,
-        parts: parts as CaseResult["parts"],
+        parts,
+        ...(testCase.stateProbe && { stateReading: readState(testCase.stateProbe, parts, testCase.id) }),
       });
     }
     return rows;

@@ -7,7 +7,20 @@ import { createEmitter } from '../../core/state/emitter';
 import { warnUnknownValue } from '../../core/utils/warn';
 import { SegmentedButtonConfig, SegmentedButtonComponent, SegmentedButtonEvent, SelectionMode, Density, Segment } from './types';
 import { createBaseConfig, getContainerConfig, toDensity, densityValue } from './config';
-import { createSegment } from './segment';
+import { applySegmentSelectionRole, createSegment } from './segment';
+
+/** Applies the optional selection roles without changing keyboard handling or focus. */
+export function applySelectionSemantics(component: SegmentedButtonComponent, enabled: boolean): void {
+  const multi = component.element.getAttribute("data-mode") === SelectionMode.MULTI;
+  const role = enabled ? (multi ? "checkbox" : "radio") : undefined;
+  component.element.setAttribute("role", role === "radio" ? "radiogroup" : "group");
+  if (role === "radio") {
+    // A caller can declare more than one selected segment. Keep the first
+    // selected one when presenting the row as a radio group.
+    for (const segment of component.getSelected().slice(1)) segment.setSelected(false);
+  }
+  for (const segment of component.segments) applySegmentSelectionRole(segment, role);
+}
 
 /**
  * Creates a new Segmented Button component
@@ -77,9 +90,9 @@ const createSegmentedButton = (config: SegmentedButtonConfig = {}): SegmentedBut
       })
     );
     // Segments disabled in their own config stay disabled when the group is
-    // enabled again.
-    const ownDisabled = new Set(
-      segments.filter((_, index) => baseConfig.segments?.[index]?.disabled).map(segment => segment.value)
+    // enabled again. Keyed by segment instance so in-place value updates stay in sync.
+    const ownDisabled = new Set<Segment>(
+      segments.filter((_, index) => baseConfig.segments?.[index]?.disabled)
     );
 
     // Single selection always holds one segment: the first enabled one when
@@ -114,8 +127,50 @@ const createSegmentedButton = (config: SegmentedButtonConfig = {}): SegmentedBut
       }
     };
 
+    // One tab stop, on the first enabled segment even when another is selected.
+    // Left and Right move that stop and do not change the selection. They do
+    // not wrap. ArrowRight moves toward the start when the row's CSS direction
+    // is rtl; the dir attribute is not read.
+    let stop = -1;
+    const writeStops = (index: number) => {
+      stop = index;
+      for (const [at, segment] of segments.entries()) {
+        segment.element.tabIndex = at === index ? 0 : -1;
+      }
+    };
+    const keepStop = () => {
+      if (stop >= 0 && !segments[stop]?.isDisabled()) {
+        writeStops(stop);
+        return;
+      }
+      writeStops(segments.findIndex(segment => !segment.isDisabled()));
+    };
+    const handleSegmentKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      const origin = segments.findIndex(segment => segment.element === event.currentTarget);
+      const current = segments[origin];
+      if (!current || current.isDisabled()) return;
+      event.preventDefault();
+      const view = component.element.ownerDocument.defaultView;
+      const rtl = view?.getComputedStyle(component.element).direction === 'rtl';
+      const step = (event.key === 'ArrowRight') !== rtl ? 1 : -1;
+      let next = origin + step;
+      while (segments[next]?.isDisabled()) next += step;
+      if (!segments[next]) next = origin;
+      writeStops(next);
+      segments[next]!.element.focus({ preventScroll: true });
+    };
+    const handleSegmentFocus = (event: FocusEvent) => {
+      const index = segments.findIndex(segment => segment.element === event.currentTarget);
+      if (index < 0 || segments[index]!.isDisabled()) return;
+      writeStops(index);
+    };
+    keepStop();
+
     segments.forEach(segment => {
       segment.element.addEventListener('click', handleSegmentClick);
+      segment.element.addEventListener('keydown', handleSegmentKeyDown);
+      segment.element.addEventListener('focusin', handleSegmentFocus);
     });
 
     const segmentedButton: SegmentedButtonComponent = {
@@ -163,14 +218,16 @@ const createSegmentedButton = (config: SegmentedButtonConfig = {}): SegmentedBut
       enable() {
         component.element.classList.remove(`${prefix}-segmented-button--disabled`);
         segments.forEach(segment => {
-          if (!ownDisabled.has(segment.value)) segment.setDisabled(false);
+          if (!ownDisabled.has(segment)) segment.setDisabled(false);
         });
+        keepStop();
         return this;
       },
 
       disable() {
         component.element.classList.add(`${prefix}-segmented-button--disabled`);
         segments.forEach(segment => segment.setDisabled(true));
+        keepStop();
         return this;
       },
 
@@ -179,8 +236,12 @@ const createSegmentedButton = (config: SegmentedButtonConfig = {}): SegmentedBut
       },
 
       enableSegment(value) {
-        findSegmentByValue(value)?.setDisabled(false);
-        ownDisabled.delete(value);
+        const segment = findSegmentByValue(value);
+        if (segment) {
+          segment.setDisabled(false);
+          ownDisabled.delete(segment);
+          keepStop();
+        }
         return this;
       },
 
@@ -188,7 +249,8 @@ const createSegmentedButton = (config: SegmentedButtonConfig = {}): SegmentedBut
         const segment = findSegmentByValue(value);
         if (segment) {
           segment.setDisabled(true);
-          ownDisabled.add(value);
+          ownDisabled.add(segment);
+          keepStop();
         }
         return this;
       },
@@ -215,6 +277,8 @@ const createSegmentedButton = (config: SegmentedButtonConfig = {}): SegmentedBut
       destroy() {
         segments.forEach(segment => {
           segment.element.removeEventListener('click', handleSegmentClick);
+          segment.element.removeEventListener('keydown', handleSegmentKeyDown);
+          segment.element.removeEventListener('focusin', handleSegmentFocus);
           segment.destroy();
         });
         emitter.clear();
@@ -226,6 +290,7 @@ const createSegmentedButton = (config: SegmentedButtonConfig = {}): SegmentedBut
     // listener the caller adds afterwards.
     if (baseConfig.on?.change) segmentedButton.on('change', baseConfig.on.change);
 
+    if (baseConfig.selectionSemantics === true) applySelectionSemantics(segmentedButton, true);
     return segmentedButton;
   } catch (error) {
     console.error('Segmented Button creation error:', error);

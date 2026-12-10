@@ -48,6 +48,8 @@ describe("public configure-once Sass", () => {
   // are included in the stylesheet pin check.
   // Compact row touch extensions in components/_list.scss move it too.
   // The app bar pre-upgrade rules move the elements entry.
+  // The surface tint alias in themes/_base-theme.scss also moves the main entry.
+  // The XS connected inner/outer corner split in components/_button-group.scss moves main.
   // The select-owned menu cap in components/_select.scss moves the main digest.
   // The selected Small square uses the round token in components/_button.scss.
   // The held button ripple rule in components/_button.scss moves main.
@@ -72,7 +74,7 @@ describe("public configure-once Sass", () => {
     expect(css.includes("[data-theme-contrast=high]")).toBe(false);
     expect(css).toContain("prefers-contrast");
     expect(css).toContain("[dir=rtl]");
-    const selective = compile(`${configure} @use "themes/ocean"; @use "components/button";
+    const selective = compile(`${configure} @use "themes/vibrant"; @use "components/button";
       @use "elements/button" as preupgrade-button;`);
     expect(selective).toContain("x-button:not(:defined)");
     expect(selective.includes("[data-theme-contrast=medium]")).toBe(false);

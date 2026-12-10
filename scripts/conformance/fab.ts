@@ -12,17 +12,17 @@
  * bun run scripts/conformance/compose-tokens.ts --only=FabBaselineTokens,…`.
  */
 import { assertFixture, createConformanceHarness, fixtureEngine, selectFixtureCases, type Case } from "./measure";
+import type { StateProbe } from "./state-driver";
 
 const SIZES = ["default", "medium", "large"] as const;
 const VARIANTS = ["primary-container", "secondary-container", "tertiary-container", "primary", "secondary", "tertiary"] as const;
-
-const ICON = `<svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true"><path fill="currentColor" d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg>`;
 
 const parts = [
   { name: "root", selector: ".mtrl-fab" },
   { name: "icon", selector: ".mtrl-fab__icon" },
   { name: "state layer", selector: ".mtrl-fab", pseudo: "::before" as const },
 ];
+const rippleWave = { name: "ripple wave", selector: ".mtrl-ripple-wave" };
 
 const properties = [
   "height", "width", "minWidth", "maxWidth", "paddingLeft", "paddingRight", "gap", "columnGap",
@@ -32,17 +32,20 @@ const properties = [
   "opacity", "content", "display",
 ];
 
-type MountOptions = { variant?: string; size?: string };
+type MountOptions = { variant?: string; size?: string; emphasis?: "lowered" };
 
-/** One mount for every case; the icon rides on the module namespace. */
+/** Each themed page mounts its own icon. */
 const mount = (mtrl: Record<string, (...args: never[]) => unknown>, host: HTMLElement, config?: unknown) => {
   const options = (config ?? {}) as MountOptions;
-  const create = mtrl.createFab as unknown as (settings: Record<string, unknown>) => { element: HTMLElement };
-  const settings: Record<string, unknown> = { icon: mtrl.__icon, ariaLabel: "Create" };
+  const create = mtrl.createFab as unknown as (settings: Record<string, unknown>) => { element: HTMLElement; lower(): void };
+  const icon = `<svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true"><path fill="currentColor" d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg>`;
+  const settings: Record<string, unknown> = { icon, ariaLabel: "Create" };
   for (const key of ["variant", "size"] as const) {
     if (options[key] !== undefined) settings[key] = options[key];
   }
-  host.append(create(settings).element);
+  const fab = create(settings);
+  host.append(fab.element);
+  if (options.emphasis === "lowered") fab.lower();
 };
 
 const cases: Case[] = [];
@@ -51,6 +54,10 @@ const cases: Case[] = [];
 for (const size of SIZES) {
   cases.push({ id: `size/${size}/rest`, mount, config: { size }, parts, properties });
 }
+
+// The M3 small FAB is the library's default size; the case names it "small"
+// so the probe reads the token's `s` size context.
+cases.push({ id: "size/small/rest", mount, config: { size: "small" }, parts, properties });
 
 // The six colour styles, light and dark.
 for (const variant of VARIANTS) {
@@ -61,14 +68,65 @@ for (const variant of VARIANTS) {
 // States on the default style: the 8 % hover, 10 % focus and 10 % pressed
 // layers, and the hover elevation step the m3 states section names.
 for (const state of ["hover", "focus", "pressed"] as const) {
-  cases.push({ id: `primary-container/default/${state}`, state, mount, config: { variant: "primary-container" }, parts, properties });
+  cases.push({
+    id: `primary-container/default/${state}`, state, mount, config: { variant: "primary-container" },
+    parts: state === "pressed" ? [...parts, rippleWave] : parts, properties,
+  });
 }
+// The colour-state cases the generator routes for every other variant: the
+// steady state layer on hover and focus, and the held ripple wave on press.
+const stateProbe: StateProbe = {
+  target: { selector: ".mtrl-fab" },
+  layer: { part: "state layer" },
+};
+const pressedProbe: StateProbe = {
+  ...stateProbe,
+  marker: { selector: ".mtrl-fab .mtrl-ripple-wave" },
+  layer: { part: "ripple wave" },
+};
+for (const variant of ["primary", "secondary", "tertiary", "secondary-container", "tertiary-container"] as const) {
+  for (const state of ["hover", "focus", "pressed"] as const) {
+    cases.push({
+      id: `${variant}/default/${state}`,
+      state,
+      mount,
+      config: { variant },
+      parts: state === "pressed" ? [...parts, rippleWave] : parts,
+      properties,
+      stateProbe: state === "pressed" ? pressedProbe : stateProbe,
+    });
+  }
+}
+
+// Lowered elevation is a method on the control, not a colour. The twelve
+// primary, secondary and tertiary lowered tokens read this ladder.
+for (const variant of ["primary", "secondary", "tertiary"] as const) {
+  cases.push({
+    id: `${variant}/lowered/rest`,
+    mount,
+    config: { variant, emphasis: "lowered" },
+    parts,
+    properties,
+  });
+  for (const state of ["hover", "focus", "pressed"] as const) {
+    cases.push({
+      id: `${variant}/lowered/${state}`,
+      state,
+      mount,
+      config: { variant, emphasis: "lowered" },
+      parts: state === "pressed" ? [...parts, rippleWave] : parts,
+      properties,
+      stateProbe: state === "pressed" ? pressedProbe : stateProbe,
+    });
+  }
+}
+
 cases.push({
   id: "primary-container/default/pressed (ripple wave)",
   state: "pressed",
   mount,
   config: { variant: "primary-container" },
-  parts: [{ name: "root", selector: ".mtrl-fab" }, { name: "icon", selector: ".mtrl-fab__icon" }, { name: "ripple wave", selector: ".mtrl-ripple-wave" }],
+  parts: [{ name: "root", selector: ".mtrl-fab" }, { name: "icon", selector: ".mtrl-fab__icon" }, rippleWave],
   properties: ["opacity", "backgroundColor", "width", "height"],
 });
 
@@ -83,9 +141,6 @@ const chosen = selectFixtureCases(cases);
 const engine = fixtureEngine();
 
 const harness = await createConformanceHarness({ component: "fab", engine });
-await harness.page.evaluate((svg) => {
-  (window as unknown as { mtrl: Record<string, unknown> }).mtrl.__icon = svg;
-}, ICON);
 try {
   const rows = await harness.measure(chosen);
   assertFixture(rows);

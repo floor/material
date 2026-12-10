@@ -44,14 +44,16 @@ type MountOptions = {
   count?: number;
   selectFirst?: boolean;
   mixed?: boolean;
+  withLabelIcon?: boolean;
 };
 
 /** One mount for every case, taking its options as the case's data. */
 const mount = (mtrl: Record<string, (...args: never[]) => unknown>, host: HTMLElement, config?: unknown) => {
-  const { kind, size, variant, shape, density, orientation, selection, count, selectFirst, mixed } = (config ?? {}) as MountOptions;
+  const { kind, size, variant, shape, density, orientation, selection, count, selectFirst, mixed, withLabelIcon } = (config ?? {}) as MountOptions;
   const create = mtrl.createButtonGroup as unknown as (settings: Record<string, unknown>) => { element: HTMLElement };
   const buttons = Array.from({ length: count ?? 3 }, (_, index) => ({
     text: `B${index + 1}`, value: `b${index + 1}`,
+    ...(withLabelIcon ? { icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z"/></svg>' } : {}),
     ...(mixed && index === 0 ? { variant: "filled", size: "l", width: "wide" } : {}),
   }));
   const group = create({ kind, size, variant, shape, density, orientation, selection, buttons });
@@ -71,7 +73,13 @@ const cases: Case[] = [{
 
 // Standard groups: the padding between buttons per size (18/12/8/8/8 dp).
 for (const size of SIZES) {
-  cases.push({ id: `standard/${size}/rest`, mount, config: { kind: "standard", size }, parts, properties });
+  cases.push(
+    { id: `standard/${size}/rest`, mount, config: { kind: "standard", size }, parts, properties },
+    { id: `standard/square/${size}/rest`, mount, config: { kind: "standard", shape: "square", size }, parts, properties },
+    { id: `standard/${size}/outlined`, mount, config: { kind: "standard", size, variant: "outlined" }, parts, properties },
+    { id: `standard/${size}/label icon`, mount, config: { kind: "standard", size, withLabelIcon: true }, properties,
+      parts: [...parts, { name: "middleIcon", selector: ".mtrl-button:nth-child(2) .mtrl-button__icon" }] },
+  );
 }
 
 // Connected groups, round and square: the 2 dp gap and the inner corners
@@ -82,9 +90,18 @@ for (const shape of ["round", "square"] as const) {
   }
 }
 
+// A connected group of one round size s button: the group's container shape,
+// a full corner on all four sides of its only item.
+cases.push({ id: "connected/round/s/single", mount, config: { kind: "connected", size: "s", shape: "round", count: 1 }, parts, properties });
+
 // A connected group selects: the selected button becomes a pill (50 % corner).
 for (const shape of ["round", "square"] as const) {
-  cases.push({ id: `connected/${shape}/m/selected`, mount, config: { kind: "connected", size: "m", shape, selection: "single", selectFirst: true }, parts, properties });
+  for (const size of SIZES) {
+    cases.push({ id: `connected/${shape}/${size}/selected`, mount,
+      config: { kind: "connected", size, shape, selection: "single", selectFirst: true }, parts, properties });
+    cases.push({ id: `standard/${shape}/${size}/selected`, mount,
+      config: { kind: "standard", size, shape, selection: "single", selectFirst: true }, parts, properties });
+  }
 }
 
 // Density: four levels on a small group, whose buttons start at 40 dp.
@@ -122,8 +139,8 @@ cases.push({ id: "connected/m/vertical", mount, config: { kind: "connected", siz
 // group's pressed button widens while its neighbours narrow.
 for (const size of SIZES) {
   cases.push({ id: `connected/${size}/pressed (middle)`, state: "pressed", mount, config: { kind: "connected", size }, parts, properties });
+  cases.push({ id: `standard/${size}/pressed (middle)`, state: "pressed", mount, config: { kind: "standard", size }, parts, properties });
 }
-cases.push({ id: "standard/m/pressed (middle)", state: "pressed", mount, config: { kind: "standard", size: "m" }, parts, properties });
 
 // A standard group's toggle swaps its resting shape on selection (round to
 // square, as a standalone toggle button does).
@@ -153,11 +170,37 @@ cases.push({
 });
 
 const chosen = selectFixtureCases(cases);
+const chosenIds = new Set(chosen.map(({ id }) => id));
+const restByPress = new Map(SIZES.map(size => [`standard/${size}/pressed (middle)`, `standard/${size}/rest`]));
+const comparisonIds = new Set(chosen.flatMap(({ id }) => {
+  const rest = restByPress.get(id);
+  return rest ? [rest] : [];
+}));
 const engine = fixtureEngine();
 
 const harness = await createConformanceHarness({ component: "button-group", engine });
 try {
-  const rows = await harness.measure(chosen);
+  const measurements = await harness.measure(cases.filter(({ id }) => chosenIds.has(id) || comparisonIds.has(id)));
+  const byId = new Map(measurements.map(row => [row.id, row]));
+  const rows = measurements.filter(({ id }) => chosenIds.has(id));
+  for (const { id, parts } of rows) {
+    const rest = restByPress.get(id);
+    if (rest) {
+      const baseline = byId.get(rest)?.parts.middle?.rect.width;
+      const middle = parts.middle;
+      if (!baseline || !middle) throw new Error(`${id}: missing resting or pressed button box`);
+      // CSS layout quantizes the two box widths separately. Report change
+      // to one decimal place so subpixel layout precision isn't a drift.
+      middle.style.pressedWidthChange = `${Math.round(1000 * (middle.rect.width - baseline) / baseline) / 10}%`;
+    }
+    if (id.startsWith("connected/") && id.endsWith("/selected")) {
+      const first = parts.first;
+      const radius = first?.style.borderTopRightRadius;
+      if (!first?.rect.height || !radius) throw new Error(`${id}: missing selected inner corner`);
+      first.style.innerRadiusPercent = radius.endsWith("px")
+        ? `${Math.round(10000 * Number.parseFloat(radius) / first.rect.height) / 100}%` : radius;
+    }
+  }
   console.log(JSON.stringify({ component: "button-group", source: harness.source, engine, rows }, null, 2));
 } finally {
   await harness.close();

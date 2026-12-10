@@ -71,6 +71,7 @@ const SCHEME_ROLES = [
   "inverse-surface",
   "inverse-on-surface",
   "inverse-primary",
+  "surface-tint",
   "success",
   "on-success",
   "warning",
@@ -87,7 +88,7 @@ function rolesOf(scheme: DynamicScheme, prefix = "mtrl"): Record<string, string>
   const colors = new MaterialDynamicColors() as unknown as Record<string, () => { getArgb(scheme: DynamicScheme): number }>;
   const roles: Record<string, string> = {};
   for (const role of SCHEME_ROLES) {
-    expect(properties.get(`--${prefix}-sys-color-${role}`)).toBe(hexFromArgb(colors[camel(role)]().getArgb(scheme)));
+    expect(properties.get(`--${prefix}-sys-color-${role}`)).toBe(hexFromArgb(colors[camel(role === "surface-tint" ? "primary" : role)]().getArgb(scheme)));
     roles[role] = properties.get(`--${prefix}-sys-color-${role}`)!;
   }
   return roles;
@@ -119,9 +120,9 @@ const SEEDS = ["#6750a4", "#a86c00"] as const;
 const MODES = ["light", "dark"] as const;
 const CONTRASTS = [-1, 0, 0.5, 1] as const;
 
-test("the frozen fixture covers 34 reference roles alongside six runtime status roles", () => {
+test("the frozen fixture covers 34 reference roles alongside surface tint and six runtime status roles", () => {
   expect(fixture.roles).toHaveLength(34);
-  expect([...fixture.roles, ...STATUS_ROLES]).toEqual([...SCHEME_ROLES]);
+  expect([...fixture.roles, "surface-tint", ...STATUS_ROLES]).toEqual([...SCHEME_ROLES]);
   expect(fixture.schemes).toHaveLength(64);
   expect(fixture.schemes.reduce((total, row) => total + row.values.length, 0)).toBe(2176);
 });
@@ -136,7 +137,7 @@ test("every 2025 scheme matches the pre-cut port, value for value", () => {
     const expected = Object.fromEntries(fixture.roles.map((role, index) => [role, row.values[index]]));
     const applied = rolesOf(scheme);
     // The pre-cut oracle predates the six status roles on main. Keep every
-    // original reference value; rolesOf also checks all 40 applied roles.
+    // original reference value; rolesOf also checks all 41 applied roles.
     const referenceRoles = Object.fromEntries(fixture.roles.map((role) => [role, applied[role]]));
     expect(referenceRoles, `${row.variant} ${row.seed} ${row.mode} ${row.contrast}`).toEqual(expected);
     compared += row.values.length;

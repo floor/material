@@ -2,54 +2,26 @@
   "app-bar": {
     "AppBarTokens.kt": {
       "unmeasured": [
-        "AvatarSize",
-        "ContainerColor",
-        "ContainerElevation",
-        "ContainerShape",
-        "LeadingIconColor",
-        "OnScrollContainerColor",
-        "OnScrollContainerElevation",
-        "SubtitleColor",
-        "TitleColor",
-        "TrailingIconColor"
-      ]
+        "AvatarSize"
+      ],
+      "unmeasuredNotes": {
+        "AvatarSize": "The app bar has an application-owned logo slot but does not size an avatar."
+      }
     },
-    "AppBarLargeTokens.kt": {
-      "unmeasured": [
-        "ContainerHeight",
-        "TitleFont"
-      ]
-    },
-    "AppBarLargeFlexibleTokens.kt": {
-      "unmeasured": [
-        "ContainerHeight",
-        "LargeContainerHeight",
-        "SubtitleFont",
-        "TitleFont"
-      ]
-    },
-    "AppBarMediumTokens.kt": {
-      "unmeasured": [
-        "ContainerHeight",
-        "TitleFont"
-      ]
-    },
-    "AppBarMediumFlexibleTokens.kt": {
-      "unmeasured": [
-        "ContainerHeight",
-        "LargeContainerHeight",
-        "SubtitleFont",
-        "TitleFont"
-      ]
-    },
+    "AppBarLargeTokens.kt": {},
+    "AppBarLargeFlexibleTokens.kt": {},
+    "AppBarMediumTokens.kt": {},
+    "AppBarMediumFlexibleTokens.kt": {},
     "AppBarSmallTokens.kt": {
       "measured": {
         "ContainerHeight": "app-bar/container-height/small"
       },
       "unmeasured": [
-        "SubtitleFont",
-        "TitleFont"
-      ]
+        "SubtitleFont"
+      ],
+      "unmeasuredNotes": {
+        "SubtitleFont": "The native small layout has no subtitle. A compressed flexible bar can show one."
+      }
     }
   },
   "badge": {
@@ -62,8 +34,7 @@
   "bottom-app-bar": {
     "BottomAppBarTokens.kt": {
       "unmeasured": [
-        "ContainerElevation",
-        "ContainerShape"
+        "ContainerElevation"
       ]
     }
   },
@@ -86,297 +57,76 @@
         "PressedWidth",
         "Shape",
         "Width"
-      ]
+      ],
+      "unmeasuredNotes": {
+        "Color": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "ContainerWidth": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "DraggedColor": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "DraggedElevation": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "DraggedHeight": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "DraggedShape": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "DraggedWidth": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "Elevation": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "Height": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "PressedColor": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "PressedElevation": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "PressedHeight": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "PressedShape": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "PressedWidth": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "Shape": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle.",
+        "Width": "not implemented: this is Compose's vertical pane-resize drag handle, not the bottom sheet's 32 x 4 dp bar, and the library has no vertical drag handle."
+      }
     },
-    "SheetBottomTokens.kt": {
-      "unmeasured": [
-        "DockedDragHandleColor",
-        "DockedDragHandleHeight",
-        "DockedDragHandleWidth",
-        "DockedMinimizedContainerShape",
-        "DockedModalContainerElevation",
-        "DockedStandardContainerElevation",
-        "FocusIndicatorColor"
-      ]
-    }
+    "SheetBottomTokens.kt": {}
   },
   "button": {
     "BaselineButtonTokens.kt": {
       "unmeasured": [
-        "ContainerColor",
-        "ContainerElevation",
-        "ContainerHeight",
-        "ContainerShapeRound",
-        "ContainerShapeSquare",
-        "DisabledContainerColor",
-        "DisabledContainerElevation",
-        "DisabledContainerOpacity",
-        "DisabledIconColor",
-        "DisabledIconOpacity",
-        "DisabledLabelTextColor",
-        "DisabledLabelTextOpacity",
-        "FocusedContainerElevation",
-        "FocusedIconColor",
-        "FocusedLabelTextColor",
-        "HoveredContainerElevation",
-        "HoveredIconColor",
-        "HoveredLabelTextColor",
-        "IconColor",
-        "IconLabelSpace",
-        "IconSize",
-        "LabelTextColor",
-        "LabelTextSelectedColor",
-        "LabelTextUnselectedColor",
-        "LeadingSpace",
-        "PressedContainerElevation",
-        "PressedContainerShape",
-        "PressedIconColor",
-        "PressedLabelTextColor",
-        "SelectedContainerColor",
-        "SelectedContainerShapeRound",
-        "SelectedContainerShapeSquare",
-        "SelectedFocusedIconColor",
-        "SelectedFocusedLabelTextColor",
-        "SelectedHoveredIconColor",
-        "SelectedHoveredLabelTextColor",
-        "SelectedIconColor",
-        "SelectedPressedIconColor",
-        "SelectedPressedLabelTextColor",
-        "TrailingSpace",
-        "UnselectedContainerColor",
-        "UnselectedFocusedIconColor",
-        "UnselectedFocusedLabelTextColor",
-        "UnselectedHoveredIconColor",
-        "UnselectedHoveredLabelTextColor",
-        "UnselectedIconColor",
-        "UnselectedPressedIconColor",
-        "UnselectedPressedLabelTextColor"
+        "HoveredContainerElevation"
       ]
     },
     "ButtonLargeTokens.kt": {
-      "unmeasured": [
-        "ContainerShapeRound",
-        "OutlinedOutlineWidth",
-        "PressedContainerShape",
-        "SelectedContainerShapeRound",
-        "SelectedContainerShapeSquare",
-        "TrailingSpace"
-      ]
+      "unmeasured": []
     },
     "ButtonMediumTokens.kt": {
-      "unmeasured": [
-        "ContainerShapeRound",
-        "PressedContainerShape",
-        "SelectedContainerShapeRound",
-        "SelectedContainerShapeSquare",
-        "TrailingSpace"
-      ]
+      "unmeasured": []
     },
     "ButtonSmallTokens.kt": {
-      "unmeasured": [
-        "ContainerShapeRound",
-        "OutlinedOutlineWidth",
-        "PressedContainerShape",
-        "SelectedContainerShapeRound",
-        "TrailingSpace"
-      ]
+      "unmeasured": []
     },
     "ButtonXLargeTokens.kt": {
-      "unmeasured": [
-        "ContainerShapeRound",
-        "OutlinedOutlineWidth",
-        "PressedContainerShape",
-        "SelectedContainerShapeRound",
-        "SelectedContainerShapeSquare",
-        "TrailingSpace"
-      ]
+      "unmeasured": []
     },
     "ButtonXSmallTokens.kt": {
-      "unmeasured": [
-        "ContainerShapeRound",
-        "OutlinedOutlineWidth",
-        "PressedContainerShape",
-        "SelectedContainerShapeRound",
-        "SelectedContainerShapeSquare",
-        "TrailingSpace"
-      ]
+      "unmeasured": []
     },
     "ElevatedButtonTokens.kt": {
       "unmeasured": [
-        "ContainerColor",
-        "ContainerElevation",
-        "DisabledContainerColor",
-        "DisabledContainerElevation",
-        "DisabledContainerOpacity",
-        "DisabledIconColor",
-        "DisabledIconOpacity",
-        "DisabledLabelTextColor",
-        "DisabledLabelTextOpacity",
-        "FocusedContainerElevation",
-        "FocusedIconColor",
-        "FocusedLabelTextColor",
-        "HoveredContainerElevation",
-        "HoveredIconColor",
-        "HoveredLabelTextColor",
-        "IconColor",
-        "LabelTextColor",
-        "LabelTextSelectedColor",
-        "LabelTextUnselectedColor",
-        "PressedContainerElevation",
-        "PressedIconColor",
-        "PressedLabelTextColor",
-        "SelectedContainerColor",
-        "SelectedFocusedIconColor",
-        "SelectedFocusedLabelTextColor",
-        "SelectedHoveredIconColor",
-        "SelectedHoveredLabelTextColor",
-        "SelectedIconColor",
-        "SelectedPressedIconColor",
-        "SelectedPressedLabelTextColor",
-        "UnselectedContainerColor",
-        "UnselectedFocusedIconColor",
-        "UnselectedFocusedLabelTextColor",
-        "UnselectedHoveredIconColor",
-        "UnselectedHoveredLabelTextColor",
-        "UnselectedIconColor",
-        "UnselectedPressedIconColor",
-        "UnselectedPressedLabelTextColor"
+        "HoveredContainerElevation"
       ]
     },
     "FilledButtonTokens.kt": {
       "unmeasured": [
-        "DisabledContainerColor",
-        "DisabledContainerElevation",
-        "DisabledContainerOpacity",
-        "DisabledIconColor",
-        "DisabledIconOpacity",
-        "DisabledLabelTextColor",
-        "DisabledLabelTextOpacity",
-        "FocusedContainerElevation",
-        "FocusedIconColor",
-        "FocusedLabelTextColor",
-        "HoveredContainerElevation",
-        "HoveredIconColor",
-        "HoveredLabelTextColor",
-        "IconColor",
-        "LabelTextColor",
-        "LabelTextSelectedColor",
-        "LabelTextUnselectedColor",
-        "PressedContainerElevation",
-        "PressedIconColor",
-        "PressedLabelTextColor",
-        "SelectedContainerColor",
-        "SelectedFocusedIconColor",
-        "SelectedFocusedLabelTextColor",
-        "SelectedHoveredIconColor",
-        "SelectedHoveredLabelTextColor",
-        "SelectedIconColor",
-        "SelectedPressedIconColor",
-        "SelectedPressedLabelTextColor",
-        "UnselectedContainerColor",
-        "UnselectedFocusedIconColor",
-        "UnselectedFocusedLabelTextColor",
-        "UnselectedHoveredIconColor",
-        "UnselectedHoveredLabelTextColor",
-        "UnselectedIconColor",
-        "UnselectedPressedIconColor",
-        "UnselectedPressedLabelTextColor"
+        "HoveredContainerElevation"
       ]
     },
     "FilledTonalButtonTokens.kt": {
       "unmeasured": [
-        "ContainerColor",
-        "ContainerElevation",
-        "ContainerHeight",
-        "ContainerShape",
-        "DisabledContainerColor",
-        "DisabledContainerElevation",
-        "DisabledContainerOpacity",
-        "DisabledIconColor",
-        "DisabledIconOpacity",
-        "DisabledLabelTextColor",
-        "DisabledLabelTextOpacity",
-        "FocusContainerElevation",
-        "FocusIconColor",
-        "FocusLabelTextColor",
         "HoverContainerElevation",
-        "HoverIconColor",
-        "HoverLabelTextColor",
-        "IconColor",
-        "IconSize",
-        "LabelTextColor",
-        "LabelTextFont",
-        "PressedContainerElevation",
-        "PressedIconColor",
-        "PressedLabelTextColor"
-      ]
+        "LabelTextFont"
+      ],
+      "unmeasuredNotes": {
+        "LabelTextFont": "The measured default small tonal label has the pinned LabelLarge metrics in Chromium and WebKit. The typography role probe did not identify a unique role, so this measurement does not yet close the token."
+      }
     },
     "OutlinedButtonTokens.kt": {
-      "unmeasured": [
-        "DisabledContainerOpacity",
-        "DisabledIconColor",
-        "DisabledIconOpacity",
-        "DisabledLabelTextColor",
-        "DisabledLabelTextOpacity",
-        "DisabledOutlineColor",
-        "FocusedIconColor",
-        "FocusedLabelTextColor",
-        "FocusedOutlineColor",
-        "HoveredIconColor",
-        "HoveredLabelTextColor",
-        "HoveredOutlineColor",
-        "IconColor",
-        "LabelTextColor",
-        "OutlineColor",
-        "PressedIconColor",
-        "PressedLabelTextColor",
-        "PressedOutlineColor",
-        "SelectedContainerColor",
-        "SelectedDisabledContainerColor",
-        "SelectedFocusedIconColor",
-        "SelectedFocusedLabelTextColor",
-        "SelectedHoveredIconColor",
-        "SelectedHoveredLabelTextColor",
-        "SelectedIconColor",
-        "SelectedLabelTextColor",
-        "SelectedPressedIconColor",
-        "SelectedPressedLabelTextColor",
-        "UnselectedDisabledOutlineColor",
-        "UnselectedFocusedIconColor",
-        "UnselectedFocusedLabelTextColor",
-        "UnselectedFocusedOutlineColor",
-        "UnselectedHoveredIconColor",
-        "UnselectedHoveredLabelTextColor",
-        "UnselectedHoveredOutlineColor",
-        "UnselectedIconColor",
-        "UnselectedLabelTextColor",
-        "UnselectedPressedIconColor",
-        "UnselectedPressedLabelTextColor",
-        "UnselectedPressedOutlineColor"
-      ]
+      "unmeasured": []
     },
     "TextButtonTokens.kt": {
-      "unmeasured": [
-        "DisabledContainerColor",
-        "DisabledContainerOpacity",
-        "DisabledIconColor",
-        "DisabledIconOpacity",
-        "DisabledLabelColor",
-        "DisabledLabelOpacity",
-        "FocusedIconColor",
-        "FocusedLabelColor",
-        "HoveredIconColor",
-        "HoveredLabelColor",
-        "IconColor",
-        "LabelColor",
-        "PressedIconColor",
-        "PressedLabelColor"
-      ]
+      "unmeasured": []
     },
     "TonalButtonTokens.kt": {
       "unmeasured": [
-        "ContainerColor",
-        "ContainerElevation",
         "DisabledContainerColor",
         "DisabledContainerElevation",
         "DisabledContainerOpacity",
@@ -390,118 +140,32 @@
         "HoveredContainerElevation",
         "HoveredIconColor",
         "HoveredLabelTextColor",
-        "IconColor",
-        "LabelTextColor",
         "PressedContainerElevation",
         "PressedIconColor",
         "PressedLabelTextColor",
-        "SelectedContainerColor",
         "SelectedFocusedIconColor",
         "SelectedFocusedLabelTextColor",
         "SelectedHoveredIconColor",
         "SelectedHoveredLabelTextColor",
-        "SelectedIconColor",
-        "SelectedLabelTextColor",
         "SelectedPressedIconColor",
         "SelectedPressedLabelTextColor",
-        "UnselectedContainerColor",
         "UnselectedFocusedIconColor",
         "UnselectedFocusedLabelTextColor",
         "UnselectedHoveredIconColor",
         "UnselectedHoveredLabelTextColor",
-        "UnselectedIconColor",
-        "UnselectedLabelTextColor",
         "UnselectedPressedIconColor",
         "UnselectedPressedLabelTextColor"
       ]
     }
   },
   "button-group": {
-    "ButtonGroupSmallTokens.kt": {
-      "unmeasured": [
-        "ContainerHeight"
-      ]
-    },
-    "ButtonLargeTokens.kt": {
-      "unmeasured": [
-        "ContainerShapeRound",
-        "ContainerShapeSquare",
-        "IconLabelSpace",
-        "IconSize",
-        "LeadingSpace",
-        "OutlinedOutlineWidth",
-        "PressedContainerShape",
-        "SelectedContainerShapeRound",
-        "SelectedContainerShapeSquare",
-        "TrailingSpace"
-      ]
-    },
-    "ButtonMediumTokens.kt": {
-      "unmeasured": [
-        "ContainerShapeRound",
-        "ContainerShapeSquare",
-        "IconLabelSpace",
-        "IconSize",
-        "LeadingSpace",
-        "OutlinedOutlineWidth",
-        "PressedContainerShape",
-        "SelectedContainerShapeRound",
-        "SelectedContainerShapeSquare",
-        "TrailingSpace"
-      ]
-    },
-    "ButtonSmallTokens.kt": {
-      "unmeasured": [
-        "ContainerShapeRound",
-        "ContainerShapeSquare",
-        "IconLabelSpace",
-        "IconSize",
-        "LeadingSpace",
-        "OutlinedOutlineWidth",
-        "PressedContainerShape",
-        "SelectedContainerShapeRound",
-        "SelectedContainerShapeSquare",
-        "TrailingSpace"
-      ]
-    },
-    "ButtonXLargeTokens.kt": {
-      "unmeasured": [
-        "ContainerShapeRound",
-        "ContainerShapeSquare",
-        "IconLabelSpace",
-        "IconSize",
-        "LeadingSpace",
-        "OutlinedOutlineWidth",
-        "PressedContainerShape",
-        "SelectedContainerShapeRound",
-        "SelectedContainerShapeSquare",
-        "TrailingSpace"
-      ]
-    },
-    "ButtonXSmallTokens.kt": {
-      "unmeasured": [
-        "ContainerShapeRound",
-        "ContainerShapeSquare",
-        "IconLabelSpace",
-        "IconSize",
-        "LeadingSpace",
-        "OutlinedOutlineWidth",
-        "PressedContainerShape",
-        "SelectedContainerShapeRound",
-        "SelectedContainerShapeSquare",
-        "TrailingSpace"
-      ]
-    },
-    "ConnectedButtonGroupSmallTokens.kt": {
-      "unmeasured": [
-        "BetweenSpace",
-        "ContainerHeight",
-        "ContainerShape",
-        "InnerCornerCornerSize",
-        "PressedInnerCornerCornerSize",
-        "SelectedInnerCornerCornerSizePercent"
-      ]
-    }
+    "ButtonGroupSmallTokens.kt": {},
+    "ButtonLargeTokens.kt": {},
+    "ButtonMediumTokens.kt": {},
+    "ButtonSmallTokens.kt": {},
+    "ButtonXLargeTokens.kt": {},
+    "ButtonXSmallTokens.kt": {},
+    "ConnectedButtonGroupSmallTokens.kt": {}
   },
   "card": {
     "ElevatedCardTokens.kt": {
@@ -553,288 +217,18 @@
   },
   "carousel": {},
   "checkbox": {
-    "CheckboxTokens.kt": {
-      "unmeasured": [
-        "FocusIndicatorColor",
-        "SelectedDisabledContainerColor",
-        "SelectedDisabledContainerOpacity",
-        "SelectedDisabledContainerOutlineWidth",
-        "SelectedDisabledIconColor",
-        "SelectedErrorContainerColor",
-        "SelectedErrorFocusContainerColor",
-        "SelectedErrorFocusIconColor",
-        "SelectedErrorHoverContainerColor",
-        "SelectedErrorHoverIconColor",
-        "SelectedErrorIconColor",
-        "SelectedErrorPressedContainerColor",
-        "SelectedErrorPressedIconColor",
-        "SelectedFocusContainerColor",
-        "SelectedFocusIconColor",
-        "SelectedFocusOutlineWidth",
-        "SelectedHoverContainerColor",
-        "SelectedHoverIconColor",
-        "SelectedHoverOutlineWidth",
-        "SelectedIconColor",
-        "SelectedOutlineWidth",
-        "SelectedPressedContainerColor",
-        "SelectedPressedIconColor",
-        "SelectedPressedOutlineWidth",
-        "StateLayerShape",
-        "UnselectedDisabledContainerOpacity",
-        "UnselectedDisabledOutlineColor",
-        "UnselectedDisabledOutlineWidth",
-        "UnselectedErrorFocusOutlineColor",
-        "UnselectedErrorHoverOutlineColor",
-        "UnselectedErrorOutlineColor",
-        "UnselectedErrorPressedOutlineColor",
-        "UnselectedFocusOutlineColor",
-        "UnselectedFocusOutlineWidth",
-        "UnselectedHoverOutlineColor",
-        "UnselectedHoverOutlineWidth",
-        "UnselectedOutlineColor",
-        "UnselectedOutlineWidth",
-        "UnselectedPressedOutlineColor",
-        "UnselectedPressedOutlineWidth"
-      ]
-    }
+    "CheckboxTokens.kt": {}
   },
   "chips": {
-    "AssistChipTokens.kt": {
-      "unmeasured": [
-        "DisabledIconColor",
-        "DisabledIconOpacity",
-        "DisabledLabelTextColor",
-        "DisabledLabelTextOpacity",
-        "DraggedContainerElevation",
-        "DraggedIconColor",
-        "DraggedLabelTextColor",
-        "ElevatedContainerColor",
-        "ElevatedContainerElevation",
-        "ElevatedDisabledContainerColor",
-        "ElevatedDisabledContainerElevation",
-        "ElevatedDisabledContainerOpacity",
-        "ElevatedFocusContainerElevation",
-        "ElevatedHoverContainerElevation",
-        "ElevatedPressedContainerElevation",
-        "FlatContainerElevation",
-        "FlatDisabledOutlineColor",
-        "FlatDisabledOutlineOpacity",
-        "FlatFocusOutlineColor",
-        "FlatOutlineColor",
-        "FlatOutlineWidth",
-        "FocusIconColor",
-        "FocusIndicatorColor",
-        "FocusLabelTextColor",
-        "HoverIconColor",
-        "HoverLabelTextColor",
-        "IconColor",
-        "LabelTextColor",
-        "LabelTextFont",
-        "PressedIconColor",
-        "PressedLabelTextColor"
-      ]
-    },
-    "ChipsTokens.kt": {
-      "unmeasured": [
-        "AvatarShape",
-        "AvatarSize",
-        "ContainerElevation",
-        "DisabledLabelTextColor",
-        "DisabledLeadingIconColor",
-        "DisabledTrailingIconColor",
-        "DraggedContainerElevation",
-        "FocusedIndicatorColor",
-        "Height",
-        "LabelText",
-        "PressedShape",
-        "SelectedContainerColor",
-        "SelectedDisabledContainerColor",
-        "SelectedDisabledContainerOpacity",
-        "SelectedLabelTextColor",
-        "SelectedLeadingIconColor",
-        "SelectedOutlineWidth",
-        "SelectedTrailingIconColor",
-        "UnselectedDisabledOutlineColor",
-        "UnselectedDisabledOutlineOpacity",
-        "UnselectedLabelTextColor",
-        "UnselectedLeadingIconColor",
-        "UnselectedOutlineColor",
-        "UnselectedOutlineWidth",
-        "UnselectedShape",
-        "UnselectedTrailingIconColor"
-      ]
-    },
-    "FilterChipTokens.kt": {
-      "unmeasured": [
-        "DisabledLabelTextColor",
-        "DisabledLabelTextOpacity",
-        "DisabledLeadingIconColor",
-        "DisabledLeadingIconOpacity",
-        "DisabledTrailingIconColor",
-        "DisabledTrailingIconOpacity",
-        "DraggedContainerElevation",
-        "ElevatedContainerElevation",
-        "ElevatedDisabledContainerColor",
-        "ElevatedDisabledContainerElevation",
-        "ElevatedDisabledContainerOpacity",
-        "ElevatedFocusContainerElevation",
-        "ElevatedHoverContainerElevation",
-        "ElevatedPressedContainerElevation",
-        "ElevatedSelectedContainerColor",
-        "ElevatedUnselectedContainerColor",
-        "FlatContainerElevation",
-        "FlatDisabledSelectedContainerColor",
-        "FlatDisabledSelectedContainerOpacity",
-        "FlatDisabledUnselectedOutlineColor",
-        "FlatDisabledUnselectedOutlineOpacity",
-        "FlatSelectedFocusContainerElevation",
-        "FlatSelectedHoverContainerElevation",
-        "FlatSelectedOutlineWidth",
-        "FlatSelectedPressedContainerElevation",
-        "FlatUnselectedFocusContainerElevation",
-        "FlatUnselectedFocusOutlineColor",
-        "FlatUnselectedHoverContainerElevation",
-        "FlatUnselectedOutlineColor",
-        "FlatUnselectedOutlineWidth",
-        "FlatUnselectedPressedContainerElevation",
-        "FocusIndicatorColor",
-        "IconSize",
-        "LabelTextFont",
-        "SelectedDraggedLabelTextColor",
-        "SelectedDraggedLeadingIconColor",
-        "SelectedDraggedTrailingIconColor",
-        "SelectedFocusLabelTextColor",
-        "SelectedFocusLeadingIconColor",
-        "SelectedFocusTrailingIconColor",
-        "SelectedHoverLabelTextColor",
-        "SelectedHoverLeadingIconColor",
-        "SelectedHoverTrailingIconColor",
-        "SelectedLabelTextColor",
-        "SelectedLeadingIconColor",
-        "SelectedPressedLabelTextColor",
-        "SelectedPressedLeadingIconColor",
-        "SelectedPressedTrailingIconColor",
-        "SelectedTrailingIconColor",
-        "UnselectedDraggedLabelTextColor",
-        "UnselectedDraggedLeadingIconColor",
-        "UnselectedDraggedTrailingIconColor",
-        "UnselectedFocusLabelTextColor",
-        "UnselectedFocusLeadingIconColor",
-        "UnselectedFocusTrailingIconColor",
-        "UnselectedHoverLabelTextColor",
-        "UnselectedHoverLeadingIconColor",
-        "UnselectedHoverTrailingIconColor",
-        "UnselectedLabelTextColor",
-        "UnselectedLeadingIconColor",
-        "UnselectedPressedLabelTextColor",
-        "UnselectedPressedLeadingIconColor",
-        "UnselectedPressedTrailingIconColor",
-        "UnselectedTrailingIconColor"
-      ]
-    },
-    "InputChipTokens.kt": {
-      "unmeasured": [
-        "ContainerElevation",
-        "DisabledAvatarOpacity",
-        "DisabledLabelTextColor",
-        "DisabledLabelTextOpacity",
-        "DisabledLeadingIconColor",
-        "DisabledLeadingIconOpacity",
-        "DisabledSelectedContainerColor",
-        "DisabledSelectedContainerOpacity",
-        "DisabledTrailingIconColor",
-        "DisabledTrailingIconOpacity",
-        "DisabledUnselectedOutlineColor",
-        "DisabledUnselectedOutlineOpacity",
-        "DraggedContainerElevation",
-        "FocusIndicatorColor",
-        "LabelTextFont",
-        "LeadingIconSize",
-        "SelectedContainerColor",
-        "SelectedDraggedLabelTextColor",
-        "SelectedDraggedLeadingIconColor",
-        "SelectedDraggedTrailingIconColor",
-        "SelectedFocusLabelTextColor",
-        "SelectedFocusLeadingIconColor",
-        "SelectedFocusTrailingIconColor",
-        "SelectedHoverLabelTextColor",
-        "SelectedHoverLeadingIconColor",
-        "SelectedHoverTrailingIconColor",
-        "SelectedLabelTextColor",
-        "SelectedLeadingIconColor",
-        "SelectedOutlineWidth",
-        "SelectedPressedLabelTextColor",
-        "SelectedPressedLeadingIconColor",
-        "SelectedPressedTrailingIconColor",
-        "SelectedTrailingIconColor",
-        "TrailingIconSize",
-        "UnselectedDraggedLabelTextColor",
-        "UnselectedDraggedLeadingIconColor",
-        "UnselectedDraggedTrailingIconColor",
-        "UnselectedFocusLabelTextColor",
-        "UnselectedFocusLeadingIconColor",
-        "UnselectedFocusOutlineColor",
-        "UnselectedFocusTrailingIconColor",
-        "UnselectedHoverLabelTextColor",
-        "UnselectedHoverLeadingIconColor",
-        "UnselectedHoverTrailingIconColor",
-        "UnselectedLabelTextColor",
-        "UnselectedLeadingIconColor",
-        "UnselectedOutlineColor",
-        "UnselectedOutlineWidth",
-        "UnselectedPressedLabelTextColor",
-        "UnselectedPressedLeadingIconColor",
-        "UnselectedPressedTrailingIconColor",
-        "UnselectedTrailingIconColor"
-      ]
-    },
-    "SuggestionChipTokens.kt": {
-      "unmeasured": [
-        "DisabledLabelTextColor",
-        "DisabledLabelTextOpacity",
-        "DisabledLeadingIconColor",
-        "DisabledLeadingIconOpacity",
-        "DraggedContainerElevation",
-        "DraggedLabelTextColor",
-        "DraggedLeadingIconColor",
-        "ElevatedContainerColor",
-        "ElevatedContainerElevation",
-        "ElevatedDisabledContainerColor",
-        "ElevatedDisabledContainerElevation",
-        "ElevatedDisabledContainerOpacity",
-        "ElevatedFocusContainerElevation",
-        "ElevatedHoverContainerElevation",
-        "ElevatedPressedContainerElevation",
-        "FlatContainerElevation",
-        "FlatDisabledOutlineColor",
-        "FlatDisabledOutlineOpacity",
-        "FlatFocusOutlineColor",
-        "FlatOutlineColor",
-        "FlatOutlineWidth",
-        "FocusIndicatorColor",
-        "FocusLabelTextColor",
-        "FocusLeadingIconColor",
-        "HoverLabelTextColor",
-        "HoverLeadingIconColor",
-        "LabelTextColor",
-        "LabelTextFont",
-        "LeadingIconColor",
-        "LeadingIconSize",
-        "PressedLabelTextColor",
-        "PressedLeadingIconColor"
-      ]
-    }
+    "AssistChipTokens.kt": {},
+    "ChipsTokens.kt": {},
+    "FilterChipTokens.kt": {},
+    "InputChipTokens.kt": {},
+    "SuggestionChipTokens.kt": {}
   },
   "datepicker": {
     "DateInputModalTokens.kt": {
       "unmeasured": [
-        "ContainerColor",
-        "ContainerElevation",
-        "ContainerHeight",
-        "ContainerShape",
-        "ContainerWidth",
-        "HeaderContainerHeight",
-        "HeaderContainerWidth",
         "HeaderHeadlineColor",
         "HeaderHeadlineFont",
         "HeaderSupportingTextColor",
@@ -846,44 +240,21 @@
     },
     "DatePickerModalTokens.kt": {
       "unmeasured": [
-        "ContainerElevation",
-        "ContainerHeight",
-        "DateContainerHeight",
-        "DateContainerShape",
-        "DateContainerWidth",
         "DateLabelTextFont",
-        "DateSelectedContainerColor",
         "DateSelectedLabelTextColor",
-        "DateStateLayerHeight",
-        "DateStateLayerShape",
-        "DateStateLayerWidth",
         "DateTodayContainerOutlineColor",
-        "DateTodayContainerOutlineWidth",
         "DateTodayLabelTextColor",
         "DateUnselectedLabelTextColor",
-        "HeaderContainerHeight",
-        "HeaderContainerWidth",
         "HeaderHeadlineColor",
         "HeaderHeadlineFont",
         "HeaderSupportingTextColor",
         "HeaderSupportingTextFont",
-        "RangeSelectionActiveIndicatorContainerColor",
-        "RangeSelectionActiveIndicatorContainerHeight",
-        "RangeSelectionActiveIndicatorContainerShape",
-        "RangeSelectionContainerElevation",
-        "RangeSelectionContainerShape",
-        "RangeSelectionHeaderContainerHeight",
         "RangeSelectionHeaderHeadlineFont",
         "RangeSelectionMonthSubheadColor",
         "RangeSelectionMonthSubheadFont",
         "SelectionDateInRangeLabelTextColor",
-        "SelectionYearContainerHeight",
         "SelectionYearLabelTextFont",
-        "SelectionYearSelectedContainerColor",
         "SelectionYearSelectedLabelTextColor",
-        "SelectionYearStateLayerHeight",
-        "SelectionYearStateLayerShape",
-        "SelectionYearStateLayerWidth",
         "SelectionYearUnselectedLabelTextColor",
         "WeekdaysLabelTextColor",
         "WeekdaysLabelTextFont"
@@ -924,272 +295,103 @@
   },
   "extended-fab": {
     "ExtendedFabLargeTokens.kt": {
-      "unmeasured": [
-        "ContainerShape",
-        "LeadingSpace",
-        "TrailingSpace"
-      ]
+      "unmeasured": []
     },
     "ExtendedFabMediumTokens.kt": {
-      "unmeasured": [
-        "LeadingSpace",
-        "TrailingSpace"
-      ]
+      "unmeasured": []
     },
     "ExtendedFabPrimaryTokens.kt": {
       "unmeasured": [
-        "ContainerColor",
-        "ContainerElevation",
-        "ContainerHeight",
-        "ContainerShape",
-        "FocusContainerElevation",
-        "FocusIconColor",
-        "FocusLabelTextColor",
-        "HoverContainerElevation",
-        "HoverIconColor",
-        "HoverLabelTextColor",
-        "IconColor",
-        "IconSize",
-        "LabelTextColor",
-        "LabelTextFont",
         "LoweredContainerElevation",
         "LoweredFocusContainerElevation",
         "LoweredHoverContainerElevation",
-        "LoweredPressedContainerElevation",
-        "PressedContainerElevation",
-        "PressedIconColor",
-        "PressedLabelTextColor"
+        "LoweredPressedContainerElevation"
       ]
     },
     "ExtendedFabSmallTokens.kt": {
-      "unmeasured": [
-        "ContainerShape",
-        "LeadingSpace",
-        "TrailingSpace"
-      ]
+      "unmeasured": []
     }
   },
   "fab": {
     "FabBaselineTokens.kt": {
-      "unmeasured": [
-        "ContainerShape"
-      ]
+      "unmeasured": []
     },
     "FabLargeTokens.kt": {
-      "unmeasured": [
-        "ContainerShape"
-      ]
+      "unmeasured": []
     },
     "FabMediumTokens.kt": {},
     "FabPrimaryContainerTokens.kt": {
-      "unmeasured": [
-        "ContainerColor",
-        "ContainerElevation",
-        "FocusedContainerElevation",
-        "FocusedIconColor",
-        "HoveredContainerElevation",
-        "HoveredIconColor",
-        "IconColor",
-        "PressedContainerElevation",
-        "PressedIconColor"
-      ]
+      "unmeasured": []
     },
     "FabSecondaryContainerTokens.kt": {
-      "unmeasured": [
-        "ContainerColor",
-        "ContainerElevation",
-        "FocusedContainerElevation",
-        "FocusedIconColor",
-        "HoveredContainerElevation",
-        "HoveredIconColor",
-        "IconColor",
-        "PressedContainerElevation",
-        "PressedIconColor"
-      ]
+      "unmeasured": []
     },
     "FabSmallTokens.kt": {
-      "unmeasured": [
-        "ContainerHeight",
-        "ContainerShape",
-        "ContainerWidth",
-        "IconSize"
-      ]
+      "unmeasured": []
     }
   },
   "fab-menu": {
     "FabMenuBaselineTokens.kt": {
-      "unmeasured": [
-        "CloseButtonBetweenSpace",
-        "CloseButtonContainerElevation",
-        "CloseButtonContainerShape",
-        "CloseButtonContainerWidth",
-        "ListItemBetweenSpace",
-        "ListItemContainerElevation",
-        "ListItemContainerShape",
-        "ListItemIconLabelSpace",
-        "ListItemLeadingSpace",
-        "ListItemTrailingSpace"
-      ]
+      "unmeasured": []
     }
   },
   "icon-button": {
     "FilledIconButtonTokens.kt": {
-      "unmeasured": [
-        "Color",
-        "ContainerColor",
-        "DisabledColor",
-        "DisabledContainerColor",
-        "DisabledContainerOpacity",
-        "DisabledOpacity",
-        "FocusedColor",
-        "HoveredColor",
-        "PressedColor",
-        "SelectedColor",
-        "SelectedContainerColor",
-        "SelectedFocusedColor",
-        "SelectedHoveredColor",
-        "SelectedPressedColor",
-        "UnselectedColor",
-        "UnselectedContainerColor",
-        "UnselectedFocusedColor",
-        "UnselectedHoveredColor",
-        "UnselectedPressedColor"
-      ]
+      "measured": {
+        "SelectedFocusedColor": "icon-button/m3/icon-button/filled/selected/focused/icon/color",
+        "SelectedHoveredColor": "icon-button/m3/icon-button/filled/selected/hovered/icon/color",
+        "SelectedPressedColor": "icon-button/m3/icon-button/filled/selected/pressed/icon/color",
+        "UnselectedFocusedColor": "icon-button/m3/icon-button/filled/unselected/focused/icon/color",
+        "UnselectedHoveredColor": "icon-button/m3/icon-button/filled/unselected/hovered/icon/color",
+        "UnselectedPressedColor": "icon-button/m3/icon-button/filled/unselected/pressed/icon/color"
+      }
     },
     "FilledTonalIconButtonTokens.kt": {
-      "unmeasured": [
-        "Color",
-        "ContainerColor",
-        "DisabledColor",
-        "DisabledContainerColor",
-        "DisabledContainerOpacity",
-        "DisabledOpacity",
-        "FocusedColor",
-        "HoveredColor",
-        "PressedColor",
-        "SelectedColor",
-        "SelectedContainerColor",
-        "SelectedFocusedColor",
-        "SelectedHoveredColor",
-        "SelectedPressedColor",
-        "UnselectedColor",
-        "UnselectedContainerColor",
-        "UnselectedFocusedColor",
-        "UnselectedHoveredColor",
-        "UnselectedPressedColor"
-      ]
+      "measured": {
+        "FocusedColor": "icon-button/m3/icon-button/tonal/focused/icon/color",
+        "HoveredColor": "icon-button/m3/icon-button/tonal/hovered/icon/color",
+        "PressedColor": "icon-button/m3/icon-button/tonal/pressed/icon/color",
+        "SelectedFocusedColor": "icon-button/m3/icon-button/tonal/selected/focused/icon/color",
+        "SelectedHoveredColor": "icon-button/m3/icon-button/tonal/selected/hovered/icon/color",
+        "SelectedPressedColor": "icon-button/m3/icon-button/tonal/selected/pressed/icon/color",
+        "UnselectedFocusedColor": "icon-button/m3/icon-button/tonal/unselected/focused/icon/color",
+        "UnselectedHoveredColor": "icon-button/m3/icon-button/tonal/unselected/hovered/icon/color",
+        "UnselectedPressedColor": "icon-button/m3/icon-button/tonal/unselected/pressed/icon/color"
+      }
     },
     "IconButtonTokens.kt": {
-      "unmeasured": [
-        "Color",
-        "DisabledColor",
-        "DisabledOpacity",
-        "FocusedColor",
-        "HoveredColor",
-        "PressedColor",
-        "SelectedColor",
-        "SelectedFocusedColor",
-        "SelectedHoveredColor",
-        "SelectedPressedColor",
-        "UnselectedColor",
-        "UnselectedFocusedColor",
-        "UnselectedHoveredColor",
-        "UnselectedPressedColor"
-      ]
+      "measured": {
+        "HoveredColor": "icon-button/m3/icon-button/hovered/icon/color",
+        "PressedColor": "icon-button/m3/icon-button/pressed/icon/color",
+        "SelectedFocusedColor": "icon-button/m3/icon-button/selected/focused/icon/color",
+        "SelectedHoveredColor": "icon-button/m3/icon-button/selected/hovered/icon/color",
+        "SelectedPressedColor": "icon-button/m3/icon-button/selected/pressed/icon/color",
+        "UnselectedFocusedColor": "icon-button/m3/icon-button/standard/unselected/focused/icon/color",
+        "UnselectedHoveredColor": "icon-button/m3/icon-button/standard/unselected/hovered/icon/color",
+        "UnselectedPressedColor": "icon-button/m3/icon-button/standard/unselected/pressed/icon/color"
+      }
     },
-    "LargeIconButtonTokens.kt": {
-      "unmeasured": [
-        "IconSize",
-        "NarrowLeadingSpace",
-        "NarrowTrailingSpace",
-        "OutlinedOutlineWidth",
-        "SelectedContainerShapeRound",
-        "SelectedContainerShapeSquare",
-        "UniformLeadingSpace",
-        "UniformTrailingSpace",
-        "WideLeadingSpace",
-        "WideTrailingSpace"
-      ]
-    },
-    "MediumIconButtonTokens.kt": {
-      "unmeasured": [
-        "DefaultLeadingSpace",
-        "DefaultTrailingSpace",
-        "IconSize",
-        "NarrowLeadingSpace",
-        "NarrowTrailingSpace",
-        "OutlinedOutlineWidth",
-        "SelectedContainerShapeRound",
-        "SelectedContainerShapeSquare",
-        "WideLeadingSpace",
-        "WideTrailingSpace"
-      ]
-    },
+    "LargeIconButtonTokens.kt": {},
+    "MediumIconButtonTokens.kt": {},
     "OutlinedIconButtonTokens.kt": {
-      "unmeasured": [
-        "Color",
-        "DisabledColor",
-        "DisabledOpacity",
-        "DisabledOutlineColor",
-        "FocusedColor",
-        "HoveredColor",
-        "PressedColor",
-        "SelectedColor",
-        "SelectedContainerColor",
-        "SelectedDisabledContainerColor",
-        "SelectedDisabledContainerOpacity",
-        "SelectedFocusedColor",
-        "SelectedHoveredColor",
-        "SelectedPressedColor",
-        "UnselectedColor",
-        "UnselectedDisabledOutlineColor",
-        "UnselectedFocusedColor",
-        "UnselectedHoveredColor",
-        "UnselectedOutlineColor",
-        "UnselectedPressedColor"
-      ]
+      "measured": {
+        "FocusedColor": "icon-button/m3/icon-button/outlined/focused/icon/color",
+        "HoveredColor": "icon-button/m3/icon-button/outlined/hovered/icon/color",
+        "PressedColor": "icon-button/m3/icon-button/outlined/pressed/icon/color",
+        "SelectedDisabledContainerColor": "icon-button/m3/icon-button/outlined/selected/disabled/container/color",
+        "SelectedDisabledContainerOpacity": "icon-button/m3/icon-button/outlined/selected/disabled/container/opacity",
+        "SelectedFocusedColor": "icon-button/m3/icon-button/outlined/selected/focused/icon/color",
+        "SelectedHoveredColor": "icon-button/m3/icon-button/outlined/selected/hovered/icon/color",
+        "SelectedPressedColor": "icon-button/m3/icon-button/outlined/selected/pressed/icon/color",
+        "UnselectedDisabledOutlineColor": "icon-button/m3/icon-button/outlined/unselected/disabled/outline/color",
+        "UnselectedFocusedColor": "icon-button/m3/icon-button/outlined/unselected/focused/icon/color",
+        "UnselectedHoveredColor": "icon-button/m3/icon-button/outlined/unselected/hovered/icon/color",
+        "UnselectedPressedColor": "icon-button/m3/icon-button/outlined/unselected/pressed/icon/color"
+      }
     },
-    "SmallIconButtonTokens.kt": {
-      "unmeasured": [
-        "DefaultLeadingSpace",
-        "DefaultTrailingSpace",
-        "NarrowLeadingSpace",
-        "NarrowTrailingSpace",
-        "OutlinedOutlineWidth",
-        "SelectedContainerShapeRound",
-        "SelectedContainerShapeSquare",
-        "WideLeadingSpace",
-        "WideTrailingSpace"
-      ]
-    },
-    "XLargeIconButtonTokens.kt": {
-      "unmeasured": [
-        "DefaultLeadingSpace",
-        "DefaultTrailingSpace",
-        "IconSize",
-        "NarrowLeadingSpace",
-        "NarrowTrailingSpace",
-        "OutlinedOutlineWidth",
-        "SelectedContainerShapeRound",
-        "SelectedContainerShapeSquare",
-        "WideLeadingSpace",
-        "WideTrailingSpace"
-      ]
-    },
-    "XSmallIconButtonTokens.kt": {
-      "unmeasured": [
-        "DefaultLeadingSpace",
-        "DefaultTrailingSpace",
-        "IconSize",
-        "NarrowLeadingSpace",
-        "NarrowTrailingSpace",
-        "OutlinedOutlineWidth",
-        "SelectedContainerShapeRound",
-        "SelectedContainerShapeSquare",
-        "WideLeadingSpace",
-        "WideTrailingSpace"
-      ]
-    }
+    "SmallIconButtonTokens.kt": {},
+    "XLargeIconButtonTokens.kt": {},
+    "XSmallIconButtonTokens.kt": {}
   },
   "list": {
     "ExpandedListTokens.kt": {
@@ -1294,10 +496,6 @@
   "loading-indicator": {
     "LoadingIndicatorTokens.kt": {
       "unmeasured": [
-        "ActiveIndicatorColor",
-        "ActiveSize",
-        "ContainedActiveColor",
-        "ContainedContainerColor",
         "ContainerShape"
       ]
     }
@@ -1440,35 +638,9 @@
     }
   },
   "navigation-bar": {
-    "NavigationBarTokens.kt": {
-      "unmeasured": [
-        "ContainerElevation",
-        "ItemActiveIndicatorColor",
-        "ItemActiveIndicatorIconLabelSpace",
-        "ItemActiveIndicatorShape",
-        "ItemActiveLabelTextColor",
-        "ItemBetweenSpace",
-        "ItemInactiveIconColor",
-        "ItemInactiveLabelTextColor",
-        "LabelTextFont",
-        "NavShape"
-      ]
-    },
-    "NavigationBarHorizontalItemTokens.kt": {
-      "unmeasured": [
-        "ActiveIndicatorHeight",
-        "ActiveIndicatorLeadingSpace",
-        "IconSize"
-      ]
-    },
-    "NavigationBarVerticalItemTokens.kt": {
-      "unmeasured": [
-        "ActiveIndicatorHeight",
-        "ActiveIndicatorWidth",
-        "ContainerBetweenSpace",
-        "IconSize"
-      ]
-    }
+    "NavigationBarTokens.kt": {},
+    "NavigationBarHorizontalItemTokens.kt": {},
+    "NavigationBarVerticalItemTokens.kt": {}
   },
   "navigation-drawer": {
     "NavigationDrawerTokens.kt": {
@@ -1509,123 +681,39 @@
   "navigation-rail": {
     "NavigationRailBaselineItemTokens.kt": {
       "unmeasured": [
-        "ActiveIndicatorIconLabelSpace",
         "ActiveIndicatorLeadingSpace",
-        "ActiveIndicatorShape",
-        "ActiveIndicatorTrailingSpace",
-        "ContainerShape",
-        "ContainerVerticalSpace",
-        "HeaderSpaceMinimum"
+        "ActiveIndicatorTrailingSpace"
       ]
     },
     "NavigationRailCollapsedTokens.kt": {
       "unmeasured": [
-        "ContainerColor",
-        "ContainerElevation",
-        "ContainerShape",
-        "ItemVerticalSpace",
-        "NarrowContainerWidth",
-        "TopSpace"
+        "NarrowContainerWidth"
       ]
     },
-    "NavigationRailColorTokens.kt": {
-      "unmeasured": [
-        "ItemActiveFocusedStateLayer",
-        "ItemActiveHoveredStateLayer",
-        "ItemActiveIcon",
-        "ItemActiveIndicator",
-        "ItemActiveLabelText",
-        "ItemActivePressedStateLayer",
-        "ItemInactiveFocusedStateLayer",
-        "ItemInactiveHoveredStateLayer",
-        "ItemInactiveIcon",
-        "ItemInactiveLabelText",
-        "ItemInactivePressedStateLayer"
-      ]
-    },
-    "NavigationRailExpandedTokens.kt": {
-      "unmeasured": [
-        "ContainerElevation",
-        "ContainerShape",
-        "ContainerWidthMaximum",
-        "ContainerWidthMinimum",
-        "ModalContainerColor",
-        "ModalContainerElevation",
-        "TopSpace"
-      ]
-    },
+    "NavigationRailColorTokens.kt": {},
+    "NavigationRailExpandedTokens.kt": {},
     "NavigationRailHorizontalItemTokens.kt": {
       "unmeasured": [
-        "ActiveIndicatorHeight",
-        "FullWidthLeadingSpace",
-        "FullWidthTrailingSpace",
-        "IconLabelSpace",
-        "LabelTextFont",
         "LeadingSpace"
       ]
     },
-    "NavigationRailVerticalItemTokens.kt": {
-      "unmeasured": [
-        "ActiveIndicatorHeight",
-        "ActiveIndicatorWidth",
-        "IconLabelSpace",
-        "LabelTextFont",
-        "LeadingSpace",
-        "TrailingSpace"
-      ]
-    }
+    "NavigationRailVerticalItemTokens.kt": {}
   },
   "progress": {
-    "CircularProgressIndicatorTokens.kt": {
-      "unmeasured": [
-        "ActiveThickness",
-        "ActiveWaveAmplitude",
-        "ActiveWaveWavelength",
-        "TrackActiveSpace",
-        "TrackThickness",
-        "WaveSize"
-      ]
-    },
-    "LinearProgressIndicatorTokens.kt": {
-      "unmeasured": [
-        "ActiveThickness",
-        "ActiveWaveAmplitude",
-        "ActiveWaveWavelength",
-        "IndeterminateActiveWaveWavelength",
-        "StopSize",
-        "StopTrailingSpace",
-        "TrackActiveSpace",
-        "TrackThickness",
-        "WaveHeight"
-      ]
-    },
-    "ProgressIndicatorTokens.kt": {
-      "unmeasured": [
-        "ActiveIndicatorColor",
-        "ActiveShape",
-        "StopColor",
-        "StopShape",
-        "TrackColor",
-        "TrackShape"
-      ]
-    }
+    "CircularProgressIndicatorTokens.kt": {},
+    "LinearProgressIndicatorTokens.kt": {},
+    "ProgressIndicatorTokens.kt": {}
   },
   "radios": {
     "RadioButtonTokens.kt": {
       "unmeasured": [
-        "DisabledSelectedIconColor",
         "DisabledSelectedIconOpacity",
-        "DisabledUnselectedIconColor",
-        "DisabledUnselectedIconOpacity",
-        "SelectedFocusIconColor",
-        "SelectedHoverIconColor",
-        "SelectedPressedIconColor",
-        "StateLayerSize",
-        "UnselectedFocusIconColor",
-        "UnselectedHoverIconColor",
-        "UnselectedIconColor",
-        "UnselectedPressedIconColor"
-      ]
+        "DisabledUnselectedIconOpacity"
+      ],
+      "unmeasuredNotes": {
+        "DisabledSelectedIconOpacity": "The disabled icon paints its 0.38 in the colour itself, so no element opacity carries it",
+        "DisabledUnselectedIconOpacity": "The disabled icon paints its 0.38 in the colour itself, so no element opacity carries it"
+      }
     }
   },
   "search": {
@@ -1665,164 +753,68 @@
   "segmented-button": {
     "OutlinedSegmentedButtonTokens.kt": {
       "unmeasured": [
-        "DisabledIconColor",
-        "DisabledIconOpacity",
-        "DisabledLabelTextColor",
-        "DisabledLabelTextOpacity",
-        "DisabledOutlineColor",
-        "DisabledOutlineOpacity",
-        "LabelTextFont",
-        "SelectedFocusIconColor",
-        "SelectedFocusLabelTextColor",
-        "SelectedHoverIconColor",
-        "SelectedHoverLabelTextColor",
         "SelectedIconColor",
-        "SelectedPressedIconColor",
-        "SelectedPressedLabelTextColor",
-        "UnselectedFocusIconColor",
-        "UnselectedFocusLabelTextColor",
-        "UnselectedHoverIconColor",
-        "UnselectedHoverLabelTextColor",
-        "UnselectedIconColor",
-        "UnselectedPressedIconColor",
-        "UnselectedPressedLabelTextColor"
-      ]
+        "LabelTextFont"
+      ],
+      "unmeasuredNotes": {
+        "LabelTextFont": "The pin publishes the composite label-text.font as the literal placeholder \"Font\", so the generated row is manual and the Compose LabelTextFont has no exact matrix reference."
+      }
     }
   },
   "select": {
     "FilledAutocompleteTokens.kt": {
       "unmeasured": [
-        "FieldDisabledInputTextColor",
-        "FieldDisabledInputTextOpacity",
-        "FieldDisabledLabelTextColor",
-        "FieldDisabledLabelTextOpacity",
-        "FieldDisabledSupportingTextColor",
-        "FieldDisabledSupportingTextOpacity",
-        "FieldErrorFocusInputTextColor",
-        "FieldErrorFocusLabelTextColor",
-        "FieldErrorFocusSupportingTextColor",
-        "FieldErrorHoverInputTextColor",
-        "FieldErrorHoverLabelTextColor",
-        "FieldErrorHoverSupportingTextColor",
-        "FieldErrorInputTextColor",
-        "FieldErrorLabelTextColor",
-        "FieldErrorSupportingTextColor",
-        "FieldFocusInputTextColor",
-        "FieldFocusLabelTextColor",
-        "FieldFocusSupportingTextColor",
-        "FieldHoverInputTextColor",
-        "FieldHoverLabelTextColor",
-        "FieldHoverSupportingTextColor",
-        "FieldInputTextColor",
-        "FieldInputTextFont",
-        "FieldLabelTextColor",
-        "FieldLabelTextFont",
-        "FieldSupportingTextColor",
-        "FieldSupportingTextFont",
-        "MenuContainerElevation",
-        "TextFieldActiveIndicatorColor",
-        "TextFieldActiveIndicatorHeight",
-        "TextFieldCaretColor",
-        "TextFieldContainerColor",
-        "TextFieldContainerShape",
-        "TextFieldDisabledActiveIndicatorColor",
-        "TextFieldDisabledActiveIndicatorHeight",
-        "TextFieldDisabledActiveIndicatorOpacity",
-        "TextFieldDisabledContainerColor",
-        "TextFieldDisabledContainerOpacity",
         "TextFieldDisabledLeadingIconColor",
         "TextFieldDisabledLeadingIconOpacity",
-        "TextFieldDisabledTrailingIconColor",
-        "TextFieldDisabledTrailingIconOpacity",
-        "TextFieldErrorActiveIndicatorColor",
-        "TextFieldErrorFocusActiveIndicatorColor",
-        "TextFieldErrorFocusCaretColor",
         "TextFieldErrorFocusLeadingIconColor",
-        "TextFieldErrorHoverActiveIndicatorColor",
         "TextFieldErrorHoverLeadingIconColor",
-        "TextFieldErrorHoverTrailingIconColor",
         "TextFieldErrorLeadingIconColor",
-        "TextFieldErrorTrailingIconColor",
-        "TextFieldFocusActiveIndicatorColor",
-        "TextFieldFocusActiveIndicatorHeight",
         "TextFieldFocusLeadingIconColor",
-        "TextFieldHoverActiveIndicatorColor",
-        "TextFieldHoverActiveIndicatorHeight",
         "TextFieldHoverLeadingIconColor",
-        "TextFieldHoverTrailingIconColor",
         "TextFieldLeadingIconColor",
-        "TextFieldLeadingIconSize",
-        "TextFieldTrailingIconColor"
-      ]
+        "TextFieldLeadingIconSize"
+      ],
+      "unmeasuredNotes": {
+        "TextFieldDisabledLeadingIconColor": "The select's field has no leading icon slot, so no element carries this value",
+        "TextFieldDisabledLeadingIconOpacity": "The select's field has no leading icon slot, so no element carries this value",
+        "TextFieldErrorFocusLeadingIconColor": "The select's field has no leading icon slot, so no element carries this value",
+        "TextFieldErrorHoverLeadingIconColor": "The select's field has no leading icon slot, so no element carries this value",
+        "TextFieldErrorLeadingIconColor": "The select's field has no leading icon slot, so no element carries this value",
+        "TextFieldFocusLeadingIconColor": "The select's field has no leading icon slot, so no element carries this value",
+        "TextFieldHoverLeadingIconColor": "The select's field has no leading icon slot, so no element carries this value",
+        "TextFieldLeadingIconColor": "The select's field has no leading icon slot, so no element carries this value",
+        "TextFieldLeadingIconSize": "The select's field has no leading icon slot, so no element carries this value"
+      }
     },
     "OutlinedAutocompleteTokens.kt": {
       "unmeasured": [
-        "FieldDisabledInputTextColor",
-        "FieldDisabledInputTextOpacity",
-        "FieldDisabledLabelTextColor",
-        "FieldDisabledLabelTextOpacity",
-        "FieldDisabledSupportingTextColor",
-        "FieldDisabledSupportingTextOpacity",
-        "FieldErrorFocusInputTextColor",
-        "FieldErrorFocusLabelTextColor",
-        "FieldErrorFocusSupportingTextColor",
-        "FieldErrorHoverInputTextColor",
-        "FieldErrorHoverLabelTextColor",
-        "FieldErrorHoverSupportingTextColor",
-        "FieldErrorInputTextColor",
-        "FieldErrorLabelTextColor",
-        "FieldErrorSupportingTextColor",
-        "FieldFocusInputTextColor",
-        "FieldFocusLabelTextColor",
-        "FieldFocusSupportingTextColor",
-        "FieldHoverInputTextColor",
-        "FieldHoverSupportingTextColor",
-        "FieldInputTextColor",
-        "FieldInputTextFont",
-        "FieldLabelTextColor",
-        "FieldLabelTextFont",
-        "FieldSupportingTextColor",
-        "FieldSupportingTextFont",
-        "MenuContainerElevation",
-        "TextFieldCaretColor",
-        "TextFieldContainerColor",
-        "TextFieldContainerShape",
         "TextFieldDisabledLeadingIconColor",
         "TextFieldDisabledLeadingIconOpacity",
-        "TextFieldDisabledOutlineColor",
-        "TextFieldDisabledOutlineOpacity",
-        "TextFieldDisabledOutlineWidth",
-        "TextFieldDisabledTrailingIconColor",
-        "TextFieldDisabledTrailingIconOpacity",
-        "TextFieldErrorFocusCaretColor",
         "TextFieldErrorFocusLeadingIconColor",
-        "TextFieldErrorFocusOutlineColor",
         "TextFieldErrorHoverLeadingIconColor",
-        "TextFieldErrorHoverOutlineColor",
-        "TextFieldErrorHoverTrailingIconColor",
         "TextFieldErrorLeadingIconColor",
-        "TextFieldErrorOutlineColor",
-        "TextFieldErrorTrailingIconColor",
         "TextFieldFocusLeadingIconColor",
-        "TextFieldFocusOutlineColor",
-        "TextFieldFocusOutlineWidth",
         "TextFieldHoverLeadingIconColor",
-        "TextFieldHoverOutlineColor",
-        "TextFieldHoverOutlineWidth",
-        "TextFieldHoverTrailingIconColor",
         "TextFieldLeadingIconColor",
-        "TextFieldLeadingIconSize",
-        "TextFieldOutlineColor",
-        "TextFieldOutlineWidth",
-        "TextFieldTrailingIconColor"
-      ]
+        "TextFieldLeadingIconSize"
+      ],
+      "unmeasuredNotes": {
+        "TextFieldDisabledLeadingIconColor": "The select's field has no leading icon slot, so no element carries this value",
+        "TextFieldDisabledLeadingIconOpacity": "The select's field has no leading icon slot, so no element carries this value",
+        "TextFieldErrorFocusLeadingIconColor": "The select's field has no leading icon slot, so no element carries this value",
+        "TextFieldErrorHoverLeadingIconColor": "The select's field has no leading icon slot, so no element carries this value",
+        "TextFieldErrorLeadingIconColor": "The select's field has no leading icon slot, so no element carries this value",
+        "TextFieldFocusLeadingIconColor": "The select's field has no leading icon slot, so no element carries this value",
+        "TextFieldHoverLeadingIconColor": "The select's field has no leading icon slot, so no element carries this value",
+        "TextFieldLeadingIconColor": "The select's field has no leading icon slot, so no element carries this value",
+        "TextFieldLeadingIconSize": "The select's field has no leading icon slot, so no element carries this value"
+      }
     }
   },
   "side-sheet": {},
   "slider": {
     "SliderTokens.kt": {
       "unmeasured": [
-        "ActiveContainerOpacity",
         "ActiveHandleHeight",
         "ActiveHandlePadding",
         "ActiveHandleShape",
@@ -1830,42 +822,19 @@
         "ActiveHandleWidth",
         "ActiveTrackShape",
         "ActiveTrackShapeLeading",
-        "DisabledActiveTrackColor",
-        "DisabledActiveTrackOpacity",
-        "DisabledHandleColor",
-        "DisabledHandleOpacity",
         "DisabledHandleWidth",
-        "DisabledInactiveTrackColor",
-        "DisabledInactiveTrackOpacity",
         "DisabledStopColor",
-        "FocusActiveTrackColor",
-        "FocusHandleWidth",
-        "FocusInactiveTrackColor",
         "FocusStopColor",
-        "HandleColor",
-        "HandleShape",
-        "HoverHandleColor",
-        "HoverHandleWidth",
         "HoverStopColor",
-        "InactiveContainerOpacity",
-        "InactiveTrackColor",
         "InactiveTrackShape",
         "LabelContainerColor",
         "LabelTextColor",
-        "PressedActiveTrackColor",
-        "PressedHandleColor",
-        "PressedHandleWidth",
-        "PressedInactiveTrackColor",
         "PressedStopColor",
         "SliderActiveHandleColor",
-        "StopIndicatorColor",
         "StopIndicatorColorSelected",
         "StopIndicatorShape",
-        "StopIndicatorSize",
         "StopIndicatorTrailingSpace",
         "ValueIndicatorActiveBottomSpace",
-        "ValueIndicatorContainerColor",
-        "ValueIndicatorLabelTextColor",
         "ValueIndicatorLabelTextFont"
       ]
     }
@@ -1883,73 +852,118 @@
   "split-button": {
     "SplitButtonLargeTokens.kt": {
       "unmeasured": [
-        "BetweenSpace",
-        "ContainerShape",
-        "InnerHoveredCornerCornerSize",
-        "InnerPressedCornerCornerSize",
-        "LeadingButtonLeadingSpace",
-        "LeadingButtonTrailingSpace",
-        "TrailingButtonLeadingSpace",
-        "TrailingButtonTrailingSpace",
-        "TrailingIconSize",
-        "TrailingInnerSelectedCornerCornerSizePercent"
+        "ContainerShape"
       ]
     },
     "SplitButtonMediumTokens.kt": {
       "unmeasured": [
-        "ContainerShape",
-        "InnerHoveredCornerCornerSize",
-        "InnerPressedCornerCornerSize",
-        "LeadingButtonLeadingSpace",
-        "LeadingButtonTrailingSpace",
-        "TrailingButtonLeadingSpace",
-        "TrailingButtonTrailingSpace",
-        "TrailingInnerSelectedCornerCornerSizePercent"
+        "ContainerShape"
       ]
     },
     "SplitButtonSmallTokens.kt": {
       "unmeasured": [
-        "BetweenSpace",
-        "ContainerShape",
-        "InnerCornerCornerSize",
-        "InnerHoveredCornerCornerSize",
-        "InnerPressedCornerCornerSize",
-        "LeadingButtonLeadingSpace",
-        "LeadingButtonTrailingSpace",
-        "TrailingButtonLeadingSpace",
-        "TrailingButtonTrailingSpace",
-        "TrailingIconSize",
-        "TrailingInnerSelectedCornerCornerSizePercent"
+        "ContainerShape"
       ]
     },
     "SplitButtonXLargeTokens.kt": {
       "unmeasured": [
-        "BetweenSpace",
-        "ContainerShape",
-        "InnerHoveredCornerCornerSize",
-        "InnerPressedCornerCornerSize",
-        "LeadingButtonLeadingSpace",
-        "LeadingButtonTrailingSpace",
-        "TrailingButtonLeadingSpace",
-        "TrailingButtonTrailingSpace",
-        "TrailingIconSize",
-        "TrailingInnerSelectedCornerCornerSizePercent"
+        "ContainerShape"
       ]
     },
     "SplitButtonXSmallTokens.kt": {
       "unmeasured": [
-        "BetweenSpace",
-        "ContainerShape",
-        "InnerCornerCornerSize",
-        "InnerHoveredCornerCornerSize",
-        "InnerPressedCornerCornerSize",
-        "LeadingButtonLeadingSpace",
-        "LeadingButtonTrailingSpace",
-        "OuterCornerCornerSizePercent",
-        "TrailingButtonLeadingSpace",
-        "TrailingButtonTrailingSpace",
-        "TrailingIconSize",
-        "TrailingInnerSelectedCornerCornerSizePercent"
+        "ContainerShape"
+      ]
+    },
+    "FilledButtonTokens.kt": {
+      "include": [
+        "ContainerColor",
+        "ContainerElevation",
+        "DisabledContainerColor",
+        "DisabledContainerElevation",
+        "DisabledContainerOpacity",
+        "DisabledIconColor",
+        "DisabledIconOpacity",
+        "DisabledLabelTextColor",
+        "DisabledLabelTextOpacity",
+        "FocusedContainerElevation",
+        "FocusedIconColor",
+        "FocusedLabelTextColor",
+        "HoveredIconColor",
+        "HoveredLabelTextColor",
+        "IconColor",
+        "LabelTextColor",
+        "PressedContainerElevation",
+        "PressedIconColor",
+        "PressedLabelTextColor"
+      ]
+    },
+    "FilledTonalButtonTokens.kt": {
+      "include": [
+        "ContainerColor",
+        "ContainerElevation",
+        "DisabledContainerColor",
+        "DisabledContainerElevation",
+        "DisabledContainerOpacity",
+        "DisabledIconColor",
+        "DisabledIconOpacity",
+        "DisabledLabelTextColor",
+        "DisabledLabelTextOpacity",
+        "FocusContainerElevation",
+        "FocusIconColor",
+        "FocusLabelTextColor",
+        "HoverIconColor",
+        "HoverLabelTextColor",
+        "IconColor",
+        "LabelTextColor",
+        "PressedContainerElevation",
+        "PressedIconColor",
+        "PressedLabelTextColor"
+      ]
+    },
+    "OutlinedButtonTokens.kt": {
+      "include": [
+        "DisabledContainerOpacity",
+        "DisabledIconColor",
+        "DisabledIconOpacity",
+        "DisabledLabelTextColor",
+        "DisabledLabelTextOpacity",
+        "DisabledOutlineColor",
+        "FocusedIconColor",
+        "FocusedLabelTextColor",
+        "FocusedOutlineColor",
+        "HoveredIconColor",
+        "HoveredLabelTextColor",
+        "HoveredOutlineColor",
+        "IconColor",
+        "LabelTextColor",
+        "OutlineColor",
+        "PressedIconColor",
+        "PressedLabelTextColor",
+        "PressedOutlineColor"
+      ]
+    },
+    "ElevatedButtonTokens.kt": {
+      "include": [
+        "ContainerColor",
+        "ContainerElevation",
+        "DisabledContainerColor",
+        "DisabledContainerElevation",
+        "DisabledContainerOpacity",
+        "DisabledIconColor",
+        "DisabledIconOpacity",
+        "DisabledLabelTextColor",
+        "DisabledLabelTextOpacity",
+        "FocusedContainerElevation",
+        "FocusedIconColor",
+        "FocusedLabelTextColor",
+        "HoveredIconColor",
+        "HoveredLabelTextColor",
+        "IconColor",
+        "LabelTextColor",
+        "PressedContainerElevation",
+        "PressedIconColor",
+        "PressedLabelTextColor"
       ]
     }
   },
@@ -2058,81 +1072,16 @@
   "timepicker": {
     "TimeInputTokens.kt": {
       "unmeasured": [
-        "ContainerColor",
-        "ContainerElevation",
-        "FocusIndicatorColor",
-        "HeadlineColor",
-        "HeadlineFont",
-        "PeriodSelectorContainerShape",
-        "PeriodSelectorLabelTextFont",
-        "PeriodSelectorOutlineColor",
-        "PeriodSelectorOutlineWidth",
-        "PeriodSelectorSelectedContainerColor",
-        "PeriodSelectorSelectedFocusLabelTextColor",
-        "PeriodSelectorSelectedHoverLabelTextColor",
-        "PeriodSelectorSelectedLabelTextColor",
-        "PeriodSelectorSelectedPressedLabelTextColor",
         "PeriodSelectorUnselectedFocusLabelTextColor",
-        "PeriodSelectorUnselectedHoverLabelTextColor",
-        "PeriodSelectorUnselectedLabelTextColor",
-        "PeriodSelectorUnselectedPressedLabelTextColor",
-        "TimeFieldContainerColor",
-        "TimeFieldContainerShape",
-        "TimeFieldFocusContainerColor",
-        "TimeFieldFocusLabelTextColor",
         "TimeFieldFocusOutlineColor",
-        "TimeFieldFocusOutlineWidth",
-        "TimeFieldHoverLabelTextColor",
-        "TimeFieldLabelTextColor",
-        "TimeFieldLabelTextFont",
-        "TimeFieldSeparatorColor",
-        "TimeFieldSeparatorFont",
-        "TimeFieldSupportingTextColor",
-        "TimeFieldSupportingTextFont"
+        "TimeFieldFocusOutlineWidth"
       ]
     },
     "TimePickerTokens.kt": {
       "unmeasured": [
-        "ClockDialColor",
-        "ClockDialLabelTextFont",
-        "ClockDialSelectedLabelTextColor",
-        "ClockDialSelectorCenterContainerColor",
-        "ClockDialSelectorCenterContainerShape",
-        "ClockDialSelectorHandleContainerColor",
-        "ClockDialSelectorHandleContainerShape",
-        "ClockDialSelectorTrackContainerColor",
-        "ClockDialShape",
-        "ClockDialUnselectedLabelTextColor",
-        "ContainerElevation",
-        "HeadlineColor",
-        "HeadlineFont",
-        "PeriodSelectorContainerShape",
-        "PeriodSelectorLabelTextFont",
-        "PeriodSelectorOutlineColor",
-        "PeriodSelectorOutlineWidth",
-        "PeriodSelectorSelectedContainerColor",
-        "PeriodSelectorSelectedFocusLabelTextColor",
-        "PeriodSelectorSelectedHoverLabelTextColor",
-        "PeriodSelectorSelectedLabelTextColor",
-        "PeriodSelectorSelectedPressedLabelTextColor",
         "PeriodSelectorUnselectedFocusLabelTextColor",
-        "PeriodSelectorUnselectedHoverLabelTextColor",
-        "PeriodSelectorUnselectedLabelTextColor",
-        "PeriodSelectorUnselectedPressedLabelTextColor",
-        "TimeSelectorContainerShape",
-        "TimeSelectorLabelTextFont",
         "TimeSelectorSelectedContainerColor",
-        "TimeSelectorSelectedFocusLabelTextColor",
-        "TimeSelectorSelectedHoverLabelTextColor",
-        "TimeSelectorSelectedLabelTextColor",
-        "TimeSelectorSelectedPressedLabelTextColor",
-        "TimeSelectorSeparatorColor",
-        "TimeSelectorSeparatorFont",
-        "TimeSelectorUnselectedContainerColor",
-        "TimeSelectorUnselectedFocusLabelTextColor",
-        "TimeSelectorUnselectedHoverLabelTextColor",
-        "TimeSelectorUnselectedLabelTextColor",
-        "TimeSelectorUnselectedPressedLabelTextColor"
+        "TimeSelectorUnselectedFocusLabelTextColor"
       ]
     }
   },

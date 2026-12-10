@@ -1,0 +1,489 @@
+// test/build/guard-checks.test.ts
+//
+// Verifies scripts/guard-checks.ts: always-on checks (with build first),
+// ci-checks fast-tier and components-built-on selection, shared pre-upgrade
+// inputs -> every *-server:check and *-adapters:check, matrix-inputs ->
+// matrix:provenance and matrix:check, stylesheet checks, standalone check
+// scripts (package.json commands and workflow entries), and both real
+// regression diffs (#949 app-bar pre-upgrade and the menu SSR RTL fix).
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, test } from "bun:test";
+import { checksOfScript, componentFolders, componentImports } from "../../scripts/ci-checks";
+import { collectMatrixInputPaths, diffCiChecks, diffPackageJson, formatGuardChecks, selectGuardChecks, STANDALONE_CHECK_SCRIPTS } from "../../scripts/guard-checks";
+
+const root = process.cwd();
+const { scripts } = await Bun.file("package.json").json() as { scripts: Record<string, string> };
+const components = await componentFolders();
+const imports = await componentImports(components);
+const matrixInputs = await collectMatrixInputPaths(root);
+
+const pick = (files: readonly string[]) =>
+  selectGuardChecks({ files, components, scripts, imports, matrixInputs });
+
+const namesOf = (files: readonly string[]) => pick(files).map((entry) => entry.check);
+
+const byName = (files: readonly string[]) => new Map(pick(files).map((entry) => [entry.check, entry.reasons]));
+
+/** `scripts/check-*.ts` files a workflow runs. Comments and hashFiles mentions are not runs. */
+const workflowInvokedCheckScripts = (repo: string): string[] => {
+  const dir = join(repo, ".github", "workflows");
+  const found = new Set<string>();
+  for (const name of readdirSync(dir)) {
+    if (!name.endsWith(".yml") && !name.endsWith(".yaml")) continue;
+    for (const line of readFileSync(join(dir, name), "utf8").split("\n")) {
+      if (/^\s*#/.test(line)) continue;
+      for (const match of line.matchAll(/bun(?:\s+run)?\s+(?:"\$GITHUB_WORKSPACE\/)?(scripts\/check-[\w.-]+\.ts)/g)) {
+        found.add(match[1]!);
+      }
+    }
+  }
+  return [...found].sort();
+};
+
+describe("scripts/guard-checks.ts", () => {
+  test("always puts build first and includes the core gates on a docs-only diff", () => {
+    const selected = pick(["AGENTS.md"]);
+    const names = selected.map((e) => e.check);
+    expect(names).toEqual([
+      "build",
+      "lint",
+      "ts:check",
+      "tooling:check",
+      "ids:check",
+      "public-names:check",
+      "bun test test/build",
+    ]);
+    expect(selected[0]!.reasons[0]).toContain("first");
+  });
+
+  test("#949 pre-upgrade stylesheet diff selects every *-server:check, *-adapters:check, and stylesheet checks", () => {
+    const files = [
+      "scripts/build-styles.ts",
+      "src/styles/elements/_app-bar.scss",
+      "src/styles/elements/_bottom-app-bar.scss",
+      "src/styles/elements/_index.scss",
+      "src/styles/elements/_shared-app-bar.scss",
+      "src/styles/elements/_top-app-bar.scss",
+    ];
+    const selected = byName(files);
+    const expectedServerAndAdapters = Object.keys(scripts)
+      .filter((k) => k.endsWith("-server:check") || k.endsWith("-adapters:check"))
+      .sort();
+    expect(expectedServerAndAdapters).toContain("scaffold-server:check");
+    expect(expectedServerAndAdapters).toContain("scaffold-adapters:check");
+    for (const check of expectedServerAndAdapters) {
+      expect(selected.has(check), `missing ${check}`).toBe(true);
+      expect(selected.get(check)!.some((r) => r.startsWith("shared pre-upgrade input"))).toBe(true);
+    }
+    for (const check of ["bun test test/styles", "styles-package:check", "combined-stylesheet-pins:check"]) {
+      expect(selected.has(check), `missing ${check}`).toBe(true);
+      expect(selected.get(check)!.some((r) => r.startsWith("stylesheet change"))).toBe(true);
+    }
+    expect(selected.has("matrix:provenance")).toBe(true);
+    expect(selected.has("matrix:check")).toBe(true);
+  });
+
+  test("combined pre-upgrade sheet src/styles/_preupgrade.scss selects every *-server:check and *-adapters:check", () => {
+    const selected = byName(["src/styles/_preupgrade.scss"]);
+    expect(selected.get("scaffold-server:check")?.some((r) => r.includes("_preupgrade.scss"))).toBe(true);
+    expect(selected.get("scaffold-adapters:check")?.some((r) => r.includes("_preupgrade.scss"))).toBe(true);
+    expect(selected.get("segmented-button-server:check")?.some((r) => r.includes("_preupgrade.scss"))).toBe(true);
+    expect(selected.get("segmented-button-adapters:check")?.some((r) => r.includes("_preupgrade.scss"))).toBe(true);
+  });
+
+  test("menu SSR diff (src/ssr/menu.ts) selects matrix:provenance and matrix:check", () => {
+    const files = [
+      ".changes/menu-rtl-ssr-flip.md",
+      "scripts/check-menu-visible-startup.ts",
+      "scripts/fixtures/sass-config-baseline.json",
+      "src/ssr/menu.ts",
+    ];
+    const selected = byName(files);
+    expect(selected.has("matrix:provenance")).toBe(true);
+    expect(selected.get("matrix:provenance")!.some((r) => r.includes("src/ssr/menu.ts"))).toBe(true);
+    expect(selected.has("matrix:check")).toBe(true);
+    expect(selected.get("matrix:check")!.some((r) => r.includes("src/ssr/menu.ts"))).toBe(true);
+    expect(selected.has("bun test test/styles")).toBe(false);
+    expect(selected.has("styles-package:check")).toBe(false);
+    expect(selected.has("combined-stylesheet-pins:check")).toBe(false);
+  });
+
+  test("a component-only diff uses the fast tier and components-built-on rule without unrelated checks", () => {
+    const names = namesOf(["src/components/slider/features/dom.ts"]);
+    expect(names[0]).toBe("build");
+    expect(names).toContain("slider:check");
+    expect(names).toContain("core:check");
+    expect(names).toContain("consumer:check");
+    expect(names).toContain("matrix:provenance");
+    expect(names).toContain("matrix:check");
+    expect(names).not.toContain("carousel:check");
+    expect(names).not.toContain("bun test test/styles");
+  });
+
+  test("a component stylesheet diff selects stylesheet checks without shared pre-upgrade fan-out", () => {
+    const selected = byName(["src/styles/components/_slider.scss"]);
+    expect(selected.has("slider:check")).toBe(true);
+    expect(selected.has("bun test test/styles")).toBe(true);
+    expect(selected.has("styles-package:check")).toBe(true);
+    expect(selected.has("combined-stylesheet-pins:check")).toBe(true);
+    expect(selected.has("matrix:provenance")).toBe(true);
+    expect(selected.has("scaffold-server:check")).toBe(false);
+  });
+
+  test("CLI formats one deduplicated check per line with its reason on real commit ranges", () => {
+    const hasCommit = (rev: string) =>
+      Bun.spawnSync(["git", "cat-file", "-e", `${rev}^{commit}`], { stdout: "ignore", stderr: "ignore" }).exitCode === 0;
+    const ranges: Array<readonly [readonly string[], readonly string[]]> = [];
+    if (hasCommit("5ab1e7739") && hasCommit("4db5bbe54")) {
+      ranges.push([["5ab1e7739", "4db5bbe54"], ["build", "scaffold-server:check", "scaffold-adapters:check", "styles-package:check", "combined-stylesheet-pins:check"]]);
+    }
+    if (hasCommit("94bf48a44^") && hasCommit("94bf48a44")) {
+      ranges.push([["94bf48a44^..94bf48a44"], ["build", "matrix:provenance", "matrix:check"]]);
+    }
+    if (ranges.length === 0) {
+      ranges.push([["HEAD", "HEAD"], ["build", "lint", "ts:check", "tooling:check", "ids:check", "public-names:check", "bun test test/build"]]);
+    }
+    for (const [args, required] of ranges) {
+      const child = Bun.spawnSync(["bun", "scripts/guard-checks.ts", ...args], { stdout: "pipe", stderr: "pipe" });
+      expect(child.exitCode, child.stderr.toString()).toBe(0);
+      const lines = child.stdout.toString().trim().split("\n");
+      const checks = lines.map((line) => line.split("  # ")[0]!);
+      expect(checks[0]).toBe("build");
+      expect(new Set(checks).size).toBe(checks.length);
+      for (const line of lines) expect(line).toContain("  # ");
+      for (const req of required) expect(checks).toContain(req);
+    }
+    const formatted = formatGuardChecks(pick(["AGENTS.md"]));
+    expect(formatted.split("\n")[0]).toBe("build  # always (first)");
+  });
+
+  const replaceExact = (source: string, search: string, replacement: string): string => {
+    const next = source.replace(search, replacement);
+    expect(next, `fixture replace was a no-op for ${JSON.stringify(search)}`).not.toBe(source);
+    return next;
+  };
+
+  test("package.json scripts-only addition selects the added script instead of the whole matrix", () => {
+    const synthetic = "zz-fixture-only:check";
+    expect(synthetic in scripts).toBe(false);
+    const basePkg = { name: "material", version: "3.17.1", exports: { ".": "./dist/index.js" }, scripts: { ...scripts } };
+    const headScripts = { ...scripts, [synthetic]: "bun run scripts/check-zz-fixture-only.ts" };
+    const headPkg = { ...basePkg, scripts: headScripts };
+    const pkgDiff = diffPackageJson(basePkg, headPkg);
+    expect(pkgDiff).toEqual({
+      scriptsOnly: true,
+      added: [synthetic],
+      changed: [],
+      removed: [],
+    });
+    const selected = selectGuardChecks({
+      files: ["package.json", "scripts/check-zz-fixture-only.ts", "src/components/scaffold/element.ts"],
+      components,
+      scripts: headScripts,
+      imports,
+      matrixInputs,
+      packageJsonDiff: pkgDiff,
+    });
+    const map = new Map(selected.map((e) => [e.check, e.reasons]));
+    expect(map.get(synthetic)).toContain(`package.json script ${synthetic} added`);
+    expect(map.has("scaffold:check")).toBe(true);
+    expect(map.has("carousel:check")).toBe(false);
+    expect(selected.length).toBeLessThan(30);
+  });
+
+  test("package.json scripts-only change selects the changed script instead of the whole matrix", () => {
+    const basePkg = { name: "material", version: "3.17.1", scripts: { ...scripts } };
+    const headScripts = { ...scripts, "slider:check": `${scripts["slider:check"]} --strict` };
+    const headPkg = { ...basePkg, scripts: headScripts };
+    const pkgDiff = diffPackageJson(basePkg, headPkg);
+    expect(pkgDiff).toEqual({
+      scriptsOnly: true,
+      added: [],
+      changed: ["slider:check"],
+      removed: [],
+    });
+    const selected = selectGuardChecks({
+      files: ["package.json"],
+      components,
+      scripts: headScripts,
+      imports,
+      matrixInputs,
+      packageJsonDiff: pkgDiff,
+    });
+    const map = new Map(selected.map((e) => [e.check, e.reasons]));
+    expect(map.get("slider:check")).toContain("package.json script slider:check changed");
+    expect(map.has("carousel:check")).toBe(false);
+    expect(map.has("matrix:provenance")).toBe(false);
+    expect(selected.length).toBe(8);
+  });
+
+  test("package.json dependency change still selects the whole matrix", () => {
+    const basePkg = { name: "material", devDependencies: { sass: "^1.85.1" }, scripts: { ...scripts } };
+    const headPkg = { name: "material", devDependencies: { sass: "^1.86.0" }, scripts: { ...scripts } };
+    const pkgDiff = diffPackageJson(basePkg, headPkg);
+    expect(pkgDiff.scriptsOnly).toBe(false);
+    const selected = selectGuardChecks({
+      files: ["package.json"],
+      components,
+      scripts,
+      imports,
+      matrixInputs,
+      packageJsonDiff: pkgDiff,
+    });
+    const names = selected.map((e) => e.check);
+    expect(names).toContain("carousel:check");
+    expect(names).toContain("matrix:provenance");
+    expect(selected.length).toBeGreaterThan(100);
+  });
+
+  test("package.json exports change still selects the whole matrix", () => {
+    const basePkg = { name: "material", exports: { ".": "./dist/index.js" }, scripts: { ...scripts } };
+    const headPkg = { name: "material", exports: { ".": "./dist/index.js", "./new": "./dist/new.js" }, scripts: { ...scripts } };
+    const pkgDiff = diffPackageJson(basePkg, headPkg);
+    expect(pkgDiff.scriptsOnly).toBe(false);
+    const selected = selectGuardChecks({
+      files: ["package.json"],
+      components,
+      scripts,
+      imports,
+      matrixInputs,
+      packageJsonDiff: pkgDiff,
+    });
+    const names = selected.map((e) => e.check);
+    expect(names).toContain("carousel:check");
+    expect(names).toContain("matrix:provenance");
+    expect(selected.length).toBeGreaterThan(100);
+  });
+
+  test("scripts/ci-checks.ts GROUPS/COVERS-only diff + test/build/ci-commands.test.ts selects only those checks", async () => {
+    const synthetic = "zz-fixture-only:check";
+    const baseSource = await Bun.file("scripts/ci-checks.ts").text();
+    expect(baseSource).not.toContain(synthetic);
+    let headSource = replaceExact(
+      baseSource,
+      'checks: ["scaffold:check",',
+      `checks: ["scaffold:check", "${synthetic}",`,
+    );
+    headSource = replaceExact(
+      headSource,
+      '"scaffold:check": ["scaffold"],',
+      `"scaffold:check": ["scaffold"],\n  "${synthetic}": ["scaffold"],`,
+    );
+    const ciDiff = diffCiChecks(baseSource, headSource);
+    expect(ciDiff).toEqual({ entriesOnly: true, checks: [synthetic] });
+    const selected = selectGuardChecks({
+      files: ["scripts/ci-checks.ts", "test/build/ci-commands.test.ts"],
+      components,
+      scripts,
+      imports,
+      matrixInputs,
+      ciChecksDiff: ciDiff,
+    });
+    const map = new Map(selected.map((e) => [e.check, e.reasons]));
+    expect(map.get(synthetic)).toContain(`scripts/ci-checks.ts ${synthetic} added/changed`);
+    expect(map.has("bun test test/build")).toBe(true);
+    expect(map.has("carousel:check")).toBe(false);
+    expect(selected.length).toBe(8);
+  });
+
+  test("scripts/ci-checks.ts NO_CHECK_OF_ITS_OWN change stays shared and selects everything", async () => {
+    const baseSource = await Bun.file("scripts/ci-checks.ts").text();
+    const headSource = replaceExact(baseSource, '"badge",', '"badge",\n  "divider",');
+    const ciDiff = diffCiChecks(baseSource, headSource);
+    expect(ciDiff.entriesOnly).toBe(false);
+    const selected = selectGuardChecks({
+      files: ["scripts/ci-checks.ts"],
+      components,
+      scripts,
+      imports,
+      matrixInputs,
+      ciChecksDiff: ciDiff,
+    });
+    expect(selected.length).toBeGreaterThan(100);
+  });
+
+  test("scripts/ci-checks.ts selection logic change stays shared and selects everything", async () => {
+    const baseSource = await Bun.file("scripts/ci-checks.ts").text();
+    const headSource = replaceExact(baseSource, 'if (!files.length)', 'if (files.length === 0)');
+    const ciDiff = diffCiChecks(baseSource, headSource);
+    expect(ciDiff.entriesOnly).toBe(false);
+    const selected = selectGuardChecks({
+      files: ["scripts/ci-checks.ts"],
+      components,
+      scripts,
+      imports,
+      matrixInputs,
+      ciChecksDiff: ciDiff,
+    });
+    expect(selected.length).toBeGreaterThan(100);
+  });
+
+  test("package.json script removal fails wide and selects the full matrix", () => {
+    const basePkg = { name: "material", version: "3.17.1", scripts: { ...scripts } };
+    const headScripts = { ...scripts };
+    expect("slider:check" in headScripts).toBe(true);
+    delete headScripts["slider:check"];
+    const headPkg = { ...basePkg, scripts: headScripts };
+    const pkgDiff = diffPackageJson(basePkg, headPkg);
+    expect(pkgDiff).toEqual({
+      scriptsOnly: true,
+      added: [],
+      changed: [],
+      removed: ["slider:check"],
+    });
+    const selected = selectGuardChecks({
+      files: ["package.json"],
+      components,
+      scripts: headScripts,
+      imports,
+      matrixInputs,
+      packageJsonDiff: pkgDiff,
+    });
+    expect(selected.map((e) => e.check)).toContain("carousel:check");
+    expect(selected.length).toBeGreaterThan(100);
+  });
+
+  test("scripts/ci-checks.ts GROUPS check removal fails wide and selects the full matrix", async () => {
+    const baseSource = await Bun.file("scripts/ci-checks.ts").text();
+    const headSource = replaceExact(
+      baseSource,
+      'checks: ["scaffold:check", ',
+      'checks: [',
+    );
+    const ciDiff = diffCiChecks(baseSource, headSource);
+    expect(ciDiff.entriesOnly).toBe(false);
+    const selected = selectGuardChecks({
+      files: ["scripts/ci-checks.ts"],
+      components,
+      scripts,
+      imports,
+      matrixInputs,
+      ciChecksDiff: ciDiff,
+    });
+    expect(selected.map((e) => e.check)).toContain("carousel:check");
+    expect(selected.length).toBeGreaterThan(100);
+  });
+
+  test("scripts/ci-checks.ts COVERS check removal fails wide and selects the full matrix", async () => {
+    const baseSource = await Bun.file("scripts/ci-checks.ts").text();
+    const headSource = replaceExact(baseSource, '  "scaffold:check": ["scaffold"],\n', "");
+    const ciDiff = diffCiChecks(baseSource, headSource);
+    expect(ciDiff.entriesOnly).toBe(false);
+    const selected = selectGuardChecks({
+      files: ["scripts/ci-checks.ts"],
+      components,
+      scripts,
+      imports,
+      matrixInputs,
+      ciChecksDiff: ciDiff,
+    });
+    expect(selected.map((e) => e.check)).toContain("carousel:check");
+    expect(selected.length).toBeGreaterThan(100);
+  });
+
+  test("scripts/check-heap-budgets.ts selects heap-budgets:check and stays off the full matrix", () => {
+    const names = namesOf(["scripts/check-heap-budgets.ts"]);
+    expect(names).toEqual([
+      "build",
+      "lint",
+      "ts:check",
+      "tooling:check",
+      "ids:check",
+      "public-names:check",
+      "bun test test/build",
+      "heap-budgets:check",
+    ]);
+    expect(byName(["scripts/check-heap-budgets.ts"]).get("heap-budgets:check")).toEqual(["scripts/check-heap-budgets.ts"]);
+  });
+
+  test("scripts/check-review-current.ts uses the always-run reporter fixtures", () => {
+    const names = namesOf(["scripts/check-review-current.ts"]);
+    expect(names).toEqual([
+      "build",
+      "lint",
+      "ts:check",
+      "tooling:check",
+      "ids:check",
+      "public-names:check",
+      "bun test test/build",
+    ]);
+    expect(byName(["scripts/check-review-current.ts"]).get("bun test test/build")).toEqual(["always", "scripts/check-review-current.ts"]);
+  });
+
+  test("the review-current helper stays on the wide path", () => {
+    const names = namesOf(["scripts/review-current.ts"]);
+    expect(names).toContain("carousel:check");
+    expect(names.length).toBeGreaterThan(100);
+  });
+
+  test("a check script outside the browser matrix is mapped or named, so a new one cannot widen in silence", () => {
+    const checkScript = /^scripts\/check-[\w.-]+\.ts$/;
+    const outside = new Set<string>();
+    for (const command of Object.values(scripts)) {
+      for (const token of command.split(/\s+/)) {
+        if (!checkScript.test(token)) continue;
+        if (checksOfScript(token, scripts).length > 0) continue;
+        outside.add(token);
+      }
+    }
+    const mapped = Object.keys(STANDALONE_CHECK_SCRIPTS).sort();
+    expect(mapped).toEqual([
+      "scripts/check-heap-budgets.ts",
+      "scripts/check-review-current.ts",
+      "scripts/check-select-check-dense.ts",
+    ]);
+    expect(outside.has("scripts/check-heap-budgets.ts")).toBe(true);
+    expect(outside.has("scripts/check-review-current.ts")).toBe(false);
+    for (const file of mapped) expect(namesOf([file])).not.toContain("carousel:check");
+    const stillWide = [...outside].filter((file) => !(file in STANDALONE_CHECK_SCRIPTS)).sort();
+    expect(stillWide).toEqual([
+      "scripts/check-adapter-size.ts",
+      "scripts/check-catalogue-identity.ts",
+      "scripts/check-class-names.ts",
+      "scripts/check-combined-stylesheet-pins.ts",
+      "scripts/check-comparators.ts",
+      "scripts/check-declaration-docs.ts",
+      "scripts/check-declaration-exports.ts",
+      "scripts/check-dist-modules.ts",
+      "scripts/check-dist-tags.ts",
+      "scripts/check-docs-imports.ts",
+      "scripts/check-elements-css.ts",
+      "scripts/check-internal-ids.ts",
+      "scripts/check-matrix-provenance.ts",
+      "scripts/check-matrix-references.ts",
+      "scripts/check-package-size.ts",
+      "scripts/check-public-names.ts",
+      "scripts/check-readme.ts",
+      "scripts/check-ssr-comments.ts",
+      "scripts/check-ssr-consumer.ts",
+      "scripts/check-ssr-parity.ts",
+      "scripts/check-ssr-security.ts",
+      "scripts/check-ssr-worker.ts",
+      "scripts/check-styles-package.ts",
+      "scripts/check-syntax-floor.ts",
+      "scripts/check-test-naming.ts",
+      "scripts/check-test-types.ts",
+      "scripts/check-third-party-notice.ts",
+      "scripts/check-token-catalogue.ts",
+      "scripts/check-typescale-defaults.ts",
+    ]);
+    // A workflow entry uses the always-run reporter fixtures or keeps the
+    // full matrix and must already be named in the package.json list.
+    const workflowHandling: Record<string, "reporter-fixtures" | "widen"> = {
+      "scripts/check-package-size.ts": "widen",
+      "scripts/check-review-current.ts": "reporter-fixtures",
+    };
+    expect(Object.keys(workflowHandling).sort()).toEqual(workflowInvokedCheckScripts(root));
+    for (const [file, handling] of Object.entries(workflowHandling)) {
+      if (handling === "reporter-fixtures") {
+        expect(STANDALONE_CHECK_SCRIPTS[file], file).toEqual(["bun test test/build"]);
+        expect(namesOf([file]), file).not.toContain("carousel:check");
+        continue;
+      }
+      expect(file in STANDALONE_CHECK_SCRIPTS, file).toBe(false);
+      expect(stillWide, file).toContain(file);
+      expect(namesOf([file]), file).toContain("carousel:check");
+    }
+  });
+});

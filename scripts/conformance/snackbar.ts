@@ -27,6 +27,8 @@ const mount: Case["mount"] = (mtrl, host, data) => {
 const parts = [
   { name: "container", selector: ".mtrl-snackbar" },
   { name: "message", selector: ".mtrl-snackbar__text" },
+  // The grammar part the supporting-text tokens name; the same node as message.
+  { name: "supporting-text", selector: ".mtrl-snackbar__text" },
   { name: "action", selector: ".mtrl-snackbar__action" },
   { name: "close", selector: ".mtrl-snackbar__close" },
   { name: "icon", selector: ".mtrl-snackbar__close svg" },
@@ -50,6 +52,12 @@ const cases: Case[] = (["light", "dark"] as const).flatMap(scheme => {
         config: { action: control === "action", close: control === "close", wrap: false },
         parts: [
           { name: "control", selector, document: true }, ...parts,
+          // The action's and the close control's own state layers: the
+          // pseudo-element when steady and the held ripple on press, named as
+          // the grammar parts the tokens use.
+          ...(state !== "rest" ? [state === "pressed"
+            ? { name: `${control === "close" ? "icon" : "action"}.state-layer`, selector: `${selector} .mtrl-ripple-wave`, document: true }
+            : { name: `${control === "close" ? "icon" : "action"}.state-layer`, selector, pseudo: "::before" as const, document: true }] : []),
           ...(state !== "rest" ? [{ name: "verifiedState", document: true, selector: `${selector}:${state === "pressed" ? "active" : state === "focus" ? "focus-visible" : "hover"}` }] : []),
         ],
       });
@@ -58,9 +66,10 @@ const cases: Case[] = (["light", "dark"] as const).flatMap(scheme => {
   return layouts;
 });
 
+const chosen = selectFixtureCases(cases);
 const harness = await createConformanceHarness({ component: "snackbar", engine });
 try {
-  const rows = await harness.measure(selectFixtureCases(cases));
+  const rows = await harness.measure(chosen);
   for (const row of rows) {
     assert.ok(row.parts.container && row.parts.message, row.id);
     const icon = row.parts.icon?.style;

@@ -26,6 +26,10 @@
  * There is no two-way binding: an app that keeps `open` in its state follows
  * the `close` event. `no-close-on-select` keeps the menu open when an item is
  * chosen, and `color="vibrant"` is the vertical menu's vibrant colours.
+ * `selected-indicator="check"` reserves a leading check on every item and
+ * paints it on the selected one. `density` from 0 to -3 shortens only the
+ * top and bottom padding, by 4px a step. The deprecated `dense` attribute
+ * is unchanged.
  *
  * Pointer presses ripple by default. Use `no-ripple` or `ripple="false"`
  * to keep the static pressed layer.
@@ -240,19 +244,21 @@ const menuSpec = {
     "no-ripple": { type: "boolean" },
     /** @deprecated See MenuConfig.dense; the dense variant is removed in 4.0. */
     dense: { type: "boolean", config: "dense" },
+    "selected-indicator": { type: "string", config: "selectedIndicator" },
+    density: { type: "string", config: "density" },
     "max-height": { type: "string", config: "maxHeight", update: (c, v) => void (c.element.style.maxHeight = v === null ? "" : String(v)) },
-    // Names the surface; set again in setup, the factory takes no label
+    // Names the surface; falls back to the opener's name or "Menu" when removed
     "aria-label": {
       type: "string",
       update: (c, v) => {
-        const list = c.element.querySelector(".mtrl-menu__list");
-        if (v === null) {
-          c.element.removeAttribute("aria-label");
-          list?.removeAttribute("aria-label");
+        if (v === null || String(v).trim() === "") {
+          const opener = c.getOpener();
+          const fallback = opener?.getAttribute("aria-label")?.trim()
+            || opener?.textContent?.replace(/\s+/g, " ").trim()
+            || "Menu";
+          c.element.setAttribute("aria-label", fallback);
         } else {
-          const text = String(v);
-          c.element.setAttribute("aria-label", text);
-          list?.setAttribute("aria-label", text);
+          c.element.setAttribute("aria-label", String(v));
         }
       },
     },
@@ -292,8 +298,7 @@ const menuSpec = {
     if (host.hasAttribute(RENDERED_HOST_ATTRIBUTE)) host.querySelector(":scope > style[data-mtrl-ssr-menu]")?.remove();
     if (host.hasAttribute("aria-label")) {
       const label = host.getAttribute("aria-label") ?? "";
-      c.element.setAttribute("aria-label", label);
-      c.element.querySelector(".mtrl-menu__list")?.setAttribute("aria-label", label);
+      if (label.trim()) c.element.setAttribute("aria-label", label);
     }
     return () => {
       keep.disconnect();

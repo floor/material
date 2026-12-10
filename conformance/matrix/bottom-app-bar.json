@@ -7,6 +7,9 @@
         "id": "bottom-app-bar/container-colour/no-fab/rest",
         "property": "Bottom app bar tone without FAB",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.bottom-app-bar.container.color"
+        ],
         "variant": "no-fab",
         "state": "rest",
         "density": 0,
@@ -84,6 +87,9 @@
         "id": "bottom-app-bar/container-height/end-fab/rest",
         "property": "Bar height with end FAB",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.bottom-app-bar.with-fab.container.height"
+        ],
         "variant": "end-fab",
         "state": "rest",
         "density": 0,
@@ -115,6 +121,9 @@
         "id": "bottom-app-bar/container-height/no-fab/rest",
         "property": "Bottom app bar height without FAB",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.bottom-app-bar.container.height"
+        ],
         "variant": "no-fab",
         "state": "rest",
         "density": 0,
@@ -172,11 +181,87 @@
         },
         "note": "Compose applies 4 dp end padding when there is no FAB. The diagram labels 16 dp beside the FAB and leaves the no-FAB end unspecified.",
         "issue": null
+      },
+      {
+        "id": "bottom-app-bar/m3/bottom-app-bar/container/elevation",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "m3Token": "md.comp.bottom-app-bar.container.elevation",
+        "case": "plain/base/light",
+        "element": "root",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Level2",
+          "url": "https://m3.material.io/components/toolbars/specs",
+          "section": "Tokens & specs · md.comp.bottom-app-bar.container.elevation",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Level2",
+          "engines": null,
+          "resolved": {
+            "elevation": "3dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 2px 6px 2px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "bottom-app-bar/m3/bottom-app-bar/container/shape",
+        "property": "Container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.bottom-app-bar.container.shape",
+        "case": "plain/base/light",
+        "element": "root",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerNone",
+          "url": "https://m3.material.io/components/toolbars/specs",
+          "section": "Tokens & specs · md.comp.bottom-app-bar.container.shape",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "CornerNone",
+          "file": "BottomAppBarTokens.kt",
+          "symbol": "ContainerShape",
+          "line": 33,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/BottomAppBarTokens.kt#L33",
+          "resolved": {
+            "radius": "0dp"
+          }
+        },
+        "material": {
+          "value": "0px",
+          "engines": null,
+          "resolved": {
+            "radius": "0px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null
       }
     ]
   },
   "provenance": {
-    "inputHash": "d9f8ffed6d6c723202818299af14afe9e6c564f641e346f03462ef6a1a851e45",
-    "measurementHash": "bc2667e8a9bb817467fe1939e954557f9a539448aaba05c12df6b1500d30b666"
+    "inputHash": "0aba2f5ebfd90b668daeb1f94640770df220a5c79e9f3b801b3f7597a186f293",
+    "measurementHash": "b85b5dfaf1261158988d37d8b316b856003c01db28db5df42080c9ae71b5406b"
   }
 }

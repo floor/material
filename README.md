@@ -32,9 +32,10 @@ npm install material
 
 ## Why material
 
-- **Measured against Material 3.** For 3.17.2, the [published matrix](https://github.com/floor/material/blob/main/conformance/matrix/index.json)
-  has 886 rows across 38 component records, measured in Chromium and WebKit against the Material Design 3
-  guidelines (m3.material.io), read on a stated date, and Jetpack Compose Material 3 1.5.0, Google's own Material 3 library for Android. It covers 601 of 2,113 applicable Compose Material 3 component tokens (28.44%) and shows all 98 rows that differ from either reference.
+- **Measured against Material 3.** Every Material 3 component token is tracked against m3.material.io's
+  token tables and measured in Chromium and WebKit, with Jetpack Compose Material 3 1.5.0 compared.
+  Live figures and every differing row are published at [md3.io/specs](https://md3.io/specs), backed by
+  the [conformance matrix](https://github.com/floor/material/blob/main/conformance/matrix/index.json).
 - **One implementation across stacks.** Form controls participate in native forms and overlays use the
   browser's top layer.
 - **Server rendering.** Declarative shadow DOM on Node and Bun, styled at first paint.
@@ -72,6 +73,15 @@ Use `renderElement` from `material/ssr` or the bridge for your framework. These 
 shadow DOM. See the [Server rendering guide](https://md3.io/develop/server-rendering/) for runtime
 support, stylesheet setup and how components upgrade in the browser.
 
+`styles: "inline"` is the default: each declarative shadow root carries a pruned `<style>` block,
+giving zero render-blocking stylesheet requests and no flash of unstyled controls. Serve HTML with
+brotli so repeated roots compress flat (5.2 KB brotli across 20 mixed roots).
+
+`styles: "link"` emits stylesheet links inside each declarative shadow root. In Chromium those links
+block first paint for the stylesheet round-trip (168 ms vs 20 ms for inline at 150 ms CSS latency on
+a 5-component page), and head preloads do not clear it. Keep link mode for gzip-only pages with 20+
+mixed roots (where inline outgrows gzip's 32 KB window) or strict `style-src` CSP setups.
+
 An app bar (`<m-app-bar>` or `<m-top-app-bar>`) is out of flow by default. After upgrade, the bar surface provides the layout box and the host uses `display: contents`. A page that places the bar in flow with `::part(top-app-bar)` must pair that rule with `:not(:defined)` so the undefined host reserves its height before upgrade, as the scaffold does for its top slot:
 
 ```css
@@ -98,6 +108,10 @@ If your in-flow layout styles or measures the host box itself, also set `display
   the scaffold inside part of a page.
 - [Navigation drawer links and sections](https://md3.io/components/navigation-drawer/develop/#links-and-expandable-sections)
   shows destinations and expandable groups.
+
+### Optional Material Design 2 look
+
+Import `material/styles/md2` after `material/styles/base`. Set `data-style="md2"` on the page or a subtree to style Button, Text Field, Card, Switch and Top App Bar factories. Set the attribute on each custom-element host that uses the look. The optional module adopts its sheet into those hosts’ shadow roots and exports `applyMd2(host)` for explicit adoption.
 
 ## Components
 
@@ -135,13 +149,13 @@ What a bundler keeps, minified and gzipped (kB is 1,000 bytes), measured from th
 | Import | gzip |
 |--------|-----:|
 | `createButton` from `material`, with code splitting: the initial chunks (the progress indicator loads on demand) | 8.7 kB |
-| `createButton`, without code splitting (the progress indicator included) | 16.1 kB |
-| `createButton`, `createTextField` and `createCheckbox`, without code splitting | 22.8 kB |
-| Everything the root exports (`export * from 'material'`), without code splitting | 158.2 kB |
+| `createButton`, without code splitting (the progress indicator included) | 16.3 kB |
+| `createButton`, `createTextField` and `createCheckbox`, without code splitting | 23.3 kB |
+| Everything the root exports (`export * from 'material'`), without code splitting | 163.6 kB |
 | `material/styles/base` | 3.1 kB |
-| `material/styles/base-lite` | 1.7 kB |
+| `material/styles/base-lite` | 1.8 kB |
 | `material/styles/base` and `material/styles/button` | 5.8 kB |
-| `material/styles`, the full stylesheet | 70.1 kB |
+| `material/styles`, the full stylesheet | 58.6 kB |
 <!-- /sizes -->
 
 `bun run size` measures the initial and deferred JavaScript for each component. Release checks report the change from the previous release. Each component's page on [md3.io](https://md3.io/components/) gives its size. The measured table — minified, gzipped and deferred, per component against the core kernel — is in [SIZES.md](https://github.com/floor/material/blob/main/SIZES.md).
@@ -151,6 +165,8 @@ What a bundler keeps, minified and gzipped (kB is 1,000 bytes), measured from th
 Current Chrome, Edge, Firefox and Safari. The JavaScript targets ES2022, parsed in CI with acorn 8: a parser that stops before ES2022 cannot load the package. The spring motion uses CSS `linear()` easing (Safari 17.2 or later); older browsers render every component but skip those transitions. The elements use form-associated custom elements and the top layer (`popover` and `<dialog>`), both available in every current browser.
 
 ## Upgrading
+
+For the 3.18 changes, see the [3.18 migration guide](https://github.com/floor/material/blob/main/MIGRATING.md#upgrading-to-3180). It covers the 10 removed custom colour themes and their exact migration copies.
 
 For the 3.16 → 3.17 changes, see the [3.17 migration guide](https://github.com/floor/material/blob/main/MIGRATING.md#upgrading-to-3170). It covers the carousel, the tooltip and the 3.16 compatibility styles. The [bottom app bar compatibility entry](https://github.com/floor/material/blob/main/MIGRATING.md#bottom-app-bar-compatibility-entry) has its own example.
 
@@ -200,6 +216,7 @@ Try material in a real app and tell us what worked and where you got stuck.
   what you made. For a specification question, post in Q&A and mention conformance in the title so a
   maintainer can label it.
 - To contribute a fix, start with a [good first issue](https://github.com/floor/material/labels/good%20first%20issue).
+- See the [roadmap](https://github.com/floor/material/issues/1514) for what is shipping next and where the open work lives.
 
 Report vulnerabilities privately using [SECURITY.md](https://github.com/floor/material/blob/main/SECURITY.md).
 
