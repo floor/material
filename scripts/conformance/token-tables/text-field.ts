@@ -9,19 +9,22 @@ const tables: ComponentTables = {
     "leading-icon": "leadingIcon", "trailing-icon": "trailingIcon",
     "disabled.leading-icon": "leading", "disabled.trailing-icon": "trailing",
     "active-indicator": "indicator", "outline.color": "outline", "outline.width": "outline", "outline.opacity": "outline",
+    "indicator.outline.color": "outline", "indicator.outline.thickness": "outline",
+  },
+  propertyAliases: {
+    "active-indicator.thickness": "active-indicator.height",
+    "indicator.outline.color": "outline.color",
+    "indicator.outline.thickness": "outline.width",
   },
   approved: {
     "md.comp.filled-autocomplete.text-field.container.shape": "text-field/container-shape/filled/rest",
   },
+  // Filled hover draws the state layer as a gradient on the input. The colour
+  // reader scores a solid background, so those tokens stay hand-measured or
+  // unbound. Outlined hover draws no layer; its rows are hand-measured.
   manual: [
-    { suffix: "state-layer.color", reason: "The fixture has no independent field state-layer paint probe. Filled hover paints a CSS gradient." },
-    { suffix: "state-layer.opacity", reason: "The fixture has no independent field state-layer opacity probe. Filled hover paints a CSS gradient." },
-    ...["outlined-autocomplete.text-field", "outlined-text-field"].flatMap(prefix =>
-      ["size", "line-height"].map(metric => ({
-        suffix: `md.comp.${prefix}.label-text.populated.${metric}`,
-        reason: "The probe reads the unscaled 16px/24px typography. The outlined label scales by 0.75, so compare painted metrics separately, including the 18px scaled line height against the 16px spec.",
-      })),
-    ),
+    { suffix: "state-layer.color", reason: "Filled hover paints the state layer as a CSS gradient on the input. Outlined hover paints no state layer; those rows are hand-measured." },
+    { suffix: "state-layer.opacity", reason: "Filled hover paints the state layer as a CSS gradient on the input. Outlined hover paints no state layer; those rows are hand-measured." },
   ],
   cases: variants.flatMap(variant => [
     ...fieldStates.flatMap(([state, fixture]) => [

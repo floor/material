@@ -2,10 +2,10 @@ import type { TextFieldComponent, TextFieldConfig } from "../../src/components/t
 import type { Case } from "./measure";
 import { fieldProperties, interaction, part, runFieldFixture, type ReadState } from "./field-fixture";
 
-type Data = { variant:"filled"|"outlined"; direction:"ltr"|"rtl"; state:ReadState; error?:boolean; compact?:boolean; populated?:boolean; multiline?:boolean; decorative?:boolean; withoutIcons?:boolean; withoutAffixes?:boolean; labelWidth?:string; scope?:"populated" };
+type Data = { variant:"filled"|"outlined"; direction:"ltr"|"rtl"; state:ReadState; error?:boolean; compact?:boolean; populated?:boolean; multiline?:boolean; decorative?:boolean; withoutIcons?:boolean; withoutAffixes?:boolean; labelWidth?:string; scope?:"populated"; paintedLabel?:boolean };
 
 const mount: Case["mount"] = (mtrl,host,data) => {
-  const {variant,direction,state,error,compact,populated,multiline,decorative,withoutIcons,withoutAffixes,labelWidth} = data as Data;
+  const {variant,direction,state,error,compact,populated,multiline,decorative,withoutIcons,withoutAffixes,labelWidth,paintedLabel} = data as Data;
   document.documentElement.dir = direction;
   host.style.width = "360px";
   host.style.display = "block";
@@ -27,6 +27,27 @@ const mount: Case["mount"] = (mtrl,host,data) => {
   }
   const input = field.element.querySelector<HTMLInputElement|HTMLTextAreaElement>(".mtrl-text-field__input");
   if (!input || input.disabled !== (state==="disabled") || !input.required) throw new Error("Incorrect field state");
+  if (paintedLabel) {
+    // The outlined label's transform scales the painted type. Computed font-size
+    // stays the resting size, so copy the scaled size and line height onto a
+    // part the matrix can read without changing the label other rows measure.
+    const label = field.element.querySelector<HTMLElement>(".mtrl-text-field__label");
+    if (!label) throw new Error("Missing label for painted metrics");
+    const style = getComputedStyle(label);
+    const matrix = new DOMMatrixReadOnly(style.transform);
+    const scale = Math.hypot(matrix.a, matrix.b);
+    const size = Number.parseFloat(style.fontSize);
+    const line = Number.parseFloat(style.lineHeight);
+    if (!Number.isFinite(scale) || scale <= 0 || !Number.isFinite(size) || !Number.isFinite(line)) {
+      throw new Error("Outlined label scale is not measurable");
+    }
+    const probe = document.createElement("span");
+    probe.dataset.paintedLabel = "";
+    probe.textContent = label.textContent;
+    probe.setAttribute("aria-hidden", "true");
+    probe.style.cssText = `position:absolute;inset:auto;visibility:hidden;pointer-events:none;font-size:${size * scale}px;line-height:${line * scale}px`;
+    host.append(probe);
+  }
 };
 
 const input=".mtrl-text-field__input";
@@ -68,6 +89,15 @@ for (const variant of ["filled","outlined"] as const) {
     labelWidth:variant==="outlined"?"120.625px":undefined,
   });
   add("coverage/with-icons",{...base,withoutAffixes:true,populated:true});
+  if (variant === "outlined") {
+    cases.push({
+      id: "outlined/coverage/populated-label",
+      mount,
+      config: { ...base, populated: true, paintedLabel: true },
+      properties: fieldProperties,
+      parts: [...parts, part("paintedLabel", "[data-painted-label]")],
+    });
+  }
   if (variant === "filled") {
     cases.push({
       id: "filled/target/no-icons",
@@ -132,4 +162,5 @@ await runFieldFixture("text-field", cases, id => [
   "root", "field", "input", "label", "helper",
   ...(id.endsWith("/no-icons") ? [] : ["leadingIcon", "trailingIcon"]),
   ...(id.startsWith("outlined") ? ["outline", "notch"] : []),
+  ...(id.endsWith("/populated-label") ? ["paintedLabel"] : []),
 ], true);

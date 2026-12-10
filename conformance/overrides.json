@@ -3689,5 +3689,59 @@
    "line": 1000,
    "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/TextFieldDefaults.kt#L1000"
   }
+ },
+ "text-field/m3/filled-text-field/input-text/font": {
+  "reason": "Computed font-family. Size, weight, line-height, and tracking already match the existing Body Large or Body Small typography row. The font token matches only when the family matches too."
+ },
+ "text-field/m3/filled-text-field/label-text/font": {
+  "reason": "Computed font-family. Size, weight, line-height, and tracking already match the existing Body Large or Body Small typography row. The font token matches only when the family matches too."
+ },
+ "text-field/m3/filled-text-field/supporting-text/font": {
+  "reason": "Computed font-family. Size, weight, line-height, and tracking already match the existing Body Large or Body Small typography row. The font token matches only when the family matches too."
+ },
+ "text-field/m3/filled-autocomplete/text-field/input-text/font": {
+  "reason": "Computed font-family. Size, weight, line-height, and tracking already match the existing Body Large or Body Small typography row. The font token matches only when the family matches too."
+ },
+ "text-field/m3/filled-autocomplete/text-field/label-text/font": {
+  "reason": "Computed font-family. Size, weight, line-height, and tracking already match the existing Body Large or Body Small typography row. The font token matches only when the family matches too."
+ },
+ "text-field/m3/filled-autocomplete/text-field/supporting-text/font": {
+  "reason": "Computed font-family. Size, weight, line-height, and tracking already match the existing Body Large or Body Small typography row. The font token matches only when the family matches too."
+ },
+ "text-field/m3/outlined-text-field/input-text/font": {
+  "reason": "Computed font-family. Size, weight, line-height, and tracking already match the existing Body Large or Body Small typography row. The font token matches only when the family matches too."
+ },
+ "text-field/m3/outlined-text-field/label-text/font": {
+  "reason": "Computed font-family. Size, weight, line-height, and tracking already match the existing Body Large or Body Small typography row. The font token matches only when the family matches too."
+ },
+ "text-field/m3/outlined-text-field/supporting-text/font": {
+  "reason": "Computed font-family. Size, weight, line-height, and tracking already match the existing Body Large or Body Small typography row. The font token matches only when the family matches too."
+ },
+ "text-field/m3/outlined-autocomplete/text-field/input-text/font": {
+  "reason": "Computed font-family. Size, weight, line-height, and tracking already match the existing Body Large or Body Small typography row. The font token matches only when the family matches too."
+ },
+ "text-field/m3/outlined-autocomplete/text-field/label-text/font": {
+  "reason": "Computed font-family. Size, weight, line-height, and tracking already match the existing Body Large or Body Small typography row. The font token matches only when the family matches too."
+ },
+ "text-field/m3/outlined-autocomplete/text-field/supporting-text/font": {
+  "reason": "Computed font-family. Size, weight, line-height, and tracking already match the existing Body Large or Body Small typography row. The font token matches only when the family matches too."
+ },
+ "text-field/m3/outlined-text-field/label-text/populated/line-height": {
+  "reason": "Painted line height includes the outlined label scale of 0.75. The resting computed line height stays 24px."
+ },
+ "text-field/m3/outlined-autocomplete/text-field/label-text/populated/line-height": {
+  "reason": "Painted line height includes the outlined label scale of 0.75. The resting computed line height stays 24px."
+ },
+ "text-field/m3/outlined-autocomplete/text-field/hover/state-layer/color": {
+  "reason": "Outlined hover paints no state layer, so the input background stays transparent."
+ },
+ "text-field/m3/outlined-autocomplete/text-field/hover/state-layer/opacity": {
+  "reason": "Outlined hover paints no state layer, so the input background stays transparent."
+ },
+ "text-field/m3/outlined-autocomplete/text-field/error/hover/state-layer/color": {
+  "reason": "Outlined hover paints no state layer, so the input background stays transparent."
+ },
+ "text-field/m3/outlined-autocomplete/text-field/error/hover/state-layer/opacity": {
+  "reason": "Outlined hover paints no state layer, so the input background stays transparent."
  }
 }
