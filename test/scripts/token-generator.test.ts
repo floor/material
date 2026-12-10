@@ -542,8 +542,16 @@ test("font-family tokens stay manual while unresolved null typography placeholde
 
 test("qualified paint tokens stay manual where the fixture cannot sample a layer", () => {
   const card = generateComponentRows("card");
-  expect(card.manual.some(row => row.token === "md.comp.filled-card.container.shadow-color")).toBe(true);
-  expect(card.manual.find(row => row.token === "md.comp.outlined-card.container.shadow-color")?.reason).toContain("level 0");
+  expect(card.rows.find(row => row.m3Token === "md.comp.filled-card.container.shadow-color")).toMatchObject({
+    case: "filled/light/hover",
+    probe: { part: "card", style: "boxShadow", shadowColour: true },
+    spec: { value: "Shadow" },
+  });
+  expect(card.rows.find(row => row.m3Token === "md.comp.outlined-card.container.shadow-color")).toMatchObject({
+    case: "outlined/light/hover",
+    probe: { part: "card", style: "boxShadow", shadowColour: true },
+    spec: { value: "Shadow" },
+  });
   expect(card.rows.some(row => row.m3Token === "md.comp.elevated-card.container.shadow-color")).toBe(true);
   expect(card.rows.find(row => row.m3Token === "md.comp.filled-card.focus.state-layer.color")).toMatchObject({
     case: "filled/light/focus", probe: { part: "layer", style: "backgroundColor" },
@@ -630,6 +638,18 @@ test("checkbox unselected error outlines read the error box", () => {
   }
 });
 
+test("fab-menu list item shadow colour reads the hover elevation", () => {
+  const { rows, manual } = generateComponentRows("fab-menu");
+  for (const colour of ["primary", "secondary", "tertiary"]) {
+    expect(rows.find(row => row.m3Token === `md.comp.fab-menu.${colour}-container.list-item.container.shadow-color`)).toMatchObject({
+      case: `${colour}/item hover`,
+      probe: { part: "item 1", style: "boxShadow", shadowColour: true },
+      spec: { value: "Shadow" },
+    });
+  }
+  expect(manual.some(row => row.token.endsWith("list-item.container.shadow-color"))).toBe(false);
+});
+
 test("state-free switch handle size and shadow stay manual", () => {
   const { manual } = generateComponentRows("switch");
   const reason = (token: string) => manual.find(row => row.token === token)?.reason;
@@ -659,7 +679,8 @@ test("input chip default state-layer tokens use the equivalent unselected case",
   });
   expect(rows.some(row => row.m3Token === prefix + "hover.label-text.color")).toBe(true);
   expect(manual.find(entry => entry.token === "md.comp.input-chip.outline.color")?.reason).toContain("unselected.outline.color");
-  expect(manual.find(entry => entry.token === "md.comp.chips.input.padding.trailing")?.reason).toContain("with-trailing-icon");
+  expect(manual.find(entry => entry.token === "md.comp.chips.input.padding.trailing")?.reason).toContain("8dp");
+  expect(manual.find(entry => entry.token === "md.comp.chips.input.padding.trailing")?.reason).toContain("12dp");
 });
 
 test("button spacing uses the label-only case and shadow colour needs elevation", () => {
