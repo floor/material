@@ -51,7 +51,7 @@ const SHARDS: Readonly<Record<string, readonly string[]>> = {
   "host-02": ["elements-b", "styles", "divider-sheet-conformance", "md2"],
   "container-09": ["carousel-compare"],
   "conformance-matrix": ["conformance-matrix"],
-  "container-08": ["navigation-rail", "zoom-shadow", "material-compat", "tabs-scrollable", "timepicker-element-motion", "tabs-fixed-row", "ripple-zoom", "settle-helper", "boolean-value-default", "forced-colors-buttons", "toolbar-collapse-label", "carousel-reference", "fab-menu-items", "search-trailing-space", "card-last-region", "progress-updates", "theme-documents", "list-drifts"],
+  "container-08": ["navigation-rail", "zoom-shadow", "material-compat", "tabs-scrollable", "timepicker-element-motion", "tabs-fixed-row", "ripple-zoom", "settle-helper", "boolean-value-default", "forced-colors-buttons", "toolbar-collapse-label", "carousel-reference", "carousel-uncontained-widths", "fab-menu-items", "search-trailing-space", "card-last-region", "progress-updates", "theme-documents", "list-drifts"],
   // The sweep measures three engines over three fixtures; each engine is its
   // own group so every child stays inside the shard's per-group budget.
   "carousel-fluid": ["carousel-fluid", "carousel-fluid-firefox", "carousel-fluid-webkit"],
@@ -111,6 +111,7 @@ export const GROUPS: readonly Group[] = [
   // engine per group, and each group is its own shard.
   { group: "carousel-layout-padding-chromium", browsers: "chromium", checks: ["carousel-layout-padding-chromium:check"] },
   { group: "carousel-layout-padding-webkit", browsers: "webkit", checks: ["carousel-layout-padding-webkit:check"] },
+  { group: "carousel-uncontained-widths", browsers: "chromium", checks: ["carousel-uncontained-widths:check"] },
   { group: "carousel-fluid", browsers: "chromium", checks: ["carousel-fluid-sweep:check"] },
   { group: "carousel-fluid-firefox", browsers: "firefox", checks: ["carousel-fluid-sweep-firefox:check"] },
   { group: "carousel-fluid-webkit", browsers: "webkit", checks: ["carousel-fluid-sweep-webkit:check"] },
@@ -194,6 +195,7 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
   "carousel-reference:check": ["carousel"],
   "carousel-layout-padding-chromium:check": ["carousel"],
   "carousel-layout-padding-webkit:check": ["carousel"],
+  "carousel-uncontained-widths:check": ["carousel"],
   "carousel-fluid-sweep:check": ["carousel"],
   "carousel-fluid-sweep-firefox:check": ["carousel"],
   "carousel-fluid-sweep-webkit:check": ["carousel"],
