@@ -12,6 +12,25 @@ const part = (prefix: string, name: string): HTMLSpanElement => {
   return span;
 };
 
+type SegmentRole = "radio" | "checkbox";
+
+function writeSelectionState(element: HTMLElement, selected: boolean): void {
+  const role = element.getAttribute("role");
+  element.setAttribute(role === "radio" || role === "checkbox" ? "aria-checked" : "aria-pressed", String(selected));
+}
+
+/** Switches the role and selection state without rebuilding the button. */
+export function applySegmentSelectionRole(segment: Segment, role?: SegmentRole): void {
+  if (role) {
+    segment.element.setAttribute("role", role);
+    segment.element.removeAttribute("aria-pressed");
+  } else {
+    segment.element.removeAttribute("role");
+    segment.element.removeAttribute("aria-checked");
+  }
+  writeSelectionState(segment.element, segment.isSelected());
+}
+
 /**
  * Creates a segment for the segmented button: a native `<button>` that
  * carries only the segmented button's own classes, so its look never depends
@@ -90,7 +109,7 @@ export const createSegment = (
   element.append(content);
 
   element.classList.toggle(selectedClass, isSelected);
-  element.setAttribute("aria-pressed", isSelected ? "true" : "false");
+  writeSelectionState(element, isSelected);
 
   const ripple = options.ripple === false ? null : createRipple(options.rippleConfig);
   ripple?.mount(element);
@@ -112,7 +131,7 @@ export const createSegment = (
       isSelected = selected;
       if (element.isConnected) element.setAttribute("data-mtrl-selection-changed", "");
       element.classList.toggle(selectedClass, selected);
-      element.setAttribute("aria-pressed", selected ? "true" : "false");
+      writeSelectionState(element, selected);
       showIcon(selected);
     },
 

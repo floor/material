@@ -131,3 +131,22 @@ test("changed disabled, value, and text apply in place; structural changes rebui
   element.querySelector('m-segment[value="daily"]')!.setAttribute("icon", "<svg></svg>");
   expect(update(element, component)).toBe(false);
 });
+
+test("selection semantics map both modes and follow the live value", () => {
+  for (const [mode, group, role, value, checked] of [
+    ["single", "radiogroup", "radio", "day", ["true", "false", "false"]],
+    ["multi", "group", "checkbox", ["day", "Month"], ["true", "false", "true"]],
+  ] as const) {
+    const component = create(host({ mode, "selection-semantics": "" }, SEGMENTS));
+    expect(component.element.getAttribute("role")).toBe(group);
+    expect(component.segments.map(({ element }) => element.getAttribute("role"))).toEqual([role, role, role]);
+    expect(component.segments.map(({ element }) => element.getAttribute("aria-checked"))).toEqual(["false", "true", "false"]);
+    spec.properties.value.set(component, value);
+    expect(component.segments.map(({ element }) => element.getAttribute("aria-checked"))).toEqual([...checked]);
+    expect(component.segments.every(({ element }) => !element.hasAttribute("aria-pressed"))).toBe(true);
+  }
+  const legacy = create(host({}, SEGMENTS));
+  expect(legacy.element.getAttribute("role")).toBe("group");
+  expect(legacy.segments[1].element.getAttribute("aria-pressed")).toBe("true");
+  expect(legacy.segments[1].element.hasAttribute("aria-checked")).toBe(false);
+});

@@ -18,6 +18,9 @@
  * single element, an array in a multi one. A press that changes the
  * selection dispatches `change`.
  *
+ * Add `selection-semantics` to opt in to an ARIA radiogroup in single mode
+ * or a group of checkboxes in multi mode.
+ *
  * Parts: `segmented-button`, `button`, `segment`, `text`, `icon`, `ripple`.
  *
  * @deprecated Use the connected button group (createButtonGroup with
@@ -33,7 +36,7 @@
  */
 
 import { activeElementOf } from "../../core/dom/focus";
-import createSegmentedButton from "./segmented-button";
+import createSegmentedButton, { applySelectionSemantics } from "./segmented-button";
 import type {
   Density, SegmentConfig, SegmentedButtonComponent, SegmentedButtonConfig, SegmentedButtonEvent,
 } from "./types";
@@ -242,6 +245,11 @@ const segmentedButtonSpec = {
   hostStyles: ":host{display:inline-flex;vertical-align:middle}",
   attributes: {
     mode: { type: "string", config: "mode" },
+    "selection-semantics": {
+      type: "boolean",
+      config: "selectionSemantics",
+      update: (c, enabled) => applySelectionSemantics(c, enabled === true),
+    },
     density: { type: "string", config: "density", update: (c, v) => void c.setDensity(String(v ?? "default") as Density) },
     disabled: {
       type: "boolean",
