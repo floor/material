@@ -289,9 +289,6 @@ test("sheet catalogue families distinguish docked variants from a detached fixtu
   });
   expect(row(side, "side.docked.container.width")?.case).toBe("docked");
   expect(row(side, "side.detached.container.shape")?.case).toBe("detached");
-  expect(side.manual).toContainEqual({
-    token: "md.comp.sheet.side.docked.container.height", reason: "percentage box measurement needs a reference box",
-  });
   const docked = generateComponentRows("side-sheet", { ...sheets, cases: sheets.cases.slice(0, 1) });
   expect(docked.manual.find(entry => entry.token === "md.comp.sheet.side.detached.container.shape")?.reason)
     .toContain("no matching fixture case");
@@ -730,8 +727,9 @@ test("navigation drawer container shape reads the end-edge radii", () => {
     },
   });
   expect(generatedTokenSpec("navigation-drawer", "md.comp.navigation-drawer.container.shape")?.value).toBe("CornerLarge");
-  expect(manual.find(entry => entry.token === "md.comp.navigation-drawer.container.height")?.reason)
-    .toBe("The container height is 100% of the drawer root; the fixture has no height-ratio probe.");
+  expect(rows.find(row => row.m3Token === "md.comp.navigation-drawer.container.height")).toMatchObject({
+    case: "standard/light/ltr/selected/rest/0", probe: { part: "container", ratio: "height", relativeTo: "root" },
+  });
   expect(manual.find(entry => entry.token === "md.comp.navigation-drawer.scrim.color")?.reason)
     .toBe("The pinned M3 token names palette leaf md.ref.palette.neutral-variant20 rather than a theme colour role.");
   for (const token of ["headline.font", "large-badge-label.font"]) {

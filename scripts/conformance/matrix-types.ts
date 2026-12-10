@@ -37,7 +37,8 @@ export type Probe =
   | { part: string; read: "opacity"; paint?: string; opacityAncestor?: string; blendedOver?: { restCase: string; layerRole: string } }
   | { part: string; sideInsets: string }
   | { part: string; widthPair: string }
-  | { part: string; different: "width" | "height" | "aspectRatio"; relativeTo: string };
+  | { part: string; different: "width" | "height" | "aspectRatio"; relativeTo: string }
+  | { part: string; ratio: "width" | "height"; relativeTo: string };
 
 export type RowSpec = [key: string, property: string, aspect: Aspect, fixtureCase: string, probe: Probe, token?: string, variant?: string, m3Token?: string, spec?: SpecReference];
 
