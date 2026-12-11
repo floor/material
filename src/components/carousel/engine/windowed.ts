@@ -201,7 +201,10 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
     draw();
     // A pixel of it in the strip is enough.
     const at = focused.told;
-    if (at && !at[3] && Math.min(at[0] + layout.itemSize - at[1], size) - Math.max(at[0] + at[1], 0) >= 1) return false;
+    // A slide that set its own width paints that width. The shared size is the same number when it did not.
+    const painted = Number.parseFloat(focused.element?.style[vertical ? "height" : "width"] ?? "");
+    const span = painted > 0 ? painted : layout.itemSize;
+    if (at && !at[3] && Math.min(at[0] + span - at[1], size) - Math.max(at[0] + at[1], 0) >= 1) return false;
     const previous = keyTarget;
     keyTarget = selected;
     ignorePointerFocus = false;
@@ -257,6 +260,21 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
     if (record) anchor = { record, share: (position - stop) / ((stops.next(stop, 1) ?? Infinity) - stop) };
   };
 
+  /** Widths of an uncontained carousel whose items do not share one. Absent otherwise, so the shared layout is left as it is. */
+  const itemWidths = (): number[] | undefined => {
+    const { records } = slides;
+    for (let i = 0; i < records.length; i++) {
+      const width = records[i]!.slide.itemWidth;
+      if (width == null || !(width > 0)) continue;
+      const fallback = config.itemWidth ?? CAROUSEL_DEFAULTS.ITEM_WIDTH;
+      return records.map((record) => {
+        const item = record.slide.itemWidth;
+        return item != null && item > 0 ? item : fallback;
+      });
+    }
+    return undefined;
+  };
+
   const rebuild = (measuredSize?: number, measuredRtl?: boolean): void => {
     hold();
     const moving = core.moving();
@@ -267,7 +285,7 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
     size = previewSize ?? measuredSize ?? (vertical ? scroller.clientHeight : scroller.clientWidth);
     const { records } = slides;
     const count = records.length;
-    layout = createLayout({ config, variant, gap, padding, size, count, reduced: reduced(), loop: config.loop });
+    layout = createLayout({ config, variant, gap, padding, size, count, reduced: reduced(), loop: config.loop, widths: itemWidths() });
     rows = records.slice();
     // A slide stays selected wherever it moves.
     const before = index;
@@ -626,7 +644,7 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
     // The preview stylesheet is server-only, installed on the SSR bridge.
     const alternate = variant === CAROUSEL_VARIANTS.UNCONTAINED ? null
       : createLayout({ config, variant, gap, padding, size: previewSize,
-        count: slides.records.length, reduced: true, loop: config.loop });
+        count: slides.records.length, reduced: true, loop: config.loop, widths: itemWidths() });
     const preview = (globalThis as unknown as Record<symbol, { carousel?: { preview?: (
       alternate: Layout | null, records: SlideRecord[], index: number, vertical: boolean, configuredPrefix: string | undefined,
     ) => HTMLStyleElement | null } } | undefined>)[Symbol.for("mtrl.ssr")]
