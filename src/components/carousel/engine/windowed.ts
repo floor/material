@@ -17,7 +17,7 @@ import { tabNeighbor } from "./focus";
 import { type Layout, createLayout } from "./geometry";
 import { WHEEL_QUIET, createInput, keepsArrows } from "./input";
 import { ahead as landingAhead } from "../../../core/scroll/landing";
-import { FLING_SPEED, flingDistance, release } from "../../../core/scroll/release";
+import { FLING_SPEED, REST_DISTANCE, flingDistance, release } from "../../../core/scroll/release";
 import { type SlideRecord, createSlides } from "./slides";
 
 /** A fresh turn of the wheel lands on a stop it has passed by less than this (px). */
@@ -198,6 +198,15 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
   };
   const indexAt = (stop: number): number => layout!.stops.indexAt(stop, index);
 
+  const restClip = (): number => {
+    if (!layout?.leadingPad || !snap) return 0;
+    if (previewSize === undefined) {
+      if (core.moving() || core.tracking() || input?.wheeling()) return 0;
+      const position = core.position();
+      if (Math.abs(position - layout.stops.nearest(position)) > REST_DISTANCE) return 0;
+    }
+    return layout.leadingPad;
+  };
   const draw = (): void => {
     if (!layout) return;
     // The focused slide stays in the page, with one on each side for Tab to go to.
@@ -208,7 +217,7 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
       return records[layout!.stops.bounds ? focused.index + way : (focused.index + way + records.length) % records.length];
     };
     const changed = slides.draw(layout, core.position(), sign(), [focused, beside(-1), beside(1), keyTarget],
-      previewSize === undefined ? undefined : { limit: SERVER_WINDOW, index });
+      previewSize === undefined ? undefined : { limit: SERVER_WINDOW, index }, restClip());
     // Not under a keyboard's focus: the slide it goes to must be read at once.
     if (changed && !focused?.element!.matches(":focus-visible") && (core.moving() || core.tracking())) layer.setAttribute("aria-busy", "true");
   };
@@ -243,6 +252,7 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
   const settled = (): void => {
     pending = false;
     layer.removeAttribute("aria-busy");
+    if (layout?.leadingPad && snap) draw();
     // Where a catch comes to rest, and there alone: anyone else's focus stays.
     if (caught) {
       caught = false;
@@ -584,6 +594,7 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
       if (dragging) {
         element.dataset.dragging = "true";
         told = false;
+        if (layout?.leadingPad && snap) draw();
       } else {
         delete element.dataset.dragging;
         ignorePointerFocus = true;

@@ -61,6 +61,8 @@ export interface Placement {
 export interface Layout {
   itemSize: number;
   stops: Stops;
+  /** Leading padding band to mask wrapped items out of at rest (endless uncontained only) */
+  leadingPad?: number;
   /**
    * The occurrences to mount, inclusive: the slides of a strip with ends, and
    * of one without every integer stands for a slide, modulo their number.
@@ -195,6 +197,7 @@ const uncontainedWidths = ({ config, gap, padding, size, count, loop }: LayoutOp
   };
   return {
     itemSize: widest,
+    ...(endless && padding > 0 ? { leadingPad: padding } : {}),
     stops: endless ? {
       bounds: null,
       of: (index, near) => {
@@ -253,6 +256,7 @@ const uncontained = ({ config, gap, padding, size, count, loop }: LayoutOptions)
   const snaps = (): number[] => Array.from({ length: count }, (_, i) => i === count - 1 ? end : Math.min(i * pitch, end));
   return {
     itemSize,
+    ...(endless && padding > 0 ? { leadingPad: padding } : {}),
     stops: endless ? endlessStops(count, pitch) : finiteStops(snaps(), end, pitch),
     range: (position) => endless
       ? between((position - padding - itemSize) / pitch, (position - padding + size) / pitch, count)
