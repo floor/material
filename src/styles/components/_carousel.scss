@@ -103,7 +103,11 @@ $component: '#{base.$prefix}-carousel';
     }
 
     // Pressed is 0.10 on-surface. An item has no ripple, so the layer paints.
+    // Hover's level 1 must not remain: pressed elevation is level 0.
+    // md.comp.carousel-item.pressed.container.elevation
+    // https://m3.material.io/components/carousel/specs
     &:active {
+      @include m.elevation(0);
       @include m.state-layer(t.color('on-surface'), 'pressed');
     }
   }
