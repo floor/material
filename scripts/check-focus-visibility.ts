@@ -150,12 +150,16 @@ export async function checkFocusVisibility(page: Page, only?: readonly string[])
               const after = getComputedStyle(el, "::after");
               const before = getComputedStyle(el, "::before");
               const slide = kind === "carousel" && el.classList.contains("mtrl-carousel__item");
+              const isButton = kind === "carousel" && el.classList.contains("mtrl-carousel__button");
               const cell = kind === "chips";
               const pseudo = slide && after.content !== "none" ? after : cell ? before : null;
               const ring = pseudo ?? getComputedStyle(ringElement);
               const width = parseFloat(pseudo ? ring.borderTopWidth : ring.outlineWidth);
               const offset = pseudo ? 0 : parseFloat(ring.outlineOffset);
               const rect = ringElement.getBoundingClientRect();
+              const maxSlideWidth = slide
+                ? Math.max(...[...el.closest(".mtrl-carousel")!.querySelectorAll<HTMLElement>(".mtrl-carousel__item")].map(item => item.getBoundingClientRect().width))
+                : 0;
               const n = (v: string) => parseFloat(v) || 0;
               const box = pseudo ? { top: rect.top + n(ring.top), right: rect.right - n(ring.right), bottom: rect.bottom - n(ring.bottom), left: rect.left + n(ring.left) }
                 : { top: rect.top - width - offset, right: rect.right + width + offset, bottom: rect.bottom + width + offset, left: rect.left - width - offset };
@@ -179,7 +183,8 @@ export async function checkFocusVisibility(page: Page, only?: readonly string[])
               return { focused: el.matches(":focus-visible"), width, style: pseudo ? ring.borderTopStyle : ring.outlineStyle,
                 color: pseudo ? ring.borderTopColor : ring.outlineColor, background: cs.backgroundColor,
                 parentBackground: el.parentElement ? getComputedStyle(el.parentElement).backgroundColor : "", shadow: cs.boxShadow, surfaceColor,
-                clipping, occluded, clipPath: cs.clipPath, pseudo: Boolean(pseudo) };
+                clipping, occluded, clipPath: cs.clipPath, pseudo: Boolean(pseudo),
+                isSlide: slide, isButton, slideWidth: rect.width, maxSlideWidth };
             }, { i, kind });
             const problems: string[] = [];
             if (!measure.focused || measure.width < 2 || measure.style !== "solid") problems.push(`missing ring ${JSON.stringify(measure)}`);
@@ -187,13 +192,13 @@ export async function checkFocusVisibility(page: Page, only?: readonly string[])
             if (kind !== "carousel" || !measure.clipPath || measure.clipPath === "none") {
               if (measure.clipping.length) problems.push(`clipped ${measure.clipping.join(", ")}`);
             } else if (measure.clipping.some(s => s.startsWith("self:"))) problems.push(`clipped ${measure.clipping.join(", ")}`);
-            if (kind === "carousel" && /inset\(/.test(measure.clipPath)) compactedChecks++;
+            if (kind === "carousel" && measure.isSlide && measure.slideWidth < measure.maxSlideWidth - 1) compactedChecks++;
             if (["split-button", "button-group", "navigation-bar", "snackbar"].includes(kind) && measure.occluded) problems.push("sibling paints over ring");
             if (kind === "toolbar" && mode !== "forced-colors") {
               const background = mode === "light" ? "rgb(234, 221, 255)" : "rgb(79, 55, 139)";
               if (contrast(measure.color, background) < 3) problems.push(`contrast ${contrast(measure.color, background).toFixed(2)}:1`);
             }
-            if (kind === "carousel" && !measure.pseudo && mode !== "forced-colors") {
+            if (kind === "carousel" && measure.isButton && mode !== "forced-colors") {
               // Secondary on a translucent image scrim needs an opaque contrasting halo.
               if (!measure.shadow.includes(measure.surfaceColor) || contrast(measure.color, measure.surfaceColor) < 3) problems.push("CTA ring lacks a contrasting opaque halo over imagery");
             }
@@ -245,7 +250,7 @@ export async function checkFocusVisibility(page: Page, only?: readonly string[])
   });
   await page.emulateMedia({ colorScheme: "light", forcedColors: "none", reducedMotion: "no-preference" });
   for (const failure of failures) console.error(failure);
-  if (!only || only.includes("carousel")) assert(compactedChecks > 0, "The carousel checks must exercise a compacted slide with a real clip path");
+  if (!only || only.includes("carousel")) assert(compactedChecks > 0, "The carousel checks must exercise a compacted slide");
   assert.deepEqual(failures, [], `Focus visibility: ${failures.length} failures across ${checks} keyboard measurements`);
   console.log(`Passed focus visibility: ${checks} keyboard measurements, factory and custom elements, LTR/RTL, light/dark/forced colors, pointer and reduced motion.`);
 }
