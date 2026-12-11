@@ -66,7 +66,9 @@ $component: '#{base.$prefix}-carousel';
     overflow: hidden;
     // CarouselDefaults.shape: corner-extra-large
     border-radius: var(--#{base.$prefix}-carousel-corner, #{v.shape('extra-large')});
-    background-color: t.color('surface-container');
+    // md.comp.carousel-item.container.color is Surface.
+    // https://m3.material.io/components/carousel/specs
+    background-color: t.color('surface');
     will-change: transform, clip-path;
     user-select: none;
 

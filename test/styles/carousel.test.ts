@@ -46,6 +46,12 @@ describe('carousel stylesheet', () => {
     expect(value('.mtrl-carousel:not(.mtrl-carousel--full-screen)', 'box-sizing')).toBe('border-box');
   });
 
+  test('items use the surface colour', () => {
+    // Specs read 2026-12-11: https://m3.material.io/components/carousel/specs
+    // md.comp.carousel-item.container.color is Surface.
+    expect(value('.mtrl-carousel__item', 'background-color')).toBe('var(--mtrl-sys-color-surface)');
+  });
+
   test('items take the 28dp corner and a secondary focus ring', () => {
     expect(value('.mtrl-carousel__item', 'border-radius')).toBe(`var(--mtrl-carousel-corner, ${corner(28)})`);
     expect(value('.mtrl-carousel__item:focus-visible::after', 'border')).toBe('3px solid var(--mtrl-sys-color-secondary)');
