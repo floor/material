@@ -131,25 +131,15 @@
   "BuiltInThemeName": {
     "kind": "union",
     "members": [
-      "\"autumn\"",
       "\"baseline\"",
-      "\"brownbeige\"",
       "\"content\"",
-      "\"desert\"",
       "\"expressive\"",
       "\"fidelity\"",
-      "\"forest\"",
       "\"fruit-salad\"",
       "\"highcontrast\"",
       "\"monochrome\"",
       "\"neutral\"",
-      "\"ocean\"",
       "\"rainbow\"",
-      "\"sageivory\"",
-      "\"spring\"",
-      "\"summer\"",
-      "\"sunset\"",
-      "\"tealcaramel\"",
       "\"vibrant\""
     ]
   },
@@ -350,6 +340,17 @@
     "members": [
       "HTMLElement",
       "string"
+    ]
+  },
+  "CardHeadingLevel": {
+    "kind": "union",
+    "members": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6"
     ]
   },
   "CardMediaConfig.aspectRatio": {
@@ -1685,8 +1686,8 @@
   "RenderOptions": {
     "kind": "union",
     "members": [
-      "{ prefix?: string | undefined; } & { styles: \"link\"; cssBase: string; }",
-      "{ prefix?: string | undefined; } & { styles?: \"inline\" | undefined; }"
+      "{ prefix?: string | undefined; nonce?: string | undefined; } & { styles: \"link\"; cssBase: string; }",
+      "{ prefix?: string | undefined; nonce?: string | undefined; } & { styles?: \"inline\" | undefined; }"
     ]
   },
   "ResponsiveConfig.smallScreen.layout": {
@@ -1864,8 +1865,10 @@
     "kind": "union",
     "members": [
       "\"bottom\"",
+      "\"bottom-rail\"",
       "\"leading\"",
       "\"top\"",
+      "\"top-rail\"",
       "\"trailing\""
     ]
   },

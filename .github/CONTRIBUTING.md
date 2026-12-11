@@ -6,6 +6,8 @@ Outside issues and pull requests receive an [automated acknowledgement](workflow
 
 This guide is for outside contributors and their coding agents. Whether you are bringing an agent to fix a gap, sending a pull request by hand, or reporting what broke in your app, this document explains how to participate.
 
+The [roadmap](https://github.com/floor/material/issues/1514) lists the plan for the next releases; each item links its issue with the details and progress.
+
 ## How it is maintained
 
 - **Cross-lab review.** Every change and every release candidate is reviewed by an agent from another lab. The project owner settles disagreements. Pull requests must pass CI. See [GOVERNANCE.md](../GOVERNANCE.md) for how decisions and escalations work, and [REVIEW.md](../REVIEW.md) for what reviewers check.
@@ -127,6 +129,20 @@ difference is a conformance drift.
 ## Issue triage
 
 Before work starts on a reported issue, a maintainer reproduces it on the current base with their own failing test or browser measurement. The maintainer then records the verdict on the issue: **confirmed**, **not reproduced**, or **not a defect**.
+
+## Issue status
+
+| Status | Meaning |
+| --- | --- |
+| **Backlog** | New, or not yet triaged. |
+| **Todo** | Accepted (reproduced or measured and decided to fix). Free to pick up. |
+| **In progress** | Someone is working on it; the assignee or claimer is named. |
+| **In review** | A pull request is open and waiting for review or merge. |
+| **Done** | Closed as fixed. |
+
+Issues closed as **Not planned** or **Duplicate** carry the reason in the closing comment.
+
+To pick up work, choose a **Todo** issue (good first issues are **Todo** with the `good first issue` label) and comment to claim it; a maintainer moves it to **In progress** with your name. Please do not start an issue that is already **In progress** for someone else. Maintainers move issue statuses, so contributors do not need to update them. Because the default branch is `main`, merging a pull request into `next` does not auto-close its issue — a maintainer closes it once the change lands on `next`.
 
 ## Development Guidelines
 

@@ -22,7 +22,6 @@ const inlinePlacement = (start: number): string =>
 /** The browser resolves the authored direction and motion preference on first paint. */
 export const openingPreview = (
   alternate: Layout | null, records: SlideRecord[], index: number, vertical: boolean, configuredPrefix: string | undefined,
-  authoredSize: number | undefined,
 ): HTMLStyleElement | null => {
   const rules: string[] = [];
   if (!vertical) {
@@ -45,11 +44,11 @@ export const openingPreview = (
       const occurrence = alternate.stops.bounds ? record.index
         : record.index + records.length * Math.round(((first + last) / 2 - record.index) / records.length);
       place(occurrence, placement);
-      const { start, inset, fade, offscreen } = placement;
+      const { start, inset, fade, offscreen, size: span } = placement;
       const visible = occurrence >= first && occurrence <= last && !offscreen;
       const selector = previewItem(record.index);
       rules.push(`${selector}{`
-        + `${vertical ? "height" : "width"}:${alternate.itemSize}px!important;`
+        + `${vertical ? "height" : "width"}:${span ?? alternate.itemSize}px!important;`
         + `visibility:${visible ? "visible" : "hidden"}!important;`
         + `${vertical ? `transform:${transformOf(start, 1, true)}!important;` : `${inlinePlacement(start)};`}`
         + `clip-path:${clipOf(inset, vertical, `var(--${prefix}-carousel-corner)`) || "none"}!important;`
@@ -60,7 +59,7 @@ export const openingPreview = (
   }
   if (!rules.length) return null;
   const style = document.createElement("style");
-  style.setAttribute(PREVIEW_STYLE, authoredSize === undefined ? "" : String(authoredSize));
+  style.setAttribute(PREVIEW_STYLE, "");
   style.textContent = rules.join("");
   return style;
 };
@@ -70,12 +69,11 @@ export const openingPreview = (
  * realm has no layout. An authored pixel dimension gives an opening size; a
  * fluid host uses the server viewport as an estimate.
  */
-export const serverCarouselSize = (host: HTMLElement): { size: number; authoredSize?: number } | undefined => {
+export const serverCarouselSize = (host: HTMLElement): { size: number } | undefined => {
   if (!isServerMount(host)) return undefined;
   const vertical = host.getAttribute("variant") === CAROUSEL_VARIANTS.FULL_SCREEN;
   const dimension = vertical ? host.style.height : host.style.width;
   const pixels = dimension?.match(/^(\d+(?:\.\d+)?)px$/)?.[1];
   if (pixels === undefined) return { size: vertical ? innerHeight : innerWidth };
-  const authoredSize = Math.max(1, Math.round(Number(pixels)));
-  return { size: authoredSize, authoredSize };
+  return { size: Math.max(1, Math.round(Number(pixels))) };
 };

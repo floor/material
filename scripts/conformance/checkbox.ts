@@ -80,7 +80,7 @@ for (const state of ["rest", "hover", "focus", "pressed", "disabled"] as const) 
     declaredGaps: [{
       part: "icon",
       reason: "The unselected checkbox does not paint a check glyph.",
-      disposition: "fixture-gap",
+      disposition: "literal",
     }],
   });
 }
@@ -90,6 +90,18 @@ cases.push({
   parts: glyphParts,
   stateProbe: { target: { selector: ".mtrl-checkbox__input" }, selection: "selected" },
 });
+
+// Target the native .mtrl-checkbox__input for focus and disabled witnesses so
+// every focus/disabled case carries a verified proof.
+for (const entry of cases) {
+  const hasVerified = entry.parts.some(part => part.name === "verifiedState");
+  if (entry.state === "focus") {
+    entry.focusTarget ??= ".mtrl-checkbox__input";
+    if (!hasVerified) entry.parts = [...entry.parts, { name: "verifiedState", selector: ".mtrl-checkbox__input:focus-visible" }];
+  } else if (entry.state === "disabled" && !hasVerified) {
+    entry.parts = [...entry.parts, { name: "verifiedState", selector: ".mtrl-checkbox__input:disabled" }];
+  }
+}
 
 const chosen = selectFixtureCases(cases);
 const engine = fixtureEngine();

@@ -10,7 +10,7 @@ import { getComponentDefaults } from "../core/config/global";
 import { setHTML } from "../core/dom/html";
 import { renderOpenMenu } from "./menu";
 import { withServerScope } from "./server-dom";
-import { attributesText, serializeNode } from "./serialize";
+import { attributesText, escapeAttribute, serializeNode } from "./serialize";
 import { renderedClasses } from "./prune-styles";
 import { renderStyles } from "./styles";
 import { openingPreview, serverCarouselSize } from "../components/carousel/engine/preview";
@@ -36,7 +36,15 @@ export type RenderAttributes = Readonly<Record<string, string | number | boolean
  * (about 470 ms with each sheet 300 ms away; a preload does not help);
  * Chromium and Firefox wait for them. Measured on Playwright's engines.
  */
-export type RenderOptions = { prefix?: string } & (
+export type RenderOptions = {
+  prefix?: string;
+  /**
+   * Optional CSP nonce applied to every emitted `<style>` element (and to
+   * `<link rel="stylesheet">` elements when `styles: "link"` is used).
+   * Must be a non-empty string without control characters.
+   */
+  nonce?: string;
+} & (
   | { styles?: "inline" }
   | { styles: "link"; cssBase: string }
 );
@@ -86,7 +94,13 @@ const validateOptions = (options: RenderOptions): string => {
   const prefix = options.prefix ?? "m";
   if (typeof prefix !== "string" || !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(prefix)) throw new TypeError("Invalid tag prefix");
   for (const key of Reflect.ownKeys(options)) {
-    if (!["prefix", "styles", "cssBase"].includes(String(key))) throw new TypeError(`Invalid render option: ${String(key)}`);
+    if (!["prefix", "styles", "cssBase", "nonce"].includes(String(key))) throw new TypeError(`Invalid render option: ${String(key)}`);
+  }
+  if (options.nonce !== undefined) {
+    // eslint-disable-next-line no-control-regex
+    if (typeof options.nonce !== "string" || !options.nonce || /[\u0000-\u001f\u007f]/.test(options.nonce)) {
+      throw new TypeError("nonce must be a non-empty string without control characters");
+    }
   }
   if (options.styles !== undefined && options.styles !== "inline" && options.styles !== "link") throw new TypeError("Invalid styles mode");
   if (options.styles === "link") {
@@ -269,6 +283,11 @@ function render(tag: string, attributes: RenderAttributes, children: string, opt
       };
       audit(host, 0);
       let rootShadow = "";
+      // Server DOM has no slot assignment, so a toolbar's setup cannot reach
+      // its slotted overflow menu the way the browser's anchorMenus() does.
+      // Pass the toolbar's overflow button through to the cloned light child
+      // so the menu anchors to it on the server just as it does on upgrade.
+      const anchors = new WeakMap<Node, HTMLElement>();
       const expand = (element: HTMLElement, depth: number): string | undefined => {
         if (scaffold && element.localName === scaffoldTag) {
           // The writer's root and page rule, as renderScaffold writes them;
@@ -283,9 +302,11 @@ function render(tag: string, attributes: RenderAttributes, children: string, opt
             : Array.from(element.attributes, a => [a.name, a.value] as const);
           const content = Array.from(element.childNodes, node => serializeNode(node, expand, depth + 1)).join("");
           const attributes = Object.fromEntries(authored);
-          const root = scaffold.root(attributes);
+          const nonceAttr = options.nonce ? ` nonce="${escapeAttribute(options.nonce)}"` : "";
+          const stampNonce = (markup: string) => nonceAttr ? markup.replace(/<style(?=[\s>])/g, `<style${nonceAttr}`) : markup;
+          const root = stampNonce(scaffold.root(attributes));
           return `<${element.localName}${attributesText(authored)}><template shadowrootmode="open">${root}</template>` +
-            `${scaffold.pageStyle(prefix, attributes["pane-bars"])}${content}</${element.localName}>`;
+            `${stampNonce(scaffold.pageStyle(prefix, attributes["pane-bars"]))}${content}</${element.localName}>`;
         }
         const entry = resolve(element.localName);
         if (!entry) return undefined;
@@ -310,10 +331,29 @@ function render(tag: string, attributes: RenderAttributes, children: string, opt
           return `<${element.localName}${attributesText(hostAttributes)}>${content}</${element.localName}>`;
         }
         renderingDocument = scope.document;
-        try { scope.mount(element); }
+        try {
+          scope.mount(element);
+          const anchor = anchors.get(element);
+          if (anchor && "anchor" in element) (element as HTMLElement & { anchor?: unknown }).anchor = anchor;
+        }
         finally { renderingDocument = undefined; }
+        const overflowButton = entry.name === "toolbar"
+          ? (element as HTMLElement & { component?: { overflowButton?: HTMLElement | null } }).component?.overflowButton ?? null
+          : null;
+        if (overflowButton) {
+          for (const node of light) {
+            if (node.nodeType === 1 && (node as Element).getAttribute("slot") === "overflow") {
+              anchors.set(node, overflowButton);
+            }
+          }
+        }
         stampDeclaredFocus(element, entry.name);
-        const anchorStyle = entry.name === "menu" ? renderOpenMenu(element) : "";
+        const anchorStyle = entry.name === "menu" ? renderOpenMenu(element, options.nonce) : "";
+        if (options.nonce) {
+          for (const styleEl of Array.from(element.shadowRoot!.querySelectorAll("style"))) {
+            if (!isFallbackStyle(styleEl)) styleEl.setAttribute("nonce", options.nonce);
+          }
+        }
         const shadow = Array.from(element.shadowRoot!.childNodes)
           .filter(node => !isFallbackStyle(node))
           .map(node => serializeNode(node, expand, depth + 1)).join("");

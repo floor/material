@@ -508,6 +508,11 @@
       "status": "public"
     },
     {
+      "name": "CardHeadingLevel",
+      "kind": "type",
+      "status": "public"
+    },
+    {
       "name": "CardMediaConfig",
       "kind": "type",
       "status": "public"

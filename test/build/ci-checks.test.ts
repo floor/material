@@ -5,10 +5,10 @@
 // without a check of its own runs everything. These tests keep the manifest
 // whole, so a new check or a new component cannot fall outside it unnoticed.
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { browserShards, COVERS, FAST_TIER_VARIABLE, FULL_LABEL, GROUPS, NO_CHECK_OF_ITS_OWN, SMOKE, classify, componentFolders, componentImports, dependentsOf, hostGroups, select } from "../../scripts/ci-checks";
+import { browserShards, checksOfScript, COVERS, FAST_TIER_VARIABLE, FULL_LABEL, GROUPS, NO_CHECK_OF_ITS_OWN, SMOKE, classify, componentFolders, componentImports, dependentsOf, hostGroups, select } from "../../scripts/ci-checks";
 
 const { YAML } = Bun as unknown as { YAML: { parse(text: string): unknown } };
 
@@ -35,9 +35,9 @@ describe("the browser matrix", () => {
     }
   });
 
-  test("packs the full matrix into 24 shards with every group and engine", () => {
+  test("packs the full matrix into 25 shards with every group and engine", () => {
     const shards = browserShards(GROUPS);
-    expect(shards).toHaveLength(24);
+    expect(shards).toHaveLength(25);
     expect(shards.find(shard => shard.group === "ssr-upgrade")).toEqual({
       group: "ssr-upgrade",
       browsers: "chromium webkit",
@@ -73,10 +73,13 @@ describe("the browser matrix", () => {
       "scaffold-adapters:check",
       "scaffold-split-pane:check",
       "scaffold-pane-bars:check",
+      "scaffold-rail-regions:check",
       "scaffold-drag-handle:check",
       "scaffold-rulers:check",
       "scaffold-third-pane:check",
+      "scaffold-reflow:check",
       "scaffold-nav-swap:check",
+      "scaffold-webkit-zoom:check",
     ]);
     const container02 = browserShards(GROUPS).find(shard => shard.group === "container-02");
     expect(container02?.groups.map(group => group.group)).toEqual(["scaffold-a", "scaffold-b", "chip-hit-target", "shadow-host"]);
@@ -136,9 +139,9 @@ describe("the fast tier", () => {
     const result = pick(["src/components/carousel/engine/windowed.ts", ".changes/carousel.md", "scripts/fixtures/sass-config-baseline.json", "test/components/carousel/carousel.test.ts"]);
     expect(result.full).toBe(false);
     expect(result.checks.sort()).toEqual(["carousel-behaviour-a:check", "carousel-behaviour-b:check", "carousel-behaviour-keys:check", "carousel-compare:check", "carousel-engine:check", "carousel-fluid-sweep-firefox:check", "carousel-fluid-sweep-webkit:check", "carousel-fluid-sweep:check", "carousel-iframe-drag:check", "carousel-layout-padding-chromium:check", "carousel-layout-padding-webkit:check",
-      "carousel-reference:check", "carousel:check", "consumer:check", "core:check", "zoom-shadow:check"]);
+      "carousel-reference:check", "carousel-uncontained-widths:check", "carousel:check", "consumer:check", "core:check", "heap-budgets:check", "zoom-shadow:check"]);
     expect(result.matrix.map((group) => group.group).sort()).toEqual(["carousel-behaviour-a", "carousel-behaviour-b", "carousel-behaviour-keys", "carousel-compare", "carousel-engine",
-      "carousel-fluid", "carousel-fluid-firefox", "carousel-fluid-webkit", "carousel-layout-padding-chromium", "carousel-layout-padding-webkit", "carousel-reference", "components-a", "components-b", "zoom-shadow"]);
+      "carousel-fluid", "carousel-fluid-firefox", "carousel-fluid-webkit", "carousel-layout-padding-chromium", "carousel-layout-padding-webkit", "carousel-reference", "carousel-uncontained-widths", "components-a", "components-b", "heap-budgets", "zoom-shadow"]);
     // A group keeps only its selected checks, in their order.
     expect(result.matrix.find((group) => group.group === "components-a")!.checks).toEqual(["core:check", "carousel:check"]);
     expect(result.matrix.find((group) => group.group === "carousel-behaviour-keys")).toMatchObject({
@@ -153,6 +156,56 @@ describe("the fast tier", () => {
     expect(result.checks).toContain("tooltip-menu:check");
     expect(result.checks).toContain("tooltip-hide-delay:check");
     expect(result.checks).not.toContain("menu-drifts:check");
+  });
+
+  test("a button-group stylesheet runs the profile check and the density checks", () => {
+    const result = pick(["src/styles/components/_button-group.scss"]);
+    expect(result.full).toBe(false);
+    for (const check of ["button-profile:check", "preupgrade:check", "density:check", "spring-tokens:check"]) {
+      expect(result.checks).toContain(check);
+    }
+  });
+
+  test("heap-budgets:check runs for its five measured components and for src/core", () => {
+    for (const comp of ["carousel", "text-field", "button", "switch", "checkbox"]) {
+      const result = pick([`src/components/${comp}/index.ts`]);
+      expect(result.checks, comp).toContain("heap-budgets:check");
+    }
+    const coreResult = pick(["src/core/dom/focus.ts"]);
+    expect(coreResult.full).toBe(true);
+    expect(coreResult.checks).toContain("heap-budgets:check");
+  });
+
+  test("select-check-dense:check runs for select changes", () => {
+    const result = pick(["src/components/select/select.ts"]);
+    expect(result.full).toBe(false);
+    expect(result.checks).toContain("select-check-dense:check");
+  });
+
+  test("an element stylesheet runs the styles group", () => {
+    const result = pick(["src/styles/elements/_button.scss"]);
+    expect(result.full).toBe(false);
+    const styles = GROUPS.find((group) => group.group === "styles")!.checks;
+    for (const check of styles) expect(result.checks).toContain(check);
+    expect(result.checks).not.toContain("button-profile:check");
+  });
+
+  test("a check that reads a component stylesheet is tagged to that component", () => {
+    const pattern = /["']src\/styles\/(?:components|elements)\/_([^"'/]+)\.scss["']/g;
+    const misses: string[] = [];
+    for (const file of readdirSync("scripts").filter((name) => /^check-[\w.-]+\.ts$/.test(name))) {
+      const checks = checksOfScript(`scripts/${file}`, scripts);
+      if (!checks.length) continue;
+      const text = readFileSync(join("scripts", file), "utf8");
+      for (const match of text.matchAll(pattern)) {
+        const name = match[1]!;
+        if (!components.has(name)) continue;
+        for (const check of checks) {
+          if (!COVERS[check]?.includes(name)) misses.push(`${check} reads ${name} in scripts/${file}`);
+        }
+      }
+    }
+    expect(misses).toEqual([]);
   });
 
   test("two components run both sets", () => {
@@ -474,7 +527,7 @@ describe("push to next", () => {
     expect(runLookup("schedule", "refs/heads/main", sha)).toBe("Size: next explanation");
   });
 
-  test("reports growth as warnings only on pushes to next", () => {
+  test("reports growth as warnings only on pushes to next and nightly schedule", () => {
     const dir = mkdtempSync(join(tmpdir(), "ci-size-policy-"));
     const base = join(dir, "base");
     const head = join(dir, "head");
@@ -506,23 +559,28 @@ describe("push to next", () => {
         });
       };
 
-      for (const body of ["", "Size: explained growth"]) {
-        const result = run("push", "refs/heads/next", body);
-        expect(result.exitCode, result.stderr.toString()).toBe(0);
-        const warnings = result.stdout.toString().split("\n").filter(line => line.startsWith("::warning"));
-        expect(warnings).toHaveLength(2);
-        expect(warnings[0]).toContain("Packed grew by 3000 B");
-        expect(warnings[1]).toContain("Button gzip grew by 1400 B");
-        const report = readFileSync(join(head, "analysis", "size-report.md"), "utf8");
-        expect(report).toContain("| Packed | 1,000 B | 4,000 B | +3,000 B |");
-        expect(report).toContain("| Button gzip | 100 B | 1,500 B | +1,400 B |");
+      for (const [event, ref] of [
+        ["push", "refs/heads/next"],
+        ["schedule", "refs/heads/main"],
+        ["schedule", "refs/heads/next"],
+      ] as const) {
+        for (const body of ["", "Size: explained growth"]) {
+          const result = run(event, ref, body);
+          expect(result.exitCode, result.stderr.toString()).toBe(0);
+          const warnings = result.stdout.toString().split("\n").filter(line => line.startsWith("::warning"));
+          expect(warnings).toHaveLength(2);
+          expect(warnings[0]).toContain("Packed grew by 3000 B");
+          expect(warnings[1]).toContain("Button gzip grew by 1400 B");
+          const report = readFileSync(join(head, "analysis", "size-report.md"), "utf8");
+          expect(report).toContain("| Packed | 1,000 B | 4,000 B | +3,000 B |");
+          expect(report).toContain("| Button gzip | 100 B | 1,500 B | +1,400 B |");
+        }
       }
 
       for (const [event, ref] of [
         ["pull_request", "refs/pull/1/merge"],
         ["push", "refs/heads/main"],
         ["merge_group", "refs/heads/gh-readonly-queue/main/pr-1-deadbeef"],
-        ["schedule", "refs/heads/next"],
       ] as const) {
         const result = run(event, ref);
         expect(result.exitCode).toBe(1);

@@ -15,6 +15,7 @@ import {
   heroKeylines,
   cappedKeylines,
   fullScreenKeylines,
+  focalCount,
 } from "../keylines";
 import {
   type Strategy,
@@ -37,10 +38,13 @@ export interface LayoutOptions {
   size: number;
   count: number;
   reduced: boolean;
-  /** Fluid SSR keeps its existing opening geometry through upgrade. */
-  allowReducedPreviewCap?: boolean;
   /** Without ends, when there are slides enough for none to show twice */
   loop?: boolean;
+  /**
+   * One layout width per slide. Set only for an uncontained carousel that
+   * gives an item its own width. Absent, every item shares `itemWidth`.
+   */
+  widths?: readonly number[];
 }
 
 export interface Placement {
@@ -49,6 +53,8 @@ export interface Placement {
   fade: number;
   /** Too far out to be reached: hidden, as in native scrolling */
   offscreen: boolean;
+  /** This slide's layout width, when it is not the shared item size */
+  size?: number;
 }
 
 /** Where the strip stops, as positions. */
@@ -171,6 +177,156 @@ const between = (low: number, high: number, count: number): [number, number] => 
   return [first - more, last + more];
 };
 
+/**
+ * An uncontained strip whose slides do not share a width. Stops sit on each
+ * slide's own leading edge. The motion that follows a stop is unchanged.
+ */
+const uncontainedWidths = ({ config, gap, padding, size, count, loop }: LayoutOptions, widths: readonly number[]): Layout => {
+  const trailing = config.padding ?? 0;
+  const offsets = new Array<number>(count);
+  let cursor = 0;
+  let widest = 0;
+  for (let i = 0; i < count; i++) {
+    offsets[i] = cursor;
+    const width = widths[i] ?? 0;
+    if (width > widest) widest = width;
+    cursor += width + gap;
+  }
+  const content = cursor - gap;
+  const period = content + gap;
+  const end = Math.max(0, padding + content + trailing - size);
+  const endless = !!loop && count > 1 && period >= size + widest;
+  const pitch = period / count;
+  const originOf = (occurrence: number): number => {
+    if (!endless) {
+      if (occurrence >= 0 && occurrence < count) return offsets[occurrence]!;
+      if (occurrence < 0) return occurrence * ((widths[0] ?? 0) + gap);
+      const last = count - 1;
+      return offsets[last]! + (occurrence - last) * ((widths[last] ?? 0) + gap);
+    }
+    return Math.floor(occurrence / count) * period + offsets[modulo(occurrence, count)]!;
+  };
+  const widthOf = (occurrence: number): number =>
+    widths[endless ? modulo(occurrence, count) : Math.min(count - 1, Math.max(0, occurrence))]!;
+  const stopBeforeVar = (position: number): number => {
+    let best = -Infinity;
+    for (let i = 0; i < count; i++) {
+      const turn = Math.floor((position - offsets[i]!) / period + 1e-9);
+      const stop = turn * period + offsets[i]!;
+      if (stop <= position + 1e-6 && stop > best) best = stop;
+    }
+    return Number.isFinite(best) ? best : 0;
+  };
+  const stopNext = (stop: number, way: number): number | undefined => {
+    if (way === 0) return stop;
+    let best: number | undefined;
+    for (let i = 0; i < count; i++) {
+      const base = offsets[i]!;
+      const turn = Math.floor((stop - base) / period);
+      for (let step = -1; step <= 2; step++) {
+        const candidate = (turn + step) * period + base;
+        if (way > 0 && candidate > stop + 1e-6 && (best === undefined || candidate < best)) best = candidate;
+        if (way < 0 && candidate < stop - 1e-6 && (best === undefined || candidate > best)) best = candidate;
+      }
+    }
+    return best;
+  };
+  const finite = (): Stops => finiteStops(
+    Array.from({ length: count }, (_, i) => i === count - 1 ? end : Math.min(offsets[i]!, end)),
+    end,
+    pitch,
+  );
+  const around = (position: number): [number, number] => {
+    const lead = position - padding;
+    const trail = lead + size;
+    const turnOf = (at: number): number => endless ? Math.floor(at / period) : 0;
+    // One period before the leading edge through the period that holds the trailing edge.
+    // A negative lead is the previous period; stopping at that period misses the slides in view.
+    const from = endless ? (turnOf(lead) - 1) * count : 0;
+    const to = endless ? (turnOf(trail - 1e-6) + 1) * count : count;
+    const hits: number[] = [];
+    for (let occurrence = from; occurrence < to; occurrence++) {
+      const start = originOf(occurrence);
+      const width = widthOf(occurrence);
+      if (start + width < lead || start > trail) continue;
+      hits.push(occurrence);
+    }
+    if (hits.length === 0) {
+      const turn = turnOf(position);
+      return endless ? [turn * count, turn * count + count - 1] : [0, Math.max(0, count - 1)];
+    }
+    // One record per item. A contiguous span longer than `count` repeats an index, and the
+    // later write is the copy a period away.
+    let anchor = hits[0]!;
+    let bestOverlap = -1;
+    for (const occurrence of hits) {
+      const start = originOf(occurrence);
+      const overlap = Math.min(start + widthOf(occurrence), trail) - Math.max(start, lead);
+      if (overlap > bestOverlap) { bestOverlap = overlap; anchor = occurrence; }
+    }
+    let first = anchor;
+    let last = anchor;
+    const nearby = hits.filter((occurrence) => Math.abs(occurrence - anchor) < count)
+      .sort((a, b) => Math.abs(a - anchor) - Math.abs(b - anchor));
+    for (const occurrence of nearby) {
+      const nextFirst = Math.min(first, occurrence);
+      const nextLast = Math.max(last, occurrence);
+      if (nextLast - nextFirst + 1 <= count) { first = nextFirst; last = nextLast; }
+    }
+    const room = count - (last - first + 1);
+    const more = Math.min(OVERSCAN, Math.floor(room / 2));
+    return [first - more, last + more];
+  };
+  return {
+    itemSize: widest,
+    stops: endless ? {
+      bounds: null,
+      of: (index, near) => {
+        const base = offsets[modulo(index, count)]!;
+        return Math.round((near - base) / period) * period + base;
+      },
+      indexAt: (stop) => {
+        const within = modulo(stop, period);
+        let index = 0;
+        let best = Infinity;
+        for (let i = 0; i < count; i++) {
+          const distance = Math.abs(offsets[i]! - within);
+          if (distance < best) { best = distance; index = i; }
+        }
+        return index;
+      },
+      nearest: (position) => {
+        let best = offsets[0]!;
+        let bestDistance = Infinity;
+        for (let i = 0; i < count; i++) {
+          const stop = Math.round((position - offsets[i]!) / period) * period + offsets[i]!;
+          const distance = Math.abs(stop - position);
+          if (distance < bestDistance) { best = stop; bestDistance = distance; }
+        }
+        return best;
+      },
+      before: stopBeforeVar,
+      next: stopNext,
+      ahead: (position, way, travel) => {
+        const steps = Math.max(1, Math.trunc(travel / pitch));
+        let stop = stopBeforeVar(position);
+        const delta = way > 0 ? steps : 1 - steps;
+        const direction = delta >= 0 ? 1 : -1;
+        for (let n = 0; n < Math.abs(delta); n++) stop = stopNext(stop, direction) ?? stop;
+        return stop;
+      },
+    } : finite(),
+    range: around,
+    place: (position) => (occurrence, out) => {
+      out.start = padding + originOf(occurrence) - position;
+      out.inset = 0;
+      out.fade = 1;
+      out.offscreen = false;
+      out.size = widthOf(occurrence);
+    },
+  };
+};
+
 /** One size for every slide, running off the trailing edge and back. */
 const uncontained = ({ config, gap, padding, size, count, loop }: LayoutOptions): Layout => {
   const itemSize = config.itemWidth ?? CAROUSEL_DEFAULTS.ITEM_WIDTH;
@@ -212,7 +368,10 @@ const extent = (keylines: KeylineList, size: number): [lead: number, trail: numb
 
 const contained = (options: LayoutOptions, keylines: KeylineList): Layout | null => {
   const { variant, gap, padding, size, count, loop } = options;
-  const strategy: Strategy = createStrategy(keylines, size, gap, padding, padding);
+  const alignTrailingFocal = options.reduced && variant === CAROUSEL_VARIANTS.MULTI_BROWSE &&
+    (options.config.itemWidth ?? CAROUSEL_DEFAULTS.ITEM_WIDTH) === CAROUSEL_DEFAULTS.ITEM_WIDTH &&
+    gap === CAROUSEL_DEFAULTS.GAP && count > focalCount(keylines);
+  const strategy: Strategy = createStrategy(keylines, size, gap, padding, padding, alignTrailingFocal);
   if (!strategy.valid) return null;
   const { itemSize, defaultKeylines } = strategy;
   const pitch = itemSize + strategy.gap;
@@ -277,10 +436,14 @@ const landsAtTrailingInset = (layout: Layout | null, { size, count, padding }: L
 /** Null while there is nothing to lay out: no slide, no size. */
 export const createLayout = (options: LayoutOptions): Layout | null => {
   if (options.size <= 0 || options.count === 0) return null;
-  if (options.variant === CAROUSEL_VARIANTS.UNCONTAINED) return uncontained(options);
+  if (options.variant === CAROUSEL_VARIANTS.UNCONTAINED) {
+    const widths = options.widths;
+    if (widths && widths.length === options.count) return uncontainedWidths(options, widths);
+    return uncontained(options);
+  }
   const keylines = keylinesFor(options);
   const legacy = contained(options, keylines);
-  if (!options.reduced || options.allowReducedPreviewCap === false || options.variant !== CAROUSEL_VARIANTS.MULTI_BROWSE) return legacy;
+  if (!options.reduced || options.variant !== CAROUSEL_VARIANTS.MULTI_BROWSE) return legacy;
 
   const fullItem = Math.min(options.config.itemWidth ?? CAROUSEL_DEFAULTS.ITEM_WIDTH, options.size);
   const oversizedPreview = keylines.some(keyline => !keyline.isAnchor && keyline.size > fullItem);

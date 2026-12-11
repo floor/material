@@ -31,6 +31,19 @@ describe("Sass paint sidecar", () => {
     expect(sheetDigests.button!.normal).not.toBe(sheetDigests.button!.traced);
   });
 
+  test("names Snackbar text and its own control layer without renaming shared button layers", () => {
+    const selectors = [
+      ".mtrl-snackbar__text",
+      ".mtrl-snackbar .mtrl-button.mtrl-snackbar__action:hover::before",
+      ".mtrl-snackbar .mtrl-icon-button.mtrl-snackbar__close:focus-visible::before",
+      ".mtrl-icon-button:focus-visible::before",
+    ];
+    const sheet = indexSassPaint(selectors.map(selector =>
+      `${selector} { color: var(--mtrl-sys-color-inverse-on-surface); }`).join("\n"));
+    expect(selectors.map(selector => sheet[selector]?.color?.[0]?.part))
+      .toEqual(["supporting-text", "action.state-layer", "icon.state-layer", "state-layer"]);
+  });
+
   test("retains selector-list arms and separate hue and alpha witnesses", () => {
     const selector = '.mtrl-button:is([data-style="a+b,c"], .other) > .mtrl-button__text';
     const sheet = indexSassPaint(`
@@ -290,4 +303,34 @@ describe("Sass paint sidecar", () => {
       await rm(directory, { recursive: true, force: true });
     }
   });
+});
+
+test("uses the authored part vocabulary and scopes compound selectors to their owners", () => {
+  const cases: Record<string, string | undefined> = {
+    ".mtrl-switch__thumb": "handle",
+    ".mtrl-switch__track": "track",
+    ".mtrl-switch__track::after": "state-layer",
+    ".mtrl-switch__track::before": undefined,
+    ".mtrl-switch__thumb-icon svg": "icon",
+    ".mtrl-switch__thumb-icon + svg": undefined,
+    ".mtrl-select__layer": "state-layer",
+    ".mtrl-carousel__layer": "layer",
+    ".mtrl-carousel__item:hover::before": "state-layer",
+    ".mtrl-carousel__item:focus-visible::after": undefined,
+    ".mtrl-toolbar__text": "label-text",
+    ".mtrl-toolbar__label": "label-text",
+    ".mtrl-search__suggestion-supporting": "supporting-text",
+    ".mtrl-timepicker__dial-number": "clock-dial.label-text",
+    ".mtrl-top-app-bar--search .mtrl-search__container": "search.container",
+    ".mtrl-top-app-bar input[type=search]": "search.input-text",
+    ".mtrl-top-app-bar .mtrl-search__label": "search.label-text",
+    ".mtrl-toolbar__fab": "fab",
+    ".mtrl-toolbar__fab > .mtrl-fab": "fab.container",
+    ".mtrl-toolbar__fab > .mtrl-fab .mtrl-fab__icon svg": "fab.icon",
+    ".mtrl-toolbar__fab + .mtrl-fab": "container",
+    ".mtrl-toolbar:has(.mtrl-toolbar__fab) .mtrl-fab": "container",
+  };
+  const sheet = indexSassPaint(Object.keys(cases).map(selector =>
+    `${selector} { color: var(--mtrl-sys-color-on-surface); }`).join("\n"));
+  expect(Object.fromEntries(Object.keys(cases).map(selector => [selector, sheet[selector]?.color?.[0]?.part]))).toEqual(cases);
 });

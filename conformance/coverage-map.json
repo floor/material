@@ -34,8 +34,7 @@
   "bottom-app-bar": {
     "BottomAppBarTokens.kt": {
       "unmeasured": [
-        "ContainerElevation",
-        "ContainerShape"
+        "ContainerElevation"
       ]
     }
   },
@@ -303,7 +302,6 @@
     },
     "ExtendedFabPrimaryTokens.kt": {
       "unmeasured": [
-        "LabelTextFont",
         "LoweredContainerElevation",
         "LoweredFocusContainerElevation",
         "LoweredHoverContainerElevation",
@@ -316,9 +314,7 @@
   },
   "fab": {
     "FabBaselineTokens.kt": {
-      "unmeasured": [
-        "ContainerShape"
-      ]
+      "unmeasured": []
     },
     "FabLargeTokens.kt": {
       "unmeasured": []
@@ -331,74 +327,67 @@
       "unmeasured": []
     },
     "FabSmallTokens.kt": {
-      "unmeasured": [
-        "ContainerHeight",
-        "ContainerShape",
-        "ContainerWidth",
-        "IconSize"
-      ]
+      "unmeasured": []
     }
   },
   "fab-menu": {
     "FabMenuBaselineTokens.kt": {
-      "unmeasured": [
-        "CloseButtonBetweenSpace"
-      ]
+      "unmeasured": []
     }
   },
   "icon-button": {
     "FilledIconButtonTokens.kt": {
-      "unmeasured": [
-        "SelectedFocusedColor",
-        "SelectedHoveredColor",
-        "SelectedPressedColor",
-        "UnselectedFocusedColor",
-        "UnselectedHoveredColor",
-        "UnselectedPressedColor"
-      ]
+      "measured": {
+        "SelectedFocusedColor": "icon-button/m3/icon-button/filled/selected/focused/icon/color",
+        "SelectedHoveredColor": "icon-button/m3/icon-button/filled/selected/hovered/icon/color",
+        "SelectedPressedColor": "icon-button/m3/icon-button/filled/selected/pressed/icon/color",
+        "UnselectedFocusedColor": "icon-button/m3/icon-button/filled/unselected/focused/icon/color",
+        "UnselectedHoveredColor": "icon-button/m3/icon-button/filled/unselected/hovered/icon/color",
+        "UnselectedPressedColor": "icon-button/m3/icon-button/filled/unselected/pressed/icon/color"
+      }
     },
     "FilledTonalIconButtonTokens.kt": {
-      "unmeasured": [
-        "FocusedColor",
-        "HoveredColor",
-        "PressedColor",
-        "SelectedFocusedColor",
-        "SelectedHoveredColor",
-        "SelectedPressedColor",
-        "UnselectedFocusedColor",
-        "UnselectedHoveredColor",
-        "UnselectedPressedColor"
-      ]
+      "measured": {
+        "FocusedColor": "icon-button/m3/icon-button/tonal/focused/icon/color",
+        "HoveredColor": "icon-button/m3/icon-button/tonal/hovered/icon/color",
+        "PressedColor": "icon-button/m3/icon-button/tonal/pressed/icon/color",
+        "SelectedFocusedColor": "icon-button/m3/icon-button/tonal/selected/focused/icon/color",
+        "SelectedHoveredColor": "icon-button/m3/icon-button/tonal/selected/hovered/icon/color",
+        "SelectedPressedColor": "icon-button/m3/icon-button/tonal/selected/pressed/icon/color",
+        "UnselectedFocusedColor": "icon-button/m3/icon-button/tonal/unselected/focused/icon/color",
+        "UnselectedHoveredColor": "icon-button/m3/icon-button/tonal/unselected/hovered/icon/color",
+        "UnselectedPressedColor": "icon-button/m3/icon-button/tonal/unselected/pressed/icon/color"
+      }
     },
     "IconButtonTokens.kt": {
-      "unmeasured": [
-        "HoveredColor",
-        "PressedColor",
-        "SelectedFocusedColor",
-        "SelectedHoveredColor",
-        "SelectedPressedColor",
-        "UnselectedFocusedColor",
-        "UnselectedHoveredColor",
-        "UnselectedPressedColor"
-      ]
+      "measured": {
+        "HoveredColor": "icon-button/m3/icon-button/hovered/icon/color",
+        "PressedColor": "icon-button/m3/icon-button/pressed/icon/color",
+        "SelectedFocusedColor": "icon-button/m3/icon-button/selected/focused/icon/color",
+        "SelectedHoveredColor": "icon-button/m3/icon-button/selected/hovered/icon/color",
+        "SelectedPressedColor": "icon-button/m3/icon-button/selected/pressed/icon/color",
+        "UnselectedFocusedColor": "icon-button/m3/icon-button/standard/unselected/focused/icon/color",
+        "UnselectedHoveredColor": "icon-button/m3/icon-button/standard/unselected/hovered/icon/color",
+        "UnselectedPressedColor": "icon-button/m3/icon-button/standard/unselected/pressed/icon/color"
+      }
     },
     "LargeIconButtonTokens.kt": {},
     "MediumIconButtonTokens.kt": {},
     "OutlinedIconButtonTokens.kt": {
-      "unmeasured": [
-        "FocusedColor",
-        "HoveredColor",
-        "PressedColor",
-        "SelectedDisabledContainerColor",
-        "SelectedDisabledContainerOpacity",
-        "SelectedFocusedColor",
-        "SelectedHoveredColor",
-        "SelectedPressedColor",
-        "UnselectedDisabledOutlineColor",
-        "UnselectedFocusedColor",
-        "UnselectedHoveredColor",
-        "UnselectedPressedColor"
-      ]
+      "measured": {
+        "FocusedColor": "icon-button/m3/icon-button/outlined/focused/icon/color",
+        "HoveredColor": "icon-button/m3/icon-button/outlined/hovered/icon/color",
+        "PressedColor": "icon-button/m3/icon-button/outlined/pressed/icon/color",
+        "SelectedDisabledContainerColor": "icon-button/m3/icon-button/outlined/selected/disabled/container/color",
+        "SelectedDisabledContainerOpacity": "icon-button/m3/icon-button/outlined/selected/disabled/container/opacity",
+        "SelectedFocusedColor": "icon-button/m3/icon-button/outlined/selected/focused/icon/color",
+        "SelectedHoveredColor": "icon-button/m3/icon-button/outlined/selected/hovered/icon/color",
+        "SelectedPressedColor": "icon-button/m3/icon-button/outlined/selected/pressed/icon/color",
+        "UnselectedDisabledOutlineColor": "icon-button/m3/icon-button/outlined/unselected/disabled/outline/color",
+        "UnselectedFocusedColor": "icon-button/m3/icon-button/outlined/unselected/focused/icon/color",
+        "UnselectedHoveredColor": "icon-button/m3/icon-button/outlined/unselected/hovered/icon/color",
+        "UnselectedPressedColor": "icon-button/m3/icon-button/outlined/unselected/pressed/icon/color"
+      }
     },
     "SmallIconButtonTokens.kt": {},
     "XLargeIconButtonTokens.kt": {},
@@ -507,10 +496,6 @@
   "loading-indicator": {
     "LoadingIndicatorTokens.kt": {
       "unmeasured": [
-        "ActiveIndicatorColor",
-        "ActiveSize",
-        "ContainedActiveColor",
-        "ContainedContainerColor",
         "ContainerShape"
       ]
     }

@@ -807,8 +807,10 @@ export async function createSnapshotCapture(page: Page) {
           [":disabled", el => el.matches(':disabled, [aria-disabled="true"]')],
           [".mtrl-ripple-wave.active:not(.fade-out)", el => el.classList.contains("mtrl-ripple-wave") && el.classList.contains("active") && !el.classList.contains("fade-out")],
         ];
+        // A portalled control can be the verified native interaction target.
+        const enteredTarget = selector && node?.matches(selector) ? node : null;
         for (const [element, nodeId] of ids.entries()) {
-          if (!host.contains(element)) continue;
+          if (!host.contains(element) && !enteredTarget?.contains(element)) continue;
           const snapshotNode = nodeById.get(nodeId);
           if (!snapshotNode) continue;
           const matchedStateSelectors = stateChecks.filter(([, test]) => {

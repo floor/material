@@ -6,10 +6,10 @@ import pins from "../../conformance/reference-pins.json";
 
 const root = join(import.meta.dir, "../..");
 
-export type ResolutionState = "measured" | "not-yet-measured" | "not-measurable" | "not-applicable" | "not-implemented";
-type NotMeasurableReason = "motion" | "haptics" | "android-only" | "behaviour" | "no-separate-tint-paint";
+export type ResolutionState = "measured" | "not-yet-measured" | "not-measurable" | "not-applicable" | "not-implemented" | "accepted-deviation" | "no-value";
+type NotMeasurableReason = "motion" | "haptics" | "android-only" | "behaviour";
 export type ResolutionReason = NotMeasurableReason | "missing-measurement" | "unknown-token" |
-  "deprecated" | "superseded" | "unimplemented-variant";
+  "deprecated" | "superseded" | "not-applicable" | "unimplemented-variant" | "accepted-deviation" | "no-value";
 export type ValueSource =
   | { kind: "m3"; snapshot: string; date: string; sha256: string; carbon?: string }
   | { kind: "compose"; version: string; commit: string };
@@ -95,29 +95,197 @@ export function m3Snapshot(): Pin {
   return { file, sha256, read, ...(carbon ? { carbon } : {}) };
 }
 
+/** Tokens M3 itself marks deprecated but the pinned snapshot does not flag; each names its
+ * replacement and the page it was read on. They leave the denominator like not-applicable. */
+const deprecatedTokens = new Map<string, { replacement: string; url: string; read: string }>([
+  ["md.comp.list.divider.color", {
+    replacement: "md.comp.divider.color",
+    url: "https://m3.material.io/components/lists/specs",
+    read: "2026-11-19",
+  }],
+]);
 const superseded: ReadonlyArray<{ prefix: string; replacement: string }> = [
   { prefix: "md.comp.navigation-rail.", replacement: "md.comp.nav-rail" },
   { prefix: "md.comp.navigation-bar.", replacement: "md.comp.nav-bar" },
 ];
-const missingVariants = [
+/** Tokens inherited from a shared M3 token module that M3's own page prose excludes for a specific component. */
+const notApplicableByPage: ReadonlyArray<{ cataloguePage: string; pattern: RegExp; reason: string }> = [
+  {
+    cataloguePage: "split-button",
+    pattern: /^md\.comp\.button\.[^.]+\.(?:selected|unselected)\./,
+    reason: "Not applicable to split button: unlike toggle buttons, the split button color doesn't change when selected; only a state layer is applied (https://m3.material.io/components/split-button/specs, read 2026-12-09).",
+  },
+  {
+    cataloguePage: "date-pickers",
+    pattern: /^md\.comp\.date-(?:picker|input)\..+\.type$/,
+    reason: "noValue (composite-typography ruling, 2026-12-09): the composite .type token's M3 value does not resolve (pinned null in the catalogue, https://m3.material.io/components/date-pickers/specs, read 2026-12-06); its individual metrics — size, weight, line-height, tracking, color — are measured as distinct tokens. Outside the total.",
+  },
+  {
+    cataloguePage: "time-pickers",
+    pattern: /^md\.comp\.time-picker\.clock-dial\.(?:shape|color)\.ignore$/,
+    reason: "Not applicable: M3 spec table marks these two clock-dial entries .ignore (https://m3.material.io/components/time-pickers/specs, read 2026-12-06).",
+  },
+];
+/** M3 spec spelling typos that duplicate a correctly spelled catalogue token. Each is counted
+ * once through the correctly spelled token's row, so it leaves the denominator like not-applicable
+ * and names the duplicate as its replacement. */
+const specSpellingTypos: ReadonlyArray<{ pattern: RegExp; replacementFor: (token: string) => string; reason: string }> = [
+  {
+    pattern: /^md\.comp\.date-picker\.modal\.range-selection\.date\.in-range\.(?:hover|focus|pressed)\.state-layer\.opcaity$/,
+    replacementFor: token => token.replace("opcaity", "opacity"),
+    reason: "M3 spec spelling typo duplicating the correctly spelled .state-layer.opacity token (https://m3.material.io/components/date-pickers/specs, read 2026-12-06); counted once.",
+  },
+];
+/** Rows the accepted-deviation ruling covers: kept in the denominator, outside measured, with the reason.
+ * M3 replaced the surface-tint overlay with the surface-container roles, which this library paints
+ * directly, so no separate tint layer is painted. The superseded baseline sets keep their
+ * not-applicable state: they leave the denominator under their own rule. The two date picker rows
+ * follow the design decisions #1069 and #1074. */
+const acceptedDeviations: ReadonlyArray<{ pattern: RegExp; key: string; issue?: number; reason: string }> = [
+  {
+    pattern: /\.surface-tint-layer\.color$/,
+    key: "surface-tint-layer",
+    issue: 1239,
+    reason: "Accepted deviation: M3 replaced the surface-tint overlay with the surface-container roles, which the library paints directly, so no separate tint layer is painted.",
+  },
+  {
+    pattern: /^md\.comp\.date-picker\.modal\.container\.height$/,
+    key: "datepicker/modal-height",
+    issue: 1069,
+    reason: "Accepted deviation: M3's modal container height reads 524dp, but M3 accessibility asks for 48dp day targets and six weeks do not fit in 524; Compose uses 568dp. The library keeps 568dp (#1069, closed not planned 2026-12-09).",
+  },
+  {
+    pattern: /^md\.comp\.date-picker\.modal\.range-selection\.active-indicator\.container\.shape$/,
+    key: "datepicker/range-band",
+    issue: 1074,
+    reason: "Accepted deviation: M3's range diagrams draw a continuous band and Compose draws a rect, which leaves the corner-full token unused; the library keeps the square band (#1074, closed not planned 2026-12-09).",
+  },
+];
+const missingVariants: ReadonlyArray<{ pattern: RegExp; key: string; issue: number; reason?: string }> = [
   { pattern: /^md\.comp\.fab\.branded\./, key: "fab/branded", issue: 1125 },
   { pattern: /^md\.comp\.extended-fab\.branded\./, key: "extended-fab/branded", issue: 1126 },
   { pattern: /^md\.comp\.full-screen-dialog\.header\.action\./, key: "dialog/fullscreen-header-action", issue: 981 },
   {
-    pattern: /^md\.comp\.menus\.horizontal\.(?:container|menu-item\.(?:selected\.)?(?:focused|hovered|pressed))\.shape$/,
+    pattern: /^md\.comp\.menus\.horizontal\./,
     key: "menu/horizontal",
     issue: 1134,
   },
   {
-    pattern: /^md\.comp\.menus\.(?:standard|vibrant)\.(?:disabled\.)?icon-button\.(?:selected\.)?(?:(?:disabled\.)?icon|(?:focused|hovered|pressed)\.state-layer)\.color$/,
+    pattern: /^md\.comp\.menus\.(?:[\w-]+\.)*icon-button\./,
     key: "menu/owned-icon-button",
     issue: 1135,
   },
   {
-    pattern: /^(?:md\.comp\.menus\.(?:standard|vibrant)\.menu-item\.(?:selected\.)?(?:(?:disabled|focused|hovered|pressed)\.)?trailing-icon|md\.comp\.menu\.list-item\.with-trailing-icon\.(?:(?:focus|hover|pressed)\.icon|(?:disabled\.)?trailing-icon))\.color$/,
+    pattern: /^(?:md\.comp\.menus\.(?:[\w-]+\.)*menu-item\.(?:[\w-]+\.)*trailing-icon\.|md\.comp\.menu\.list-item\.with-trailing-icon\.)/,
     key: "menu/trailing-icon-slot",
     issue: 1136,
   },
+  {
+    pattern: /^md\.comp\.(?:filled|outlined|elevated)-card\.icon\.size$/,
+    key: "card/owned-icon",
+    issue: 1378,
+    reason: "Card paints no token-sized icon of its own. Header and footer actions append caller-supplied content (src/components/card/content.ts:187–197 and 257–267).",
+  },
+  {
+    pattern: /^md\.comp\.carousel-item\.container\.shadow-color$/,
+    key: "carousel/item-rest-shadow",
+    issue: 1380,
+    reason: "The carousel item at rest paints a surface fill with no elevation shadow (src/styles/components/_carousel.scss:60–71).",
+  },
+  {
+    pattern: /^md\.comp\.menus\.(?:standard|vibrant)\.section-label-text\.color$/,
+    key: "menu/section-label",
+    issue: 1383,
+    reason: "The menu has no section-label element.",
+  },
+  {
+    pattern: /^md\.comp\.carousel-item\.(?:hover|focus|pressed)\.state-layer\.(?:color|opacity)$/,
+    key: "carousel/item-state-layer",
+    issue: 1146,
+  },
+  {
+    pattern: /^md\.comp\.carousel-item\.disabled\.container\.(?:color|elevation|opacity)$/,
+    key: "carousel/disabled-item",
+    issue: 1147,
+  },
+  {
+    pattern: /^md\.comp\.carousel-item\.with-outline\.(?:(?:disabled\.)?outline\.opacity|(?:(?:disabled|pressed|focus|hover)\.)?outline\.color|outline\.width)$/,
+    key: "carousel/outlined-item",
+    issue: 1148,
+  },
+  {
+    pattern: /^md\.comp\.loading-indicator\.container\.color$/,
+    key: "loading-indicator/default-container-paint",
+    issue: 1150,
+  },
+  {
+    pattern: /^md\.comp\.list\.list-item\.(?:selected\.dragged\.(?:state-layer\.opacity|container\.expressive\.shape|(?:leading-icon|trailing-icon|state-layer|label-text)\.color)|dragged\.(?:state-layer\.opacity|container\.(?:elevation|expressive\.shape)|(?:leading-icon\.icon|trailing-icon\.icon|state-layer|label-text)\.color))$/,
+    key: "list/drag",
+    issue: 1141,
+  },
+  {
+    pattern: /^md\.comp\.list\.reorder\.list-item\.(?:shape|(?:container|label-text|overline|supporting-text|trailing-supporting-text|leading-icon|trailing-icon|state-layer|drop-zone)\.color|shadow-color|state-layer\.opacity)$/,
+    key: "list/reorder",
+    issue: 1142,
+  },
+  {
+    pattern: /^md\.comp\.list\.reveal\.list-item\.(?:container\.(?:shape|color)|segmented\.container\.shape|icon-button\.(?:icon\.color|(?:pressed|focused|hovered)\.state-layer\.color|(?:action\.)?container\.shape|container\.color)|action\.icon-button\.(?:icon\.color|container\.color|(?:pressed|focused|hovered)\.state-layer\.color))$/,
+    key: "list/reveal",
+    issue: 1143,
+  },
+  { pattern: /^md\.comp\.list\.expand\.(?:container\.shape|trailing-icon\.shape|expanded\.list-item\.(?:segmented\.container\.color|container\.color)|(?:expanded|collapsed)\.list-item\.trailing-icon\.(?:container|icon)\.color)$/, key: "list/expand", issue: 1144 },
+  { pattern: /^md\.comp\.navigation-drawer\.bottom\.container\.shape$/, key: "navigation-drawer/bottom", issue: 1161 },
+  { pattern: /^md\.comp\.nav-rail\.collapsed\.narrow\.container\.width$/, key: "navigation-rail/narrow", issue: 1162 },
+  { pattern: /^md\.comp\.nav-rail\.item\.active-indicator\.trailing-space$/, key: "navigation-rail/content-width-indicator", issue: 1163 },
+  { pattern: /^md\.comp\.list\.list-item\.disabled\.state-layer\.opacity$/, key: "list/disabled-state-layer", issue: 1164 },
+  {
+    pattern: /^md\.comp\.slider\.(?:disabled\.)?(?:stop-indicator\.color-selected|active\.stop-indicator\.container\.(?:color|opacity))$/,
+    key: "slider/active-stop-indicator",
+    issue: 1166,
+  },
+  {
+    pattern: /^md\.comp\.slider\.with-overlap\.handle\.outline\.(?:width|color)$/,
+    key: "slider/overlap-handle-outline",
+    issue: 1167,
+  },  { pattern: /^md\.comp\.(?:extended-)?fab\.surface\./, key: "fab/surface", issue: 1154 },
+  { pattern: /^md\.comp\.(?:elevated|filled|outlined)-card\.icon\.color$/, key: "card/icon", issue: 1155 },
+  { pattern: /^md\.comp\.(?:outlined|filled)-select\.text-field\.(?:error\.)?(?:hover\.|focus\.|disabled\.)?leading-icon\.(?:color|opacity|size)$/, key: "select/leading-icon", issue: 1168 },
+  { pattern: /^md\.comp\.app-bar\.(?:small|medium|large)\.subtitle\.font$/, key: "app-bar/subtitle", issue: 1236 },
+  { pattern: /^md\.comp\.sheet\.side\.detached\.container\.shape$/, key: "side-sheet/detached", issue: 1237 },
+  {
+    pattern: /^md\.comp\.sheet\.side\.docked\.divider\.color$/,
+    key: "side-sheet/docked-divider",
+    issue: 1379,
+    reason: "The docked side sheet does not paint a divider.",
+  },
+  {
+    pattern: /^md\.comp\.switch\.handle\.shadow-color$/,
+    key: "switch/handle-shadow",
+    issue: 1393,
+    reason: "The switch handle does not paint a shadow.",
+  },
+  { pattern: /^md\.comp\.dialog\.with-icon\.icon\.(?:color|size)$/, key: "dialog/with-icon", issue: 1238 },
+  { pattern: /^md\.comp\.full-screen-dialog\.(?:header\.on-scroll\.container\.(?:color|elevation)|action-bar\.on-scroll\.container\.elevation)$/, key: "full-screen-dialog/on-scroll", issue: 1238 },
+  { pattern: /^md\.comp\.(?:filled|outlined)-autocomplete\.menu\./, key: "text-field/autocomplete-menu", issue: 1306 },
+  {
+    pattern: /^md\.comp\.date-picker\.docked\.menu-button\.disabled\.icon\.(?:color|opacity)$/,
+    key: "date-picker/disabled-menu-button-icon",
+    issue: 1312,
+  },
+  { pattern: /^md\.comp\.rich-tooltip\.subhead\./, key: "tooltip/subhead", issue: 1158 },
+  { pattern: /^md\.comp\.rich-tooltip\.action\./, key: "tooltip/action", issue: 1159 },
+  {
+    pattern: /^md\.comp\.time-pickers\.(?:dial\.(?!selector\.transition$)|inline\.(?:scroll-field\.items\.gap$|period-selector\.(?:width|selected\.shape)$))/,
+    key: "time-pickers/expressive-dial-layout",
+    issue: 1318,
+  },
+  { pattern: /^md\.comp\.(?:filled|outlined)-select\.menu\.list-item\.with-trailing-icon\.trailing-icon\.(?:color|size)$/, key: "select/menu-trailing-icon", issue: 1334 },
+  {
+    pattern: /^md\.comp\.scroll-field\.container-(?:3|4)-digits\.min-width$/,
+    key: "scroll-field/multi-digit-widths",
+    issue: 1354,
+  },
+
 ] as const;
 
 export function supersededBy(token: string): string | undefined {
@@ -205,15 +373,13 @@ export function resolveReference(raw: string | null): ExpectedValue {
 }
 
 const measurementLimits: Record<NotMeasurableReason, string> = {
-  motion: "The token describes motion, outside the static matrix measurement.",
+  motion: "Spring physics: no CSS property can carry it; the token is measured through the runtime motion tokens after #1176.",
   haptics: "A browser style measurement cannot establish haptic feedback.",
   "android-only": "The token describes an Android-only feature.",
   behaviour: "The token describes behaviour, outside the style measurement.",
-  "no-separate-tint-paint": "The baseline Menu paints its surface directly without a separate tint layer.",
 };
 
 function cannotMeasure(entry: TokenEntry): NotMeasurableReason | undefined {
-  if (entry.token === "md.comp.menu.container.surface-tint-layer.color") return "no-separate-tint-paint";
   const parts = entry.token.split(".");
   if (parts.some(part => /^(?:motion|duration|easing|spring|damping|dampening|stiffness)$/.test(part)) ||
     entry.value?.startsWith("md.sys.motion.")) return "motion";
@@ -228,21 +394,59 @@ function resolveEntry(entry: CatalogueEntry, measured: boolean): Resolution {
   const value = resolveReference(entry.value ?? null);
   const base = { ...value, token, cataloguePage, set, ...(entry.set && { setLabel: entry.set }), url: page, inDenominator: true };
   const replacement = supersededBy(token);
-  if (entry.deprecated || replacement) return {
+  const declared = deprecatedTokens.get(token);
+  if (entry.deprecated || replacement || declared) return {
     ...base, state: "not-applicable", inDenominator: false,
-    reasonCode: replacement ? "superseded" : "deprecated",
-    reason: replacement ? `Superseded by ${replacement}` : "Deprecated in the M3 catalogue",
-    ...(replacement && { replacement }),
+    reasonCode: replacement || declared?.replacement ? "superseded" : "deprecated",
+    reason: replacement ? `Superseded by ${replacement}`
+      : declared ? `Deprecated in M3 in favour of ${declared.replacement} (${declared.url}, read ${declared.read})`
+      : "Deprecated in the M3 catalogue",
+    ...((replacement ?? declared?.replacement) && { replacement: replacement ?? declared!.replacement }),
   };
+  const pageNotApplicable = notApplicableByPage.find(
+    rule => rule.cataloguePage === cataloguePage && rule.pattern.test(token),
+  );
+  if (pageNotApplicable) return {
+    ...base, state: "not-applicable", inDenominator: false,
+    reasonCode: "not-applicable",
+    reason: pageNotApplicable.reason,
+  };
+  const typo = specSpellingTypos.find(rule => rule.pattern.test(token));
+  if (typo) return {
+    ...base, state: "not-applicable", inDenominator: false,
+    reasonCode: "not-applicable",
+    reason: typo.reason,
+    replacement: typo.replacementFor(token),
+  };
+  const deviation = acceptedDeviations.find(candidate => candidate.pattern.test(token));
+  if (deviation) return {
+    ...base, state: "accepted-deviation", reasonCode: "accepted-deviation",
+    reason: deviation.reason, issueKey: deviation.key,
+    ...(deviation.issue !== undefined && { issue: deviation.issue }),
+  };
+  if (/^md\.comp\.rich-tooltip\.(?:supporting-text|subhead|action\.label-text)\.type$/.test(token) && value.value === null) {
+    return {
+      ...base, state: "no-value", inDenominator: false, reasonCode: "no-value",
+      reason: "Composite typography token has no resolved M3 typescale value.",
+    };
+  }
   const variant = missingVariants.find(gap => gap.pattern.test(token));
   if (variant) return {
     ...base, state: "not-implemented", reasonCode: "unimplemented-variant",
-    reason: "The current M3 variant is missing from the library", issue: variant.issue, issueKey: variant.key,
+    reason: variant.reason ?? "The current M3 variant is missing from the library",
+    ...(variant.issue !== undefined && { issue: variant.issue }),
+    issueKey: variant.key,
   };
   const reasonCode = cannotMeasure(entry);
   if (reasonCode) return { ...base, state: "not-measurable", reasonCode, reason: measurementLimits[reasonCode] };
-  return measured ? { ...base, state: "measured" }
-    : { ...base, state: "not-yet-measured", reasonCode: "missing-measurement" };
+  if (measured) return { ...base, state: "measured" };
+  if (entry.value === null) {
+    return {
+      ...base, state: "no-value", inDenominator: false, reasonCode: "no-value",
+      reason: "Committed M3 catalogue carries no resolved value for this token (a null reference value yields no-value).",
+    };
+  }
+  return { ...base, state: "not-yet-measured", reasonCode: "missing-measurement" };
 }
 
 export function resolveToken(token: string, { cataloguePage, measured }: ResolutionContext = {}): Resolution {

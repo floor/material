@@ -85,22 +85,27 @@ describe('the tree', () => {
 
   test('a region that is not given has no box in the tree', () => {
     const scaffold = listDetail();
-    for (const name of ['top', 'bottom', 'leading', 'trailing']) expect(part(scaffold.element, name)).toBeNull();
+    for (const name of ['top', 'bottom', 'leading', 'trailing', 'top-rail', 'bottom-rail']) expect(part(scaffold.element, name)).toBeNull();
   });
 
-  test('regions come in the order they are on screen: leading, top, panes, trailing, bottom', () => {
-    const scaffold = listDetail({ top: el('header'), bottom: el('footer'), leading: el('nav'), trailing: el('aside') });
-    const names = Array.from(scaffold.element.children).map((node) => node.className.match(/mtrl-scaffold__([a-z]+)/)?.[1]);
-    expect(names).toEqual(['leading', 'top', 'area', 'trailing', 'bottom']);
+  test('regions come in the order they are on screen: leading, top, top rail, panes, trailing, bottom rail, bottom', () => {
+    const scaffold = listDetail({
+      top: el('header'), bottom: el('footer'), leading: el('nav'), trailing: el('aside'),
+      topRail: el('menu'), bottomRail: el('form'),
+    });
+    const names = Array.from(scaffold.element.children).map((node) => node.className.match(/mtrl-scaffold__([a-z-]+)/)?.[1]);
+    expect(names).toEqual(['leading', 'top', 'top-rail', 'area', 'trailing', 'bottom-rail', 'bottom']);
     expect(part(scaffold.element, 'top')?.firstElementChild?.localName).toBe('header');
+    expect(part(scaffold.element, 'top-rail')?.firstElementChild?.localName).toBe('menu');
+    expect(part(scaffold.element, 'bottom-rail')?.firstElementChild?.localName).toBe('form');
   });
 
-  test('a region set later appears in its place, and set to null it leaves the tree', () => {
+  test('a rail region set later appears in its place, and set to null it leaves the tree', () => {
     const scaffold = listDetail({ bottom: el('footer') });
-    scaffold.setRegion('top', el('header'));
-    expect(Array.from(scaffold.element.children).map((node) => node.className.match(/mtrl-scaffold__([a-z]+)/)?.[1])).toEqual(['top', 'area', 'bottom']);
-    scaffold.setRegion('top', null);
-    expect(part(scaffold.element, 'top')).toBeNull();
+    scaffold.setRegion('bottom-rail', el('form'));
+    expect(Array.from(scaffold.element.children).map((node) => node.className.match(/mtrl-scaffold__([a-z-]+)/)?.[1])).toEqual(['area', 'bottom-rail', 'bottom']);
+    scaffold.setRegion('bottom-rail', null);
+    expect(part(scaffold.element, 'bottom-rail')).toBeNull();
   });
 
   test('feed has one pane', () => {

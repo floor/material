@@ -15,11 +15,12 @@ import { mountScroll } from "./scroll.js";
 
 const main = await initPage({ name: "timepicker" });
 let picker;
+const states = section(main, "States");
 
 mountScroll(section(main, "Scroll"));
 
 const contrastPickers = new Map();
-scenario(section(main, "States"), {
+scenario(states, {
   title: "Dial and input edges in forced colours",
   lookFor: "Enable forced colours and open each time picker.",
   expected: "Both dialogs retain a 1 px system-colour edge while focus moves between the controls.",
@@ -35,6 +36,29 @@ scenario(section(main, "States"), {
     }
   },
   measure: () => [...contrastPickers].map(([type, sample]) => `${type}: ${readOutline(sample.dialogElement)}`).join(" · "),
+});
+
+let inputPicker;
+scenario(states, {
+  title: "Focused time input border",
+  lookFor: "Open the input picker and Tab through hours, minutes, and seconds.",
+  expected: "Each focused field has a 2 px Primary border and a separate 3 px Secondary ring.",
+  mount: (body) => {
+    const open = document.createElement("button");
+    open.type = "button";
+    open.textContent = "Open input picker with seconds";
+    inputPicker = createTimePicker({
+      title: "Enter time", type: "input", format: "24h", showSeconds: true, value: "14:30:00",
+    });
+    open.addEventListener("click", () => inputPicker.open());
+    body.append(open, inputPicker.element);
+  },
+  measure: () => {
+    const field = inputPicker.dialogElement.querySelector('input[type="text"]:focus');
+    if (!field) return "Focus a time field to measure its border and ring.";
+    const style = getComputedStyle(field);
+    return `Border ${style.borderTopWidth} ${style.borderTopColor} · ring ${style.outlineWidth} ${style.outlineColor}`;
+  },
 });
 
 const dialInteraction = section(main, "Interaction");

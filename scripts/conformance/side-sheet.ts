@@ -12,6 +12,8 @@ type Config = {
   noClose?: boolean;
   detached?: boolean;
   action?: boolean;
+  /** The probe context the detached tokens name; not a component option. */
+  scope?: string;
 };
 
 const mount: Case["mount"] = (mtrl, host, data) => {
@@ -74,7 +76,8 @@ for (const variant of ["standard", "modal"] as const) {
   }
   for (const density of [-1,-2,-3]) add(`density/${density}`, config, "light", density);
   add("max-width", { ...config, width: 600 });
-  if (variant === "modal") add("detached", { ...config, detached: true });
+  // The detached case carries the scope the detached tokens name.
+  if (variant === "modal") add("detached", { ...config, detached: true, scope: "detached" });
   add("no-close", { ...config, noClose: true });
   if (variant !== "standard") continue;
   cases.push({
@@ -83,7 +86,11 @@ for (const variant of ["standard", "modal"] as const) {
     declaredGaps: [{
       part: "surface-tint-layer",
       reason: "The docked sheet paints its surface directly without a separate tint layer.",
-      disposition: "fixture-gap",
+      disposition: "literal",
+    }, {
+      part: "divider",
+      reason: "The docked sheet does not paint a divider.",
+      disposition: "literal",
     }],
   });
   for (const state of ["hover", "focus", "pressed"] as const) {

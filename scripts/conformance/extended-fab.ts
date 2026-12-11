@@ -30,7 +30,8 @@ const properties = [
   "gap", "columnGap",
   "borderTopLeftRadius", "borderTopRightRadius", "borderBottomRightRadius", "borderBottomLeftRadius",
   "backgroundColor", "color", "boxShadow",
-  "fontSize", "lineHeight", "fontWeight", "letterSpacing",
+  "outlineStyle", "outlineWidth", "outlineColor", "outlineOffset",
+  "fontFamily", "fontSize", "lineHeight", "fontWeight", "letterSpacing",
   "opacity", "content", "display",
 ];
 
@@ -135,6 +136,25 @@ for (const variant of ["primary", "secondary", "tertiary", "secondary-container"
   }
 }
 
+// Lowered elevation is a method on the control, not a colour. The twelve
+// primary, secondary and tertiary lowered tokens read this ladder.
+for (const variant of ["primary", "secondary", "tertiary"] as const) {
+  for (const state of ["rest", "hover", "focus", "pressed"] as const) {
+    cases.push({
+      id: `${variant}/lowered/${state}`,
+      mount,
+      config: { variant, emphasis: "lowered" },
+      state,
+      parts: state === "pressed" ? [...parts, rippleWave] : parts,
+      properties,
+      stateProbe: {
+        ...(state === "pressed" ? pressedProbe : state === "rest" ? restProbe : stateProbe),
+        marker: state === "pressed" ? pressedProbe.marker : { selector: ".mtrl-extended-fab--lowered" },
+      },
+    });
+  }
+}
+
 cases.push({
   id: "primary-container/small/pressed (ripple wave)",
   state: "pressed",
@@ -175,11 +195,16 @@ for (const state of ["rest", "hover", "focus-visible", "pressed"] as const) {
     stateProbe: state === "pressed" ? pressedProbe : state === "rest" ? restProbe : stateProbe,
   });
 }
-cases.push({
-  id: "surface/small/lowered/rest", mount, config: { ...surface, emphasis: "lowered" },
-  parts: surfaceParts, properties,
-  stateProbe: { ...restProbe, marker: { selector: ".mtrl-extended-fab--lowered" } },
-});
+for (const state of ["rest", "hover", "focus-visible", "pressed"] as const) {
+  cases.push({
+    id: `surface/small/lowered/${state}`, mount, config: { ...surface, emphasis: "lowered" }, state,
+    parts: state === "pressed" ? [...surfaceParts, rippleWave] : surfaceParts, properties,
+    stateProbe: {
+      ...(state === "pressed" ? pressedProbe : state === "rest" ? restProbe : stateProbe),
+      marker: state === "pressed" ? pressedProbe.marker : { selector: ".mtrl-extended-fab--lowered" },
+    },
+  });
+}
 
 const chosen = selectFixtureCases(cases);
 const engine = fixtureEngine();

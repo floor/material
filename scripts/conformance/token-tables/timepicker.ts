@@ -85,7 +85,6 @@ const tables: ComponentTables = {
   },
   manual: [
     { suffix: "surface-tint-layer.color", reason: "The rendered surface does not expose a separate elevation tint layer." },
-    { suffix: "unselected.focus.state-layer.color", reason: "The fixture isolates the focused label. The period button uses a ring alone and the minute button blends the layer into the container." },
   ],
 };
 

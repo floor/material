@@ -58,6 +58,11 @@ export interface CarouselSlide {
   buttonUrl?: string;
   /** Custom content, replaces the image and text */
   content?: HTMLElement | string;
+  /**
+   * Layout width of this item in px, on an uncontained carousel. Other
+   * layouts keep the carousel's `itemWidth`. Omitted items use that width.
+   */
+  itemWidth?: number;
 }
 
 /**

@@ -19,18 +19,17 @@ beforeAll(() => {
 describe('chip targets and geometry', () => {
   test('targets share the row gap on all pointer types, capped at 48px high by default geometry', () => {
     expect(css).not.toContain('pointer: coarse');
-    const overhang = 'min(0px, max(-8px, var(--mtrl-chips-row-gap, 8px) / -2) + 1px) max(-8px, var(--mtrl-chips-row-gap, 8px) / -2)';
-    expect(value(`${root}__action::before`, 'inset-block')).toBe('-8px');
-    expect(value(`${root}__remove::before`, 'inset-block')).toBe('0');
-    expect(value(`.mtrl-chips__container ${root}__action::before`, 'inset-block')).toBe(overhang);
-    expect(value(`.mtrl-chips__container ${root}__remove::before`, 'inset-block')).toBe(overhang);
+    expect(value(`${root}__action::before`, 'block-size')).toBe('max(48px, 100%)');
+    expect(value(`${root}__remove::before`, 'block-size')).toBe('max(48px, 100%)');
+    expect(value(`.mtrl-chips__container ${root}__action::before`, 'block-size')).toBe('max(48px, 100%)');
+    expect(value(`.mtrl-chips__container ${root}__remove::before`, 'block-size')).toBe('max(48px, 100%)');
     expect(value('.mtrl-chips__container', 'gap')).toBe('var(--mtrl-chips-row-gap, 8px) 8px');
   });
 
   test('the remove icon sits 8px from the label and 8px from the edge', () => {
-    expect(value(`${root}__remove`, 'width')).toBe('calc(18px + 8px)');
-    expect(value(`${root}__remove`, 'padding-inline-end')).toBe('8px');
-    expect(value(`${root}__remove`, 'justify-content')).toBe('flex-start');
+    expect(value(`${root}__remove`, 'width')).toBe('calc(18px + 16px)');
+    expect(value(`${root}__remove`, 'padding')).toBe('0 8px');
+    expect(value(`${root}__remove`, 'justify-content')).toBe('center');
   });
 
   test('the 1px outline takes no room, so the paddings measure from the edge as in M3', () => {
@@ -106,8 +105,8 @@ describe('chip focus and motion', () => {
 
 describe('trailing action and dragged state', () => {
   test('a filter chip\'s trailing button takes the remove button\'s place and target', () => {
-    expect(value(`${root}__trailing-action`, 'width')).toBe('calc(18px + 8px)');
-    expect(value(`${root}__trailing-action::before`, 'inset-inline-start')).toBe('-4px');
+    expect(value(`${root}__trailing-action`, 'width')).toBe('calc(18px + 16px)');
+    expect(value(`${root}__trailing-action::before`, 'inset-inline-start')).toBe('0');
   });
 
   test('dragged: elevation level 4 and a 0.16 layer', () => {
@@ -115,8 +114,14 @@ describe('trailing action and dragged state', () => {
     expect(value(`${root}--dragged:not(${root}--disabled)::after`, 'opacity')).toBe('0.16');
   });
 
-  test('an unselected dragged input chip paints its trailing icon primary (UnselectedDraggedTrailingIconColor)', () => {
-    expect(value(`${root}--input:not(${root}--disabled)${root}--dragged:not(${root}--disabled):not(${root}--selected)`,'--mtrl-chip-trailing-color')).toBe('var(--mtrl-sys-color-primary)');
+  test('a dragged input chip paints its trailing icon primary (Unselected/SelectedDraggedTrailingIconColor) and selected leading icon on-secondary-container (SelectedDraggedLeadingIconColor)', () => {
+    expect(value(`${root}--input:not(${root}--disabled)${root}--dragged`, '--mtrl-chip-trailing-color')).toBe('var(--mtrl-sys-color-primary)');
+    expect(value(`${root}--input:not(${root}--disabled)${root}--selected${root}--dragged`, '--mtrl-chip-leading-color')).toBe('var(--mtrl-sys-color-on-secondary-container)');
+  });
+
+  test('a filter chip pressed state layer previews the opposite selection state', () => {
+    expect(value(`${root}--filter:not(${root}--disabled):not(${root}--selected) .mtrl-ripple-wave`, 'background-color')).toBe('var(--mtrl-sys-color-on-secondary-container)');
+    expect(value(`${root}--filter${root}--selected:not(${root}--disabled) .mtrl-ripple-wave`, 'background-color')).toBe('var(--mtrl-sys-color-on-surface-variant)');
   });
 });
 
@@ -153,18 +158,18 @@ describe('the secondary action mirrors in every artefact', () => {
     expect(arms).not.toMatch(/border-(start|end)-(start|end)-radius/);
   });
 
-  test('the target starts 4px into the chip padding and mirrors with direction', () => {
-    expect(value(`${root}__remove::before`, 'inset-inline-start')).toBe('-4px');
+  test('the target starts at the chip edge and mirrors with direction', () => {
+    expect(value(`${root}__remove::before`, 'inset-inline-start')).toBe('0');
     expect(value(`${root}__remove::before`, 'inset-inline-end')).toBe('0');
     const arms = compileArms();
-    expect(arms).toContain('.mtrl-chip__remove::before, .mtrl-chip__trailing-action::before {\n  left: -4px;\n}');
+    expect(arms).toContain('.mtrl-chip__remove::before, .mtrl-chip__trailing-action::before {\n  left: 0;\n}');
     // WebKit requires the direction guard on the button, before ::before.
     const selectors = ["remove", "trailing-action"].flatMap(part =>
       [":where(.mtrl-rtl)", ":where(:host(.mtrl-rtl))", "[dir=rtl]"].map(ancestor =>
         `${ancestor} .mtrl-chip__${part}:not(:where(.mtrl-ltr, .mtrl-ltr *))::before`
       )
     );
-    expect(arms).toContain(`${selectors.join(", ")} {\n  left: 0;\n  right: -4px;\n}`);
+    expect(arms).toContain(`${selectors.join(", ")} {\n  left: 0;\n  right: 0;\n}`);
     expect(arms).not.toMatch(/inset-inline-(start|end)/);
   });
 });

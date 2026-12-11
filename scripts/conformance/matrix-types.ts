@@ -26,7 +26,7 @@ export type CornerProperty = "borderTopLeftRadius" | "borderTopRightRadius" | "b
 type Box = "width" | "height" | "x" | "y";
 export type Probe =
   | { part: string; box: Box }
-  | { part: string; style: string; backgroundUnder?: string; resolveRadiusPercent?: boolean; corners?: readonly CornerProperty[]; shadowColour?: true }
+  | { part: string; style: string; backgroundUnder?: string; resolveRadiusPercent?: boolean; corners?: readonly CornerProperty[]; shadowColour?: true; pill?: true; blendedOver?: { restCase: string; opacity: number }; requireFont?: string; gradientLayer?: true }
   | { part: string; styles: readonly [string, string] }
   | { part: string; inset: "left" | "right" | "top" | "bottom"; relativeTo: string }
   | { part: string; outline: true }
@@ -34,10 +34,12 @@ export type Probe =
   | { part: string; gap: "right" | "bottom" | "vertical"; relativeTo: string }
   | { part: string; transitionDuration: string }
   | { part: string; read: "present" | "elevation" | "translateX" }
-  | { part: string; read: "opacity"; paint?: string; opacityAncestor?: string }
+  | { part: string; read: "opacity"; paint?: string; opacityAncestor?: string; blendedOver?: { restCase: string; layerRole: string } }
   | { part: string; sideInsets: string }
   | { part: string; widthPair: string }
-  | { part: string; different: "width" | "height" | "aspectRatio"; relativeTo: string };
+  | { part: string; heightPair: string }
+  | { part: string; different: "width" | "height" | "aspectRatio"; relativeTo: string }
+  | { part: string; ratio: "width" | "height"; relativeTo: string };
 
 export type RowSpec = [key: string, property: string, aspect: Aspect, fixtureCase: string, probe: Probe, token?: string, variant?: string, m3Token?: string, spec?: SpecReference];
 

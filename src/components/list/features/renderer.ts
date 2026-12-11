@@ -1,6 +1,7 @@
 import { LIST_EVENTS } from "../constants";
 import { getCleanup } from "../../../core/compose/cleanup";
 import { activeElementOf } from "../../../core/dom/focus";
+import { addIdRef } from "../../../core/dom/attributes";
 import { isDataItem, itemId, itemLabel, renderAnatomy } from "./anatomy";
 import type { ListConfig, ListFeatureHost, ListItem, ListRenderer, ListRow, ScrollPosition } from "../types";
 
@@ -12,7 +13,8 @@ export const withRenderer = (config: ListConfig<ListItem>) =>
   const getClass = component.getClass;
   const container = document.createElement("div");
   container.className = getClass("list__content");
-  container.setAttribute("role", "presentation");
+  container.setAttribute("role", "list");
+  if (config.ariaLabel) container.setAttribute("aria-label", config.ariaLabel);
   component.element.append(container);
   let rows: ListRow[] = [];
   const listeners = new Set<() => void>();
@@ -61,7 +63,7 @@ export const withRenderer = (config: ListConfig<ListItem>) =>
         const supporting = element.querySelector<HTMLElement>(`.${getClass("list__supporting")}`);
         if (headline?.id && headline.textContent) action.setAttribute("aria-labelledby", headline.id);
         else action.setAttribute("aria-label", itemLabel(item) || element.textContent || "Select item");
-        if (supporting?.id) action.setAttribute("aria-describedby", supporting.id);
+        if (supporting?.id) addIdRef(action, "aria-describedby", supporting.id);
         element.classList.add(getClass("list__item--interactive")); element.prepend(action);
       }
       rows.push({ item, id, index, element, action }); fragment.append(element);

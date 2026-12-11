@@ -19,6 +19,13 @@ const tables: ComponentTables = {
       match: { variant, state },
       fixtureCase: `${variant}/default/${fixtureState}`,
     }))),
+    ...(["primary", "secondary", "tertiary"] as const).flatMap(variant => [
+      { match: { variant, emphasis: "lowered" as const }, fixtureCase: `${variant}/lowered/rest` },
+      ...states.map(([state, fixtureState]) => ({
+        match: { variant, state, emphasis: "lowered" as const },
+        fixtureCase: `${variant}/lowered/${fixtureState}`,
+      })),
+    ]),
   ],
   approved: {
     "md.comp.fab.container.height": "fab/container-height/default",

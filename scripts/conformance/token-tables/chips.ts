@@ -1,4 +1,4 @@
-import { chipCaseId, chipCoverageSpecs, chipExtraCases } from "../chips-coverage";
+import { chipCaseId, chipCoverageSpecs, chipExtraCases } from "../chips-coverage-bindings";
 import type { ComponentTables, TokenMatch, TokenState } from "../token-tables";
 
 const kinds = ["assist", "filter", "input", "suggestion"] as const;
@@ -27,8 +27,12 @@ function sharedKind(scope: ChipScope, toggle: TokenMatch["toggle"]) {
 for (const kind of kinds) {
   const group = `${kind}-chip`;
   const selectable = kind === "filter" || kind === "input";
-  // A filter or input chip is selected or unselected. A token with no toggle is not that unselected fixture.
-  const toggles = selectable ? (["unselected", "selected"] as const) : [undefined];
+  // A filter or input chip is selected or unselected; toggle-agnostic M3 tokens
+  // (geometry, elevation, disabled, focus indicator, icon/avatar sizes, and
+  // input-chip label/outline) read the default unselected fixture. The 4
+  // no-toggle icon-colour tokens whose reference disagrees with both explicit
+  // toggle references remain in manual below.
+  const toggles = selectable ? ([undefined, "unselected", "selected"] as const) : [undefined];
   for (const toggle of toggles) {
     for (const [state, interaction] of interactions) {
       for (const scope of scopes) {
@@ -49,34 +53,8 @@ for (const kind of kinds) {
   }
 }
 
-// These no-toggle citations are safe on the default unselected fixture: disabled
-// paint is shared, and the input chip references agree with the unselected set
-// for the other states listed here.
-const iconColourCases = [
-  ["filter", "with-leading-icon", "leading-icon.color", ["disabled"]],
-  ["filter", "with-trailing-icon", "trailing-icon.color", ["disabled"]],
-  ["input", "with-leading-icon", "leading-icon.color", ["rest", "disabled", "dragged"]],
-  ["input", "with-trailing-icon", "trailing-icon.color", ["rest", "disabled", "hover", "focus-visible", "pressed"]],
-] as const satisfies readonly (readonly [(typeof kinds)[number], ChipScope, string, readonly TokenState[]])[];
-
-for (const [kind, scope, property, allowed] of iconColourCases) {
-  for (const [state] of interactions) {
-    if (!(allowed as readonly TokenState[]).includes(state)) continue;
-    const source = scopedCases.find(({ match }) => match.group === `${kind}-chip` && match.scope === scope
-      && match.variant === "flat" && match.toggle === "unselected" && match.state === state);
-    if (!source) throw new Error(`chips: missing ${kind} ${scope} ${state} case`);
-    scopedCases.push({ match: { ...source.match, toggle: undefined }, fixtureCase: source.fixtureCase, properties: [property] });
-  }
-}
-
-// The input chip's no-toggle layer colour and opacity have the same reference
-// as its explicit unselected tokens. The selected layer has its own cases.
-const layerProperties = ["state-layer.color", "state-layer.opacity"] as const;
-const inputLayerCases = scopedCases.filter(({ match }) => match.group === "input-chip" && match.variant === "flat"
-  && match.toggle === "unselected" && !match.scope && match.state !== "rest" && match.state !== "disabled");
-scopedCases.push(...inputLayerCases.map(({ match, fixtureCase }) => ({
-  match: { ...match, toggle: undefined }, fixtureCase, properties: layerProperties,
-})));
+// No-toggle citations for filter/input chips are already covered by
+// `toggle: undefined` in the loop above.
 
 const scopedIconColour = /\.with-(leading|trailing)-icon\.(?:[a-z-]+\.)*\1-icon\.(?:(?:un)?selected\.)?color$/;
 const approved: Record<string, string> = {};
@@ -108,6 +86,10 @@ export default {
     "indicator.color": "action",
     "indicator.thickness": "action",
     "indicator.outline.offset": "action",
+    set: "set",
+    "padding.leading": "action",
+    "padding.trailing": "action",
+    "chips.with-trailing-icon.padding.trailing": "trailing target",
   },
   propertyAliases: {
     "outline.color": "css-outline.color",
@@ -115,17 +97,16 @@ export default {
     "outline.opacity": "css-outline.opacity",
     "label-text.type": "label-text",
     "indicator.offset": "indicator.outline.offset",
+    "padding.leading": "leading-space",
+    "padding.trailing": "trailing-space",
   },
   cases: [
-    ...(["filter", "input"] as const).map(kind => ({
-      match: { group: `${kind}-chip`, variant: "flat" },
-      onlyProperties: ["size", "weight", "line-height", "tracking"].map(metric => `label-text.${metric}`),
-      fixtureCase: `${kind}/rest`,
-    })),
     ...scopedCases,
+    // Ranked above the shared rest case so only the set gap reads it.
+    { match: { group: "chips", variant: "flat" }, fixtureCase: "chips/set/rest", properties: ["gap.horizontal"] },
   ],
   approved,
-  manual: [
+  declared: [
     ...["hover", "focus", "pressed"].map(state => ({
       suffix: `md.comp.input-chip.with-leading-icon.${state}.leading-icon.color`,
       reason: "The no-toggle reference is OnSurfaceVariant. Both explicit toggle references specify Primary for this interaction.",
@@ -133,13 +114,17 @@ export default {
     { suffix: "md.comp.input-chip.with-trailing-icon.dragged.trailing-icon.color", reason: "The no-toggle reference is OnSurfaceVariant. Both explicit dragged toggle references specify Primary." },
     { suffix: "md.comp.chips.unselected.state-layer.color", reason: "At rest the state layer is transparent; the fixture only paints its token role during interaction." },
     { suffix: "md.comp.chips.selected.state-layer.color", reason: "At rest the state layer is transparent; the fixture only paints its token role during interaction." },
-    ...["selected.outline.width", "filter.elevated.unselected.outline.width"].map(suffix => ({
-      suffix,
-      reason: "The catalogue's DIPS entry has no numeric magnitude.",
-    })),
+    { suffix: "md.comp.chips.filter.elevated.unselected.outline.width", reason: "The catalogue's DIPS entry has no numeric magnitude." },
+    { suffix: "md.comp.chips.filter.elevated.unselected.container.color", reason: "The catalogue entry has no resolved colour." },
     { suffix: "md.comp.filter-chip.container.shadow-color", reason: "The flat resting filter chip has no painted shadow to sample." },
+    { suffix: "md.comp.chips.padding.top", reason: "The chip's block size comes from its height, not from padding-top." },
+    { suffix: "md.comp.chips.padding.bottom", reason: "The chip's block size comes from its height, not from padding-bottom." },
+    { suffix: "md.comp.chips.input.padding.trailing", reason: "Both input-chip layouts on the specs page (read 2026-12-10) show a trailing icon and 8dp end padding. The catalogue value is 12dp (space150), and that no-icon padding is not painted." },
+  ],
+  manual: [
+    { suffix: "selected.outline.width", reason: "The catalogue's DIPS entry has no numeric magnitude." },
     { suffix: "container.surface-tint-layer.color", reason: "The fixture uses tonal container surfaces without a standalone surface-tint layer." },
     { suffix: "md.comp.chips.label-text", reason: "Composite typescale role already covered by approved chips/shared-label and individual chip label-text metric tokens." },
-    { suffix: "md.comp.chips.label-text.type", reason: "Composite typescale role already covered by approved chips/shared-label and individual chip label-text metric tokens." },
+    { suffix: "md.comp.input-chip.outline.color", reason: "Common token (Outline) disagrees with the per-state unselected outline token (md.comp.input-chip.unselected.outline.color = OutlineVariant, matching Compose InputChipTokens.UnselectedOutlineColor)." },
   ],
 } satisfies ComponentTables;

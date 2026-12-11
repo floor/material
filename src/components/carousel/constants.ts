@@ -6,7 +6,7 @@
 export const CAROUSEL_VARIANTS = {
   /** At least one large, one medium and one small item; the default */
   MULTI_BROWSE: "multi-browse",
-  /** Items keep one size and run off the trailing edge */
+  /** Items run off the trailing edge. Each item may set its own width. */
   UNCONTAINED: "uncontained",
   /** One large item and a small preview of the next */
   HERO: "hero",

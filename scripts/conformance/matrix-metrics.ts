@@ -3,6 +3,7 @@ import { colourThemes, parseColour } from "./matrix-colours";
 import type { CornerProperty, RowBinding } from "./matrix-types";
 
 export type TypographyDetails = {
+  font?: string;
   size: string;
   weight: string;
   lineHeight: string;
@@ -11,6 +12,9 @@ export type TypographyDetails = {
 export type MetricDetails = { radius: string } | { elevation: string; shadow?: string } | TypographyDetails;
 type MetricProbe = {
   part: string; kind: "shape" | "typography" | "elevation"; style: string; corners?: readonly CornerProperty[];
+  /** A radius that fills the box is a pill, even when its pixels also name a smaller corner token. */
+  pill?: true;
+  requireFont?: string;
 };
 
 export const typographyRoles = [
@@ -164,6 +168,10 @@ export function measureMetric(probe: MetricProbe, rows: readonly [CaseResult, ..
       part.style.borderTopRightRadius === part.style.borderTopLeftRadius &&
       part.style.borderBottomLeftRadius === "0px" && part.style.borderBottomRightRadius === "0px",
     )) role = `${role}Top`;
+    // An 8px CornerSmall on a 16px track is the pill the unsized track token names.
+    // Rows that do not opt in keep the named token, including a sized 8dp corner.
+    const probed = (probe.corners ?? [probe.style]) as readonly CornerProperty[];
+    if (probe.pill && variants.every(part => isFull(part, probed))) role = "CornerFull";
     return { role, resolved: { radius: raw } };
   }
   if (probe.kind === "typography") {
@@ -173,8 +181,15 @@ export function measureMetric(probe: MetricProbe, rows: readonly [CaseResult, ..
       LabelLargeProminent: { ...nominal.LabelLarge!, weight: "700" },
       LabelMediumProminent: { ...nominal.LabelMedium!, weight: "700" },
     };
-    const role = identifyTypography(variants.map(part => typeMetrics(part.style)), roles);
-    return { role, resolved: typeMetrics(variants[0]!.style), roleTypography: role === null ? undefined : roles[role] };
+    const baseRole = identifyTypography(variants.map(part => typeMetrics(part.style)), roles);
+    const font = variants[0]!.style.fontFamily;
+    const fontMatches = !probe.requireFont || variants.every(part =>
+      (part.style.fontFamily ?? "").toLowerCase().includes(probe.requireFont!.toLowerCase()),
+    );
+    const role = fontMatches ? baseRole : null;
+    const details = typeMetrics(variants[0]!.style);
+    const resolved: TypographyDetails = probe.requireFont ? { font, ...details } : details;
+    return { role, resolved, roleTypography: role === null ? undefined : roles[role] };
   }
   const found = variants.map(part => elevationRole(part.style.boxShadow ?? ""));
   const role = found.every(value => value === found[0]) ? (found[0] ?? null) : null;

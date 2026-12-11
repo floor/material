@@ -56,6 +56,7 @@ $container: "#{base.$prefix}-chips";
         background: transparent;
         color: inherit;
         font: inherit;
+        letter-spacing: inherit;
         cursor: pointer;
         margin: 0;
         border-radius: inherit;
@@ -76,14 +77,15 @@ $container: "#{base.$prefix}-chips";
     &--input.#{$component}--leading &__action { padding-inline-start: 8px; }
     &--input.#{$component}--trailing &__action { padding-inline-end: 8px; }
     &--input.#{$component}--avatar &__action { padding-inline-start: 4px; }
-    // The remove icon sits 8dp from the label (the action's end padding) and 8dp from
-    // the chip's edge (site, Compose): 18 + 8, the icon at the start.
+    // The remove icon sits 8dp from the label (the button's start padding) and 8dp
+    // from the chip's edge (site, Compose): 8 + 18 + 8 = 34px, keeping the label's
+    // action box flush against the label so the 48px close target never covers text.
     // A filter chip's trailing button takes the same place and target.
+    &:has(> &__remove, > &__trailing-action) &__action { padding-inline-end: 0; }
     &__remove, &__trailing-action {
-        width: calc(#{v.chip("icon-size")} + 8px);
-        padding: 0;
-        padding-inline-end: 8px;
-        justify-content: flex-start;
+        width: calc(#{v.chip("icon-size")} + 16px);
+        padding: 0 8px;
+        justify-content: center;
         // The start corners only, without the arm: one aggregated arm below
         // carries the mirrored form for both subjects at a shorter prelude
         // than a per-subject arm (abstract/_direction.scss).
@@ -213,8 +215,13 @@ $container: "#{base.$prefix}-chips";
             --#{base.$prefix}-chip-leading-color: #{t.color("primary")};
             --#{base.$prefix}-chip-checkmark-color: #{t.color("primary")};
         }
-        // Compose UnselectedDraggedTrailingIconColor (InputChipTokens.kt line 106): primary.
-        &.#{$component}--dragged:not(.#{$component}--disabled):not(.#{$component}--selected) {
+        // Compose SelectedDraggedLeadingIconColor (InputChipTokens.kt:113-114): on-secondary-container.
+        &.#{$component}--selected.#{$component}--dragged {
+            --#{base.$prefix}-chip-leading-color: #{t.color("on-secondary-container")};
+        }
+        // Compose SelectedDraggedTrailingIconColor (InputChipTokens.kt:147-148) and
+        // UnselectedDraggedTrailingIconColor (InputChipTokens.kt:165-166): primary.
+        &.#{$component}--dragged {
             --#{base.$prefix}-chip-trailing-color: #{t.color("primary")};
         }
     }
@@ -259,6 +266,16 @@ $container: "#{base.$prefix}-chips";
     // A press on a rippled action is the ripple's to draw; the remove and
     // trailing buttons have none, so a press on them keeps the layer.
     &:active:not(.#{$component}--disabled):not(:has(> .#{$component}__action:active > .#{base.$prefix}-ripple))::after { opacity: v.state("pressed-state-layer-opacity"); }
+    // M3 filter-chip pressed state layer previews the opposite selection state
+    // (md.comp.filter-chip.{unselected,selected}.pressed.state-layer.color).
+    &--filter:not(.#{$component}--disabled):not(.#{$component}--selected) {
+        .#{base.$prefix}-ripple-wave { background-color: t.color("on-secondary-container"); }
+        &:active:not(:has(> .#{$component}__action:active > .#{base.$prefix}-ripple))::after { background: t.color("on-secondary-container"); }
+    }
+    &--filter.#{$component}--selected:not(.#{$component}--disabled) {
+        .#{base.$prefix}-ripple-wave { background-color: t.color("on-surface-variant"); }
+        &:active:not(:has(> .#{$component}__action:active > .#{base.$prefix}-ripple))::after { background: t.color("on-surface-variant"); }
+    }
     // Dragged (Compose DraggedContainerElevation Level4, DraggedStateLayerOpacity),
     // set while an app drags a draggable chip.
     &--dragged { box-shadow: f.get-elevation(4); }
@@ -272,24 +289,29 @@ $container: "#{base.$prefix}-chips";
         &.#{$component}--selected, &.#{$component}--elevated { background: t.alpha("on-surface", 0.12); outline-color: transparent; }
         .#{base.$prefix}-ripple { display: none; }
     }
-    // A row may use half the space on either side, up to a 48px target.
+    // Standalone chip actions (primary, remove, trailing) keep a 48px vertical
+    // hit target (32px box + 8px top + 8px bottom) per M3 chips specs (2026-12-06)
+    // without changing the 32px painted box or glyph distances. Chip sets allocate
+    // block space for all three from the row gap below.
     &__action, &__remove, &__trailing-action {
         &::before {
             content: "";
             position: absolute;
-            inset-block: 0;
+            // At least the 48px target, centred on the button whatever its
+            // fractional height.
+            block-size: max(48px, 100%);
+            inset-block-start: 50%;
+            translate: 0 -50%;
             @include d.sides(0, 0, $arm: false);
         }
     }
-    // Standalone primary actions keep their 48px target. Chip sets allocate
-    // block space for both actions from the row gap below.
-    &__action::before { inset-block: -8px; }
-    // Use half of the 8px padding before the trailing icon's button. The
-    // other half stays on the label side, and the chip keeps its width.
+    // The action and trailing controls are adjacent flex items, so their
+    // ::before targets abut at the boundary without overlapping in LTR or RTL
+    // (34px wide inside the chip; 34 vs 48dp horizontal gap tracked in #1343).
     &__remove, &__trailing-action {
-        &::before { @include d.start(-4px, $arm: false); }
+        &::before { @include d.start(0, $arm: false); }
         @include d.arms {
-            &::before { left: 0; right: -4px; }
+            &::before { left: 0; right: 0; }
         }
     }
 }
@@ -336,10 +358,23 @@ $container: "#{base.$prefix}-chips";
         $row-gap: var(--#{base.$prefix}-chips-row-gap, #{v.spacing("2")});
         gap: $row-gap v.spacing("2");
 
+        // Rows that carry a removable chip need a 16 row gap: the 48 px close
+        // target overhangs its 32 px row by 8 above and below, so 32 + 16 keeps
+        // two rows' remove targets from overlapping. The token stays
+        // consumer-overridable.
+        &:has(.#{$component}__remove),
+        &:has(.#{$component}__trailing-action) {
+            --#{base.$prefix}-chips-row-gap: #{v.spacing("4")};
+            // M3 keeps the chip set on its 8dp grid; the container reserves the
+            // 48dp targets' overhang (M3 accessibility, 48x48) above and below its
+            // rows, so a control outside the set is never under a target.
+            padding-block: 8px;
+        }
+
         .#{$component}__action::before, .#{$component}__remove::before, .#{$component}__trailing-action::before {
-            $overhang: max(-8px, calc(#{$row-gap} / -2));
-            // Chromium and WebKit include both boxes at a shared hit edge.
-            inset-block: min(0px, calc(#{$overhang} + 1px)) $overhang;
+            block-size: max(48px, 100%);
+            inset-block-start: 50%;
+            translate: 0 -50%;
         }
         width: 100%;
     }
