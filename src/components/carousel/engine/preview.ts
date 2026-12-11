@@ -25,8 +25,13 @@ export const openingPreview = (
   if (!vertical) {
     for (const record of records) {
       const start = record.told?.[0];
+      const leadClip = record.told?.[4] ?? 0;
       if (record.element?.parentNode && start !== undefined && Number.isFinite(start)) {
-        rules.push(`${previewItem(record.index)}{${inlinePlacement(start)}}`);
+        const clip = leadClip > 0 ? `;clip-path:inset(0 ${leadClip}px 0 0)!important` : "";
+        rules.push(`${previewItem(record.index)}{${inlinePlacement(start)}${clip}}`);
+        if (leadClip > 0) {
+          rules.push(`${previewItem(record.index)}:dir(rtl){clip-path:inset(0 0 0 ${leadClip}px)!important}`);
+        }
       }
     }
   }

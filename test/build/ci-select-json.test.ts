@@ -93,7 +93,7 @@ describe("select --json", () => {
 
   test("the default output is the human rendering, unchanged", () => {
     const expected = [
-      "the fast tier for carousel: 18 of 207 checks",
+      "the fast tier for carousel: 19 of 208 checks",
       "  heap-budgets [chromium]: heap-budgets:check",
       "  components-a [chromium firefox webkit]: core:check carousel:check",
       "  carousel-behaviour-a [chromium]: carousel-behaviour-a:check",
@@ -105,6 +105,7 @@ describe("select --json", () => {
       "  carousel-layout-padding-chromium [chromium]: carousel-layout-padding-chromium:check",
       "  carousel-layout-padding-webkit [webkit]: carousel-layout-padding-webkit:check",
       "  carousel-uncontained-widths [chromium firefox webkit]: carousel-uncontained-widths:check",
+      "  carousel-loop-inset [chromium firefox webkit]: carousel-loop-inset:check",
       "  carousel-fluid [chromium]: carousel-fluid-sweep:check",
       "  carousel-fluid-firefox [firefox]: carousel-fluid-sweep-firefox:check",
       "  carousel-fluid-webkit [webkit]: carousel-fluid-sweep-webkit:check",
