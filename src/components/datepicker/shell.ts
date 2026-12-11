@@ -26,7 +26,7 @@ import { withLifecycle } from "../../core/compose/features/lifecycle";
 import { createElement } from "../../core/dom/create";
 import { createComponentConfig, createElementConfig } from "../../core/config/component";
 import { setHTML } from "../../core/dom/html";
-import { activeElementOf, deepActiveElement } from "../../core/dom/focus";
+import { createFocusTrap } from "../../core/dom/focus";
 import { eventsFrom, onModalEscape, type EventsFrom } from "../../core/dom/layer";
 import { withAPI } from "./api";
 import { PREFIX } from "../../core/config";
@@ -98,7 +98,6 @@ export function createDatePickerShell<M extends string = "single">(
   let guard: Partial<EventsFrom> | undefined;
   const release = () => { guard?.stop?.(); guard = undefined; };
   let committed: Date | null = null, committedEnd: Date | null = null;
-  let returnFocus: HTMLElement | null = null;
   const make = (tag: string, name: string, text?: string, attributes?: Record<string, string | boolean>) =>
     createElement({ tag, className: cls(name), text, attributes });
   const label = make("label", "label", state.label, { for: `${id}-input` });
@@ -120,6 +119,7 @@ export function createDatePickerShell<M extends string = "single">(
   if (state.variant === "fullscreen") dialog.classList.add(base.getClass("datepicker--fullscreen"));
   if (state.inputMode) dialog.classList.add(base.getClass("datepicker--input"));
   dialog.setAttribute("aria-modal", String(modal));
+  const focusTrap = createFocusTrap(dialog, { initialFocus: false, fallbackReturn: () => trigger, wrap: modal });
   if (settings.animate) dialog.classList.add(base.getClass("datepicker--animate"));
   if (state.selectionMode === "range") dialog.classList.add(base.getClass("datepicker--range"));
   const nameDialog = () => {
@@ -164,7 +164,7 @@ export function createDatePickerShell<M extends string = "single">(
     hideSurface();
     resetDraft();
     trigger.setAttribute("aria-expanded", "false");
-    if (restoreFocus && returnFocus?.isConnected) returnFocus.focus();
+    focusTrap.deactivate(restoreFocus);
     if (!destroyed) base.emit("close", { value: getValue() });
   };
   const escapeOrClose = () => {
@@ -187,12 +187,12 @@ export function createDatePickerShell<M extends string = "single">(
     if (!navigationRequested) setDisplayDate(initial);
     navigationRequested = false;
     // Whatever really had focus, through any shadow roots, gets it back.
-    const opener = deepActiveElement();
-    returnFocus = opener instanceof HTMLElement && opener !== doc.body ? opener : trigger;
+    focusTrap.capture();
     // The state and `open` are synchronous; the paint is the surface's. A
     // deferred entry's stand-in starts its import here and paints when the
     // calendar lands.
     showSurface();
+    focusTrap.activate();
     base.emit("open", { value: getValue() });
   };
   const assignValue = (input: DatePickerInput, emit: boolean) => {
@@ -239,14 +239,7 @@ export function createDatePickerShell<M extends string = "single">(
     if (event.key === "Enter" && event.target === input && !modal) { event.preventDefault(); onInputChange(); return; }
     if (!opened) { if (event.key === "ArrowDown" && event.target === input) { event.preventDefault(); open(); } return; }
     if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); if (!event.repeat && !escapeHeld) escapeOrClose(); return; }
-    if (event.key === "Tab" && modal) {
-      const elements = Array.from(dialog.querySelectorAll<HTMLElement>('button:not(:disabled):not([tabindex="-1"]), input:not(:disabled)'));
-      const first = elements[0], last = elements.at(-1);
-      const focused = activeElementOf(dialog);
-      if (event.shiftKey && focused === first) { event.preventDefault(); last?.focus(); }
-      else if (!event.shiftKey && focused === last) { event.preventDefault(); first?.focus(); }
-      return;
-    }
+    if (event.key === "Tab" && modal) return;
     keySurface(event);
   };
   const onOutside = (event: MouseEvent) => {
