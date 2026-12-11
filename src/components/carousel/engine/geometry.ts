@@ -344,7 +344,16 @@ const contained = (options: LayoutOptions, keylines: KeylineList): Layout | null
         placement.start = out.center - itemSize / 2;
         placement.inset = Math.max(0, (itemSize - visible) / 2);
         placement.fade = fadeRange > 0 ? Math.min(1, Math.max(0, (visible - strategy.minItemSize) / fadeRange)) : 1;
-        placement.offscreen = out.center + visible / 2 < -itemSize || out.center - visible / 2 > size + itemSize;
+        const lead = out.center - visible / 2;
+        const trail = out.center + visible / 2;
+        // A slide whose visible band misses the content box sits in the 16dp
+        // padding (which scroller clips only at its outer border box). Hide it
+        // via visibility:hidden (when not focus-pinned) so no 10px anchor
+        // sliver paints inside the padding, while keeping keyboard focus intact.
+        // https://m3.material.io/components/carousel/specs
+        placement.offscreen = variant === CAROUSEL_VARIANTS.FULL_SCREEN
+          ? trail < -itemSize || lead > size + itemSize
+          : trail <= 0.5 || lead >= size - 0.5;
       };
     },
   };
