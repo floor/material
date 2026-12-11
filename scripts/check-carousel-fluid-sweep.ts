@@ -383,7 +383,10 @@ try {
         for (const motion of motions) {
           const before = await runMotion(engine, fixture, motion, false);
           const after = await runMotion(engine, fixture, motion, true);
-          const painted = (samples: Sample[]) => samples.some(sample => sample.dir === "ltr" && sample.slides.length > 1);
+          // Reduced-motion hero fills 100% of the content box with a single slide
+          // and hides off-screen 10px anchors in the 16dp padding.
+          const minSlides = fixture === "hero" && motion === "reduce" ? 1 : 2;
+          const painted = (samples: Sample[]) => samples.some(sample => sample.dir === "ltr" && sample.slides.length >= minSlides);
           assert(painted(before), `${engine} ${fixture} ${motion}: no slides before upgrade`);
           assert(painted(after), `${engine} ${fixture} ${motion}: no slides after upgrade`);
           const settled = new Map(after.map(sample => [`${sample.dir}:${sample.width}`, sample]));
@@ -407,7 +410,8 @@ try {
           for (const zoom of zoomLevels) {
             const before = await runZoom(engine, fixture, motion, false, zoom);
             const after = await runZoom(engine, fixture, motion, true, zoom);
-            const painted = before.some(sample => sample.dir === "ltr" && sample.width === 301 && sample.slides.length > 1);
+            const minSlides = fixture === "hero" && motion === "reduce" ? 1 : 2;
+            const painted = before.some(sample => sample.dir === "ltr" && sample.width === 301 && sample.slides.length >= minSlides);
             assert(painted, `${engine} ${fixture} ${motion} zoom ${zoom}: no slides at 301 before upgrade`);
             const settled = new Map(after.map(sample => [`${sample.dir}:${sample.width}`, sample]));
             for (const sample of before) {
