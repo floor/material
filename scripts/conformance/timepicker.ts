@@ -112,21 +112,21 @@ for (const type of ["dial", "input"] as const) {
     });
   };
   if (type === "input") {
-    add("scroll", { ...setup, experimental: "scroll" });
-    add("scroll-rtl", { ...setup, experimental: "scroll", direction: "rtl" }, "light", 0, "rest", piece("scroll-field"));
-    add("scroll-24h/rtl", { ...setup, experimental: "scroll", format: "24h", direction: "rtl" }, "light", 0, "rest", piece("scroll-field"));
+    add("scroll", { ...setup, verifyRest: true, experimental: "scroll" });
+    add("scroll-rtl", { ...setup, verifyRest: true, experimental: "scroll", direction: "rtl" }, "light", 0, "rest", piece("scroll-field"));
+    add("scroll-24h/rtl", { ...setup, verifyRest: true, experimental: "scroll", format: "24h", direction: "rtl" }, "light", 0, "rest", piece("scroll-field"));
     for (const state of ["hover", "focus", "pressed"] as const) {
-      add(`scroll-period-selected/${state}`, { ...setup, experimental: "scroll" }, "light", 0, state, selectedPeriod);
+      add(`scroll-period-selected/${state}`, { ...setup, verifyRest: true, experimental: "scroll" }, "light", 0, state, selectedPeriod);
     }
-    add("scroll-period-unselected/hover", { ...setup, experimental: "scroll" }, "light", 0, "hover", restPeriod);
-    add("inline", { ...setup, experimental: "inline" });
+    add("scroll-period-unselected/hover", { ...setup, verifyRest: true, experimental: "scroll" }, "light", 0, "hover", restPeriod);
+    add("inline", { ...setup, verifyRest: true, experimental: "inline" });
     for (const scheme of ["light", "dark"] as const) {
-      add(`scroll/${scheme}`, { ...setup, experimental: "scroll" }, scheme, 0, "rest", piece("scroll-field"));
-      add(`scroll-24h/${scheme}`, { ...setup, experimental: "scroll", format: "24h" }, scheme, 0, "rest", piece("scroll-field"));
-      add(`scroll-hover/${scheme}`, { ...setup, experimental: "scroll" }, scheme, 0, "hover", piece("scroll-field"));
-      add(`scroll-active/${scheme}`, { ...setup, experimental: "scroll", toggleToInput: true }, scheme, 0, "focus", piece("hours"));
-      add(`scroll-disabled/${scheme}`, { ...setup, experimental: "inline-scroll", disabled: true }, scheme, 0, "rest", ".mtrl-time-picker__inline .mtrl-time-picker__scroll-field");
-      add(`scroll-active-disabled/${scheme}`, { ...setup, experimental: "inline-scroll", disabled: true, toggleToInput: true }, scheme, 0, "rest", ".mtrl-time-picker__inline input");
+      add(`scroll/${scheme}`, { ...setup, verifyRest: true, experimental: "scroll" }, scheme, 0, "rest", piece("scroll-field"));
+      add(`scroll-24h/${scheme}`, { ...setup, verifyRest: true, experimental: "scroll", format: "24h" }, scheme, 0, "rest", piece("scroll-field"));
+      add(`scroll-hover/${scheme}`, { ...setup, verifyRest: true, experimental: "scroll" }, scheme, 0, "hover", piece("scroll-field"));
+      add(`scroll-active/${scheme}`, { ...setup, verifyRest: true, experimental: "scroll", toggleToInput: true }, scheme, 0, "focus", piece("hours"));
+      add(`scroll-disabled/${scheme}`, { ...setup, verifyRest: true, experimental: "inline-scroll", disabled: true }, scheme, 0, "rest", ".mtrl-time-picker__inline .mtrl-time-picker__scroll-field");
+      add(`scroll-active-disabled/${scheme}`, { ...setup, verifyRest: true, experimental: "inline-scroll", disabled: true, toggleToInput: true }, scheme, 0, "rest", ".mtrl-time-picker__inline input");
     }
   }
   add("hours-rest/light", { ...setup, verifyRest: true }, "light");
