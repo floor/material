@@ -369,6 +369,37 @@ const landsAtTrailingInset = (layout: Layout | null, { size, count }: LayoutOpti
   return !last.offscreen && Math.abs(trail) <= 0.5;
 };
 
+/**
+ * Reduced-motion hero / centred hero: all items keep one uniform size with no
+ * parallax or expansion on scroll, and the next item is partially shown and
+ * clipped by the container edge (M3 carousel accessibility: "All items are the
+ * same size", "reach the edges of the window", "the small carousel item is
+ * only partially shown on screen", read 2026-12-11).
+ */
+const reducedHero = ({ config, gap, size, count, loop }: LayoutOptions): Layout => {
+  const minSmall = config.minSmallItemWidth ?? CAROUSEL_DEFAULTS.MIN_SMALL_ITEM_WIDTH;
+  const maxItem = count > 1 && size > gap + minSmall ? size - gap - minSmall : size;
+  const itemSize = Math.max(1, Math.min(config.itemWidth ?? maxItem, maxItem));
+  const pitch = itemSize + gap;
+  const endless = !!loop && count * pitch >= size + itemSize;
+  const end = Math.max(0, count * pitch - gap - size);
+  const snaps = (): number[] => Array.from({ length: count }, (_, i) => i === count - 1 ? end : Math.min(i * pitch, end));
+  return {
+    itemSize,
+    stops: endless ? endlessStops(count, pitch) : finiteStops(snaps(), end, pitch),
+    range: (position) => endless
+      ? between((position - itemSize) / pitch, (position + size) / pitch, count)
+      : [Math.floor(position / pitch) - OVERSCAN, Math.floor((position + size) / pitch) + OVERSCAN],
+    place: (position) => (occurrence, out) => {
+      const start = occurrence * pitch - position;
+      out.start = start;
+      out.inset = 0;
+      out.fade = 1;
+      out.offscreen = start + itemSize <= 0.5 || start >= size - 0.5;
+    },
+  };
+};
+
 /** Null while there is nothing to lay out: no slide, no size. */
 export const createLayout = (options: LayoutOptions): Layout | null => {
   if (options.size <= 0 || options.count === 0) return null;
@@ -376,6 +407,9 @@ export const createLayout = (options: LayoutOptions): Layout | null => {
     const widths = options.widths;
     if (widths && widths.length === options.count) return uncontainedWidths(options, widths);
     return uncontained(options);
+  }
+  if (options.reduced && (options.variant === CAROUSEL_VARIANTS.HERO || options.variant === CAROUSEL_VARIANTS.HERO_CENTER)) {
+    return reducedHero(options);
   }
   const keylines = keylinesFor(options);
   const legacy = contained(options, keylines);
