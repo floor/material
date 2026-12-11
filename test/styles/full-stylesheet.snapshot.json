@@ -2290,6 +2290,7 @@
     ".mtrl-time-picker__hours:not([type=text])[data-active=true],.mtrl-time-picker__minutes:not([type=text])[data-active=true],.mtrl-time-picker__seconds:not([type=text])[data-active=true]",
     ".mtrl-time-picker__hours[type=text],.mtrl-time-picker__minutes[type=text],.mtrl-time-picker__seconds[type=text]",
     ".mtrl-time-picker__hours[type=text]:focus,.mtrl-time-picker__minutes[type=text]:focus,.mtrl-time-picker__seconds[type=text]:focus",
+    ".mtrl-time-picker__hours[type=text]:focus-visible,.mtrl-time-picker__minutes[type=text]:focus-visible,.mtrl-time-picker__seconds[type=text]:focus-visible",
     ".mtrl-time-picker__inline",
     ".mtrl-time-picker__inline .mtrl-time-picker__content",
     ".mtrl-time-picker__inline .mtrl-time-picker__input-container",
