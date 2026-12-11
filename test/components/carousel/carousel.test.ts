@@ -132,6 +132,22 @@ describe('carousel', () => {
     const uncontained = createCarousel({ variant: 'uncontained', slides });
     expect(uncontained.element.classList.contains('mtrl-carousel--snap')).toBe(false);
     expect(createCarousel({ variant: 'uncontained', snap: true, slides }).element.classList.contains('mtrl-carousel--snap')).toBe(true);
+    expect(createCarousel({ slides }).element.style.getPropertyValue('--mtrl-carousel-padding')).toBe('16px');
+    expect(createCarousel({ variant: 'hero', padding: 24, slides }).element.style.getPropertyValue('--mtrl-carousel-padding')).toBe('24px');
+    expect(createCarousel({ variant: 'uncontained', slides }).element.style.getPropertyValue('--mtrl-carousel-padding')).toBe('');
+    expect(full.element.style.getPropertyValue('--mtrl-carousel-padding')).toBe('');
+  });
+
+  test('a full-screen carousel is square unless a corner is set', () => {
+    // Specs read 2026-12-11: https://m3.material.io/components/carousel/specs
+    // The full-screen table has no corner radius; the strip is edge-to-edge.
+    // An authored 28 stays the extra-large token. Other layouts keep that token.
+    const radius = (carousel: ReturnType<typeof createCarousel>) =>
+      carousel.element.style.getPropertyValue('--mtrl-carousel-corner');
+    expect(radius(createCarousel({ variant: 'full-screen', slides }))).toBe('0px');
+    expect(radius(createCarousel({ variant: 'full-screen', cornerRadius: 28, slides }))).toBe(corner(28));
+    expect(radius(createCarousel({ slides }))).toBe(corner(28));
+    expect(radius(createCarousel({ cornerRadius: 0, slides }))).toBe('0px');
   });
 
   test('without a measurable container the index stays a number', () => {
@@ -151,7 +167,8 @@ describe('carousel', () => {
     carousel.addSlide({ image: 'd.jpg' });
     expect(carousel.element.style.getPropertyValue('--mtrl-carousel-corner')).toBe('12px');
     const items = carousel.element.querySelectorAll<HTMLElement>('.mtrl-carousel__item');
-    expect(items[0]!.style.clipPath).toContain('round 12px');
+    // The visible box is the item. The corner is the token, not a clip.
+    expect(items[0]!.style.clipPath).toBe('');
   });
 
   test('arrow keys move focus between items along the axis only', () => {
@@ -477,6 +494,7 @@ describe('carousel reduced motion variant preservation', () => {
     sized(carousel, 600, 200);
     carousel.addSlide({ image: 'd.jpg' });
     const items = carousel.element.querySelectorAll<HTMLElement>('.mtrl-carousel__item');
+    // The 16dp is the scroller's padding, outside this content box.
     expect(items[0]!.style.width).toBe('600px');
   });
 

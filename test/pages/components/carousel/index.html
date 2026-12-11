@@ -190,6 +190,78 @@ scenario(variants, {
   },
 });
 
+const insetChecks = [];
+scenario(variants, {
+  title: "16px on both sides, at rest and after goTo",
+  lookFor: "Hero, centred hero and multi-browse in light and dark, LTR and RTL. Open Slide 2, then Back to start.",
+  expected: "Each strip keeps 16px of padding on both sides. Slide 1's leading edge stays on that padding at rest and after Back to start.",
+  measure: () => {
+    if (!insetChecks.length) return "not mounted";
+    return insetChecks.map(({ name, carousel, dir }) => {
+      const scroller = carousel.element.querySelector(".mtrl-carousel__scroller");
+      const item = [...(scroller?.querySelectorAll(".mtrl-carousel__item") ?? [])]
+        .find((el) => el.getAttribute("aria-label") === "Slide 1");
+      if (!scroller || !item || item.getBoundingClientRect().width === 0) return `${name} pending`;
+      const box = scroller.getBoundingClientRect();
+      const edge = item.getBoundingClientRect();
+      const style = getComputedStyle(scroller);
+      const leadPad = parseFloat(dir === "rtl" ? style.paddingRight : style.paddingLeft);
+      const trailPad = parseFloat(dir === "rtl" ? style.paddingLeft : style.paddingRight);
+      const lead = dir === "ltr" ? edge.left - box.left : box.right - edge.right;
+      return `${name} lead ${lead.toFixed(0)}px, pad ${leadPad.toFixed(0)}/${trailPad.toFixed(0)}`;
+    }).join("; ");
+  },
+  mount: (body) => {
+    insetChecks.length = 0;
+    const paint = (button) => {
+      button.type = "button";
+      button.style.color = "var(--mtrl-sys-color-on-surface)";
+      button.style.backgroundColor = "transparent";
+      button.style.border = "1px solid var(--mtrl-sys-color-outline)";
+      button.style.appearance = "none";
+      button.style.setProperty("-webkit-appearance", "none");
+      button.style.padding = "4px 12px";
+    };
+    for (const frame of [
+      { name: "Light, LTR", dir: "ltr", dark: false },
+      { name: "Light, RTL", dir: "rtl", dark: false },
+      { name: "Dark, LTR", dir: "ltr", dark: true },
+      { name: "Dark, RTL", dir: "rtl", dark: true },
+    ]) {
+      const frameBox = document.createElement("div");
+      frameBox.dir = frame.dir;
+      frameBox.setAttribute("data-theme", "baseline");
+      if (frame.dark) frameBox.setAttribute("data-theme-mode", "dark");
+      frameBox.style.cssText = "display:grid;gap:8px;padding:16px;margin-block:12px;border-radius:12px;background:var(--mtrl-sys-color-surface-container);color:var(--mtrl-sys-color-on-surface)";
+      const caption = document.createElement("h4");
+      caption.textContent = frame.name;
+      caption.style.margin = "0";
+      frameBox.append(caption);
+      for (const variant of ["hero", "hero-center", "multi-browse"]) {
+        const label = document.createElement("p");
+        label.textContent = variant;
+        label.style.margin = "8px 0 0";
+        const box = document.createElement("div");
+        box.style.cssText = "width:682px;max-width:100%;height:200px";
+        const carousel = createCarousel({ variant, slides });
+        box.append(carousel.element);
+        const controls = document.createElement("div");
+        controls.style.cssText = "display:flex;gap:8px";
+        for (const [text, index] of [["Slide 2", 1], ["Back to start", 0]]) {
+          const button = document.createElement("button");
+          button.textContent = text;
+          paint(button);
+          button.addEventListener("click", () => carousel.goTo(index));
+          controls.append(button);
+        }
+        frameBox.append(label, box, controls);
+        insetChecks.push({ name: `${frame.name} ${variant}`, carousel, dir: frame.dir });
+      }
+      body.append(frameBox);
+    }
+  },
+});
+
 const widthRows = [];
 scenario(variants, {
   title: "Per-item widths on an uncontained carousel",

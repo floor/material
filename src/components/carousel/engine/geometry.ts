@@ -283,11 +283,13 @@ const extent = (keylines: KeylineList, size: number): [lead: number, trail: numb
 };
 
 const contained = (options: LayoutOptions, keylines: KeylineList): Layout | null => {
-  const { variant, gap, padding, size, count, loop } = options;
+  const { variant, gap, size, count, loop } = options;
   const alignTrailingFocal = options.reduced && variant === CAROUSEL_VARIANTS.MULTI_BROWSE &&
     (options.config.itemWidth ?? CAROUSEL_DEFAULTS.ITEM_WIDTH) === CAROUSEL_DEFAULTS.ITEM_WIDTH &&
     gap === CAROUSEL_DEFAULTS.GAP && count > focalCount(keylines);
-  const strategy: Strategy = createStrategy(keylines, size, gap, padding, padding, alignTrailingFocal);
+  // The 16dp sits on the scroller, on both sides at every scroll position.
+  // Passing it in here would shift only the end the strip is near.
+  const strategy: Strategy = createStrategy(keylines, size, gap, 0, 0, alignTrailingFocal);
   if (!strategy.valid) return null;
   const { itemSize, defaultKeylines } = strategy;
   const pitch = itemSize + strategy.gap;
@@ -300,13 +302,21 @@ const contained = (options: LayoutOptions, keylines: KeylineList): Layout | null
   const finite = (): Stops => {
     const raw = Array.from({ length: count }, (_, i) => i * pitch - snapOffset(i) - atStart);
     const end = Math.max(0, raw[count - 1] ?? 0);
-    // The last slide's stop is the end of the strip, and the stops before it
-    // that lie beyond share it. Multi-browse also keeps them in order.
-    let previous = 0;
+    // The last slide's stop is the end of the strip. An item still short of
+    // that end keeps its own stop: rounding the focal offset must not copy
+    // the previous one. Only the end is shared.
+    // https://m3.material.io/components/carousel/specs
+    let previous = Number.NEGATIVE_INFINITY;
     return finiteStops(raw.map((snap) => {
-      if (variant !== CAROUSEL_VARIANTS.MULTI_BROWSE) return Math.min(end, snap);
-      previous = Math.min(end, Math.max(previous, snap));
-      return previous;
+      const capped = Math.min(end, snap);
+      if (variant !== CAROUSEL_VARIANTS.MULTI_BROWSE) return capped;
+      if (capped >= end - 1e-4) {
+        previous = end;
+        return end;
+      }
+      const value = capped <= previous + 1 ? Math.min(end, previous + 2) : capped;
+      previous = value;
+      return value;
     }), end, pitch);
   };
   const maxOffset = maxScrollOffset(strategy, count);
@@ -334,19 +344,29 @@ const contained = (options: LayoutOptions, keylines: KeylineList): Layout | null
         placement.start = out.center - itemSize / 2;
         placement.inset = Math.max(0, (itemSize - visible) / 2);
         placement.fade = fadeRange > 0 ? Math.min(1, Math.max(0, (visible - strategy.minItemSize) / fadeRange)) : 1;
-        placement.offscreen = out.center + visible / 2 < -itemSize || out.center - visible / 2 > size + itemSize;
+        const lead = out.center - visible / 2;
+        const trail = out.center + visible / 2;
+        // A slide whose visible band misses the content box sits in the 16dp
+        // padding (which scroller clips only at its outer border box). Hide it
+        // via visibility:hidden (when not focus-pinned) so no 10px anchor
+        // sliver paints inside the padding, while keeping keyboard focus intact.
+        // https://m3.material.io/components/carousel/specs
+        placement.offscreen = variant === CAROUSEL_VARIANTS.FULL_SCREEN
+          ? trail < -itemSize || lead > size + itemSize
+          : trail <= 0.5 || lead >= size - 0.5;
       };
     },
   };
 };
 
-const landsAtTrailingInset = (layout: Layout | null, { size, count, padding }: LayoutOptions): boolean => {
+const landsAtTrailingInset = (layout: Layout | null, { size, count }: LayoutOptions): boolean => {
   const end = layout?.stops.bounds?.[1];
   if (!layout || !end || end <= 0) return false;
   const last: Placement = { start: 0, inset: 0, fade: 1, offscreen: false };
   layout.place(end)(count - 1, last);
+  // The content box is already inside the container padding, so the last item ends on it.
   const trail = size - (last.start + layout.itemSize - last.inset);
-  return !last.offscreen && Math.abs(trail - padding) <= 0.5;
+  return !last.offscreen && Math.abs(trail) <= 0.5;
 };
 
 /** Null while there is nothing to lay out: no slide, no size. */
