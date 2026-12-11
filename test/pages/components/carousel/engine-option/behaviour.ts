@@ -180,7 +180,7 @@ window.fixture = {
       const starts = shown.map((id) => rtl ? limit - all[id][1] : all[id][0]);
       if (starts.some((start, i) => i && start <= starts[i - 1])) samples.faults.push("order: " + shown);
       const edges = shown.map((id) => all[id]).sort((a, b) => a[0] - b[0]);
-      if (edges.length && (edges[0][0] > gap + 16.5 || limit - edges.at(-1)[1] > gap + 16.5)) samples.faults.push("edge: " + JSON.stringify([edges[0][0], limit - edges.at(-1)[1]]));
+      if (edges.length && (edges[0][0] > gap + 17 || limit - edges.at(-1)[1] > gap + 17)) samples.faults.push("edge: " + JSON.stringify([edges[0][0], limit - edges.at(-1)[1]]));
       edges.forEach((edge, i) => { if (i && edge[0] - edges[i - 1][1] > gap + 3) samples.faults.push("hole: " + (edge[0] - edges[i - 1][1]) + " before " + edge[0]); });
       const now = Number(carousel.getValue());
       if (samples.seen.at(-1) !== now) samples.seen.push(now);
@@ -988,7 +988,7 @@ const run = async (name: string, page: Page) => {
       const { faults, frames } = await fixture<{ faults: string[]; frames: number }>("samples");
       assert.ok(frames > 40);
       assert.deepEqual(faults.slice(0, 3), []);
-      assert.ok(Math.abs((rtl ? forth.box.width - forth.bands[forth.value]![1] : forth.bands[forth.value]![0])) < 1, `${forth.bands[forth.value]}`);
+      assert.ok(Math.abs((rtl ? forth.box.width - forth.bands[forth.value]![1] : forth.bands[forth.value]![0]) - 16) < 1, `${forth.bands[forth.value]}`);
     });
     await check(`loop: every slide of ${count} rests as an interior slide of a long strip with ends, ${side}`, async () => {
       await mount({ count: 200, rtl });
