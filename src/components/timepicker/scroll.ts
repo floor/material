@@ -84,6 +84,14 @@ const clicks = (event: WheelEvent): number => {
  * PageDown and PageUp by ten, Home and End to the ends, and digits go to the
  * value they spell.
  */
+/** The pitch a row box implies: its declared pitch, else its span with the gap. */
+export const pitchFrom = (declared: string, boxHeight: number, gap: string): number => {
+  const pitch = Number.parseFloat(declared);
+  if (Number.isFinite(pitch) && pitch > 0) return pitch;
+  const spacing = Number.parseFloat(gap);
+  return boxHeight + (Number.isFinite(spacing) && spacing > 0 ? spacing : 0);
+};
+
 export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
   const { prefix, values, text, allowed, onSelect } = options;
   const cls = (name: string) => `${prefix}-time-picker__${name}`;
@@ -151,12 +159,16 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
   /**
    * One row in the pointer's pixels, zoom and transforms included; 0 before it
    * is laid out. md.comp.scroll-field.items.gap shortens the row box inside
-   * the pitch, so the pitch is read from the sheet's custom property, not the
-   * box's height.
+   * the pitch, so the pitch is the sheet's custom property; a box with no
+   * declared pitch still spans its gap, so the box plus the gap is the pitch.
    */
   const pitch = (): number => {
-    const declared = Number.parseFloat(getComputedStyle(pool[0].element).getPropertyValue(`--${prefix}-time-picker-pitch`));
-    return Number.isFinite(declared) && declared > 0 ? declared : pool[0].element.getBoundingClientRect().height;
+    const style = getComputedStyle(pool[0].element);
+    return pitchFrom(
+      style.getPropertyValue(`--${prefix}-time-picker-pitch`),
+      pool[0].element.getBoundingClientRect().height,
+      style.getPropertyValue(`--${prefix}-time-picker-item-gap`),
+    );
   };
   const moving = (): boolean => pressed || frame !== 0 || wheel !== null;
 
