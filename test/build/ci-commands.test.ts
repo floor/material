@@ -601,8 +601,10 @@ printf '%s\\n' "$*" >> "${logFile}"
 
   test("verifies next contains the latest release tag after a tag publish", async () => {
     const release = YAML.parse(await Bun.file(".github/workflows/publish.yml").text()) as Workflow;
-    const steps = release.jobs["dist-tags"].steps;
-    const sync = steps.find(step => step.name === "Verify next contains the latest release tag");
+    const job = release.jobs["release-sync"];
+    expect(job?.if).toBe("github.ref_type == 'tag'");
+    expect(job?.needs).toBe("publish");
+    const sync = job?.steps.find(step => step.name === "Verify next contains the latest release tag");
     expect(sync?.run).toContain("bun run release-sync:check origin/next");
   });
 
