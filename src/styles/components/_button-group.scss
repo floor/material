@@ -25,7 +25,7 @@ $shape: '--#{base.$prefix}-button-shape';
 //
 // - standard: 18/12/8/8/8dp between buttons by size; a selected toggle
 //   swaps round and square like a standalone button; a pressed button
-//   widens by 15% (set from the component)
+//   widens by 15% on the fast spatial spring (set from the component)
 // - connected: 2dp between buttons; round outer corners, square inner
 //   corners (8/8/8/16/20dp by size), pressed inner corners 4/4/4/12/16dp
 //   by size; a selected button becomes a full pill
@@ -60,8 +60,13 @@ $shape: '--#{base.$prefix}-button-shape';
   --#{base.$prefix}-button-group-height: 40px;
   --#{base.$prefix}-button-group-icon: 20px;
   --#{base.$prefix}-button-group-gap: 12px;
-  --#{base.$prefix}-button-group-press-duration: #{v.motion('spring-default-spatial-duration')};
-  --#{base.$prefix}-button-group-press-easing: #{v.motion('spring-default-spatial-easing')};
+  // Pressed width of a standard group. Expressive resolves
+  // pressed.item.width.motion.spring to the fast spatial spring
+  // (damping 0.6, stiffness 800) at every size. The corner press below
+  // stays on the default spatial spring.
+  // https://m3.material.io/components/button-groups/specs read 2026-12-11.
+  --#{base.$prefix}-button-group-press-duration: #{v.motion('spring-fast-spatial-duration')};
+  --#{base.$prefix}-button-group-press-easing: #{v.motion('spring-fast-spatial-easing')};
   --#{base.$prefix}-button-group-release-duration: #{v.motion('spring-fast-spatial-duration')};
   --#{base.$prefix}-button-group-release-easing: #{v.motion('spring-fast-spatial-easing')};
   // Connected group corners. The resting inner corner is corner-small at the
@@ -143,9 +148,10 @@ $shape: '--#{base.$prefix}-button-shape';
   // The long travels are a selected medium pill (28dp) down to 4dp and a
   // selected xl pill (68dp) down to 16dp. The fast spatial spring overshoots
   // by 9.4% (about 2.3dp past 4, about 4.9dp past 16), which stays above zero
-  // but swings an xl corner several dp past the pressed shape. The press
-  // takes the default spatial spring (1.5% overshoot, under 1dp). Release
-  // and selection keep the fast spring.
+  // but swings an xl corner several dp past the pressed shape. The corner
+  // press takes the default spatial spring (1.5% overshoot, under 1dp).
+  // The pressed width reads the fast spatial custom properties above.
+  // Release and selection keep the fast spring.
   > .#{$button}:active,
   > .#{$icon-button}:active {
     transition: group-button-transition('spring-default-spatial');

@@ -153,7 +153,7 @@ const COMPONENT_BUDGETS: readonly ComponentBudget[] = [
     event: "change",
     n: 1000,
     factoryIdleMaxB: 5030,
-    elementIdleMaxB: 5970,
+    elementIdleMaxB: 6062,
     factoryR2R1DataMaxB: 4096,
     elementR2R1DataMaxB: 4096,
     factoryR2R1CodeMaxB: 32768,

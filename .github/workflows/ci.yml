@@ -304,6 +304,9 @@ jobs:
         run: bun run name:check
       - name: Matrix provenance
         run: bun run matrix:provenance
+      - name: Release tag sync (nightly)
+        if: github.event_name == 'schedule'
+        run: bun run release-sync:check
 
   tests:
     needs: changes

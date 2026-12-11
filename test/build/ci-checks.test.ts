@@ -532,6 +532,7 @@ describe("push to next", () => {
     expect(runLookup("schedule", "refs/heads/main", sha)).toBe("Size: next explanation");
   });
 
+  // It spawns processes.
   test("reports growth as warnings only on pushes to next and nightly schedule", () => {
     const dir = mkdtempSync(join(tmpdir(), "ci-size-policy-"));
     const base = join(dir, "base");
@@ -596,5 +597,5 @@ describe("push to next", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
-  });
+  }, 30_000);
 });

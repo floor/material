@@ -1,4 +1,4 @@
-// src/components/carousel/engine/release.ts
+// src/core/scroll/release.ts
 //
 // The motion of a release, as pure functions of time: no frame, no element.
 

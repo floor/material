@@ -52,6 +52,7 @@ const COMMANDS = [
   "heap-budgets:check", "select-check-dense:check",
   // On the nightly run only.
   "matrix:determinism",
+  "release-sync:check",
 ];
 
 interface Step {
@@ -299,6 +300,7 @@ describe("CI (.github/workflows/ci.yml)", () => {
       "ssr-worker": "${{ !cancelled() && needs.build.result == 'success' }}",
     };
     const stepFilters: Record<string, string> = {
+      "static:release-sync:check": "github.event_name == 'schedule'",
       "package:combined-stylesheet-pins:check": "steps.release.outputs.candidate == 'true'",
       "package:matrix:provenance": "steps.release.outputs.candidate == 'true'",
       "browser:Run browser shard": "matrix.group != 'conformance-matrix' || github.event_name != 'schedule'",
