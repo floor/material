@@ -110,11 +110,17 @@ export async function checkFocusVisibility(page: Page, only?: readonly string[])
           const count = await page.evaluate(() => (window as unknown as FocusWindow).focusTargets.length);
           assert(count > 0, `${label}: mounted targets`);
           for (let i = 0; i < count; i++) {
-            await page.evaluate(({ i, kind }) => {
+            const preFocusCompacted = await page.evaluate(({ i, kind }) => {
               const el = (window as unknown as FocusWindow).focusTargets[i]!;
+              const slide = kind === "carousel" && el.classList.contains("mtrl-carousel__item");
+              let compacted = false;
+              if (slide) {
+                const maxW = Math.max(...[...el.closest(".mtrl-carousel")!.querySelectorAll<HTMLElement>(".mtrl-carousel__item")].map(item => item.getBoundingClientRect().width));
+                compacted = el.getBoundingClientRect().width < maxW - 1;
+              }
               if (kind === "fab-menu") {
                 el.closest(".mtrl-fab-menu")!.querySelector<HTMLElement>(".mtrl-fab-menu__fab")!.focus();
-                return;
+                return compacted;
               }
               el.tabIndex = 0;
               const pred = document.createElement("button");
@@ -122,6 +128,7 @@ export async function checkFocusVisibility(page: Page, only?: readonly string[])
               pred.style.cssText = "position:fixed;width:1px;height:1px;opacity:0";
               (kind === "toolbar" ? el.closest(".mtrl-toolbar") ?? el : kind === "chips" ? el.closest(".mtrl-chips")! : el).before(pred);
               pred.focus();
+              return compacted;
             }, { i, kind });
             await page.keyboard.press("Tab");
             if (kind === "fab-menu") for (let step = 0; step < i; step++) await page.keyboard.press("ArrowDown");
@@ -192,7 +199,7 @@ export async function checkFocusVisibility(page: Page, only?: readonly string[])
             if (kind !== "carousel" || !measure.clipPath || measure.clipPath === "none") {
               if (measure.clipping.length) problems.push(`clipped ${measure.clipping.join(", ")}`);
             } else if (measure.clipping.some(s => s.startsWith("self:"))) problems.push(`clipped ${measure.clipping.join(", ")}`);
-            if (kind === "carousel" && measure.isSlide && measure.slideWidth < measure.maxSlideWidth - 1) compactedChecks++;
+            if (kind === "carousel" && measure.isSlide && (preFocusCompacted || measure.slideWidth < measure.maxSlideWidth - 1)) compactedChecks++;
             if (["split-button", "button-group", "navigation-bar", "snackbar"].includes(kind) && measure.occluded) problems.push("sibling paints over ring");
             if (kind === "toolbar" && mode !== "forced-colors") {
               const background = mode === "light" ? "rgb(234, 221, 255)" : "rgb(79, 55, 139)";
