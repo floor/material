@@ -396,4 +396,38 @@ describe('carousel slide span', () => {
       restore();
     }
   });
+
+  test('reduced-motion hero and hero-center keep all items the same size with the next item partially shown (#1573)', () => {
+    for (const variant of ['hero', 'hero-center'] as const) {
+      const layout = createLayout({
+        config: { prefix: 'mtrl' },
+        variant,
+        gap: 8,
+        padding: 16,
+        size: 650,
+        count: 4,
+        reduced: true,
+      })!;
+      expect(layout.itemSize).toBe(602);
+      const at0 = layout.place(0);
+      const p0: Placement = { start: 0, inset: 0, fade: 1, offscreen: false };
+      const p1: Placement = { start: 0, inset: 0, fade: 1, offscreen: false };
+      const p2: Placement = { start: 0, inset: 0, fade: 1, offscreen: false };
+      at0(0, p0);
+      at0(1, p1);
+      at0(2, p2);
+      expect(p0).toEqual({ start: 0, inset: 0, fade: 1, offscreen: false });
+      expect(p1).toEqual({ start: 610, inset: 0, fade: 1, offscreen: false });
+      expect(p2.offscreen).toBe(true);
+
+      // At scroll end, last item ends flush with the content box (16px trailing pad on scroller).
+      const end = layout.stops.bounds![1];
+      const atEnd = layout.place(end);
+      const pLast: Placement = { start: 0, inset: 0, fade: 1, offscreen: false };
+      atEnd(3, pLast);
+      expect(pLast.start + layout.itemSize).toBe(650);
+      expect(pLast.inset).toBe(0);
+      expect(pLast.offscreen).toBe(false);
+    }
+  });
 });

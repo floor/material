@@ -717,7 +717,7 @@
     "upgrade-checked-state:check": "bun run scripts/check-upgrade-checked-state.ts && bun run scripts/check-upgrade-checked-adapters.ts",
     "upgrade-text-state:check": "bun run scripts/check-upgrade-text-state.ts && bun run scripts/check-upgrade-checked-adapters.ts --text-field",
     "form-reconnect:check": "bun run scripts/check-form-reconnect.ts",
-    "carousel:check": "bun run scripts/check-carousel-owned-styles.ts && bun run scripts/check-carousel-arrow-exit.ts && bun run scripts/check-carousel-click-drag.ts && bun run scripts/check-carousel-zoom-drag.ts && bun run scripts/check-carousel-item-activation.ts",
+    "carousel:check": "bun run scripts/check-carousel-owned-styles.ts && bun run scripts/check-carousel-arrow-exit.ts && bun run scripts/check-carousel-click-drag.ts && bun run scripts/check-carousel-zoom-drag.ts && bun run scripts/check-carousel-item-activation.ts && bun run scripts/check-carousel-reduced-hero.ts",
     "carousel-behaviour-a:check": "SHARD=1/2 bun run test/pages/components/carousel/engine-option/behaviour.ts",
     "carousel-behaviour-b:check": "SHARD=2/2 bun run test/pages/components/carousel/engine-option/behaviour.ts",
     "carousel-behaviour-keys:check": "ENGINES=firefox,webkit ROWS=keys bun run test/pages/components/carousel/engine-option/behaviour.ts",
