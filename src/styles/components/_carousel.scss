@@ -116,8 +116,9 @@ $component: '#{base.$prefix}-carousel';
     width: 100%;
     height: auto;
     // Full-screen is edge-to-edge: the specs table has no corner.
+    // The square default is the none step, not a literal radius.
     // https://m3.material.io/components/carousel/specs
-    border-radius: var(--#{base.$prefix}-carousel-corner, 0px);
+    border-radius: var(--#{base.$prefix}-carousel-corner, #{v.shape('none')});
   }
 
   &__image {
