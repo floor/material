@@ -236,117 +236,117 @@ exports[`first-open parity with the eager date picker modal, combined calls 1`] 
 
 exports[`first-open parity with the eager date picker modal-input, no calls 1`] = `
 {
-  "focus": "<input class="mtrl-datepicker__input" id="mtrl-datepicker-N-start" type="text" autocomplete="off" placeholder="MM/DD/YYYY" data-entry="start" aria-describedby="mtrl-datepicker-N-start-help mtrl-datepicker-N-start-error">",
-  "htmlBytes": 1933,
-  "htmlSha256": "7cf376ec59c144529afcbc0c94c3341c1d629a0c93039b5b3a5410e60fbb7e2d",
+  "focus": "<input class="mtrl-datepicker__input" id="mtrl-datepicker-N-start" type="text" autocomplete="off" placeholder="MM/DD/YYYY" data-entry="start" aria-describedby="mtrl-datepicker-N-start-help">",
+  "htmlBytes": 1903,
+  "htmlSha256": "ec2bec188b178d628d1da9b7156015a58d4a71a1a499e0b70226e5a62788c9bd",
   "name": "Select date",
 }
 `;
 
 exports[`first-open parity with the eager date picker modal-input, setValue 1`] = `
 {
-  "focus": "<input class="mtrl-datepicker__input" id="mtrl-datepicker-N-start" type="text" autocomplete="off" placeholder="MM/DD/YYYY" data-entry="start" aria-describedby="mtrl-datepicker-N-start-help mtrl-datepicker-N-start-error">",
-  "htmlBytes": 1928,
-  "htmlSha256": "e44b22cf995a4cc2cbf803da4435271c86f7f115e5d7b568c0505aeb8975c089",
+  "focus": "<input class="mtrl-datepicker__input" id="mtrl-datepicker-N-start" type="text" autocomplete="off" placeholder="MM/DD/YYYY" data-entry="start" aria-describedby="mtrl-datepicker-N-start-help">",
+  "htmlBytes": 1898,
+  "htmlSha256": "c9ae3f60f7121c780319057da2a291d99263fe45813226b301800c8bad22b977",
   "name": "Select date",
 }
 `;
 
 exports[`first-open parity with the eager date picker modal-input, setMinDate 1`] = `
 {
-  "focus": "<input class="mtrl-datepicker__input" id="mtrl-datepicker-N-start" type="text" autocomplete="off" placeholder="MM/DD/YYYY" data-entry="start" aria-describedby="mtrl-datepicker-N-start-help mtrl-datepicker-N-start-error">",
-  "htmlBytes": 1914,
-  "htmlSha256": "43432676189bc2a1057548cdeeef3429fe384384a12c24a5e7cae73e5f93687e",
+  "focus": "<input class="mtrl-datepicker__input" id="mtrl-datepicker-N-start" type="text" autocomplete="off" placeholder="MM/DD/YYYY" data-entry="start" aria-describedby="mtrl-datepicker-N-start-help">",
+  "htmlBytes": 1884,
+  "htmlSha256": "baff703b8427028969ab6bbb573184783f82fbff90b1cf19f563bd05e9e39a72",
   "name": "Select date",
 }
 `;
 
 exports[`first-open parity with the eager date picker modal-input, setMaxDate 1`] = `
 {
-  "focus": "<input class="mtrl-datepicker__input" id="mtrl-datepicker-N-start" type="text" autocomplete="off" placeholder="MM/DD/YYYY" data-entry="start" aria-describedby="mtrl-datepicker-N-start-help mtrl-datepicker-N-start-error">",
-  "htmlBytes": 1914,
-  "htmlSha256": "43432676189bc2a1057548cdeeef3429fe384384a12c24a5e7cae73e5f93687e",
+  "focus": "<input class="mtrl-datepicker__input" id="mtrl-datepicker-N-start" type="text" autocomplete="off" placeholder="MM/DD/YYYY" data-entry="start" aria-describedby="mtrl-datepicker-N-start-help">",
+  "htmlBytes": 1884,
+  "htmlSha256": "baff703b8427028969ab6bbb573184783f82fbff90b1cf19f563bd05e9e39a72",
   "name": "Select date",
 }
 `;
 
 exports[`first-open parity with the eager date picker modal-input, goToDate 1`] = `
 {
-  "focus": "<input class="mtrl-datepicker__input" id="mtrl-datepicker-N-start" type="text" autocomplete="off" placeholder="MM/DD/YYYY" data-entry="start" aria-describedby="mtrl-datepicker-N-start-help mtrl-datepicker-N-start-error">",
-  "htmlBytes": 1930,
-  "htmlSha256": "9b51ad7a9829852238f18506737a5d4cb8d21b302139ee4f29b235f022de0d32",
+  "focus": "<input class="mtrl-datepicker__input" id="mtrl-datepicker-N-start" type="text" autocomplete="off" placeholder="MM/DD/YYYY" data-entry="start" aria-describedby="mtrl-datepicker-N-start-help">",
+  "htmlBytes": 1900,
+  "htmlSha256": "1445c5de509e1115e37646a030db497d62e32ec38d2c84eda7751dea26ca31ce",
   "name": "Select date",
 }
 `;
 
 exports[`first-open parity with the eager date picker modal-input, nextMonth 1`] = `
 {
-  "focus": "<input class="mtrl-datepicker__input" id="mtrl-datepicker-N-start" type="text" autocomplete="off" placeholder="MM/DD/YYYY" data-entry="start" aria-describedby="mtrl-datepicker-N-start-help mtrl-datepicker-N-start-error">",
-  "htmlBytes": 1931,
-  "htmlSha256": "64ba0aa0ae22ea3b747fe8debc2cdfd7a8ac7f9c91ce35959e92729feb9a3e0a",
+  "focus": "<input class="mtrl-datepicker__input" id="mtrl-datepicker-N-start" type="text" autocomplete="off" placeholder="MM/DD/YYYY" data-entry="start" aria-describedby="mtrl-datepicker-N-start-help">",
+  "htmlBytes": 1901,
+  "htmlSha256": "a1da1bc101c96a190e92236a91fde62477cd73eacdfe4959055b7e7de896a14c",
   "name": "Select date",
 }
 `;
 
 exports[`first-open parity with the eager date picker modal-input, prevYear 1`] = `
 {
-  "focus": "<input class="mtrl-datepicker__input" id="mtrl-datepicker-N-start" type="text" autocomplete="off" placeholder="MM/DD/YYYY" data-entry="start" aria-describedby="mtrl-datepicker-N-start-help mtrl-datepicker-N-start-error">",
-  "htmlBytes": 1933,
-  "htmlSha256": "72b254cb07694e64b09333046fae6dc3a7348dba739c6592d72526d568f173e4",
+  "focus": "<input class="mtrl-datepicker__input" id="mtrl-datepicker-N-start" type="text" autocomplete="off" placeholder="MM/DD/YYYY" data-entry="start" aria-describedby="mtrl-datepicker-N-start-help">",
+  "htmlBytes": 1903,
+  "htmlSha256": "69e7f52e44d921efeba3760472ecef4fbb5f9996cd9f1ffa685e2e3f3ab463e9",
   "name": "Select date",
 }
 `;
 
 exports[`first-open parity with the eager date picker modal-input, showYearView 1`] = `
 {
-  "focus": "<input class="mtrl-datepicker__input" id="mtrl-datepicker-N-start" type="text" autocomplete="off" placeholder="MM/DD/YYYY" data-entry="start" aria-describedby="mtrl-datepicker-N-start-help mtrl-datepicker-N-start-error">",
-  "htmlBytes": 1933,
-  "htmlSha256": "7cf376ec59c144529afcbc0c94c3341c1d629a0c93039b5b3a5410e60fbb7e2d",
+  "focus": "<input class="mtrl-datepicker__input" id="mtrl-datepicker-N-start" type="text" autocomplete="off" placeholder="MM/DD/YYYY" data-entry="start" aria-describedby="mtrl-datepicker-N-start-help">",
+  "htmlBytes": 1903,
+  "htmlSha256": "ec2bec188b178d628d1da9b7156015a58d4a71a1a499e0b70226e5a62788c9bd",
   "name": "Select date",
 }
 `;
 
 exports[`first-open parity with the eager date picker modal-input, disable then enable 1`] = `
 {
-  "focus": "<input class="mtrl-datepicker__input" id="mtrl-datepicker-N-start" type="text" autocomplete="off" placeholder="MM/DD/YYYY" data-entry="start" aria-describedby="mtrl-datepicker-N-start-help mtrl-datepicker-N-start-error">",
-  "htmlBytes": 1933,
-  "htmlSha256": "7cf376ec59c144529afcbc0c94c3341c1d629a0c93039b5b3a5410e60fbb7e2d",
+  "focus": "<input class="mtrl-datepicker__input" id="mtrl-datepicker-N-start" type="text" autocomplete="off" placeholder="MM/DD/YYYY" data-entry="start" aria-describedby="mtrl-datepicker-N-start-help">",
+  "htmlBytes": 1903,
+  "htmlSha256": "ec2bec188b178d628d1da9b7156015a58d4a71a1a499e0b70226e5a62788c9bd",
   "name": "Select date",
 }
 `;
 
 exports[`first-open parity with the eager date picker modal-input, setReadOnly then clear 1`] = `
 {
-  "focus": "<input class="mtrl-datepicker__input" id="mtrl-datepicker-N-start" type="text" autocomplete="off" placeholder="MM/DD/YYYY" data-entry="start" aria-describedby="mtrl-datepicker-N-start-help mtrl-datepicker-N-start-error">",
-  "htmlBytes": 1933,
-  "htmlSha256": "7cf376ec59c144529afcbc0c94c3341c1d629a0c93039b5b3a5410e60fbb7e2d",
+  "focus": "<input class="mtrl-datepicker__input" id="mtrl-datepicker-N-start" type="text" autocomplete="off" placeholder="MM/DD/YYYY" data-entry="start" aria-describedby="mtrl-datepicker-N-start-help">",
+  "htmlBytes": 1903,
+  "htmlSha256": "ec2bec188b178d628d1da9b7156015a58d4a71a1a499e0b70226e5a62788c9bd",
   "name": "Select date",
 }
 `;
 
 exports[`first-open parity with the eager date picker modal-input, navigate then set a bound 1`] = `
 {
-  "focus": "<input class="mtrl-datepicker__input" id="mtrl-datepicker-N-start" type="text" autocomplete="off" placeholder="MM/DD/YYYY" data-entry="start" aria-describedby="mtrl-datepicker-N-start-help mtrl-datepicker-N-start-error">",
-  "htmlBytes": 1933,
-  "htmlSha256": "7cf376ec59c144529afcbc0c94c3341c1d629a0c93039b5b3a5410e60fbb7e2d",
+  "focus": "<input class="mtrl-datepicker__input" id="mtrl-datepicker-N-start" type="text" autocomplete="off" placeholder="MM/DD/YYYY" data-entry="start" aria-describedby="mtrl-datepicker-N-start-help">",
+  "htmlBytes": 1903,
+  "htmlSha256": "ec2bec188b178d628d1da9b7156015a58d4a71a1a499e0b70226e5a62788c9bd",
   "name": "Select date",
 }
 `;
 
 exports[`first-open parity with the eager date picker modal-input, set value, navigate, then set a bound 1`] = `
 {
-  "focus": "<input class="mtrl-datepicker__input" id="mtrl-datepicker-N-start" type="text" autocomplete="off" placeholder="MM/DD/YYYY" data-entry="start" aria-describedby="mtrl-datepicker-N-start-help mtrl-datepicker-N-start-error">",
-  "htmlBytes": 1933,
-  "htmlSha256": "a0e1355fdb6fd7d67e56ff26f532e359903a39799f2ecc6fc1a0d04480f744fd",
+  "focus": "<input class="mtrl-datepicker__input" id="mtrl-datepicker-N-start" type="text" autocomplete="off" placeholder="MM/DD/YYYY" data-entry="start" aria-describedby="mtrl-datepicker-N-start-help">",
+  "htmlBytes": 1903,
+  "htmlSha256": "af6d2f228bac3ce37fb611fbce4ce8a3e95a657fa6f75c3d045a56a7e104230f",
   "name": "Select date",
 }
 `;
 
 exports[`first-open parity with the eager date picker modal-input, combined calls 1`] = `
 {
-  "focus": "<input class="mtrl-datepicker__input" id="mtrl-datepicker-N-start" type="text" autocomplete="off" placeholder="MM/DD/YYYY" data-entry="start" aria-describedby="mtrl-datepicker-N-start-help mtrl-datepicker-N-start-error">",
-  "htmlBytes": 1933,
-  "htmlSha256": "e3d79574f18b69400df076e0a4547533af03ee2da3db4975fde1ef9fbf19fb7f",
+  "focus": "<input class="mtrl-datepicker__input" id="mtrl-datepicker-N-start" type="text" autocomplete="off" placeholder="MM/DD/YYYY" data-entry="start" aria-describedby="mtrl-datepicker-N-start-help">",
+  "htmlBytes": 1903,
+  "htmlSha256": "68cfda43c556084a578c0e4332f23088c0ba9bbd00c0c3727c826567a969ba4b",
   "name": "Select date",
 }
 `;
