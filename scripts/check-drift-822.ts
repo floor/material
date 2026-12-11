@@ -55,8 +55,14 @@ for (const engine of ["chromium", "webkit"] as const) {
         const metrics = await page.evaluate(() => {
           const field = document.querySelector<HTMLElement>(".mtrl-time-picker__scroll-field.mtrl-time-picker__hours")!;
           const selected = field.querySelector<HTMLElement>(".mtrl-time-picker__scroll-item[data-selected]")!;
+          const rows = [...field.querySelectorAll<HTMLElement>(".mtrl-time-picker__scroll-item")];
+          const index = rows.indexOf(selected);
+          const neighbour = (rows[index + 1] ?? rows[index - 1])!.getBoundingClientRect();
           const fRect = field.getBoundingClientRect();
           const sRect = selected.getBoundingClientRect();
+          // The pitch is the distance between two values' centres: the row box
+          // is shorter than the pitch by md.comp.scroll-field.items.gap.
+          const pitch = Math.abs((neighbour.top + neighbour.height / 2) - (sRect.top + sRect.height / 2));
           const cx = fRect.left + fRect.width / 2;
           const hitsField = (y: number): boolean => {
             const hit = document.elementFromPoint(cx, y);
@@ -77,7 +83,7 @@ for (const engine of ["chromium", "webkit"] as const) {
             fieldTop: fRect.top,
             fieldBottom: fRect.bottom,
             fieldHeight: Math.round(fRect.height * 100) / 100,
-            pitch: Math.round(sRect.height * 100) / 100,
+            pitch: Math.round(pitch * 100) / 100,
             upper,
             lower,
           };
