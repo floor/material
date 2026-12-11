@@ -10,14 +10,16 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  GROUPS, NO_BROWSER_BASELINE, componentFolders, componentImports, select, selectionPicks,
+  GROUPS, NO_BROWSER_BASELINE, checkExercises, componentFolders, componentImports, elementIndex, select, selectionPicks,
 } from "../../scripts/ci-checks";
 
 const { scripts } = await Bun.file("package.json").json() as { scripts: Record<string, string> };
 const components = await componentFolders();
 const imports = await componentImports(components);
+const elements = await elementIndex(components);
+const exercises = await checkExercises(scripts, components, elements);
 const pick = (files: string[]) =>
-  select({ files, components, scripts, imports, fastTier: true, base: "main" });
+  select({ files, components, scripts, imports, elements, exercises, fastTier: true, base: "main" });
 
 /** The CLI's stdout for a one-file diff, in the mode the arguments choose. */
 const cli = (files: string, args: readonly string[] = []): string => {
@@ -93,9 +95,13 @@ describe("select --json", () => {
 
   test("the default output is the human rendering, unchanged", () => {
     const expected = [
-      "the fast tier for carousel: 19 of 208 checks",
+      "the fast tier for carousel: 99 of 208 checks",
+      "  elements-a [chromium]: elements:check:a",
+      "  elements-b [chromium]: elements:check:b",
+      "  shadow-styles [chromium]: shadow-styles:check",
       "  heap-budgets [chromium]: heap-budgets:check",
-      "  components-a [chromium firefox webkit]: core:check carousel:check",
+      "  adapters [chromium]: react:check react-ssr:check vue:check svelte-ssr:check vue-ssr:check solid-ssr:check solid:check",
+      "  components-a [chromium firefox webkit]: core:check carousel:check dialog-small-viewport:check split-button:check",
       "  carousel-behaviour-a [chromium]: carousel-behaviour-a:check",
       "  carousel-behaviour-b [chromium]: carousel-behaviour-b:check",
       "  carousel-behaviour-keys [firefox webkit]: carousel-behaviour-keys:check",
@@ -109,8 +115,46 @@ describe("select --json", () => {
       "  carousel-fluid [chromium]: carousel-fluid-sweep:check",
       "  carousel-fluid-firefox [firefox]: carousel-fluid-sweep-firefox:check",
       "  carousel-fluid-webkit [webkit]: carousel-fluid-sweep-webkit:check",
-      "  components-b [chromium webkit]: consumer:check",
+      "  progress-updates [chromium firefox webkit]: ssr-progress-first-frame:check",
+      "  timepicker-scroll [chromium firefox webkit]: timepicker-scroll:check",
+      "  components-b [chromium webkit]: consumer:check tabs:check drawer:check drawer-focus:check select:check rtl:check progress:check dialog-afteropen:check switch-transition:check bottom-sheet-focus:check snackbar-conformance:check",
+      "  navigation-rail [chromium webkit]: navigation-rail-pressed-state:check",
+      "  select-opening-keys [chromium firefox webkit]: select-pressed-state:check select-check-dense:check",
+      "  tooltip-hide-delay [chromium webkit]: tooltip-zoom:check tooltip:check",
+      "  slider [chromium webkit]: slider:check",
+      "  menu-deferred [chromium webkit]: menu-deferred:check menu-container-space:check",
+      "  menu-item-checked [chromium]: menu-item-checked:check",
+      "  menu-focus-ring [chromium webkit]: menu-focus-ring:check",
+      "  menu-drifts [chromium webkit]: menu-drifts:check menu-role-name:check menu-opening-focus:check menu-dense-padding:check",
+      "  fab-menu-ripple [chromium]: fab-menu-ripple:check",
+      "  fab-menu-position [chromium]: fab-menu-position:check",
+      "  fab-menu-items [chromium webkit]: fab-menu-items:check",
+      "  app-bar-conformance [chromium firefox webkit]: app-bar-conformance:check app-bar-actions:check top-app-bar:check app-bar-flexible:check",
+      "  material-compat [chromium webkit]: material-compat:check",
+      "  closed-surfaces [chromium firefox webkit]: closed-surfaces:check",
+      "  divider-sheet-conformance [chromium]: divider-sheet-conformance:check",
+      "  search-input-focus [chromium firefox webkit]: search-pressed-state:check",
+      "  search-zoom [chromium firefox webkit]: search-zoom:check",
       "  zoom-shadow [chromium firefox webkit]: zoom-shadow:check",
+      "  ripple-zoom [chromium firefox webkit]: ripple-zoom:check",
+      "  datepicker-menu-buttons [chromium firefox webkit]: datepicker-menu-buttons:check",
+      "  conformance-matrix [chromium firefox webkit]: matrix:check matrix:variants:check",
+      "  toolbar-collapse-label [chromium firefox webkit]: toolbar-vibrant-selected-button:check",
+      "  button-profile [chromium]: button-profile:check",
+      "  forced-colors-buttons [chromium firefox webkit]: forced-colors-buttons:check",
+      "  forced-colors-edges [chromium firefox webkit]: forced-colors-edges:check checkbox-selected-outline:check",
+      "  listbox [chromium firefox webkit]: listbox:check",
+      "  scaffold-a [chromium firefox webkit]: scaffold:check",
+      "  scaffold-b [chromium firefox webkit]: scaffold-adapters:check",
+      "  segmented-button [chromium webkit]: segmented-button:check",
+      "  timepicker-element-motion [chromium firefox webkit]: timepicker-input-focus-border:check",
+      "  upgrade-focus [chromium firefox webkit]: upgrade-focus:check upgrade-checked-state:check upgrade-text-state:check",
+      "  card-state-layers [chromium webkit]: card-state-layers:check card-actions-gap:check",
+      "  styles [chromium]: preupgrade:check tokens:check tokens:catalogue-browser:check theme-roles:check spring-tokens:check base-elements:check typescale-consumers:check",
+      "  ssr-a [chromium]: ssr:check:a",
+      "  ssr-b [firefox webkit]: ssr:check:b",
+      "  ssr-upgrade [chromium webkit]: ssr-upgrade:check",
+      "  layout-count [chromium]: layout-count:check",
       "",
     ].join("\n");
     expect(cli("src/components/carousel/engine/core.ts\n")).toBe(expected);
