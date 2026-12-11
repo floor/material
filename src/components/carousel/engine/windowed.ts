@@ -12,12 +12,12 @@ import { getCleanup } from "../../../core/compose/cleanup";
 import { withLifecycle } from "../../../core/compose/features/lifecycle";
 import { isTextEditable } from "../../../core/dom/roving";
 import { createAnnouncer } from "./announce";
-import { WHEEL_NOTCH, createCore } from "./core";
+import { WHEEL_NOTCH, createMotion } from "../../../core/scroll/motion";
 import { tabNeighbor } from "./focus";
 import { type Layout, createLayout } from "./geometry";
 import { WHEEL_QUIET, createInput, keepsArrows } from "./input";
-import { ahead as landingAhead } from "./landing";
-import { FLING_SPEED, flingDistance, release } from "./release";
+import { ahead as landingAhead } from "../../../core/scroll/landing";
+import { FLING_SPEED, flingDistance, release } from "../../../core/scroll/release";
 import { type SlideRecord, createSlides } from "./slides";
 
 /** A fresh turn of the wheel lands on a stop it has passed by less than this (px). */
@@ -232,7 +232,7 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
       if (selected) announce(slides.nameOf(selected));
     });
   };
-  const core = createCore({
+  const core = createMotion({
     bounds: () => layout ? layout.stops.bounds : [0, 0],
     reducedMotion: reduced,
     connected: () => scroller.isConnected,

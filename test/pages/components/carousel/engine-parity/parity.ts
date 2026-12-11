@@ -26,10 +26,10 @@ const names = (process.env.ENGINES ?? "chromium").split(",");
 const landings = (process.env.LANDING ?? "A,B").split(",") as Array<"A" | "B">;
 const wanted = streams.filter(({ name }) => !process.env.ONLY || name.includes(process.env.ONLY));
 const faults: Record<string, [file: RegExp, from: string, to: string]> = {
-  slop: [/engine\/core\.ts$/, "const SLOP = 6;", "const SLOP = 7;"],
-  sample: [/engine\/core\.ts$/, "const SAMPLE = 100;", "const SAMPLE = 80;"],
-  curve: [/engine\/release\.ts$/, "const duration = (3 * Math.abs(delta)) / speed;", "const duration = (3.01 * Math.abs(delta)) / speed;"],
-  clock: [/engine\/core\.ts$/, "const releasedAt = window.performance.now();", "const releasedAt = window.performance.now() + 1;"],
+  slop: [/core\/scroll\/motion\.ts$/, "const SLOP = 6;", "const SLOP = 7;"],
+  sample: [/core\/scroll\/motion\.ts$/, "const SAMPLE = 100;", "const SAMPLE = 80;"],
+  curve: [/core\/scroll\/release\.ts$/, "const duration = (3 * Math.abs(delta)) / speed;", "const duration = (3.01 * Math.abs(delta)) / speed;"],
+  clock: [/core\/scroll\/motion\.ts$/, "const releasedAt = window.performance.now();", "const releasedAt = window.performance.now() + 1;"],
 };
 
 
