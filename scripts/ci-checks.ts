@@ -189,9 +189,10 @@ export const GROUPS: readonly Group[] = [
 /**
  * The components a check covers, tagged by hand for the component's own checks.
  * A check not listed here is mapped by `checkExercises`, derived from the code:
- * a whole-library check (the elements index, the adapters, SSR) exercises every
- * component and runs for any component change; one that names no component at
- * all (the tokens, a pure stylesheet probe) runs in the full matrix only.
+ * it runs for a component change when it explicitly names the component (an
+ * import, a stylesheet, a test page, an element tag, a fixture). A check that
+ * reaches components only through the library/elements index, or names none at
+ * all, runs in the full matrix only (next, nightly, pre-cut).
  */
 export const COVERS: Readonly<Record<string, readonly string[]>> = {
   "carousel:check": ["carousel"],
@@ -621,37 +622,38 @@ export const elementIndex = async (components: ReadonlySet<string>): Promise<Ele
  *  - component stylesheets `src/styles/components/_<name>.scss`
  *  - test pages `test/pages/components/<name>/…`
  *  - element tags `m-<name>`, resolved through the element index
- *  - the elements index (`elements/index`) or the library index (`src/index.ts`),
- *    which enumerate every element: the check then exercises EVERY component
- *    (`"all"`), so a missing literal tag never means "not exercised".
+ *
+ * A check that reaches a component only through the library or elements index
+ * (the barrel every element is registered in) exercises the library as a whole:
+ * it is NOT picked per pull request — it runs in the full sweep on next,
+ * nightly and before every cut. Only explicit references count.
  */
 export const checkExercises = async (
   scripts: Readonly<Record<string, string>>,
   components: ReadonlySet<string>,
   elements: ElementIndex,
-): Promise<Map<string, ReadonlySet<string> | "all">> => {
-  // Per scripts/ file, the component refs and whether it enumerates all elements.
-  const refsOfFile = new Map<string, { components: Set<string>; all: boolean }>();
-  const refsOf = async (rawPath: string): Promise<{ components: Set<string>; all: boolean }> => {
+): Promise<Map<string, ReadonlySet<string>>> => {
+  // Per scripts/ file, the components it names explicitly.
+  const refsOfFile = new Map<string, Set<string>>();
+  const refsOf = async (rawPath: string): Promise<Set<string>> => {
     const path = posix.normalize(rawPath);
     // Only modules under scripts/ and test/fixtures/ are scanned; a src/ or
     // dist/ reference is a component ref, already collected by the patterns above.
     if (!(path.startsWith("scripts/") || path.startsWith("test/fixtures/")) || !path.endsWith(".ts") || !existsSync(path)) {
-      return { components: new Set(), all: false };
+      return new Set();
     }
     let refs = refsOfFile.get(path);
     if (!refs) {
-      refs = { components: new Set(), all: false };
+      refs = new Set();
       refsOfFile.set(path, refs); // set before recursing: cycles stop here
       const text = await Bun.file(path).text();
-      for (const match of text.matchAll(/(?:src|dist)\/components\/([a-z0-9-]+)\//g)) if (components.has(match[1]!)) refs.components.add(match[1]!);
-      for (const match of text.matchAll(/src\/styles\/(?:components|elements)\/_([a-z0-9-]+)\.scss/g)) if (components.has(match[1]!)) refs.components.add(match[1]!);
-      for (const match of text.matchAll(/test\/pages\/components\/([a-z0-9-]+)\//g)) if (components.has(match[1]!)) refs.components.add(match[1]!);
+      for (const match of text.matchAll(/(?:src|dist)\/components\/([a-z0-9-]+)\//g)) if (components.has(match[1]!)) refs.add(match[1]!);
+      for (const match of text.matchAll(/src\/styles\/(?:components|elements)\/_([a-z0-9-]+)\.scss/g)) if (components.has(match[1]!)) refs.add(match[1]!);
+      for (const match of text.matchAll(/test\/pages\/components\/([a-z0-9-]+)\//g)) if (components.has(match[1]!)) refs.add(match[1]!);
       for (const match of text.matchAll(/m-([a-z0-9-]+)/g)) {
         const component = elements.byTag.get(`m-${match[1]!}`);
-        if (component) refs.components.add(component);
+        if (component) refs.add(component);
       }
-      if (/elements\/index\.(?:ts|js)|(?:src|dist)\/index\.(?:ts|js)/.test(text)) refs.all = true;
       // Local modules: relative imports (extension optional), root-relative
       // script references, and spawned scripts named through a template
       // (`scripts/check-ssr-${part}.ts` → every scripts/check-ssr-*.ts).
@@ -671,24 +673,18 @@ export const checkExercises = async (
         for await (const file of new Bun.Glob(`scripts/${match[1]!}*.ts`).scan({ cwd: "." })) locals.push(file);
       }
       for (const target of locals) {
-        const sub = await refsOf(target);
-        if (sub.all) refs.all = true;
-        for (const name of sub.components) refs.components.add(name);
+        for (const name of await refsOf(target)) refs.add(name);
       }
     }
     return refs;
   };
-  const exercises = new Map<string, ReadonlySet<string> | "all">();
+  const exercises = new Map<string, ReadonlySet<string>>();
   for (const check of everyCheck()) {
     const covered = new Set<string>();
-    let all = false;
     for (const match of (scripts[check] ?? "").matchAll(/scripts\/([\w./-]+\.ts)/g)) {
-      const refs = await refsOf(`scripts/${match[1]!}`);
-      if (refs.all) all = true;
-      for (const name of refs.components) covered.add(name);
+      for (const name of await refsOf(`scripts/${match[1]!}`)) covered.add(name);
     }
-    if (all) exercises.set(check, "all");
-    else if (covered.size) exercises.set(check, covered);
+    if (covered.size) exercises.set(check, covered);
   }
   return exercises;
 };
@@ -732,11 +728,11 @@ export interface SelectInput {
   /** The element tags/files to their component, from `elementIndex`. */
   elements?: ElementIndex;
   /** The components each check exercises, from `checkExercises`. */
-  exercises?: ReadonlyMap<string, ReadonlySet<string> | "all">;
+  exercises?: ReadonlyMap<string, ReadonlySet<string>>;
 }
 
 const NO_ELEMENTS: ElementIndex = { byTag: new Map(), byFile: new Map() };
-const NO_EXERCISES: ReadonlyMap<string, ReadonlySet<string> | "all"> = new Map();
+const NO_EXERCISES: ReadonlyMap<string, ReadonlySet<string>> = new Map();
 
 export const select = ({ files, event, ref, labels = [], runAll = false, fastTier = false, base, components, scripts, imports, elements = NO_ELEMENTS, exercises = NO_EXERCISES }: SelectInput): Selection => {
   if (!files) {
@@ -779,15 +775,11 @@ export const select = ({ files, event, ref, labels = [], runAll = false, fastTie
   for (const [check, covered] of Object.entries(COVERS)) {
     if (covered.some((name) => touched.has(name))) checks.add(check);
   }
-  // The checks that exercise a touched component, derived from the code: a
-  // whole-library check (the elements index, the adapters, SSR) runs for any
-  // component change; a component-specific one when the check names it.
+  // The checks that explicitly exercise a touched component, derived from
+  // the code. Checks that reach components only through the library or elements
+  // index stay in the full sweep (next, nightly, pre-cut), not per PR.
   for (const [check, covered] of exercises) {
-    if (covered === "all") {
-      if (touched.size) checks.add(check);
-    } else if ([...covered].some((name) => touched.has(name))) {
-      checks.add(check);
-    }
+    if ([...covered].some((name) => touched.has(name))) checks.add(check);
   }
   if (touched.size) for (const check of SMOKE) checks.add(check);
   const names = [...changed].sort().join(", ");
