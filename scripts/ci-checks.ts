@@ -465,6 +465,20 @@ export interface Selection {
 
 const everyCheck = (): string[] => GROUPS.flatMap((group) => [...group.checks]);
 
+/**
+ * The machine mode's list: the same checks the human output names, each
+ * package script once, sorted. `select --json` prints it as one line.
+ */
+export const selectionPicks = ({ checks }: Pick<Selection, "checks">): string[] => [...new Set(checks)].sort();
+
+/**
+ * What the machine mode prints when the diff picks no browser check. The list
+ * is never empty: TeamCLI refuses an empty list, and these three static
+ * checks are worth a run on any change, so a documents- or fragment-only
+ * diff gets this baseline instead.
+ */
+export const NO_BROWSER_BASELINE = ["changelog:check", "ids:check", "public-names:check"] as const;
+
 const matrixOf = (checks: ReadonlySet<string>): Group[] =>
   GROUPS.map((group) => ({ ...group, checks: group.checks.filter((check) => checks.has(check)) })).filter((group) => group.checks.length > 0);
 
@@ -684,8 +698,16 @@ if (import.meta.main && process.argv[2] === "select") {
     scripts,
     imports: await componentImports(components),
   });
-  console.log(result.reason);
-  for (const group of result.matrix) console.log(`  ${group.group} [${group.browsers}]: ${group.checks.join(" ")}`);
+  // Machine mode: exactly one line, the picks the human output names, sorted
+  // and unique. TeamCLI reads it, and refuses an empty list, so a diff that
+  // picks no browser check prints the static baseline instead.
+  if (process.argv.includes("--json")) {
+    const picks = selectionPicks(result);
+    console.log(JSON.stringify({ picks: picks.length ? picks : [...NO_BROWSER_BASELINE] }));
+  } else {
+    console.log(result.reason);
+    for (const group of result.matrix) console.log(`  ${group.group} [${group.browsers}]: ${group.checks.join(" ")}`);
+  }
   // The workflow's matrix wants each group's checks as one string, and `args` always present.
   const matrix = browserShards(result.matrix).map(({ group, browsers, groups }) => ({ group, browsers, groups: JSON.stringify(groups) }));
   if (process.env.GITHUB_OUTPUT) {
