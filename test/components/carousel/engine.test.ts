@@ -324,4 +324,76 @@ describe('carousel slide span', () => {
       restore();
     }
   });
+
+  test('clips a wrapped previous slide out of the leading band at rest in LTR and RTL, and clears the clip while moving', () => {
+    const dom = new JSDOM('<!doctype html><html><body></body></html>');
+    const restore = installGlobals({
+      window: dom.window,
+      document: dom.window.document,
+      HTMLElement: dom.window.HTMLElement,
+      Element: dom.window.Element,
+      Node: dom.window.Node,
+    }, () => dom.window.close());
+    try {
+      const host = dom.window.document.createElement('div');
+      dom.window.document.body.append(host);
+      const slides = createSlides(
+        { element: host, getClass: (name) => `mtrl-${name}` },
+        {
+          config: {
+            prefix: 'mtrl',
+            variant: 'uncontained',
+            loop: true,
+            snap: true,
+            slides: Array.from({ length: 5 }, (_, i) => ({ title: `Slide ${i + 1}` })),
+          },
+          vertical: false,
+          corner: '28px',
+          onChange: () => {},
+        },
+      );
+      const endless = createLayout({
+        config: { prefix: 'mtrl' },
+        variant: 'uncontained',
+        gap: 8,
+        padding: 16,
+        size: 640,
+        count: 5,
+        reduced: false,
+        loop: true,
+      })!;
+      expect(endless.leadingPad).toBe(16);
+
+      const finite = createLayout({
+        config: { prefix: 'mtrl' },
+        variant: 'uncontained',
+        gap: 8,
+        padding: 16,
+        size: 640,
+        count: 5,
+        reduced: false,
+        loop: false,
+      })!;
+      expect(finite.leadingPad).toBeUndefined();
+
+      // At stop 0 in LTR, slide 4 wraps to occurrence -1 (start = -272, width = 280 -> end = 8)
+      slides.draw(endless, 0, 1, [], undefined, endless.leadingPad);
+      const wrapped = slides.records[4]!.element!;
+      const parked = slides.records[0]!.element!;
+      expect(wrapped.style.clipPath).toBe('inset(0 8px 0 0)');
+      expect(parked.style.clipPath).toBe('');
+
+      // While moving (leadingBand = 0), the clip clears so the item bleeds.
+      slides.draw(endless, 0, 1, [], undefined, 0);
+      expect(wrapped.style.clipPath).toBe('');
+
+      // In RTL (sign = -1), the physical clip flips to the left edge.
+      slides.invalidate();
+      slides.draw(endless, 0, -1, [], undefined, endless.leadingPad);
+      expect(wrapped.style.clipPath).toBe('inset(0 0 0 8px)');
+      expect(parked.style.clipPath).toBe('');
+    } finally {
+      restore();
+    }
+  });
 });
