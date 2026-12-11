@@ -242,15 +242,15 @@ try {
     return missing;
   });
   assert.deepEqual(swept, [], "values at which a piece of track is missing or short of its end");
-  // The inset icon: 24px on M, 10px into the active track, centred across it...
+  // The inset icon: 24px on M, 6px into the active track, centred across it...
   shown = await paint({ value: 50, size: "M", insetIcon: '<svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/></svg>', label: "Volume" });
   assert(shown.icon && !shown.icon.inactive, "inset icon on the active track");
-  near(shown.icon.x, 10, "inset icon start"); near(shown.icon.y, 8, "inset icon centring"); near(shown.icon.size, 24, "inset icon size");
-  // ...and 10px into the inactive track when the active one cannot hold it: the
-  // handle at 16 + the 6 px end inset, the inactive track from the handle + 8.
+  near(shown.icon.x, 6, "inset icon start"); near(shown.icon.y, 8, "inset icon centring"); near(shown.icon.size, 24, "inset icon size");
+  // ...and 6px into the inactive track when the active one cannot hold it: the
+  // handle at 16 + 0.9 of the 6 px end inset, the inactive track from the handle + 8.
   shown = await paint({ value: 5, size: "M", insetIcon: '<svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/></svg>', label: "Volume" });
   assert(shown.icon?.inactive, "inset icon moves to the inactive track");
-  near(shown.icon!.x, 16 + END_INSET * 0.9 + 8 + 10, "inset icon on the inactive track");
+  near(shown.icon!.x, 16 + END_INSET * 0.9 + 8 + 6, "inset icon on the inactive track");
   // Vertical: zero at the bottom, the size a thickness, the length the slider's height.
   // A visible label sits above and takes its share of that height, so these carry
   // an accessible name only and the track gets all 240px.
