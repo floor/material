@@ -3,6 +3,10 @@
 // The keyline engine against the Material 3 carousel rules (Compose
 // CarouselDefaults, Keylines.kt, Arrangement.kt, Strategy.kt).
 import { describe, test, expect } from 'bun:test';
+import { JSDOM } from 'jsdom';
+import { installGlobals } from '../../dom-globals';
+import { createSlides } from '../../../src/components/carousel/engine/slides';
+import type { Layout } from '../../../src/components/carousel/engine/geometry';
 import {
   KeylineRules,
   multiBrowseKeylines,
@@ -274,4 +278,50 @@ describe('carousel placement without allocation', () => {
       }
     });
   }
+});
+
+// start + inset is the visible edge. A later placement can keep that sum and
+// still change the inset, which changes the painted span.
+describe('carousel slide span', () => {
+  test('the same visible edge with a different inset rewrites the width', () => {
+    const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
+    const restore = installGlobals({
+      window: dom.window,
+      document: dom.window.document,
+      HTMLElement: dom.window.HTMLElement,
+      Element: dom.window.Element,
+      Node: dom.window.Node,
+    }, () => dom.window.close());
+    try {
+      const host = dom.window.document.createElement('div');
+      dom.window.document.body.append(host);
+      const slides = createSlides(
+        { element: host, getClass: (name) => `mtrl-${name}` },
+        { config: { prefix: 'mtrl', slides: [{ title: 'One' }] }, vertical: false, corner: '0', onChange: () => {} },
+      );
+      let start = 40;
+      let inset = 0;
+      const layout = {
+        itemSize: 200,
+        stops: { bounds: [0, 1] },
+        range: () => [0, 0],
+        place: () => (_occurrence: number, out: Placement) => {
+          out.start = start;
+          out.inset = inset;
+          out.fade = 1;
+          out.offscreen = false;
+        },
+      } as unknown as Layout;
+      slides.draw(layout, 0, 1, []);
+      const element = slides.records[0]!.element!;
+      expect(element.style.width).toBe('200px');
+      // 20 + 20 is the same edge as 40 + 0. The span is the item minus both insets.
+      start = 20;
+      inset = 20;
+      slides.draw(layout, 0, 1, []);
+      expect(element.style.width).toBe('160px');
+    } finally {
+      restore();
+    }
+  });
 });

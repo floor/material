@@ -20,8 +20,8 @@ export interface SlideRecord {
   /** Where it stands in the strip: its index, or the same modulo the number of slides without ends */
   occurrence: number;
   element: HTMLElement | null;
-  /** What the element was last told: start, inset, fade, hidden */
-  told: [start: number, inset: number, fade: number, hidden: number] | null;
+  /** What the element was last told: visible edge, span, fade, hidden */
+  told: [edge: number, span: number, fade: number, hidden: number] | null;
   /** Inline-start layout anchor preserved from an adopted server preview */
   origin?: number;
 }
@@ -211,12 +211,13 @@ export const createSlides = (host: Host, { config, vertical, onChange }: SlidesO
     }
     if (hidden) return;
     // The box is the visible keyline, so the focus ring can sit 2px outside it.
-    // told[0] is that edge. told[1] stays 0: the clip inset is already in the box.
+    // told[0] is that edge. told[1] is its span: start and inset can move by the
+    // same amount and leave the edge where it is while the width changes.
     const visual = start + inset;
     const span = Math.max(0, (placement.size ?? layout.itemSize) - inset * 2);
-    if (told[0] !== visual) {
+    if (told[0] !== visual || told[1] !== span) {
       told[0] = visual;
-      told[1] = 0;
+      told[1] = span;
       const origin = vertical ? 0 : record.origin ?? 0;
       element.style.transform = transformOf(visual - origin, sign, vertical);
       element.style[vertical ? "height" : "width"] = `${span}px`;
