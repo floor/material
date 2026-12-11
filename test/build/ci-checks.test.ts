@@ -532,6 +532,9 @@ describe("push to next", () => {
     expect(runLookup("schedule", "refs/heads/main", sha)).toBe("Size: next explanation");
   });
 
+  // Spawns 12 sequential `bun scripts/size-report.ts` subprocesses; under
+  // parallel `bun test test/build` load those cold starts can exceed Bun's
+  // 5 s default timeout without any regression in size-report.ts.
   test("reports growth as warnings only on pushes to next and nightly schedule", () => {
     const dir = mkdtempSync(join(tmpdir(), "ci-size-policy-"));
     const base = join(dir, "base");
@@ -596,5 +599,5 @@ describe("push to next", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
-  });
+  }, 15_000);
 });
