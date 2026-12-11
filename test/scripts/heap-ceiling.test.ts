@@ -85,10 +85,18 @@ test("ceiling runs are five numbers and a rewrite stays inside its row", () => {
   expect(next).toContain("elementIdleMaxB: 7031");
   expect(CEILING_BLIND_SPOT).toContain("150-300 B");
   const check = readFileSync(new URL("../../scripts/check-heap-budgets.ts", import.meta.url), "utf8");
-  const rewritten = replaceIdleCeiling(check, "checkbox", "element", 6062);
+  const checkboxRow = (text: string) => {
+    const start = text.indexOf('id: "checkbox"');
+    const nextRow = text.indexOf("\n  {\n", start);
+    return text.slice(start, nextRow < 0 ? text.length : nextRow);
+  };
+  const before = checkboxRow(check);
+  const current = Number(/elementIdleMaxB:\s*(\d+)/.exec(before)?.[1]);
+  const raised = current + 1;
+  const rewritten = replaceIdleCeiling(check, "checkbox", "element", raised);
+  const after = checkboxRow(rewritten);
+  expect(Number.isInteger(current)).toBe(true);
   expect(rewritten).not.toBe(check);
-  expect(rewritten).toContain("elementIdleMaxB: 6062");
-  expect(rewritten).toContain("factoryIdleMaxB: 5030");
-  expect(rewritten).toContain("elementIdleMaxB: 7031");
-  expect(rewritten.replace("elementIdleMaxB: 6062", "elementIdleMaxB: 5970")).toBe(check);
+  expect(after).toBe(before.replace(/elementIdleMaxB:\s*\d+/, `elementIdleMaxB: ${raised}`));
+  expect(rewritten.replace(after, before)).toBe(check);
 });
