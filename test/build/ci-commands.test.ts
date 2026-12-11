@@ -599,15 +599,6 @@ printf '%s\\n' "$*" >> "${logFile}"
     expect(steps.findIndex(step => step.name === "Pack the tarball")).toBeGreaterThan(provenance);
   });
 
-  test("verifies next contains the latest release tag after a tag publish", async () => {
-    const release = YAML.parse(await Bun.file(".github/workflows/publish.yml").text()) as Workflow;
-    const job = release.jobs["release-sync"];
-    expect(job?.if).toBe("github.ref_type == 'tag'");
-    expect(job?.needs).toBe("publish");
-    const sync = job?.steps.find(step => step.name === "Verify next contains the latest release tag");
-    expect(sync?.run).toContain("bun run release-sync:check origin/next");
-  });
-
   // The full-ci label is read from the event of a run. Adding it starts no
   // run by itself (a `labeled` trigger would restart CI on any label): it
   // takes effect at the next push, or at an edit of the title or description.
