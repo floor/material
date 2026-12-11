@@ -422,7 +422,12 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
         return;
       }
       let hand = 0;
-      if (throwable) {
+      // Only the hand's own release throws. A capture loss, a blur or a
+      // visibility change is the system ending the press, not the hand: the
+      // field settles where it is instead of carrying a throw the samples
+      // cannot tell from a flick (Chromium's late lostpointercapture threw a
+      // resting field past the wrap).
+      if (throwable && event.type === "pointerup") {
         const { timeStamp } = event;
         // An up at the last move's position ends the gesture without slowing
         // down that move: it is not a sample, and the last move stays the
