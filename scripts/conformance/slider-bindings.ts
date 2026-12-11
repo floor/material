@@ -96,7 +96,7 @@ export const sliderCoverageSpecs: RowSpec[] = [
   cited("md.comp.slider.disabled.handle.elevation", "Disabled handle elevation", "elevation", "xs/disabled/light", elevation("handleInk")),
   // The bubble sits 12px above the painted handle, using the published handle height.
   cited("md.comp.slider.value-indicator.active.bottom-space", "Value indicator gap above the handle", "spacing", "xs/focus/light", gap("paintedHandle", "bubble", "vertical")),
-  // The controller places the icon 10px from the start of the active track.
+  // The controller places the icon 6px in at M and L, and 8px in at XL.
   cited("md.comp.slider.medium.icon.padding", "Inset icon padding", "spacing", "m/rest/light", inset("insetIcon", "active", "left"), "size m"),
   cited("md.comp.slider.large.icon.padding", "Inset icon padding", "spacing", "l/rest/light", inset("insetIcon", "active", "left"), "size l"),
   cited("md.comp.slider.xlarge.icon.padding", "Inset icon padding", "spacing", "xl/rest/light", inset("insetIcon", "active", "left"), "size xl"),
