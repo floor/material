@@ -94,6 +94,9 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
   element.setAttribute("role", "spinbutton");
   element.setAttribute("aria-label", options.label);
   element.setAttribute("data-type", options.unit);
+  // md.comp.scroll-field.container-{3,4}-digits.min-width: the widest value
+  // the field can show sets the container's minimum.
+  element.setAttribute("data-digits", String(String(Math.max(...values)).length));
   element.tabIndex = 0;
 
   /** Syncs aria-valuemin/valuemax to the values currently reachable under minTime/maxTime. */

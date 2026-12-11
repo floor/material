@@ -734,6 +734,12 @@ $_standard-default-spatial: 325ms v.spring-linear((
   .#{$component}__scroll-list { pointer-events: none; touch-action: auto; }
 }
 
+// md.comp.scroll-field.container-3-digits.min-width = 120dp and
+// container-4-digits.min-width = 186dp (scroll-fields tokens, 2026-11-19);
+// the renderer marks the widest value's digit count on the field.
+.#{$component}__scroll-field[data-digits="3"] { min-width: 120px; }
+.#{$component}__scroll-field[data-digits="4"] { min-width: 186px; }
+
 // The modal: 304dp (240dp at 24 h) by 200dp on surface-container, 12dp around,
 // 8dp to the actions.
 .#{$component}__dialog.#{$component}--expressive {
