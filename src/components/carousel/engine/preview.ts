@@ -12,8 +12,6 @@ import type { Layout, Placement } from "./geometry";
 const transformOf = (start: number, sign: number, vertical: boolean): string =>
   vertical ? `translate3d(0, ${start}px, 0)` : `translate3d(${start * sign}px, 0, 0)`;
 const insetOf = (inset: number, vertical: boolean): string => vertical ? `${inset}px 0` : `0 ${inset}px`;
-const clipOf = (inset: number, vertical: boolean, corner: string): string =>
-  inset > 0 ? `inset(${insetOf(inset, vertical)} round ${corner})` : "";
 
 const previewItem = (index: number): string => `[part="layer"] > [part="item"][data-index="${index}"]`;
 const inlinePlacement = (start: number): string =>
@@ -46,13 +44,15 @@ export const openingPreview = (
       place(occurrence, placement);
       const { start, inset, fade, offscreen, size: span } = placement;
       const visible = occurrence >= first && occurrence <= last && !offscreen;
+      const visual = start + inset;
+      const painted = Math.max(0, (span ?? alternate.itemSize) - inset * 2);
       const selector = previewItem(record.index);
       rules.push(`${selector}{`
-        + `${vertical ? "height" : "width"}:${span ?? alternate.itemSize}px!important;`
+        + `${vertical ? "height" : "width"}:${painted}px!important;`
         + `visibility:${visible ? "visible" : "hidden"}!important;`
-        + `${vertical ? `transform:${transformOf(start, 1, true)}!important;` : `${inlinePlacement(start)};`}`
-        + `clip-path:${clipOf(inset, vertical, `var(--${prefix}-carousel-corner)`) || "none"}!important;`
-        + `--${prefix}-carousel-inset:${insetOf(inset, vertical)}!important;`
+        + `${vertical ? `transform:${transformOf(visual, 1, true)}!important;` : `${inlinePlacement(visual)};`}`
+        + `clip-path:none!important;`
+        + `--${prefix}-carousel-inset:${insetOf(0, vertical)}!important;`
         + `--${prefix}-carousel-fade:${fade.toFixed(3)}!important}`);
     }
     rules.push("}");

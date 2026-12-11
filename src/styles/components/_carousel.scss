@@ -79,19 +79,16 @@ $component: '#{base.$prefix}-carousel';
       @include m.elevation(1);
     }
 
-    &:focus,
-    &:focus-visible {
+    &:focus {
       outline: none;
     }
 
-    // Follow the visible keyline bounds, including compacted and vertical slides.
-    &:focus-visible::after {
-      content: '';
-      position: absolute;
-      inset: var(--#{base.$prefix}-carousel-inset, 0);
-      border: 3px solid t.color('secondary');
-      border-radius: inherit;
-      pointer-events: none;
+    // 3dp Secondary, 2dp outside the visible item.
+    // md.sys.state.focus-indicator.outer-offset.
+    // https://m3.material.io/components/carousel/specs
+    &:focus-visible {
+      outline: 3px solid t.color('secondary');
+      outline-offset: 2px;
     }
   }
 

@@ -59,10 +59,15 @@ describe('carousel stylesheet', () => {
     expect(value('.mtrl-carousel__item', 'background-color')).toBe('var(--mtrl-sys-color-surface)');
   });
 
-  test('items take the 28dp corner and a secondary focus ring', () => {
+  test('the focus ring sits 2px outside the item', () => {
+    // Specs read 2026-12-11: https://m3.material.io/components/carousel/specs
+    // md.comp.carousel-item.focus.indicator.outline.offset is the 2dp outer offset.
+    expect(value('.mtrl-carousel__item:focus-visible', 'outline')).toBe('3px solid var(--mtrl-sys-color-secondary)');
+    expect(value('.mtrl-carousel__item:focus-visible', 'outline-offset')).toBe('2px');
+  });
+
+  test('items take the 28dp corner', () => {
     expect(value('.mtrl-carousel__item', 'border-radius')).toBe(`var(--mtrl-carousel-corner, ${corner(28)})`);
-    expect(value('.mtrl-carousel__item:focus-visible::after', 'border')).toBe('3px solid var(--mtrl-sys-color-secondary)');
-    expect(value('.mtrl-carousel__item:focus-visible::after', 'inset')).toBe('var(--mtrl-carousel-inset, 0)');
   });
 
   test('text over the image fades with the item size', () => {

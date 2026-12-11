@@ -151,7 +151,8 @@ describe('carousel', () => {
     carousel.addSlide({ image: 'd.jpg' });
     expect(carousel.element.style.getPropertyValue('--mtrl-carousel-corner')).toBe('12px');
     const items = carousel.element.querySelectorAll<HTMLElement>('.mtrl-carousel__item');
-    expect(items[0]!.style.clipPath).toContain('round 12px');
+    // The visible box is the item. The corner is the token, not a clip.
+    expect(items[0]!.style.clipPath).toBe('');
   });
 
   test('arrow keys move focus between items along the axis only', () => {
@@ -477,7 +478,8 @@ describe('carousel reduced motion variant preservation', () => {
     sized(carousel, 600, 200);
     carousel.addSlide({ image: 'd.jpg' });
     const items = carousel.element.querySelectorAll<HTMLElement>('.mtrl-carousel__item');
-    expect(items[0]!.style.width).toBe('600px');
+    // The box is the painted keyline. The 16dp content pad comes out of the slot.
+    expect(items[0]!.style.width).toBe('584px');
   });
 
   test('hero-center variant keeps container or capped width under reduced motion', () => {
@@ -485,7 +487,7 @@ describe('carousel reduced motion variant preservation', () => {
     sized(carousel, 600, 200);
     carousel.addSlide({ image: 'd.jpg' });
     const items = carousel.element.querySelectorAll<HTMLElement>('.mtrl-carousel__item');
-    expect(items[0]!.style.width).toBe('600px');
+    expect(items[0]!.style.width).toBe('584px');
   });
 
   test('multi-browse variant keeps preferred item width under reduced motion', () => {
@@ -493,7 +495,7 @@ describe('carousel reduced motion variant preservation', () => {
     sized(carousel, 600, 200);
     carousel.addSlide({ image: 'd.jpg' });
     const items = carousel.element.querySelectorAll<HTMLElement>('.mtrl-carousel__item');
-    expect(items[0]!.style.width).toBe('280px');
+    expect(items[0]!.style.width).toBe('270px');
   });
 });
 

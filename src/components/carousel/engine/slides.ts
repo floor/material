@@ -31,8 +31,6 @@ export const PREVIEW_STYLE = "data-mtrl-carousel-preview";
 const transformOf = (start: number, sign: number, vertical: boolean): string =>
   vertical ? `translate3d(0, ${start}px, 0)` : `translate3d(${start * sign}px, 0, 0)`;
 const insetOf = (inset: number, vertical: boolean): string => vertical ? `${inset}px 0` : `0 ${inset}px`;
-const clipOf = (inset: number, vertical: boolean, corner: string): string =>
-  inset > 0 ? `inset(${insetOf(inset, vertical)} round ${corner})` : "";
 
 type Pins = Array<SlideRecord | null | undefined>;
 
@@ -81,7 +79,7 @@ const sameContent = (server: Node, client: Node): boolean => {
 const sameChildren = (a: Node, b: Node): boolean =>
   a.childNodes.length === b.childNodes.length && Array.from(a.childNodes).every((node, i) => sameContent(node, b.childNodes[i]!));
 
-export const createSlides = (host: Host, { config, vertical, corner, onChange }: SlidesOptions, adopted?: readonly HTMLElement[]) => {
+export const createSlides = (host: Host, { config, vertical, onChange }: SlidesOptions, adopted?: readonly HTMLElement[]) => {
   // The wrappers are the scroller, the track and the layer. A slide's markup
   // comes from one renderer; the index, the name and the image loading are
   // written again at mount.
@@ -199,7 +197,6 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
     let { told } = record;
     if (!told) {
       told = record.told = [NaN, NaN, NaN, NaN];
-      element.style[vertical ? "height" : "width"] = `${placement.size ?? layout.itemSize}px`;
       element.style[vertical ? "width" : "height"] = "";
       const origin = vertical ? 0 : record.origin ?? 0;
       // The slides start at the inline-start edge, and the translation is negated.
@@ -213,14 +210,18 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
       element.style.visibility = hidden ? "hidden" : "";
     }
     if (hidden) return;
-    if (told[0] !== start) {
-      told[0] = start;
-      element.style.transform = transformOf(start - (vertical ? 0 : record.origin ?? 0), sign, vertical);
-    }
-    if (told[1] !== inset) {
-      told[1] = inset;
-      element.style.clipPath = clipOf(inset, vertical, corner);
-      element.style.setProperty(insetProperty, insetOf(inset, vertical));
+    // The box is the visible keyline, so the focus ring can sit 2px outside it.
+    // told[0] is that edge. told[1] stays 0: the clip inset is already in the box.
+    const visual = start + inset;
+    const span = Math.max(0, (placement.size ?? layout.itemSize) - inset * 2);
+    if (told[0] !== visual) {
+      told[0] = visual;
+      told[1] = 0;
+      const origin = vertical ? 0 : record.origin ?? 0;
+      element.style.transform = transformOf(visual - origin, sign, vertical);
+      element.style[vertical ? "height" : "width"] = `${span}px`;
+      element.style.clipPath = "";
+      element.style.setProperty(insetProperty, insetOf(0, vertical));
     }
     if (told[2] !== fade) {
       told[2] = fade;
@@ -326,7 +327,7 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
         // Release a preview inset only while its style is still unwritten. A later
         // draw keeps the anchor: the cached style rewrites the transform and leaves
         // the old left in place, so clearing the anchor there would add the inset twice.
-        if (!record.told && sign > 0 && record.origin && Math.abs(placement.start - record.origin) <= 0.5) record.origin = 0;
+        if (!record.told && sign > 0 && record.origin && Math.abs(placement.start + placement.inset - record.origin) <= 0.5) record.origin = 0;
         placeOne(record, layout, sign, pins.includes(record));
       }
       return changed;
