@@ -584,8 +584,9 @@ $_standard-default-spatial: 325ms v.spring-linear((
     background-color: color-mix(in srgb, t.color('on-surface') var(--#{$component}-layer, 0%), var(--#{$component}-container));
     color: var(--#{$component}-label);
 
-    // M3's figure keeps a focused field's container: the ring is its state.
-    &:focus-visible, &:active { --#{$component}-layer: 0%; }
+    // md.comp.scroll-field.focused.state-layer.opacity = 0.10 beside the
+    // 3px ring: the figure draws the layer and the indicator together.
+    &:focus-visible, &:active { --#{$component}-layer: 10%; }
     &:hover { --#{$component}-layer: 8%; }
     &:focus { outline: none; }
     &:focus-visible { outline: 3px solid t.color('secondary'); outline-offset: 2px; }
