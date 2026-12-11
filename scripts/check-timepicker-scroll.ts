@@ -163,6 +163,51 @@ const cases = async (name: string, page: Page): Promise<void> => {
     }
   }, { count, deltaY });
 
+  // The scroll field's M3 tokens, each pinned to its scroll-fields or
+  // time-pickers specification value (2026-11-19).
+  await check("the scroll field tokens", async () => {
+    await make();
+    await page.waitForTimeout(300);
+    const tokens = await page.evaluate(() => {
+      const field = document.querySelector<HTMLElement>(".mtrl-time-picker__scroll-field")!;
+      const style = getComputedStyle(field);
+      const label = (selector: string) => {
+        const made = getComputedStyle(field.querySelector(selector)!);
+        return { fontSize: made.fontSize, lineHeight: made.lineHeight, letterSpacing: made.letterSpacing };
+      };
+      const selected = label(".mtrl-time-picker__scroll-item[data-selected] > .mtrl-time-picker__scroll-label");
+      const unselected = label(".mtrl-time-picker__scroll-item:not([data-selected]) > .mtrl-time-picker__scroll-label");
+      const item = field.querySelector<HTMLElement>(".mtrl-time-picker__scroll-item")!.getBoundingClientRect();
+      const width = (digits: string): string => {
+        const probe = document.createElement("div");
+        probe.className = "mtrl-time-picker__scroll-field";
+        probe.setAttribute("data-digits", digits);
+        document.body.append(probe);
+        const made = getComputedStyle(probe).minWidth;
+        probe.remove();
+        return made;
+      };
+      field.focus();
+      const focused = getComputedStyle(field).getPropertyValue("--mtrl-time-picker-layer").trim();
+      field.blur();
+      field.setAttribute("aria-disabled", "true");
+      const disabled = getComputedStyle(field).opacity;
+      field.removeAttribute("aria-disabled");
+      return { selected, unselected, itemHeight: item.height, pitch: style.getPropertyValue("--mtrl-time-picker-pitch").trim(),
+        gap: style.getPropertyValue("--mtrl-time-picker-item-gap").trim(), focused, disabled,
+        width3: width("3"), width4: width("4"), digits: field.getAttribute("data-digits") };
+    });
+    assert.deepEqual(tokens.selected, { fontSize: "57px", lineHeight: "64px", letterSpacing: "normal" },
+      `selected label-text.type (57sp/64dp, tracking 0): ${JSON.stringify(tokens.selected)}`);
+    assert.deepEqual(tokens.unselected, { fontSize: "45px", lineHeight: "52px", letterSpacing: "normal" },
+      `unselected label-text.type (45sp/52dp, tracking 0): ${JSON.stringify(tokens.unselected)}`);
+    assert.equal(Math.round(tokens.itemHeight), 36, `items.gap leaves 36 of the 60px inline pitch: ${JSON.stringify(tokens)}`);
+    assert.equal(tokens.focused, "10%", `focused state-layer 0.10: ${JSON.stringify(tokens)}`);
+    assert.equal(tokens.disabled, "0.38", `container disabled opacity 0.38: ${JSON.stringify(tokens)}`);
+    assert.equal(tokens.width3, "120px", `container-3-digits min-width 120dp: ${JSON.stringify(tokens)}`);
+    assert.equal(tokens.width4, "186px", `container-4-digits min-width 186dp: ${JSON.stringify(tokens)}`);
+  });
+
   await check("the first layout and what moves the field keep the value", async () => {
     const still = async (where: string) => {
       await page.waitForTimeout(300);
