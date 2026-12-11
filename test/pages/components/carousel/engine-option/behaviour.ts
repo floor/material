@@ -1259,7 +1259,8 @@ const run = async (name: string, page: Page) => {
       await rest();
       const went = await state();
       assert.deepEqual([went.value, went.changes], [9, [9]]);
-      assert.ok(Math.abs(rtl ? went.box.width - went.bands[9]![1] : went.bands[9]![0]) < 1);
+      const wentFrom = rtl ? went.box.width - went.bands[9]![1] : went.bands[9]![0];
+      assert.ok(Math.abs(wentFrom - 16) < 1, `goTo 9 after resize: ${wentFrom}`);
       // Under a hand: the next move adds its own travel and no more.
       await mount({ count: 30, rtl, loop, variant: "uncontained", width: 720 });
       await fixture("call", "goTo", 5);
