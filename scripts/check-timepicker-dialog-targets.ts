@@ -96,6 +96,10 @@ async function mount(page: Page, surface: Surface, fixture: Fixture, dir: "ltr" 
   return group;
 }
 
+// 2/255 per channel. Firefox antialiases this dialog corner: the same pixel
+// came back [171,166,172] and [171,167,172]. A visible red probe is far outside 2.
+const CORNER_CHANNEL_TOLERANCE = 2;
+
 async function checkDialogOverflow(page: Page, scenario: "compact landscape" | "short landscape" | "rounded corner") {
   const horizontal = scenario !== "rounded corner";
   const group = await mount(page, "factory", {
@@ -128,7 +132,10 @@ async function checkDialogOverflow(page: Page, scenario: "compact landscape" | "
       probe.style.cssText = "position:absolute;inset:0 auto auto 0;width:10px;height:10px;background:red";
       element.append(probe);
     });
-    assert.deepEqual(await pixel(), before, "dialog content must be clipped at the rounded corner");
+    const after = await pixel();
+    const clipped = after.length === before.length && after.every((channel, index) =>
+      Math.abs(channel - before[index]!) <= CORNER_CHANNEL_TOLERANCE);
+    assert(clipped, `dialog content must be clipped at the rounded corner: [${after}] vs [${before}]`);
     return;
   }
   const geometry = await dialog.evaluate(element => {
