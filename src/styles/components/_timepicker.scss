@@ -588,8 +588,10 @@ $_standard-default-spatial: 325ms v.spring-linear((
     color: var(--#{$component}-label);
 
     // md.comp.scroll-field.focused.state-layer.opacity = 0.10 beside the
-    // 3px ring: the figure draws the layer and the indicator together.
-    &:focus-visible, &:active { --#{$component}-layer: 10%; }
+    // 3px ring: the figure draws the layer and the indicator together. A
+    // disabled field takes no state layer: its one opacity is the token's.
+    &:not([aria-disabled="true"]):focus-visible,
+    &:not([aria-disabled="true"]):active { --#{$component}-layer: 10%; }
     &:hover { --#{$component}-layer: 8%; }
     &:focus { outline: none; }
     &:focus-visible { outline: 3px solid t.color('secondary'); outline-offset: 2px; }
@@ -724,14 +726,16 @@ $_standard-default-spatial: 325ms v.spring-linear((
 }
 
 .#{$component}__scroll-field[aria-disabled="true"] {
-  // md.comp.scroll-field.container.disabled.opacity = 0.38: the container
-  // dims as one, label and box alike.
+  // md.comp.scroll-field.container.disabled.opacity = 0.38 and
+  // md.comp.scroll-field.item.disabled.opacity = 0.38: the box fades and the
+  // label carries its own 0.38, the two tokens the specs name.
   opacity: 0.38;
   cursor: default;
   touch-action: auto;
 
   &::before { pointer-events: none; }
   .#{$component}__scroll-list { pointer-events: none; touch-action: auto; }
+  .#{$component}__scroll-label { color: t.alpha('on-surface', 0.38); }
 }
 
 // md.comp.scroll-field.container-3-digits.min-width = 120dp and

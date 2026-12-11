@@ -149,14 +149,20 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
   const disabled = () => element.getAttribute("aria-disabled") === "true";
   const valueAt = (row: number): number => values[mod(row, count)];
   /**
-   * One row in the pointer's pixels, zoom and transforms included; 0 before it
-   * is laid out. md.comp.scroll-field.items.gap shortens the row box inside
-   * the pitch, so the pitch is read from the sheet's custom property, not the
-   * box's height.
+   * One row in the pointer's pixels, zoom and transforms included: the drawn
+   * distance between two adjacent rows, which the engine's own pitch sets.
+   * Before layout there is no distance; the sheet's pitch stands in, and the
+   * box's height last. md.comp.scroll-field.items.gap shortens the row box
+   * inside the pitch, so a box's height is never the pitch.
    */
   const pitch = (): number => {
-    const declared = Number.parseFloat(getComputedStyle(pool[0].element).getPropertyValue(`--${prefix}-time-picker-pitch`));
-    return Number.isFinite(declared) && declared > 0 ? declared : pool[0].element.getBoundingClientRect().height;
+    const first = pool[0].element.getBoundingClientRect();
+    const second = pool[1].element.getBoundingClientRect();
+    const drawn = Math.abs(first.top - second.top);
+    if (drawn > 0) return drawn;
+    const style = getComputedStyle(pool[0].element);
+    const declared = Number.parseFloat(style.getPropertyValue(`--${prefix}-time-picker-pitch`));
+    return Number.isFinite(declared) && declared > 0 ? declared : first.height;
   };
   const moving = (): boolean => pressed || frame !== 0 || wheel !== null;
 
