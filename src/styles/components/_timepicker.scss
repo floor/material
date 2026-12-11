@@ -716,12 +716,14 @@ $_standard-default-spatial: 325ms v.spring-linear((
 }
 
 .#{$component}__scroll-field[aria-disabled="true"] {
+  // md.comp.scroll-field.container.disabled.opacity = 0.38: the container
+  // dims as one, label and box alike.
+  opacity: 0.38;
   cursor: default;
   touch-action: auto;
 
   &::before { pointer-events: none; }
   .#{$component}__scroll-list { pointer-events: none; touch-action: auto; }
-  .#{$component}__scroll-label { color: t.alpha('on-surface', 0.38); }
 }
 
 // The modal: 304dp (240dp at 24 h) by 200dp on surface-container, 12dp around,
