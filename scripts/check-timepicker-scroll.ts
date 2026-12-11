@@ -140,7 +140,8 @@ const settled = async (page: Page, where: string): Promise<void> => {
       const row = field.querySelector<HTMLElement>("[data-selected]")!;
       const rect = row.getBoundingClientRect();
       off = Math.abs(rect.top + rect.height / 2 - box.top - box.height / 2);
-      size = new DOMMatrix(getComputedStyle(row.firstElementChild!).transform).a;
+      const transform = getComputedStyle(row.firstElementChild!).transform;
+      size = transform === "none" ? 1 : new DOMMatrixReadOnly(transform).a;
     }
     return { count: new Set(seen).size, off, size };
   });

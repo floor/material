@@ -148,8 +148,16 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
   const view = () => element.ownerDocument.defaultView;
   const disabled = () => element.getAttribute("aria-disabled") === "true";
   const valueAt = (row: number): number => values[mod(row, count)];
-  /** One row in the pointer's pixels, zoom and transforms included; 0 before it is laid out. */
-  const pitch = (): number => pool[0].element.getBoundingClientRect().height;
+  /**
+   * One row in the pointer's pixels, zoom and transforms included; 0 before it
+   * is laid out. md.comp.scroll-field.items.gap shortens the row box inside
+   * the pitch, so the pitch is read from the sheet's custom property, not the
+   * box's height.
+   */
+  const pitch = (): number => {
+    const declared = Number.parseFloat(getComputedStyle(pool[0].element).getPropertyValue(`--${prefix}-time-picker-pitch`));
+    return Number.isFinite(declared) && declared > 0 ? declared : pool[0].element.getBoundingClientRect().height;
+  };
   const moving = (): boolean => pressed || frame !== 0 || wheel !== null;
 
   /** Draws the field. An element keeps its value for as long as it is in sight. */
