@@ -149,13 +149,13 @@ What a bundler keeps, minified and gzipped (kB is 1,000 bytes), measured from th
 | Import | gzip |
 |--------|-----:|
 | `createButton` from `material`, with code splitting: the initial chunks (the progress indicator loads on demand) | 8.7 kB |
-| `createButton`, without code splitting (the progress indicator included) | 16.1 kB |
-| `createButton`, `createTextField` and `createCheckbox`, without code splitting | 22.8 kB |
-| Everything the root exports (`export * from 'material'`), without code splitting | 158.2 kB |
+| `createButton`, without code splitting (the progress indicator included) | 16.3 kB |
+| `createButton`, `createTextField` and `createCheckbox`, without code splitting | 23.3 kB |
+| Everything the root exports (`export * from 'material'`), without code splitting | 163.6 kB |
 | `material/styles/base` | 3.1 kB |
-| `material/styles/base-lite` | 1.7 kB |
+| `material/styles/base-lite` | 1.8 kB |
 | `material/styles/base` and `material/styles/button` | 5.8 kB |
-| `material/styles`, the full stylesheet | 70.1 kB |
+| `material/styles`, the full stylesheet | 58.6 kB |
 <!-- /sizes -->
 
 `bun run size` measures the initial and deferred JavaScript for each component. Release checks report the change from the previous release. Each component's page on [md3.io](https://md3.io/components/) gives its size. The measured table — minified, gzipped and deferred, per component against the core kernel — is in [SIZES.md](https://github.com/floor/material/blob/main/SIZES.md).
@@ -165,6 +165,8 @@ What a bundler keeps, minified and gzipped (kB is 1,000 bytes), measured from th
 Current Chrome, Edge, Firefox and Safari. The JavaScript targets ES2022, parsed in CI with acorn 8: a parser that stops before ES2022 cannot load the package. The spring motion uses CSS `linear()` easing (Safari 17.2 or later); older browsers render every component but skip those transitions. The elements use form-associated custom elements and the top layer (`popover` and `<dialog>`), both available in every current browser.
 
 ## Upgrading
+
+For the 3.18 changes, see the [3.18 migration guide](https://github.com/floor/material/blob/main/MIGRATING.md#upgrading-to-3180). It covers the 10 removed custom colour themes and their exact migration copies.
 
 For the 3.16 → 3.17 changes, see the [3.17 migration guide](https://github.com/floor/material/blob/main/MIGRATING.md#upgrading-to-3170). It covers the carousel, the tooltip and the 3.16 compatibility styles. The [bottom app bar compatibility entry](https://github.com/floor/material/blob/main/MIGRATING.md#bottom-app-bar-compatibility-entry) has its own example.
 
@@ -214,6 +216,7 @@ Try material in a real app and tell us what worked and where you got stuck.
   what you made. For a specification question, post in Q&A and mention conformance in the title so a
   maintainer can label it.
 - To contribute a fix, start with a [good first issue](https://github.com/floor/material/labels/good%20first%20issue).
+- See the [roadmap](https://github.com/floor/material/issues/1514) for what is shipping next and where the open work lives.
 
 Report vulnerabilities privately using [SECURITY.md](https://github.com/floor/material/blob/main/SECURITY.md).
 

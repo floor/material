@@ -28,6 +28,9 @@ export interface ErrorConfig {
  */
 interface ComponentWithSupportingText extends ElementComponent {
   input?: HTMLInputElement | HTMLTextAreaElement;
+  lifecycle?: {
+    destroy: () => void;
+  };
   setSupportingText?: (text: string, isError?: boolean) => void;
   removeSupportingText?: () => void;
   getSupportingTextElement?: () => HTMLElement | null;
@@ -90,45 +93,87 @@ export const withError =
     }
     markInvalid(errorState);
 
+    const applyError = (error: boolean, message?: string): void => {
+      errorState = error;
+
+      // Toggle error class on the component
+      component.element.classList.toggle(
+        `${PREFIX}-${COMPONENT}--error`,
+        error
+      );
+      markInvalid(error);
+
+      // If message is provided and component has supporting text capability
+      if (message !== undefined && component.setSupportingText) {
+        if (message) {
+          if (error && displacedText === null) {
+            displacedText = component.getSupportingTextElement?.()?.textContent ?? "";
+          }
+          component.setSupportingText(message, error);
+        } else if (!error) {
+          // Clear supporting text if removing error with empty message
+          component.setSupportingText("", false);
+          displacedText = null;
+        }
+      } else if (!error && displacedText !== null && component.setSupportingText) {
+        // Ending an error that replaced the helper text: restore what was there.
+        if (displacedText) component.setSupportingText(displacedText, false);
+        else component.removeSupportingText?.();
+        displacedText = null;
+      } else if (component.setSupportingText) {
+        // If no message but component has existing supporting text, update its error state
+        const currentText = component.getSupportingTextElement?.()?.textContent;
+        if (currentText) {
+          component.setSupportingText(currentText, error);
+        }
+      }
+    };
+
+    // A blocked native form submission fires `invalid` on the input; reflect it
+    // with the error class and aria-invalid until a valid submit or reset clears it.
+    let validationError = false;
+    let watchedForm: HTMLFormElement | null = null;
+    const onFormClear = (): void => {
+      if (!validationError) return;
+      validationError = false;
+      detachForm();
+      applyError(false);
+    };
+    const detachForm = (): void => {
+      watchedForm?.removeEventListener("submit", onFormClear);
+      watchedForm?.removeEventListener("reset", onFormClear);
+      watchedForm = null;
+    };
+    const onInvalid = (): void => {
+      if (errorState) return;
+      validationError = true;
+      applyError(true);
+      const form = component.input?.form ?? null;
+      if (form !== watchedForm) {
+        detachForm();
+        watchedForm = form;
+        form?.addEventListener("submit", onFormClear);
+        form?.addEventListener("reset", onFormClear);
+      }
+    };
+    component.input?.addEventListener("invalid", onInvalid);
+    if (component.lifecycle?.destroy) {
+      const originalDestroy = component.lifecycle.destroy;
+      component.lifecycle.destroy = () => {
+        component.input?.removeEventListener("invalid", onInvalid);
+        detachForm();
+        originalDestroy.call(component.lifecycle);
+      };
+    }
+
     return {
       ...component,
       errorState,
 
       setError(error: boolean, message?: string) {
-        errorState = error;
-
-        // Toggle error class on the component
-        component.element.classList.toggle(
-          `${PREFIX}-${COMPONENT}--error`,
-          error
-        );
-        markInvalid(error);
-
-        // If message is provided and component has supporting text capability
-        if (message !== undefined && component.setSupportingText) {
-          if (message) {
-            if (error && displacedText === null) {
-              displacedText = component.getSupportingTextElement?.()?.textContent ?? "";
-            }
-            component.setSupportingText(message, error);
-          } else if (!error) {
-            // Clear supporting text if removing error with empty message
-            component.setSupportingText("", false);
-            displacedText = null;
-          }
-        } else if (!error && displacedText !== null && component.setSupportingText) {
-          // Ending an error that replaced the helper text: restore what was there.
-          if (displacedText) component.setSupportingText(displacedText, false);
-          else component.removeSupportingText?.();
-          displacedText = null;
-        } else if (component.setSupportingText) {
-          // If no message but component has existing supporting text, update its error state
-          const currentText = component.getSupportingTextElement?.()?.textContent;
-          if (currentText) {
-            component.setSupportingText(currentText, error);
-          }
-        }
-
+        validationError = false;
+        detachForm();
+        applyError(error, message);
         return this;
       },
 

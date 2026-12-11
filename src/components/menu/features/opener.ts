@@ -179,6 +179,7 @@ const withOpener =
 
     // Connect menu and opener with ARIA
     openerElement.setAttribute("aria-controls", menuId);
+    syncMenuName(openerElement);
   };
 
   /**
@@ -400,9 +401,31 @@ const withOpener =
     state.activeClass = "";
   };
 
+  let autoLabel: string | null = null;
+
+  const openerName = (el: HTMLElement | null): string => {
+    if (el) {
+      const direct = el.getAttribute("aria-label")?.trim();
+      if (direct) return direct;
+      const text = el.textContent?.replace(/\s+/g, " ").trim();
+      if (text) return text;
+    }
+    return "Menu";
+  };
+
+  const syncMenuName = (el: HTMLElement | null): void => {
+    if (component.element.hasAttribute("aria-labelledby")) return;
+    const current = component.element.getAttribute("aria-label");
+    if (!current || current === autoLabel) {
+      autoLabel = openerName(el);
+      component.element.setAttribute("aria-label", autoLabel);
+    }
+  };
+
   // Initialize with provided opener
   const { element, component: openerComponent } = resolveOpener(config.opener);
   if (element) setupOpenerEvents({ element, component: openerComponent });
+  else if (!config.listbox) syncMenuName(null);
 
   // Register with lifecycle if available
   if (component.lifecycle) {
@@ -418,6 +441,7 @@ const withOpener =
   // Listen for menu state changes to update opener
   component.on("open", () => {
     if (state.openerElement && !config.listbox) {
+      syncMenuName(state.openerElement);
       state.openerElement.setAttribute("aria-expanded", "true");
       setOpenerActive(true);
     }

@@ -199,7 +199,7 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
     let { told } = record;
     if (!told) {
       told = record.told = [NaN, NaN, NaN, NaN];
-      element.style[vertical ? "height" : "width"] = `${layout.itemSize}px`;
+      element.style[vertical ? "height" : "width"] = `${placement.size ?? layout.itemSize}px`;
       element.style[vertical ? "width" : "height"] = "";
       const origin = vertical ? 0 : record.origin ?? 0;
       // The slides start at the inline-start edge, and the translation is negated.
@@ -261,9 +261,12 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
     updateSlide(index, slide) {
       const record = records[index];
       if (!record) return api;
-      record.slide = check(slide);
+      const next = check(slide);
+      const resized = next.itemWidth !== record.slide.itemWidth;
+      record.slide = next;
       record.element?.replaceChildren(...make(record).childNodes);
       label(record);
+      if (resized) onChange();
       return api;
     },
     getSlide: (index) => records[index]?.slide ?? null,
