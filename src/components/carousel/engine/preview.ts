@@ -44,11 +44,11 @@ export const openingPreview = (
       const occurrence = alternate.stops.bounds ? record.index
         : record.index + records.length * Math.round(((first + last) / 2 - record.index) / records.length);
       place(occurrence, placement);
-      const { start, inset, fade, offscreen } = placement;
+      const { start, inset, fade, offscreen, size: span } = placement;
       const visible = occurrence >= first && occurrence <= last && !offscreen;
       const selector = previewItem(record.index);
       rules.push(`${selector}{`
-        + `${vertical ? "height" : "width"}:${alternate.itemSize}px!important;`
+        + `${vertical ? "height" : "width"}:${span ?? alternate.itemSize}px!important;`
         + `visibility:${visible ? "visible" : "hidden"}!important;`
         + `${vertical ? `transform:${transformOf(start, 1, true)}!important;` : `${inlinePlacement(start)};`}`
         + `clip-path:${clipOf(inset, vertical, `var(--${prefix}-carousel-corner)`) || "none"}!important;`
@@ -74,6 +74,6 @@ export const serverCarouselSize = (host: HTMLElement): { size: number } | undefi
   const vertical = host.getAttribute("variant") === CAROUSEL_VARIANTS.FULL_SCREEN;
   const dimension = vertical ? host.style.height : host.style.width;
   const pixels = dimension?.match(/^(\d+(?:\.\d+)?)px$/)?.[1];
-  const size = pixels ? Math.max(1, Math.round(Number(pixels))) : vertical ? innerHeight : innerWidth;
-  return { size };
+  if (pixels === undefined) return { size: vertical ? innerHeight : innerWidth };
+  return { size: Math.max(1, Math.round(Number(pixels))) };
 };

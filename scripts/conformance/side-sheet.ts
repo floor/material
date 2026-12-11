@@ -1,5 +1,6 @@
+import type { ButtonComponent, ButtonConfig } from "../../src/components/button/types";
 import type { SideSheetComponent, SideSheetConfig } from "../../src/components/side-sheet/types";
-import type { Case } from "./measure";
+import { selectFixtureCases, type Case } from "./measure";
 import { fieldProperties, interaction, part, runFieldFixture, type ReadState } from "./field-fixture";
 
 type Config = {
@@ -10,10 +11,13 @@ type Config = {
   top?: boolean;
   noClose?: boolean;
   detached?: boolean;
+  action?: boolean;
+  /** The probe context the detached tokens name; not a component option. */
+  scope?: string;
 };
 
 const mount: Case["mount"] = (mtrl, host, data) => {
-  const { direction, top, noClose, ...options } = data as Config;
+  const { direction, top, noClose, action, ...options } = data as Config;
   const page = window as Window & { measuredSideSheet?: SideSheetComponent };
   page.measuredSideSheet?.destroy();
   document.documentElement.dir = direction;
@@ -23,8 +27,11 @@ const mount: Case["mount"] = (mtrl, host, data) => {
   const opener = document.createElement("button");
   opener.textContent = "Open sheet";
   host.append(opener, viewport);
-  const content = document.createElement("button");
-  content.textContent = "Apply";
+  const createAction = mtrl.createButton as unknown as (settings: ButtonConfig) => ButtonComponent;
+  const content = action
+    ? createAction({ variant: "text", text: "Apply" }).element
+    : document.createElement("button");
+  if (!action) content.textContent = "Apply";
   const create = mtrl.createSideSheet as unknown as (settings: SideSheetConfig) => SideSheetComponent;
   const sheet = create({ ...options, title: "Filters", content, closeButton: !noClose, layer: top ? "top" : undefined });
   page.measuredSideSheet = sheet;
@@ -35,6 +42,8 @@ const mount: Case["mount"] = (mtrl, host, data) => {
 const sheet = ".mtrl-side-sheet";
 const prefix = `${sheet}__`;
 const close = `${prefix}close`;
+const action = `${prefix}content .mtrl-button`;
+const actionRipple = `${action} .mtrl-ripple-wave.active:not(.fade-out)`;
 const parts = [
   part("viewport", "#sheet-viewport"), part("surface", `${prefix}container`),
   part("actionRow", `${prefix}actions`), part("back", `${prefix}back`),
@@ -67,12 +76,43 @@ for (const variant of ["standard", "modal"] as const) {
   }
   for (const density of [-1,-2,-3]) add(`density/${density}`, config, "light", density);
   add("max-width", { ...config, width: 600 });
-  if (variant === "modal") add("detached", { ...config, detached: true });
+  // The detached case carries the scope the detached tokens name.
+  if (variant === "modal") add("detached", { ...config, detached: true, scope: "detached" });
   add("no-close", { ...config, noClose: true });
+  if (variant !== "standard") continue;
+  cases.push({
+    id: "standard/probe/headline", mount, config, properties, before: 480,
+    parts: [...parts, part("label-text", `${prefix}title`)],
+    declaredGaps: [{
+      part: "surface-tint-layer",
+      reason: "The docked sheet paints its surface directly without a separate tint layer.",
+      disposition: "literal",
+    }, {
+      part: "divider",
+      reason: "The docked sheet does not paint a divider.",
+      disposition: "literal",
+    }],
+  });
+  for (const state of ["hover", "focus", "pressed"] as const) {
+    cases.push({
+      id: `standard/probe/action/${state}`, mount, config: { ...config, action: true },
+      properties, state, before: 480,
+      parts: [
+        part("stateTarget", action), ...parts, part("action", `${action} .mtrl-button__text`),
+        state === "pressed" ? part("action.state-layer", actionRipple) : part("action.state-layer", action, "::before"),
+        ...interaction("verifiedState", action, state),
+      ],
+      stateProbe: {
+        target: { selector: action, document: true },
+        ...(state === "pressed" && { marker: { selector: actionRipple, document: true } }),
+      },
+    });
+  }
 }
 
 await runFieldFixture("side-sheet", cases, id => [
   "viewport", "surface", "header", "title", "content",
   ...(id.endsWith("no-close") ? [] : ["close", "icon"]),
+  ...(id.includes("/probe/action/") ? ["action", "action.state-layer"] : []),
   ...(id.startsWith("modal/") ? [id.includes("/top/") ? "backdrop" : "scrim"] : []),
-]);
+], selectFixtureCases(cases).some(row => row.id.includes("/probe/action/")));

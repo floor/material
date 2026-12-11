@@ -56,18 +56,7 @@ export const releaseSupportingRow = (root: HTMLElement, className: string): void
   if (row && !row.children.length) row.remove();
 };
 
-/** Adds one id to an ARIA id list, keeping the ids already there */
-export const addIdRef = (element: Element, attribute: string, id: string): void => {
-  const ids = (element.getAttribute(attribute) || "").split(/\s+/).filter(Boolean);
-  if (!ids.includes(id)) element.setAttribute(attribute, [...ids, id].join(" "));
-};
-
-/** Removes one id from an ARIA id list, and the attribute once it is empty */
-export const removeIdRef = (element: Element, attribute: string, id: string): void => {
-  const ids = (element.getAttribute(attribute) || "").split(/\s+/).filter((ref) => ref && ref !== id);
-  if (ids.length) element.setAttribute(attribute, ids.join(" "));
-  else element.removeAttribute(attribute);
-};
+export { addIdRef, removeIdRef } from "../../../core/dom/attributes";
 
 interface SlotHost {
   element: HTMLElement;

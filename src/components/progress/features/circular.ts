@@ -106,10 +106,9 @@ export const drawCircularProgress = (
 
   ctx.clearRect(0, 0, width, height);
 
-  // The wavelength is a fixed 15dp at the default 40dp size and grows with it,
-  // so the waveform keeps its proportions (M3: "the waveform should scale
-  // with the size")
-  const scale = size / PROGRESS_MEASUREMENTS.CIRCULAR.SIZE;
+  // The wavelength is 15dp at the default 48dp wavy size (CircularProgressIndicatorTokens.LargeSize)
+  // and scales proportionally with size.
+  const scale = size / PROGRESS_MEASUREMENTS.CIRCULAR.WAVE_SIZE;
   const tokens = frame.waveTokens ?? NO_WAVE_TOKENS;
   const wavelength = tokens.wavelength ?? PROGRESS_WAVE.CIRCULAR.WAVELENGTH * scale;
   const speed = tokens.speed ?? PROGRESS_WAVE.SPEED;
@@ -124,8 +123,9 @@ export const drawCircularProgress = (
       : undefined;
 
   // Round caps add half a stroke at each end of the arc, so the gap clears it
+  // along the stroke centerline (radius), not the outer bounding box (size / 2).
   const gapPx = PROGRESS_MEASUREMENTS.CIRCULAR.GAP + strokeWidth;
-  const gapSweep = size > 0 ? (gapPx / (Math.PI * size)) * TWO_PI : 0;
+  const gapSweep = radius > 0 ? gapPx / radius : 0;
 
   if (indeterminate) {
     const { rotation, sweep } = circularIndeterminateFrame(frame.time);

@@ -5,7 +5,12 @@
 // without a check of its own runs everything. These tests keep the manifest
 // whole, so a new check or a new component cannot fall outside it unnoticed.
 import { describe, expect, test } from "bun:test";
-import { browserShards, COVERS, FAST_TIER_VARIABLE, FULL_LABEL, GROUPS, NO_CHECK_OF_ITS_OWN, SMOKE, classify, componentFolders, componentImports, dependentsOf, select } from "../../scripts/ci-checks";
+import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { browserShards, checksOfScript, COVERS, FAST_TIER_VARIABLE, FULL_LABEL, GROUPS, NO_CHECK_OF_ITS_OWN, SMOKE, classify, componentFolders, componentImports, dependentsOf, hostGroups, select } from "../../scripts/ci-checks";
+
+const { YAML } = Bun as unknown as { YAML: { parse(text: string): unknown } };
 
 const { scripts } = await Bun.file("package.json").json() as { scripts: Record<string, string> };
 const components = await componentFolders();
@@ -21,9 +26,18 @@ describe("the browser matrix", () => {
     expect(new Set(every).size).toBe(every.length);
   });
 
-  test("packs the full matrix into 23 shards with every group and engine", () => {
+  test("an explicit engine value must be one of the two, or the run is refused", () => {
+    for (const args of [["--engine"], ["--engine="], ["--engine=firefox"]]) {
+      const run = Bun.spawnSync([process.execPath, "run", "scripts/check-carousel-layout-padding.ts", ...args],
+        { stdout: "pipe", stderr: "pipe" });
+      expect(run.exitCode, args.join(" ")).not.toBe(0);
+      expect(run.stderr.toString()).toContain(args[0] === "--engine" ? "Use --engine=" : "Unknown --engine value");
+    }
+  });
+
+  test("packs the full matrix into 26 shards with every group and engine", () => {
     const shards = browserShards(GROUPS);
-    expect(shards).toHaveLength(23);
+    expect(shards).toHaveLength(26);
     expect(shards.find(shard => shard.group === "layout-count")).toEqual({
       group: "layout-count",
       browsers: "chromium",
@@ -43,11 +57,38 @@ describe("the browser matrix", () => {
 
   test("keeps long carousel groups isolated and preserves their engine sets", () => {
     const shards = browserShards(GROUPS);
-    for (const name of ["carousel-behaviour-a", "carousel-behaviour-b", "carousel-behaviour-keys"]) {
+    for (const name of ["carousel-behaviour-a", "carousel-behaviour-b", "carousel-behaviour-keys",
+      "carousel-layout-padding-chromium", "carousel-layout-padding-webkit"]) {
       expect(shards.find(shard => shard.group === name)?.groups).toEqual(GROUPS.filter(group => group.group === name));
     }
     expect(shards.find(shard => shard.group === "carousel-behaviour-keys")?.browsers).toBe("firefox webkit");
+    expect(shards.find(shard => shard.group === "carousel-layout-padding-chromium")?.browsers).toBe("chromium");
+    expect(shards.find(shard => shard.group === "carousel-layout-padding-webkit")?.browsers).toBe("webkit");
     expect(shards.find(shard => shard.group === "host-03")?.browsers).toBe("chromium webkit");
+  });
+
+  test("splits scaffold into two groups under the per-group deadline with the same engines", () => {
+    const scaffoldA = GROUPS.find(group => group.group === "scaffold-a");
+    const scaffoldB = GROUPS.find(group => group.group === "scaffold-b");
+    expect(scaffoldA?.browsers).toBe("chromium firefox webkit");
+    expect(scaffoldB?.browsers).toBe("chromium firefox webkit");
+    expect([...(scaffoldA?.checks ?? []), ...(scaffoldB?.checks ?? [])]).toEqual([
+      "scaffold:check",
+      "scaffold-server:check",
+      "scaffold-adapters:check",
+      "scaffold-split-pane:check",
+      "scaffold-pane-bars:check",
+      "scaffold-rail-regions:check",
+      "scaffold-drag-handle:check",
+      "scaffold-rulers:check",
+      "scaffold-third-pane:check",
+      "scaffold-reflow:check",
+      "scaffold-nav-swap:check",
+      "scaffold-webkit-zoom:check",
+    ]);
+    const container02 = browserShards(GROUPS).find(shard => shard.group === "container-02");
+    expect(container02?.groups.map(group => group.group)).toEqual(["scaffold-a", "scaffold-b", "chip-hit-target", "shadow-host"]);
+    expect(container02?.browsers).toBe("chromium firefox webkit");
   });
 
   test("packages only the selected check and retains its arguments and engines", () => {
@@ -102,10 +143,10 @@ describe("the fast tier", () => {
   test("a change to one component runs its checks and the smoke set", () => {
     const result = pick(["src/components/carousel/engine/windowed.ts", ".changes/carousel.md", "scripts/fixtures/sass-config-baseline.json", "test/components/carousel/carousel.test.ts"]);
     expect(result.full).toBe(false);
-    expect(result.checks.sort()).toEqual(["carousel-behaviour-a:check", "carousel-behaviour-b:check", "carousel-behaviour-keys:check", "carousel-compare:check", "carousel-engine:check", "carousel-fluid-sweep-firefox:check", "carousel-fluid-sweep-webkit:check", "carousel-fluid-sweep:check", "carousel-iframe-drag:check",
-      "carousel-reference:check", "carousel:check", "consumer:check", "core:check", "zoom-shadow:check"]);
+    expect(result.checks.sort()).toEqual(["carousel-behaviour-a:check", "carousel-behaviour-b:check", "carousel-behaviour-keys:check", "carousel-compare:check", "carousel-engine:check", "carousel-fluid-sweep-firefox:check", "carousel-fluid-sweep-webkit:check", "carousel-fluid-sweep:check", "carousel-iframe-drag:check", "carousel-layout-padding-chromium:check", "carousel-layout-padding-webkit:check",
+      "carousel-reference:check", "carousel-uncontained-widths:check", "carousel:check", "consumer:check", "core:check", "heap-budgets:check", "zoom-shadow:check"]);
     expect(result.matrix.map((group) => group.group).sort()).toEqual(["carousel-behaviour-a", "carousel-behaviour-b", "carousel-behaviour-keys", "carousel-compare", "carousel-engine",
-      "carousel-fluid", "carousel-fluid-firefox", "carousel-fluid-webkit", "carousel-reference", "components-a", "components-b", "zoom-shadow"]);
+      "carousel-fluid", "carousel-fluid-firefox", "carousel-fluid-webkit", "carousel-layout-padding-chromium", "carousel-layout-padding-webkit", "carousel-reference", "carousel-uncontained-widths", "components-a", "components-b", "heap-budgets", "zoom-shadow"]);
     // A group keeps only its selected checks, in their order.
     expect(result.matrix.find((group) => group.group === "components-a")!.checks).toEqual(["core:check", "carousel:check"]);
     expect(result.matrix.find((group) => group.group === "carousel-behaviour-keys")).toMatchObject({
@@ -120,6 +161,56 @@ describe("the fast tier", () => {
     expect(result.checks).toContain("tooltip-menu:check");
     expect(result.checks).toContain("tooltip-hide-delay:check");
     expect(result.checks).not.toContain("menu-drifts:check");
+  });
+
+  test("a button-group stylesheet runs the profile check and the density checks", () => {
+    const result = pick(["src/styles/components/_button-group.scss"]);
+    expect(result.full).toBe(false);
+    for (const check of ["button-profile:check", "preupgrade:check", "density:check", "spring-tokens:check"]) {
+      expect(result.checks).toContain(check);
+    }
+  });
+
+  test("heap-budgets:check runs for its five measured components and for src/core", () => {
+    for (const comp of ["carousel", "text-field", "button", "switch", "checkbox"]) {
+      const result = pick([`src/components/${comp}/index.ts`]);
+      expect(result.checks, comp).toContain("heap-budgets:check");
+    }
+    const coreResult = pick(["src/core/dom/focus.ts"]);
+    expect(coreResult.full).toBe(true);
+    expect(coreResult.checks).toContain("heap-budgets:check");
+  });
+
+  test("select-check-dense:check runs for select changes", () => {
+    const result = pick(["src/components/select/select.ts"]);
+    expect(result.full).toBe(false);
+    expect(result.checks).toContain("select-check-dense:check");
+  });
+
+  test("an element stylesheet runs the styles group", () => {
+    const result = pick(["src/styles/elements/_button.scss"]);
+    expect(result.full).toBe(false);
+    const styles = GROUPS.find((group) => group.group === "styles")!.checks;
+    for (const check of styles) expect(result.checks).toContain(check);
+    expect(result.checks).not.toContain("button-profile:check");
+  });
+
+  test("a check that reads a component stylesheet is tagged to that component", () => {
+    const pattern = /["']src\/styles\/(?:components|elements)\/_([^"'/]+)\.scss["']/g;
+    const misses: string[] = [];
+    for (const file of readdirSync("scripts").filter((name) => /^check-[\w.-]+\.ts$/.test(name))) {
+      const checks = checksOfScript(`scripts/${file}`, scripts);
+      if (!checks.length) continue;
+      const text = readFileSync(join("scripts", file), "utf8");
+      for (const match of text.matchAll(pattern)) {
+        const name = match[1]!;
+        if (!components.has(name)) continue;
+        for (const check of checks) {
+          if (!COVERS[check]?.includes(name)) misses.push(`${check} reads ${name} in scripts/${file}`);
+        }
+      }
+    }
+    expect(misses).toEqual([]);
   });
 
   test("two components run both sets", () => {
@@ -359,5 +450,151 @@ describe("the full-ci label", () => {
     expect(pick(["src/core/dom/direction.ts"]).forced).toBe(false);
     expect(pick(["docs/guide.md"]).forced).toBe(false);
     expect(select({ components, scripts, imports, fastTier: true, base: "main", labels: [FULL_LABEL] }).forced).toBe(false);
+  });
+});
+
+describe("push to next", () => {
+  test("runs only the host-* browser groups on push to refs/heads/next", () => {
+    for (const fastTier of [true, false]) {
+      const result = select({ event: "push", ref: "refs/heads/next", components, scripts, imports, fastTier });
+      expect(result.full).toBe(false);
+      expect(result.forced).toBe(false);
+      expect(result.matrix).toEqual(hostGroups());
+      expect(result.checks).toEqual(hostGroups().flatMap((group) => [...group.checks]));
+      expect(browserShards(result.matrix).map((shard) => shard.group)).toEqual(["host-01", "host-02", "host-03"]);
+    }
+  });
+
+  test("keeps push to main, merge_group, and schedule on the full matrix", () => {
+    for (const [event, ref] of [
+      ["push", "refs/heads/main"],
+      ["merge_group", "refs/heads/gh-readonly-queue/main/pr-1-deadbeef"],
+      ["schedule", "refs/heads/main"],
+    ] as const) {
+      const result = select({ event, ref, components, scripts, imports, fastTier: true });
+      expect(result.full).toBe(true);
+      expect(result.forced).toBe(false);
+      expect(result.matrix.length).toBe(GROUPS.length);
+    }
+  });
+
+  test("wires push to next and event/ref env vars in .github/workflows/ci.yml", async () => {
+    const workflow = YAML.parse(await Bun.file(".github/workflows/ci.yml").text()) as {
+      on: { push: { branches: string[] } };
+      jobs: {
+        changes: { steps: { id?: string; env?: Record<string, string> }[] };
+        package: { steps: { name?: string; run?: string }[] };
+      };
+    };
+    expect(workflow.on.push.branches).toEqual(["main", "next"]);
+    const selectStep = workflow.jobs.changes.steps.find((step) => step.id === "select");
+    expect(selectStep?.env?.CI_EVENT_NAME).toBe("${{ github.event_name }}");
+    expect(selectStep?.env?.CI_REF).toBe("${{ github.ref }}");
+
+    const sizeStep = workflow.jobs.package.steps.find((step) => step.name === "Find the merged PR size explanation");
+    expect(sizeStep?.run).toBeDefined();
+
+    const runLookup = (eventName: string, ref: string, sha: string): string => {
+      const dir = mkdtempSync(join(tmpdir(), "ci-size-lookup-"));
+      try {
+        mkdirSync(join(dir, "analysis"), { recursive: true });
+        mkdirSync(join(dir, "bin"), { recursive: true });
+        const payload = JSON.stringify([
+          { merged_at: "2026-12-07T14:00:00Z", merge_commit_sha: sha, base: { ref: "main" }, body: "Size: main explanation" },
+          { merged_at: "2026-12-07T14:00:00Z", merge_commit_sha: sha, base: { ref: "next" }, body: "Size: next explanation" },
+        ]);
+        writeFileSync(join(dir, "pulls.json"), payload);
+        writeFileSync(join(dir, "bin", "gh"), `#!/usr/bin/env bash\ncat "${join(dir, "pulls.json")}"\n`, { mode: 0o755 });
+        writeFileSync(join(dir, "bin", "git"), `#!/usr/bin/env bash\necho "${sha}"\n`, { mode: 0o755 });
+        const proc = Bun.spawnSync(["bash", "-euo", "pipefail", "-c", sizeStep!.run!], {
+          cwd: dir,
+          stdout: "pipe",
+          stderr: "pipe",
+          env: {
+            ...process.env,
+            PATH: `${join(dir, "bin")}:${process.env.PATH ?? ""}`,
+            GITHUB_EVENT_NAME: eventName,
+            GITHUB_REF: ref,
+            GITHUB_SHA: sha,
+            GITHUB_REPOSITORY: "floor/material",
+          },
+        });
+        expect(proc.exitCode, proc.stderr ? proc.stderr.toString() : "").toBe(0);
+        return readFileSync(join(dir, "analysis", "size-push-pr-body.txt"), "utf8").trim();
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    };
+
+    const sha = "0123456789abcdef0123456789abcdef01234567";
+    expect(runLookup("push", "refs/heads/next", sha)).toBe("Size: next explanation");
+    expect(runLookup("push", "refs/heads/main", sha)).toBe("Size: main explanation");
+    expect(runLookup("schedule", "refs/heads/main", sha)).toBe("Size: next explanation");
+  });
+
+  test("reports growth as warnings only on pushes to next and nightly schedule", () => {
+    const dir = mkdtempSync(join(tmpdir(), "ci-size-policy-"));
+    const base = join(dir, "base");
+    const head = join(dir, "head");
+    const script = resolve("scripts/size-report.ts");
+    try {
+      for (const [tree, packageBytes, componentBytes] of [[base, 1000, 100], [head, 4000, 1500]] as const) {
+        const analysis = join(tree, "analysis");
+        mkdirSync(analysis, { recursive: true });
+        writeFileSync(join(analysis, "package-size.json"), JSON.stringify({
+          rows: [{ name: "Packed", gate: "packed", bytes: packageBytes }],
+          package: { size: packageBytes },
+        }));
+        writeFileSync(join(analysis, "component-size.json"), JSON.stringify({
+          rows: [{ name: "Button gzip", gate: "component-gzip", bytes: componentBytes }],
+        }));
+      }
+
+      const run = (event: string, ref: string, body = "") => {
+        writeFileSync(join(head, "analysis", "size-push-pr-body.txt"), body);
+        return Bun.spawnSync([process.execPath, script], {
+          cwd: head,
+          stdout: "pipe",
+          stderr: "pipe",
+          env: {
+            ...process.env,
+            GITHUB_EVENT_NAME: event, GITHUB_REF: ref, GITHUB_EVENT_PATH: "", GITHUB_STEP_SUMMARY: "",
+            MTRL_SIZE_BASE: base, MTRL_SIZE_TAG: "v3.17.4", MTRL_SIZE_RELEASE: "false",
+          },
+        });
+      };
+
+      for (const [event, ref] of [
+        ["push", "refs/heads/next"],
+        ["schedule", "refs/heads/main"],
+        ["schedule", "refs/heads/next"],
+      ] as const) {
+        for (const body of ["", "Size: explained growth"]) {
+          const result = run(event, ref, body);
+          expect(result.exitCode, result.stderr.toString()).toBe(0);
+          const warnings = result.stdout.toString().split("\n").filter(line => line.startsWith("::warning"));
+          expect(warnings).toHaveLength(2);
+          expect(warnings[0]).toContain("Packed grew by 3000 B");
+          expect(warnings[1]).toContain("Button gzip grew by 1400 B");
+          const report = readFileSync(join(head, "analysis", "size-report.md"), "utf8");
+          expect(report).toContain("| Packed | 1,000 B | 4,000 B | +3,000 B |");
+          expect(report).toContain("| Button gzip | 100 B | 1,500 B | +1,400 B |");
+        }
+      }
+
+      for (const [event, ref] of [
+        ["pull_request", "refs/pull/1/merge"],
+        ["push", "refs/heads/main"],
+        ["merge_group", "refs/heads/gh-readonly-queue/main/pr-1-deadbeef"],
+      ] as const) {
+        const result = run(event, ref);
+        expect(result.exitCode).toBe(1);
+        expect(result.stderr.toString()).toContain("Add a Size: line to the PR body");
+        expect(result.stdout.toString()).not.toContain("::warning");
+        expect(run(event, ref, "Size: explained growth").exitCode).toBe(0);
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

@@ -29,7 +29,7 @@ import createTextField from "../components/text-field";
 import { checkTrailingLabel } from "../components/text-field/api";
 import type { TextFieldComponent, TextFieldConfig, TextFieldTrailingPayload } from "../components/text-field/types";
 import { defineElement, type AttributeValue, type DefineOptions, type ElementHost, type ElementInstance, type ElementSpec } from "./define";
-import { keepingFloatedLabel, keepingText, retainFloatedLabel, TEXT_ORIGIN } from "./keep-text";
+import { keepingText, TEXT_ORIGIN } from "./keep-text";
 
 /** The text field, with the methods the element adds to it. */
 export type TextFieldElementComponent = TextFieldComponent & {
@@ -205,7 +205,7 @@ const textFieldSpec = {
       state: true,
     },
   },
-  keep: keepingFloatedLabel(keepingText(canKeepText, host => { upgradedText.add(host); })),
+  keep: keepingText(canKeepText, host => { upgradedText.add(host); }),
   form: {
     value: (c) => c.getValue(),
     control: (c) => c.input,
@@ -217,7 +217,6 @@ const textFieldSpec = {
     disable: (c, disabled) => void (disabled ? c.disable() : c.enable()),
   },
   setup: (host, c) => {
-    retainFloatedLabel(host, c.element);
     // The rendered input records its original type before any script can
     // switch it. The marker also distinguishes older markup at upgrade.
     c.input.setAttribute(TEXT_ORIGIN, acceptsState(host, c) ? "editable" : "protected");
@@ -239,9 +238,40 @@ const textFieldSpec = {
     };
     input.addEventListener("input", stop);
     input.addEventListener("keydown", onEnter);
+    // A blocked form submission fires `invalid` on the form-associated host;
+    // mirror it into the error state and clear on a subsequent submit or reset
+    // unless the host carries an explicit `error` attribute.
+    let validationError = false;
+    let watchedForm: HTMLFormElement | null = null;
+    const detachForm = (): void => {
+      watchedForm?.removeEventListener("submit", onFormClear);
+      watchedForm?.removeEventListener("reset", onFormClear);
+      watchedForm = null;
+    };
+    const onFormClear = (): void => {
+      if (!validationError) return;
+      validationError = false;
+      detachForm();
+      if (!host.hasAttribute("error")) c.setError(false);
+    };
+    const onInvalid = (): void => {
+      if (c.isError()) return;
+      validationError = true;
+      c.setError(true);
+      const form = host.internals?.form ?? null;
+      if (form !== watchedForm) {
+        detachForm();
+        watchedForm = form;
+        form?.addEventListener("submit", onFormClear);
+        form?.addEventListener("reset", onFormClear);
+      }
+    };
+    host.addEventListener("invalid", onInvalid);
     return () => {
       input.removeEventListener("input", stop);
       input.removeEventListener("keydown", onEnter);
+      host.removeEventListener("invalid", onInvalid);
+      detachForm();
     };
   },
 } satisfies ElementSpec<TextFieldElementComponent>;

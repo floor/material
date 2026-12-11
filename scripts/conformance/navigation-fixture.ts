@@ -13,19 +13,27 @@ type NavigationFixture = {
   component: string;
   mount: Case["mount"];
   item: string;
-  variants: Record<string, { config: object; parts: Part[]; geometryOnly?: boolean }>;
+  variants: Record<string, {
+    config: object;
+    parts: Part[];
+    geometryOnly?: boolean;
+    include?: (config: NavigationCase, density: number) => boolean;
+  }>;
+  additionalCases?: readonly Case[];
 };
 
-export async function measureNavigation({ component, variants, mount, item }: NavigationFixture) {
+export async function measureNavigation({ component, variants, mount, item, additionalCases = [] }: NavigationFixture) {
   const engine = fixtureEngine();
   const cases: Case[] = [];
-  for (const [variant, { config, parts, geometryOnly }] of Object.entries(variants)) {
+  for (const [variant, { config, parts, geometryOnly, include }] of Object.entries(variants)) {
     const add = (scheme: NavigationCase["scheme"], direction: NavigationCase["direction"], selected: boolean, state: State, density = 0) => {
+      const navigation = { scheme, direction, selected, disabled: state === "disabled", state };
+      if (include && !include(navigation, density)) return;
       const interaction = { hover: ":hover", pressed: ":active", focus: ":focus" }[state as "hover" | "pressed" | "focus"];
       cases.push({
         id: [variant, scheme, direction, selected ? "selected" : "unselected", state, density].join("/"),
         scheme, state, density, mount, focusTarget: state === "focus" ? item : undefined,
-        config: { ...config, scheme, direction, selected, disabled: state === "disabled", state },
+        config: { ...config, ...navigation },
         properties: [...CONFORMANCE_PROPERTIES, "fill", "direction", "alignItems", "justifyContent", "flexDirection", "position",
           "paddingInlineStart", "paddingInlineEnd", "paddingBlockStart", "paddingBlockEnd", "marginBlockStart", "visibility", "overflowX"],
         parts: [
@@ -52,7 +60,7 @@ export async function measureNavigation({ component, variants, mount, item }: Na
       add(scheme, "ltr", false, "disabled");
     }
   }
-  const wanted = selectFixtureCases(cases);
+  const wanted = selectFixtureCases([...cases, ...additionalCases]);
   const harness = await createConformanceHarness({ component, engine });
   const errors: string[] = [];
   harness.page.on("pageerror", error => errors.push(error.message));

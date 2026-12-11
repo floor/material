@@ -83,10 +83,12 @@ function rowVariant(row: VariantRow, component: string, fixtureCase = fixtureCas
 }
 
 function referenceQualifiers(text: string, axis: readonly string[], component: string): string[] {
+  // `label-text` is a property name, not a `text` button treatment.
+  const withoutProperty = text.replace(/\blabel[- ]text\b/g, "label");
   // The navigation specs also call their horizontal bar short and their vertical bar tall.
   const withAliases = (component === "navigation-bar" || component === "navigation-rail") && axis.includes("horizontal")
-    ? words(text).replace(/\bshort\b/g, "horizontal").replace(/\btall\b/g, "vertical")
-    : text;
+    ? words(withoutProperty).replace(/\bshort\b/g, "horizontal").replace(/\btall\b/g, "vertical")
+    : withoutProperty;
   return qualifiers(withAliases, axis);
 }
 

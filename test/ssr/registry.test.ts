@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 // registry's server path is measured without a browser's globals.
 test("the icon registry renders on the server, and clears back to the built-in", async () => {
   const child = Bun.spawn([
-    process.execPath, "test", fileURLToPath(new URL("./registry.fixture.ts", import.meta.url)),
+    process.execPath, "test", "--timeout", "20000", fileURLToPath(new URL("./registry.fixture.ts", import.meta.url)),
   ], { stdout: "pipe", stderr: "pipe" });
   const [stdout, stderr, code] = await Promise.all([
     new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited,

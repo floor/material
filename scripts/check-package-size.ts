@@ -46,14 +46,14 @@ try {
     "The build's nested manifest is packed; it has no export or runtime role",
   );
   // Which README and manifest ship. The fixture packs what publish.yml's step
-  // makes of the tree, so these hold for a release: npm's page shows the short
-  // README, the repository's long one stays on GitHub, and the manifest carries
-  // nothing only the repository uses.
+  // makes of the tree. Before the shared README, the publish step copied the
+  // separate npm README over it. Only the resulting root README ships.
   const paths = (pack.files as { path: string }[]).map(file => file.path);
   assert.deepEqual(paths.filter(path => /readme/i.test(path)), ["README.md"], "The package ships one README, at its root");
   const shipped = await Bun.file(join(fixture.installed, "README.md")).text();
-  assert.equal(shipped, await Bun.file("npm-readme.md").text(), "The packed README.md is not npm-readme.md");
-  assert.notEqual(shipped, await Bun.file("README.md").text(), "npm-readme.md and README.md are the same file");
+  const legacyReadme = Bun.file("npm-readme.md");
+  const sourceReadme = await legacyReadme.exists() ? legacyReadme : Bun.file("README.md");
+  assert(shipped === await sourceReadme.text(), `The packed README.md differs from ${sourceReadme.name}`);
   const published = await Bun.file(join(fixture.installed, "package.json")).json() as Record<string, unknown>;
   for (const key of ["scripts", "eslintConfig", "typedocOptions"]) {
     assert(!(key in published), `The packed manifest still has "${key}"`);
@@ -323,6 +323,10 @@ try {
     { name: "slider-css", code: "import 'material/styles/base'; import 'material/styles/slider';" },
     { name: "full-css", code: "import 'material/styles';" },
   ];
+  // The release baseline may predate the optional look.
+  if (exportKeys.includes("./styles/md2.css")) {
+    fixtures.push({ name: "md2-css", code: "import 'material/styles/md2.css';" });
+  }
   for (const fixture of fixtures) {
     const entry = join(temporary, `${fixture.name}.ts`);
     await writeFile(entry, fixture.code);
@@ -336,7 +340,11 @@ try {
     rows.push({ name: `Packed ${fixture.name} gzip`, bytes: sizes[fixture.name].gzip });
     if (css) {
       const text = new TextDecoder().decode(bytes);
-      assert(text.includes("--mtrl-sys-color-primary"), "CSS base theme was discarded");
+      if (fixture.name === "md2-css") {
+        assert(text.includes("data-style") && text.includes("md2"), "The scoped MD2 stylesheet was discarded");
+      } else {
+        assert(text.includes("--mtrl-sys-color-primary"), "CSS base theme was discarded");
+      }
       if (fixture.name === "base-lite-css") {
         assert(text.includes("--mtrl-ref-typeface-plain") && text.includes("--mtrl-sys-shape-corner-"), "base-lite tokens were discarded");
         assert(text.includes("prefers-reduced-motion"), "base-lite lost the global reduced-motion switch");

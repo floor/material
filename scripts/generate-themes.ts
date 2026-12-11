@@ -105,13 +105,6 @@ export const THEMES: ThemeSpec[] = [
     variant,
     standalone: true,
   })),
-  // The audited themes, regenerated from their seeds: the hand-set
-  // values failed contrast or drifted from M3's tones.
-  { name: "desert", description: "Road Runner desert: sand, with a sky-blue secondary.", seed: "#9a7a3e", secondary: "#4a87c4", variant: "tonal-spot" },
-  { name: "summer", description: "Summer: mid blue, with a sunflower-yellow secondary.", seed: "#4196cb", secondary: "#f3c649", variant: "tonal-spot" },
-  { name: "brownbeige", description: "Espresso brown, with a beige secondary.", seed: "#3e2723", secondary: "#d7cdb7", variant: "tonal-spot" },
-  { name: "sageivory", description: "Sage, with an ivory secondary.", seed: "#7d8c73", secondary: "#f0ecd5", variant: "tonal-spot" },
-  { name: "tealcaramel", description: "Petrol teal, with a caramel secondary.", seed: "#2b4d56", secondary: "#9a6433", variant: "tonal-spot" },
   // M3's high-contrast scheme: every text pair at 7:1 or more.
   { name: "highcontrast", description: `M3 high contrast (contrastLevel 1.0) from the baseline seed ${BASELINE_SEED}.`, seed: BASELINE_SEED, variant: "tonal-spot", contrast: 1 },
 ];
@@ -277,7 +270,7 @@ ${renderContrast(spec, tokens)}`;
  * audit found them M3-faithful). Only their fixed roles are generated, from
  * the theme's own primary, secondary and tertiary.
  */
-export const KEPT_THEMES = ["ocean", "forest", "spring", "sunset", "autumn"];
+export const KEPT_THEMES: string[] = [];
 
 const FIXED_START = "    // fixed roles: generated, do not edit";
 const FIXED_END = "    // end of fixed roles";
@@ -440,13 +433,7 @@ export const renderThemes = (): Record<string, string> => ({
 export const BASELINE_THEME_NAME = "baseline";
 
 /** The authored themes' documented source seeds; `null` where none is recorded. */
-export const AUTHORED_ORIGIN_SEEDS: Readonly<Record<string, string | null>> = {
-  autumn: null,
-  forest: "#4b5d3a",
-  ocean: "#006c9c",
-  spring: "#76d275",
-  sunset: "#d35400",
-};
+export const AUTHORED_ORIGIN_SEEDS: Readonly<Record<string, string | null>> = {};
 
 /** The documented source seed of an authored theme, from its own standard-block comments, or `null`. */
 export const authoredSeedComments = (name: string): string | null => {

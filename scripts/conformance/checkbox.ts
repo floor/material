@@ -67,6 +67,42 @@ for (const checked of [false, true]) {
   }
 }
 
+// Read the actual check glyph separately from its outline box. In the unchecked
+// state the shipped SVG remains in the DOM but is collapsed to scale(0).
+const glyphParts = parts.map(part => part.name === "icon" ? { ...part, name: "box" }
+  : part.name === "icon svg" ? { ...part, name: "icon" } : part);
+for (const state of ["rest", "hover", "focus", "pressed", "disabled"] as const) {
+  cases.push({
+    id: `probe/glyph/unselected/${state}`, mount, state,
+    config: { checked: false, toggle: true, selected: false, disabled: state === "disabled" },
+    parts: glyphParts,
+    stateProbe: { target: { selector: ".mtrl-checkbox__input" }, selection: "unselected" },
+    declaredGaps: [{
+      part: "icon",
+      reason: "The unselected checkbox does not paint a check glyph.",
+      disposition: "literal",
+    }],
+  });
+}
+cases.push({
+  id: "probe/glyph/selected/disabled", mount, state: "disabled",
+  config: { checked: true, toggle: true, selected: true, disabled: true },
+  parts: glyphParts,
+  stateProbe: { target: { selector: ".mtrl-checkbox__input" }, selection: "selected" },
+});
+
+// Target the native .mtrl-checkbox__input for focus and disabled witnesses so
+// every focus/disabled case carries a verified proof.
+for (const entry of cases) {
+  const hasVerified = entry.parts.some(part => part.name === "verifiedState");
+  if (entry.state === "focus") {
+    entry.focusTarget ??= ".mtrl-checkbox__input";
+    if (!hasVerified) entry.parts = [...entry.parts, { name: "verifiedState", selector: ".mtrl-checkbox__input:focus-visible" }];
+  } else if (entry.state === "disabled" && !hasVerified) {
+    entry.parts = [...entry.parts, { name: "verifiedState", selector: ".mtrl-checkbox__input:disabled" }];
+  }
+}
+
 const chosen = selectFixtureCases(cases);
 const engine = fixtureEngine();
 

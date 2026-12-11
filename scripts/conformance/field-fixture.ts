@@ -4,7 +4,7 @@ import { CONFORMANCE_PROPERTIES,createConformanceHarness, fixtureEngine, selectF
 export const fieldProperties = [...CONFORMANCE_PROPERTIES,
   "minWidth","paddingInlineStart","paddingInlineEnd","paddingBlockStart","paddingBlockEnd",
   "marginInlineStart","marginInlineEnd","marginBlockStart","marginBlockEnd","overflowY",
-  "borderBottomColor","borderLeftColor","borderTopStyle","visibility","direction","caretColor","fill","filter",
+  "borderBottomColor","borderLeftColor","borderTopStyle","visibility","direction","caretColor","fill","filter","backgroundImage",
 ] as const;
 
 export const part = (name: string, selector: string, pseudo?: Part["pseudo"]): Part => ({name,selector,pseudo,document:true});

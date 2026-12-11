@@ -70,12 +70,13 @@ const stage = (frame) => {
 const round = (node) => (node && node.getClientRects().length ? `${Math.round(node.getBoundingClientRect().width)} px` : "not shown");
 
 // One mail scaffold in a frame, with buttons that set the frame's width.
-const mail = (body, { layout = "list-detail", width = 900, widths = [360, 700, 900, 1300], messages = MAIL } = {}) => {
+const mail = (body, { layout = "list-detail", width = 900, widths = [360, 700, 900, 1300], messages = MAIL, reflow = false } = {}) => {
   const frame = document.createElement("div");
   frame.className = "frame";
   frame.style.width = `${width}px`;
   const scaffold = document.createElement("m-scaffold");
   scaffold.setAttribute("layout", layout);
+  if (reflow) scaffold.setAttribute("reflow", "");
 
   const bar = document.createElement("m-app-bar");
   bar.slot = "top";
@@ -239,6 +240,23 @@ scenario(section(main, "Variants & sizes"), {
       button("Toggle RTL", () => scaffold.dir = scaffold.dir === "rtl" ? "ltr" : "rtl"),
       button("Toggle 0.6× zoom", () => frame.style.zoom = frame.style.zoom === "0.6" ? "1" : "0.6"),
     );
+  },
+});
+
+let reflowed;
+scenario(section(main, "Variants & sizes"), {
+  title: "Reflow: the supporting pane stacks below",
+  lookFor: "Press 560 px, then 900 px. At the narrow width both panes show, the supporting pane under the main one; at 900 px they sit side by side.",
+  expected: "Under 840 px both panes show with the supporting pane stacked below the main pane; the page and Tab order follow that order, and focus and scroll inside the panes are kept across the change. Without reflow the narrow width keeps one pane.",
+  measure: () => {
+    const { scaffold } = reflowed;
+    const main = readPane(scaffold, "main").getBoundingClientRect();
+    const supporting = readPane(scaffold, "supporting").getBoundingClientRect();
+    const stacked = supporting.top >= main.top && Math.abs(supporting.left - main.left) < 2 && supporting.top >= main.bottom - 2;
+    return `Frame ${Math.round(scaffold.getBoundingClientRect().width)} px · shown: ${scaffold.visible.join(" + ") || "none"} · stacked ${stacked} · main ${Math.round(main.width)}×${Math.round(main.height)} px at ${Math.round(main.left)},${Math.round(main.top)} · supporting ${Math.round(supporting.width)}×${Math.round(supporting.height)} px at ${Math.round(supporting.left)},${Math.round(supporting.top)}`;
+  },
+  mount: (body) => {
+    reflowed = mail(body, { layout: "supporting-pane", reflow: true, width: 560, widths: [560, 900, 1300] });
   },
 });
 

@@ -67,14 +67,14 @@ const STYLESHEET_CHECKS: readonly string[] = [
  * Check scripts the browser matrix does not select.
  * `checksOfScript` only sees GROUPS, so an unlisted file used to select every
  * check. Each entry names the command the guard runs instead.
- * `heap-budgets:check` is the package.json command. The ceilings stay in the script.
+ * `heap-budgets:check` is the package.json command. The ceilings stay in the script
+ * and the ceiling rule rewrites one in the same edit that lowers or, with a
+ * stated reason, raises it.
  * The review-current reporter requires GitHub event context. Its fixtures in
  * test/build/review-current.test.ts cover the script in the local guard. The
  * helper `scripts/review-current.ts` stays on the wide path.
  */
 export const STANDALONE_CHECK_SCRIPTS: Readonly<Record<string, readonly string[]>> = {
-  "scripts/check-heap-budgets.ts": ["heap-budgets:check"],
-  "scripts/check-select-check-dense.ts": ["select-check-dense:check"],
   "scripts/check-review-current.ts": ["bun test test/build"],
 };
 

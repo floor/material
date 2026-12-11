@@ -1,7 +1,7 @@
 import { dirname, join, resolve } from "node:path";
 import { closeSync, mkdtempSync, openSync, rmSync } from "node:fs";
 import { mkdir, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { availableParallelism, tmpdir } from "node:os";
 import { createRequire } from "node:module";
 import type referencePin from "../../conformance/reference.json";
 import { canonicalJson, matrixMeasurementHash, sourceHash } from "./matrix-hash";
@@ -11,25 +11,48 @@ import {
   sameMatrixIndexContent, writeMatrixFile, type ComponentRecord, type MatrixHeader,
 } from "./matrix-store";
 import { bindings, matrixRowId } from "./matrix-bindings";
-import { colourThemes, parseColour, readColourRoles, type ResolvedColours, type ThemePalettes } from "./matrix-colours";
-import { elevationRole, measureMetric, metricProbe } from "./matrix-metrics";
+import { colourThemes, parseColour, readBlendedColourRoles, readColourRoles, solveBlendedOpacity, type ResolvedColours, type ThemePalettes } from "./matrix-colours";
+import { elevationRole, measureMetric, metricProbe, shadowColour, typographyRoleValue, typographyScalar } from "./matrix-metrics";
 import { matrixTokens } from "./matrix-reference";
+import type { StockParts } from "./real-theme-parts";
 import type { CaseResult, Engine, PartResult } from "./measure";
 import type { ComposeReference, FixtureBinding, Override, Probe, ReferenceDetails, RowBinding, SpecReference, Status } from "./matrix-types";
 
 const root = resolve(import.meta.dir, "../..");
 export const engines = ["chromium", "webkit"] as const;
+export const matrixPoolSize = Math.min(16, Math.max(1, availableParallelism()));
+
+/** Run `run` over `items` with at most `limit` workers. Results stay in input order. */
+export async function mapInOrder<T, R>(
+  items: readonly T[],
+  limit: number,
+  run: (item: T, index: number) => Promise<R>,
+): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  if (items.length === 0) return results;
+  let cursor = 0;
+  const width = Math.min(Math.max(1, limit), items.length);
+  await Promise.all(Array.from({ length: width }, async () => {
+    for (;;) {
+      const index = cursor++;
+      if (index >= items.length) return;
+      results[index] = await run(items[index]!, index);
+    }
+  }));
+  return results;
+}
 type MaterialValue = {
   value: string;
   engines: Partial<Record<Engine, string>> | null;
   resolved?: ReferenceDetails;
   resolvedEngines?: Partial<Record<Engine, ResolvedColours>>;
 };
-type FixtureReadings = { engine: Engine; measurements: Map<string, CaseResult> }[];
+export type FixtureReadings = { engine: Engine; measurements: Map<string, CaseResult> }[];
 type MatrixOptions = {
   engines?: Engine[];
   out?: string;
   components?: string[];
+  rowIds?: ReadonlySet<string>;
   readComponent?: (binding: FixtureBinding, entry: string, engines: readonly Engine[]) => Promise<FixtureReadings>;
 };
 const composeRelease = "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0";
@@ -66,8 +89,35 @@ export function comparable(value: string): string {
   if (length) return `length:${Number(length[1])}`;
   const time = /^(-?[\d.]+)\s*(ms|s)$/.exec(value);
   if (time) return `time:${Number(time[1]) * (time[2] === "s" ? 1000 : 1)}`;
+  const percent = /^(-?[\d.]+)\s*%$/.exec(value);
+  if (percent) return `percent:${Number(percent[1])}`;
   if (/^-?[\d.]+$/.test(value)) return Number(value).toString();
   return value.toLowerCase().replace(/(-?[\d.]+)\s*(?:dp|sp)\b/g, "$1px");
+}
+
+/** Normalises a Compose `*Percent` float (percentage points) to a percent string. */
+export function composeComparisonValue(reference: Pick<ComposeReference, "value" | "symbol">): string | null {
+  if (reference.value === null) return null;
+  if (reference.symbol?.endsWith("Percent") && /^-?\d+(?:\.\d+)?$/.test(reference.value)) {
+    return `${Number(reference.value)}%`;
+  }
+  return reference.value;
+}
+
+/** Parse a bound citation like "4dp minimum", "4dp (minimum)", or "32dp (maximum)". */
+export function parseBoundLimit(reference: string): { limit: number; kind: "minimum" | "maximum" } | undefined {
+  const match = /^([\d.]+)dp (?:\((minimum|maximum)\)|(minimum|maximum))$/.exec(reference);
+  if (!match) return undefined;
+  return { limit: Number(match[1]), kind: (match[2] ?? match[3]) as "minimum" | "maximum" };
+}
+
+/** Test a measured pixel string against a bound citation; returns undefined when reference is not a bound. */
+export function meetsBoundLimit(reference: string, value: string): boolean | undefined {
+  const bound = parseBoundLimit(reference);
+  if (!bound || !value.endsWith("px")) return undefined;
+  const amount = Number.parseFloat(value);
+  if (!Number.isFinite(amount)) return undefined;
+  return bound.kind === "minimum" ? amount >= bound.limit : amount <= bound.limit;
 }
 
 function getPart(row: CaseResult, name: string, id: string): PartResult {
@@ -76,8 +126,69 @@ function getPart(row: CaseResult, name: string, id: string): PartResult {
   return part;
 }
 
+function splitTopLevel(value: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < value.length; i++) {
+    const ch = value[i];
+    if (ch === "(") depth++;
+    else if (ch === ")") depth--;
+    else if (ch === "," && depth === 0) {
+      parts.push(value.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  parts.push(value.slice(start).trim());
+  return parts;
+}
+
+/** Extract the uniform CSS colour from a solid `linear-gradient(...)` layer (`"none"` -> transparent). */
+export function solidGradientColour(value: string): string | null {
+  const trimmed = value.trim();
+  if (trimmed === "none") return "rgba(0, 0, 0, 0)";
+  const match = /^linear-gradient\(([\s\S]+)\)$/i.exec(trimmed);
+  if (!match) return null;
+  const args = splitTopLevel(match[1]!);
+  const first = args[0] ?? "";
+  const stops = (/^to\s+/i.test(first) || /^-?[\d.]+(?:deg|rad|grad|turn)$/i.test(first)) ? args.slice(1) : args;
+  if (stops.length < 2) return null;
+  const colours = stops.map(stop => {
+    const colourMatch = /^(?:rgba?\([^)]*\)|color\([^)]*\)|#[\da-f]{6})/i.exec(stop.trim());
+    if (!colourMatch) return null;
+    try {
+      return { raw: colourMatch[0], parsed: parseColour(colourMatch[0]) };
+    } catch {
+      return null;
+    }
+  });
+  if (colours.some(item => item === null)) return null;
+  const base = colours[0]!;
+  if (colours.some(item => item!.parsed.hex !== base.parsed.hex || Math.abs(item!.parsed.opacity - base.parsed.opacity) > 1e-6)) {
+    return null;
+  }
+  return base.raw;
+}
+
+/** Porter-Duff source-over composite of a solid state-layer colour over a container background. */
+export function compositeOver(layer: string, container: string): { hex: string; opacity: number } {
+  const src = parseColour(layer);
+  const dst = parseColour(container);
+  const outAlpha = src.opacity + dst.opacity * (1 - src.opacity);
+  if (outAlpha === 0) return { hex: "#000000", opacity: 0 };
+  const channel = (hex: string, offset: number) => Number.parseInt(hex.slice(offset, offset + 2), 16);
+  const blend = (offset: number) => {
+    const s = channel(src.hex, offset);
+    const d = channel(dst.hex, offset);
+    const value = (s * src.opacity + d * dst.opacity * (1 - src.opacity)) / outAlpha;
+    return Math.round(value).toString(16).padStart(2, "0").toUpperCase();
+  };
+  return { hex: `#${blend(1)}${blend(3)}${blend(5)}`, opacity: Math.round(outAlpha * 100) / 100 };
+}
+
 const colourProbe = (row: RowBinding) =>
-  row.aspect === "colour" && "style" in row.probe && /(?:^color$|Color$)/.test(row.probe.style)
+  (row.aspect === "colour" || (row.m3Token && row.aspect === "focus")) &&
+    "style" in row.probe && (row.probe.shadowColour || row.probe.gradientLayer || /(?:^(?:color|fill|stroke|webkitTextFillColor)$|Color$)/.test(row.probe.style))
     ? row.probe : undefined;
 
 const outlineColourProbe = (row: RowBinding) =>
@@ -93,9 +204,9 @@ function resolveColourReference<T extends SpecReference | ComposeReference>(refe
   };
 }
 
-function compareColour(
-  probe: { part: string; style: string; backgroundUnder?: string },
-  rows: { engine: Engine; result: CaseResult }[],
+export function compareColour(
+  probe: { part: string; style: string; backgroundUnder?: string; shadowColour?: true; blendedOver?: { restCase: string; opacity: number }; gradientLayer?: true },
+  rows: { engine: Engine; measurements?: ReadonlyMap<string, CaseResult>; result: CaseResult }[],
   id: string,
 ) {
   const palettes = rows[0]!.result.themes?.palettes;
@@ -108,6 +219,8 @@ function compareColour(
       if (probe.style === "outlineColor" && style?.outlineStyle === "none") return "rgba(0, 0, 0, 0)";
       const value = style?.[probe.style];
       if (!value) throw new Error(`${id}: missing ${probe.style} measurement in ${theme}`);
+      if (probe.shadowColour) return shadowColour(value);
+      if (probe.gradientLayer) return solidGradientColour(value);
       if (probe.backgroundUnder && parseColour(value).opacity === 0) {
         const underlying = row.themes?.[theme][probe.backgroundUnder]?.style.backgroundColor;
         if (!underlying) throw new Error(`${id}: missing underlying background in ${theme}`);
@@ -115,9 +228,39 @@ function compareColour(
       }
       return value;
     };
-    return { light: read("light"), dark: read("dark"), seed: read("seed") };
+    const light = read("light");
+    const dark = read("dark");
+    const seed = read("seed");
+    return light && dark && seed ? { light, dark, seed } : null;
   });
-  const { role, transparent, resolved } = readColourRoles(readings, palettes);
+  const painted = readings.filter(reading => reading !== null);
+  if (painted.length !== readings.length) {
+    return {
+      material: { value: probe.gradientLayer ? "No measurable gradient layer colour" : "No measurable shadow colour", engines: null },
+      palettes,
+      status: (): Status => "no-value",
+      note: probe.gradientLayer
+        ? "The background-image is not a uniform solid linear-gradient layer."
+        : "The outer shadow is absent or does not carry one colour across its layers.",
+    };
+  }
+  const { role, transparent, resolved } = probe.blendedOver
+    ? readBlendedColourRoles(
+      painted,
+      rows.map(({ measurements }) => {
+        const restRow = measurements?.get(probe.blendedOver!.restCase);
+        if (!restRow) throw new Error(`${id}: missing rest case ${probe.blendedOver!.restCase}`);
+        const readRest = (theme: typeof colourThemes[number]) => {
+          const v = restRow.themes?.[theme][probe.part]?.style[probe.style];
+          if (!v) throw new Error(`${id}: missing rest ${probe.style} in ${theme}`);
+          return v;
+        };
+        return { light: readRest("light"), dark: readRest("dark"), seed: readRest("seed") };
+      }),
+      probe.blendedOver.opacity,
+      palettes,
+    )
+    : readColourRoles(painted, palettes);
   const primary = resolved[0]!;
   const comparison = role ?? (transparent ? "transparent" : null);
   const material: MaterialValue = {
@@ -129,8 +272,12 @@ function compareColour(
       resolvedEngines: Object.fromEntries(rows.map(({ engine }, index) => [engine, resolved[index]!])),
     } : {}),
   };
-  const status = (reference: string | null): Status =>
-    reference === null ? "no-value" : comparison === reference ? "match" : "drift";
+  const status = (reference: string | null): Status => {
+    if (reference === null) return "no-value";
+    if (comparison === reference || (probe.shadowColour && painted.every(reading =>
+      colourThemes.every(theme => reading[theme] === palettes[theme][reference])))) return "match";
+    return "drift";
+  };
   const note = role === null && !transparent ? "The measured colour does not resolve to a unique theme role across all three themes." : "";
   return { material, palettes, status, note };
 }
@@ -169,9 +316,20 @@ export function readProbe(cases: ReadonlyMap<string, CaseResult>, row: CaseResul
   }
   if ("read" in probe) {
     if (probe.read === "opacity") {
-      const color = style[probe.paint ?? "backgroundColor"];
+      const raw = style[probe.paint ?? "backgroundColor"];
       const ancestor = probe.opacityAncestor ? getPart(row, probe.opacityAncestor, id).style.opacity : "1";
-      if (!color || !style.opacity || !ancestor) throw new Error(`${id}: missing paint colour or opacity`);
+      if (!raw || !style.opacity || !ancestor) throw new Error(`${id}: missing paint colour or opacity`);
+      const color = probe.paint === "backgroundImage" ? solidGradientColour(raw) : raw;
+      if (color === null) throw new Error(`${id}: backgroundImage is not a solid linear-gradient layer: ${raw}`);
+      if (probe.blendedOver) {
+        const restRow = cases.get(probe.blendedOver.restCase);
+        if (!restRow) throw new Error(`${id}: missing rest case ${probe.blendedOver.restCase}`);
+        const restColor = getPart(restRow, probe.part, id).style[probe.paint ?? "backgroundColor"];
+        const palettes = row.themes?.palettes ?? restRow.themes?.palettes ?? [...cases.values()].find(c => c.themes?.palettes)?.themes?.palettes;
+        const layerHex = palettes?.light[probe.blendedOver.layerRole];
+        if (!restColor || !layerHex) throw new Error(`${id}: missing blended opacity inputs`);
+        return String(solveBlendedOpacity(color, restColor, layerHex));
+      }
       return String(decimal(parseColour(color).opacity * Number(style.opacity) * Number(ancestor)));
     }
     if (probe.read === "translateX") {
@@ -183,6 +341,7 @@ export function readProbe(cases: ReadonlyMap<string, CaseResult>, row: CaseResul
     if (style.boxShadow === "none") return "Level 0";
     const shadow = style.boxShadow.replace(/rgba?\([^)]*\)\s*/g, "");
     if (shadow === "0px 1px 2px 0px, 0px 1px 3px 1px") return "Level 1";
+    if (shadow === "0px 1px 3px 0px, 0px 4px 8px 3px") return "Level 3";
     return cssValue(style.boxShadow);
   }
   if ("transitionDuration" in probe) {
@@ -195,7 +354,16 @@ export function readProbe(cases: ReadonlyMap<string, CaseResult>, row: CaseResul
   }
   if ("gap" in probe) {
     const other = visibleRect(getPart(row, probe.relativeTo, id));
+    if (probe.gap === "vertical") return px(Math.max(other.y - rect.y - rect.height, rect.y - other.y - other.height, 0));
     return px(probe.gap === "right" ? other.x - rect.x - rect.width : other.y - rect.y - rect.height);
+  }
+  if ("styles" in probe) {
+    const values = probe.styles.map(property => {
+      const value = style[property];
+      if (value === undefined) throw new Error(`${id}: missing computed property ${property}`);
+      return cssValue(value);
+    });
+    return values[0] === values[1] ? values[0]! : values.join(" / ");
   }
   if ("sideInsets" in probe) {
     const other = getPart(row, probe.sideInsets, id).rect;
@@ -206,10 +374,17 @@ export function readProbe(cases: ReadonlyMap<string, CaseResult>, row: CaseResul
     const size = (box: typeof rect) => probe.different === "aspectRatio" ? box.width / box.height : box[probe.different];
     return Math.abs(size(rect) - size(other)) > 0.01 ? "Present" : "Absent";
   }
-  if ("widthPair" in probe) {
-    const other = cases.get(probe.widthPair);
-    if (!other) throw new Error(`${id}: missing width comparison ${probe.widthPair}`);
-    return `${px(rect.width)} / ${px(getPart(other, probe.part, id).rect.width)}`;
+  if ("widthPair" in probe || "heightPair" in probe) {
+    const axis = "widthPair" in probe ? "width" : "height";
+    const secondCase = "widthPair" in probe ? probe.widthPair : probe.heightPair;
+    const other = cases.get(secondCase);
+    if (!other) throw new Error(`${id}: missing ${axis} comparison ${secondCase}`);
+    return `${px(rect[axis])} / ${px(getPart(other, probe.part, id).rect[axis])}`;
+  }
+  if ("ratio" in probe) {
+    const base = getPart(row, probe.relativeTo, id).rect[probe.ratio];
+    if (!(base > 0)) throw new Error(`${id}: ${probe.relativeTo} has no ${probe.ratio}`);
+    return `${decimal(rect[probe.ratio] / base * 100)}%`;
   }
   if ("box" in probe) return px(rect[probe.box]);
   if ("inset" in probe) {
@@ -229,6 +404,14 @@ export function readProbe(cases: ReadonlyMap<string, CaseResult>, row: CaseResul
     if (style.outlineStyle === "none") return "No outline";
     return `${cssValue(style.outlineWidth)} ${style.outlineStyle} ${roleFor(style.outlineColor)} at ${cssValue(style.outlineOffset)}`;
   }
+  if (probe.corners) {
+    const values = probe.corners.map(corner => {
+      const value = style[corner];
+      if (!value) throw new Error(`${id}: missing ${corner} in ${row.id}/${probe.part}`);
+      return cssValue(value);
+    });
+    return values.every(value => value === values[0]) ? values[0]! : values.join(" ");
+  }
   const value = style[probe.style];
   if (!value) throw new Error(`${id}: missing ${probe.style} in ${row.id}/${probe.part}`);
   const radiusPercent = probe.resolveRadiusPercent ? /^([\d.]+)%$/.exec(value) : null;
@@ -241,7 +424,7 @@ export function readProbe(cases: ReadonlyMap<string, CaseResult>, row: CaseResul
   return colorValue(value) ? roleFor(value) : cssValue(value);
 }
 
-export async function readFixture(entry: string, ids: string[], engine: Engine, themeCases: string[] = [], metricCases: string[] = []): Promise<Map<string, CaseResult>> {
+export async function readFixture(entry: string, ids: string[], engine: Engine, themeCases: string[] = [], metricCases: string[] = [], stockParts: StockParts = {}): Promise<Map<string, CaseResult>> {
   const command = [process.execPath, join(import.meta.dir, `${entry}.ts`), `--cases=${JSON.stringify(ids)}`];
   if (ids.length === 1 && ids[0] === "behavior") command.push("--matrix-behavior");
   if (engine === "webkit") command.push("--webkit");
@@ -250,12 +433,17 @@ export async function readFixture(entry: string, ids: string[], engine: Engine, 
   if (metricCases.length) command.push(`--metric-cases=${JSON.stringify(metricCases)}`);
   const temporary = mkdtempSync(join(tmpdir(), "material-conformance-"));
   const output = join(temporary, "fixture.json");
+  const partsFile = Object.keys(stockParts).length ? join(temporary, "stock-parts.json") : undefined;
   let result: { source: string; engine: string; rows: CaseResult[] };
   try {
+    if (partsFile) await Bun.write(partsFile, JSON.stringify(stockParts));
     const fd = openSync(output, "w");
     let child: ReturnType<typeof Bun.spawn>;
     try {
-      child = Bun.spawn(command, { cwd: root, stdout: fd, stderr: "inherit" });
+      child = Bun.spawn(command, {
+        cwd: root, stdout: fd, stderr: "inherit",
+        env: { ...process.env, MATERIAL_CONFORMANCE_STOCK_PARTS: partsFile ?? "" },
+      });
     } finally {
       closeSync(fd);
     }
@@ -304,12 +492,20 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
     throw new Error("The matrix needs at least one engine with no duplicates");
   }
   const requested = options.components;
-  const selected = requested === undefined ? bindings : bindings.filter(binding => requested.includes(binding.id));
+  const componentBindings = requested === undefined ? bindings : bindings.filter(binding => requested.includes(binding.id));
+  if (options.rowIds && options.out === undefined) throw new Error("Row selection requires a separate output file");
+  const selected = options.rowIds ? componentBindings.map(binding => ({
+    ...binding, rows: binding.rows.filter(row => options.rowIds!.has(matrixRowId(binding.id, row.key))),
+  })).filter(binding => binding.rows.length) : componentBindings;
+  if (options.rowIds && selected.reduce((count, binding) => count + binding.rows.length, 0) !== options.rowIds.size) {
+    throw new Error("Unknown matrix row in the selection");
+  }
   if (requested && (!selected.length || selected.length !== requested.length)) {
     throw new Error("Specify distinct matrix component IDs from the index");
   }
-  const split = options.out === undefined && hasSplitMatrix(root);
-  if (requested && !split) throw new Error("Component-scoped measurement requires a split matrix");
+  const hasRecords = hasSplitMatrix(root);
+  const split = options.out === undefined && hasRecords;
+  if (requested && !hasRecords) throw new Error("Component-scoped measurement requires a split matrix");
   const inputHashes = split ? await matrixInputs(root, { bindings, matrixRowId }) : undefined;
   const builtSourceHash = await measuredBuildHash();
   const referencePath = "conformance/reference.json";
@@ -317,6 +513,16 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
   const referenceText = await referenceFile.text();
   const pin = JSON.parse(referenceText) as typeof referencePin;
   const overrides: Record<string, Override> = await Bun.file(join(root, "conformance", "overrides.json")).json();
+  // A generated difference is a candidate until a hand check confirms it real;
+  // the confirmed ids live with the records so the mark survives a rebind.
+  const confirmations = await Bun.file(join(root, "conformance", "drift-confirmations.json")).json()
+    .catch(() => ({ confirmed: [] as (string | { id: string; issue?: string })[] })) as
+      { confirmed?: (string | { id: string; issue?: string })[] };
+  const confirmedDrifts = new Map<string, string | undefined>();
+  for (const entry of confirmations.confirmed ?? []) {
+    if (typeof entry === "string") confirmedDrifts.set(entry, undefined);
+    else if (entry?.id) confirmedDrifts.set(entry.id, entry.issue);
+  }
   const specValues: Record<string, SpecReference> = await Bun.file(join(root, "conformance", "spec-values.json")).json();
   const allIds = new Set<string>();
   const fixtures = new Set<string>();
@@ -414,27 +620,40 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
 
   type MatrixRow = {
     id: string; property: string; aspect: RowBinding["aspect"]; variant?: string; state: string;
+    m3Token?: string; m3Tokens?: readonly string[]; case?: string; element?: string;
     density: number; spec: SpecReference; compose: ComposeReference;
     material: MaterialValue;
-    status: { spec: Status; compose: Status }; note: string; issue: null;
+    status: { spec: Status; compose: Status }; note: string; issue: string | null;
+    /** A generated difference no hand check has confirmed yet. */
+    candidate?: true;
   };
   const components = new Map<string, { id: string; name: string; properties: MatrixRow[] }>();
-  for (const binding of selected) {
+  const measuredPages = await mapInOrder(selected, matrixPoolSize, async binding => {
     const entry = entries.get(binding.fixture)!;
     const cases = [...new Set(binding.rows.flatMap(row => "widthPair" in row.probe
-      ? [row.case, row.probe.widthPair] : [row.case]))];
+      ? [row.case, row.probe.widthPair]
+      : "heightPair" in row.probe ? [row.case, row.probe.heightPair]
+      : "blendedOver" in row.probe && row.probe.blendedOver
+        ? [row.case, row.probe.blendedOver.restCase]
+        : [row.case]))];
     const regular = cases.filter(id => id !== "behavior");
     const metricCases = [...new Set(binding.rows.filter(metricProbe).map(row => row.case))];
     const themeCases = [...new Set([
-      ...binding.rows.filter(row => colourProbe(row) || outlineColourProbe(row)).map(row => row.case), ...metricCases,
+      ...binding.rows.filter(row => colourProbe(row) || outlineColourProbe(row)).map(row => row.case),
+      ...binding.rows.flatMap(row => "blendedOver" in row.probe && row.probe.blendedOver ? [row.probe.blendedOver.restCase] : []),
+      ...metricCases,
     ])];
     let readings: FixtureReadings;
     if (options.readComponent) {
       readings = await options.readComponent(binding, entry, activeEngines);
     } else {
       readings = [];
+      const boundParts: Record<string, Record<string, NonNullable<RowBinding["boundPart"]>>> = {};
+      for (const row of binding.rows) {
+        if (row.boundPart) (boundParts[row.case] ??= {})[row.probe.part] = row.boundPart;
+      }
       for (const engine of activeEngines) {
-        readings.push({ engine, measurements: await readFixture(entry, regular, engine, themeCases, metricCases) });
+        readings.push({ engine, measurements: await readFixture(entry, regular, engine, themeCases, metricCases, boundParts) });
       }
       if (cases.includes("behavior")) {
         for (const { engine, measurements } of readings) {
@@ -446,11 +665,13 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
     if (readings.length !== activeEngines.length || readings.some(({ engine }, index) => engine !== activeEngines[index])) {
       throw new Error(`${entry}: readings do not match the ordered engine roster`);
     }
-    const component = components.get(binding.id) ?? { id: binding.id, name: binding.name, properties: [] };
+    const component: { id: string; name: string; properties: MatrixRow[] } = {
+      id: binding.id, name: binding.name, properties: [],
+    };
     for (const row of binding.rows) {
       const id = matrixRowId(binding.id, row.key);
       const existingSpec = overrides[id]?.spec ?? specDefault;
-      const publishedSpec = specValues[id];
+      const publishedSpec = specValues[id] ?? row.spec;
       const spec = publishedSpec ?? existingSpec;
       const compose = composeFor(id, row);
       const forRole = (value: string) => {
@@ -470,6 +691,8 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
       const hasFixtureState = segments.length === 4 && !/^(?:xs|s|m|l|xl)$/.test(segments[3]!);
       const metadata = {
         id, property: row.property, aspect: row.aspect,
+        ...(row.m3Token && { m3Token: row.m3Token, case: row.case, element: row.probe.part }),
+        ...(row.m3Tokens?.length && { m3Tokens: row.m3Tokens }),
         variant: row.variant ?? (hasFixtureState ? segments[2] : undefined),
         state: hasFixtureState ? segments[3]! : primary.state, density: primary.density,
       };
@@ -494,6 +717,8 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
       );
       const primaryValue = values[0]![1];
       const engineValues = values.every(([, value]) => value === primaryValue) ? null : Object.fromEntries(values);
+      const pairedCase = "widthPair" in row.probe ? row.probe.widthPair
+        : "heightPair" in row.probe ? row.probe.heightPair : undefined;
       const status = (reference: string | null, fromPublishedSpecs = false): Status => {
         if (reference === null) return "no-value";
         const comparison = fromPublishedSpecs
@@ -509,6 +734,10 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
           }) ? "match" : "drift";
         }
         const agrees = (value: string) => {
+          if (row.aspect === "typography" && "style" in row.probe && row.probe.style === "fontFamily") {
+            const firstFamily = (fonts: string) => fonts.split(",")[0]!.trim().replace(/^["']|["']$/g, "").toLowerCase();
+            return firstFamily(value) === firstFamily(comparison);
+          }
           // An unset letter-spacing reads "normal", which is zero for tracking
           // comparisons; normalise so a zero-tracked role is not a string drift.
           if (value === "normal" && row.aspect === "typography" && row.probe && "style" in row.probe && row.probe.style === "letterSpacing") {
@@ -522,10 +751,10 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
           if (fromPublishedSpecs && row.aspect === "elevation" && reference === "0dp") {
             return value === "none" || value === "Level 0";
           }
-          const limit = /^([\d.]+)dp (minimum|maximum)$/.exec(reference);
-          if (limit && value.endsWith("px")) {
-            const amount = Number.parseFloat(value);
-            return limit[2] === "minimum" ? amount >= Number(limit[1]) : amount <= Number(limit[1]);
+          const bound = meetsBoundLimit(reference, value);
+          if (bound !== undefined) return bound;
+          if (row.m3Token && pairedCase && !comparison.includes(" / ")) {
+            return value.split(" / ").every(measurement => comparable(measurement) === target);
           }
           return comparable(value) === target;
         };
@@ -537,9 +766,49 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
         // A weight probe compares the property itself, even when several type
         // roles share the same metrics.
         const weightOnly = metric.kind === "typography" && metric.style === "fontWeight";
+        const scalar = (reference: SpecReference | ComposeReference) =>
+          row.m3Token && metric.kind === "typography" && !reference.resolved
+            ? typographyScalar(metric.style, reference.value) : undefined;
+        const scalarSpec = scalar(spec) !== undefined;
+        const bareSpecRole = row.m3Token && metric.kind === "typography" && !spec.resolved &&
+          /^(?:Display|Headline|Title|Body|Label)(?:Large|Medium|Small)(?:Prominent)?$/.test(spec.value ?? "");
+        const roleValue = typographyRoleValue(metric.style, result.roleTypography);
+        const measuredScalar = typographyScalar(metric.style, roleValue ?? null);
         const metricStatus = (reference: SpecReference | ComposeReference, fromSpec: boolean): Status => {
           const details = reference.resolved;
-          if (!details) return status(reference.value, fromSpec);
+          if (!details) {
+            const expectedScalar = scalar(reference);
+            if (expectedScalar !== undefined) {
+              // Compare a value to a value: the part's role when it resolves
+              // uniquely, otherwise the measured property itself.
+              const measuredValue = measuredScalar ?? typographyScalar(metric.style, primaryValue);
+              if (measuredValue === undefined) return "no-value";
+              return measuredValue === expectedScalar ? "match" : "drift";
+            }
+            const comparisonValue = !fromSpec && "symbol" in reference
+              ? composeComparisonValue(reference) : reference.value;
+            if (metric.kind === "shape" && row.m3Token && comparisonValue) {
+              if (/^50(?:\.0+)?%$/.test(comparisonValue)) return result.role === "CornerFull" ? "match" : "drift";
+            }
+            if (fromSpec && row.m3Token && reference.value) {
+              const expected = reference.value;
+              if (metric.kind === "elevation") {
+                const level = elevationRole(expected);
+                if (level) return result.role === level ? "match" : "drift";
+              }
+              if (metric.kind === "shape") {
+                if (expected === "CornerNone") return status("0dp", true);
+                if (/^Corner(?:Value)?[A-Z]/.test(expected)) {
+                  return result.role === expected.replace(/^CornerValue/, "Corner") ? "match" : "drift";
+                }
+              }
+              if (bareSpecRole) {
+                if (result.role === null) return metric.requireFont ? "drift" : "no-value";
+                return result.role === expected ? "match" : "drift";
+              }
+            }
+            return status(comparisonValue, fromSpec);
+          }
           if (weightOnly && "weight" in details) return status(details.weight, fromSpec);
           if ("radius" in details && reference.value === "CornerNone" && result.role === null) {
             return status(details.radius, fromSpec);
@@ -551,19 +820,19 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
             return status(details.radius, fromSpec);
           }
           if ("tracking" in details) {
-            const values: Record<string, string> = {
-              fontSize: details.size, fontWeight: details.weight, lineHeight: details.lineHeight, letterSpacing: details.tracking,
-            };
-            const value = values[metric.style];
+            const value = typographyRoleValue(metric.style, details);
             if (value !== undefined) return status(value, fromSpec);
           }
           throw new Error(`${id}: unsupported resolved reference for ${metric.style}`);
         };
-        const note = !weightOnly && result.role === null ? "The measured value could not be assigned a unique role." : "";
+        const manualScalar = (scalarSpec || scalar(compose) !== undefined) && measuredScalar === undefined;
+        const manualRole = bareSpecRole && !metric.requireFont && result.role === null;
+        const note = manualScalar || manualRole ? "Manual: the measured typography could not be resolved to a unique typescale value."
+          : !weightOnly && result.role === null ? "The measured value could not be assigned a unique role." : "";
         component.properties.push({
           ...metadata, spec, compose,
           material: {
-            value: weightOnly ? primaryValue : result.role ?? primaryValue,
+            value: scalarSpec ? roleValue ?? primaryValue : weightOnly ? primaryValue : result.role ?? primaryValue,
             engines: engineValues,
             resolved: result.resolved,
           },
@@ -582,12 +851,20 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
             resolvedEngines: measuredOutline.material.resolvedEngines,
           }),
         },
-        status: { spec: status(spec.value, Boolean(publishedSpec)), compose: status(compose.value) },
-        note: [reason, measuredOutline?.note].filter(Boolean).join(" "), issue: null,
+        status: { spec: status(spec.value, Boolean(publishedSpec)), compose: status(composeComparisonValue(compose)) },
+        note: [
+          reason, measuredOutline?.note,
+          row.m3Token && pairedCase && `Paired readings are ${row.case} / ${pairedCase}.`,
+        ].filter(Boolean).join(" "), issue: null,
       });
     }
-    components.set(binding.id, component);
-    console.error(`Measured ${binding.fixture} (${cases.length} cases per engine)`);
+    return { component, cases: cases.length, fixture: binding.fixture };
+  });
+  for (const { component, cases, fixture } of measuredPages) {
+    const existing = components.get(component.id);
+    if (existing) existing.properties.push(...component.properties);
+    else components.set(component.id, component);
+    console.error(`Measured ${fixture} (${cases} cases per engine)`);
   }
   const sorted = [...components.values()].sort((a, b) => a.id.localeCompare(b.id, "en"));
   const version: { version: string } = await Bun.file(join(root, "package.json")).json();
@@ -601,9 +878,17 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
   if (await measuredBuildHash() !== builtSourceHash) {
     throw new Error("src/ and dist/ changed during measurement. Run bun run build and regenerate the conformance matrix.");
   }
-  const measuredComponents = sorted.map(component => ({
-    ...component, properties: component.properties.sort((a, b) => a.id.localeCompare(b.id, "en")),
-  }));
+  const measuredComponents = sorted.map(component => {
+    const properties = component.properties.sort((a, b) => a.id.localeCompare(b.id, "en"));
+    for (const row of properties) {
+      if (!row.m3Token || row.status.spec !== "drift") continue;
+      if (confirmedDrifts.has(row.id)) {
+        const issue = confirmedDrifts.get(row.id);
+        if (issue) row.issue = issue;
+      } else row.candidate = true;
+    }
+    return { ...component, properties };
+  });
   const header: MatrixHeader = {
     schema: 1, material: version.version, commit: pin.materialCommit, measured: pin.measured,
     references: {

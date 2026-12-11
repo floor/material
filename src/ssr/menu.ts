@@ -1,12 +1,13 @@
 import { getComponentDefaults } from "../core/config/global";
 import { MENU_DEFAULTS } from "../components/menu/constants";
+import { escapeAttribute } from "./serialize";
 
 /**
  * Prepare the open surface in the declarative shadow. The real opener belongs
  * to the page, so its geometry is only available to the browser. The temporary
  * part lets a stylesheet in the opener's own tree reference it.
  */
-export const renderOpenMenu = (host: HTMLElement): string => {
+export const renderOpenMenu = (host: HTMLElement, nonce?: string): string => {
   const menu = host.shadowRoot?.querySelector<HTMLElement>(".mtrl-menu");
   if (!menu || !host.hasAttribute("open")) return "";
 
@@ -23,6 +24,7 @@ export const renderOpenMenu = (host: HTMLElement): string => {
   const position = host.getAttribute("position") || defaults?.position || MENU_DEFAULTS.POSITION;
   const [side, align] = position.split("-");
   const mirror = host.ownerDocument.createElement("style");
+  if (nonce) mirror.setAttribute("nonce", nonce);
   // Preserve the host's inherited direction inside the declarative shadow.
   mirror.textContent = ":host(:dir(rtl)) .mtrl-menu{transform-origin:top right}" +
     ":host(:dir(rtl)) .mtrl-menu--position-top{transform-origin:bottom right}" +
@@ -121,7 +123,8 @@ export const renderOpenMenu = (host: HTMLElement): string => {
     } else fallbacks = options();
   }
 
-  return `<style data-mtrl-ssr-menu>#${selector}{anchor-name:${anchorName}}${part}{top:48px;left:16px}` +
+  const nonceAttr = nonce ? ` nonce="${escapeAttribute(nonce)}"` : "";
+  return `<style data-mtrl-ssr-menu${nonceAttr}>#${selector}{anchor-name:${anchorName}}${part}{top:48px;left:16px}` +
     `@supports(position-anchor:--anchor){${part}{inset:auto;position-anchor:${anchorName};` +
     `${placement}position-try-fallbacks:${fallbacks}}${additional}}</style>`;
 };

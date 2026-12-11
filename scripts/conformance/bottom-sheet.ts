@@ -41,7 +41,7 @@ const sheet = ".mtrl-bottom-sheet";
 const surface = ".mtrl-bottom-sheet__container";
 const handle = ".mtrl-bottom-sheet__handle";
 const parts = [
-  part("viewport", "#sheet-viewport"), part("surface", surface), part("root", sheet),
+  part("viewport", "#sheet-viewport"), part("surface", surface), part("surface-fill", surface), part("root", sheet),
   part("handle", handle), { ...part("handleInk", handle, "::before"), centeredPseudoBox: true },
   part("content", ".mtrl-bottom-sheet__content"), part("title", ".mtrl-bottom-sheet__title"),
   part("header", ".mtrl-bottom-sheet__header"), part("scrim", ".mtrl-bottom-sheet__scrim"),
@@ -52,10 +52,18 @@ const cases: Case[] = [];
 for (const variant of ["standard","modal"] as const) {
   const config: Config = { variant, stage: "partial", direction: "ltr" };
   const add = (id: string, options: Config, scheme: "light" | "dark" = "light", density = 0, state: ReadState = "rest") => {
+    const stateTarget = options.noHandle ? surface : handle;
     cases.push({
       id: `${variant}/${id}`, mount, config: options, properties, scheme, density, state,
-      before: 480, focusTarget: state === "focus" ? handle : undefined,
-      parts: [part("stateTarget", handle), ...parts, ...interaction("verifiedState", handle, state)],
+      before: 480, focusTarget: state === "focus" ? stateTarget : undefined,
+      parts: [part("stateTarget", stateTarget), ...parts, ...interaction("verifiedState", stateTarget, state)],
+      ...(variant === "standard" && id === "partial/light" && {
+        declaredGaps: [{
+          part: "surface-tint-layer",
+          reason: "The docked sheet paints its surface directly without a separate tint layer.",
+          disposition: "literal",
+        }],
+      }),
     });
   };
   for (const scheme of ["light","dark"] as const) {

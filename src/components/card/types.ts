@@ -23,6 +23,13 @@ export type CardVariant = 'elevated' | 'filled' | 'outlined';
 export type CardElevationLevel = 0 | 1 | 2 | 4;
 
 /**
+ * Valid HTML heading levels for a card header title (`<h1>`–`<h6>`).
+ *
+ * @category Components
+ */
+export type CardHeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
+
+/**
  * Button configuration interface for buttons shorthand.
  * Used in the card's `buttons` configuration property for simple button creation.
  * 
@@ -163,6 +170,12 @@ export interface CardAriaAttributes {
 export interface CardHeaderConfig {
   /** Header title text */
   title?: string;
+  /**
+   * Heading level for the header title element (`<h1>`–`<h6>`).
+   * Values outside `1`–`6` fall back to `3`.
+   * @default 3
+   */
+  headingLevel?: CardHeadingLevel;
   /** Header subtitle text */
   subtitle?: string;
   /** Avatar element or HTML string */

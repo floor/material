@@ -22,7 +22,7 @@ type Ring = {
   /** The part the fixture reads that paints the ring. */
   part: string;
   width: "3px" | "2px";
-  offset: "2px" | "-3px";
+  offset: "2px" | "-3px" | "-5px";
   color: Colour;
 };
 
@@ -50,7 +50,8 @@ const rings: Ring[] = [
   { component: "search", filter: "contained/bar/light/focus", part: "header", width: "3px", offset: "2px", color: "secondary" },
   { component: "search", filter: "contained/docked/light/focus", part: "input", width: "3px", offset: "2px", color: "secondary" },
   { component: "search", filter: "contained/bar/light/avatar-focus", part: "avatar", width: "3px", offset: "2px", color: "secondary" },
-  { component: "timepicker", filter: "input/hours/focus/light", part: "hours", width: "3px", offset: "-3px", color: "secondary" },
+  // The number field's ring sits inside its 2px focus border.
+  { component: "timepicker", filter: "input/hours/focus/light", part: "hours", width: "3px", offset: "-5px", color: "secondary" },
   { component: "timepicker", filter: "input/period-selected/focus/light", part: "selectedPeriod", width: "3px", offset: "-3px", color: "secondary" },
 ];
 

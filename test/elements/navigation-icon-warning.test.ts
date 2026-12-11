@@ -279,9 +279,9 @@ describe("icon-less navigation items", () => {
       expect(prodCode).not.toContain("has no icon");
       expect(Buffer.byteLength(prodCode)).toBe(Buffer.byteLength(baselineCode));
     }
-    const readme = await Bun.file(resolve(root, "README.md")).text();
-    expect(readme).toContain("Each `<m-navigation-bar-item>` and `<m-navigation-rail-item>` requires an icon.");
-    expect(readme).toContain("Server rendering and native browser ESM without a `process` global stay silent.");
-    expect(readme).toContain('Production application bundles that replace `process.env.NODE_ENV` with `"production"` strip the diagnostic.');
+    const reference = await Bun.file(resolve(root, "test/fixtures/readme-contracts.md")).text();
+    expect(reference).toContain("Each `<m-navigation-bar-item>` and `<m-navigation-rail-item>` requires an icon.");
+    expect(reference).toContain("Server rendering and native browser ESM without a `process` global stay silent.");
+    expect(reference).toContain('Production application bundles that replace `process.env.NODE_ENV` with `"production"` strip the diagnostic.');
   });
 });

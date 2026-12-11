@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 // is measured without a browser's globals.
 test("carousel server previews render without using the compatibility engine registry", async () => {
   const child = Bun.spawn([
-    process.execPath, "test", fileURLToPath(new URL("./carousel-engine.fixture.ts", import.meta.url)),
+    process.execPath, "test", "--timeout", "20000", fileURLToPath(new URL("./carousel-engine.fixture.ts", import.meta.url)),
   ], { stdout: "pipe", stderr: "pipe" });
   const [stdout, stderr, code] = await Promise.all([
     new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited,

@@ -2,6 +2,7 @@ import type { BaseComponent, ElementComponent } from '../../core/compose/compone
 import type { BadgeComponent as Badge } from './types';
 import createBadge from './badge';
 import { PREFIX } from '../../core/config';
+import { addIdRef, removeIdRef } from '../../core/dom/attributes';
 
 /**
  * Configuration for badge feature
@@ -38,23 +39,6 @@ export interface BadgeComponent extends BaseComponent {
    */
   badge?: Badge;
 }
-
-/**
- * Adds one id to a space-separated id list attribute, keeping the ids already
- * there -- the item may already be described by something else.
- */
-const addIdRef = (element: HTMLElement, attribute: string, id: string): void => {
-  const ids = (element.getAttribute(attribute) ?? "").split(/\s+/).filter(Boolean);
-  if (!ids.includes(id)) ids.push(id);
-  element.setAttribute(attribute, ids.join(" "));
-};
-
-/** Removes one id from a space-separated id list attribute, leaving the rest. */
-const removeIdRef = (element: HTMLElement, attribute: string, id: string): void => {
-  const ids = (element.getAttribute(attribute) ?? "").split(/\s+/).filter((value) => value && value !== id);
-  if (ids.length) element.setAttribute(attribute, ids.join(" "));
-  else element.removeAttribute(attribute);
-};
 
 /** Ids for the badges this feature attaches, so their item can describe them. */
 let nextBadgeId = 0;

@@ -136,7 +136,7 @@ let toggle;
 scenario(section(main, "States"), {
   title: "Selected small square toggle",
   lookFor: "select the button, then move the pointer away",
-  expected: "the resting selected corner is 12 px",
+  expected: "the resting selected corner is 20 px",
   mount: (body) => {
     toggle = createButton({ size: "s", shape: "square", toggle: true, selected: true, text: "Save" });
     body.append(toggle.element);

@@ -20,6 +20,12 @@ $item: '--#{$component}-item';
 .#{$component} {
   --#{$component}-container: #{t.color('surface-container')};
   --#{$component}-content: #{t.color('on-surface-variant')};
+  // Standard toolbar item roles (md.comp.toolbar.standard.*): unselected text
+  // buttons use on-surface-variant; selected toggle buttons use
+  // secondary-container / on-secondary-container. Vibrant overrides these below.
+  --#{base.$prefix}-button-text-color: #{t.color('on-surface-variant')};
+  --#{base.$prefix}-icon-button-selected-container: #{t.color('secondary-container')};
+  --#{base.$prefix}-icon-button-selected-color: #{t.color('on-secondary-container')};
   // The window-edge margin of a placed floating toolbar
   --#{$component}-margin: 16px;
   // The direction multiplier: 1 left-to-right at the root, -1 under the
@@ -34,8 +40,8 @@ $item: '--#{$component}-item';
   #{$item}-label-clip: initial;
   #{$item}-min-width: initial;
   #{$item}-padding: initial;
-  #{$item}-selected-tonal-container: initial;
-  #{$item}-selected-tonal-color: initial;
+  #{$item}-selected-tonal-container: #{t.color('secondary-container')};
+  #{$item}-selected-tonal-color: #{t.color('on-secondary-container')};
 
   display: flex;
   align-items: center;
@@ -59,6 +65,12 @@ $item: '--#{$component}-item';
 
     > * {
       flex-shrink: 0;
+    }
+
+    // md.comp.toolbar.{standard,vibrant}.button.container.color:
+    // standard SurfaceContainer, vibrant PrimaryContainer.
+    > .#{base.$prefix}-icon-button--standard:not(.#{base.$prefix}-icon-button--selected):not(:disabled) {
+      background-color: var(--#{$component}-container);
     }
   }
 
@@ -126,10 +138,21 @@ $item: '--#{$component}-item';
       background-color: var(--#{$component}-container);
       border-radius: var(--#{$component}-shape, #{v.shape('full')});
     }
+
+    // md.comp.toolbar.floating.fab.container.elevation (Level1) and
+    // md.comp.toolbar.floating.fab.medium.container.elevation (Level2).
+    .#{$component}__fab > .#{base.$prefix}-fab {
+      @include m.elevation(1);
+
+      &.#{base.$prefix}-fab--medium {
+        @include m.elevation(2);
+      }
+    }
   }
 
+  // md.comp.toolbar.floating.container.elevation (Level3).
   &--elevated .#{$component}__bar {
-    @include m.elevation(1);
+    @include m.elevation(3);
   }
 
   &--vertical {
@@ -154,6 +177,8 @@ $item: '--#{$component}-item';
     --#{base.$prefix}-button-text-color: #{t.color('on-primary-container')};
     --#{base.$prefix}-icon-button-selected-container: #{t.color('surface-container')};
     --#{base.$prefix}-icon-button-selected-color: #{t.color('on-surface')};
+    #{$item}-selected-tonal-container: initial;
+    #{$item}-selected-tonal-color: initial;
   }
 
   &--floating.#{$component}--vibrant .#{$component}__bar {
