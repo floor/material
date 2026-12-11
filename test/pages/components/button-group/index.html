@@ -23,6 +23,65 @@ import { createButtonGroup } from "../../../../dist/components/button-group/inde
 await initPage({ name: "button-group" });
 defineButtonGroup();
 const main = document.getElementById("tp-main");
+const layouts = section(main, "Expressive layouts");
+const glyph = (body) => `<svg viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
+const bold = glyph('<path fill="currentColor" d="M7 5h6.2a3.4 3.4 0 0 1 0 6.8H7zm0 6.8h7.4a3.6 3.6 0 0 1 0 7.2H7z"/>');
+const italic = glyph('<path fill="currentColor" d="M14 5h5v2h-2.2l-2.6 10H16v2H9v-2h2.1l2.6-10H11V5z"/>');
+const underline = glyph('<path fill="currentColor" d="M7 4h2v8a3 3 0 0 0 6 0V4h2v8a5 5 0 0 1-10 0zm-1 14h12v2H6z"/>');
+const mic = glyph('<path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V20h2v-2.1A7 7 0 0 0 19 11z"/>');
+const camera = glyph('<path fill="currentColor" d="M9 7l1.2-2h3.6L15 7h3a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zm3 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/>');
+const share = glyph('<path fill="currentColor" d="M14 6l-1.4 1.4 3.2 3.1H8v2h7.8l-3.2 3.1L14 17l6-5.5zM5 5h6v2H7v10h4v2H5z"/>');
+const layoutFrames = [];
+scenario(layouts, {
+  title: "Formatting toolbar and media row",
+  lookFor: "A small formatting toolbar and a large media row, each in light and dark, LTR and RTL. Press a button, then select one.",
+  expected: "Both are standard groups. The toolbar sits 12px apart and the media row 8px apart. A press widens that button and narrows its neighbours. A selected button swaps between round and square. RTL orders the buttons from the right. Each frame keeps its own light or dark palette.",
+  mount: (body) => {
+    for (const frame of [
+      { name: "Light, LTR", dir: "ltr", dark: false },
+      { name: "Light, RTL", dir: "rtl", dark: false },
+      { name: "Dark, LTR", dir: "ltr", dark: true },
+      { name: "Dark, RTL", dir: "rtl", dark: true },
+    ]) {
+      const box = document.createElement("div");
+      box.dir = frame.dir;
+      box.setAttribute("data-theme", "baseline");
+      if (frame.dark) box.setAttribute("data-theme-mode", "dark");
+      box.style.cssText = "display:grid;gap:12px;justify-items:start;padding:16px;margin-block:8px;border-radius:12px;background:var(--mtrl-sys-color-surface);color:var(--mtrl-sys-color-on-surface)";
+      const caption = document.createElement("p");
+      caption.textContent = frame.name;
+      caption.style.margin = "0";
+      const toolbar = createButtonGroup({
+        kind: "standard", size: "s", shape: "round", selection: "multi", variant: "outlined",
+        ariaLabel: "Formatting",
+        buttons: [
+          { icon: bold, ariaLabel: "Bold" },
+          { icon: italic, ariaLabel: "Italic" },
+          { icon: underline, ariaLabel: "Underline" },
+          { text: "Clear" },
+        ],
+      });
+      const media = createButtonGroup({
+        kind: "standard", size: "l", shape: "round", selection: "multi", variant: "tonal",
+        ariaLabel: "Call controls",
+        buttons: [
+          { icon: mic, ariaLabel: "Microphone", selected: true },
+          { icon: camera, ariaLabel: "Camera" },
+          { icon: share, ariaLabel: "Share" },
+          { text: "Leave" },
+        ],
+      });
+      box.append(caption, toolbar.element, media.element);
+      body.append(box);
+      layoutFrames.push({ name: frame.name, toolbar: toolbar.element, media: media.element });
+    }
+  },
+  measure: () => layoutFrames.map(({ name, toolbar, media }) => {
+    const gap = (group) => getComputedStyle(group).gap;
+    const height = (group) => group.getBoundingClientRect().height.toFixed(0);
+    return `${name}: toolbar gap ${gap(toolbar)} height ${height(toolbar)} px · media gap ${gap(media)} height ${height(media)} px`;
+  }).join(" / "),
+});
 const variants = section(main, "Variants & sizes");
 
 for (const kind of ["standard", "connected"]) {

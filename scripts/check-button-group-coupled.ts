@@ -115,6 +115,11 @@ window.groupFixture = {
     const animation = pressAnimation(buttons[index]);
     return { time: animation?.currentTime ?? null, finished: animation?.playState === "finished" };
   },
+  pressDuration(index) {
+    const animation = pressAnimation(buttons[index]);
+    const duration = animation?.effect?.getTiming().duration;
+    return typeof duration === "number" ? duration : null;
+  },
   start() {
     const sample = frameTime => { record("frame", undefined, frameTime); tick = requestAnimationFrame(sample); };
     tick = requestAnimationFrame(sample);
@@ -233,6 +238,7 @@ declare global {
     point(index: number): {x: number; y: number};
     width(index: number): number;
     pressTiming(index: number): { time: number | null; finished: boolean };
+    pressDuration(index: number): number | null;
     start(): void;
     stop(): Frame[];
     update(kind: "label" | "font" | "font-family" | "resize" | "density"): Promise<void>;
@@ -359,6 +365,56 @@ async function rapid(page: Page, mode: string, setup: Setup, gap: number, logCol
     `gap ${interval.toFixed(1)} ms, drift ${drift.toFixed(2)} px, clip ${clip} px, boundary jump ${jump.toFixed(2)} px`);
 }
 
+async function expressivePressSpring(page: Page, engineName: string, mode: string): Promise<void> {
+  const rest = await page.evaluate(mode => window.groupFixture.mount(mode, {}), mode);
+  await page.evaluate(() => window.groupFixture.start());
+  let durations: (number | null)[] = [];
+  let settled: Reading | undefined;
+  let failure: unknown;
+  try {
+    await press(page, 1);
+    await waitForWidth(page, 1, rest, 40);
+    durations = await page.evaluate(() => [0, 1, 2].map(index => window.groupFixture.pressDuration(index)));
+    const targetDuration = durations[1] ?? 425;
+    await page.waitForFunction((targetDuration) => {
+      const timing = window.groupFixture.pressTiming(1);
+      return timing.finished || (timing.time !== null && timing.time >= targetDuration) || !window.groupFixture.resting().moving;
+    }, targetDuration, motionTimeout);
+    settled = await page.evaluate(() => window.groupFixture.resting().box);
+  } catch (error) {
+    failure = error;
+  }
+  const frames = await page.evaluate(() => window.groupFixture.stop());
+  await page.mouse.up();
+  if (failure || !settled) {
+    throw new Error(`${String(failure ?? "missing settled reading")}; durations ${JSON.stringify(durations)}; frames ${describeFrames(frames)}`);
+  }
+  const downIndex = frames.findIndex(frame => frame.phase === "pointerdown");
+  assert.ok(downIndex >= 0, "the press was recorded");
+  const during = frames.slice(downIndex + 1).filter(frame => frame.phase === "frame");
+  assert.ok(during.length >= 4, `expected sampled press frames, got ${during.length}`);
+  const drift = Math.max(...during.map(frame => Math.abs(frame.width - rest.width)));
+  const neighbours = [0, 2].map(index => {
+    const w0 = rest.buttons[index].width;
+    const wSettled = settled!.buttons[index].width;
+    const narrowing = w0 - wSettled;
+    const at95 = during.find(frame => narrowing > 0 && (w0 - frame.buttons[index].width) / narrowing >= 0.95);
+    const t95 = at95?.animationTimes[index] ?? null;
+    return { index, w0, wSettled, narrowing, t95 };
+  });
+  console.log(
+    `  expressive press spring (${engineName} ${mode}): durations=${JSON.stringify(durations)} ms, ` +
+    neighbours.map(n => `b${n.index} ${n.w0.toFixed(1)}->${n.wSettled.toFixed(1)} px (t95=${n.t95 === null ? "n/a" : n.t95.toFixed(1)} ms)`).join(", ") +
+    `, drift=${drift.toFixed(2)} px, frames=${during.length}`,
+  );
+  assert.deepEqual(durations, [425, 425, 425], `standard press width must run on the 425 ms fast spatial spring (got ${JSON.stringify(durations)} ms)`);
+  for (const n of neighbours) {
+    assert.ok(n.narrowing > 1, `neighbour ${n.index} must narrow while button 1 is pressed (narrowing ${n.narrowing.toFixed(2)} px)`);
+    assert.ok(n.t95 !== null && n.t95 <= 145, `neighbour ${n.index} must reach 95% narrowing within 145 ms on the fast spatial spring (got t95=${n.t95 === null ? "n/a" : n.t95.toFixed(1)} ms)`);
+  }
+  assert.ok(drift <= 0.5, `group width drifted by ${drift.toFixed(2)} px during expressive press`);
+}
+
 async function callerMotion(page: Page): Promise<void> {
   const rest = await page.evaluate(() => window.groupFixture.mount("factory", {}));
   await press(page, 0);
@@ -461,6 +517,9 @@ try {
         }
       };
       for (const mode of ["factory", "element"]) {
+        await check(`${mode} expressive press spring`, () => expressivePressSpring(page, engine.name(), mode));
+      }
+      for (const mode of ["factory", "element"]) {
         for (const gap of [0, 16, 50, 150, 200, 300]) {
           const logCold = engine === webkit && mode === "factory" && gap === 0;
           await check(`${mode}, ${gap} ms`, () => rapid(page, mode, {}, gap, logCold));
@@ -561,7 +620,7 @@ try {
           } finally { await session.detach(); }
         });
       }
-      console.log(`${engine.name()}: ${passed} / ${engine === chromium ? 40 : 37} cases passed`);
+      console.log(`${engine.name()}: ${passed} / ${engine === chromium ? 42 : 39} cases passed`);
     } finally { await browser.close(); }
   }
 } finally { server.stop(true); }
