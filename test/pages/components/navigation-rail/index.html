@@ -10,6 +10,7 @@
 <script type="module">
 import { initPage, section, scenario } from "../../shared/harness.js";
 import { createNavigationRail } from "../../../../dist/components/navigation-rail/index.js";
+import { createExtendedFab } from "../../../../dist/components/extended-fab/index.js";
 import "../../../../dist/elements/css/navigation-rail.js";
 import { defineNavigationRail } from "../../../../dist/elements/navigation-rail.js";
 defineNavigationRail();
@@ -24,6 +25,102 @@ let late;
 let lastReading = "Open the rail to measure its destinations.";
 let missingIconRail;
 let missingIconWarnings = [];
+
+const glyph = (body) => `<svg viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
+const inbox = glyph('<path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm0 4 8 5 8-5"/>');
+const inboxFilled = glyph('<path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v3L12 15 2 9V6a2 2 0 0 1 2-2zm0 8.2V18h16v-5.8l-8 4.8-8-4.8z"/>');
+const star = glyph('<path fill="currentColor" d="m12 3 2.4 5.5L20 9.2l-4 3.9.9 5.9L12 16.2 7.1 19l.9-5.9-4-3.9 5.6-.7z"/>');
+const send = glyph('<path fill="currentColor" d="M3 11.5 21 4l-7.5 18-2.2-7.3z"/>');
+const draft = glyph('<path fill="currentColor" d="M6 3h9l5 5v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm8 1.5V9h4.5"/>');
+const archive = glyph('<path fill="currentColor" d="M3 5h18v4H3zm2 6h14v8H5zm5 2v2h4v-2z"/>');
+const pen = glyph('<path fill="currentColor" d="M3 17.2V21h3.8L20.1 7.7l-3.8-3.8zM18.4 3.6l1.9 1.9"/>');
+const destinations = (extra) => {
+  const items = [
+    { id: "inbox", label: "Inbox", icon: inbox, activeIcon: inboxFilled, active: true, badge: 3, badgeLabel: "3 unread" },
+    { id: "starred", label: "Starred", icon: star },
+    { id: "sent", label: "Sent", icon: send },
+  ];
+  if (extra) items.push({ id: "drafts", label: "Drafts", icon: draft }, { id: "archive", label: "Archive", icon: archive });
+  return items;
+};
+const compose = () => createExtendedFab({ text: "Compose", icon: pen, ariaLabel: "Compose" }).element;
+const article = () => {
+  const content = document.createElement("div");
+  content.style.cssText = "flex:1;padding:24px;overflow:auto";
+  const title = document.createElement("h2");
+  title.textContent = "Inbox";
+  title.style.margin = "0 0 8px";
+  const copy = document.createElement("p");
+  copy.textContent = "Messages stay beside the rail. A standard rail pushes this column when it expands. A modal rail opens over it.";
+  copy.style.margin = "0";
+  content.append(title, copy);
+  return content;
+};
+const shell = (rail) => {
+  const row = document.createElement("div");
+  row.style.cssText = "display:flex;block-size:520px;min-inline-size:0;flex:1;overflow:hidden;border-radius:16px;background:var(--mtrl-sys-color-surface)";
+  row.append(rail.element, article());
+  return row;
+};
+const layoutFrames = [];
+scenario(section(main, "Expressive layouts"), {
+  title: "Mail shell, collapsed and expanded",
+  lookFor: "A mail shell in light and dark, LTR and RTL. Use the menu to expand a collapsed rail, then open the modal rail over the column.",
+  expected: "The collapsed rail is 96px and the expanded rail is 280px. Collapsed destinations are 64px tall with the label under the icon. Expanded destinations are 56px tall with the label beside the icon. Expanding reveals Drafts and Archive, and Compose grows from an icon to an extended button. RTL keeps the rail on the right. The modal rail uses large corners and opens over the column.",
+  mount: (body) => {
+    for (const frame of [
+      { name: "Light, LTR", dir: "ltr", dark: false },
+      { name: "Light, RTL", dir: "rtl", dark: false },
+      { name: "Dark, LTR", dir: "ltr", dark: true },
+      { name: "Dark, RTL", dir: "rtl", dark: true },
+    ]) {
+      const box = document.createElement("div");
+      box.dir = frame.dir;
+      box.setAttribute("data-theme", "baseline");
+      if (frame.dark) box.setAttribute("data-theme-mode", "dark");
+      box.style.cssText = "display:grid;gap:12px;padding:16px;margin-block:8px;border-radius:12px;background:var(--mtrl-sys-color-surface-container);color:var(--mtrl-sys-color-on-surface)";
+      const caption = document.createElement("p");
+      caption.textContent = frame.name;
+      caption.style.margin = "0";
+      let live;
+      live = createNavigationRail({
+        ariaLabel: "Mail",
+        items: destinations(false),
+        header: compose(),
+        onExpand: () => live.setItems(destinations(true)),
+        onCollapse: () => live.setItems(destinations(false)),
+      });
+      const expanded = createNavigationRail({
+        ariaLabel: "Mail, expanded",
+        expanded: true,
+        items: destinations(true),
+        header: compose(),
+      });
+      const modalRail = createNavigationRail({
+        ariaLabel: "Mail, modal",
+        layout: "modal",
+        items: destinations(true),
+        header: compose(),
+      });
+      const open = document.createElement("button");
+      open.type = "button";
+      open.textContent = "Open modal rail";
+      open.addEventListener("click", () => modalRail.expand());
+      const pair = document.createElement("div");
+      pair.style.cssText = "display:flex;gap:12px;align-items:stretch";
+      pair.append(shell(live), shell(expanded));
+      box.append(caption, pair, open, modalRail.element);
+      body.append(box);
+      layoutFrames.push({ name: frame.name, live: live.element, expanded: expanded.element });
+    }
+  },
+  measure: () => layoutFrames.map(({ name, live, expanded }) => {
+    const width = (element) => Math.round(element.getBoundingClientRect().width);
+    const item = (element) => element.querySelector(".mtrl-navigation-rail__item");
+    const height = (element) => Math.round(item(element).getBoundingClientRect().height);
+    return `${name}: collapsed ${width(live)}×${height(live)} px · expanded ${width(expanded)}×${height(expanded)} px`;
+  }).join(" / "),
+});
 
 scenario(section(main, "Variants & sizes"), {
   title: "Modal rail corners",
