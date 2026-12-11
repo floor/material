@@ -55,16 +55,33 @@ try {
     assert(definition, `missing public element definition ${name}`);
     return [...definition.spec.styles] as string[];
   })])];
-  const compileApp = (source: string, selected: boolean, prefix = "m", arms = false) => sass.compileString(
-    `@use "material/src/styles/config" with ($typescale-tokens: ${selected}, $tag-prefix: "${prefix}", $direction-arms: ${arms});\n` + source,
+  const compilePacked = (source: string) => sass.compileString(source,
     { loadPaths: [join(fixture.directory, "node_modules")], style: "compressed", logger: sass.Logger.silent },
   ).css;
+  const compileApp = (source: string, selected: boolean, prefix = "m", arms = false) => compilePacked(
+    `@use "material/src/styles/config" with ($typescale-tokens: ${selected}, $tag-prefix: "${prefix}", $direction-arms: ${arms});\n` + source,
+  );
   const appShadow = new Map<string, string>();
   const appFactory = new Map<string, string>();
   for (const key of keys) {
-    const source = `@use "material/src/styles/element-styles" with ($name: "${key}");`;
-    // An unselected app build must produce the current raw shadow sheet.
-    assert.equal(compileApp(source, false), await Bun.file(join(fixture.installed, `dist/elements/css/${key}.css`)).text(), `${key}: app literal compilation differs`);
+    const withName = `with ($name: "${key}");`;
+    const source = `@use "material/src/styles/element-styles" ${withName}`;
+    const literal = compileApp(source, false);
+    const checkout = sass.compileString(`@use "element-styles" ${withName}`, {
+      loadPaths: [resolve("src/styles")], style: "compressed", logger: sass.Logger.silent,
+    }).css;
+    assert.equal(literal, checkout, `${key}: packed app literal compilation differs from the checkout`);
+    assert.doesNotMatch(literal, /var\(--mtrl-sys-motion-/, `${key}: literal mode emits runtime motion reads`);
+    // Match the package's standalone curve deduplication for the byte comparison.
+    const runtime = compilePacked(`
+      @use "material/src/styles/config" with ($motion-tokens: true);
+      @use "material/src/styles/abstract/emit";
+      @use "material/src/styles/abstract/variables";
+      emit.$motion-curve-scope: "standalone";
+      ${source}
+      :host { @include variables.motion-curve-fallbacks; }
+    `);
+    assert.equal(runtime, await Bun.file(join(fixture.installed, `dist/elements/css/${key}.css`)).text(), `${key}: app runtime compilation differs from the precompiled sheet`);
     appShadow.set(`${key}.css`, compileApp(source, true));
     if (key !== "ripple") appFactory.set(key, `@layer mtrl.${key}{${compileApp(source, true, "m", true)}}`);
   }

@@ -1,3 +1,5 @@
+import { MOTION_DURATIONS, COMPAT_DURATIONS, LEGACY_BEZIER } from "../motion/tokens.generated";
+
 /**
  * Easing function for smooth animations (Material Design standard)
  * Implements cubic-bezier(0.4, 0, 0.2, 1)
@@ -9,8 +11,7 @@ export const easeOutCubic = (t: number): number => {
   // Material Design standard easing curve
   // This is an approximation of cubic-bezier(0.4, 0, 0.2, 1)
   // For exact match, we need to solve the cubic bezier
-  const p1x = 0.4, p1y = 0;
-  const p2x = 0.2, p2y = 1;
+  const [p1x, p1y, p2x, p2y] = LEGACY_BEZIER;
   
   // Newton-Raphson method to solve for the bezier curve
   let x = t;
@@ -43,11 +44,16 @@ export const easeOutCubic = (t: number): number => {
 /**
  * Standard Material Design animation durations
  */
-export const ANIMATION_DURATIONS = {
-  SHORT: 100,
-  MEDIUM: 225,
-  LONG: 375,
-  EXTRA_LONG: 500
+export const ANIMATION_DURATIONS: {
+  SHORT: number;
+  MEDIUM: number;
+  LONG: number;
+  EXTRA_LONG: number;
+} = {
+  SHORT: MOTION_DURATIONS.short2,
+  MEDIUM: COMPAT_DURATIONS["canvas-medium"],
+  LONG: COMPAT_DURATIONS["canvas-long"],
+  EXTRA_LONG: MOTION_DURATIONS.long2
 };
 
 /**

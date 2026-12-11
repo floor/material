@@ -1,5 +1,6 @@
 // src/components/timepicker/scroll.ts
 
+import { readMotionFrame } from "../../core/motion/reader";
 import { startDragSession } from "../../core/scroll/input";
 import { padZero } from "./utils";
 import type { DialSelector } from "./dial";
@@ -44,8 +45,7 @@ const ROWS = 5;
 const REST = 110;
 /** The same for a wheel that turns in clicks. */
 const CLICK_REST = 160;
-/** Compose's animateScrollToPage: a spring without bounce, stiffness 400. */
-const OMEGA = 0.02;
+/** Compose's animateScrollToPage. The shipped omega is 0.02, not √400. */
 /** How far a throw goes: the time it would take at the hand's speed, in ms. */
 const THROW = 150;
 /** A coalesced burst can have timestamps much closer than a mouse sample. */
@@ -238,12 +238,12 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
   };
 
   /** One step of Compose's spring, without bounce, with the speed the field has. */
-  const spring = (to: number, time: number): void => {
+  const spring = (to: number, time: number, omega: number): void => {
     const left = at - to;
-    const push = speed + OMEGA * left;
-    const fade = Math.exp(-OMEGA * time);
+    const push = speed + omega * left;
+    const fade = Math.exp(-omega * time);
     at = to + (left + push * time) * fade;
-    speed = (push - OMEGA * (left + push * time)) * fade;
+    speed = (push - omega * (left + push * time)) * fade;
   };
 
   /** Stops what is moving and keeps its speed, for the next movement. */
@@ -266,6 +266,7 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
       return;
     }
     goal = row;
+    const omega = readMotionFrame("time-picker-scroll", element, prefix).omega;
     const tick = (now: number): void => {
       if (!here()) return;
       const time = elapsed(now);
@@ -274,7 +275,7 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
         at = row + (at - row) * Math.exp(-time / decay);
         speed = (row - at) / decay;
       } else {
-        spring(row, time);
+        spring(row, time, omega);
       }
       if (Math.abs(at - row) < 0.006 && Math.abs(speed) < 0.0004) {
         settle(row);
@@ -301,13 +302,14 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
   const follow = (): void => {
     const window = view();
     if (!window || frame) return;
+    const omega = readMotionFrame("time-picker-scroll", element, prefix).omega;
     let last = 0;
     const tick = (now: number): void => {
       frame = 0;
       if (wheel === null || !here()) return;
       if (coarse) {
         const before = at;
-        spring(wheel, elapsed(now));
+        spring(wheel, elapsed(now), omega);
         track(Math.abs(wheel - at) < 0.003 && Math.abs(speed) < 0.0004 ? wheel : at);
         if (at !== wheel || before !== at) frame = window.requestAnimationFrame(tick);
         else clock = speed = 0;

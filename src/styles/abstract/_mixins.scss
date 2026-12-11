@@ -391,7 +391,7 @@ $sheet-overshoot-guard: 32px;
     *,
     *::before,
     *::after {
-      animation-duration: 0.01ms !important;
+      animation-duration: map.get(v.$motion, "duration-reduced-animation") !important;
       animation-iteration-count: 1 !important;
       transition-property: opacity, color, background-color, border-color, box-shadow, visibility !important;
       scroll-behavior: auto !important;

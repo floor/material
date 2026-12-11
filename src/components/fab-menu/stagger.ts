@@ -1,5 +1,7 @@
 // src/components/fab-menu/stagger.ts
 
+import { motionFrameDefaults } from "../../core/motion/reader";
+
 /**
  * The stagger of the FAB menu's items, from Compose: the number of visible
  * items animates on the SlowEffects spring (damping ratio 1, stiffness 800;
@@ -14,14 +16,10 @@
  * The Int count is x truncated, and reaches its target once the spring is
  * within the threshold (1) of it.
  */
-const OMEGA = Math.sqrt(800);
-
-/** The fraction (1 + ωt)e^(-ωt) of the distance still to go, as a function of t in seconds. */
-const remaining = (t: number): number => (1 + OMEGA * t) * Math.exp(-OMEGA * t);
-
 /** The time, in ms, at which the remaining fraction falls to `fraction` (0 < fraction ≤ 1). */
-const timeFor = (fraction: number): number => {
+const timeFor = (fraction: number, omega: number): number => {
   if (fraction >= 1) return 0;
+  const remaining = (t: number): number => (1 + omega * t) * Math.exp(-omega * t);
   let low = 0;
   let high = 1;
   for (let i = 0; i < 40; i++) {
@@ -41,12 +39,14 @@ const timeFor = (fraction: number): number => {
  * threshold. Closing (n → 0): the item j places from the FAB hides once the
  * count falls below j + 1, the last within the threshold of 0.
  */
-export const staggerDelays = (count: number, opening: boolean): number[] =>
-  Array.from({ length: count }, (_, index) => {
+export const staggerDelays = (count: number, opening: boolean, stiffness = motionFrameDefaults("fab-menu-stagger").stiffness): number[] => {
+  const omega = Math.sqrt(stiffness);
+  return Array.from({ length: count }, (_, index) => {
     const fromFab = count - 1 - index;
     if (opening) {
       const reached = Math.min(fromFab + 1, Math.max(count - 1, 1));
-      return timeFor(1 - reached / count);
+      return timeFor(1 - reached / count, omega);
     }
-    return timeFor(Math.min(fromFab + 1, count) / count);
+    return timeFor(Math.min(fromFab + 1, count) / count, omega);
   });
+};

@@ -1,4 +1,5 @@
 // src/core/utils/mobile.ts
+import { MOTION_DURATIONS } from "../motion/tokens.generated";
 
 /**
  * Mobile device detection and capability checks
@@ -53,10 +54,15 @@ export const PASSIVE_EVENTS: AddEventListenerOptions = { passive: true };
  * Configuration constants for mobile interactions
  * Following WCAG guidelines and touch interaction best practices
  */
-export const TOUCH_CONFIG = {
+export const TOUCH_CONFIG: {
+  TARGET_SIZE: number;
+  FEEDBACK_DURATION: number;
+  TAP_THRESHOLD: number;
+  SWIPE_THRESHOLD: number;
+} = {
   TARGET_SIZE: 44, // Minimum touch target size in pixels (WCAG standard)
-  FEEDBACK_DURATION: 200, // Duration of touch feedback animation in ms
-  TAP_THRESHOLD: 250, // Maximum duration for a touch to be considered a tap
+  FEEDBACK_DURATION: MOTION_DURATIONS.short4, // Duration of touch feedback animation in ms
+  TAP_THRESHOLD: MOTION_DURATIONS.medium1, // Maximum duration for a touch to be considered a tap
   SWIPE_THRESHOLD: 50 // Minimum distance for a touch to be considered a swipe
 };
 

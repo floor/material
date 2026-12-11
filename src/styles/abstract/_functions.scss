@@ -1,5 +1,6 @@
 // src/styles/abstract/_functions.scss
 @use 'sass:map';
+@use 'emit';
 @use 'sass:math';
 @use 'sass:color';
 @use 'sass:string';
@@ -22,6 +23,9 @@
     $token-map: v.$state;
   } @else if $category == 'motion' {
     $token-map: v.$motion;
+    @if emit.$motion-tokens and v.motion($token) != null {
+      @return v.motion($token);
+    }
   } @else if $category == 'elevation' {
     $token-map: v.$elevation;
   } @else if $category == 'typescale' {

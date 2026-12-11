@@ -669,6 +669,7 @@ async function assertInventory(): Promise<void> {
   const rawMap = new Set([
     "src/styles/abstract/_variables.scss",
     "src/styles/motion.scss",
+    "src/styles/abstract/_motion-tokens.generated.scss",
   ]);
   for (const file of await walk("src/styles", ".scss")) {
     if (rawMap.has(file)) continue;
@@ -693,7 +694,7 @@ async function assertInventory(): Promise<void> {
   ];
   for (const [file, pattern] of deadlines) assert.match(await readFile(file, "utf8"), pattern, `${file} moved its literal deadline`);
   const gateway = await readFile("src/styles/_config.scss", "utf8");
-  assert.match(gateway, /@forward 'abstract\/emit' show \$typescale-tokens, \$spring-tokens, \$direction-arms;/);
+  assert.match(gateway, /@forward 'abstract\/emit' show \$typescale-tokens, \$spring-tokens, \$motion-tokens, \$direction-arms;/);
   assert.match(await readFile("src/styles/abstract/_variables.scss", "utf8"), /emit\.\$spring-tokens/);
   assert.match(await readFile("src/styles/motion.scss", "utf8"), /emit\.\$spring-tokens/);
   await assert.rejects(access("src/styles/config.scss"), "config.scss collides with the gateway partial");

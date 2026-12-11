@@ -9,6 +9,7 @@
 @use "abstract/base" as base;
 @use "abstract/emit" as emit;
 @use "abstract/variables" as v;
+@use "abstract/motion-tokens.generated" as generated;
 
 @mixin spring-tokens {
   @if emit.$spring-tokens != true {
@@ -19,5 +20,27 @@
     @if string.index($key, "spring-") == 1 {
       --#{base.$prefix}-sys-motion-#{$key}: #{$value};
     }
+  }
+}
+
+/// Define the public defaults or a named spring scheme at the including scope.
+@mixin tokens($scheme: 'expressive') {
+  $sets: generated.$scalars, generated.$compat-durations, generated.$expressive, generated.$named-standard;
+  $compat: generated.$compat-springs;
+  @if $scheme == 'standard' {
+    $sets: generated.$scalars, generated.$compat-durations, generated.$standard, generated.$named-standard;
+  } @else if $scheme == 'snappy' {
+    $sets: generated.$snappy-scalars, generated.$compat-durations, generated.$snappy-springs;
+    $compat: generated.$snappy-compat-springs;
+  } @else if $scheme != 'expressive' {
+    @error 'Unknown motion scheme: #{$scheme}.';
+  }
+  @each $set in $sets {
+    @each $key, $value in $set {
+      --#{base.$prefix}-sys-motion-#{$key}: #{$value};
+    }
+  }
+  @each $key, $value in $compat {
+    --#{base.$prefix}-#{$key}: #{$value};
   }
 }

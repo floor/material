@@ -11,7 +11,7 @@ import { browserShards, GROUPS } from "../../scripts/ci-checks";
 // to this list in the same change.
 const COMMANDS = [
   // static
-  "ts:check", "lint", "test:naming", "test:types", "ids:check", "public-names:check", "changelog:check", "name:check", "matrix:provenance",
+  "ts:check", "lint", "test:naming", "test:types", "ids:check", "public-names:check", "motion-literals:check", "changelog:check", "name:check", "matrix:provenance",
   // tests
   "bun test",
   // build, and the checks that read the built package
@@ -29,6 +29,7 @@ const COMMANDS = [
   "conformance-firefox:check",
   "conformance-rtl:check",
   // the browser checks
+  "motion-runtime:check",
   "matrix:variants:check",
   "timepicker-dial-targets:check",
   "elements:check:a", "elements:check:b", "shadow-styles:check", "button-part-position:check", "form-control-state:check", "boolean-value-default:check",

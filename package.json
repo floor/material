@@ -545,6 +545,10 @@
       "types": "./dist/core/state/index.d.ts",
       "import": "./dist/core/state/index.js"
     },
+    "./core/motion": {
+      "types": "./dist/core/motion/index.d.ts",
+      "import": "./dist/core/motion/index.js"
+    },
     "./core/theme": {
       "types": "./dist/core/theme/index.d.ts",
       "import": "./dist/core/theme/index.js"
@@ -624,6 +628,8 @@
     "!src/styles/base/_typescale.scss"
   ],
   "scripts": {
+    "motion-runtime:check": "bun run scripts/check-motion-runtime.ts",
+    "motion-literals:check": "bun run scripts/generate-motion-tokens.ts --check && bun run scripts/check-motion-literals.ts",
     "build": "bun run scripts/build.ts",
     "test:pages": "bun run scripts/serve-test-pages.ts",
     "prepublishOnly": "bun run build",
@@ -947,6 +953,8 @@
     "linkedom": "^0.18.13",
     "playwright": "^1.63.0",
     "postcss": "8.5.28",
+    "postcss-scss": "4.0.9",
+    "postcss-value-parser": "4.2.0",
     "react": "^19",
     "react-18": "npm:react@^18.3.1",
     "react-dom": "^19",

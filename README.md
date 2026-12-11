@@ -109,6 +109,14 @@ If your in-flow layout styles or measures the host box itself, also set `display
 - [Navigation drawer links and sections](https://md3.io/components/navigation-drawer/develop/#links-and-expandable-sections)
   shows destinations and expandable groups.
 
+### Motion themes
+
+For Standard motion, import `material/styles/motion-standard` and set `data-mtrl-motion="standard"` on a theme container.
+For Snappy motion, import `material/styles/motion-snappy` and set `data-mtrl-motion="snappy"` on the container.
+Both presets apply to descendants, including the contents of component shadow roots.
+
+Use `applyMotionTheme` from `material/core/motion` for custom values. Supply damping, stiffness, duration in milliseconds, and easing together for each spring you override.
+
 ### Optional Material Design 2 look
 
 Import `material/styles/md2` after `material/styles/base`. Set `data-style="md2"` on the page or a subtree to style Button, Text Field, Card, Switch and Top App Bar factories. Set the attribute on each custom-element host that uses the look. The optional module adopts its sheet into those hosts’ shadow roots and exports `applyMd2(host)` for explicit adoption.

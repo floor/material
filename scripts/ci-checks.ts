@@ -48,7 +48,7 @@ const SHARDS: Readonly<Record<string, readonly string[]>> = {
   "container-04": ["select-opening-keys", "slider", "listbox"],
   "container-01": ["forced-colors-edges", "form-control-state", "timepicker-scroll", "timepicker-dial-targets", "text-field-preupgrade", "text-field-error-alert", "text-field-submit-invalid", "modal-focus-trap"],
   "host-01": ["elements-a", "ssr-a", "button-profile"],
-  "host-02": ["elements-b", "styles", "divider-sheet-conformance", "md2"],
+  "host-02": ["elements-b", "styles", "divider-sheet-conformance", "md2", "motion-runtime"],
   "container-09": ["carousel-compare"],
   "conformance-matrix": ["conformance-matrix"],
   "container-08": ["navigation-rail", "zoom-shadow", "material-compat", "tabs-scrollable", "timepicker-element-motion", "tabs-fixed-row", "ripple-zoom", "settle-helper", "boolean-value-default", "forced-colors-buttons", "toolbar-collapse-label", "carousel-reference", "carousel-uncontained-widths", "fab-menu-items", "search-trailing-space", "card-last-region", "progress-updates", "theme-documents", "list-drifts"],
@@ -97,6 +97,7 @@ export function browserShards(selected: readonly Group[]) {
 // they return (scripts/check-at-peer-floor.ts), so their place in a group
 // does not matter.
 export const GROUPS: readonly Group[] = [
+  { group: "motion-runtime", browsers: "chromium webkit", checks: ["motion-runtime:check"] },
   { group: "elements-a", browsers: "chromium", checks: ["elements:check:a"] },
   { group: "elements-b", browsers: "chromium", checks: ["elements:check:b"] },
   { group: "shadow-styles", browsers: "chromium", checks: ["shadow-styles:check"] },

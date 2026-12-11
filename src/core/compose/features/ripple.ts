@@ -1,8 +1,8 @@
 // src/core/compose/features/ripple.ts
 
+import { readMotionDuration } from "../../motion/duration";
 import { BaseComponent, ElementComponent } from "../component";
 import { LifecycleComponent } from "./lifecycle";
-import { RIPPLE_CONFIG } from "./constants";
 import { getCleanup } from "../cleanup";
 import { PREFIX } from "../../config";
 
@@ -84,7 +84,7 @@ const settle = (owner: Document): void => {
 
 export const createRipple = (config: RippleConfig = {}): RippleController => {
   // The wave's motion and opacity come from the stylesheet.
-  const options = { duration: config.duration ?? RIPPLE_CONFIG.duration };
+  const duration = config.duration;
 
   const mounts = new WeakMap<HTMLElement, () => void>();
 
@@ -159,7 +159,7 @@ export const createRipple = (config: RippleConfig = {}): RippleController => {
           released = true;
           removeListeners();
           wave.classList.add("fade-out");
-          timer = view.setTimeout(dispose, options.duration);
+          timer = view.setTimeout(dispose, duration ?? readMotionDuration("long1", wave, PREFIX));
         };
         (waves ||= new Set()).add(dispose);
         for (const type of RELEASE) doc.addEventListener(type, release);

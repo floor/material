@@ -10,7 +10,7 @@ import { mkdtemp, rm, rmdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const SCRIPTS = ["ts:check", "lint", "test:naming", "test:types", "ids:check", "public-names:check"];
+const SCRIPTS = ["ts:check", "lint", "test:naming", "test:types", "ids:check", "public-names:check", "motion-literals:check"];
 interface Step {
   id?: string; name?: string; run?: string; uses?: string; if?: string; env?: Record<string, string>;
   with?: { "fetch-depth"?: number };
@@ -154,7 +154,7 @@ ${identity.run}
     expect(output.includes("bun run catalogue:identity:check")).toBe(checksPackage);
   });
 
-  test("runs the six static checks", () => {
+  test("runs the seven static checks", () => {
     expect(step).toBeDefined();
     expect(step!.run).toContain(`for script in ${SCRIPTS.join(" ")}; do`);
   });

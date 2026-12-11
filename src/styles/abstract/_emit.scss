@@ -11,6 +11,13 @@ $direction-arms: false !default;
 // for its feature implementation; both modes default to literal output.
 $typescale-tokens: false !default;
 $spring-tokens: false !default;
+$motion-tokens: false !default;
+// The package compiler owns the fallback scope. Direct Sass imports use inline fallbacks.
+$motion-curve-scope: null !default;
+
+@if meta.type-of($motion-tokens) != 'bool' {
+  @error '$motion-tokens must be a boolean (true or false), got #{meta.inspect($motion-tokens)}.';
+}
 
 @if meta.type-of($typescale-tokens) != 'bool' {
   @error '$typescale-tokens must be a boolean (true or false), got #{meta.inspect($typescale-tokens)}.';

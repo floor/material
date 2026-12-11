@@ -1,7 +1,7 @@
 // src/styles/main.scss
 
 // Configure before any theme module is loaded.
-@forward "abstract/emit" show $typescale-tokens, $spring-tokens;
+@forward "abstract/emit" show $typescale-tokens, $spring-tokens, $motion-tokens;
 @forward "themes/base-theme" show $contrast-emit;
 
 // Import Sass modules
@@ -86,3 +86,11 @@
 // }
 
 @use "base/document";
+@use "abstract/emit";
+@use "motion";
+
+@if emit.$motion-tokens {
+  @layer #{base.$prefix}.motion-defaults {
+    :root { @include motion.tokens; }
+  }
+}

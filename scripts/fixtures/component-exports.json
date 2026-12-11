@@ -2267,6 +2267,78 @@
       "status": "public"
     }
   ],
+  "core/motion": [
+    {
+      "name": "applyMotionTheme",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "CompatSpringKey",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "isReducedMotion",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "MotionDurationKey",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "MotionEasingKey",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "MotionObservation",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "MotionObserver",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "MotionSpringKey",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "MotionTheme",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "observeMotion",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "readMotionDuration",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "readMotionEasing",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "readMotionSpring",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "ResolvedSpring",
+      "kind": "type",
+      "status": "public"
+    }
+  ],
   "core/shapes": [
     {
       "name": "circle",
