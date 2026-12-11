@@ -166,8 +166,10 @@ scenario(variants, {
     if (!openingCarousels.length) return "not mounted";
     return openingCarousels.map(({ name, el }) => {
       const items = [...el.querySelectorAll(".mtrl-carousel__item")];
-      const second = items.find((item) => item.getAttribute("aria-label") === "Slide 2");
-      const first = items.find((item) => item.getAttribute("aria-label") === "Slide 1");
+      // The item marks its own position (data-index); its aria-label is
+      // "Slide N, N of 4", so the label is not an exact match.
+      const second = items.find((item) => item.getAttribute("data-index") === "1");
+      const first = items.find((item) => item.getAttribute("data-index") === "0");
       if (!second || !first || second.getBoundingClientRect().width === 0) return `${name} pending`;
       const root = el.getBoundingClientRect();
       const a = visibleBox(first);
@@ -199,8 +201,10 @@ scenario(variants, {
     if (!insetChecks.length) return "not mounted";
     return insetChecks.map(({ name, carousel, dir }) => {
       const scroller = carousel.element.querySelector(".mtrl-carousel__scroller");
+      // The item's aria-label is "Slide 1, 1 of 4"; the item marks the
+      // position itself with data-index.
       const item = [...(scroller?.querySelectorAll(".mtrl-carousel__item") ?? [])]
-        .find((el) => el.getAttribute("aria-label") === "Slide 1");
+        .find((el) => el.getAttribute("data-index") === "0");
       if (!scroller || !item || item.getBoundingClientRect().width === 0) return `${name} pending`;
       const box = scroller.getBoundingClientRect();
       const edge = item.getBoundingClientRect();
