@@ -93,11 +93,13 @@ const between = (low: number, high: number, count: number): [number, number] => 
   return [first - more, last + more];
 };
 
+const modulo = (value: number, by: number): number => ((value % by) + by) % by;
+
 /**
  * An uncontained strip whose slides do not share a width. Stops sit on each
  * slide's own leading edge. The motion that follows a stop is unchanged.
  */
-const uncontainedWidths = ({ config, gap, padding, size, count, loop }: LayoutOptions, widths: readonly number[]): Layout => {
+const uncontainedWidths =({ config, gap, padding, size, count, loop }: LayoutOptions, widths: readonly number[]): Layout => {
   const trailing = config.padding ?? 0;
   const offsets = new Array<number>(count);
   let cursor = 0;
