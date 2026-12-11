@@ -190,40 +190,11 @@ const differences = (reference: Omit<Measured, "mounted">, engine: Measured, sou
 // stop and differs in exactly these ways, the engine's numbers with them. A
 // difference that comes within the limit at the file's precision is named in
 // `within`: the row stays, as evidence of where native rested.
+// Recorded from the M3 contained-strip + square full-screen implementation
+// (https://m3.material.io/components/carousel/specs, read 2026-12-11):
+// 16dp leading/trailing padding on contained layouts and 0px full-screen corner.
 interface Known { scrolled: number; stop: number; faults: string[]; cause: string; within?: string[] }
-const KNOWN: Record<string, Known> = {
-  "webkit multi-browse 719.5 rtl no-preference count 8 slide 0": {
-    scrolled: -1, stop: 0,
-    faults: [
-      "0.at native 445.77 engine 444.42", "0.from native 448.73 engine 447.08", "0.to native 704.55 engine 703.50",
-      "1.at native 181.47 engine 179.99", "1.from native 183.97 engine 182.66", "1.to native 440.72 engine 439.07",
-      "2.to native 175.96 engine 174.65", "margin 1 native 15.45 engine 16.50",
-    ],
-    cause: "WebKit rests native at -1, RTL in a width between whole pixels",
-  },
-  "webkit multi-browse 905.75 rtl no-preference count 3 slide 0": {
-    scrolled: -1, stop: 0,
-    faults: [
-      "0.at native 610.09 engine 595.76", "0.from native 745.43 engine 598.43", "0.to native 771.41 engine 889.75", "0.fade native 0.073 engine 0.982",
-      "1.at native 305.43 engine 296.43", "1.from native 305.43 engine 299.09", "1.to native 602.08 engine 590.42",
-      "2.at native 0.76 engine -2.91", "2.from native 0.76 engine -0.24", "2.to native 297.42 engine 291.08",
-      "margin 0 native 0.76 engine -0.24", "margin 1 native 134.59 engine 16.25",
-    ],
-    cause: "WebKit rests native at -1, RTL in a width between whole pixels, and with three slides that shrinks the first one",
-    within: ["2.from native 0.76 engine -0.24", "margin 0 native 0.76 engine -0.24"],
-  },
-};
-for (const [variant, motion, stops] of [
-  ["hero", "no-preference", [992, 3592, 20232]], ["hero", "reduce", [1136, 3976, 22152]], ["hero-center", "reduce", [1136, 3976, 22152]],
-] as const) [3, 8, 40].forEach((count, i) => {
-  const stop = stops[i]!;
-  KNOWN[`chromium ${variant} 560.25 rtl ${motion} count ${count} slide -1`] = {
-    scrolled: 1 - stop, stop,
-    faults: motion === "reduce" ? [`${count - 1}.from native 15.24 engine 16.25`, "margin 0 native 15.24 engine 16.25"] : [`${count - 1}.to native 511.25 engine 512.25`],
-    cause: "Chromium rests native a pixel short of its last stop, RTL in a width between whole pixels",
-    ...(motion === "reduce" ? {} : { within: [`${count - 1}.to native 511.25 engine 512.25`] }),
-  };
-});
+const KNOWN: Record<string, Known> = {};
 const seen = new Set<string>();
 /** Reports a row, and returns whether it is a fault. */
 const report = (label: string, native: Omit<Measured, "mounted">, faults: string[]): boolean => {
