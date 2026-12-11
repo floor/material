@@ -191,9 +191,13 @@ $_standard-default-spatial: 325ms v.spring-linear((
 
     // Input mode: TimeFieldContainerColor surface-container-highest with an
     // on-surface label; focused, primary-container and on-primary-container.
-    // md.comp.time-input.time-input-field.focus.outline is 2px Primary
-    // (read 2026-12-06). The 3px Secondary ring sits inside that border so
-    // both strokes stay inside the field's box.
+    // md.comp.time-input.time-input-field.focus.outline.width is 2dp Primary
+    // on any focus. The focus indicator is 3dp Secondary, 2dp outside the
+    // field, and only on keyboard focus. A click still matches :focus-visible
+    // on a text input, so the ring skips a field marked data-pointer
+    // (set on pointerdown, cleared on blur).
+    // (md.comp.time-input.focus.indicator.thickness and .outline.offset).
+    // https://m3.material.io/components/time-pickers/specs read 2026-12-11.
     &[type="text"] {
       height: 72px;
       @include m.typography('display-medium');
@@ -203,9 +207,14 @@ $_standard-default-spatial: 325ms v.spring-linear((
 
       &:focus {
         border: 2px solid t.color('primary');
-        @include m.focus-ring($offset: -5px, $wrap: false);
+        outline: none;
         background-color: t.color('primary-container');
         color: t.color('on-primary-container');
+      }
+
+      &:focus-visible:not([data-pointer]) {
+        outline: 3px solid t.color('secondary');
+        outline-offset: 2px;
       }
     }
 
@@ -597,7 +606,9 @@ $_standard-default-spatial: 325ms v.spring-linear((
     &:focus-visible { outline: 3px solid t.color('secondary'); outline-offset: 2px; }
   }
 
-  // Input: Display Large Emphasized; the field being typed in is outlined.
+  // Input: Display Large Emphasized. The 2dp primary outline is this inset
+  // stroke on any focus. Scroll mode keeps the shared :focus-visible ring
+  // above. A pointer-marked input drops that ring; keyboard focus keeps it.
   [type="text"]:is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds) {
     @include m.typography('display-large');
     font-weight: 500;
@@ -607,6 +618,8 @@ $_standard-default-spatial: 325ms v.spring-linear((
       box-shadow: inset 0 0 0 2px t.color('primary');
       caret-color: t.color('primary');
     }
+
+    &[data-pointer]:focus-visible { outline: none; }
   }
 
   .#{$component}__separator {
@@ -852,7 +865,16 @@ $_standard-default-spatial: 325ms v.spring-linear((
     border: 1px solid CanvasText;
   }
   .#{$component}--expressive .#{$component}__period--selected { border-width: 3px; }
-  .#{$component}--expressive [type="text"]:focus { border: 2px solid Highlight; }
+  // The 2dp field outline on any focus, and the ring only for keyboard focus.
+  :is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds)[type="text"]:focus {
+    border: 2px solid Highlight;
+    outline: none;
+  }
+
+  :is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds)[type="text"]:focus-visible:not([data-pointer]) {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
 }
 
 @keyframes #{$component}-appear {
