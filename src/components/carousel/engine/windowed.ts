@@ -145,9 +145,12 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
   const padsInline = !vertical && variant !== CAROUSEL_VARIANTS.UNCONTAINED;
   if (padsInline) element.style.setProperty(`--${config.prefix}-carousel-padding`, `${padding}px`);
   const contentSize = (raw: number): number => {
-    if (!padsInline || raw <= 0) return raw;
-    const style = scroller.ownerDocument.defaultView?.getComputedStyle(scroller);
-    const extra = style ? (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0) : 0;
+    // A server DOM has no computed style, and a missing measurement is not a width.
+    if (!padsInline || !(raw > 0)) return raw;
+    const view = scroller.ownerDocument.defaultView;
+    if (typeof view?.getComputedStyle !== "function") return raw;
+    const style = view.getComputedStyle(scroller);
+    const extra = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
     return extra > 0 ? Math.max(0, raw - extra) : raw;
   };
   // Clipped, not hidden: the browser has nothing to scroll when a slide takes focus.
@@ -293,7 +296,11 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
     const prevRtl = rtl;
     rtl = measuredRtl ?? readRtl();
     if (previewStyle && !vertical) slides.anchor(rtl);
-    const measured = measuredSize ?? (vertical ? scroller.clientHeight : scroller.clientWidth);
+    // The server already supplied the content size. Reading the scroller here
+    // would measure a layout the server does not have.
+    const measured = measuredSize ?? (previewSize !== undefined
+      ? previewSize
+      : (vertical ? scroller.clientHeight : scroller.clientWidth));
     size = previewSize ?? contentSize(measured);
     const { records } = slides;
     const count = records.length;
