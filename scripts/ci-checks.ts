@@ -378,6 +378,8 @@ export const NIGHTLY_ONLY: Readonly<Record<string, NonGroupCheck>> = {
   "conformance-firefox:check": { event: "nightly", reason: "Runs in ci.yml browser conformance-matrix job on the nightly schedule." },
   "conformance-rtl:check": { event: "nightly", reason: "Runs in ci.yml browser conformance-matrix job on the nightly schedule." },
   "matrix:determinism": { event: "nightly", reason: "Runs in ci.yml browser conformance-matrix job on the nightly schedule." },
+  "release-sync:check": { event: "nightly", reason: "Runs in ci.yml static job on the nightly schedule." },
+  "scripts/check-release-sync.ts": { event: "nightly", reason: "Runs in ci.yml static job on the nightly schedule." },
 };
 
 /**
