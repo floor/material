@@ -21,11 +21,11 @@
     "scripts/optional-style-profiles.ts": "001b3cb27a2fa887b73962d06891e1dac67dfe16412a7a9fb4157f834937e5ec"
   },
   "contrastSplit": {
-    "sha256": "7a032118d3177b533988aa3e2d5ab838eb4da8b55ac77fa68843b35f366763af",
-    "length": 473911
+    "sha256": "7bc3cd5273fdfac940bb9269691f9fb75e0f0327b360fa1fffb43c08d3100a18",
+    "length": 474045
   },
   "sources": {
-    "main": "1b6b4c1b6216f48fd61a3c8df289200ea2b88eaea73417fcd3ad61ec177efc7a",
+    "main": "a70730f0486a83f03a5861b211aafe6059a93dd46bd27166787080d797a9b61e",
     "themes": "05323b604889d1c7bdc7c03459e5ff641ed2a79557fc4c5c70c51d2458f7a8bf",
     "elements": "5b62809c37280b6c9954d9f228535bb9b4eca525899af8c32312aea60cafec6c",
     "themes/neutral": "e9a059d9e3f7d9aec8fb7432907fd6873384a919265270736023a4e0909fe84d",
@@ -646,7 +646,7 @@
     "elements/slider.js": "7d2a5953f98b3f99775324f3e96daab50f0ad31bdcf1ea0030afdc0d1ad5371e",
     "elements/snackbar.js": "4f23d9b14a18cde44f486100ceb6a34feae3e1ef9413f6cb84e58874ed0e7b60",
     "elements/split-button.js": "e3c0c75c309bed510e3f905e9e14998b59555d0e579c24da70713d401b49a694",
-    "elements/styles.js": "29544f7f5f0ee4d29f92e27e92cfd77768d45e3840412c84b542d782f5b4be0c",
+    "elements/styles.js": "3ae26876614aea569deaf7da51d6746b4f785d1bd4d959c942dba3a6243cf559",
     "elements/switch.js": "6ee1632259ff17a491d481542f6b8e6c478ab334c2106354d590a6cac9f751c0",
     "elements/tabs.js": "c769e9f6771651f5a3ee137115ac68c9a55ab37cefa5bd9902b24c92ed9a26f2",
     "elements/text-field.js": "20a0ba1a4346068e978dfb5b3f3470ef14914a28e74c8d6487decf86330bec8f",
@@ -771,7 +771,7 @@
     "ssr/solid.js": "65137f0a07f819f8066ac665d70bbb4fb027f9440453eb94bf36145ecc31b33e",
     "ssr/svelte.js": "1f741a58b9fd0c26d1517fe07382845644626c796d6e2e420f2687cc5c263ef2",
     "ssr/vue.js": "82545059c3d1184b4ec6fca9f0aa8369df8829c0132864793fef1f8a2df257c5",
-    "styles.css": "d16ffec91d3d810d71cd76faec3225964ca9f20cb519b49eb46f2f85265a6e00",
+    "styles.css": "3d32ff1651659621ed8a0ceb20ea936e8c155b1ee0a90885ba81551f9164ba64",
     "styles/badge.css": "be52dc9de18a3afbcb5d1004cbe52db5befa9c3cb3585e008aa090952e456c71",
     "styles/badge.js": "79dcf8253d668161aecd89b5569468f8a215fce90c85b0431fe0acad512b84a7",
     "styles/base-elements.css": "29815804190414dd559b36fc74db0204003d859e9c90633d498af64913144ad2",
