@@ -302,13 +302,14 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
   const follow = (): void => {
     const window = view();
     if (!window || frame) return;
+    const omega = readMotionFrame("time-picker-scroll", element, prefix).omega;
     let last = 0;
     const tick = (now: number): void => {
       frame = 0;
       if (wheel === null || !here()) return;
       if (coarse) {
         const before = at;
-        spring(wheel, elapsed(now));
+        spring(wheel, elapsed(now), omega);
         track(Math.abs(wheel - at) < 0.003 && Math.abs(speed) < 0.0004 ? wheel : at);
         if (at !== wheel || before !== at) frame = window.requestAnimationFrame(tick);
         else clock = speed = 0;

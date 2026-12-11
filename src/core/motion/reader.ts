@@ -186,6 +186,8 @@ export function motionFrameDefaults(token: "loading-indicator"): LoadingIndicato
 export function motionFrameDefaults(token: "fab-menu-stagger"): FabMenuStaggerSpring;
 export function motionFrameDefaults(token: "time-picker-scroll"): TimePickerScrollSpring;
 export function motionFrameDefaults(token: FrameToken): FrameSpring {
+  if (token === "fab-menu-stagger") return readFrame(token, undefined, "mtrl");
+  if (token === "loading-indicator") return readFrame(token, undefined, "mtrl");
   return readFrame(token, undefined, "mtrl");
 }
 
