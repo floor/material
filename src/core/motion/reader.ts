@@ -90,11 +90,12 @@ const FRAME_SPRINGS = {
 
 type FrameToken = keyof typeof FRAME_SPRINGS;
 type FramePart = { readonly property: string; readonly fallback: number };
-type FrameValues<T extends FrameToken> = { [K in keyof typeof FRAME_SPRINGS[T]]: number };
 
 export interface FabMenuStaggerSpring { damping: number; stiffness: number }
 export interface LoadingIndicatorSpring { damping: number; stiffness: number; threshold: number }
 export interface TimePickerScrollSpring { omega: number }
+
+type FrameSpring = FabMenuStaggerSpring | LoadingIndicatorSpring | TimePickerScrollSpring;
 
 function readPart(css: CSSStyleDeclaration | undefined, part: FramePart, prefix: string): number {
   const raw = css?.getPropertyValue(`--${prefix}-${part.property}`)?.trim();
@@ -102,35 +103,78 @@ function readPart(css: CSSStyleDeclaration | undefined, part: FramePart, prefix:
   return raw && Number.isFinite(number) && number > 0 ? number : part.fallback;
 }
 
-function readParts<T extends FrameToken>(token: T, css: CSSStyleDeclaration | undefined, prefix: string): FrameValues<T> {
-  const spec = FRAME_SPRINGS[token];
-  const values = {} as FrameValues<T>;
-  for (const key of Object.keys(spec) as (keyof typeof spec)[]) {
-    values[key as keyof FrameValues<T>] = readPart(css, spec[key], prefix);
+function readFrame(token: "fab-menu-stagger", css: CSSStyleDeclaration | undefined, prefix: string): FabMenuStaggerSpring;
+function readFrame(token: "loading-indicator", css: CSSStyleDeclaration | undefined, prefix: string): LoadingIndicatorSpring;
+function readFrame(token: "time-picker-scroll", css: CSSStyleDeclaration | undefined, prefix: string): TimePickerScrollSpring;
+function readFrame(token: FrameToken, css: CSSStyleDeclaration | undefined, prefix: string): FrameSpring {
+  if (token === "fab-menu-stagger") {
+    const spec = FRAME_SPRINGS[token];
+    return {
+      damping: readPart(css, spec.damping, prefix),
+      stiffness: readPart(css, spec.stiffness, prefix),
+    };
   }
-  return values;
+  if (token === "loading-indicator") {
+    const spec = FRAME_SPRINGS[token];
+    return {
+      damping: readPart(css, spec.damping, prefix),
+      stiffness: readPart(css, spec.stiffness, prefix),
+      threshold: readPart(css, spec.threshold, prefix),
+    };
+  }
+  const spec = FRAME_SPRINGS[token];
+  return { omega: readPart(css, spec.omega, prefix) };
 }
 
 /** Numbers for one frame loop, from one `getComputedStyle` on the animated element. */
 export function readMotionFrame(token: "fab-menu-stagger", element?: Element | null, prefix?: string): FabMenuStaggerSpring;
 export function readMotionFrame(token: "loading-indicator", element?: Element | null, prefix?: string): LoadingIndicatorSpring;
 export function readMotionFrame(token: "time-picker-scroll", element?: Element | null, prefix?: string): TimePickerScrollSpring;
-export function readMotionFrame(token: FrameToken, element?: Element | null, prefix = "mtrl"): FabMenuStaggerSpring | LoadingIndicatorSpring | TimePickerScrollSpring {
+export function readMotionFrame(token: FrameToken, element?: Element | null, prefix = "mtrl"): FrameSpring {
   const context = motionRealm(element);
   const css = context?.view.getComputedStyle(context.target);
-  const resolved = readParts(token, css, prefix);
+  if (token === "fab-menu-stagger") {
+    const resolved = readFrame(token, css, prefix);
+    if (context) {
+      startFrameMotion({
+        element: context.target,
+        property: `--${prefix}-${FRAME_SPRINGS[token].stiffness.property}`,
+        token,
+        kind: "spring",
+        reduced: reduce(context.view),
+        damping: resolved.damping,
+        stiffness: resolved.stiffness,
+        expectedDurationMs: 0,
+      });
+    }
+    return resolved;
+  }
+  if (token === "loading-indicator") {
+    const resolved = readFrame(token, css, prefix);
+    if (context) {
+      startFrameMotion({
+        element: context.target,
+        property: `--${prefix}-${FRAME_SPRINGS[token].stiffness.property}`,
+        token,
+        kind: "spring",
+        reduced: reduce(context.view),
+        damping: resolved.damping,
+        stiffness: resolved.stiffness,
+        threshold: resolved.threshold,
+        expectedDurationMs: 0,
+      });
+    }
+    return resolved;
+  }
+  const resolved = readFrame(token, css, prefix);
   if (context) {
-    const spec = FRAME_SPRINGS[token];
-    const property = "stiffness" in spec ? spec.stiffness.property : spec.omega.property;
     startFrameMotion({
       element: context.target,
-      property: `--${prefix}-${property}`,
+      property: `--${prefix}-${FRAME_SPRINGS[token].omega.property}`,
       token,
       kind: "spring",
       reduced: reduce(context.view),
-      ...("damping" in resolved ? { damping: resolved.damping, stiffness: resolved.stiffness } : {}),
-      ...("threshold" in resolved ? { threshold: resolved.threshold } : {}),
-      ...("omega" in resolved ? { omega: resolved.omega } : {}),
+      omega: resolved.omega,
       expectedDurationMs: 0,
     });
   }
@@ -141,8 +185,8 @@ export function readMotionFrame(token: FrameToken, element?: Element | null, pre
 export function motionFrameDefaults(token: "loading-indicator"): LoadingIndicatorSpring;
 export function motionFrameDefaults(token: "fab-menu-stagger"): FabMenuStaggerSpring;
 export function motionFrameDefaults(token: "time-picker-scroll"): TimePickerScrollSpring;
-export function motionFrameDefaults(token: FrameToken): FabMenuStaggerSpring | LoadingIndicatorSpring | TimePickerScrollSpring {
-  return readParts(token, undefined, "mtrl");
+export function motionFrameDefaults(token: FrameToken): FrameSpring {
+  return readFrame(token, undefined, "mtrl");
 }
 
 /** Resolve a spring from the actual animated target. Running segments keep their resolved values. */
