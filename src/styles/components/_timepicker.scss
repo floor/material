@@ -711,11 +711,15 @@ $_standard-default-spatial: 325ms v.spring-linear((
 .#{$component}__scroll-label {
   @include m.typography('display-large');
   line-height: 1;
+  // md.comp.scroll-field.item.selected.label-text.type: Display Large
+  // emphasized at 57sp/64dp with tracking 0 (scroll-fields tokens,
+  // 2026-11-19); the mixin's tracking and the 1/1 line height were short.
+  letter-spacing: 0;
   font-weight: 400;
   color: color-mix(in srgb, t.color('on-surface') calc(var(--#{$component}-near) * 100%), t.color('outline'));
   transform: scale(calc((45 + 12 * var(--#{$component}-near)) / 57));
 
-  [data-selected] > & { font-weight: 500; }
+  [data-selected] > & { line-height: 64px; font-weight: 500; }
   [data-disabled] > & { color: t.alpha('on-surface', 0.38); }
 }
 
