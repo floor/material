@@ -797,20 +797,19 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Level1",
+          "value": "Level0",
           "engines": null,
           "resolved": {
-            "elevation": "1dp",
-            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 1px 3px 1px"
+            "elevation": "0dp",
+            "shadow": "none"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "carousel/mixed-aspect-ratios/uncontained/rest",
@@ -939,7 +938,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "372314c7fd3003bdd0d638cb95093d205c6d8560e6a24a878c167083451f63d1",
-    "measurementHash": "584d5afa4a441055b127afc920ee269405b54c7f5c25c660c975527a721d834a"
+    "inputHash": "b03ef9c7a57c23058ae430890970cedbc1db22d013b1145a827742d08172be27",
+    "measurementHash": "5ae0e1f2e252818aacb91746195937147e808d261ef21c84f6cd2285d077d212"
   }
 }
