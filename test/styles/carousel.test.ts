@@ -46,6 +46,13 @@ describe('carousel stylesheet', () => {
     expect(value('.mtrl-carousel:not(.mtrl-carousel--full-screen)', 'box-sizing')).toBe('border-box');
   });
 
+  test('a hovered item rises to elevation level 1 and rests flat', () => {
+    // Specs read 2026-12-11: https://m3.material.io/components/carousel/specs
+    // md.comp.carousel-item.hover.container.elevation is Level1. Rest stays Level0.
+    expect(value('.mtrl-carousel__item', 'box-shadow')).toBeUndefined();
+    expect(value('.mtrl-carousel__item:hover', 'box-shadow')).toBe('0px 1px 2px rgba(0, 0, 0, 0.3), 0px 1px 3px 1px rgba(0, 0, 0, 0.15)');
+  });
+
   test('items use the surface colour', () => {
     // Specs read 2026-12-11: https://m3.material.io/components/carousel/specs
     // md.comp.carousel-item.container.color is Surface.

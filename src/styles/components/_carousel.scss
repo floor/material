@@ -72,6 +72,13 @@ $component: '#{base.$prefix}-carousel';
     will-change: transform, clip-path;
     user-select: none;
 
+    // md.comp.carousel-item.hover.container.elevation is Level1.
+    // Rest, focus and pressed stay Level0.
+    // https://m3.material.io/components/carousel/specs
+    &:hover {
+      @include m.elevation(1);
+    }
+
     &:focus,
     &:focus-visible {
       outline: none;
