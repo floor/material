@@ -173,7 +173,7 @@ const check = async (context: BrowserContext, engine: string): Promise<void> => 
     const tabOk = !!tabbed && tabbed.active && outlined(tabbed)
       && tabbed.outlineStyle === "solid" && tabbed.outlineWidth === "3px" && tabbed.outlineOffset === "2px";
     const replaceOk = replacedValue === "9" || replacedValue === "09";
-    const pasteOk = pasted.seen === "123" && pasted.value.length <= 2 && /^\d*$/.test(pasted.value);
+    const pasteOk = !!pasted && pasted.seen === "123" && pasted.value.length <= 2 && /^\d*$/.test(pasted.value);
     console.log(`${engine} click ${JSON.stringify(clicked)} type ${JSON.stringify(typed)} value ${JSON.stringify(typedValue)} tab ${JSON.stringify(tabbed)} replace ${JSON.stringify(replacedValue)} paste ${JSON.stringify(pasted)}`);
     if (!clickOk) failures.push(`${engine} click: expected a 2px outline and no ring, got ${JSON.stringify(clicked)}`);
     if (!typeOk) failures.push(`${engine} type: expected the hour to stay 02 with a 2px outline and no ring, got ${JSON.stringify(typed)} value ${JSON.stringify(typedValue)}`);
