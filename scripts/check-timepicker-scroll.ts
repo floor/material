@@ -71,7 +71,7 @@ const server = Bun.serve({
 /** What the page offers the cases. */
 interface Fixture {
   changes: string[];
-  picker: { getValue: () => string };
+  picker: { getValue: () => string; open: () => void; destroy: () => void };
   ready?: boolean;
   make: (options?: object) => void;
   hours: () => HTMLElement;
@@ -179,13 +179,15 @@ const cases = async (name: string, page: Page): Promise<void> => {
       const selected = label(".mtrl-time-picker__scroll-item[data-selected] > .mtrl-time-picker__scroll-label");
       const unselected = label(".mtrl-time-picker__scroll-item:not([data-selected]) > .mtrl-time-picker__scroll-label");
       const item = field.querySelector<HTMLElement>(".mtrl-time-picker__scroll-item")!.getBoundingClientRect();
-      const width = (digits: string): string => {
-        const probe = document.createElement("div");
-        probe.className = "mtrl-time-picker__scroll-field";
-        probe.setAttribute("data-digits", digits);
-        document.body.append(probe);
-        const made = getComputedStyle(probe).minWidth;
-        probe.remove();
+      // container-{3,4}-digits.min-width, measured on the field the picker
+      // renders: the renderer marks the widest value's digit count on this
+      // element, so the token must hold here, not on a detached probe.
+      const width = (element: HTMLElement, digits: string): string => {
+        const before = element.getAttribute("data-digits");
+        element.setAttribute("data-digits", digits);
+        const made = getComputedStyle(element).minWidth;
+        if (before === null) element.removeAttribute("data-digits");
+        else element.setAttribute("data-digits", before);
         return made;
       };
       field.focus();
@@ -196,7 +198,7 @@ const cases = async (name: string, page: Page): Promise<void> => {
       field.removeAttribute("aria-disabled");
       return { selected, unselected, itemHeight: item.height, pitch: style.getPropertyValue("--mtrl-time-picker-pitch").trim(),
         gap: style.getPropertyValue("--mtrl-time-picker-item-gap").trim(), focused, disabled,
-        width3: width("3"), width4: width("4"), digits: field.getAttribute("data-digits") };
+        width3: width(field, "3"), width4: width(field, "4"), digits: field.getAttribute("data-digits") };
     });
     assert.deepEqual(tokens.selected, { fontSize: "57px", lineHeight: "64px", letterSpacing: "normal" },
       `selected label-text.type (57sp/64dp, tracking 0): ${JSON.stringify(tokens.selected)}`);
@@ -205,8 +207,32 @@ const cases = async (name: string, page: Page): Promise<void> => {
     assert.equal(Math.round(tokens.itemHeight), 36, `items.gap leaves 36 of the 60px inline pitch: ${JSON.stringify(tokens)}`);
     assert.equal(tokens.focused, "10%", `focused state-layer 0.10: ${JSON.stringify(tokens)}`);
     assert.equal(tokens.disabled, "0.38", `container disabled opacity 0.38: ${JSON.stringify(tokens)}`);
-    assert.equal(tokens.width3, "120px", `container-3-digits min-width 120dp: ${JSON.stringify(tokens)}`);
-    assert.equal(tokens.width4, "186px", `container-4-digits min-width 186dp: ${JSON.stringify(tokens)}`);
+    assert.equal(tokens.width3, "120px", `container-3-digits min-width 120dp on the inline field: ${JSON.stringify(tokens)}`);
+    assert.equal(tokens.width4, "186px", `container-4-digits min-width 186dp on the inline field: ${JSON.stringify(tokens)}`);
+
+    // The same token on the modal's own field, opened the way a consumer opens it.
+    await page.evaluate(() => {
+      const w = window as unknown as Fixture;
+      w.make({ inline: false });
+      w.picker.open();
+    });
+    await page.waitForTimeout(400);
+    const dialog = await page.evaluate(() => {
+      const w = window as unknown as Fixture;
+      const field = document.querySelector<HTMLElement>(".mtrl-time-picker__dialog[open] .mtrl-time-picker__scroll-field");
+      if (!field) return null;
+      const width = (digits: string): string => {
+        field.setAttribute("data-digits", digits);
+        return getComputedStyle(field).minWidth;
+      };
+      const width3 = width("3");
+      const width4 = width("4");
+      w.picker.destroy();
+      return { width3, width4 };
+    });
+    assert.ok(dialog, "the modal scroll picker opens a field to measure");
+    assert.equal(dialog!.width3, "120px", `container-3-digits min-width 120dp on the dialog field: ${JSON.stringify(dialog)}`);
+    assert.equal(dialog!.width4, "186px", `container-4-digits min-width 186dp on the dialog field: ${JSON.stringify(dialog)}`);
   });
 
   await check("the first layout and what moves the field keep the value", async () => {
