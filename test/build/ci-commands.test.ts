@@ -51,6 +51,7 @@ const COMMANDS = [
   "heap-budgets:check", "select-check-dense:check",
   // On the nightly run only.
   "matrix:determinism",
+  "release-sync:check",
 ];
 
 interface Step {
@@ -298,6 +299,7 @@ describe("CI (.github/workflows/ci.yml)", () => {
       "ssr-worker": "${{ !cancelled() && needs.build.result == 'success' }}",
     };
     const stepFilters: Record<string, string> = {
+      "static:release-sync:check": "github.event_name == 'schedule'",
       "package:combined-stylesheet-pins:check": "steps.release.outputs.candidate == 'true'",
       "package:matrix:provenance": "steps.release.outputs.candidate == 'true'",
       "browser:Run browser shard": "matrix.group != 'conformance-matrix' || github.event_name != 'schedule'",
@@ -595,6 +597,13 @@ printf '%s\\n' "$*" >> "${logFile}"
     expect(provenance).toBeGreaterThanOrEqual(0);
     expect(steps[provenance]).toEqual({ name: "Matrix provenance", run: "bun run matrix:provenance" });
     expect(steps.findIndex(step => step.name === "Pack the tarball")).toBeGreaterThan(provenance);
+  });
+
+  test("verifies next contains the latest release tag after a tag publish", async () => {
+    const release = YAML.parse(await Bun.file(".github/workflows/publish.yml").text()) as Workflow;
+    const steps = release.jobs["dist-tags"].steps;
+    const sync = steps.find(step => step.name === "Verify next contains the latest release tag");
+    expect(sync?.run).toContain("bun run release-sync:check origin/next");
   });
 
   // The full-ci label is read from the event of a run. Adding it starts no

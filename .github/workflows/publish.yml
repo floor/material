@@ -302,6 +302,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
@@ -309,6 +311,11 @@ jobs:
 
       - name: The next dist-tag must not be behind the published version
         run: bun run check:dist-tags "${GITHUB_REF_NAME#v}"
+
+      - name: Verify next contains the latest release tag
+        run: |
+          git fetch --no-tags origin next:refs/remotes/origin/next
+          bun run release-sync:check origin/next
 
   # The GitHub Release for the tag, once npm has the version: its CHANGELOG.md
   # section and a footer (scripts/release-notes.ts). A pre-release is marked one
