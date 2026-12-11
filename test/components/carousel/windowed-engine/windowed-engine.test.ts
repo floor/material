@@ -227,6 +227,21 @@ describe("stops", () => {
 });
 
 describe("windowedEngine", () => {
+  test("a 760 host with 16px on both sides lays out a 728 content box", () => {
+    // Specs read 2026-12-11: https://m3.material.io/components/carousel/specs
+    // The scroller is the padded strip. Its clientWidth includes the 16dp
+    // on both sides, so the content box is 760 minus that padding, once.
+    width = 760;
+    const carousel = create({ slides: slides(8) });
+    const scroller = carousel.element.querySelector(".mtrl-carousel__scroller") as HTMLElement;
+    scroller.style.paddingLeft = "16px";
+    scroller.style.paddingRight = "16px";
+    resized.forEach((run) => run());
+    const laidOut = createLayout({ config: {}, variant: "multi-browse", gap: 8, padding: 16, size: 728, count: 8, reduced: false })!;
+    const item = carousel.slides.getElements()[0]!;
+    expect(parseFloat(item.style.width)).toBeCloseTo(laidOut.itemSize, 1);
+  });
+
   test("only the slides near the position are in the page, in order", () => {
     const carousel = create({ slides: slides(10000) });
     expect(carousel.slides.getCount()).toBe(10000);

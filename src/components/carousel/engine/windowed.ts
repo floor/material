@@ -144,21 +144,21 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
   // Both sides of a contained strip. The layout then sees the content box.
   const padsInline = !vertical && variant !== CAROUSEL_VARIANTS.UNCONTAINED;
   if (padsInline) element.style.setProperty(`--${config.prefix}-carousel-padding`, `${padding}px`);
-  const contentSize = (raw: number): number => {
+  // The scroller is the padded strip. 16dp sits on this element, on both sides.
+  // Its clientWidth includes that padding, so the content box is clientWidth
+  // minus the scroller's own padding, once. The inner track is not measured:
+  // its width is already inside the padding.
+  // https://m3.material.io/components/carousel/specs
+  const contentBox = (): number => {
+    if (previewSize !== undefined) return previewSize;
+    const raw = vertical ? scroller.clientHeight : scroller.clientWidth;
     // A server DOM has no computed style, and a missing measurement is not a width.
     if (!padsInline || !(raw > 0)) return raw;
     const view = scroller.ownerDocument.defaultView;
     if (typeof view?.getComputedStyle !== "function") return raw;
     const style = view.getComputedStyle(scroller);
-    const padding = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
-    if (!(padding > 0)) return raw;
-    // clientWidth includes the padding, so the content box is clientWidth minus
-    // it. When the measured width is already that content box, the border box
-    // is wider by the padding and it must not be removed again.
-    // https://m3.material.io/components/carousel/specs
-    const borderBox = scroller.offsetWidth;
-    if (borderBox > 0 && borderBox - raw + 0.5 >= padding) return raw;
-    return Math.max(0, raw - padding);
+    const boxPadding = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
+    return Math.max(0, raw - boxPadding);
   };
   // Clipped, not hidden: the browser has nothing to scroll when a slide takes focus.
   scroller.style.overflow = "hidden";
@@ -304,12 +304,9 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
     const prevRtl = rtl;
     rtl = measuredRtl ?? readRtl();
     if (previewStyle && !vertical) slides.anchor(rtl);
-    // The server already supplied the content size. Reading the scroller here
-    // would measure a layout the server does not have.
-    const measured = measuredSize ?? (previewSize !== undefined
-      ? previewSize
-      : (vertical ? scroller.clientHeight : scroller.clientWidth));
-    size = previewSize ?? contentSize(measured);
+    // measuredSize is already the scroller's content box. Reading it again
+    // would take the padding off a second time.
+    size = measuredSize ?? contentBox();
     const { records } = slides;
     const count = records.length;
     layout = createLayout({ config, variant, gap, padding, size, count, reduced: reduced(), loop: config.loop, widths: itemWidths() });
@@ -345,7 +342,7 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
   };
   const layoutObserverEntry: LayoutObserverEntry = {
     read: () => {
-      const nextSize = contentSize(vertical ? scroller.clientHeight : scroller.clientWidth);
+      const nextSize = contentBox();
       const nextRtl = readRtl();
       return nextSize !== size || nextRtl !== rtl ? { nextSize, nextRtl } : null;
     },
