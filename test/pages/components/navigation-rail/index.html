@@ -11,6 +11,7 @@
 import { initPage, section, scenario } from "../../shared/harness.js";
 import { createNavigationRail } from "../../../../dist/components/navigation-rail/index.js";
 import { createExtendedFab } from "../../../../dist/components/extended-fab/index.js";
+import { createButton } from "../../../../dist/components/button/index.js";
 import "../../../../dist/elements/css/navigation-rail.js";
 import { defineNavigationRail } from "../../../../dist/elements/navigation-rail.js";
 defineNavigationRail();
@@ -102,14 +103,12 @@ scenario(section(main, "Expressive layouts"), {
         items: destinations(true),
         header: compose(),
       });
-      const open = document.createElement("button");
-      open.type = "button";
-      open.textContent = "Open modal rail";
-      open.addEventListener("click", () => modalRail.expand());
+      const open = createButton({ variant: "text", text: "Open modal rail" });
+      open.element.addEventListener("click", () => modalRail.expand());
       const pair = document.createElement("div");
       pair.style.cssText = "display:flex;gap:12px;align-items:stretch";
       pair.append(shell(live), shell(expanded));
-      box.append(caption, pair, open, modalRail.element);
+      box.append(caption, pair, open.element, modalRail.element);
       body.append(box);
       layoutFrames.push({ name: frame.name, live: live.element, expanded: expanded.element });
     }
