@@ -3,6 +3,7 @@ import { createBase, withElement } from "../../core/compose/component";
 import { withEvents } from "../../core/compose/features/events";
 import { withDisabled } from "../../core/compose/features/disabled";
 import { withLifecycle } from "../../core/compose/features/lifecycle";
+import { addIdRef, removeIdRef } from "../../core/dom/attributes";
 import { createElement } from "../../core/dom/create";
 import { createLiveRegion, type LiveRegion } from "../../core/dom/live";
 import { setHTML } from "../../core/dom/html";
@@ -78,7 +79,7 @@ const createDatePicker = <M extends string = "single">(
   const field = make("div", "anchor");
   const input = make("input", "input", undefined, {
     id: `${id}-input`, type: "text", placeholder: settings.placeholder || state.dateFormat, autocomplete: "off",
-    "aria-describedby": `${id}-help ${id}-error`, ...(settings.name ? { name: settings.name } : {}),
+    "aria-describedby": `${id}-help`, ...(settings.name ? { name: settings.name } : {}),
   }) as HTMLInputElement;
   input.readOnly = modal;
   const trigger = make("button", "trigger", undefined, {
@@ -119,8 +120,20 @@ const createDatePicker = <M extends string = "single">(
   field.append(input, trigger); base.element.append(label, field, help, error, dialog);
   const formatted = (date: Date | null, end: Date | null) => formatDate(date, state.dateFormat, state.locale) + (date && end ? ` - ${formatDate(end, state.dateFormat, state.locale)}` : "");
   const getValue = (): DatePickerValue => committed ? committedEnd ? [new Date(committed), new Date(committedEnd)] : new Date(committed) : null;
+  const setFieldError = (target: HTMLInputElement, targetError: HTMLElement, message: string) => {
+    targetError.textContent = message;
+    if (message) {
+      target.setAttribute("aria-invalid", "true");
+      targetError.setAttribute("role", "alert");
+      addIdRef(target, "aria-describedby", targetError.id);
+    } else {
+      target.removeAttribute("aria-invalid");
+      targetError.removeAttribute("role");
+      removeIdRef(target, "aria-describedby", targetError.id);
+    }
+  };
   const syncInput = () => {
-    input.value = formatted(committed, committedEnd); input.removeAttribute("aria-invalid"); error.textContent = "";
+    input.value = formatted(committed, committedEnd); setFieldError(input, error, "");
     trigger.setAttribute("aria-label", committed ? `Change date, ${input.value}` : "Choose date");
   };
   const resetDraft = () => { state.selectedDate = committed && new Date(committed); state.rangeEndDate = committedEnd && new Date(committedEnd); };
@@ -294,8 +307,8 @@ const createDatePicker = <M extends string = "single">(
     fields.forEach((field, index) => {
       const date = values[index];
       const message = !date ? `Enter a valid date (${state.dateFormat}).` : !state.isAllowed(date) ? "Date is not selectable." : index === 1 && values[0] && date < values[0] ? "End date must be on or after start date." : "";
-      if (message) { field.setAttribute("aria-invalid", "true"); valid = false; } else field.removeAttribute("aria-invalid");
-      dialog.querySelector<HTMLElement>(`#${field.id}-error`)!.textContent = message;
+      if (message) valid = false;
+      setFieldError(field, dialog.querySelector<HTMLElement>(`#${field.id}-error`)!, message);
     });
     const confirm = dialog.querySelector<HTMLButtonElement>('[data-action="confirm"]'); if (confirm) confirm.disabled = !valid;
     if (valid) {
@@ -312,7 +325,7 @@ const createDatePicker = <M extends string = "single">(
     const pieces = state.selectionMode === "range" ? input.value.split(' - ') : [input.value];
     const dates = pieces.map(value => parseInputDate(value, state.dateFormat, state.locale));
     if (dates.length !== (state.selectionMode === 'range' ? 2 : 1) || dates.some(date => !date || !state.isAllowed(date)) || dates[1] && dates[0] && dates[1] < dates[0]) {
-      input.setAttribute("aria-invalid", "true"); error.textContent = `Enter a selectable ${state.selectionMode === "range" ? "date range" : "date"} (${state.dateFormat}).`; return;
+      setFieldError(input, error, `Enter a selectable ${state.selectionMode === "range" ? "date range" : "date"} (${state.dateFormat}).`); return;
     }
     assignValue(dates.length === 2 ? [dates[0]!, dates[1]!] : dates[0]!, true);
   };
@@ -504,7 +517,7 @@ const createDatePicker = <M extends string = "single">(
   const checkValidity = (): boolean => !(input.required && !committed);
   const reportValidity = (): boolean => {
     const valid = checkValidity();
-    if (!valid) { input.setAttribute("aria-invalid", "true"); error.textContent = `Select a ${state.selectionMode === "range" ? "date range" : "date"}.`; }
+    if (!valid) setFieldError(input, error, `Select a ${state.selectionMode === "range" ? "date range" : "date"}.`);
     return valid;
   };
   const destroy = () => {
