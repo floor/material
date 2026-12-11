@@ -71,7 +71,15 @@ for (const variant of ["multi-browse", "uncontained", "hero", "hero-center", "fu
   if (variant==="full-screen") add("square",{square:true});
   for (const density of [-1,-2,-3]) add(`density/${density}`,{},"light",density);
 }
-await runFieldFixture("carousel",cases,id=>[
-  "root","track","scroller","first","second","last","firstContent","accessibleFirst",
-  ...(id.startsWith("uncontained/") ? [] : ["layer"]),
-]);
+await runFieldFixture("carousel", cases, id => {
+  const atEnd = id.endsWith("/end") || id.endsWith("/end-rtl");
+  const atMiddle = id.endsWith("/middle");
+  return [
+    "root", "track", "scroller",
+    ...(id.startsWith("uncontained/") ? [] : ["layer"]),
+    ...(atEnd ? ["last"]
+      : atMiddle ? ["second", "third", "fourth"]
+      : id.startsWith("multi-browse/") ? ["first", "second", "third", "fourth", "firstContent", "accessibleFirst"]
+      : ["first", "second", "firstContent", "accessibleFirst"]),
+  ];
+});
