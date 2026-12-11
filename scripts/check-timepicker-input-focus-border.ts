@@ -55,7 +55,8 @@ try {
             field: getComputedStyle(field).direction,
             widths: [style.borderTopWidth, style.borderRightWidth, style.borderBottomWidth, style.borderLeftWidth],
             colors: [style.borderTopColor, style.borderRightColor, style.borderBottomColor, style.borderLeftColor],
-            borderStyle: style.borderTopStyle, outlineWidth: style.outlineWidth, outlineColor: style.outlineColor,
+            borderStyle: style.borderTopStyle, outlineStyle: style.outlineStyle,
+            outlineWidth: style.outlineWidth, outlineColor: style.outlineColor,
             outlineOffset: style.outlineOffset, size: [box.width, box.height],
           };
         });
@@ -69,9 +70,9 @@ try {
           rest.widths.every(width => width === "0px") &&
           focused.widths.every(width => width === "2px") &&
           focused.colors.every(color => color === expected.primary) &&
-          focused.borderStyle === "solid" && focused.outlineWidth === "3px" &&
-          focused.outlineColor === expected.secondary && rest.size.every((value, index) => value === focused.size[index]);
-        const line = `${engine} ${direction} ${mode} ${format} ${part}: ${pass ? "PASS" : "FAIL"} | page=${focused?.page} dialog=${focused?.dialog} field=${focused?.field} | rest ${rest?.widths[0]} | focused=${focused?.focused} ${focused?.widths[0]} ${focused?.colors[0]}, expected 2px Primary (${expected.primary}) | ring ${focused?.outlineWidth} ${focused?.outlineColor} at ${focused?.outlineOffset}, expected 3px Secondary (${expected.secondary}) | box ${rest?.size.join("×")} → ${focused?.size.join("×")}`;
+          focused.borderStyle === "solid" && (focused.outlineStyle === "none" || focused.outlineWidth === "0px") &&
+          rest.size.every((value, index) => value === focused.size[index]);
+        const line = `${engine} ${direction} ${mode} ${format} ${part}: ${pass ? "PASS" : "FAIL"} | page=${focused?.page} dialog=${focused?.dialog} field=${focused?.field} | rest ${rest?.widths[0]} | focused=${focused?.focused} ${focused?.widths[0]} ${focused?.colors[0]}, expected 2px Primary (${expected.primary}) | ring ${focused?.outlineStyle} ${focused?.outlineWidth}, expected none on a click (not ${expected.secondary}) | box ${rest?.size.join("×")} → ${focused?.size.join("×")}`;
         console.log(line);
         if (!pass) failures.push(line);
       }
