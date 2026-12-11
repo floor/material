@@ -46,6 +46,18 @@ const server = Bun.serve({
     import createDatePicker from "/dist/components/datepicker/index.js";
     import createTimePicker from "/dist/components/timepicker/index.js";
 
+    class ShadowAction extends HTMLElement {
+      constructor() {
+        super();
+        const shadow = this.attachShadow({ mode: "open" });
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = this.getAttribute("label") || "Action";
+        shadow.append(btn);
+      }
+    }
+    customElements.define("shadow-action", ShadowAction);
+
     const mount = document.getElementById("mount");
 
     const rail = createNavigationRail({
@@ -57,6 +69,27 @@ const server = Bun.serve({
       ],
     });
     mount.append(rail.element);
+
+    const shadowTriggerHost = document.createElement("shadow-action");
+    shadowTriggerHost.setAttribute("label", "Open shadow rail");
+    mount.append(shadowTriggerHost);
+
+    const shadowHeader = document.createElement("shadow-action");
+    shadowHeader.setAttribute("label", "Compose");
+    const shadowFooter = document.createElement("shadow-action");
+    shadowFooter.setAttribute("label", "Settings");
+
+    const shadowRail = createNavigationRail({
+      layout: "modal",
+      showToggle: false,
+      header: shadowHeader,
+      items: [
+        { id: "inbox", label: "Inbox", icon: "<span>I</span>" },
+        { id: "drafts", label: "Drafts", icon: "<span>D</span>" },
+      ],
+    });
+    shadowRail.element.append(shadowFooter);
+    mount.append(shadowRail.element);
 
     const datepicker = createDatePicker({
       variant: "modal",
@@ -76,6 +109,12 @@ const server = Bun.serve({
         open: () => rail.expand(),
         close: () => rail.collapse(),
         dialog: () => rail.element,
+      },
+      "navigation-rail-shadow": {
+        trigger: shadowTriggerHost.shadowRoot.querySelector("button"),
+        open: () => shadowRail.expand(),
+        close: () => shadowRail.collapse(),
+        dialog: () => shadowRail.element,
       },
       "datepicker": {
         trigger: document.getElementById("trigger-datepicker"),
@@ -122,17 +161,34 @@ async function runEngine(name: string, launch: () => Promise<Browser | BrowserCo
     await page.goto(baseUrl, { waitUntil: "networkidle" });
     await page.waitForFunction(() => (window as unknown as SurfacesWindow).__ready === true);
 
-    for (const surface of ["navigation-rail", "datepicker", "timepicker"] as const) {
+    for (const surface of ["navigation-rail", "navigation-rail-shadow", "datepicker", "timepicker"] as const) {
       // Focus trigger and open the modal surface.
       const stopCount = await page.evaluate((key) => {
+        const collectStops = (container: Element): HTMLElement[] => {
+          const found: HTMLElement[] = [];
+          const visit = (el: Element): void => {
+            const assigned = el.localName === "slot" && (el as Partial<HTMLSlotElement>).assignedElements?.({ flatten: true });
+            if (
+              !assigned &&
+              (el as HTMLElement).tabIndex >= 0 &&
+              !el.matches(':disabled,[inert] *,[inert],[aria-hidden="true"],[aria-disabled="true"]') &&
+              ((el as HTMLElement).offsetWidth || el.getClientRects().length) > 0
+            ) {
+              found.push(el as HTMLElement);
+            }
+            for (const child of assigned && assigned.length ? assigned : (el.shadowRoot ?? el).children) {
+              visit(child);
+            }
+          };
+          for (const child of container.children) visit(child);
+          return found;
+        };
         const s = (window as unknown as SurfacesWindow).__surfaces[key];
         s.trigger.focus();
         s.open();
         const dialog = s.dialog();
         if (!dialog) return 0;
-        const stops = [...dialog.querySelectorAll<HTMLElement>("button, a[href], input, select, textarea, [tabindex]")]
-          .filter(el => el.tabIndex >= 0 && !el.matches(':disabled, [aria-disabled="true"], [aria-hidden="true"]') && el.getClientRects().length > 0);
-        return stops.length;
+        return collectStops(dialog).length;
       }, surface);
 
       if (stopCount < 2) {
@@ -141,20 +197,60 @@ async function runEngine(name: string, launch: () => Promise<Browser | BrowserCo
 
       // 1. Focus the LAST focusable stop inside the dialog, then press Tab.
       await page.evaluate((key) => {
+        const collectStops = (container: Element): HTMLElement[] => {
+          const found: HTMLElement[] = [];
+          const visit = (el: Element): void => {
+            const assigned = el.localName === "slot" && (el as Partial<HTMLSlotElement>).assignedElements?.({ flatten: true });
+            if (
+              !assigned &&
+              (el as HTMLElement).tabIndex >= 0 &&
+              !el.matches(':disabled,[inert] *,[inert],[aria-hidden="true"],[aria-disabled="true"]') &&
+              ((el as HTMLElement).offsetWidth || el.getClientRects().length) > 0
+            ) {
+              found.push(el as HTMLElement);
+            }
+            for (const child of assigned && assigned.length ? assigned : (el.shadowRoot ?? el).children) {
+              visit(child);
+            }
+          };
+          for (const child of container.children) visit(child);
+          return found;
+        };
         const dialog = (window as unknown as SurfacesWindow).__surfaces[key].dialog()!;
-        const stops = [...dialog.querySelectorAll<HTMLElement>("button, a[href], input, select, textarea, [tabindex]")]
-          .filter(el => el.tabIndex >= 0 && !el.matches(':disabled, [aria-disabled="true"], [aria-hidden="true"]') && el.getClientRects().length > 0);
-        stops.at(-1)?.focus();
+        collectStops(dialog).at(-1)?.focus();
       }, surface);
       await page.keyboard.press("Tab");
       const tabFromLast = await page.evaluate((key) => {
+        const collectStops = (container: Element): HTMLElement[] => {
+          const found: HTMLElement[] = [];
+          const visit = (el: Element): void => {
+            const assigned = el.localName === "slot" && (el as Partial<HTMLSlotElement>).assignedElements?.({ flatten: true });
+            if (
+              !assigned &&
+              (el as HTMLElement).tabIndex >= 0 &&
+              !el.matches(':disabled,[inert] *,[inert],[aria-hidden="true"],[aria-disabled="true"]') &&
+              ((el as HTMLElement).offsetWidth || el.getClientRects().length) > 0
+            ) {
+              found.push(el as HTMLElement);
+            }
+            for (const child of assigned && assigned.length ? assigned : (el.shadowRoot ?? el).children) {
+              visit(child);
+            }
+          };
+          for (const child of container.children) visit(child);
+          return found;
+        };
+        const deepActive = (): HTMLElement | null => {
+          let active: Element | null = document.activeElement;
+          while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
+          return active as HTMLElement | null;
+        };
         const dialog = (window as unknown as SurfacesWindow).__surfaces[key].dialog()!;
-        const stops = [...dialog.querySelectorAll<HTMLElement>("button, a[href], input, select, textarea, [tabindex]")]
-          .filter(el => el.tabIndex >= 0 && !el.matches(':disabled, [aria-disabled="true"], [aria-hidden="true"]') && el.getClientRects().length > 0);
-        const ae = document.activeElement as HTMLElement | null;
+        const stops = collectStops(dialog);
+        const ae = deepActive();
         const desc = ae ? `${ae.tagName.toLowerCase()}${ae.id ? `#${ae.id}` : ""}${ae.className ? `.${String(ae.className).trim().split(/\s+/)[0]}` : ""}` : "null";
         return {
-          inSurface: Boolean(ae && dialog.contains(ae)),
+          inSurface: Boolean(ae && (dialog.contains(ae) || stops.includes(ae))),
           wrapped: Boolean(ae && ae === stops[0]),
           active: desc,
         };
@@ -162,30 +258,72 @@ async function runEngine(name: string, launch: () => Promise<Browser | BrowserCo
 
       // 2. Focus the FIRST focusable stop inside the dialog, then press Shift+Tab.
       await page.evaluate((key) => {
+        const collectStops = (container: Element): HTMLElement[] => {
+          const found: HTMLElement[] = [];
+          const visit = (el: Element): void => {
+            const assigned = el.localName === "slot" && (el as Partial<HTMLSlotElement>).assignedElements?.({ flatten: true });
+            if (
+              !assigned &&
+              (el as HTMLElement).tabIndex >= 0 &&
+              !el.matches(':disabled,[inert] *,[inert],[aria-hidden="true"],[aria-disabled="true"]') &&
+              ((el as HTMLElement).offsetWidth || el.getClientRects().length) > 0
+            ) {
+              found.push(el as HTMLElement);
+            }
+            for (const child of assigned && assigned.length ? assigned : (el.shadowRoot ?? el).children) {
+              visit(child);
+            }
+          };
+          for (const child of container.children) visit(child);
+          return found;
+        };
         const dialog = (window as unknown as SurfacesWindow).__surfaces[key].dialog()!;
-        const stops = [...dialog.querySelectorAll<HTMLElement>("button, a[href], input, select, textarea, [tabindex]")]
-          .filter(el => el.tabIndex >= 0 && !el.matches(':disabled, [aria-disabled="true"], [aria-hidden="true"]') && el.getClientRects().length > 0);
-        stops[0]?.focus();
+        collectStops(dialog)[0]?.focus();
       }, surface);
       await page.keyboard.press("Shift+Tab");
       const shiftTabFromFirst = await page.evaluate((key) => {
+        const collectStops = (container: Element): HTMLElement[] => {
+          const found: HTMLElement[] = [];
+          const visit = (el: Element): void => {
+            const assigned = el.localName === "slot" && (el as Partial<HTMLSlotElement>).assignedElements?.({ flatten: true });
+            if (
+              !assigned &&
+              (el as HTMLElement).tabIndex >= 0 &&
+              !el.matches(':disabled,[inert] *,[inert],[aria-hidden="true"],[aria-disabled="true"]') &&
+              ((el as HTMLElement).offsetWidth || el.getClientRects().length) > 0
+            ) {
+              found.push(el as HTMLElement);
+            }
+            for (const child of assigned && assigned.length ? assigned : (el.shadowRoot ?? el).children) {
+              visit(child);
+            }
+          };
+          for (const child of container.children) visit(child);
+          return found;
+        };
+        const deepActive = (): HTMLElement | null => {
+          let active: Element | null = document.activeElement;
+          while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
+          return active as HTMLElement | null;
+        };
         const dialog = (window as unknown as SurfacesWindow).__surfaces[key].dialog()!;
-        const stops = [...dialog.querySelectorAll<HTMLElement>("button, a[href], input, select, textarea, [tabindex]")]
-          .filter(el => el.tabIndex >= 0 && !el.matches(':disabled, [aria-disabled="true"], [aria-hidden="true"]') && el.getClientRects().length > 0);
-        const ae = document.activeElement as HTMLElement | null;
+        const stops = collectStops(dialog);
+        const ae = deepActive();
         const desc = ae ? `${ae.tagName.toLowerCase()}${ae.id ? `#${ae.id}` : ""}${ae.className ? `.${String(ae.className).trim().split(/\s+/)[0]}` : ""}` : "null";
         return {
-          inSurface: Boolean(ae && dialog.contains(ae)),
+          inSurface: Boolean(ae && (dialog.contains(ae) || stops.includes(ae))),
           wrapped: Boolean(ae && ae === stops.at(-1)),
           active: desc,
         };
       }, surface);
 
-      // 3. Escape closes and returns focus to trigger.
+      // 3. Escape closes and returns focus to trigger (including across open shadow roots).
       await page.keyboard.press("Escape");
       const escapeReturned = await page.evaluate((key) => {
+        let active: Element | null = document.activeElement;
+        while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
         const s = (window as unknown as SurfacesWindow).__surfaces[key];
-        const returned = document.activeElement === s.trigger;
+        const returned = active === s.trigger;
         // Ensure closed before next surface
         s.close();
         return returned;
