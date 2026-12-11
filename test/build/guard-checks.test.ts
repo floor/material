@@ -429,6 +429,7 @@ describe("scripts/guard-checks.ts", () => {
     }
     const mapped = Object.keys(STANDALONE_CHECK_SCRIPTS).sort();
     expect(mapped).toEqual([
+      "scripts/check-motion-literals.ts",
       "scripts/check-release-sync.ts",
       "scripts/check-review-current.ts",
     ]);

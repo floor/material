@@ -93,7 +93,7 @@ describe("select --json", () => {
 
   test("the default output is the human rendering, unchanged", () => {
     const expected = [
-      "the fast tier for carousel: 18 of 206 checks",
+      "the fast tier for carousel: 18 of 207 checks",
       "  heap-budgets [chromium]: heap-budgets:check",
       "  components-a [chromium firefox webkit]: core:check carousel:check",
       "  carousel-behaviour-a [chromium]: carousel-behaviour-a:check",
