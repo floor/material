@@ -136,7 +136,7 @@ describe("clock dial colour roles, now styled (the canvas is gone)", () => {
 describe("time picker variants", () => {
   test("keyboard focus draws the 3dp ring outside the 2dp field outline", () => {
     const rule = /__seconds\[type=text\]:focus \{([^}]*)\}/.exec(css)?.[1] ?? "";
-    const ring = /__seconds\[type=text\]:focus-visible \{([^}]*)\}/.exec(css)?.[1] ?? "";
+    const ring = /__seconds\[type=text\]:focus-visible:not\(\[data-pointer\]\) \{([^}]*)\}/.exec(css)?.[1] ?? "";
     expect(rule).toContain("background-color: var(--mtrl-sys-color-primary-container)");
     expect(rule).toContain("border: 2px solid var(--mtrl-sys-color-primary)");
     expect(rule).toContain("outline: none");
@@ -147,11 +147,13 @@ describe("time picker variants", () => {
     expect(css).toContain("box-shadow: inset 0 0 0 2px var(--mtrl-sys-color-primary)");
     const forced = css.slice(css.lastIndexOf("@media (forced-colors: active)"));
     const forcedFocus = /:is\([^)]*__seconds\)\[type=text\]:focus \{([^}]*)\}/.exec(forced)?.[1] ?? "";
-    const forcedRing = /:is\([^)]*__seconds\)\[type=text\]:focus-visible \{([^}]*)\}/.exec(forced)?.[1] ?? "";
+    const forcedRing = /:is\([^)]*__seconds\)\[type=text\]:focus-visible:not\(\[data-pointer\]\) \{([^}]*)\}/.exec(forced)?.[1] ?? "";
     expect(forcedFocus).toContain("border: 2px solid Highlight");
     expect(forcedFocus).toContain("outline: none");
     expect(forcedRing).toContain("outline: 3px solid Highlight");
     expect(forcedRing).toContain("outline-offset: 2px");
+    // Expressive scroll keeps the shared ring. A marked input drops it.
+    expect(css).toMatch(/\[data-pointer\]:focus-visible\s*\{\s*outline:\s*none/);
   });
 
   test("AM/PM is 52x80dp with an outline, and unselected is transparent", () => {

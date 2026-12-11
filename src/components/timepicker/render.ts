@@ -558,7 +558,15 @@ export const renderTimePicker = (
     onSettled?.();
   };
 
+  // A clicked text input matches :focus-visible. Mark pointer focus on the
+  // field so the ring stays on keyboard focus. Listeners stay on these inputs.
   for (const input of inputOrder) {
+    input.addEventListener("pointerdown", () => {
+      input.setAttribute("data-pointer", "");
+    });
+    input.addEventListener("blur", () => {
+      input.removeAttribute("data-pointer");
+    });
     input.addEventListener("input", handleInputChange);
     input.addEventListener("change", handleInputChange);
     input.addEventListener("beforeinput", (event) => {
@@ -572,6 +580,7 @@ export const renderTimePicker = (
       if (!/^\d+$/.test(text)) event.preventDefault();
     });
     input.addEventListener("keydown", (event) => {
+      input.removeAttribute("data-pointer");
       const e = event as KeyboardEvent;
       if (e.altKey || e.ctrlKey || e.metaKey) return;
       if (e.key === "ArrowUp" || e.key === "ArrowDown") {

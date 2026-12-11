@@ -193,7 +193,9 @@ $_standard-default-spatial: 325ms v.spring-linear((
     // on-surface label; focused, primary-container and on-primary-container.
     // md.comp.time-input.time-input-field.focus.outline.width is 2dp Primary
     // on any focus. The focus indicator is 3dp Secondary, 2dp outside the
-    // field, and only on keyboard focus
+    // field, and only on keyboard focus. A click still matches :focus-visible
+    // on a text input, so the ring skips a field marked data-pointer
+    // (set on pointerdown, cleared on keydown and blur).
     // (md.comp.time-input.focus.indicator.thickness and .outline.offset).
     // https://m3.material.io/components/time-pickers/specs read 2026-12-11.
     &[type="text"] {
@@ -210,7 +212,7 @@ $_standard-default-spatial: 325ms v.spring-linear((
         color: t.color('on-primary-container');
       }
 
-      &:focus-visible {
+      &:focus-visible:not([data-pointer]) {
         outline: 3px solid t.color('secondary');
         outline-offset: 2px;
       }
@@ -605,7 +607,8 @@ $_standard-default-spatial: 325ms v.spring-linear((
   }
 
   // Input: Display Large Emphasized. The 2dp primary outline is this inset
-  // stroke on any focus. The 3dp ring stays on :focus-visible, 2dp outside.
+  // stroke on any focus. Scroll mode keeps the shared :focus-visible ring
+  // above. A pointer-marked input drops that ring; keyboard focus keeps it.
   [type="text"]:is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds) {
     @include m.typography('display-large');
     font-weight: 500;
@@ -615,6 +618,8 @@ $_standard-default-spatial: 325ms v.spring-linear((
       box-shadow: inset 0 0 0 2px t.color('primary');
       caret-color: t.color('primary');
     }
+
+    &[data-pointer]:focus-visible { outline: none; }
   }
 
   .#{$component}__separator {
@@ -864,7 +869,7 @@ $_standard-default-spatial: 325ms v.spring-linear((
     outline: none;
   }
 
-  :is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds)[type="text"]:focus-visible {
+  :is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds)[type="text"]:focus-visible:not([data-pointer]) {
     outline: 3px solid Highlight;
     outline-offset: 2px;
   }
