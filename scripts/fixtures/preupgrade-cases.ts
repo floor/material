@@ -223,8 +223,8 @@ export const cases: PreupgradeCase[] = [
   c("card", "default", `<m-card headline="Title" subhead="Subhead">Supporting text for the card.</m-card>`),
   c("card", "variant=outlined headline", `<m-card variant="outlined" headline="Title">Supporting text for the card.</m-card>`),
   // With 16dp leading/trailing scroller padding (568px content box at width:600px),
-  // item-width="240" keeps all three authored slides visible under reduced motion (240+8+240+8 = 496px < 568px).
-  c("carousel", "default", `<m-carousel aria-label="Photos" item-width="240" style="width:600px;height:200px"><m-carousel-item src="${IMAGE}" alt="One">One</m-carousel-item><m-carousel-item src="${IMAGE}" alt="Two">Two</m-carousel-item><m-carousel-item src="${IMAGE}" alt="Three">Three</m-carousel-item></m-carousel>`),
+  // item-width="256" keeps all three authored slides visible on exact integer pixels in both ordinary (256+8+256+8+40=568) and reduced motion.
+  c("carousel", "default", `<m-carousel aria-label="Photos" item-width="256" style="width:600px;height:200px"><m-carousel-item src="${IMAGE}" alt="One">One</m-carousel-item><m-carousel-item src="${IMAGE}" alt="Two">Two</m-carousel-item><m-carousel-item src="${IMAGE}" alt="Three">Three</m-carousel-item></m-carousel>`),
   c("menu", "default", `<m-menu anchor="nowhere"><m-menu-item value="a">Copy</m-menu-item><m-menu-item value="b">Paste</m-menu-item></m-menu>`),
   c("select", "default", `<m-select label="Pet" value="cat"><m-select-option value="cat">Cat</m-select-option><m-select-option value="dog">Dog</m-select-option></m-select>`),
   c("select", "variant=outlined", `<m-select variant="outlined" label="Pet"><m-select-option value="cat">Cat</m-select-option></m-select>`),
