@@ -2925,6 +2925,7 @@
     "--mtrl-text-field-suffix-space",
     "--mtrl-time-picker-container",
     "--mtrl-time-picker-dial-transition",
+    "--mtrl-time-picker-digit-min-width",
     "--mtrl-time-picker-digits-in",
     "--mtrl-time-picker-digits-out",
     "--mtrl-time-picker-field-height",

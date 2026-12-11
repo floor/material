@@ -753,9 +753,11 @@ $_standard-default-spatial: 325ms v.spring-linear((
 
 // md.comp.scroll-field.container-3-digits.min-width = 120dp and
 // container-4-digits.min-width = 186dp (scroll-fields tokens, 2026-11-19);
-// the renderer marks the widest value's digit count on the field.
-.#{$component}__scroll-field[data-digits="3"] { min-width: 120px; }
-.#{$component}__scroll-field[data-digits="4"] { min-width: 186px; }
+// the renderer marks the widest value's digit count on the field. The inline
+// and dialog containers read this variable for their field min-width, so the
+// token holds on the field the picker renders without !important.
+.#{$component}__scroll-field[data-digits="3"] { --#{$component}-digit-min-width: 120px; }
+.#{$component}__scroll-field[data-digits="4"] { --#{$component}-digit-min-width: 186px; }
 
 // The modal: 304dp (240dp at 24 h) by 200dp on surface-container, 12dp around,
 // 8dp to the actions.
@@ -777,7 +779,7 @@ $_standard-default-spatial: 325ms v.spring-linear((
   // Under 336px the fields give way, not the padding: the focus ring is in it.
   .#{$component}__selectors { min-width: 0; }
   :is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds) {
-    min-width: 0;
+    min-width: var(--#{$component}-digit-min-width, 0);
     max-width: 100%;
     flex-shrink: 1;
   }
@@ -814,7 +816,7 @@ $_standard-default-spatial: 325ms v.spring-linear((
   :is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds),
   :is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds)[type="text"] {
     width: 100%;
-    min-width: 0;
+    min-width: var(--#{$component}-digit-min-width, 0);
   }
 
   .#{$component}__side {
