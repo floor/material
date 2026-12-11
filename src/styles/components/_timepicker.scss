@@ -568,6 +568,9 @@ $_standard-default-spatial: 325ms v.spring-linear((
   --#{$component}-field-height: 120px;
   // The distance between two values' centres (Compose ItemHeight).
   --#{$component}-pitch: 52px;
+  // md.comp.scroll-field.items.gap = 16dp: the row boxes take 36 of the 52px
+  // pitch, leaving the token's gap between them.
+  --#{$component}-item-gap: 16px;
   --#{$component}-period-size: 56px;
   --#{$component}-period-corner: #{f.get-shape('large')};
 
@@ -689,11 +692,11 @@ $_standard-default-spatial: 325ms v.spring-linear((
   --#{$component}-near: max(0, 1 - max(var(--#{$component}-offset), -1 * var(--#{$component}-offset)));
   position: absolute;
   inset-inline: 0;
-  top: calc(50% - var(--#{$component}-pitch) / 2);
+  top: calc(50% - (var(--#{$component}-pitch) - var(--#{$component}-item-gap)) / 2);
   display: flex;
   align-items: center;
   justify-content: center;
-  height: var(--#{$component}-pitch);
+  height: calc(var(--#{$component}-pitch) - var(--#{$component}-item-gap));
   transform: translateY(calc(var(--#{$component}-offset) * var(--#{$component}-pitch)));
   pointer-events: none;
 }
@@ -767,6 +770,9 @@ $_standard-default-spatial: 325ms v.spring-linear((
 .#{$component}__inline {
   --#{$component}-field-height: 136px;
   --#{$component}-pitch: 60px;
+  // md.comp.time-pickers.inline.scroll-field.items.gap = 24dp; the 60px
+  // pitch keeps the rows' centres where the engine puts them.
+  --#{$component}-item-gap: 24px;
   --#{$component}-period-size: #{$minimum-target};
   --#{$component}-period-corner: calc(#{f.get-shape('medium')} + 4px);
   color: t.color('on-surface');
