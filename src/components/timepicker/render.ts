@@ -559,7 +559,9 @@ export const renderTimePicker = (
   };
 
   // A clicked text input matches :focus-visible. Mark pointer focus on the
-  // field so the ring stays on keyboard focus. Listeners stay on these inputs.
+  // field so the ring stays off for that focus, including a typed digit.
+  // Blur clears the mark. Tab lands on another field, which has none.
+  // Listeners stay on these inputs.
   for (const input of inputOrder) {
     input.addEventListener("pointerdown", () => {
       input.setAttribute("data-pointer", "");
@@ -580,7 +582,6 @@ export const renderTimePicker = (
       if (!/^\d+$/.test(text)) event.preventDefault();
     });
     input.addEventListener("keydown", (event) => {
-      input.removeAttribute("data-pointer");
       const e = event as KeyboardEvent;
       if (e.altKey || e.ctrlKey || e.metaKey) return;
       if (e.key === "ArrowUp" || e.key === "ArrowDown") {

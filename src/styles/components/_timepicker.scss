@@ -195,7 +195,7 @@ $_standard-default-spatial: 325ms v.spring-linear((
     // on any focus. The focus indicator is 3dp Secondary, 2dp outside the
     // field, and only on keyboard focus. A click still matches :focus-visible
     // on a text input, so the ring skips a field marked data-pointer
-    // (set on pointerdown, cleared on keydown and blur).
+    // (set on pointerdown, cleared on blur).
     // (md.comp.time-input.focus.indicator.thickness and .outline.offset).
     // https://m3.material.io/components/time-pickers/specs read 2026-12-11.
     &[type="text"] {
