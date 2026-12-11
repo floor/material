@@ -74,6 +74,10 @@ const noRing = (stroke: Stroke): boolean =>
 const failures: string[] = [];
 
 const check = async (context: BrowserContext, engine: string): Promise<void> => {
+  // Chromium hides clipboard writes until the context grants them. Firefox
+  // uses the test prefs on its launch. WebKit accepts a clipboard write made
+  // from a real click.
+  if (engine === "chromium") await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   const page = await context.newPage();
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -121,23 +125,38 @@ const check = async (context: BrowserContext, engine: string): Promise<void> => 
     await page.keyboard.press("9");
     const replacedValue = await settle(page, { read: () => hour.inputValue() });
 
-    // Paste 123 over that selection. The browser inserts only when the field
-    // allows the paste, so a refused paste stays at the replacement and an
-    // allowed one would land all three digits.
-    const pasted = await hour.evaluate((el) => {
+    // A real paste. The click writes 123 while the browser still counts the
+    // gesture, then the keyboard paste lands on the selected hour. seen is
+    // what that paste event carried: an empty string means it never arrived.
+    await hour.evaluate((el) => {
+      const input = el as HTMLInputElement;
+      const root = input.closest("dialog") ?? input.ownerDocument.body;
+      const button = input.ownerDocument.createElement("button");
+      button.id = "copy-123";
+      button.type = "button";
+      button.textContent = "copy";
+      button.addEventListener("click", () => {
+        (window as unknown as { __clip?: Promise<void> }).__clip = navigator.clipboard.writeText("123");
+      });
+      root.append(button);
+      input.addEventListener("paste", (event) => {
+        const text = event.clipboardData?.getData("text/plain") ?? "";
+        if (text) (input as HTMLInputElement & { __seen?: string }).__seen = text;
+      });
+    });
+    await page.locator("#copy-123").click();
+    await page.evaluate(() => (window as unknown as { __clip: Promise<void> }).__clip);
+    await hour.evaluate((el) => {
       const input = el as HTMLInputElement;
       input.focus();
       input.setSelectionRange(0, input.value.length);
-      const data = new DataTransfer();
-      data.setData("text/plain", "123");
-      const event = new ClipboardEvent("paste", { clipboardData: data, cancelable: true, bubbles: true });
-      const seen = event.clipboardData?.getData("text/plain") ?? "";
-      if (seen === "123" && input.dispatchEvent(event)) {
-        const start = input.selectionStart ?? 0;
-        const end = input.selectionEnd ?? start;
-        input.setRangeText("123", start, end, "end");
-      }
-      return { value: input.value, seen };
+    });
+    await page.keyboard.press("ControlOrMeta+v");
+    const pasted = await settle(page, {
+      read: () => hour.evaluate((el) => {
+        const input = el as HTMLInputElement & { __seen?: string };
+        return { value: input.value, seen: input.__seen ?? "" };
+      }),
     });
 
     const clickOk = !!clicked && clicked.active && outlined(clicked) && noRing(clicked);
@@ -165,13 +184,24 @@ try {
 } finally {
   await chromium.close();
 }
-for (const [engine, launcher] of Object.entries({ firefox, webkit })) {
-  const browser = await launcher.launch({ headless: true });
-  try {
-    await check(await browser.newContext(options), engine);
-  } finally {
-    await browser.close();
-  }
+const firefoxBrowser = await firefox.launch({
+  headless: true,
+  firefoxUserPrefs: {
+    "dom.events.testing.asyncClipboard": true,
+    "dom.events.asyncClipboard.readText": true,
+    "dom.events.asyncClipboard.clipboardItem": true,
+  },
+});
+try {
+  await check(await firefoxBrowser.newContext(options), "firefox");
+} finally {
+  await firefoxBrowser.close();
+}
+const webkitBrowser = await webkit.launch({ headless: true });
+try {
+  await check(await webkitBrowser.newContext(options), "webkit");
+} finally {
+  await webkitBrowser.close();
 }
 
 assert.equal(failures.length, 0, failures.join("\n"));
