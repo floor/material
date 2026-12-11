@@ -44,6 +44,18 @@ const bundle = await Bun.build({
 assert.ok(bundle.success, String(bundle.logs));
 const client = (await bundle.outputs[0]!.text()).replaceAll("\u0000", "\\u0000");
 
+const server = Bun.serve({
+  hostname: "127.0.0.1",
+  port: 0,
+  fetch() {
+    return new Response(
+      '<!doctype html><html lang="en" data-theme="baseline"><head><meta charset="utf-8"></head><body></body></html>',
+      { headers: { "Content-Type": "text/html; charset=utf-8" } },
+    );
+  },
+});
+const baseUrl = `http://localhost:${server.port}/`;
+
 type Stroke = {
   active: boolean;
   borders: string[];
@@ -74,16 +86,12 @@ const noRing = (stroke: Stroke): boolean =>
 const failures: string[] = [];
 
 const check = async (context: BrowserContext, engine: string): Promise<void> => {
-  // Chromium hides clipboard writes until the context grants them. Firefox
-  // uses the test prefs on its launch. WebKit accepts a clipboard write made
-  // from a real click.
-  if (engine === "chromium") await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   const page = await context.newPage();
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.setDefaultTimeout(5000);
   try {
-    await page.setContent('<!doctype html><html lang="en" data-theme="baseline"><head><meta charset="utf-8"></head><body></body></html>');
+    await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
     await page.addStyleTag({ content: css });
     await page.addScriptTag({ content: client });
     await page.evaluate(() => {
@@ -125,27 +133,28 @@ const check = async (context: BrowserContext, engine: string): Promise<void> => 
     await page.keyboard.press("9");
     const replacedValue = await settle(page, { read: () => hour.inputValue() });
 
-    // A real paste. The click writes 123 while the browser still counts the
-    // gesture, then the keyboard paste lands on the selected hour. seen is
-    // what that paste event carried: an empty string means it never arrived.
+    // A real paste: copy "123" from a live input via keyboard shortcut, then
+    // paste into the selected hour field. `seen` is what the paste event
+    // carried: an empty string means the paste never arrived.
     await hour.evaluate((el) => {
       const input = el as HTMLInputElement;
       const root = input.closest("dialog") ?? input.ownerDocument.body;
-      const button = input.ownerDocument.createElement("button");
-      button.id = "copy-123";
-      button.type = "button";
-      button.textContent = "copy";
-      button.addEventListener("click", () => {
-        (window as unknown as { __clip?: Promise<void> }).__clip = navigator.clipboard.writeText("123");
-      });
-      root.append(button);
+      const source = input.ownerDocument.createElement("input");
+      source.id = "copy-123";
+      source.type = "text";
+      source.value = "123";
+      root.append(source);
       input.addEventListener("paste", (event) => {
         const text = event.clipboardData?.getData("text/plain") ?? "";
         if (text) (input as HTMLInputElement & { __seen?: string }).__seen = text;
       });
     });
-    await page.locator("#copy-123").click();
-    await page.evaluate(() => (window as unknown as { __clip: Promise<void> }).__clip);
+    await page.locator("#copy-123").evaluate((el) => {
+      const source = el as HTMLInputElement;
+      source.focus();
+      source.setSelectionRange(0, source.value.length);
+    });
+    await page.keyboard.press("ControlOrMeta+c");
     await hour.evaluate((el) => {
       const input = el as HTMLInputElement;
       input.focus();
@@ -178,30 +187,27 @@ const check = async (context: BrowserContext, engine: string): Promise<void> => 
 };
 
 const options = { viewport: { width: 800, height: 700 }, reducedMotion: "reduce" } as const;
-const chromium = await launchChromium({ headless: true, ...options });
 try {
-  await check(chromium, "chromium");
+  const chromium = await launchChromium({ headless: true, ...options });
+  try {
+    await check(chromium, "chromium");
+  } finally {
+    await chromium.close();
+  }
+  const firefoxBrowser = await firefox.launch({ headless: true });
+  try {
+    await check(await firefoxBrowser.newContext(options), "firefox");
+  } finally {
+    await firefoxBrowser.close();
+  }
+  const webkitBrowser = await webkit.launch({ headless: true });
+  try {
+    await check(await webkitBrowser.newContext(options), "webkit");
+  } finally {
+    await webkitBrowser.close();
+  }
 } finally {
-  await chromium.close();
-}
-const firefoxBrowser = await firefox.launch({
-  headless: true,
-  firefoxUserPrefs: {
-    "dom.events.testing.asyncClipboard": true,
-    "dom.events.asyncClipboard.readText": true,
-    "dom.events.asyncClipboard.clipboardItem": true,
-  },
-});
-try {
-  await check(await firefoxBrowser.newContext(options), "firefox");
-} finally {
-  await firefoxBrowser.close();
-}
-const webkitBrowser = await webkit.launch({ headless: true });
-try {
-  await check(await webkitBrowser.newContext(options), "webkit");
-} finally {
-  await webkitBrowser.close();
+  server.stop(true);
 }
 
 assert.equal(failures.length, 0, failures.join("\n"));
