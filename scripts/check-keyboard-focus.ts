@@ -541,7 +541,14 @@ async function mountAllDemos(page: Page): Promise<void> {
     const slides = Array.from(carousel.element.querySelectorAll<HTMLElement>(".mtrl-carousel__item"));
     mark(slides[0], "carousel-slide-primary");
     mark(carousel.element.querySelector("a.mtrl-carousel__button"), "carousel-cta-button");
-    const compactedSlide = slides.slice(1).find(s => s.style.clipPath.includes("inset")) ?? slides[slides.length - 1];
+    const primaryWidth = slides[0].getBoundingClientRect().width;
+    const scrollerRect = carousel.element.querySelector(".mtrl-carousel__scroller")!.getBoundingClientRect();
+    const compactedSlide = slides.slice(1).find(s => s.style.clipPath.includes("inset"))
+      ?? slides.slice(1).find(s => {
+        const r = s.getBoundingClientRect();
+        return r.width > 0 && r.width < primaryWidth - 1 && r.left >= scrollerRect.left && r.right <= scrollerRect.right;
+      })
+      ?? slides[slides.length - 1];
     mark(compactedSlide, "carousel-slide-compacted");
 
     // 19. Search (collapsed bar)

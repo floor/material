@@ -160,9 +160,10 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
     const boxPadding = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
     return Math.max(0, raw - boxPadding);
   };
-  // Clipped, not hidden: the browser has nothing to scroll when a slide takes focus.
-  scroller.style.overflow = "hidden";
-  scroller.style.overflow = "clip";
+  // Clipped along the scroll axis only so the 3dp outward focus ring (+2dp
+  // offset = 5dp) paints unclipped inside the container's 8dp block padding.
+  scroller.style.overflowX = vertical ? "visible" : "clip";
+  scroller.style.overflowY = vertical ? "clip" : "visible";
   scroller.style.touchAction = vertical ? "pan-x pinch-zoom" : "pan-y pinch-zoom";
   Object.assign(layer.style, { position: "relative", width: "100%", height: "100%" });
 
