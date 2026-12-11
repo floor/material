@@ -1,12 +1,534 @@
 {
-  "version": "3.17.4",
-  "date": "2026-12-07",
+  "version": "3.18.0",
+  "date": "2026-12-10",
   "entries": [
+    {
+      "type": "Added",
+      "component": "Card",
+      "summary": "Card headers accept `headingLevel` (1–6, default 3) and `<m-card>` accepts `heading-level` to set the title heading element.",
+      "pr": 1188
+    },
+    {
+      "type": "Added",
+      "component": "Segmented button",
+      "summary": "Svelte exports Segment beside the segmented button.",
+      "pr": 833
+    },
+    {
+      "type": "Added",
+      "component": "Segmented button",
+      "summary": "opt in to radio or checkbox roles with `selection-semantics` on the element or `selectionSemantics: true` in the factory",
+      "pr": 835
+    },
+    {
+      "type": "Added",
+      "component": "Scaffold",
+      "summary": "Opt in to stacking panes when they no longer fit side by side with `reflow`, keeping focus and pane scroll positions across resize.",
+      "pr": 992
+    },
+    {
+      "type": "Added",
+      "component": "Button group",
+      "summary": "`xs` connected groups follow density in height and item padding to 24 px while keeping the 48 px minimum width and target.",
+      "pr": 820
+    },
+    {
+      "type": "Added",
+      "component": "Carousel",
+      "summary": "An uncontained item can set its own width.",
+      "pr": 842
+    },
+    {
+      "type": "Added",
+      "component": "Themes",
+      "summary": "Add an opt-in Material Design 2 look for Button, Text Field, Card, Switch and Top App Bar.",
+      "pr": 443
+    },
+    {
+      "type": "Added",
+      "component": "Scaffold",
+      "summary": "Opt-in drag handle (default off) in the 24 dp spacer: pointer, keys, snap, collapse, RTL and paneresize. The library stores nothing.",
+      "pr": 987
+    },
+    {
+      "type": "Added",
+      "component": "Scaffold",
+      "summary": "navigation=\"auto\" swaps in a bar, then a rail that expands at large. Medium two-pane stays a bar. Selection, badges and focus carry over.",
+      "pr": 993
+    },
+    {
+      "type": "Added",
+      "component": "Scaffold",
+      "summary": "A pane can declare its own top or bottom bar beside the full-width bars. An empty declaration reserves the row.",
+      "pr": 990
+    },
+    {
+      "type": "Added",
+      "component": "Scaffold",
+      "summary": "top and bottom rail regions for toolbars, chat inputs and FABs, additive and empty by default",
+      "pr": 989
+    },
+    {
+      "type": "Added",
+      "component": "Scaffold",
+      "summary": "First paint reads safe insets and column rulers. margins sets density; safe-areas and measure-rulers are opt-in.",
+      "pr": 988
+    },
+    {
+      "type": "Added",
+      "component": "Scaffold",
+      "summary": "split-pane adds primary and secondary panes and a 24 dp spacer. A rail shrinks only the primary. Two panes start at 600 px past 440 px.",
+      "pr": 986
+    },
+    {
+      "type": "Added",
+      "component": "Scaffold",
+      "summary": "An opt-in extra pane holds a standard side sheet from 1,600 px (400 px default) and falls back to two panes under 320 px.",
+      "pr": 991
+    },
+    {
+      "type": "Added",
+      "component": "Search",
+      "summary": "Add `noSuggestionsText` / `no-suggestions-text` to customize the empty-results live-region message.",
+      "pr": 892
+    },
+    {
+      "type": "Added",
+      "component": "Select",
+      "summary": "The menu checks the selected option unless selected-indicator is none. Other menus stay unmarked. Density 0 to -3 trims 4 px a step.",
+      "pr": 1034
+    },
+    {
+      "type": "Added",
+      "component": "SSR",
+      "summary": "`renderElement` accepts an optional `nonce` for emitted `<style>` and `<link>` tags under strict `style-src` CSPs.",
+      "pr": 1240
+    },
+    {
+      "type": "Added",
+      "component": "Themes",
+      "summary": "Every theme exposes --mtrl-sys-color-surface-tint, following the active primary in light, dark and contrast, for tonal elevation.",
+      "pr": 1108
+    },
+    {
+      "type": "Changed",
+      "component": "Chips",
+      "summary": "The close target is 48dp on a 32dp row; removable rows keep a 16dp gap so close targets never overlap (`--mtrl-chips-row-gap` overrides).",
+      "pr": 1054
+    },
+    {
+      "type": "Changed",
+      "component": "Bottom sheet",
+      "summary": "enforce M3 `56dp` side margins when the viewport width exceeds `640dp` (`min(640px, calc(100% - 112px))`)",
+      "pr": 1222
+    },
+    {
+      "type": "Changed",
+      "component": "Time picker",
+      "summary": "Input fields are now text spinbuttons (input.type is 'text'). Migration: select [role=\"spinbutton\"] instead of [type=\"number\"].",
+      "pr": 827
+    },
+    {
+      "type": "Changed",
+      "component": "Segmented button",
+      "summary": "Use one roving tab stop and move between segments with arrow keys, mirrored in right-to-left.",
+      "pr": 834
+    },
+    {
+      "type": "Changed",
+      "component": "Button group",
+      "summary": "Extra-small connected groups use an 8 px resting radius where buttons join. Outer corners stay round or square.",
+      "pr": 1038
+    },
+    {
+      "type": "Changed",
+      "component": "Carousel",
+      "summary": "Server-only preview and initial-size helpers move behind the SSR bridge, so browser bundles no longer carry them.",
+      "pr": 961
+    },
+    {
+      "type": "Changed",
+      "component": "Icon button",
+      "summary": "Tooltip defaults to false. Set tooltip: true on icon-only buttons (Material recommends one) and load material/styles/tooltip.",
+      "pr": 909
+    },
+    {
+      "type": "Deprecated",
+      "component": "Slider",
+      "summary": "tickLabels is accepted and ignored. Use valueFormatter instead.",
+      "pr": 910
+    },
+    {
+      "type": "Removed",
+      "component": "Themes",
+      "summary": "Removed the 10 non-Material custom colour themes. Use the CSS copy or the seed listed in MIGRATING.md instead.",
+      "pr": 1181
+    },
+    {
+      "type": "Fixed",
+      "component": "Select",
+      "summary": "Align M3 tokens; baseline selection uses `surface-container-highest` while vertical select keeps `tertiary-container`.",
+      "pr": 1040
+    },
+    {
+      "type": "Fixed",
+      "component": "Progress",
+      "summary": "compute circular gap along the stroke centerline radius (4px) and scale wavy amplitude/wavelength from the 48dp baseline",
+      "pr": 1049
+    },
+    {
+      "type": "Fixed",
+      "component": "Progress",
+      "summary": "place the wavy linear stop indicator from track stroke thickness (0px at 4px, 2px at 8px) instead of wave container height",
+      "pr": 1052
+    },
+    {
+      "type": "Fixed",
+      "component": "Date picker",
+      "summary": "Fix pressed date state layer, modal input size (328×512dp), modal range header height (128dp), and docked menu row labels.",
+      "pr": 1068
+    },
+    {
+      "type": "Fixed",
+      "component": "Slider",
+      "summary": "The stop indicator now paints `on-secondary-container` (and `on-surface` when disabled) instead of `primary`.",
+      "pr": 1082
+    },
+    {
+      "type": "Fixed",
+      "component": "Dialog",
+      "summary": "Basic dialog dividers now paint `outline` and full-screen dialog dividers paint `surface-variant` per Material 3.",
+      "pr": 1086
+    },
+    {
+      "type": "Fixed",
+      "component": "Tabs",
+      "summary": "The tab divider now paints `surface-variant` instead of `outline-variant` per the Material 3 tabs specification.",
+      "pr": 1087
+    },
+    {
+      "type": "Fixed",
+      "component": "Progress",
+      "summary": "Initial canvas measurements are batched across instances instead of forcing a layout per indicator at creation.",
+      "pr": 1098
+    },
+    {
+      "type": "Fixed",
+      "component": "Carousel",
+      "summary": "Batched ResizeObserver and direction reads across carousel instances to eliminate per-instance forced layouts on first frame.",
+      "pr": 1103
+    },
+    {
+      "type": "Fixed",
+      "component": "Carousel",
+      "summary": "Reduced-motion multi-browse carousels reach the 16 px trailing inset on client renders, authored-width SSR, and fluid SSR.",
+      "pr": 1122
+    },
+    {
+      "type": "Fixed",
+      "component": "Button group",
+      "summary": "Load press-motion lazily (warmed on idle or first pointerdown) so it stays out of the entry chunk.",
+      "pr": 1130
+    },
+    {
+      "type": "Fixed",
+      "component": "Search",
+      "summary": "Contained search bar uses 24 dp margins at rest (and on trailing-action focus), expanding to 12 dp on input focus or open view.",
+      "pr": 1169
+    },
+    {
+      "type": "Fixed",
+      "component": "List",
+      "summary": "move `role=\"list\"` and `aria-label` onto `.mtrl-list__content` so items are direct children without a presentation wrapper",
+      "pr": 1189
+    },
+    {
+      "type": "Fixed",
+      "component": "Navigation bar",
+      "summary": "align container elevation to M3 `Level2` and horizontal active label to `Secondary`",
+      "pr": 1215
+    },
+    {
+      "type": "Fixed",
+      "component": "Menu",
+      "summary": "align segmented menu group padding (`2dp`) and item typography (`LabelLarge` / `BodySmall`) to M3",
+      "pr": 1217
+    },
+    {
+      "type": "Fixed",
+      "component": "Top app bar",
+      "summary": "apply M3 `Level2` on-scroll container elevation to `medium-flexible` and `large-flexible` variants",
+      "pr": 1218
+    },
+    {
+      "type": "Fixed",
+      "component": "Button",
+      "summary": "align disabled label and icon colour on buttons and split buttons to M3 `OnSurface` at 38%",
+      "pr": 1221
+    },
+    {
+      "type": "Fixed",
+      "component": "Navigation drawer",
+      "summary": "align active item label weight to M3 `LabelLargeProminent` (`700`)",
+      "pr": 1223
+    },
+    {
+      "type": "Fixed",
+      "component": "Tooltip",
+      "summary": "align plain tooltip `max-width` to M3 Mobile/Desktop `320dp`",
+      "pr": 1224
+    },
+    {
+      "type": "Fixed",
+      "component": "Toolbar",
+      "summary": "Floating elevated bars paint `Level3` elevation and paired default/medium FABs paint `Level1`/`Level2`.",
+      "pr": 1273
+    },
+    {
+      "type": "Fixed",
+      "component": "Toolbar",
+      "summary": "Resting unselected action buttons paint the bar's surface role (`surface-container` on standard, `primary-container` on vibrant).",
+      "pr": 1274
+    },
+    {
+      "type": "Fixed",
+      "component": "Toolbar",
+      "summary": "Standard unselected text-button labels paint `on-surface-variant`.",
+      "pr": 1275
+    },
+    {
+      "type": "Fixed",
+      "component": "Toolbar",
+      "summary": "Standard selected toggle buttons paint `secondary-container` / `on-secondary-container`.",
+      "pr": 1277
+    },
+    {
+      "type": "Fixed",
+      "component": "Navigation drawer",
+      "summary": "Dividers paint `outline`.",
+      "pr": 1279
+    },
+    {
+      "type": "Fixed",
+      "component": "Navigation drawer",
+      "summary": "Inactive pressed layers paint on-secondary-container.",
+      "pr": 1280
+    },
+    {
+      "type": "Fixed",
+      "component": "Navigation drawer",
+      "summary": "Modal scrim opacity is 0.4.",
+      "pr": 1281
+    },
+    {
+      "type": "Fixed",
+      "component": "Menu",
+      "summary": "Dividers paint `surface-variant`.",
+      "pr": 1283
+    },
+    {
+      "type": "Fixed",
+      "component": "FAB menu",
+      "summary": "List-item buttons paint `Level4` elevation on hover and `Level3` on focus and press.",
+      "pr": 1288
+    },
+    {
+      "type": "Fixed",
+      "component": "Chips",
+      "summary": "widen the input chip close target from 26px to 34px by moving the 8dp label-to-icon gap into the remove button",
+      "pr": 1343
+    },
+    {
+      "type": "Fixed",
+      "component": "Text field",
+      "summary": "Show the error look and set `aria-invalid=\"true\"` when a required form submit is blocked, and clear both on a subsequent valid submit.",
+      "pr": 1480
+    },
+    {
+      "type": "Fixed",
+      "component": "Text field",
+      "summary": "Announce error supporting text with `role=\"alert\"` only while an error is shown.",
+      "pr": 1509
+    },
+    {
+      "type": "Fixed",
+      "component": "Time picker",
+      "summary": "Wrap `Tab` and `Shift+Tab` inside the modal dialog so keyboard focus stays in the surface.",
+      "pr": 1510
+    },
+    {
+      "type": "Fixed",
+      "component": "Button group",
+      "summary": "Mirror runtime density height and item padding steps in the pre-upgrade stylesheet across all sizes.",
+      "pr": 1525
+    },
+    {
+      "type": "Fixed",
+      "component": "Dialog",
+      "summary": "apply explicit `animation: \"scale\"` on basic dialogs while keeping the default vertical expand and excluding full-screen dialogs",
+      "pr": 875
+    },
+    {
+      "type": "Fixed",
+      "component": "Segmented button",
+      "summary": "update segment value, text, and disabled state in place without dropping focus",
+      "pr": 880
+    },
     {
       "type": "Fixed",
       "component": "Scaffold",
-      "summary": "Removed `var()` in `@container` and CSS `if()` so bundlers parse `scaffold.css` (custom `two-pane-min-width` uses 840 px until upgrade).",
-      "pr": 1099
+      "summary": "Keep split-pane and third-pane zoom-invariant in WebKit; custom min-width uses 840 px pre-upgrade and SSR emits the exact one.",
+      "pr": 982
+    },
+    {
+      "type": "Fixed",
+      "component": "Switch",
+      "summary": "Switch, dialog and list preserve application aria-describedby ids.",
+      "pr": 1512
+    },
+    {
+      "type": "Fixed",
+      "component": "Bottom sheet",
+      "summary": "Place the 3 px drag-handle focus ring 2 px outside the handle.",
+      "pr": 1077
+    },
+    {
+      "type": "Fixed",
+      "component": "Carousel",
+      "summary": "Server-rendered horizontal previews use logical inset-inline-start, so CSS direction: rtl paints in RTL before upgrade without mirroring.",
+      "pr": 979
+    },
+    {
+      "type": "Fixed",
+      "component": "Carousel",
+      "summary": "Reduced-motion multi-browse slides reach the 16 px end inset when the viewport has room for a gap alone.",
+      "pr": 1128
+    },
+    {
+      "type": "Fixed",
+      "component": "Carousel",
+      "summary": "Upgraded SSR slides match a fresh carousel.",
+      "pr": 979
+    },
+    {
+      "type": "Fixed",
+      "component": "Chips",
+      "summary": "A focused assist chip outline is on-surface, as in M3, not on-surface-variant.",
+      "pr": 1060
+    },
+    {
+      "type": "Fixed",
+      "component": "Chips",
+      "summary": "The disabled input chip avatar paints at 0.38 opacity, not 0.14.",
+      "pr": 1053
+    },
+    {
+      "type": "Fixed",
+      "component": "Chips",
+      "summary": "Use M3 dragged icon roles on selected input chips and opposite-state pressed layer colours on filter chips.",
+      "pr": 1061
+    },
+    {
+      "type": "Fixed",
+      "component": "Chips",
+      "summary": "Inherit the label-large tracking token (0.1px) on chip labels instead of resetting to the browser button default.",
+      "pr": 1055
+    },
+    {
+      "type": "Fixed",
+      "component": "Chips",
+      "summary": "An unselected input chip's trailing icon paints primary while dragged.",
+      "pr": 1063
+    },
+    {
+      "type": "Fixed",
+      "component": "Button",
+      "summary": "Interactive components now keep live touch coordinates, active flag, and target on their returned state, clearing on end or destroy.",
+      "pr": 761
+    },
+    {
+      "type": "Fixed",
+      "component": "Navigation drawer",
+      "summary": "Modal focus containment walks open shadow roots and slotted tab stops.",
+      "pr": 1511
+    },
+    {
+      "type": "Fixed",
+      "component": "Navigation drawer",
+      "summary": "Paint a single 10% pressed state layer while holding a hovered item instead of leaving the 8% hover layer beneath the ripple.",
+      "pr": 1083
+    },
+    {
+      "type": "Fixed",
+      "component": "FAB menu",
+      "summary": "Server-rendered open menus with presentation=\"auto\" switch menu and list at 600 px before upgrade. Viewports under 230 px cap the height.",
+      "pr": 964
+    },
+    {
+      "type": "Fixed",
+      "component": "Menu",
+      "summary": "Expose a single named menu role; listbox menus remain unchanged.",
+      "pr": 1476
+    },
+    {
+      "type": "Fixed",
+      "component": "Menu",
+      "summary": "A start-aligned RTL server menu flips to the opposite side before capping its height, matching the client when the preferred side cannot fit.",
+      "pr": 956
+    },
+    {
+      "type": "Fixed",
+      "component": "Menu",
+      "summary": "The baseline submenu chevron now uses `on-surface-variant` instead of `on-surface`.",
+      "pr": 1152
+    },
+    {
+      "type": "Fixed",
+      "component": "Navigation drawer",
+      "summary": "Place the 3 px keyboard focus ring 3 px inside each item.",
+      "pr": 1080
+    },
+    {
+      "type": "Fixed",
+      "component": "Text field",
+      "summary": "Labels, affixes, icons, corners and pre-upgrade surrogates use logical CSS and :dir(rtl), so fields and selects stay put in RTL.",
+      "pr": 972
+    },
+    {
+      "type": "Fixed",
+      "component": "Scaffold",
+      "summary": "Hand-written list-detail reserves its pane layout before upgrade, from compact through 1,200 px, and slot bars keep their own rows.",
+      "pr": 966
+    },
+    {
+      "type": "Fixed",
+      "component": "Text field",
+      "summary": "An already-floated label whose RTL comes only from CSS keeps its inline-start edge through upgrade, including on select.",
+      "pr": 980
+    },
+    {
+      "type": "Fixed",
+      "component": "Text field",
+      "summary": "Server-rendered outlined fields and selects size the label notch before upgrade, within 0.5 px, resting and floated, LTR and RTL.",
+      "pr": 976
+    },
+    {
+      "type": "Fixed",
+      "component": "Text field",
+      "summary": "Settled fields match across creation paths with no leftover upgrade marker and no spurious direction attribute in LTR.",
+      "pr": 1066
+    },
+    {
+      "type": "Fixed",
+      "component": "Time picker",
+      "summary": "A focused time input field now draws a 2 px Primary border, keeping the 3 px Secondary focus indicator inside its outer bounds.",
+      "pr": 764
+    },
+    {
+      "type": "Fixed",
+      "component": "Time picker",
+      "summary": "Scroll picker inactive rows now reserve 48 px vertical tap targets via hit-area extension without changing visual row pitch.",
+      "pr": 822
     }
   ]
 }
