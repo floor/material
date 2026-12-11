@@ -286,13 +286,13 @@ jobs:
         run: |
           logs=$(mktemp -d)
           pids=()
-          for script in ts:check lint test:naming test:types ids:check public-names:check; do
+          for script in ts:check lint test:naming test:types ids:check public-names:check motion-literals:check; do
             (status=0; bun run "$script" > "$logs/$script.log" 2>&1 || status=$?; echo "$status" > "$logs/$script.status") &
             pids+=($!)
           done
           wait "${pids[@]}" || true
           failed=0
-          for script in ts:check lint test:naming test:types ids:check public-names:check; do
+          for script in ts:check lint test:naming test:types ids:check public-names:check motion-literals:check; do
             status=$(cat "$logs/$script.status" 2> /dev/null || echo "not recorded")
             echo "::group::$script (exit $status)"
             cat "$logs/$script.log" || true

@@ -96,7 +96,7 @@ export function browserShards(selected: readonly Group[]) {
 // they return (scripts/check-at-peer-floor.ts), so their place in a group
 // does not matter.
 export const GROUPS: readonly Group[] = [
-  { group: "motion-runtime", browsers: "chromium webkit", checks: ["motion-literals:check", "motion-runtime:check"] },
+  { group: "motion-runtime", browsers: "chromium webkit", checks: ["motion-runtime:check"] },
   { group: "elements-a", browsers: "chromium", checks: ["elements:check:a"] },
   { group: "elements-b", browsers: "chromium", checks: ["elements:check:b"] },
   { group: "shadow-styles", browsers: "chromium", checks: ["shadow-styles:check"] },

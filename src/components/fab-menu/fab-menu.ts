@@ -18,6 +18,7 @@ import type { MenuInternalConfig } from "../menu/on-demand";
 import { createPendingMenuKeys } from "../../core/dom/pending-keys";
 import { fitVertically } from "../../core/dom/placement";
 import { createConfig, CLOSE_ICON } from "./config";
+import { readMotionFrame } from "../../core/motion/reader";
 import { staggerDelays } from "./stagger";
 import {
   FAB_MENU_EVENTS,
@@ -286,7 +287,9 @@ export const composeFabMenu = (
     // Distance is from the FAB. Above it the last item is the nearest; below
     // it the first is. Reversing puts the nearest first on open and the
     // farthest first on close, in either direction.
-    const byDistance = reduced() ? entries.map(() => 0) : staggerDelays(entries.length, opening);
+    const byDistance = reduced()
+      ? entries.map(() => 0)
+      : staggerDelays(entries.length, opening, readMotionFrame("fab-menu-stagger", root, PREFIX).stiffness);
     const delays = downward ? [...byDistance].reverse() : byDistance;
     entries.forEach(({ element }, index) => element.style.setProperty(`--${PREFIX}-fab-menu-delay`, `${delays[index]}ms`));
     return Math.max(0, ...delays);

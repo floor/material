@@ -426,7 +426,7 @@ export function scanTypeScript(program: ts.Program, inputFiles: ReadonlySet<stri
       if (method === "trim" && ts.isPropertyAccessExpression(expression.expression)) return next(expression.expression.expression);
       let target = declaration(expression.expression);
       if (target && pathOf(target.getSourceFile().fileName) === readerFile &&
-          /^readMotion(?:Duration|Easing|Spring)$/.test(method ?? "")) return;
+          /^readMotion(?:Duration|Easing|Spring|Frame)$/.test(method ?? "")) return;
       if (target && ts.isVariableDeclaration(target) && target.initializer &&
           (ts.isArrowFunction(target.initializer) || ts.isFunctionExpression(target.initializer))) target = target.initializer;
       if (target && (ts.isFunctionDeclaration(target) || ts.isArrowFunction(target) || ts.isFunctionExpression(target) ||

@@ -13,6 +13,8 @@ export interface MotionObservation {
   readonly expectedDurationMs: number;
   readonly actualDurationMs?: number;
   readonly easing?: string;
+  readonly threshold?: number;
+  readonly omega?: number;
   readonly timestamp: number;
 }
 

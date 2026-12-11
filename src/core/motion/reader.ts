@@ -1,4 +1,5 @@
 import { motionRealm, parseMotionDuration } from "./duration";
+import { startFrameMotion } from "./observe";
 import { MOTION_TOKENS } from "./tokens.generated";
 
 export { readMotionDuration } from "./duration";
@@ -66,6 +67,82 @@ function springDefault(key: MotionSpringKey | CompatSpringKey): { property: stri
     };
   }
   return { ...MOTION_TOKENS.springs.expressive[key as SchemeSpringKey], property: `sys-motion-spring-${key}` };
+}
+
+const slowEffects = MOTION_TOKENS.springs.expressive["slow-effects"];
+const loadingMorph = MOTION_TOKENS.compatSprings["loading-indicator-morph"];
+
+/** Fallbacks for the three frame loops. The property is read once, at animation start. */
+const FRAME_SPRINGS = {
+  "fab-menu-stagger": {
+    damping: { property: "sys-motion-spring-slow-effects-damping", fallback: slowEffects.damping },
+    stiffness: { property: "sys-motion-spring-slow-effects-stiffness", fallback: slowEffects.stiffness },
+  },
+  "loading-indicator": {
+    damping: { property: "sys-motion-spring-loading-damping", fallback: loadingMorph.damping },
+    stiffness: { property: "sys-motion-spring-loading-stiffness", fallback: loadingMorph.stiffness },
+    threshold: { property: "sys-motion-spring-loading-threshold", fallback: 0.1 },
+  },
+  "time-picker-scroll": {
+    omega: { property: "sys-motion-spring-time-picker-scroll-omega", fallback: 0.02 },
+  },
+} as const;
+
+type FrameToken = keyof typeof FRAME_SPRINGS;
+type FramePart = { readonly property: string; readonly fallback: number };
+type FrameValues<T extends FrameToken> = { [K in keyof typeof FRAME_SPRINGS[T]]: number };
+
+export interface FabMenuStaggerSpring { damping: number; stiffness: number }
+export interface LoadingIndicatorSpring { damping: number; stiffness: number; threshold: number }
+export interface TimePickerScrollSpring { omega: number }
+
+function readPart(css: CSSStyleDeclaration | undefined, part: FramePart, prefix: string): number {
+  const raw = css?.getPropertyValue(`--${prefix}-${part.property}`)?.trim();
+  const number = Number(raw);
+  return raw && Number.isFinite(number) && number > 0 ? number : part.fallback;
+}
+
+function readParts<T extends FrameToken>(token: T, css: CSSStyleDeclaration | undefined, prefix: string): FrameValues<T> {
+  const spec = FRAME_SPRINGS[token];
+  const values = {} as FrameValues<T>;
+  for (const key of Object.keys(spec) as (keyof typeof spec)[]) {
+    values[key as keyof FrameValues<T>] = readPart(css, spec[key], prefix);
+  }
+  return values;
+}
+
+/** Numbers for one frame loop, from one `getComputedStyle` on the animated element. */
+export function readMotionFrame(token: "fab-menu-stagger", element?: Element | null, prefix?: string): FabMenuStaggerSpring;
+export function readMotionFrame(token: "loading-indicator", element?: Element | null, prefix?: string): LoadingIndicatorSpring;
+export function readMotionFrame(token: "time-picker-scroll", element?: Element | null, prefix?: string): TimePickerScrollSpring;
+export function readMotionFrame(token: FrameToken, element?: Element | null, prefix = "mtrl"): FabMenuStaggerSpring | LoadingIndicatorSpring | TimePickerScrollSpring {
+  const context = motionRealm(element);
+  const css = context?.view.getComputedStyle(context.target);
+  const resolved = readParts(token, css, prefix);
+  if (context) {
+    const spec = FRAME_SPRINGS[token];
+    const property = "stiffness" in spec ? spec.stiffness.property : spec.omega.property;
+    startFrameMotion({
+      element: context.target,
+      property: `--${prefix}-${property}`,
+      token,
+      kind: "spring",
+      reduced: reduce(context.view),
+      ...("damping" in resolved ? { damping: resolved.damping, stiffness: resolved.stiffness } : {}),
+      ...("threshold" in resolved ? { threshold: resolved.threshold } : {}),
+      ...("omega" in resolved ? { omega: resolved.omega } : {}),
+      expectedDurationMs: 0,
+    });
+  }
+  return resolved;
+}
+
+/** Shipped frame-loop numbers, without reading a document. */
+export function motionFrameDefaults(token: "loading-indicator"): LoadingIndicatorSpring;
+export function motionFrameDefaults(token: "fab-menu-stagger"): FabMenuStaggerSpring;
+export function motionFrameDefaults(token: "time-picker-scroll"): TimePickerScrollSpring;
+export function motionFrameDefaults(token: FrameToken): FabMenuStaggerSpring | LoadingIndicatorSpring | TimePickerScrollSpring {
+  return readParts(token, undefined, "mtrl");
 }
 
 /** Resolve a spring from the actual animated target. Running segments keep their resolved values. */

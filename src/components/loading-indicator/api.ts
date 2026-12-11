@@ -1,7 +1,8 @@
 // src/components/loading-indicator/api.ts
 import { BaseComponent, LoadingIndicatorComponent, LoadingIndicatorConfig } from './types';
 import { Renderer } from './features/renderer';
-import { determinateFrame, indeterminateFrame, reducedMotionFrame } from './features/motion';
+import { motionFrameDefaults, readMotionFrame } from '../../core/motion/reader';
+import { determinateFrame, indeterminateFrame, loadingSettle, reducedMotionFrame, MORPH_SETTLE_SECONDS } from './features/motion';
 import {
   LOADING_INDICATOR_CLASSES,
   LOADING_INDICATOR_DETERMINATE_SHAPES,
@@ -39,6 +40,13 @@ export const withAPI =
     let frameId: number | null = null;
     let startedAt = 0;
     let pausedAt = 0;
+    let spring = motionFrameDefaults("loading-indicator");
+    let settle = MORPH_SETTLE_SECONDS;
+
+    const captureSpring = (): void => {
+      spring = readMotionFrame("loading-indicator", element, prefix);
+      settle = loadingSettle(spring);
+    };
 
     const now = (): number => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
@@ -68,13 +76,14 @@ export const withAPI =
       const elapsed = now() - startedAt;
       const frame = reducedMotion?.matches
         ? reducedMotionFrame(elapsed, loopShapes.length)
-        : indeterminateFrame(elapsed, loopShapes.length);
+        : indeterminateFrame(elapsed, loopShapes.length, spring, settle);
       renderer.draw(loopShapes, frame);
       frameId = requestAnimationFrame(tick);
     };
 
     const start = (): void => {
       if (running || typeof requestAnimationFrame !== 'function') return;
+      captureSpring();
       running = true;
       // resume where it stopped rather than snapping back to the first shape
       startedAt = now() - pausedAt;
@@ -100,6 +109,7 @@ export const withAPI =
         value = clampValue(next);
         applyValue();
         if (value === null && was !== null && running && frameId === null) {
+          captureSpring();
           startedAt = now();
           frameId = requestAnimationFrame(tick);
         }
