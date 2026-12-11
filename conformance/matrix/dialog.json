@@ -430,6 +430,84 @@
         "issue": null
       },
       {
+        "id": "dialog/m3/dialog/action/focus/state-layer/color",
+        "property": "Action state layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.dialog.action.focus.state-layer.color",
+        "case": "900/medium/light/focus",
+        "element": "action.state-layer",
+        "variant": "basic",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/dialogs/specs",
+          "section": "Tokens & specs · md.comp.dialog.action.focus.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "dialog/m3/dialog/action/focus/state-layer/opacity",
+        "property": "Action state layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.dialog.action.focus.state-layer.opacity",
+        "case": "900/medium/light/focus",
+        "element": "action.state-layer",
+        "variant": "basic",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/dialogs/specs",
+          "section": "Tokens & specs · md.comp.dialog.action.focus.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "dialog/m3/dialog/action/hover/label-text/color",
         "property": "Action label text color",
         "aspect": "colour",
@@ -472,6 +550,85 @@
         },
         "note": "",
         "issue": null
+      },
+      {
+        "id": "dialog/m3/dialog/action/hover/state-layer/color",
+        "property": "Action state layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.dialog.action.hover.state-layer.color",
+        "case": "900/medium/light/hover",
+        "element": "action.state-layer",
+        "variant": "basic",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/dialogs/specs",
+          "section": "Tokens & specs · md.comp.dialog.action.hover.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "dialog/m3/dialog/action/hover/state-layer/opacity",
+        "property": "Action state layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.dialog.action.hover.state-layer.opacity",
+        "case": "900/medium/light/hover",
+        "element": "action.state-layer",
+        "variant": "basic",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "0.08",
+          "url": "https://m3.material.io/components/dialogs/specs",
+          "section": "Tokens & specs · md.comp.dialog.action.hover.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "dialog/m3/dialog/action/label-text/color",
@@ -713,6 +870,84 @@
             "dark": "#D0BCFF",
             "seed": "#1F6A4E"
           }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "dialog/m3/dialog/action/pressed/state-layer/color",
+        "property": "Action state layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.dialog.action.pressed.state-layer.color",
+        "case": "900/medium/light/pressed",
+        "element": "action.state-layer",
+        "variant": "basic",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/dialogs/specs",
+          "section": "Tokens & specs · md.comp.dialog.action.pressed.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "dialog/m3/dialog/action/pressed/state-layer/opacity",
+        "property": "Action state layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.dialog.action.pressed.state-layer.opacity",
+        "case": "900/medium/light/pressed",
+        "element": "action.state-layer",
+        "variant": "basic",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/dialogs/specs",
+          "section": "Tokens & specs · md.comp.dialog.action.pressed.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
         },
         "status": {
           "spec": "match",
@@ -1361,21 +1596,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OutlineVariant",
+          "value": "Outline",
           "engines": null,
           "resolved": {
-            "light": "#CAC4D0",
-            "dark": "#49454F",
-            "seed": "#BFC9C2"
+            "light": "#79747E",
+            "dark": "#938F99",
+            "seed": "#707973"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "dialog/m3/full-screen-dialog/action-bar/container/color",
@@ -1485,6 +1719,250 @@
         },
         "material": {
           "value": "56px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "dialog/m3/full-screen-dialog/action-bar/focus/label-text/color",
+        "property": "Action bar label text color",
+        "aspect": "colour",
+        "m3Token": "md.comp.full-screen-dialog.action-bar.focus.label-text.color",
+        "case": "360/fullscreen/light/focus",
+        "element": "action",
+        "variant": "fullscreen",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/dialogs/specs",
+          "section": "Tokens & specs · md.comp.full-screen-dialog.action-bar.focus.label-text.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "dialog/m3/full-screen-dialog/action-bar/focus/state-layer/color",
+        "property": "Action bar state layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.full-screen-dialog.action-bar.focus.state-layer.color",
+        "case": "360/fullscreen/light/focus",
+        "element": "action-bar.state-layer",
+        "variant": "fullscreen",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/dialogs/specs",
+          "section": "Tokens & specs · md.comp.full-screen-dialog.action-bar.focus.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "dialog/m3/full-screen-dialog/action-bar/focus/state-layer/opacity",
+        "property": "Action bar state layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.full-screen-dialog.action-bar.focus.state-layer.opacity",
+        "case": "360/fullscreen/light/focus",
+        "element": "action-bar.state-layer",
+        "variant": "fullscreen",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/dialogs/specs",
+          "section": "Tokens & specs · md.comp.full-screen-dialog.action-bar.focus.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "dialog/m3/full-screen-dialog/action-bar/hover/label-text/color",
+        "property": "Action bar label text color",
+        "aspect": "colour",
+        "m3Token": "md.comp.full-screen-dialog.action-bar.hover.label-text.color",
+        "case": "360/fullscreen/light/hover",
+        "element": "action",
+        "variant": "fullscreen",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/dialogs/specs",
+          "section": "Tokens & specs · md.comp.full-screen-dialog.action-bar.hover.label-text.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "dialog/m3/full-screen-dialog/action-bar/hover/state-layer/color",
+        "property": "Action bar state layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.full-screen-dialog.action-bar.hover.state-layer.color",
+        "case": "360/fullscreen/light/hover",
+        "element": "action-bar.state-layer",
+        "variant": "fullscreen",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/dialogs/specs",
+          "section": "Tokens & specs · md.comp.full-screen-dialog.action-bar.hover.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "dialog/m3/full-screen-dialog/action-bar/hover/state-layer/opacity",
+        "property": "Action bar state layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.full-screen-dialog.action-bar.hover.state-layer.opacity",
+        "case": "360/fullscreen/light/hover",
+        "element": "action-bar.state-layer",
+        "variant": "fullscreen",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "0.08",
+          "url": "https://m3.material.io/components/dialogs/specs",
+          "section": "Tokens & specs · md.comp.full-screen-dialog.action-bar.hover.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.08",
           "engines": null
         },
         "status": {
@@ -1696,6 +2174,128 @@
           "compose": "no-value"
         },
         "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "issue": null
+      },
+      {
+        "id": "dialog/m3/full-screen-dialog/action-bar/pressed/label-text/color",
+        "property": "Action bar label text color",
+        "aspect": "colour",
+        "m3Token": "md.comp.full-screen-dialog.action-bar.pressed.label-text.color",
+        "case": "360/fullscreen/light/pressed",
+        "element": "action",
+        "variant": "fullscreen",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/dialogs/specs",
+          "section": "Tokens & specs · md.comp.full-screen-dialog.action-bar.pressed.label-text.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "dialog/m3/full-screen-dialog/action-bar/pressed/state-layer/color",
+        "property": "Action bar state layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.full-screen-dialog.action-bar.pressed.state-layer.color",
+        "case": "360/fullscreen/light/pressed",
+        "element": "action-bar.state-layer",
+        "variant": "fullscreen",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/dialogs/specs",
+          "section": "Tokens & specs · md.comp.full-screen-dialog.action-bar.pressed.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "dialog/m3/full-screen-dialog/action-bar/pressed/state-layer/opacity",
+        "property": "Action bar state layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.full-screen-dialog.action-bar.pressed.state-layer.opacity",
+        "case": "360/fullscreen/light/pressed",
+        "element": "action-bar.state-layer",
+        "variant": "fullscreen",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/dialogs/specs",
+          "section": "Tokens & specs · md.comp.full-screen-dialog.action-bar.pressed.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
         "issue": null
       },
       {
@@ -2203,21 +2803,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OutlineVariant",
+          "value": "SurfaceVariant",
           "engines": null,
           "resolved": {
-            "light": "#CAC4D0",
+            "light": "#E7E0EC",
             "dark": "#49454F",
-            "seed": "#BFC9C2"
+            "seed": "#DBE5DD"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "dialog/m3/full-screen-dialog/with-divider/divider/height",
@@ -2316,6 +2915,252 @@
         "issue": null
       },
       {
+        "id": "dialog/probe/basic/action-label-font",
+        "property": "Action label font",
+        "aspect": "typography",
+        "m3Token": "md.comp.dialog.action.label-text.font",
+        "case": "probe/basic/rest",
+        "element": "action",
+        "variant": "basic",
+        "state": "action-label-font",
+        "density": 0,
+        "spec": {
+          "value": "Google Sans Text",
+          "url": "https://m3.material.io/components/dialogs/specs",
+          "section": "Tokens & specs · md.comp.dialog.action.label-text.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Roboto, sans-serif",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "dialog/probe/basic/headline-font",
+        "property": "Headline font",
+        "aspect": "typography",
+        "m3Token": "md.comp.dialog.headline.font",
+        "case": "probe/basic/rest",
+        "element": "headline",
+        "variant": "basic",
+        "state": "headline-font",
+        "density": 0,
+        "spec": {
+          "value": "Google Sans",
+          "url": "https://m3.material.io/components/dialogs/specs",
+          "section": "Tokens & specs · md.comp.dialog.headline.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "HeadlineSmall",
+          "engines": null,
+          "resolved": {
+            "size": "24px",
+            "weight": "400",
+            "lineHeight": "32px",
+            "tracking": "0px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "dialog/probe/basic/subhead-font",
+        "property": "Subhead font",
+        "aspect": "typography",
+        "m3Token": "md.comp.dialog.subhead.font",
+        "case": "probe/basic/subhead",
+        "element": "subhead",
+        "variant": "basic",
+        "state": "subhead-font",
+        "density": 0,
+        "spec": {
+          "value": "Google Sans",
+          "url": "https://m3.material.io/components/dialogs/specs",
+          "section": "Tokens & specs · md.comp.dialog.subhead.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "BodyMedium",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "400",
+            "lineHeight": "20px",
+            "tracking": "0.25px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "dialog/probe/basic/supporting-text-font",
+        "property": "Supporting text font",
+        "aspect": "typography",
+        "m3Token": "md.comp.dialog.supporting-text.font",
+        "case": "probe/basic/rest",
+        "element": "supporting-text",
+        "variant": "basic",
+        "state": "supporting-text-font",
+        "density": 0,
+        "spec": {
+          "value": "Google Sans Text",
+          "url": "https://m3.material.io/components/dialogs/specs",
+          "section": "Tokens & specs · md.comp.dialog.supporting-text.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "BodyMedium",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "400",
+            "lineHeight": "20px",
+            "tracking": "0.25px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "dialog/probe/fullscreen/action-label-font",
+        "property": "Action bar label font",
+        "aspect": "typography",
+        "m3Token": "md.comp.full-screen-dialog.action-bar.label-text.font",
+        "case": "probe/fullscreen/rest",
+        "element": "action-bar.label-text",
+        "variant": "fullscreen",
+        "state": "action-label-font",
+        "density": 0,
+        "spec": {
+          "value": "Google Sans Text",
+          "url": "https://m3.material.io/components/dialogs/specs",
+          "section": "Tokens & specs · md.comp.full-screen-dialog.action-bar.label-text.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Roboto, sans-serif",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "dialog/probe/fullscreen/header-headline-font",
+        "property": "Header headline font",
+        "aspect": "typography",
+        "m3Token": "md.comp.full-screen-dialog.header.headline.font",
+        "case": "probe/fullscreen/rest",
+        "element": "header.headline",
+        "variant": "fullscreen",
+        "state": "header-headline-font",
+        "density": 0,
+        "spec": {
+          "value": "Google Sans",
+          "url": "https://m3.material.io/components/dialogs/specs",
+          "section": "Tokens & specs · md.comp.full-screen-dialog.header.headline.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "TitleLarge",
+          "engines": null,
+          "resolved": {
+            "size": "22px",
+            "weight": "400",
+            "lineHeight": "28px",
+            "tracking": "0px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
         "id": "dialog/title-body-spacing/basic",
         "property": "Title to body spacing",
         "aspect": "spacing",
@@ -2349,7 +3194,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "37042fb39448f90b9572611545c1f7d32cc8ca7702ce1c0a543c981d98b188e7",
-    "measurementHash": "9c0ec6cce8580a9525d182feb5a0ed69af426d1c62cc6f9cb0e0df445a3cc3a7"
+    "inputHash": "ba05cc78f2bd26626498c9e246c9615b7ffaa3498ef294f98b9e7fb3bada7385",
+    "measurementHash": "cfc98d34a6c0ba2cf40d76cabf7c9bd82ea556d01568c1437c322b17f4cdbf7a"
   }
 }

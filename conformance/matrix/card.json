@@ -997,6 +997,86 @@
         "issue": null
       },
       {
+        "id": "card/m3/elevated-card/focus/state-layer/color",
+        "property": "State layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.elevated-card.focus.state-layer.color",
+        "case": "elevated/light/focus",
+        "element": "layer",
+        "variant": "elevated",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · md.comp.elevated-card.focus.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "transparent",
+          "engines": null,
+          "resolved": {
+            "light": "#00000000",
+            "dark": "#00000000",
+            "seed": "#00000000"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "card/m3/elevated-card/focus/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.elevated-card.focus.state-layer.opacity",
+        "case": "elevated/light/focus",
+        "element": "layer",
+        "variant": "elevated",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · md.comp.elevated-card.focus.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
         "id": "card/m3/elevated-card/hover/container/elevation",
         "property": "Container elevation",
         "aspect": "elevation",
@@ -1309,6 +1389,50 @@
           "compose": "no-value"
         },
         "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/m3/filled-card/container/shadow-color",
+        "property": "Container shadow color",
+        "aspect": "colour",
+        "m3Token": "md.comp.filled-card.container.shadow-color",
+        "case": "filled/light/hover",
+        "element": "card",
+        "variant": "filled",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "Shadow",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · md.comp.filled-card.container.shadow-color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "#000000",
+          "engines": null,
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The measured colour does not resolve to a unique theme role across all three themes.",
         "issue": null
       },
       {
@@ -1732,6 +1856,86 @@
         "issue": null
       },
       {
+        "id": "card/m3/filled-card/focus/state-layer/color",
+        "property": "State layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.filled-card.focus.state-layer.color",
+        "case": "filled/light/focus",
+        "element": "layer",
+        "variant": "filled",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · md.comp.filled-card.focus.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "transparent",
+          "engines": null,
+          "resolved": {
+            "light": "#00000000",
+            "dark": "#00000000",
+            "seed": "#00000000"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "card/m3/filled-card/focus/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.filled-card.focus.state-layer.opacity",
+        "case": "filled/light/focus",
+        "element": "layer",
+        "variant": "filled",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · md.comp.filled-card.focus.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
         "id": "card/m3/filled-card/hover/container/elevation",
         "property": "Container elevation",
         "aspect": "elevation",
@@ -2044,6 +2248,50 @@
           "compose": "no-value"
         },
         "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/m3/outlined-card/container/shadow-color",
+        "property": "Container shadow color",
+        "aspect": "colour",
+        "m3Token": "md.comp.outlined-card.container.shadow-color",
+        "case": "outlined/light/hover",
+        "element": "card",
+        "variant": "outlined",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "Shadow",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · md.comp.outlined-card.container.shadow-color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "#000000",
+          "engines": null,
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The measured colour does not resolve to a unique theme role across all three themes.",
         "issue": null
       },
       {
@@ -2554,6 +2802,86 @@
         },
         "note": "",
         "issue": null
+      },
+      {
+        "id": "card/m3/outlined-card/focus/state-layer/color",
+        "property": "State layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.outlined-card.focus.state-layer.color",
+        "case": "outlined/light/focus",
+        "element": "layer",
+        "variant": "outlined",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · md.comp.outlined-card.focus.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "transparent",
+          "engines": null,
+          "resolved": {
+            "light": "#00000000",
+            "dark": "#00000000",
+            "seed": "#00000000"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
+        "id": "card/m3/outlined-card/focus/state-layer/opacity",
+        "property": "State layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.outlined-card.focus.state-layer.opacity",
+        "case": "outlined/light/focus",
+        "element": "layer",
+        "variant": "outlined",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · md.comp.outlined-card.focus.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "card/m3/outlined-card/hover/container/elevation",
@@ -3158,7 +3486,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "7b0c678373ea7aa5e5a3ee3b43b9a565610d640aba2ab44b0a33bfb2856ca5a6",
-    "measurementHash": "e008e6c06c56541c42d7715453df911fc1b4d70d45c53d5f7734878bd9c717d1"
+    "inputHash": "7f9ec518c0275ea724e8359b76261973342da8caaf58678b968071380bfe54c4",
+    "measurementHash": "e67a8281423bbd58d8aecf7e28033fb75cf1009e0ddb325e816c2345314a3bfa"
   }
 }

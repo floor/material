@@ -75,16 +75,16 @@
           }
         },
         "material": {
-          "value": "Level0",
+          "value": "Level2",
           "engines": null,
           "resolved": {
-            "elevation": "0dp",
-            "shadow": "none"
+            "elevation": "3dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 2px 6px 2px"
           }
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -692,10 +692,10 @@
         "state": "selected",
         "density": 0,
         "spec": {
-          "value": "20dp",
+          "value": "16dp",
           "url": "https://m3.material.io/components/navigation-bar/specs",
           "section": "Horizontal navigation bar",
-          "read": "2026-11-26"
+          "read": "2026-12-08"
         },
         "compose": {
           "value": "16dp",
@@ -709,10 +709,10 @@
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "match"
         },
-        "note": "The website shows 20 dp on the active pill trailing edge. The reference choice is pending.",
+        "note": "The token table specifies md.sys.measurement.space200 (16 dp) and Compose paints 16 dp; only the Measurements diagram annotates 20 dp. The token table is normative for tokens, so the row is a match.",
         "issue": null
       },
       {
@@ -873,17 +873,17 @@
           }
         },
         "material": {
-          "value": "OnSecondaryContainer",
+          "value": "Secondary",
           "engines": null,
           "resolved": {
-            "light": "#1D192B",
-            "dark": "#E8DEF8",
-            "seed": "#354B40"
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
           }
         },
         "status": {
-          "spec": "drift",
-          "compose": "match"
+          "spec": "match",
+          "compose": "drift"
         },
         "note": "The released ShortNavigationBarItem sets the inline selected label to the active icon colour.",
         "issue": null
@@ -1483,20 +1483,19 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Level0",
+          "value": "Level2",
           "engines": null,
           "resolved": {
-            "elevation": "0dp",
-            "shadow": "none"
+            "elevation": "3dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 2px 6px 2px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "navigation-bar/m3/nav-bar/container/height",
@@ -1529,6 +1528,49 @@
           "compose": "no-value"
         },
         "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-bar/m3/nav-bar/container/shadow-color",
+        "property": "Container shadow color",
+        "aspect": "colour",
+        "m3Token": "md.comp.nav-bar.container.shadow-color",
+        "case": "vertical/light/ltr/selected/rest/0",
+        "element": "container",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Shadow",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · md.comp.nav-bar.container.shadow-color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "#000000",
+          "engines": null,
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The measured colour does not resolve to a unique theme role across all three themes.",
         "issue": null
       },
       {
@@ -2545,11 +2587,51 @@
         "note": "",
         "issue": null,
         "candidate": true
+      },
+      {
+        "id": "navigation-bar/m3/nav-bar/item/vertical/label-text/font",
+        "property": "Vertical item label font",
+        "aspect": "typography",
+        "m3Token": "md.comp.nav-bar.item.vertical.label-text.font",
+        "case": "vertical/light/ltr/selected/rest/0",
+        "element": "label",
+        "variant": "vertical",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "LabelMedium",
+          "url": "https://m3.material.io/components/navigation-bar/specs",
+          "section": "Tokens & specs · md.comp.nav-bar.item.vertical.label-text.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "LabelMedium",
+          "engines": null,
+          "resolved": {
+            "size": "12px",
+            "weight": "500",
+            "lineHeight": "16px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
       }
     ]
   },
   "provenance": {
-    "inputHash": "af4db6d7e2a4d5b4050cb7f6a9d375386c3674de8337dd74cb66c474016be185",
-    "measurementHash": "80715903b3cbb2b78cdb11b6f45a2e6bee850b987238c872fe477d33227bf2f1"
+    "inputHash": "5581d0fb14698db0556f6d763cdcee5d1138451d6759fceafcf2b45da52dd3d1",
+    "measurementHash": "a622a1f9e4bdbb04455550a66bea4f1dee15c359b581f42c938b76b97b4dce9e"
   }
 }

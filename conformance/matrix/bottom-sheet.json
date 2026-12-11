@@ -7,6 +7,9 @@
         "id": "bottom-sheet/container-colour/modal",
         "property": "Container tone",
         "aspect": "colour",
+        "m3Token": "md.comp.sheet.bottom.docked.container.color",
+        "case": "modal/partial/light",
+        "element": "surface",
         "m3Tokens": [
           "md.comp.sheet.bottom.docked.container.color"
         ],
@@ -16,8 +19,8 @@
         "spec": {
           "value": "SurfaceContainerLow",
           "url": "https://m3.material.io/components/bottom-sheets/specs",
-          "section": "Tokens & specs · Sheets - Bottom · Sheet bottom docked container color",
-          "read": "2026-11-26",
+          "section": "Tokens & specs · md.comp.sheet.bottom.docked.container.color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#F7F2FA",
             "dark": "#1D1B20",
@@ -56,6 +59,9 @@
         "id": "bottom-sheet/container-elevation/modal",
         "property": "Modal container elevation",
         "aspect": "elevation",
+        "m3Token": "md.comp.sheet.bottom.docked.modal.container.elevation",
+        "case": "modal/partial/light",
+        "element": "surface",
         "m3Tokens": [
           "md.comp.sheet.bottom.docked.modal.container.elevation"
         ],
@@ -65,8 +71,8 @@
         "spec": {
           "value": "Level1",
           "url": "https://m3.material.io/components/bottom-sheets/specs",
-          "section": "Tokens & specs · Sheets - Bottom · Sheet bottom docked modal container elevation",
-          "read": "2026-12-07",
+          "section": "Tokens & specs · md.comp.sheet.bottom.docked.modal.container.elevation",
+          "read": "2026-12-06",
           "resolved": {
             "elevation": "1dp"
           }
@@ -100,6 +106,9 @@
         "id": "bottom-sheet/container-elevation/standard",
         "property": "Standard container elevation",
         "aspect": "elevation",
+        "m3Token": "md.comp.sheet.bottom.docked.standard.container.elevation",
+        "case": "standard/partial/light",
+        "element": "surface",
         "m3Tokens": [
           "md.comp.sheet.bottom.docked.standard.container.elevation"
         ],
@@ -109,8 +118,8 @@
         "spec": {
           "value": "Level1",
           "url": "https://m3.material.io/components/bottom-sheets/specs",
-          "section": "Tokens & specs · Sheets - Bottom · Sheet bottom docked standard container elevation",
-          "read": "2026-12-07",
+          "section": "Tokens & specs · md.comp.sheet.bottom.docked.standard.container.elevation",
+          "read": "2026-12-06",
           "resolved": {
             "elevation": "1dp"
           }
@@ -144,14 +153,17 @@
         "id": "bottom-sheet/corner/minimized-modal",
         "property": "Minimized container corner radius",
         "aspect": "shape",
+        "m3Token": "md.comp.sheet.bottom.docked.minimized.container.shape",
+        "case": "modal/full/light",
+        "element": "surface",
         "variant": "modal, minimized",
         "state": "rest",
         "density": 0,
         "spec": {
           "value": "CornerNone",
           "url": "https://m3.material.io/components/bottom-sheets/specs",
-          "section": "Tokens & specs · Sheets - Bottom · Sheet bottom docked minimized container shape",
-          "read": "2026-12-07",
+          "section": "Tokens & specs · md.comp.sheet.bottom.docked.minimized.container.shape",
+          "read": "2026-12-06",
           "resolved": {
             "radius": "0dp"
           }
@@ -224,6 +236,9 @@
         "id": "bottom-sheet/drag-handle-colour/modal",
         "property": "Drag handle tone",
         "aspect": "colour",
+        "m3Token": "md.comp.sheet.bottom.docked.drag-handle.color",
+        "case": "modal/partial/light",
+        "element": "handleInk",
         "m3Tokens": [
           "md.comp.sheet.bottom.docked.drag-handle.color"
         ],
@@ -233,8 +248,8 @@
         "spec": {
           "value": "OnSurfaceVariant",
           "url": "https://m3.material.io/components/bottom-sheets/specs",
-          "section": "Tokens & specs · Sheets - Bottom · Sheet bottom docked drag handle color",
-          "read": "2026-12-07",
+          "section": "Tokens & specs · md.comp.sheet.bottom.docked.drag-handle.color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#49454F",
             "dark": "#CAC4D0",
@@ -273,6 +288,9 @@
         "id": "bottom-sheet/drag-handle-height/modal",
         "property": "Drag handle height",
         "aspect": "size",
+        "m3Token": "md.comp.sheet.bottom.docked.drag-handle.height",
+        "case": "modal/partial/light",
+        "element": "handleInk",
         "m3Tokens": [
           "md.comp.sheet.bottom.docked.drag-handle.height"
         ],
@@ -282,8 +300,8 @@
         "spec": {
           "value": "4dp",
           "url": "https://m3.material.io/components/bottom-sheets/specs",
-          "section": "Tokens & specs · Sheets - Bottom · Sheet bottom docked drag handle height",
-          "read": "2026-12-07"
+          "section": "Tokens & specs · md.comp.sheet.bottom.docked.drag-handle.height",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": "4.0dp",
@@ -307,6 +325,9 @@
         "id": "bottom-sheet/drag-handle-width/modal",
         "property": "Drag handle width",
         "aspect": "size",
+        "m3Token": "md.comp.sheet.bottom.docked.drag-handle.width",
+        "case": "modal/partial/light",
+        "element": "handleInk",
         "m3Tokens": [
           "md.comp.sheet.bottom.docked.drag-handle.width"
         ],
@@ -316,8 +337,8 @@
         "spec": {
           "value": "32dp",
           "url": "https://m3.material.io/components/bottom-sheets/specs",
-          "section": "Tokens & specs · Sheets - Bottom · Sheet bottom docked drag handle width",
-          "read": "2026-12-07"
+          "section": "Tokens & specs · md.comp.sheet.bottom.docked.drag-handle.width",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": "32.0dp",
@@ -341,6 +362,9 @@
         "id": "bottom-sheet/focus-indicator-colour/modal",
         "property": "Focus indicator tone",
         "aspect": "colour",
+        "m3Token": "md.comp.sheet.bottom.focus.indicator.color",
+        "case": "modal/focus",
+        "element": "handle",
         "m3Tokens": [
           "md.comp.sheet.bottom.focus.indicator.color"
         ],
@@ -350,8 +374,8 @@
         "spec": {
           "value": "Secondary",
           "url": "https://m3.material.io/components/bottom-sheets/specs",
-          "section": "Tokens & specs · Sheets - Bottom · Sheet bottom focus indicator color",
-          "read": "2026-12-07",
+          "section": "Tokens & specs · md.comp.sheet.bottom.focus.indicator.color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#625B71",
             "dark": "#CCC2DC",
@@ -390,6 +414,9 @@
         "id": "bottom-sheet/focus-indicator-offset/modal",
         "property": "Focus indicator outer offset",
         "aspect": "focus",
+        "m3Token": "md.comp.sheet.bottom.focus.indicator.outline.offset",
+        "case": "modal/focus",
+        "element": "handle",
         "m3Tokens": [
           "md.comp.sheet.bottom.focus.indicator.outline.offset"
         ],
@@ -399,8 +426,8 @@
         "spec": {
           "value": "2dp",
           "url": "https://m3.material.io/components/bottom-sheets/specs",
-          "section": "Tokens & specs · Sheets - Bottom · Sheet bottom focus indicator outer offset",
-          "read": "2026-12-07"
+          "section": "Tokens & specs · md.comp.sheet.bottom.focus.indicator.outline.offset",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": null,
@@ -424,6 +451,9 @@
         "id": "bottom-sheet/focus-indicator-thickness/modal",
         "property": "Focus indicator thickness",
         "aspect": "focus",
+        "m3Token": "md.comp.sheet.bottom.focus.indicator.thickness",
+        "case": "modal/focus",
+        "element": "handle",
         "m3Tokens": [
           "md.comp.sheet.bottom.focus.indicator.thickness"
         ],
@@ -433,8 +463,8 @@
         "spec": {
           "value": "3dp",
           "url": "https://m3.material.io/components/bottom-sheets/specs",
-          "section": "Tokens & specs · Sheets - Bottom · Sheet bottom focus indicator thickness",
-          "read": "2026-12-07"
+          "section": "Tokens & specs · md.comp.sheet.bottom.focus.indicator.thickness",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": null,
@@ -527,6 +557,41 @@
         "issue": null
       },
       {
+        "id": "bottom-sheet/m3/sheet/bottom/docked/drag-handle/opacity",
+        "property": "Drag handle opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.sheet.bottom.docked.drag-handle.opacity",
+        "case": "modal/partial/light",
+        "element": "handleInk",
+        "variant": "modal",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "0.4",
+          "url": "https://m3.material.io/components/bottom-sheets/specs",
+          "section": "Tokens & specs · md.comp.sheet.bottom.docked.drag-handle.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "1",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
         "id": "bottom-sheet/max-width/modal",
         "property": "Maximum width",
         "aspect": "size",
@@ -578,12 +643,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SheetDefaults.kt#L536"
         },
         "material": {
-          "value": "30px",
+          "value": "56px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
-          "compose": "match"
+          "spec": "match",
+          "compose": "drift"
         },
         "note": "A centered 640 dp maximum leaves 30 dp per side in the 700 dp fixture. The reference choice is pending.",
         "issue": null
@@ -640,12 +705,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SheetDefaults.kt#L536"
         },
         "material": {
-          "value": "30px",
+          "value": "56px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
-          "compose": "match"
+          "spec": "match",
+          "compose": "drift"
         },
         "note": "A centered 640 dp maximum leaves 30 dp per side in the 700 dp fixture. The reference choice is pending.",
         "issue": null
@@ -746,7 +811,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "1e90558617a5731f977f3ae885b3f47630246f5c383e711e4b9c3f91c0d8f6c7",
-    "measurementHash": "3b74e36650f4e4c411533c1c9af4db998619f53d8dddc3a7ff383799507d3ccf"
+    "inputHash": "613d7f0e876bf7def7784974cbbc006ff059cd84052403f1a7f139de41356608",
+    "measurementHash": "58f1ef74f1f05720fad262a510192120483e57619c65b8176e7626ab40dd58ae"
   }
 }

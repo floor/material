@@ -1377,7 +1377,7 @@
           "spec": "no-value",
           "compose": "no-value"
         },
-        "note": "",
+        "note": "The pinned export gives this token only a unit (DIPS) and no value, so the measured gap has no number to compare.",
         "issue": null
       },
       {
@@ -2637,7 +2637,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "fa1974a9823edbd3bd404cdbd34b15da8383fa835f808f005e9a7fb987cf2584",
-    "measurementHash": "1d0137dba058f63985f781f39ab6aee1392c8cfa3d9cb02fc7f367b8566e81f1"
+    "inputHash": "ed52302626747f2072f3f0af900786b2f352e7aeaad9e2522f0283df7b895bec",
+    "measurementHash": "fdb7e9df4b1890ae74eb78aaacca92c2afa817c2fd5958b1622b5230b2f16c48"
   }
 }
