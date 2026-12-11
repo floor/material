@@ -176,7 +176,10 @@ window.fixture = {
       const ids = items.map((item) => item.dataset.index);
       if (new Set(ids).size !== ids.length) samples.faults.push("twice: " + ids);
       const all = bands();
-      const shown = ids.filter((id) => all[id] && all[id][1] > 0.5 && all[id][0] < limit - 0.5);
+      const style = getComputedStyle(strip);
+      const padStart = parseFloat(style.paddingLeft) || 0;
+      const padEnd = parseFloat(style.paddingRight) || 0;
+      const shown = ids.filter((id) => all[id] && all[id][1] > padStart + 0.5 && all[id][0] < limit - padEnd - 0.5);
       const starts = shown.map((id) => rtl ? limit - all[id][1] : all[id][0]);
       if (starts.some((start, i) => i && start <= starts[i - 1])) samples.faults.push("order: " + shown);
       const edges = shown.map((id) => all[id]).sort((a, b) => a[0] - b[0]);
