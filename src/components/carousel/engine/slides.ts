@@ -208,9 +208,6 @@ export const createSlides = (host: Host, { config, vertical, onChange }: SlidesO
     if (told[3] !== hidden) {
       told[3] = hidden;
       element.style.visibility = hidden ? "hidden" : "";
-      // visibility:hidden still has a box, and a click on the last painted
-      // rect would land on a sliver in the padding. display:none has no box.
-      element.style.display = hidden ? "none" : "";
     }
     // The box is the visible keyline, so the focus ring can sit 2px outside it.
     // told[0] is that edge. told[1] is its span: start and inset can move by the

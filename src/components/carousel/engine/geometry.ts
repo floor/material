@@ -344,14 +344,7 @@ const contained = (options: LayoutOptions, keylines: KeylineList): Layout | null
         placement.start = out.center - itemSize / 2;
         placement.inset = Math.max(0, (itemSize - visible) / 2);
         placement.fade = fadeRange > 0 ? Math.min(1, Math.max(0, (visible - strategy.minItemSize) / fadeRange)) : 1;
-        const lead = out.center - visible / 2;
-        const trail = out.center + visible / 2;
-        // A slide whose visible band misses the content box sits in the padding.
-        // Full-screen keeps one until it is a whole item past the edge.
-        // https://m3.material.io/components/carousel/specs
-        placement.offscreen = variant === CAROUSEL_VARIANTS.FULL_SCREEN
-          ? trail < -itemSize || lead > size + itemSize
-          : trail <= 0.5 || lead >= size - 0.5;
+        placement.offscreen = out.center + visible / 2 < -itemSize || out.center - visible / 2 > size + itemSize;
       };
     },
   };
