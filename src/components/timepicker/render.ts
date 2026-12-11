@@ -571,15 +571,28 @@ export const renderTimePicker = (
     });
     input.addEventListener("input", handleInputChange);
     input.addEventListener("change", handleInputChange);
+    // Two digits, padded. Refuse an insert that would add a third.
+    // Replacing a selection that stays within two digits is allowed.
+    // Paste carries its text on the clipboard event, which beforeinput
+    // does not always see, so both listeners use the same limit.
+    const nextValue = (data: string): string => {
+      const start = input.selectionStart ?? input.value.length;
+      const end = input.selectionEnd ?? start;
+      return input.value.slice(0, start) + data + input.value.slice(end);
+    };
     input.addEventListener("beforeinput", (event) => {
       const e = event as InputEvent;
       if (!e.inputType.startsWith("insert")) return;
       const data = e.data ?? e.dataTransfer?.getData("text/plain") ?? "";
-      if (data.length > 0 && !/^\d+$/.test(data)) e.preventDefault();
+      if (data.length > 0 && !/^\d+$/.test(data)) {
+        e.preventDefault();
+        return;
+      }
+      if (nextValue(data).length > 2) e.preventDefault();
     });
     input.addEventListener("paste", (event) => {
       const text = (event as ClipboardEvent).clipboardData?.getData("text/plain") ?? "";
-      if (!/^\d+$/.test(text)) event.preventDefault();
+      if (!/^\d+$/.test(text) || nextValue(text).length > 2) event.preventDefault();
     });
     input.addEventListener("keydown", (event) => {
       const e = event as KeyboardEvent;
