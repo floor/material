@@ -139,6 +139,15 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
   if (previewStyle) element.append(previewStyle);
   element.classList.toggle(`${prefix}--snap`, snap);
   element.style.setProperty(`--${config.prefix}-carousel-corner`, corner);
+  // Both sides of a contained strip. The layout then sees the content box.
+  const padsInline = !vertical && variant !== CAROUSEL_VARIANTS.UNCONTAINED;
+  if (padsInline) element.style.setProperty(`--${config.prefix}-carousel-padding`, `${padding}px`);
+  const contentSize = (raw: number): number => {
+    if (!padsInline || raw <= 0) return raw;
+    const style = scroller.ownerDocument.defaultView?.getComputedStyle(scroller);
+    const extra = style ? (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0) : 0;
+    return extra > 0 ? Math.max(0, raw - extra) : raw;
+  };
   // Clipped, not hidden: the browser has nothing to scroll when a slide takes focus.
   scroller.style.overflow = "hidden";
   scroller.style.overflow = "clip";
@@ -282,7 +291,8 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
     const prevRtl = rtl;
     rtl = measuredRtl ?? readRtl();
     if (previewStyle && !vertical) slides.anchor(rtl);
-    size = previewSize ?? measuredSize ?? (vertical ? scroller.clientHeight : scroller.clientWidth);
+    const measured = measuredSize ?? (vertical ? scroller.clientHeight : scroller.clientWidth);
+    size = previewSize ?? contentSize(measured);
     const { records } = slides;
     const count = records.length;
     layout = createLayout({ config, variant, gap, padding, size, count, reduced: reduced(), loop: config.loop, widths: itemWidths() });
@@ -318,7 +328,7 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
   };
   const layoutObserverEntry: LayoutObserverEntry = {
     read: () => {
-      const nextSize = vertical ? scroller.clientHeight : scroller.clientWidth;
+      const nextSize = contentSize(vertical ? scroller.clientHeight : scroller.clientWidth);
       const nextRtl = readRtl();
       return nextSize !== size || nextRtl !== rtl ? { nextSize, nextRtl } : null;
     },

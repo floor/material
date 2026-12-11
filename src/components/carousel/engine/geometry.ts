@@ -283,11 +283,13 @@ const extent = (keylines: KeylineList, size: number): [lead: number, trail: numb
 };
 
 const contained = (options: LayoutOptions, keylines: KeylineList): Layout | null => {
-  const { variant, gap, padding, size, count, loop } = options;
+  const { variant, gap, size, count, loop } = options;
   const alignTrailingFocal = options.reduced && variant === CAROUSEL_VARIANTS.MULTI_BROWSE &&
     (options.config.itemWidth ?? CAROUSEL_DEFAULTS.ITEM_WIDTH) === CAROUSEL_DEFAULTS.ITEM_WIDTH &&
     gap === CAROUSEL_DEFAULTS.GAP && count > focalCount(keylines);
-  const strategy: Strategy = createStrategy(keylines, size, gap, padding, padding, alignTrailingFocal);
+  // The 16dp sits on the scroller, on both sides at every scroll position.
+  // Passing it in here would shift only the end the strip is near.
+  const strategy: Strategy = createStrategy(keylines, size, gap, 0, 0, alignTrailingFocal);
   if (!strategy.valid) return null;
   const { itemSize, defaultKeylines } = strategy;
   const pitch = itemSize + strategy.gap;
@@ -340,13 +342,14 @@ const contained = (options: LayoutOptions, keylines: KeylineList): Layout | null
   };
 };
 
-const landsAtTrailingInset = (layout: Layout | null, { size, count, padding }: LayoutOptions): boolean => {
+const landsAtTrailingInset = (layout: Layout | null, { size, count }: LayoutOptions): boolean => {
   const end = layout?.stops.bounds?.[1];
   if (!layout || !end || end <= 0) return false;
   const last: Placement = { start: 0, inset: 0, fade: 1, offscreen: false };
   layout.place(end)(count - 1, last);
+  // The content box is already inside the container padding, so the last item ends on it.
   const trail = size - (last.start + layout.itemSize - last.inset);
-  return !last.offscreen && Math.abs(trail - padding) <= 0.5;
+  return !last.offscreen && Math.abs(trail) <= 0.5;
 };
 
 /** Null while there is nothing to lay out: no slide, no size. */

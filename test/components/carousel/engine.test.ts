@@ -19,6 +19,7 @@ import {
   placeItem,
   placeItemInto,
 } from '../../../src/components/carousel/strategy';
+import { createLayout, type Placement } from '../../../src/components/carousel/engine/geometry';
 
 const rules: KeylineRules = { minSmallSize: 40, maxSmallSize: 56, anchorSize: 10, mediumLargeThreshold: 0.85 };
 
@@ -157,6 +158,28 @@ describe('carousel strategy', () => {
       const sum = items.reduce((total, k) => total + k.size, 0) + (items.length - 1) * 8;
       expect(sum).toBeCloseTo(682 - 16, 0);
     }
+  });
+
+  test('contained layouts sit flush in the content box, and uncontained still leads by 16', () => {
+    // Specs read 2026-12-11: https://m3.material.io/components/carousel/specs
+    // 16dp on both sides of the container is outside this box. The strip itself is flush,
+    // at rest and at the end, so the inset does not depend on the scroll.
+    const place = (layout: NonNullable<ReturnType<typeof createLayout>>, position: number, index: number): Placement => {
+      const out: Placement = { start: 0, inset: 0, fade: 1, offscreen: false };
+      layout.place(position)(index, out);
+      return out;
+    };
+    for (const variant of ['multi-browse', 'hero', 'hero-center'] as const) {
+      const size = 682;
+      const layout = createLayout({ config: {}, variant, gap: 8, padding: 16, size, count: 6, reduced: false })!;
+      const first = place(layout, 0, 0);
+      expect(first.start + first.inset).toBeCloseTo(0, 0);
+      const end = layout.stops.bounds?.[1] ?? 0;
+      const last = place(layout, end, 5);
+      expect(size - (last.start + layout.itemSize - last.inset)).toBeCloseTo(0, 0);
+    }
+    const open = createLayout({ config: {}, variant: 'uncontained', gap: 8, padding: 16, size: 682, count: 6, reduced: false })!;
+    expect(place(open, 0, 0).start).toBeCloseTo(16, 0);
   });
 
   test('an invalid strategy snaps at zero', () => {

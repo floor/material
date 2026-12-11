@@ -40,6 +40,14 @@ describe('carousel stylesheet', () => {
     expect(value('.mtrl-carousel[data-dragging] .mtrl-carousel__scroller', 'cursor')).toBe('grabbing');
   });
 
+  test('contained layouts pad both inline sides of the strip', () => {
+    // Specs read 2026-12-11: https://m3.material.io/components/carousel/specs
+    // Leading and trailing padding are 16dp on both sides at once.
+    const scroller = '.mtrl-carousel:not(.mtrl-carousel--full-screen):not(.mtrl-carousel--uncontained) .mtrl-carousel__scroller';
+    expect(value(scroller, 'box-sizing')).toBe('border-box');
+    expect(value(scroller, 'padding-inline')).toBe('var(--mtrl-carousel-padding, 16px)');
+  });
+
   test('every layout except full-screen pads the block edges by 8dp, inside the height', () => {
     // Specs read 2026-11-27: https://m3.material.io/components/carousel/specs
     expect(value('.mtrl-carousel:not(.mtrl-carousel--full-screen)', 'padding-block')).toBe('8px');

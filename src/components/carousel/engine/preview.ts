@@ -4,7 +4,7 @@
 // Both are installed on the SSR bridge. A browser bundle does not import this
 // module; the engine asks the bridge and finds nothing.
 
-import { CAROUSEL_VARIANTS } from "../constants";
+import { CAROUSEL_DEFAULTS, CAROUSEL_VARIANTS } from "../constants";
 import { isServerMount } from "../../../elements/lifecycle";
 import { PREVIEW_STYLE, type SlideRecord } from "./slides";
 import type { Layout, Placement } from "./geometry";
@@ -71,9 +71,13 @@ export const openingPreview = (
  */
 export const serverCarouselSize = (host: HTMLElement): { size: number } | undefined => {
   if (!isServerMount(host)) return undefined;
-  const vertical = host.getAttribute("variant") === CAROUSEL_VARIANTS.FULL_SCREEN;
+  const variant = host.getAttribute("variant");
+  const vertical = variant === CAROUSEL_VARIANTS.FULL_SCREEN;
+  const contained = !vertical && variant !== CAROUSEL_VARIANTS.UNCONTAINED;
+  const authored = Number(host.getAttribute("padding"));
+  const pad = contained ? (Number.isFinite(authored) && host.hasAttribute("padding") ? authored : CAROUSEL_DEFAULTS.PADDING) : 0;
   const dimension = vertical ? host.style.height : host.style.width;
   const pixels = dimension?.match(/^(\d+(?:\.\d+)?)px$/)?.[1];
-  if (pixels === undefined) return { size: vertical ? innerHeight : innerWidth };
-  return { size: Math.max(1, Math.round(Number(pixels))) };
+  const outer = pixels === undefined ? (vertical ? innerHeight : innerWidth) : Number(pixels);
+  return { size: Math.max(1, Math.round(outer - pad * 2)) };
 };

@@ -36,6 +36,14 @@ $component: '#{base.$prefix}-carousel';
   }
 
   // The strip: the component clips it and moves the items in it.
+  // 16dp on both sides of a contained strip, at every scroll position.
+  // Uncontained keeps a leading content pad. Full-screen stays flush.
+  // https://m3.material.io/components/carousel/specs
+  &:not(&--full-screen):not(&--uncontained) &__scroller {
+    box-sizing: border-box;
+    padding-inline: var(--#{base.$prefix}-carousel-padding, 16px);
+  }
+
   &__scroller {
     position: relative;
     width: 100%;

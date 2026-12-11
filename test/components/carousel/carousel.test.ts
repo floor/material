@@ -132,6 +132,10 @@ describe('carousel', () => {
     const uncontained = createCarousel({ variant: 'uncontained', slides });
     expect(uncontained.element.classList.contains('mtrl-carousel--snap')).toBe(false);
     expect(createCarousel({ variant: 'uncontained', snap: true, slides }).element.classList.contains('mtrl-carousel--snap')).toBe(true);
+    expect(createCarousel({ slides }).element.style.getPropertyValue('--mtrl-carousel-padding')).toBe('16px');
+    expect(createCarousel({ variant: 'hero', padding: 24, slides }).element.style.getPropertyValue('--mtrl-carousel-padding')).toBe('24px');
+    expect(createCarousel({ variant: 'uncontained', slides }).element.style.getPropertyValue('--mtrl-carousel-padding')).toBe('');
+    expect(full.element.style.getPropertyValue('--mtrl-carousel-padding')).toBe('');
   });
 
   test('without a measurable container the index stays a number', () => {
@@ -478,8 +482,8 @@ describe('carousel reduced motion variant preservation', () => {
     sized(carousel, 600, 200);
     carousel.addSlide({ image: 'd.jpg' });
     const items = carousel.element.querySelectorAll<HTMLElement>('.mtrl-carousel__item');
-    // The box is the painted keyline. The 16dp content pad comes out of the slot.
-    expect(items[0]!.style.width).toBe('584px');
+    // The 16dp is the scroller's padding, outside this content box.
+    expect(items[0]!.style.width).toBe('600px');
   });
 
   test('hero-center variant keeps container or capped width under reduced motion', () => {
@@ -487,7 +491,7 @@ describe('carousel reduced motion variant preservation', () => {
     sized(carousel, 600, 200);
     carousel.addSlide({ image: 'd.jpg' });
     const items = carousel.element.querySelectorAll<HTMLElement>('.mtrl-carousel__item');
-    expect(items[0]!.style.width).toBe('584px');
+    expect(items[0]!.style.width).toBe('600px');
   });
 
   test('multi-browse variant keeps preferred item width under reduced motion', () => {
@@ -495,7 +499,7 @@ describe('carousel reduced motion variant preservation', () => {
     sized(carousel, 600, 200);
     carousel.addSlide({ image: 'd.jpg' });
     const items = carousel.element.querySelectorAll<HTMLElement>('.mtrl-carousel__item');
-    expect(items[0]!.style.width).toBe('270px');
+    expect(items[0]!.style.width).toBe('280px');
   });
 });
 
