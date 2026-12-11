@@ -394,7 +394,7 @@ describe("scripts/guard-checks.ts", () => {
       "bun test test/build",
       "heap-budgets:check",
     ]);
-    expect(byName(["scripts/check-heap-budgets.ts"]).get("heap-budgets:check")).toEqual(["scripts/check-heap-budgets.ts"]);
+    expect(byName(["scripts/check-heap-budgets.ts"]).get("heap-budgets:check")).toEqual([expect.stringMatching(/^ci-checks \(the fast tier: 1 of \d+ checks\)$/)]);
   });
 
   test("scripts/check-review-current.ts uses the always-run reporter fixtures", () => {
@@ -429,11 +429,10 @@ describe("scripts/guard-checks.ts", () => {
     }
     const mapped = Object.keys(STANDALONE_CHECK_SCRIPTS).sort();
     expect(mapped).toEqual([
-      "scripts/check-heap-budgets.ts",
       "scripts/check-review-current.ts",
-      "scripts/check-select-check-dense.ts",
     ]);
-    expect(outside.has("scripts/check-heap-budgets.ts")).toBe(true);
+    expect(outside.has("scripts/check-heap-budgets.ts")).toBe(false);
+    expect(outside.has("scripts/check-select-check-dense.ts")).toBe(false);
     expect(outside.has("scripts/check-review-current.ts")).toBe(false);
     for (const file of mapped) expect(namesOf([file])).not.toContain("carousel:check");
     const stillWide = [...outside].filter((file) => !(file in STANDALONE_CHECK_SCRIPTS)).sort();

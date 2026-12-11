@@ -14,6 +14,10 @@
  *    elements 12dp).
  * 3. Dense supporting text is smaller than the label, with size and line
  *    height overrides and the 3.16 appearance as controls.
+ * 4. The baseline cascading submenu chevron uses on-surface-variant in light
+ *    and dark themes (md.comp.menu.cascading-menu-indicator.icon.color on
+ *    m3.material.io/components/menus/specs; Compose ListTokens.kt:250 at
+ *    08ec699d), while a disabled submenu item dims with its label.
  *
  * Run from a checkout whose src/ is the version under test:
  *   bun run scripts/check-menu-drifts.ts [repoRoot]
@@ -82,6 +86,8 @@ const run = async (name: Engine, launcher: typeof chromium | typeof webkit): Pro
       };
       probe("tertiary", "--mtrl-sys-color-tertiary");
       probe("on-tertiary-container", "--mtrl-sys-color-on-tertiary-container");
+      probe("on-surface", "--mtrl-sys-color-on-surface");
+      probe("on-surface-variant", "--mtrl-sys-color-on-surface-variant");
       lab.vibrant = lab.mtrl.createMenu({
         opener: document.getElementById("opener")!,
         variant: "vertical",
@@ -346,7 +352,7 @@ const run = async (name: Engine, launcher: typeof chromium | typeof webkit): Pro
       if (withCompatSheet) await page.addStyleTag({ content: compile("compat/3.16") });
       for (const variant of ["baseline", "vertical"]) {
         const cases = [
-          { label: "regular", dense: false, compat: false, custom: false, expected: "14px/20px" },
+          { label: "regular", dense: false, compat: false, custom: false, expected: variant === "vertical" ? "12px/16px" : "14px/20px" },
           { label: "dense", dense: true, compat: false, custom: false, expected: "12px/16px" },
           { label: "dense custom", dense: true, compat: false, custom: true, expected: "13px/18px" },
           ...(withCompatSheet ? [
@@ -366,6 +372,51 @@ const run = async (name: Engine, launcher: typeof chromium | typeof webkit): Pro
         }
       }
     }
+    // 4. Baseline submenu chevron colour in light and dark themes
+    // (md.comp.menu.cascading-menu-indicator.icon.color = OnSurfaceVariant;
+    // Compose ListTokens.kt:250 at 08ec699d). Disabled submenu items dim with
+    // the item's disabled label colour; leading icon and selection check are
+    // untouched.
+    for (const mode of ["light", "dark"] as const) {
+      const reading = await page.evaluate((themeMode) => {
+        const html = document.documentElement;
+        html.dataset.themeMode = themeMode;
+        const opener = document.createElement("button");
+        document.body.append(opener);
+        const menu = (window as unknown as Lab).mtrl.createMenu({
+          opener,
+          variant: "baseline",
+          items: [
+            { id: "sub", text: "Submenu", hasSubmenu: true, submenu: [{ id: "c", text: "Child" }] },
+            { id: "sub-dis", text: "Disabled submenu", hasSubmenu: true, disabled: true, submenu: [{ id: "c2", text: "Child" }] },
+          ],
+        });
+        menu.open();
+        const enabledItem = menu.element.querySelector<HTMLElement>('.mtrl-menu__item[data-id="sub"]')!;
+        const disabledItem = menu.element.querySelector<HTMLElement>('.mtrl-menu__item[data-id="sub-dis"]')!;
+        const result = {
+          chevron: getComputedStyle(enabledItem, "::after").backgroundColor,
+          disabledChevron: getComputedStyle(disabledItem, "::after").backgroundColor,
+          disabledColor: getComputedStyle(disabledItem).color,
+          onSurface: getComputedStyle(document.getElementById("on-surface")!).color,
+          onSurfaceVariant: getComputedStyle(document.getElementById("on-surface-variant")!).color,
+        };
+        menu.destroy();
+        opener.remove();
+        return result;
+      }, mode);
+      const label = `${name} baseline submenu chevron (${mode})`;
+      console.log(`${label}: chevron ${reading.chevron}, on-surface-variant ${reading.onSurfaceVariant}, on-surface ${reading.onSurface}, disabled ${reading.disabledChevron}`);
+      try {
+        assert.equal(reading.chevron, reading.onSurfaceVariant, `chevron is ${reading.chevron}, expected on-surface-variant ${reading.onSurfaceVariant}`);
+        assert.notEqual(reading.chevron, reading.onSurface, `chevron must not be on-surface ${reading.onSurface}`);
+        assert.equal(reading.disabledChevron, reading.disabledColor, `disabled chevron is ${reading.disabledChevron}, expected ${reading.disabledColor}`);
+        passed.push(label);
+      } catch (error) {
+        failures.push(`${label}: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
+    await page.evaluate(() => { document.documentElement.dataset.themeMode = "light"; });
     assert.deepEqual(errors, [], `${name}: no page errors`);
   } finally {
     await browser.close();

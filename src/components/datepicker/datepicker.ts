@@ -4,6 +4,7 @@ import { withEvents } from "../../core/compose/features/events";
 import { withDisabled } from "../../core/compose/features/disabled";
 import { withLifecycle } from "../../core/compose/features/lifecycle";
 import { createElement } from "../../core/dom/create";
+import { createLiveRegion, type LiveRegion } from "../../core/dom/live";
 import { setHTML } from "../../core/dom/html";
 import { activeElementOf, deepActiveElement } from "../../core/dom/focus";
 import { eventsFrom, onModalEscape, type EventsFrom } from "../../core/dom/layer";
@@ -27,7 +28,14 @@ function lockScroll(doc: Document): () => void {
   return () => { if (--lock.count === 0) { doc.body.style.overflow = lock.overflow; scrollLocks.delete(doc); } };
 }
 
-/** M3 calendar/input modes share a draft; modal acceptance is the commit boundary. */
+/**
+ * M3 calendar/input modes share a draft; modal acceptance is the commit boundary.
+ *
+ * Accepted deviation (#1069): the modal calendar keeps a 568dp height rather
+ * than M3's 524dp container-height token so every calendar day preserves M3's
+ * 48×48dp minimum interactive target across six week rows (120dp header + 56dp
+ * navigation + 48dp weekdays + 6×48dp weeks + 56dp footer = 568dp).
+ */
 /**
  * The value's type follows a literal selectionMode: `'range'` makes
  * it a pair, the default a date.
@@ -91,6 +99,7 @@ const createDatePicker = <M extends string = "single">(
   };
   dialog.classList.add(base.getClass(`datepicker--${modal ? "modal" : "docked"}`));
   if (state.variant === "fullscreen") dialog.classList.add(base.getClass("datepicker--fullscreen"));
+  if (state.inputMode) dialog.classList.add(base.getClass("datepicker--input"));
   dialog.setAttribute("aria-modal", String(modal));
   if (settings.animate) dialog.classList.add(base.getClass("datepicker--animate"));
   if (state.selectionMode === "range") dialog.classList.add(base.getClass("datepicker--range"));
@@ -105,7 +114,7 @@ const createDatePicker = <M extends string = "single">(
     }
   };
   nameDialog();
-  let announcement: HTMLElement | undefined;
+  let announcement: LiveRegion | undefined;
   let initialInputDates: { start: Date; end: Date | null } | undefined;
   field.append(input, trigger); base.element.append(label, field, help, error, dialog);
   const formatted = (date: Date | null, end: Date | null) => formatDate(date, state.dateFormat, state.locale) + (date && end ? ` - ${formatDate(end, state.dateFormat, state.locale)}` : "");
@@ -183,8 +192,9 @@ const createDatePicker = <M extends string = "single">(
     const kept = previous && { top: previous.scrollTop, height: previous.scrollHeight };
     clearRipples();
     ripple ??= createRipple();
-    announcement ??= make("div", "sr-only", undefined, { "aria-live": "polite", "aria-atomic": "true" });
-    dialog.replaceChildren(renderCalendar(state), announcement);
+    announcement ??= createLiveRegion(undefined, { className: cls("sr-only") });
+    dialog.classList.toggle(base.getClass("datepicker--input"), state.inputMode);
+    dialog.replaceChildren(renderCalendar(state), announcement.element);
     if (!rendered) {
       rendered = true;
       initialInputDates = undefined;
@@ -198,7 +208,7 @@ const createDatePicker = <M extends string = "single">(
     if (current && kept) current.scrollTop = kept.top + (shiftBy === null ? 0 : current.scrollHeight - kept.height);
     shiftBy = null;
     centre();
-    announcement.textContent = dtf(state.locale, { month: "long", year: "numeric" }).format(civilDate(state.currentYear, state.currentMonth, 1));
+    announcement.announce(dtf(state.locale, { month: "long", year: "numeric" }).format(civilDate(state.currentYear, state.currentMonth, 1)));
     if (action) (dialog.querySelector<HTMLElement>(`[data-action="${action}"]:not(:disabled)`) ?? dialog.querySelector<HTMLElement>(`[data-action="${modal || action.endsWith("year") ? "year" : "month"}"]`))?.focus({ preventScroll: true });
     else if (focus) focusCurrent();
   };

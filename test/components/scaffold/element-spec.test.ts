@@ -31,7 +31,7 @@ suite("the scaffold's spec, as the adapters read it", () => {
       "resizeToggle=resize-toggle:string", "handleLabel=handle-label:string",
       "alignPaneBars=align-pane-bars:boolean", "paneBars=pane-bars:tokens",
       "extraOpen=extra-open:boolean", "extraWidth=extra-width:number", "extraLabel=extra-label:string",
-      "margins=margins:string", "safeAreas=safe-areas:boolean", "measureRulers=measure-rulers:boolean",
+      "margins=margins:string", "safeAreas=safe-areas:boolean", "reflow=reflow:boolean", "measureRulers=measure-rulers:boolean",
       "navigation=navigation:string",
       "listLabel=list-label:string", "detailLabel=detail-label:string", "mainLabel=main-label:string",
       "supportingLabel=supporting-label:string", "feedLabel=feed-label:string",
@@ -44,10 +44,10 @@ suite("the scaffold's spec, as the adapters read it", () => {
     expect(names.filter((name) => /^(size|visible|rulers)$/.test(name))).toEqual([]);
   });
 
-  test("the four events and the twenty-six slots, by name", () => {
+  test("the four events and the twenty-eight slots, by name", () => {
     expect(read.events).toEqual(["panerequest", "panechange", "sizechange", "paneresize"]);
     expect([...read.slots]).toEqual([
-      "leading", "top", "trailing", "bottom",
+      "leading", "top", "top-rail", "trailing", "bottom-rail", "bottom",
       "list", "detail", "main", "supporting", "feed", "primary", "secondary", "extra",
       "list-top", "list-bottom", "detail-top", "detail-bottom",
       "main-top", "main-bottom", "supporting-top", "supporting-bottom",
@@ -65,7 +65,7 @@ suite("the scaffold's spec, as the adapters read it", () => {
   test("a default scaffoldTree without paneBars emits no unused pane-bar slots", () => {
     const inDefaultTrees = new Set(Object.keys(PANES).flatMap((layout) =>
       [...scaffoldTree({ layout }).matchAll(/<slot name="([\w-]+)">/g)].map((match) => match[1]!)));
-    expect([...inDefaultTrees].sort()).toEqual(["bottom", "detail", "feed", "leading", "list", "main", "primary", "secondary", "supporting", "top", "trailing"]);
+    expect([...inDefaultTrees].sort()).toEqual(["bottom", "bottom-rail", "detail", "feed", "leading", "list", "main", "primary", "secondary", "supporting", "top", "top-rail", "trailing"]);
   });
 });
 

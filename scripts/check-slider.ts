@@ -79,7 +79,7 @@ try {
   const comparisons: { name: string; changedPixels: number; pixels: number; percent: number }[] = [];
   for (const size of ["XS", "S", "M", "L", "XL"]) for (const width of [96, 320]) for (const scenario of scenarios) {
     const name = `${scenario.name}-${size}-${width}`;
-    const theme = width === 96 ? "ocean" : "baseline", mode = width === 96 ? "dark" : "light";
+    const theme = width === 96 ? "highcontrast" : "baseline", mode = width === 96 ? "dark" : "light";
     for (const target of [page, ...(old ? [old] : [])]) {
       await target.evaluate(({ config, width, theme, mode }) => window.mount(JSON.parse(config), width, theme, mode), { config: JSON.stringify({ ...scenario, size, label: "Volume" }), width, theme, mode });
       await settle(target);

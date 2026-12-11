@@ -171,7 +171,7 @@ for (const size of SIZES) {
     },
     config: { variant: "filled", size },
     parts: [{ name: "trailing layer", selector: ".mtrl-split-button__trailing" }],
-    properties: ["--mtrl-split-button-selected-opacity", "backgroundColor", "backgroundImage"],
+    properties: ["--mtrl-split-button-selected-opacity", "backgroundColor", "backgroundImage", "borderTopLeftRadius"],
   });
 }
 
@@ -181,6 +181,20 @@ const engine = fixtureEngine();
 const harness = await createConformanceHarness({ component: "split-button", engine });
 try {
   const rows = await harness.measure(chosen);
+  for (const row of rows) {
+    // The pill corners are half the button height: report them as percentages
+    // so the round shape is not read as an arbitrary pixel radius.
+    const lead = row.parts.leading ?? row.parts["trailing layer"];
+    if (lead?.rect.height) {
+      for (const part of [row.parts.leading, row.parts["trailing layer"]]) {
+        if (!part) continue;
+        const radius = part.style.borderTopLeftRadius ?? part.style.borderTopRightRadius;
+        if (radius?.endsWith("px")) {
+          part.style.radiusPercent = `${Math.round(10000 * Number.parseFloat(radius) / lead.rect.height) / 100}%`;
+        }
+      }
+    }
+  }
   console.log(JSON.stringify({ component: "split-button", source: harness.source, engine, rows }, null, 2));
 } finally {
   await harness.close();

@@ -50,11 +50,20 @@ describe("Material list anatomy", () => {
     const list = mount([{ kind: "subheader", headline: "People", id: "heading" }, { id: "ada", headline: "Ada" }, { kind: "divider", inset: true, id: "separator" }, { headline: "Grace" }]);
     expect(list.element.querySelector(".mtrl-list__subheader")?.textContent).toBe("People");
     expect(list.element.querySelector('[role="separator"]')?.classList.contains("mtrl-list__divider--inset")).toBe(true);
-    expect(list.element.querySelectorAll('[role="list"]')).toHaveLength(0); // Root owns the one list role.
-    expect(list.element.getAttribute("role")).toBe("list");
+    expect(list.element.getAttribute("role")).toBeNull();
+    const listRoles = list.element.querySelectorAll('[role="list"]');
+    expect(listRoles).toHaveLength(1); // Content container directly owns the list role and rows.
+    expect(listRoles[0]!.classList.contains("mtrl-list__content")).toBe(true);
     expect(list.element.querySelectorAll('[role="listitem"]')).toHaveLength(2);
     list.setSelection(["heading", "separator", "ada"]);
     expect(list.getSelectedItemIds()).toEqual(["ada"]);
+  });
+  test("a plain list owns its listitem children directly with no presentation wrapper (#1189)", () => {
+    const list = mount([{ headline: "One" }, { headline: "Two" }, { headline: "Three" }], { ariaLabel: "Your lists", trackSelection: false });
+    const roleList = list.element.querySelector('[role="list"]')!;
+    expect(roleList).not.toBeNull();
+    expect(roleList.getAttribute("aria-label")).toBe("Your lists");
+    expect(Array.from(roleList.children, (child) => child.getAttribute("role"))).toEqual(["listitem", "listitem", "listitem"]);
   });
   test("owned classes use BEM and labels are unique across two lists", () => {
     const first = mount([{ headline: "First", supportingText: "Detail" }]);
@@ -305,8 +314,11 @@ describe("single-select listbox mode", () => {
       [{ id: "luna", headline: "Luna" }, { id: "oberon", headline: "Oberon" }, { id: "titania", headline: "Titania" }],
       { initialSelection: ["oberon"], ariaLabel: "Ringtone" },
     );
-    expect(list.element.getAttribute("role")).toBe("listbox");
-    expect(list.element.getAttribute("aria-label")).toBe("Ringtone");
+    const listbox = list.element.querySelector('[role="listbox"]')!;
+    expect(listbox).not.toBeNull();
+    expect(listbox.classList.contains("mtrl-list__content")).toBe(true);
+    expect(listbox.getAttribute("aria-label")).toBe("Ringtone");
+    expect(Array.from(listbox.children, (child) => child.getAttribute("role"))).toEqual(["option", "option", "option"]);
     const opts = options(list);
     expect(opts).toHaveLength(3);
     expect(list.element.querySelectorAll("button.mtrl-list__action")).toHaveLength(0);

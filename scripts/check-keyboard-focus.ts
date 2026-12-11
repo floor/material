@@ -1116,7 +1116,10 @@ async function installBrowserHelpers(page: Page): Promise<void> {
             const surface = resolveSurfaceColor(item.node, isInset);
             const fg = blend(rawFg, surface);
             const ratio = contrastRatio(fg, surface);
-            if (!isInset && spread > 0) {
+            // Blur marks elevation. A ring is a hard spread, and only when
+            // no outline is already the indicator. The outline path above
+            // owns the measurement in that case, including an inset ring.
+            if (!isInset && spread > 0 && blur === 0 && after.outlineWidth < 1) {
               activeRingNode = item.node;
               activeOutward = Math.max(activeOutward, spread);
             } else if (isInset && spread > 0) {
@@ -1753,6 +1756,84 @@ try {
       `Box-shadow fixture "${fx.name}" (${fx.rest} -> ${fx.focus}) expected visible=${fx.expectedVisible}, got visible=${res.visible} (${res.reason})`
     );
   }
+
+  // The button sits flush in an overflow:hidden box, so any positive outward
+  // extent is clipped. A blurred elevation shadow is not that extent. A hard
+  // ring (spread, no blur) and an outward outline are.
+  const clipFixtures: ReadonlyArray<{
+    name: string;
+    focus: string;
+    outline: string;
+    outlineOffset: string;
+    expectedClipped: boolean;
+  }> = [
+    {
+      name: "elevation-blur",
+      focus: "0px 1px 3px rgba(0, 0, 0, 0.3), 0px 4px 8px 3px rgba(0, 0, 0, 0.15)",
+      outline: "",
+      outlineOffset: "",
+      expectedClipped: false,
+    },
+    {
+      name: "hard-outward-ring",
+      focus: "0 0 0 3px rgb(0, 0, 0)",
+      outline: "",
+      outlineOffset: "",
+      expectedClipped: true,
+    },
+    {
+      name: "outward-outline",
+      focus: "none",
+      outline: "3px solid rgb(0, 0, 0)",
+      outlineOffset: "2px",
+      expectedClipped: true,
+    },
+    {
+      name: "inset-outline-plus-elevation",
+      focus: "0px 1px 3px rgba(0, 0, 0, 0.3), 0px 4px 8px 3px rgba(0, 0, 0, 0.15)",
+      outline: "3px solid rgb(0, 0, 0)",
+      outlineOffset: "-3px",
+      expectedClipped: false,
+    },
+  ];
+  const clipMismatches: string[] = [];
+  for (const fx of clipFixtures) {
+    const res = await page.evaluate((f) => {
+      const w = window as unknown as {
+        __captureIndicators: (id: string) => Record<string, unknown>;
+        __evaluateFocusedTarget: (
+          id: string,
+          before: Record<string, unknown>,
+          mode: "light"
+        ) => { visible: boolean; reason: string; clipped: boolean; clipReason: string };
+      };
+      const clip = document.createElement("div");
+      clip.style.cssText = "overflow:hidden;width:120px;height:40px;background:rgb(255,255,255);";
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = f.name;
+      btn.setAttribute("data-focus-target", `__clip-probe-${f.name}`);
+      btn.style.cssText =
+        "appearance:none;box-sizing:border-box;border:0;outline:none;margin:0;padding:0;width:120px;height:40px;background:rgb(255,255,255);box-shadow:none;";
+      clip.append(btn);
+      document.body.append(clip);
+      btn.blur();
+      const before = w.__captureIndicators(`__clip-probe-${f.name}`);
+      btn.style.boxShadow = f.focus;
+      if (f.outline) {
+        btn.style.outline = f.outline;
+        btn.style.outlineOffset = f.outlineOffset;
+      }
+      btn.focus();
+      const after = w.__evaluateFocusedTarget(`__clip-probe-${f.name}`, before, "light");
+      clip.remove();
+      return after;
+    }, fx);
+    const line = `clip fixture ${fx.name}: clipped=${res.clipped} expected=${fx.expectedClipped} (${res.clipReason || res.reason})`;
+    console.log(line);
+    if (res.clipped !== fx.expectedClipped) clipMismatches.push(line);
+  }
+  assert.equal(clipMismatches.length, 0, clipMismatches.join("\n"));
 
   assert.deepEqual(pageErrors, [], `Uncaught page errors during keyboard focus check: ${pageErrors.join("; ")}`);
 

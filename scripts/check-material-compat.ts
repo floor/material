@@ -804,7 +804,9 @@ try {
     springs: [325, 325],
     closeWidths: [48, 48, 40],
   });
-  const weights = { outside: ["500", "500"], inside: [includeCompat ? "700" : "500", "500"], explicit: ["600", "500"] };
+  // #1245 aligned the default active drawer label to M3 LabelLargeProminent (700),
+  // matching the 3.16 compat zone; explicit --mtrl-drawer-selected-label-weight still overrides it.
+  const weights = { outside: ["700", "500"], inside: ["700", "500"], explicit: ["600", "500"] };
   const uniform = [10, 10, 10];
   const byLines = [8, 8, 12];
   const spacings = [uniform, uniform, byLines, includeCompat ? byLines : uniform, uniform, byLines];

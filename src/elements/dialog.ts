@@ -22,8 +22,10 @@
  * gives any size. `subtitle` is the text below the headline, `divider`
  * draws the dividers above and below the content, and `footer-alignment`
  * places the actions (`right`, `left`, `center`, `space-between`).
- * `animation` is the factory's (`scale`, `slide-up`, `slide-down`, `fade`);
- * the factory reads it once, so a change recreates the dialog.
+ * `animation` is an optional factory override (`scale`, `slide-up`, `slide-down`,
+ * `fade`); when omitted, basic dialogs use the default M3 enter/exit vertical
+ * expand with fade, and full-screen dialogs ignore `animation`. The factory
+ * reads it once, so a change recreates the dialog.
  * `no-close-on-scrim-click` and `no-close-on-escape` keep it open on a click
  * on the backdrop and on Escape (the factory's `closeOnOverlayClick` and
  * `closeOnEscape`); `cancel` is still dispatched on Escape.

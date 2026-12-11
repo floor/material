@@ -193,4 +193,17 @@ describe('fab menu stylesheet', () => {
   test('the menu presentation shows no list', () => {
     expect(value('.mtrl-fab-menu--menu .mtrl-fab-menu__list', 'display')).toBe('none');
   });
+
+  test('list-item hover paints Level4 and focus/press paint Level3 (#1288)', () => {
+    const ref = compileString(
+      `@use 'abstract/mixins' as m;
+       .l3 { @include m.elevation(3); }
+       .l4 { @include m.elevation(4); }`,
+      { loadPaths: ['src/styles'], style: 'expanded' },
+    ).css;
+    expect(value('.mtrl-fab-menu button.mtrl-fab-menu__item:hover', 'box-shadow'))
+      .toBe(value('.l4', 'box-shadow', ref));
+    expect(value('.mtrl-fab-menu button.mtrl-fab-menu__item:focus-visible, .mtrl-fab-menu button.mtrl-fab-menu__item:active', 'box-shadow'))
+      .toBe(value('.l3', 'box-shadow', ref));
+  });
 });

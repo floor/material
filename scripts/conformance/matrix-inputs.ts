@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join, posix } from "node:path";
 import { componentStyles } from "../style-manifest";
@@ -48,12 +49,334 @@ export async function matrixBuildInputs(read: (path: string) => Promise<Buffer |
 export async function matrixFixtureInputs(root: string, reader: BindingReader): Promise<string[]> {
   const fixtures = new Set(reader.bindings.map(binding => `${entries.get(binding.fixture) ?? binding.fixture}.ts`));
   return (await sourceFiles(root, "scripts/conformance")).filter(path => {
+    // Generated bindings already bind each component's table output and pinned values.
+    if (path.startsWith("scripts/conformance/token-tables/")) return false;
+    // The md3.io exporter reads the records; it is not a measurement input and must not
+    // rehash every page when its wording changes.
+    if (path.startsWith("scripts/conformance/md3io/")) return false;
     const name = posix.basename(path);
     return !fixtures.has(name) && !reportOnly.has(name) && !name.endsWith("-bindings.ts");
   });
 }
 
-/** Hash the component scope, its dependency closure, and the inputs common to every measurement. */
+type Decl = { name: string; text: string };
+type ImportName = { local: string; imported: string };
+type ImportEdge = { spec: string; text: string; names: ImportName[] | "whole" };
+type ParsedModule = { imports: ImportEdge[]; decls: Decl[] };
+
+const declStart = /^(?:export\s+)?(?:async\s+)?function\s+([A-Za-z_$][\w$]*)|^(?:export\s+)?(?:const|let|var|class)\s+([A-Za-z_$][\w$]*)/;
+// These callees are shared by the runner, but a page hashes one only when its own
+// probes or fixture imports name it. Following them from every caller would put
+// an elevation edit back onto every page.
+const probeGate = new Set(["elevationRole", "shadowColour", "metricProbe", "measureMetric"]);
+const guardId = /(?:componentId|component|name)\s*===\s*["']([a-z0-9-]+)["']/g;
+
+const skipLineComment = (source: string, index: number): number => {
+  const end = source.indexOf("\n", index);
+  return end === -1 ? source.length : end + 1;
+};
+
+const skipBlockComment = (source: string, index: number): number => {
+  const end = source.indexOf("*/", index + 2);
+  return end === -1 ? source.length : end + 2;
+};
+
+const skipQuoted = (source: string, index: number, quote: string): number => {
+  let cursor = index + 1;
+  while (cursor < source.length) {
+    if (source[cursor] === "\\") { cursor += 2; continue; }
+    if (source[cursor] === quote) return cursor + 1;
+    cursor += 1;
+  }
+  return cursor;
+};
+
+const skipTemplate = (source: string, index: number): number => {
+  let cursor = index + 1;
+  while (cursor < source.length) {
+    const char = source[cursor]!;
+    if (char === "\\") { cursor += 2; continue; }
+    if (char === "`") return cursor + 1;
+    if (char === "$" && source[cursor + 1] === "{") {
+      cursor += 2;
+      let depth = 1;
+      while (cursor < source.length && depth > 0) {
+        const nested = source[cursor]!;
+        if (nested === "/" && source[cursor + 1] === "/") { cursor = skipLineComment(source, cursor); continue; }
+        if (nested === "/" && source[cursor + 1] === "*") { cursor = skipBlockComment(source, cursor); continue; }
+        if (nested === "'" || nested === '"') { cursor = skipQuoted(source, cursor, nested); continue; }
+        if (nested === "`") { cursor = skipTemplate(source, cursor); continue; }
+        if (nested === "{") depth += 1;
+        else if (nested === "}") depth -= 1;
+        cursor += 1;
+      }
+      continue;
+    }
+    cursor += 1;
+  }
+  return cursor;
+};
+
+const statementEnd = (source: string, index: number): number => {
+  let cursor = index;
+  let depth = 0;
+  while (cursor < source.length) {
+    const char = source[cursor]!;
+    if (char === "/" && source[cursor + 1] === "/") { cursor = skipLineComment(source, cursor); continue; }
+    if (char === "/" && source[cursor + 1] === "*") { cursor = skipBlockComment(source, cursor); continue; }
+    if (char === "'" || char === '"') { cursor = skipQuoted(source, cursor, char); continue; }
+    if (char === "`") { cursor = skipTemplate(source, cursor); continue; }
+    if (char === "{" || char === "(" || char === "[") depth += 1;
+    else if ((char === "}" || char === ")" || char === "]") && depth > 0) depth -= 1;
+    else if (char === ";" && depth === 0) return cursor + 1;
+    else if (char === "\n" && depth === 0) return cursor;
+    cursor += 1;
+  }
+  return cursor;
+};
+
+function parseModule(source: string): ParsedModule {
+  const imports: ImportEdge[] = [];
+  const starts: { name: string; start: number }[] = [];
+  let index = 0;
+  let lineStart = true;
+  while (index < source.length) {
+    const char = source[index]!;
+    if (char === "/" && source[index + 1] === "/") { index = skipLineComment(source, index); lineStart = true; continue; }
+    if (char === "/" && source[index + 1] === "*") { index = skipBlockComment(source, index); lineStart = false; continue; }
+    if (char === "'" || char === '"') { index = skipQuoted(source, index, char); lineStart = false; continue; }
+    if (char === "`") { index = skipTemplate(source, index); lineStart = false; continue; }
+    if (lineStart) {
+      const head = source.slice(index, index + 80);
+      if (/^import\b/.test(head) || /^export\s+(?:type\s+)?(?:\{|\*)/.test(head)) {
+        const end = statementEnd(source, index);
+        const text = source.slice(index, end);
+        const edge = importEdge(text);
+        if (edge) imports.push(edge);
+      }
+      const match = declStart.exec(source.slice(index));
+      const name = match?.[1] ?? match?.[2];
+      if (name) starts.push({ name, start: index });
+    }
+    lineStart = char === "\n";
+    index += 1;
+  }
+  const decls = starts.map((decl, declIndex) => ({
+    name: decl.name,
+    text: source.slice(decl.start, starts[declIndex + 1]?.start ?? source.length),
+  }));
+  return { imports, decls };
+}
+
+function importEdge(text: string): ImportEdge | null {
+  const spec = /from\s*["']([^"']+)["']/.exec(text)?.[1] ?? /^import\s*["']([^"']+)["']/.exec(text)?.[1];
+  if (!spec) return null;
+  if (/^import\s*["']/.test(text) || /import\s*\*/.test(text) || /import\s+[A-Za-z_$][\w$]*\s*(?:,|from)/.test(text)) {
+    return { spec, text, names: "whole" };
+  }
+  if (/^import\s+type\b/.test(text) && !text.includes("{")) return null;
+  const brace = /\{([\s\S]*)\}/.exec(text);
+  if (!brace) return /^import\s+type\b/.test(text) ? null : { spec, text, names: "whole" };
+  const names: ImportName[] = [];
+  for (const part of brace[1]!.split(",")) {
+    const piece = part.trim().replace(/^type\s+/, "");
+    if (!piece || part.trim().startsWith("type ")) continue;
+    const alias = /^([A-Za-z_$][\w$]*)\s+as\s+([A-Za-z_$][\w$]*)$/.exec(piece);
+    if (alias) names.push({ imported: alias[1]!, local: alias[2]! });
+    else if (/^[A-Za-z_$][\w$]*$/.test(piece)) names.push({ imported: piece, local: piece });
+    else return { spec, text, names: "whole" };
+  }
+  return names.length === 0 ? null : { spec, text, names };
+}
+
+function identifiers(text: string): Set<string> {
+  const found = new Set<string>();
+  let index = 0;
+  while (index < text.length) {
+    const char = text[index]!;
+    if (char === "/" && text[index + 1] === "/") { index = skipLineComment(text, index); continue; }
+    if (char === "/" && text[index + 1] === "*") { index = skipBlockComment(text, index); continue; }
+    if (char === "'" || char === '"') { index = skipQuoted(text, index, char); continue; }
+    if (char === "`") { index = skipTemplate(text, index); continue; }
+    const match = /^[A-Za-z_$][\w$]*/.exec(text.slice(index));
+    if (match) { found.add(match[0]); index += match[0].length; continue; }
+    index += 1;
+  }
+  return found;
+}
+
+const resolveScript = (root: string, fromPath: string, spec: string): string | null => {
+  if (!spec.startsWith(".")) return null;
+  const base = posix.normalize(posix.join(posix.dirname(fromPath), spec));
+  for (const candidate of [base, `${base}.ts`, `${base}.tsx`, `${base}.js`, posix.join(base, "index.ts")]) {
+    if (candidate.startsWith("scripts/") && existsSync(join(root, candidate))) return candidate;
+  }
+  return null;
+};
+
+const exclusiveOwner = (text: string, known: ReadonlySet<string>): string | null => {
+  const ids = new Set<string>();
+  for (const match of text.matchAll(guardId)) if (known.has(match[1]!)) ids.add(match[1]!);
+  return ids.size === 1 ? [...ids][0]! : null;
+};
+
+const sliceText = (parsed: ParsedModule, names: ReadonlySet<string>): string => {
+  const byName = new Map(parsed.decls.map(decl => [decl.name, decl]));
+  const included = new Set<string>();
+  const pending = [...names].filter(name => byName.has(name));
+  while (pending.length > 0) {
+    const name = pending.pop()!;
+    if (included.has(name)) continue;
+    included.add(name);
+    const decl = byName.get(name);
+    if (!decl) continue;
+    for (const ident of identifiers(decl.text)) {
+      if (!byName.has(ident) || included.has(ident)) continue;
+      if (probeGate.has(ident) && !names.has(ident)) continue;
+      pending.push(ident);
+    }
+  }
+  const decls = parsed.decls.filter(decl => included.has(decl.name));
+  return [...parsed.imports.map(edge => edge.text), ...decls.map(decl => decl.text)].join("\n");
+};
+
+const generatorSlice = (source: string, pageIds: ReadonlySet<string>, known: ReadonlySet<string>): string => {
+  const parsed = parseModule(source);
+  const decls = parsed.decls.filter(decl => {
+    const owner = exclusiveOwner(decl.text, known);
+    return owner === null || pageIds.has(owner);
+  });
+  return [...parsed.imports.map(edge => edge.text), ...decls.map(decl => decl.text)].join("\n");
+};
+
+const addNames = (specs: Map<string, Set<string> | "whole">, path: string, names: ReadonlySet<string> | "whole") => {
+  const previous = specs.get(path);
+  if (!previous || names === "whole" || previous === "whole") {
+    if (previous !== "whole") specs.set(path, names === "whole" ? "whole" : new Set(names));
+    return previous !== "whole";
+  }
+  let grew = false;
+  for (const name of names) if (!previous.has(name)) { previous.add(name); grew = true; }
+  return grew;
+};
+
+function probeSeeds(binding: FixtureBinding): Map<string, Set<string>> {
+  const metrics = new Set<string>();
+  const colours = new Set<string>();
+  for (const row of binding.rows) {
+    const { probe } = row;
+    if (row.aspect === "elevation" || ("read" in probe && probe.read === "elevation")) {
+      for (const name of ["elevationRole", "shadowColour", "metricProbe", "measureMetric"]) metrics.add(name);
+    }
+    if ("shadowColour" in probe && probe.shadowColour) metrics.add("shadowColour");
+    if (row.aspect === "typography") {
+      for (const name of ["typographyScalar", "typographyRoleValue", "identifyTypography", "typeMetrics", "metricProbe", "measureMetric"]) metrics.add(name);
+    }
+    if (row.aspect === "shape") {
+      for (const name of ["metricProbe", "measureMetric", "shapeRoles", "shapeOverrides", "pascal"]) metrics.add(name);
+    }
+    const style = "style" in probe ? probe.style : undefined;
+    const colour = (row.aspect === "colour" || (row.m3Token && row.aspect === "focus")) && style !== undefined &&
+      (("shadowColour" in probe && probe.shadowColour) || ("gradientLayer" in probe && probe.gradientLayer) ||
+        /(?:^(?:color|fill|stroke|webkitTextFillColor)$|Color$)/.test(style));
+    if (colour) {
+      for (const name of ["readColourRoles", "readBlendedColourRoles", "solveBlendedOpacity", "parseColour", "colourThemes"]) colours.add(name);
+    }
+  }
+  const seeds = new Map<string, Set<string>>();
+  if (metrics.size > 0) seeds.set("scripts/conformance/matrix-metrics.ts", metrics);
+  if (colours.size > 0) seeds.set("scripts/conformance/matrix-colours.ts", colours);
+  return seeds;
+}
+
+const openedProbe = (opened: ReadonlySet<string>, path: string, name: string): boolean =>
+  !probeGate.has(name) || opened.has(`${path}\0${name}`);
+
+async function pageModules(
+  root: string,
+  binding: FixtureBinding,
+  known: ReadonlySet<string>,
+  readSource: (path: string) => Promise<string | null>,
+): Promise<[string, string][]> {
+  const specs = new Map<string, Set<string> | "whole">();
+  const opened = new Set<string>();
+  const queue: string[] = [];
+  const enqueue = (path: string, names: ReadonlySet<string> | "whole") => {
+    if (names !== "whole") {
+      for (const name of names) if (probeGate.has(name)) opened.add(`${path}\0${name}`);
+    }
+    if (addNames(specs, path, names)) queue.push(path);
+  };
+  for (const [path, names] of probeSeeds(binding)) enqueue(path, names);
+
+  const entry = entries.get(binding.fixture) ?? binding.fixture;
+  const fixturePath = `scripts/conformance/${entry}.ts`;
+  const fixture = await readSource(fixturePath);
+  if (fixture) {
+    for (const edge of parseModule(fixture).imports) {
+      const resolved = resolveScript(root, fixturePath, edge.spec);
+      if (!resolved) continue;
+      enqueue(resolved, edge.names === "whole" ? "whole" : new Set(edge.names.map(name => name.imported)));
+    }
+  }
+
+  const walked = new Set<string>();
+  while (queue.length > 0) {
+    const path = queue.shift()!;
+    const spec = specs.get(path)!;
+    const source = await readSource(path);
+    if (source === null) continue;
+    const parsed = parseModule(source);
+    const follow = (edges: ImportEdge[], used: ReadonlySet<string> | "all") => {
+      for (const edge of edges) {
+        const resolved = resolveScript(root, path, edge.spec);
+        if (!resolved) continue;
+        if (edge.names === "whole") { enqueue(resolved, "whole"); continue; }
+        const next = new Set<string>();
+        for (const name of edge.names) {
+          if (used !== "all" && !used.has(name.local)) continue;
+          if (!openedProbe(opened, resolved, name.imported)) continue;
+          next.add(name.imported);
+        }
+        if (next.size > 0) enqueue(resolved, next);
+      }
+    };
+    if (spec === "whole") {
+      if (walked.has(path)) continue;
+      walked.add(path);
+      follow(parsed.imports, "all");
+      continue;
+    }
+    const found = [...spec].filter(name => parsed.decls.some(decl => decl.name === name));
+    if (spec.size > 0 && found.length === 0) {
+      enqueue(path, "whole");
+      continue;
+    }
+    follow(parsed.imports, identifiers(sliceText(parsed, new Set(found))));
+  }
+
+  const modules: [string, string][] = [];
+  for (const [path, spec] of specs) {
+    const source = await readSource(path);
+    if (source === null) continue;
+    const parsedNow = parseModule(source);
+    const found = spec === "whole" ? [] : [...spec].filter(name => parsedNow.decls.some(decl => decl.name === name));
+    const hash = spec === "whole" || found.length === 0 ? sha256(source) : sha256(sliceText(parsedNow, new Set(found)));
+    modules.push([path, hash]);
+  }
+  const generatorPath = "scripts/conformance/token-generator.ts";
+  const generator = await readSource(generatorPath);
+  if (generator !== null && !specs.has(generatorPath)) {
+    const pageIds = new Set([binding.id, componentName(binding.id), binding.fixture, entry]);
+    modules.push([generatorPath, sha256(generatorSlice(generator, pageIds, known))]);
+  }
+  const table = `scripts/conformance/token-tables/${componentName(binding.id)}.ts`;
+  if (!specs.has(table) && existsSync(join(root, table))) modules.push([table, sha256(await readSource(table) ?? "")]);
+  modules.sort((left, right) => (left[0] < right[0] ? -1 : left[0] > right[0] ? 1 : 0));
+  return modules;
+}
+
+/** Hash each page by the modules it uses. Build inputs, reference pins and unowned source stay common. */
 export async function matrixInputs(root: string, reader: BindingReader): Promise<Map<string, string>> {
   const members = new Set(reader.bindings.map(binding => componentName(binding.id)));
   const longest = [...members].sort((a, b) => b.length - a.length);
@@ -130,7 +453,44 @@ export async function matrixInputs(root: string, reader: BindingReader): Promise
   });
   for (const [path, bytes] of build) shared.push([path, sha256(bytes)]);
 
+  const known = new Set<string>();
+  for (const binding of reader.bindings) {
+    known.add(binding.id);
+    known.add(componentName(binding.id));
+    known.add(binding.fixture);
+    known.add(entries.get(binding.fixture) ?? binding.fixture);
+  }
+  const sourceCache = new Map<string, string | null>();
+  const readSource = async (path: string): Promise<string | null> => {
+    if (sourceCache.has(path)) return sourceCache.get(path)!;
+    const full = join(root, path);
+    if (!existsSync(full)) { sourceCache.set(path, null); return null; }
+    const text = (await readFile(full)).toString("utf8");
+    sourceCache.set(path, text);
+    return text;
+  };
+  const pageModulesById = new Map(await Promise.all(reader.bindings.map(async binding =>
+    [binding.id, await pageModules(root, binding, known, readSource)] as const,
+  )));
+  // probeSeeds does not prove every page that reads these modules: size rows
+  // still reach measureMetric, and opacity or blendedOver rows still reach the
+  // colour readers. An unproven module stays in the shared hash.
+  const unprovenReaders = new Set([
+    "scripts/conformance/matrix-metrics.ts",
+    "scripts/conformance/matrix-colours.ts",
+  ]);
+  const listedByEveryPage = (path: string) => reader.bindings.every(binding =>
+    pageModulesById.get(binding.id)?.some(([candidate]) => candidate === path));
+  const attributed = new Set<string>();
+  for (const modules of pageModulesById.values()) {
+    for (const [path] of modules) {
+      if (unprovenReaders.has(path)) continue;
+      if (path === "scripts/conformance/token-generator.ts" && listedByEveryPage(path)) attributed.add(path);
+      else if (/^scripts\/conformance\/token-tables\/[^/]+\.ts$/.test(path)) attributed.add(path);
+    }
+  }
   for (const path of await matrixFixtureInputs(root, reader)) {
+    if (attributed.has(path)) continue;
     shared.push([path, sha256(await readFile(join(root, path)))]);
   }
 
@@ -155,6 +515,9 @@ export async function matrixInputs(root: string, reader: BindingReader): Promise
       const id = reader.matrixRowId(binding.id, row.key);
       return [id, overrides[id] ?? null, specs[id] ?? null];
     });
-    return [binding.id, sha256(canonicalJson({ common, selected, fixture: sha256(fixture), binding, citations }))] as const;
+    const modules = pageModulesById.get(binding.id) ?? [];
+    return [binding.id, sha256(canonicalJson({
+      schema: 3, common, modules, selected, fixture: sha256(fixture), binding, citations,
+    }))] as const;
   })));
 }

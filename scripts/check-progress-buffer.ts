@@ -31,7 +31,7 @@ import { compileString } from "sass";
 
 import { launchChromium } from "./browser-profile";
 
-const themes = ["baseline", "sunset", "monochrome"] as const;
+const themes = ["baseline", "vibrant", "monochrome"] as const;
 const css = themes
   .map((theme) => compileString(`@use "themes/${theme}";`, {
     loadPaths: ["src/styles"],

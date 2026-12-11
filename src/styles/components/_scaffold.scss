@@ -108,10 +108,12 @@ $page-preview: true !default;
   // columns empty.
   container-type: var(#{$p}-frame-container-type, inline-size);
   grid-template-columns: auto $one-column auto;
-  grid-template-rows: auto $one-column auto;
+  grid-template-rows: auto auto $one-column auto auto;
   grid-template-areas:
     "leading top trailing"
+    "leading top-rail trailing"
     "leading area trailing"
+    "leading bottom-rail trailing"
     "leading bottom trailing";
   @include scaffold-safe-rulers;
 
@@ -128,7 +130,9 @@ $page-preview: true !default;
   &__top,
   &__bottom,
   &__leading,
-  &__trailing {
+  &__trailing,
+  &__top-rail,
+  &__bottom-rail {
     // The frame is the query container, so its regions publish the column count.
     @include scaffold-ruler-size(4, 16px);
     #{$p}-margin-start: var(#{$p}-frame-leading-padding, var(#{$p}-margin-leading, var(#{$p}-margin-default)));
@@ -148,11 +152,11 @@ $page-preview: true !default;
   // Library margin density steps using Compose MeasurementTokens
   // (Space100=8dp, Space200=16dp, Space300=24dp, Space400=32dp); M3 specifies
   // only that margin rulers may be made narrower or wider.
-  &[data-margins="compact"] > :is(&__area, &__top, &__bottom, &__leading, &__trailing) {
+  &[data-margins="compact"] > :is(&__area, &__top, &__bottom, &__leading, &__trailing, &__top-rail, &__bottom-rail) {
     #{$p}-margin-default: 8px;
   }
 
-  &[data-margins="wide"] > :is(&__area, &__top, &__bottom, &__leading, &__trailing) {
+  &[data-margins="wide"] > :is(&__area, &__top, &__bottom, &__leading, &__trailing, &__top-rail, &__bottom-rail) {
     #{$p}-margin-default: 24px;
   }
 
@@ -170,6 +174,28 @@ $page-preview: true !default;
   &__bottom {
     grid-area: bottom;
     min-inline-size: 0;
+  }
+
+  // The top and bottom rail regions hold a toolbar, a chat input or a FAB
+  // between a bar and the panes (M3 scaffold rails, read 2026-12-10:
+  // "A toolbar sits above the navigation bar"; on compact screens the top and
+  // bottom regions hold "toolbars", "chat inputs", FABs). The inline margins
+  // are the panes' own, so a rail control starts where the pane content does.
+  // An empty region is an empty row: it takes no space.
+  &__top-rail,
+  &__bottom-rail {
+    box-sizing: border-box;
+    min-inline-size: 0;
+    min-block-size: 0;
+    padding-inline: var(#{$p}-margin-start) var(#{$p}-margin-end);
+  }
+
+  &__top-rail {
+    grid-area: top-rail;
+  }
+
+  &__bottom-rail {
+    grid-area: bottom-rail;
   }
 
   // Not rendered under 600px: Material puts a bar or a modal there.
@@ -198,6 +224,7 @@ $page-preview: true !default;
     // scaffold that stands in a pane of another takes nothing from the outer
     // one: not its selected pane, not its side, not what its class wants.
     #{$p}-collapsed-pane-display: initial;
+    #{$p}-row-offset: initial;
     #{$p}-third-animation: initial;
     #{$p}-third-grid: initial;
     #{$p}-third-display: initial;
@@ -271,14 +298,13 @@ $page-preview: true !default;
     #{$p}-second: block;
   }
 
-  // Split-pane: size the secondary track on __panes, where 50cqw resolves
-  // against the outer frame (.mtrl-scaffold), not __panes itself. This works
-  // identically in factory mode and inside <m-scaffold>'s shadow root without
-  // document-scoped @property. __grid inherits the tracks via subgrid once the
-  // fit query admits two panes.
+  // Split-pane: controller.ts publishes --mtrl-scaffold-split-secondary using %
+  // (zoomed once in WebKit, unlike 50cqw which WebKit double-zooms, #982) plus
+  // half the leading rail width so a rail shrinks only the primary pane. Before
+  // upgrade in SSR, 50cqw preserves arbitrary rail widths at zoom 1.
   &[data-layout="split-pane"] > &__area > &__panes {
     display: grid;
-    grid-template-columns: #{$one-column} minmax(0, calc(50cqw - 12px - var(#{$p}-margin-trailing, 24px)));
+    grid-template-columns: #{$one-column} minmax(0, var(#{$p}-split-secondary, calc(50cqw - 12px - var(#{$p}-margin-trailing, 24px))));
     grid-template-rows: minmax(0, 1fr);
     column-gap: 24px;
 
@@ -295,7 +321,7 @@ $page-preview: true !default;
   }
 
   &[data-layout="split-pane"][data-resizable] > &__area > &__panes {
-    grid-template-columns: #{$one-column} 24px minmax(0, calc(50cqw - 12px - var(#{$p}-margin-trailing, 24px)));
+    grid-template-columns: #{$one-column} 24px minmax(0, var(#{$p}-split-secondary, calc(50cqw - 12px - var(#{$p}-margin-trailing, 24px))));
     column-gap: 0;
   }
 
@@ -329,10 +355,10 @@ $page-preview: true !default;
     // A declaration reserves this row even when its pane-bar slot is empty.
     @each $name in $pane-names {
       &:has(> .#{$component}__pane-bar--top.#{$component}__pane-bar--#{$name}) > .#{$component}__pane--#{$name} {
-        grid-row-start: 2;
+        grid-row-start: calc(2 + var(#{$p}-row-offset, 0));
       }
       &:has(> .#{$component}__pane-bar--bottom.#{$component}__pane-bar--#{$name}) > .#{$component}__pane--#{$name} {
-        grid-row-end: 3;
+        grid-row-end: calc(3 + var(#{$p}-row-offset, 0));
       }
     }
   }
@@ -346,8 +372,8 @@ $page-preview: true !default;
     #{$p}-content-gutter: var(#{$p}-spacer);
     display: var(#{$p}-one);
     grid-column: var(#{$p}-col-first, 1);
-    grid-row-start: 1;
-    grid-row-end: 4;
+    grid-row-start: calc(1 + var(#{$p}-row-offset, 0));
+    grid-row-end: calc(4 + var(#{$p}-row-offset, 0));
     transition: var(#{$p}-width-motion, var(#{$p}-motion));
     min-inline-size: 0;
     min-block-size: 0;
@@ -437,7 +463,7 @@ $page-preview: true !default;
     min-inline-size: 0;
 
     &--top {
-      grid-row: 1;
+      grid-row: calc(1 + var(#{$p}-row-offset, 0));
 
       > .#{base.$prefix}-top-app-bar {
         position: static;
@@ -445,7 +471,7 @@ $page-preview: true !default;
     }
 
     &--bottom {
-      grid-row: 3;
+      grid-row: calc(3 + var(#{$p}-row-offset, 0));
     }
 
     &--detail,
@@ -469,8 +495,34 @@ $page-preview: true !default;
   }
 
   &[data-align-pane-bars] > &__area > &__panes > &__grid > &__pane {
-    grid-row-start: 2;
-    grid-row-end: 3;
+    grid-row-start: calc(2 + var(#{$p}-row-offset, 0));
+    grid-row-end: calc(3 + var(#{$p}-row-offset, 0));
+  }
+
+  &[data-reflow]:is([data-layout="supporting-pane"], [data-layout="list-detail"], [data-layout="split-pane"]) {
+    > .#{$component}__area {
+      #{$p}-first: block;
+      #{$p}-second: block;
+    }
+
+    > .#{$component}__area > .#{$component}__panes > .#{$component}__grid {
+      // The fit rules set the second column to 1 only when the panes cannot
+      // fit side by side, including custom widths and rail insets.
+      #{$p}-stack: clamp(0, calc(2 - var(#{$p}-col-second)), 1);
+      grid-template-rows: repeat(calc(1 + var(#{$p}-stack)), auto minmax(0, 1fr) auto);
+
+      > :is(.#{$component}__pane--detail, .#{$component}__pane-bar--detail,
+            .#{$component}__pane--secondary, .#{$component}__pane-bar--secondary) {
+        #{$p}-row-offset: calc(3 * var(#{$p}-stack));
+      }
+    }
+
+    &[data-supporting="trailing"] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid >
+      :is(.#{$component}__pane--supporting, .#{$component}__pane-bar--supporting),
+    &[data-supporting="leading"] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid >
+      :is(.#{$component}__pane--main, .#{$component}__pane-bar--main) {
+      #{$p}-row-offset: calc(3 * var(#{$p}-stack));
+    }
   }
 
   // The element the queries style, for the factory to read: the class by
@@ -526,15 +578,17 @@ $page-preview: true !default;
   .#{$component}__top,
   .#{$component}__bottom,
   .#{$component}__leading,
-  .#{$component}__trailing {
+  .#{$component}__trailing,
+  .#{$component}__top-rail,
+  .#{$component}__bottom-rail {
     @include scaffold-ruler-size(8, 24px);
   }
 
-  .#{$component}[data-margins="compact"] > :is(.#{$component}__area, .#{$component}__top, .#{$component}__bottom, .#{$component}__leading, .#{$component}__trailing) {
+  .#{$component}[data-margins="compact"] > :is(.#{$component}__area, .#{$component}__top, .#{$component}__bottom, .#{$component}__leading, .#{$component}__trailing, .#{$component}__top-rail, .#{$component}__bottom-rail) {
     #{$p}-margin-default: 16px;
   }
 
-  .#{$component}[data-margins="wide"] > :is(.#{$component}__area, .#{$component}__top, .#{$component}__bottom, .#{$component}__leading, .#{$component}__trailing) {
+  .#{$component}[data-margins="wide"] > :is(.#{$component}__area, .#{$component}__top, .#{$component}__bottom, .#{$component}__leading, .#{$component}__trailing, .#{$component}__top-rail, .#{$component}__bottom-rail) {
     #{$p}-margin-default: 32px;
   }
 
@@ -644,7 +698,9 @@ $page-preview: true !default;
   .#{$component}__top,
   .#{$component}__bottom,
   .#{$component}__leading,
-  .#{$component}__trailing {
+  .#{$component}__trailing,
+  .#{$component}__top-rail,
+  .#{$component}__bottom-rail {
     #{$p}-columns: 12;
   }
 
@@ -840,7 +896,7 @@ $page-preview: true !default;
   #{$p}-extra-min: calc(var(#{$p}-extra-fixed) + 24px + 320px + 24px + var(#{$p}-extra-size));
   #{$p}-extra-grid: var(#{$p}-extra-fixed) #{$one-column} var(#{$p}-extra-size);
   animation: var(#{$p}-third-animation, none) 1s steps(1, end) both paused;
-  animation-delay: calc(-1s * (1 - sign(max(0px, var(#{$p}-extra-min) - 100cqw))));
+  animation-delay: var(#{$p}-extra-delay, calc(-1s * (1 - sign(max(0px, var(#{$p}-extra-min) - 100cqw)))));
 }
 
 .#{$component}[data-extra-open][data-supporting="trailing"] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid {
@@ -881,7 +937,7 @@ $page-preview: true !default;
       #{$p}-preview-extra-gap: 0px;
       #{$p}-preview-extra-end: var(#{$p}-margin-end);
       #{$p}-preview-extra-columns: var(#{$p}-columns);
-      #{$p}-preview-extra-flex: 0 0 calc(50cqw - 12px - var(#{$p}-margin-trailing, 24px));
+      #{$p}-preview-extra-flex: 0 0 calc(50% - 12px - var(#{$p}-margin-trailing, 24px));
     }
     to {
       #{$p}-preview-extra-visibility: visible;
@@ -895,17 +951,9 @@ $page-preview: true !default;
   }
 
   // One pane until the frame is wide enough for two: 840px by default (412px
-  // list from 1200px), or two-pane-min-width when set (still waiting until the
-  // fixed pane + 24px gap + 320px detail + 48px margins fit). Standard @container
-  // rules on a flex host form the baseline for every engine (ignoring whitespace
-  // between panes); if() is layered only on custom width attributes after plain
-  // declarations so engines without if() keep the standard baseline.
-  @property #{$p}-preupgrade-min { syntax: "<length>"; inherits: true; initial-value: 840px; }
-  @property #{$p}-preupgrade-fit { syntax: "<length>"; inherits: true; initial-value: 752px; }
-  @property #{$p}-preupgrade-frame { syntax: "<length>"; inherits: true; initial-value: 0px; }
-  @property #{$p}-preupgrade-threshold { syntax: "<length>"; inherits: true; initial-value: 840px; }
-  $two: "style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-min) and style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-fit)";
-
+  // list from 1200px). Commit 2708703dc removed the if() / var() container
+  // layer, so hand-written list-detail uses the zoom-invariant 840px @container
+  // cutoff and SSR emits the exact custom two-pane-min-width query (#982).
   @include c.host('scaffold') {
     // Pre-upgrade ruler properties and opt-in physical safe-area padding on the
     // hand-written host so slotted bars, rails and panes read the same rulers
@@ -980,36 +1028,38 @@ $page-preview: true !default;
 
     // The opt-in server writer leaves a page stylesheet before its light children.
     &:not([data-mtrl-ssr], :has(> style:first-child)):is(:not([layout]), [layout='list-detail']) {
-      #{$p}-preupgrade-min: 840px;
-      #{$p}-preupgrade-min: attr(two-pane-min-width px, 840px);
       #{$p}-preupgrade-fixed: 360px;
       #{$p}-preupgrade-fixed: attr(fixed-pane-width px, 360px);
-      #{$p}-preupgrade-fit: 752px;
-      #{$p}-preupgrade-fit: calc(var(#{$p}-preupgrade-fixed) + 392px);
-      // Two panes only once the frame clears both the custom minimum and the
-      // fixed pane plus its gap. Firefox can compare this length in a size
-      // query; it has no if().
-      #{$p}-preupgrade-threshold: max(var(#{$p}-preupgrade-min), var(#{$p}-preupgrade-fit));
 
       // A single flex line puts these bars beside the panes, so the frame is
       // short until upgrade. Each bar takes its own row, above and below.
       > [slot='top'],
-      > [slot='bottom'] {
+      > [slot='bottom'],
+      > [slot='top-rail'],
+      > [slot='bottom-rail'] {
         flex-basis: 100%;
         flex-grow: 0;
         flex-shrink: 0;
       }
 
       > [slot='top'] {
-        order: -1;
+        order: -2;
       }
 
       > #{c.tag('app-bar')}[slot='top']:not(:defined) {
         position: static;
       }
 
-      > [slot='bottom'] {
+      > [slot='top-rail'] {
+        order: -1;
+      }
+
+      > [slot='bottom-rail'] {
         order: 1;
+      }
+
+      > [slot='bottom'] {
+        order: 2;
       }
 
       > :is([slot='leading'], [slot='trailing']) {
@@ -1018,7 +1068,6 @@ $page-preview: true !default;
       }
 
       > :is([slot='list'], [slot='detail']) {
-        #{$p}-preupgrade-frame: 100cqw;
         box-sizing: border-box;
         min-inline-size: 0;
         min-block-size: 0;
@@ -1033,11 +1082,11 @@ $page-preview: true !default;
       &:has(> [slot='leading'], > [slot='trailing']) {
         display: grid;
         grid-template-columns: auto auto #{$one-column} auto;
-        grid-template-rows: auto #{$one-column} auto;
+        grid-template-rows: auto auto #{$one-column} auto auto;
 
         > [slot='leading'] {
           grid-column: 1;
-          grid-row: 1 / 4;
+          grid-row: 1 / 6;
         }
 
         > [slot='top'] {
@@ -1046,20 +1095,30 @@ $page-preview: true !default;
           order: 0;
         }
 
-        > :is([slot='list'], [slot='detail']) {
+        > [slot='top-rail'] {
           grid-column: 2 / 4;
           grid-row: 2;
         }
 
-        > [slot='bottom'] {
+        > :is([slot='list'], [slot='detail']) {
           grid-column: 2 / 4;
           grid-row: 3;
+        }
+
+        > [slot='bottom-rail'] {
+          grid-column: 2 / 4;
+          grid-row: 4;
+        }
+
+        > [slot='bottom'] {
+          grid-column: 2 / 4;
+          grid-row: 5;
           order: 0;
         }
 
         > [slot='trailing'] {
           grid-column: 4;
-          grid-row: 1 / 4;
+          grid-row: 1 / 6;
         }
       }
 
@@ -1084,25 +1143,7 @@ $page-preview: true !default;
         }
       }
 
-      @container mtrl-preupgrade-scaffold (600px <= width < 840px) and
-        (width >= var(#{$p}-preupgrade-min)) and (width >= var(#{$p}-preupgrade-fit)) {
-        &[navigation='auto'] > [slot='leading'] { display: none; }
-        &[navigation='auto'] > [slot='bottom'] { display: block; }
-      }
 
-      @supports (display: css-if("style(--a: 1): block; else: none")) {
-        @container mtrl-preupgrade-scaffold (600px <= width < 840px) {
-          &[navigation='auto'] > [slot='leading'] {
-            #{$p}-preupgrade-frame: 100cqw;
-            display: css-if("#{$two}: none; else: block");
-          }
-
-          &[navigation='auto'] > [slot='bottom'] {
-            #{$p}-preupgrade-frame: 100cqw;
-            display: css-if("#{$two}: block; else: none");
-          }
-        }
-      }
 
       @container mtrl-preupgrade-scaffold (width >= 840px) {
         > [slot='list'] {
@@ -1135,7 +1176,6 @@ $page-preview: true !default;
 
         &:not([fixed-pane-width]) > :is([slot='list'], [slot='detail']) {
           #{$p}-preupgrade-fixed: 412px;
-          #{$p}-preupgrade-fit: 804px;
         }
 
         &:not([fixed-pane-width]) > [slot='list'] {
@@ -1152,72 +1192,6 @@ $page-preview: true !default;
         }
       }
 
-      // Engines without if() still follow a custom minimum. The if() block below
-      // repeats the same choice and wins where it is supported.
-      @container mtrl-preupgrade-scaffold (width < var(#{$p}-preupgrade-threshold)) {
-        &[two-pane-min-width] {
-          &:not([pane='detail']) > [slot='detail'],
-          &[pane='detail'] > [slot='list'] {
-            display: none;
-          }
-
-          > [slot='list'] {
-            flex: 1 1 0;
-          }
-
-          // The 840 px rule has already set the two-pane end margin. A single
-          // pane uses 24 px on both sides, which is what the upgraded pane has.
-          > [slot='detail'] {
-            margin-inline: 24px;
-          }
-        }
-      }
-
-      @container mtrl-preupgrade-scaffold (width >= var(#{$p}-preupgrade-threshold)) {
-        &[two-pane-min-width] {
-          &:not([pane='detail']) > [slot='detail'],
-          &[pane='detail'] > [slot='list'] {
-            display: block;
-          }
-
-          > [slot='list'] {
-            flex: 0 0 var(#{$p}-preupgrade-fixed, 360px);
-            margin-inline: 24px;
-          }
-
-          > [slot='detail'] {
-            flex: 1 1 0;
-            margin-inline: 0 24px;
-          }
-        }
-      }
-
-      @container mtrl-preupgrade-scaffold (width >= var(#{$p}-preupgrade-threshold)) and (width < 600px) {
-        &[two-pane-min-width] > :is([slot='list'], [slot='detail']) {
-          margin-inline: 16px;
-        }
-      }
-
-      @supports (display: css-if("style(--a: 1): block; else: none")) {
-        &[two-pane-min-width],
-        &[fixed-pane-width] {
-          &:not([pane='detail']) > [slot='detail'],
-          &[pane='detail'] > [slot='list'] {
-            display: css-if("#{$two}: block; else: none");
-          }
-
-          > [slot='list'] {
-            flex-grow: css-if("#{$two}: 0; else: 1");
-            flex-shrink: css-if("#{$two}: 0; else: 1");
-            flex-basis: css-if("#{$two}: var(#{$p}-preupgrade-fixed, 360px); else: 0px");
-            margin-inline: css-if("#{$two}: var(#{$p}-margin-start) 24px; else: var(#{$p}-margin-start) var(#{$p}-margin-end)");
-          }
-
-          > [slot='detail'] {
-            margin-inline: css-if("#{$two}: 0 var(#{$p}-margin-end); else: var(#{$p}-margin-start) var(#{$p}-margin-end)");
-          }
-        }
-      }
     }
 
     // Hand-written split-pane pre-upgrade layout: isolated from list-detail so
@@ -1231,22 +1205,24 @@ $page-preview: true !default;
       block-size: 100%;
       min-block-size: 0;
       container: mtrl-preupgrade-scaffold / inline-size;
-      #{$p}-preupgrade-min: 600px;
-      #{$p}-preupgrade-min: attr(two-pane-min-width px, 600px);
 
       > [slot='top'],
-      > [slot='bottom'] {
+      > [slot='bottom'],
+      > [slot='top-rail'],
+      > [slot='bottom-rail'] {
         flex-basis: 100%;
         flex-grow: 0;
         flex-shrink: 0;
       }
 
-      > [slot='top'] { order: -2; }
+      > [slot='top'] { order: -3; }
+      > [slot='top-rail'] { order: -2; }
       > [slot='leading'] { order: -1; flex: 0 0 auto; }
       > [slot='primary'] { order: 0; }
       > [slot='secondary'] { order: 1; }
       > [slot='trailing'] { order: 2; flex: 0 0 auto; }
-      > [slot='bottom'] { order: 3; }
+      > [slot='bottom-rail'] { order: 3; }
+      > [slot='bottom'] { order: 4; }
 
       > :is([slot='leading'], [slot='trailing']) {
         display: none;
@@ -1279,7 +1255,7 @@ $page-preview: true !default;
         }
 
         > [slot='secondary'] {
-          flex: 0 0 calc(50cqw - 12px - var(#{$p}-margin-trailing, 24px));
+          flex: 0 0 calc(50% - 12px - var(#{$p}-margin-trailing, 24px));
           margin-inline: 0 24px;
         }
       }
@@ -1290,24 +1266,7 @@ $page-preview: true !default;
         }
       }
 
-      @container mtrl-preupgrade-scaffold (600px <= width < 840px) and (width < var(#{$p}-preupgrade-min)) {
-        &[navigation='auto'] > [slot='leading'] { display: block; }
-        &[navigation='auto'] > [slot='bottom'] { display: none; }
-      }
 
-      @supports (display: css-if("style(--a: 1): block; else: none")) {
-        @container mtrl-preupgrade-scaffold (600px <= width < 840px) {
-          &[navigation='auto'] > [slot='leading'] {
-            #{$p}-preupgrade-frame: 100cqw;
-            display: css-if("style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-min): none; else: block");
-          }
-
-          &[navigation='auto'] > [slot='bottom'] {
-            #{$p}-preupgrade-frame: 100cqw;
-            display: css-if("style(#{$p}-preupgrade-frame >= #{$p}-preupgrade-min): block; else: none");
-          }
-        }
-      }
 
       @container mtrl-preupgrade-scaffold (width >= 840px) {
         &[navigation='auto'] > [slot='bottom'] {
@@ -1327,29 +1286,30 @@ $page-preview: true !default;
       &[resizable]:not([extra-open], :has(> [slot="primary-top"], > [slot="primary-bottom"], > [slot="secondary-top"], > [slot="secondary-bottom"])) {
         position: relative;
         display: grid;
-        grid-template-columns: auto $one-column auto auto;
-        grid-template-rows: auto $one-column auto;
+        grid-template-columns: auto $one-column minmax(0, calc(50% - 12px)) auto;
+        grid-template-rows: auto auto $one-column auto auto;
         align-items: start;
         align-content: stretch;
 
         > [slot='top'] { grid-area: 1 / 1 / 2 / -1; }
-        > [slot='bottom'] { grid-area: 3 / 1 / 4 / -1; }
-        > [slot='leading'] { grid-area: 2 / 1; }
-        > [slot='trailing'] { grid-area: 2 / 4; }
-        > :is([slot='primary'], [slot='secondary']) { grid-area: 2 / 2 / 3 / 4; }
+        > [slot='top-rail'] { grid-area: 2 / 1 / 3 / -1; }
+        > [slot='bottom-rail'] { grid-area: 4 / 1 / 5 / -1; }
+        > [slot='bottom'] { grid-area: 5 / 1 / 6 / -1; }
+        > [slot='leading'] { grid-area: 3 / 1; }
+        > [slot='trailing'] { grid-area: 3 / 4; }
+        > :is([slot='primary'], [slot='secondary']) { grid-area: 3 / 2 / 4 / 4; }
 
         @container mtrl-preupgrade-scaffold (width >= 600px) {
           > [slot='primary'] { grid-column: 2; }
           > [slot='secondary'] {
             grid-column: 3;
-            inline-size: calc(50cqw - 12px - var(#{$p}-margin-trailing, 24px));
           }
 
           // Its containing block is the pane row, between the actual slot heights.
           &::after {
             content: "";
             position: absolute;
-            grid-area: 2 / 1 / 3 / -1;
+            grid-area: 3 / 1 / 4 / -1;
             left: 50%;
             top: 50%;
             width: 4px;
@@ -1367,8 +1327,11 @@ $page-preview: true !default;
     // logical margins so the additional gap and the trailing pane mirror together.
     &:not([data-mtrl-ssr], :has(> style:first-child))[extra-open][layout='supporting-pane'] {
       > :is([slot='top'], [slot='bottom']) { flex: 0 0 100%; }
-      > [slot='top'] { order: -2; }
-      > [slot='bottom'] { order: 4; }
+      > [slot='top-rail'], > [slot='bottom-rail'] { flex: 0 0 100%; }
+      > [slot='top'] { order: -3; }
+      > [slot='top-rail'] { order: -2; }
+      > [slot='bottom-rail'] { order: 4; }
+      > [slot='bottom'] { order: 5; }
       > :is([slot='leading'], [slot='trailing']) { display: none; }
       > :is([slot='main'], [slot='supporting']) {
         min-inline-size: 0;
@@ -1438,18 +1401,20 @@ $page-preview: true !default;
           > [slot='main'] { margin-inline: 0; }
         }
         &[layout='split-pane'] > [slot='secondary'] {
-          flex: var(#{$p}-preview-extra-flex, 0 0 calc(50cqw - 12px - var(#{$p}-margin-trailing, 24px)));
+          flex: var(#{$p}-preview-extra-flex, 0 0 calc(50% - 12px - var(#{$p}-margin-trailing, 24px)));
         }
       }
 
       &:is(:not([layout]), [layout='list-detail']):has(> [slot='leading'], > [slot='trailing']) {
         grid-template-columns: auto auto #{$one-column} auto auto;
         > [slot='trailing'] { grid-column: 5; }
-        > :is([slot='top'], [slot='bottom']) { grid-column: 2 / 5; }
+        > :is([slot='top'], [slot='bottom'], [slot='top-rail'], [slot='bottom-rail']) { grid-column: 2 / 5; }
+        > [slot='top-rail'] { grid-row: 2; }
+        > [slot='bottom-rail'] { grid-row: 4; }
 
         @container mtrl-preupgrade-scaffold (width >= 1600px) {
           > [slot='extra'] {
-            grid-area: 2 / 4 / var(#{$p}-preview-extra-row-end, auto);
+            grid-area: 3 / 4 / var(#{$p}-preview-extra-row-end, auto);
           }
         }
       }
@@ -1462,8 +1427,8 @@ $page-preview: true !default;
     &:not([data-mtrl-ssr], :has(> style:first-child)):is(:not([layout]), [layout='list-detail']):has(> [slot='list-top'], > [slot='list-bottom'], > [slot='detail-top'], > [slot='detail-bottom']) {
       display: grid;
       grid-template-columns: auto auto #{$one-column} auto auto;
-      grid-template-rows: auto auto minmax(0, 1fr) auto auto;
-      #{$p}-preview-extra-row-end: 5;
+      grid-template-rows: auto auto auto minmax(0, 1fr) auto auto auto;
+      #{$p}-preview-extra-row-end: 7;
       column-gap: 0;
       box-sizing: border-box;
       block-size: 100%;
@@ -1472,12 +1437,12 @@ $page-preview: true !default;
 
       > [slot='leading'] {
         grid-column: 1;
-        grid-row: 1 / 6;
+        grid-row: 1 / 8;
       }
 
       > [slot='trailing'] {
         grid-column: 5;
-        grid-row: 1 / 6;
+        grid-row: 1 / 8;
       }
 
       > [slot='top'] {
@@ -1485,21 +1450,31 @@ $page-preview: true !default;
         grid-row: 1;
       }
 
+      > [slot='top-rail'] {
+        grid-column: 2 / 5;
+        grid-row: 2;
+      }
+
+      > [slot='bottom-rail'] {
+        grid-column: 2 / 5;
+        grid-row: 6;
+      }
+
       > [slot='bottom'] {
         grid-column: 2 / 5;
-        grid-row: 5;
+        grid-row: 7;
       }
 
       > :is([slot='list-top'], [slot='detail-top']) {
         grid-column: 2 / 4;
-        grid-row: 2;
+        grid-row: 3;
         min-inline-size: 0;
         margin-inline: 16px;
       }
 
       > :is([slot='list'], [slot='detail']) {
         grid-column: 2 / 4;
-        grid-row: 2 / 5;
+        grid-row: 3 / 6;
         box-sizing: border-box;
         min-inline-size: 0;
         min-block-size: 0;
@@ -1508,27 +1483,27 @@ $page-preview: true !default;
 
       > :is([slot='list-bottom'], [slot='detail-bottom']) {
         grid-column: 2 / 4;
-        grid-row: 4;
+        grid-row: 5;
         min-inline-size: 0;
         margin-inline: 16px;
       }
 
       &:has(> [slot='list-top']) > [slot='list'],
       &[align-pane-bars] > :is([slot='list'], [slot='detail']) {
-        grid-row-start: 3;
+        grid-row-start: 4;
       }
 
       &:has(> [slot='list-bottom']) > [slot='list'],
       &[align-pane-bars] > :is([slot='list'], [slot='detail']) {
-        grid-row-end: 4;
+        grid-row-end: 5;
       }
 
       &:has(> [slot='detail-top']) > [slot='detail'] {
-        grid-row-start: 3;
+        grid-row-start: 4;
       }
 
       &:has(> [slot='detail-bottom']) > [slot='detail'] {
-        grid-row-end: 4;
+        grid-row-end: 5;
       }
 
       @container mtrl-preupgrade-scaffold (width < 840px) {
@@ -1560,7 +1535,7 @@ $page-preview: true !default;
 
       &[extra-open]:has(> [slot='extra']) {
         @container mtrl-preupgrade-scaffold (width >= 1600px) {
-          > [slot='extra'] { grid-area: 2 / 4 / 5; }
+          > [slot='extra'] { grid-area: 3 / 4 / 6; }
           > :is([slot='detail'], [slot='detail-top'], [slot='detail-bottom']) {
             margin-inline-end: var(#{$p}-preview-extra-end, var(#{$p}-margin-end));
           }
@@ -1578,7 +1553,7 @@ $page-preview: true !default;
     &:not([data-mtrl-ssr], :has(> style:first-child))[layout='supporting-pane']:has(> [slot='main-top'], > [slot='main-bottom'], > [slot='supporting-top'], > [slot='supporting-bottom']) {
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto;
-      grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+      grid-template-rows: auto auto auto minmax(0, 1fr) auto auto auto;
       column-gap: 0;
       box-sizing: border-box;
       block-size: 100%;
@@ -1590,18 +1565,20 @@ $page-preview: true !default;
       }
 
       > [slot='top'] { grid-column: 1 / -1; grid-row: 1; }
-      > [slot='bottom'] { grid-column: 1 / -1; grid-row: 5; }
+      > [slot='top-rail'] { grid-column: 1 / -1; grid-row: 2; }
+      > [slot='bottom-rail'] { grid-column: 1 / -1; grid-row: 6; }
+      > [slot='bottom'] { grid-column: 1 / -1; grid-row: 7; }
 
       > :is([slot='main-top'], [slot='supporting-top']) {
         grid-column: 1 / -1;
-        grid-row: 2;
+        grid-row: 3;
         min-inline-size: 0;
         margin-inline: 16px;
       }
 
       > :is([slot='main'], [slot='supporting']) {
         grid-column: 1 / -1;
-        grid-row: 2 / 5;
+        grid-row: 3 / 6;
         box-sizing: border-box;
         min-inline-size: 0;
         min-block-size: 0;
@@ -1610,17 +1587,17 @@ $page-preview: true !default;
 
       > :is([slot='main-bottom'], [slot='supporting-bottom']) {
         grid-column: 1 / -1;
-        grid-row: 4;
+        grid-row: 5;
         min-inline-size: 0;
         margin-inline: 16px;
       }
 
       &:has(> [slot='main-top']) > [slot='main'],
-      &[align-pane-bars] > :is([slot='main'], [slot='supporting']) { grid-row-start: 3; }
+      &[align-pane-bars] > :is([slot='main'], [slot='supporting']) { grid-row-start: 4; }
       &:has(> [slot='main-bottom']) > [slot='main'],
-      &[align-pane-bars] > :is([slot='main'], [slot='supporting']) { grid-row-end: 4; }
-      &:has(> [slot='supporting-top']) > [slot='supporting'] { grid-row-start: 3; }
-      &:has(> [slot='supporting-bottom']) > [slot='supporting'] { grid-row-end: 4; }
+      &[align-pane-bars] > :is([slot='main'], [slot='supporting']) { grid-row-end: 5; }
+      &:has(> [slot='supporting-top']) > [slot='supporting'] { grid-row-start: 4; }
+      &:has(> [slot='supporting-bottom']) > [slot='supporting'] { grid-row-end: 5; }
 
       @container mtrl-preupgrade-scaffold (width < 840px) {
         &:not([pane='supporting']) > :is([slot='supporting'], [slot='supporting-top'], [slot='supporting-bottom']),
@@ -1671,8 +1648,8 @@ $page-preview: true !default;
     // Hand-written split-pane pre-upgrade layout with pane-scoped bars.
     &:not([data-mtrl-ssr], :has(> style:first-child))[layout='split-pane']:has(> [slot='primary-top'], > [slot='primary-bottom'], > [slot='secondary-top'], > [slot='secondary-bottom']) {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+      grid-template-columns: minmax(0, 1fr) minmax(0, calc(50% - 12px));
+      grid-template-rows: auto auto auto minmax(0, 1fr) auto auto auto;
       column-gap: 0;
       box-sizing: border-box;
       block-size: 100%;
@@ -1680,18 +1657,20 @@ $page-preview: true !default;
       container: mtrl-preupgrade-scaffold / inline-size;
 
       > [slot='top'] { grid-column: 1 / -1; grid-row: 1; order: 0; }
-      > [slot='bottom'] { grid-column: 1 / -1; grid-row: 5; order: 0; }
+      > [slot='top-rail'] { grid-column: 1 / -1; grid-row: 2; order: 0; }
+      > [slot='bottom-rail'] { grid-column: 1 / -1; grid-row: 6; order: 0; }
+      > [slot='bottom'] { grid-column: 1 / -1; grid-row: 7; order: 0; }
 
       > :is([slot='primary-top'], [slot='secondary-top']) {
         grid-column: 1 / -1;
-        grid-row: 2;
+        grid-row: 3;
         min-inline-size: 0;
         margin-inline: 16px;
       }
 
       > :is([slot='primary'], [slot='secondary']) {
         grid-column: 1 / -1;
-        grid-row: 2 / 5;
+        grid-row: 3 / 6;
         box-sizing: border-box;
         min-inline-size: 0;
         min-block-size: 0;
@@ -1701,17 +1680,17 @@ $page-preview: true !default;
 
       > :is([slot='primary-bottom'], [slot='secondary-bottom']) {
         grid-column: 1 / -1;
-        grid-row: 4;
+        grid-row: 5;
         min-inline-size: 0;
         margin-inline: 16px;
       }
 
       &:has(> [slot='primary-top']) > [slot='primary'],
-      &[align-pane-bars] > :is([slot='primary'], [slot='secondary']) { grid-row-start: 3; }
+      &[align-pane-bars] > :is([slot='primary'], [slot='secondary']) { grid-row-start: 4; }
       &:has(> [slot='primary-bottom']) > [slot='primary'],
-      &[align-pane-bars] > :is([slot='primary'], [slot='secondary']) { grid-row-end: 4; }
-      &:has(> [slot='secondary-top']) > [slot='secondary'] { grid-row-start: 3; }
-      &:has(> [slot='secondary-bottom']) > [slot='secondary'] { grid-row-end: 4; }
+      &[align-pane-bars] > :is([slot='primary'], [slot='secondary']) { grid-row-end: 5; }
+      &:has(> [slot='secondary-top']) > [slot='secondary'] { grid-row-start: 4; }
+      &:has(> [slot='secondary-bottom']) > [slot='secondary'] { grid-row-end: 5; }
 
       @container mtrl-preupgrade-scaffold (width < 600px) {
         &:not([pane='secondary']) > :is([slot='secondary'], [slot='secondary-top'], [slot='secondary-bottom']),
@@ -1728,11 +1707,79 @@ $page-preview: true !default;
 
         > :is([slot='secondary'], [slot='secondary-top'], [slot='secondary-bottom']) {
           grid-column: 2;
-          inline-size: calc(50cqw - 12px - var(#{$p}-margin-trailing, 24px));
-          margin-inline: 0 24px;
+          margin-inline: 0 var(#{$p}-margin-trailing, 24px);
         }
       }
 
+    }
+
+    &[reflow]:not([data-mtrl-ssr], :has(> style:first-child)):is(:not([layout]), [layout="list-detail"], [layout="supporting-pane"], [layout="split-pane"]) {
+      display: flex;
+      flex-wrap: wrap;
+      align-content: stretch;
+      box-sizing: border-box;
+      block-size: 100%;
+      min-block-size: 0;
+      container: mtrl-preupgrade-scaffold / inline-size;
+
+      > :is([slot="top"], [slot="top-rail"], [slot="bottom-rail"], [slot="bottom"]) {
+        flex: 0 0 100%;
+      }
+
+      > [slot="top"] { order: -3; }
+      > [slot="top-rail"] { order: -2; }
+      > [slot="bottom-rail"] { order: 4; }
+      > [slot="bottom"] { order: 5; }
+
+      > :is([slot="list"], [slot="detail"], [slot="main"], [slot="supporting"], [slot="primary"], [slot="secondary"]) {
+        display: block;
+        contain: size;
+        min-inline-size: 0;
+        min-block-size: 0;
+        inline-size: auto;
+        flex: 1 0 calc(100% - var(#{$p}-margin-start) - var(#{$p}-margin-end));
+        margin-inline: var(#{$p}-margin-start) var(#{$p}-margin-end);
+        overflow: auto;
+      }
+
+      > :is([slot="detail"], [slot="supporting"], [slot="secondary"]) { order: 1; }
+
+      &[layout="supporting-pane"][supporting-position="leading"] {
+        > [slot="supporting"] { order: 0; }
+        > [slot="main"] { order: 1; }
+      }
+
+      &:not([layout="split-pane"]) {
+        @container mtrl-preupgrade-scaffold (width >= 840px) {
+          > :is([slot="main"], [slot="detail"]) {
+            flex: 1 1 0;
+            margin-inline-start: 0;
+          }
+
+          &:is([layout="supporting-pane"]:not([supporting-position="leading"])) > [slot="main"] {
+            margin-inline: var(#{$p}-margin-start) 0;
+          }
+
+          > :is([slot="supporting"], [slot="list"]) {
+            flex: 0 0 var(#{$p}-preupgrade-fixed, 360px);
+            flex-basis: attr(fixed-pane-width px, var(#{$p}-preupgrade-fixed, 360px));
+          }
+        }
+
+        @container mtrl-preupgrade-scaffold (width >= 1200px) {
+          > :is([slot="supporting"], [slot="list"]) { #{$p}-preupgrade-fixed: 412px; }
+        }
+      }
+
+      &[layout="split-pane"] {
+        @container mtrl-preupgrade-scaffold (width >= 600px) {
+          > [slot="primary"] { flex: 1 1 0; }
+          > [slot="secondary"] {
+            flex: 0 0 calc(50% - 12px - var(#{$p}-margin-end));
+            margin-inline-start: 0;
+          }
+        }
+      }
     }
 
   }

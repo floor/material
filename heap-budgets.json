@@ -1,0 +1,86 @@
+{
+  "version": "3.18.0",
+  "measured": {
+    "commit": "be52d7a5f84db479069d6d6bc69ec42be959a0be",
+    "date": "2026-12-10"
+  },
+  "method": {
+    "browser": "HeadlessChrome/153.0.8010.12",
+    "trials": 3,
+    "calculation": "After warm-up and teardown, collect garbage twice and read the used JavaScript heap through Chromium DevTools Protocol. Mount the idle instances, repeat the collection and reading, and divide the heap increase by the instance count.",
+    "statistic": "median",
+    "command": "bun run build && bun run heap-budgets:check --write"
+  },
+  "components": [
+    {
+      "component": "textField",
+      "instances": 1000,
+      "factory": {
+        "bytes": 9841.876,
+        "ceilingBytes": 9920,
+        "pass": true
+      },
+      "element": {
+        "bytes": 11558.82,
+        "ceilingBytes": 11579,
+        "pass": true
+      }
+    },
+    {
+      "component": "carousel",
+      "instances": 200,
+      "factory": {
+        "bytes": 12737.66,
+        "ceilingBytes": 12993,
+        "pass": true
+      },
+      "element": {
+        "bytes": 14244.66,
+        "ceilingBytes": 14530,
+        "pass": true
+      }
+    },
+    {
+      "component": "button",
+      "instances": 1000,
+      "factory": {
+        "bytes": 5228.648,
+        "ceilingBytes": 5989,
+        "pass": true
+      },
+      "element": {
+        "bytes": 6265.24,
+        "ceilingBytes": 7031,
+        "pass": true
+      }
+    },
+    {
+      "component": "switch",
+      "instances": 1000,
+      "factory": {
+        "bytes": 5325.56,
+        "ceilingBytes": 6157,
+        "pass": true
+      },
+      "element": {
+        "bytes": 6206.344,
+        "ceilingBytes": 7116,
+        "pass": true
+      }
+    },
+    {
+      "component": "checkbox",
+      "instances": 1000,
+      "factory": {
+        "bytes": 4878.748,
+        "ceilingBytes": 5030,
+        "pass": true
+      },
+      "element": {
+        "bytes": 5911.636,
+        "ceilingBytes": 5970,
+        "pass": true
+      }
+    }
+  ]
+}

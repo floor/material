@@ -118,3 +118,14 @@ scripts/fixtures/comparators/.generated/
 
 # Chromium's worktree profile (scripts/browser-profile.ts)
 .chrome-profile/
+
+# Scratch builds for the MD2 browser check
+.md2-check-*/
+
+# Python bytecode caches (conformance helper scripts)
+__pycache__/
+*.pyc
+__pycache__/
+__pycache__/
+__pycache__/
+__pycache__/

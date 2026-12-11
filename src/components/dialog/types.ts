@@ -19,11 +19,15 @@ type LargeDialogSize = 'large';
 export type DialogSize = 'small' | 'medium' | LargeDialogSize | 'fullwidth' | 'fullscreen';
 
 /**
- * Dialog animation types - controls how the dialog appears and disappears
- * 
+ * Dialog animation types - controls how a basic dialog appears and disappears
+ *
+ * When `animation` is omitted, basic dialogs use the default M3 enter/exit
+ * motion (a vertical expand from the top edge with fade). Full-screen dialogs
+ * always use their own bottom slide-up transition.
+ *
  * @category Components
  * @remarks
- * - scale: Scale up/down animation from center (default)
+ * - scale: Opt-in uniform scale up/down from center (ignored on fullscreen dialogs)
  * - slide-up: Slide in from bottom, slide out to bottom
  * - slide-down: Slide in from top, slide out to top
  * - fade: Simple fade in/out animation
@@ -127,10 +131,10 @@ export interface DialogConfig {
    */
   size?: DialogSize | string;
   
-  /** 
-   * Dialog animation variant
-   * Controls how the dialog appears and disappears
-   * @default "scale"
+  /**
+   * Optional dialog animation variant.
+   * When omitted, basic dialogs use the default M3 enter/exit vertical expand
+   * with fade. Ignored on `size: "fullscreen"` dialogs.
    */
   animation?: DialogAnimation | string;
   

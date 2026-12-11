@@ -514,4 +514,36 @@ describe('carousel uncontained accessibility and keyboard navigation', () => {
     // It must remain reachable by keyboard and screen reader, not visibility: hidden.
     expect(items[3]!.style.visibility).not.toBe('hidden');
   });
+
+  test('each uncontained item keeps the width it sets', () => {
+    const widths = [240, 120, 360, 180];
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', { get: () => 1000, configurable: true });
+    const carousel = createCarousel({
+      variant: 'uncontained',
+      snap: true,
+      slides: widths.map((itemWidth, index) => ({ title: `Slide ${index + 1}`, itemWidth })),
+    });
+    document.body.appendChild(carousel.element);
+    widths.forEach((width, index) => {
+      const item = carousel.element.querySelector<HTMLElement>(`.mtrl-carousel__item[data-index="${index}"]`);
+      expect(item?.style.width).toBe(`${width}px`);
+    });
+    carousel.slides.updateSlide(1, { title: 'Slide 2', itemWidth: 100 });
+    expect(carousel.element.querySelector<HTMLElement>('.mtrl-carousel__item[data-index="1"]')!.style.width).toBe('100px');
+  });
+
+  test('mixed uncontained widths loop from the last item to the first', () => {
+    const widths = [240, 120, 360, 180];
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', { get: () => 480, configurable: true });
+    const carousel = createCarousel({
+      variant: 'uncontained',
+      snap: true,
+      loop: true,
+      slides: widths.map((itemWidth, index) => ({ title: `Slide ${index + 1}`, itemWidth })),
+    });
+    document.body.appendChild(carousel.element);
+    carousel.goTo(widths.length - 1);
+    carousel.next();
+    expect(carousel.getCurrentSlide()).toBe(0);
+  });
 });

@@ -80,6 +80,13 @@ $component: "#{base.$prefix}-bottom-sheet";
         transform: translateY(100%);
         transition: m.spring(transform, fast-effects);
 
+        // M3 bottom-sheets specs ("Measurements"): when the window width
+        // exceeds 640dp, bottom sheets adjust to have 56dp side margins
+        // (keeping the 640dp maximum once the window reaches 752dp).
+        @media (min-width: 641px) {
+            margin-inline: 56px;
+        }
+
         // Without the handle, inset the first visible headline or content.
         &:where(:not(:has(> .#{$component}__handle))) {
             padding-block-start: 24px;
@@ -97,10 +104,11 @@ $component: "#{base.$prefix}-bottom-sheet";
             }
         }
 
-        // Focus ring uses the secondary role (FocusIndicatorColor)
+        // Focus ring uses the secondary role (FocusIndicatorColor) at the
+        // 2 dp outer offset M3 gives the focus indicator
         &:focus-visible {
             outline: 3px solid t.color("secondary");
-            outline-offset: -3px;
+            outline-offset: 2px;
         }
     }
 
@@ -134,10 +142,11 @@ $component: "#{base.$prefix}-bottom-sheet";
             cursor: grabbing;
         }
 
-        // SheetBottomTokens.FocusIndicatorColor
+        // SheetBottomTokens.FocusIndicatorColor, at the 2 dp outer offset M3
+        // gives the focus indicator
         &:focus-visible {
             outline: 3px solid t.color("secondary");
-            outline-offset: -3px;
+            outline-offset: 2px;
         }
     }
 

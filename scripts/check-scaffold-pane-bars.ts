@@ -908,7 +908,7 @@ try {
       };
     });
     assert.equal(elInfo.paneBars, 0, `default element must have 0 pane-bar nodes, got ${elInfo.paneBars}`);
-    assert.deepEqual(elInfo.slots, ["leading", "top", "list", "detail", "trailing", "bottom"], `default element slots changed: ${JSON.stringify(elInfo.slots)}`);
+    assert.deepEqual(elInfo.slots, ["leading", "top", "top-rail", "list", "detail", "trailing", "bottom-rail", "bottom"], `default element slots changed: ${JSON.stringify(elInfo.slots)}`);
     assert.deepEqual(elInfo.gridChildren, [
       "mtrl-scaffold__state",
       "mtrl-scaffold__pane mtrl-scaffold__pane--list",

@@ -76,11 +76,11 @@ test("canvas observer cleanup stops notifications while another subscriber remai
   const other = createCanvasThemeObserver("secondary", () => active++);
   cleanup.push(() => off?.(), () => other?.());
   expect(typeof off).toBe("function");
-  await theme("ocean");
+  await theme("vibrant");
   expect(stopped).toBe(1);
   expect(active).toBe(1);
   off!(); off!();
-  await theme("forest");
+  await theme("expressive");
   expect(stopped).toBe(1);
   expect(active).toBe(2);
 });
@@ -90,7 +90,7 @@ test("real slider renders without canvas and destroy removes its handles", async
   await tick(); flushFrames();
   expect(document.querySelector("canvas")).toBeNull();
   removed.destroy();
-  await theme("desert");
+  await theme("fidelity");
   expect(removed.element.isConnected).toBe(false);
   expect(live.element.isConnected).toBe(true);
   expect(draws.size).toBe(0);
@@ -106,7 +106,7 @@ test("colour replacement remains functional and cannot revive a destroyed slider
   }
   component.destroy();
   component.setColor("secondary");
-  await theme("ocean");
+  await theme("vibrant");
   expect(component.element.isConnected).toBe(false);
   expect(draws.size).toBe(0);
 });

@@ -104,7 +104,7 @@ $ bun run styles-package:check
 Passed styles package: 15 public Sass entries compile from the packed tarball to the checkout's own CSS, and 3 internal partials are absent.
 
 $ bun run readme:check
-README.md and npm-readme.md: 22 scripts compiled, 45 specifiers resolved, 65 tags checked, 79 links
+README.md: install example compiled, package specifiers resolved, tags and links checked
 
 $ bun run docs-imports:check
 65 documented imports of material: 45 statements compiled against the packed package, 14 Markdown files and 643 sources read.
@@ -153,8 +153,38 @@ $ bunx playwright install webkit   # nothing is printed when it is already insta
 
 Reduced motion does not stop a CSS transition — it only changes what the stylesheet does — so a
 check that reads a value mid-transition reads the wrong one. Wait for the settled state before
-measuring: `await Promise.all(el.getAnimations({ subtree: true }).map(a => a.finished))`, or poll
-the computed value until two readings agree, as `scripts/check-search-avatar.ts` does.
+measuring, or poll the computed value until two readings agree, as `scripts/check-search-avatar.ts`
+does.
+
+Do not await `a.finished` on every animation returned by `getAnimations({ subtree: true })`: an
+infinite animation (such as an indeterminate progress indicator or a spinner) never finishes and
+hangs the check forever. Wait only for finite animations — those whose
+`effect?.getTiming().iterations !== Infinity` — and bound the wait with a timeout that rejects with
+a clear message:
+
+```ts
+const waitForFiniteAnimations = async (el: Element, timeoutMs = 5_000): Promise<void> => {
+  const finite = el
+    .getAnimations({ subtree: true })
+    .filter((animation) => animation.effect?.getTiming().iterations !== Infinity);
+  if (finite.length === 0) return;
+
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      Promise.all(finite.map((animation) => animation.finished)),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error(`Timed out after ${timeoutMs}ms waiting for ${finite.length} animation(s) to finish`)),
+          timeoutMs,
+        );
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+};
+```
 
 End the file with one sentence saying it passed, so the last line is the verdict:
 
@@ -242,22 +272,21 @@ the two disagree, say so and state which one the change follows and why.
 
 ## Changelog fragments
 
-A change under `src/` ships with one file in `.changes/`; the directory is created by the first
-fragment. `bun run changelog:check` fails a branch that touches `src/` without one, and fails a
-branch other than `release/*` that edits `CHANGELOG.md`.
+Add one fragment to `.changes/` for a source change. Use [the template](.changes/template.txt)
+and write a user-facing bullet of at most 160 characters, including the list marker the
+assembler adds.
 
 ```markdown
 Section: Fixed
-Migration: Replace `createThing()` with `createOtherThing()`.
 
-**What changed.** Why it changed, what stays the same, and the measured before and after.
+**Button**: The pressed layer stays inside the button. (#123)
 ```
 
-`Section` is `Added`, `Changed`, `Deprecated` or `Fixed`. `Migration` is optional and only for a
-change a consumer must act on. The bold lead names the component; its pull request link is added
-after the pull request exists — a follow-up commit on the branch, or left out, because the release
-pull request assembles the section from the fragments as written. Name the file `<slug>.md`; a date
-prefix orders it within its section.
+Name a component from `src/components/` and end with the pull request or issue number.
+Use Added, Changed, Deprecated, Removed, Fixed or Security. Deprecated and Removed
+entries end with “Use X instead.” A date prefix orders fragments within a section.
+`changelog:check` validates new and edited fragments. Release branches assemble the
+fragments into `CHANGELOG.md`. The `docs/changelog-style` migration may edit the history.
 
 ## Size budgets and pins
 
@@ -265,7 +294,7 @@ CI compares each pull request and push to `main` with the latest `v*` release ta
 
 When a row grows by more than its threshold, include a line beginning `Size:` in the PR body that explains the growth. The delta is cumulative since the release, so explain when earlier merged changes account for the increase.
 
-Keep the size tables in `README.md`, `npm-readme.md` and `SIZES.md` for release updates. Release CI generates them in the `package-sizes` artifact. The release report records the total packed size and its change since the previous release. Per-component stylesheet fixtures still record exact content and are updated with the source change that moves them. The four combined stylesheet pins are checked nightly and before publishing. To read the per-component table locally, `bun run size --markdown` prints it; an ordinary pull request leaves the committed tables alone.
+Keep the size tables in `README.md` and `SIZES.md` for release updates. Release CI generates them in the `package-sizes` artifact. The release report records the total packed size and its change since the previous release. Per-component stylesheet fixtures still record exact content and are updated with the source change that moves them. The four combined stylesheet pins are checked nightly and before publishing. To read the per-component table locally, `bun run size --markdown` prints it; an ordinary pull request leaves the committed tables alone.
 
 The pins a stylesheet or build change moves:
 
@@ -305,7 +334,7 @@ map drifts, the package job prints each path with its new digest; replace that l
 `tested`, `branch`, `ci` and `mainRevision` as they are.
 
 `readme:check` compares the size rows only when it runs with `--sizes`, and release CI is the run
-that passes it; an ordinary pull request leaves the rows in `README.md` and `npm-readme.md` alone.
+that passes it; an ordinary pull request leaves the rows in `README.md` alone.
 
 ## The CI gate
 
@@ -372,6 +401,8 @@ Both use the same shape: `## Problem` (two to four lines), `## Done when` (check
 
 A drift also carries a `component/<name>` label and an `aspect/<name>` one (size, shape, colour,
 typography, elevation, motion, focus, density, behaviour); a maintainer sets them on triage.
+
+See [Issue status](.github/CONTRIBUTING.md#issue-status) for how issue statuses work, how contributors claim `Todo` issues, and why maintainers close issues merged into `next`.
 
 ## Never
 

@@ -1,4 +1,4 @@
-import type { Aspect, Probe, RowSpec } from "./matrix-types";
+import type { Aspect, Probe, RowSpec, SpecReference } from "./matrix-types";
 
 // The select's CSS-measurable tokens, bound against M3's own select token
 // table (the "Text field - Select, filled/outlined" sets on the text-fields
@@ -141,9 +141,11 @@ const menu: SelectRow[] = [
   ["menu-container-shape", "Menu container shape", "shape", "popup", "MenuContainerShape", corner("popup"), "light/popup"],
   ["option-height", "Inline popup option height", "size", "popup-inline", undefined, height("option"), "light/popup"],
   ["option-height", "Top-layer popup option height", "size", "popup-top-layer", undefined, height("option"), "popup-top"],
-  ["selected-option-colour", "Selected option container colour", "colour", "popup", undefined, colour("selected"), "light/popup"],
+  ["selected-option-colour", "Selected option container colour", "colour", "popup", undefined, colour("selected"), "light/popup-baseline"],
   ["option-label-colour", "Option label colour", "colour", "popup", undefined, css("optionText", "color"), "light/popup"],
-  ["option-label-typography", "Option label typography", "typography", "popup", undefined, css("optionText", "fontSize"), "light/popup"],
+  // LabelLarge and TitleSmall share identical (14px / 500 / 20px / 0.1px) metrics;
+  // probing fontWeight verifies the role directly while the m3/* rows check all 4 metrics.
+  ["option-label-typography", "Option label typography", "typography", "popup", undefined, css("optionText", "fontWeight"), "light/popup"],
   ["option-leading-icon-size", "Option leading icon size", "size", "popup", undefined, width("optionIcon"), "light/popup"],
   ["option-leading-icon-colour", "Option leading icon colour", "colour", "popup", undefined, css("optionIcon", "color"), "light/popup"],
   // The popup case populates the field: the label reads in its painted size,
@@ -159,7 +161,167 @@ const bind = (variant: "filled" | "outlined", componentTokens: string, rows: Sel
     token ? `${componentTokens}.${token}` : undefined, variant,
   ]);
 
-export const selectCoverageSpecs = [
+const selectM3Specs: RowSpec[] = (["filled", "outlined"] as const).flatMap((variant): RowSpec[] => [
+  [
+    `m3/${variant}-select/text-field/input-text/font`,
+    "Input text font",
+    "typography",
+    `${variant}/light/rest`,
+    css("input", "fontFamily"),
+    undefined,
+    variant,
+    `md.comp.${variant}-select.text-field.input-text.font`,
+    {
+      value: "Google Sans Text",
+      url: "https://m3.material.io/components/text-fields/specs",
+      section: `Tokens & specs · md.comp.${variant}-select.text-field.input-text.font`,
+      read: "2026-12-06",
+    },
+  ],
+  [
+    `m3/${variant}-select/text-field/label-text/font`,
+    "Label text font",
+    "typography",
+    `${variant}/light/rest`,
+    css("label", "fontFamily"),
+    undefined,
+    variant,
+    `md.comp.${variant}-select.text-field.label-text.font`,
+    {
+      value: "Google Sans Text",
+      url: "https://m3.material.io/components/text-fields/specs",
+      section: `Tokens & specs · md.comp.${variant}-select.text-field.label-text.font`,
+      read: "2026-12-06",
+    },
+  ],
+  [
+    `m3/${variant}-select/text-field/supporting-text/font`,
+    "Supporting text font",
+    "typography",
+    `${variant}/light/rest`,
+    css("helper", "fontFamily"),
+    undefined,
+    variant,
+    `md.comp.${variant}-select.text-field.supporting-text.font`,
+    {
+      value: "Google Sans Text",
+      url: "https://m3.material.io/components/text-fields/specs",
+      section: `Tokens & specs · md.comp.${variant}-select.text-field.supporting-text.font`,
+      read: "2026-12-06",
+    },
+  ],
+  [
+    `m3/${variant}-select/menu/list-item/label-text/font`,
+    "Menu item label text font",
+    "typography",
+    `${variant}/probe/menu`,
+    css("optionText", "fontFamily"),
+    undefined,
+    variant,
+    `md.comp.${variant}-select.menu.list-item.label-text.font`,
+    {
+      value: "Google Sans Text",
+      url: "https://m3.material.io/components/text-fields/specs",
+      section: `Tokens & specs · md.comp.${variant}-select.menu.list-item.label-text.font`,
+      read: "2026-12-06",
+    },
+  ],
+  [
+    `m3/${variant}-select/menu/divider/color`,
+    "Menu divider color",
+    "colour",
+    `${variant}/probe/menu`,
+    colour("divider"),
+    undefined,
+    variant,
+    `md.comp.${variant}-select.menu.divider.color`,
+    {
+      value: "SurfaceVariant",
+      url: "https://m3.material.io/components/text-fields/specs",
+      section: `Tokens & specs · md.comp.${variant}-select.menu.divider.color`,
+      read: "2026-12-06",
+    },
+  ],
+  [
+    `m3/${variant}-select/menu/divider/height`,
+    "Menu divider height",
+    "size",
+    `${variant}/probe/menu`,
+    height("divider"),
+    undefined,
+    variant,
+    `md.comp.${variant}-select.menu.divider.height`,
+    {
+      value: "1dp",
+      url: "https://m3.material.io/components/text-fields/specs",
+      section: `Tokens & specs · md.comp.${variant}-select.menu.divider.height`,
+      read: "2026-12-06",
+    },
+  ],
+  [
+    `m3/${variant}-select/menu/cascading-menu-indicator/icon/color`,
+    "Cascading menu indicator icon color",
+    "colour",
+    `${variant}/probe/menu`,
+    colour("submenuArrow"),
+    undefined,
+    variant,
+    `md.comp.${variant}-select.menu.cascading-menu-indicator.icon.color`,
+    {
+      value: "OnSurfaceVariant",
+      url: "https://m3.material.io/components/text-fields/specs",
+      section: `Tokens & specs · md.comp.${variant}-select.menu.cascading-menu-indicator.icon.color`,
+      read: "2026-12-06",
+    },
+  ],
+  [
+    `m3/${variant}-select/menu/cascading-menu-indicator/icon/size`,
+    "Cascading menu indicator icon size",
+    "size",
+    `${variant}/probe/menu`,
+    css("submenuArrow", "width"),
+    undefined,
+    variant,
+    `md.comp.${variant}-select.menu.cascading-menu-indicator.icon.size`,
+    {
+      value: "24dp",
+      url: "https://m3.material.io/components/text-fields/specs",
+      section: `Tokens & specs · md.comp.${variant}-select.menu.cascading-menu-indicator.icon.size`,
+      read: "2026-12-06",
+    },
+  ],
+]);
+
+const filledSelectHoverStateLayerSpecs: RowSpec[] = (["hover", "error.hover"] as const).flatMap(state => {
+  const fixture = state === "hover" ? "filled/light/hover" : "filled/light/error-hover";
+  return (["color", "opacity"] as const).map((metric): RowSpec => {
+    const token = `md.comp.filled-select.text-field.${state}.state-layer.${metric}`;
+    const spec: SpecReference = {
+      value: metric === "color" ? "OnSurface" : "0.08",
+      url: "https://m3.material.io/components/text-fields/specs",
+      section: `Tokens & specs · ${token}`,
+      read: "2026-12-06",
+    };
+    const probe: Probe = metric === "color"
+      ? { part: "input", style: "backgroundImage", gradientLayer: true }
+      : { part: "input", read: "opacity", paint: "backgroundImage" };
+    return [
+      `m3/filled-select/text-field/${state.replaceAll(".", "/")}/state-layer/${metric}`,
+      metric === "color" ? "Hover state layer colour" : "Hover state layer opacity",
+      "colour",
+      fixture,
+      probe,
+      undefined,
+      "filled",
+      token,
+      spec,
+    ];
+  });
+});
+
+export const selectCoverageSpecs: RowSpec[] = [
   ...bind("filled", "FilledAutocompleteTokens", [...filledField, ...menu]),
   ...bind("outlined", "OutlinedAutocompleteTokens", [...outlinedField, ...menu]),
+  ...selectM3Specs,
+  ...filledSelectHoverStateLayerSpecs,
 ];
