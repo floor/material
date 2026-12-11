@@ -61,6 +61,10 @@ export const content: SchemeFactory = scheme(Variant.CONTENT);
 export const neutral: SchemeFactory = scheme(Variant.NEUTRAL);
 /** The monochrome variant. */
 export const monochrome: SchemeFactory = scheme(Variant.MONOCHROME);
+/** The rainbow variant, the prebuilt `themes/rainbow` sheet's scheme. */
+export const rainbow: SchemeFactory = scheme(Variant.RAINBOW);
+/** The fruit-salad variant, the prebuilt `themes/fruit-salad` sheet's scheme. */
+export const fruitSalad: SchemeFactory = scheme(Variant.FRUIT_SALAD);
 
 const STATUS_ROLES = ["success", "on-success", "warning", "on-warning", "info", "on-info"] as const;
 
@@ -130,7 +134,7 @@ export type SchemeMode = "light" | "dark";
 export interface SchemeOptions {
   /**
    * The variant to generate, as its factory — `tonalSpot`, `vibrant`, or
-   * another of the seven. Default `tonalSpot`, Material's default theme.
+   * another of the nine. Default `tonalSpot`, Material's default theme.
    */
   variant?: SchemeFactory;
   /** Generate the dark scheme. Default `"light"`. */

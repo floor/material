@@ -102,6 +102,8 @@ const SPEC_FACTORIES: Record<ThemeVariant, spec2025.Spec2025Factory> = {
   content: spec2025.content,
   neutral: spec2025.neutral,
   monochrome: spec2025.monochrome,
+  rainbow: spec2025.rainbow,
+  "fruit-salad": spec2025.fruitSalad,
 };
 
 const BASE_FACTORIES: Record<ThemeVariant, SchemeFactory> = {
@@ -112,10 +114,12 @@ const BASE_FACTORIES: Record<ThemeVariant, SchemeFactory> = {
   content: base.content,
   neutral: base.neutral,
   monochrome: base.monochrome,
+  rainbow: base.rainbow,
+  "fruit-salad": base.fruitSalad,
 };
 
 const SPEC_2025_VARIANTS = ["tonal-spot", "vibrant", "expressive", "neutral"] as const;
-const FALLBACK_VARIANTS = ["fidelity", "content", "monochrome"] as const;
+const FALLBACK_VARIANTS = ["fidelity", "content", "monochrome", "rainbow", "fruit-salad"] as const;
 const SEEDS = ["#6750a4", "#a86c00"] as const;
 const MODES = ["light", "dark"] as const;
 const CONTRASTS = [-1, 0, 0.5, 1] as const;
@@ -170,7 +174,7 @@ test("a 2021 request through the 2025 entry equals the base entry, for every var
       }
     }
   }
-  expect(compared).toBe(112);
+  expect(compared).toBe(144);
 });
 
 test("fidelity, content and monochrome fall back from 2025 to 2021", () => {
