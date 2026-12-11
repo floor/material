@@ -67,7 +67,7 @@ export const finiteStops = (snaps: number[], end: number, pitch: number): Stops 
   };
 };
 
-const modulo = (value: number, by: number): number => ((value % by) + by) % by;
+export const modulo = (value: number, by: number): number => ((value % by) + by) % by;
 
 /** The stops of a strip without ends: every pitch. */
 export const endlessStops = (count: number, pitch: number): Stops => {
