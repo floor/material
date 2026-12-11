@@ -25,6 +25,14 @@ import { createTimePicker } from "../../../src/components/timepicker";
 const key = (target: HTMLElement, name: string): void => {
   target.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true }));
 };
+
+/** A pointer event jsdom has no constructor for, with the fields the session reads. */
+const pointer = (type: string, init: { pointerId: number; y: number; time: number }): Event => {
+  const event = new dom.window.Event(type, { bubbles: true, cancelable: true }) as unknown as Record<string, unknown>;
+  Object.assign(event, { pointerId: init.pointerId, pointerType: "mouse", clientY: init.y, clientX: 10, button: 0, buttons: 1, isPrimary: true });
+  Object.defineProperty(event, "timeStamp", { value: init.time });
+  return event as unknown as Event;
+};
 const range = (from: number, to: number): number[] => Array.from({ length: to - from + 1 }, (_, i) => from + i);
 
 const field = (over: Partial<Parameters<typeof createScrollField>[0]> = {}) => {
@@ -38,6 +46,36 @@ const field = (over: Partial<Parameters<typeof createScrollField>[0]> = {}) => {
 };
 
 describe("the scroll field", () => {
+  test("a drag that loses its capture settles where it is, with no throw", () => {
+    const made = field();
+    const list = made.element.querySelector(".mtrl-time-picker__scroll-list")!;
+    let time = 1000;
+    made.element.dispatchEvent(pointer("pointerdown", { pointerId: 7, y: 100, time }));
+    for (const y of [92, 84, 76]) {
+      time += 8;
+      list.dispatchEvent(pointer("pointermove", { pointerId: 7, y, time }));
+    }
+    const dragged = made.now();
+    time += 8;
+    list.dispatchEvent(pointer("lostpointercapture", { pointerId: 7, y: 76, time }));
+    expect(made.now()).toBe(dragged);
+  });
+
+  test("a drag that ends in the hand's pointerup still throws", () => {
+    const made = field();
+    const list = made.element.querySelector(".mtrl-time-picker__scroll-list")!;
+    let time = 1000;
+    made.element.dispatchEvent(pointer("pointerdown", { pointerId: 7, y: 100, time }));
+    for (const y of [92, 84, 76]) {
+      time += 8;
+      list.dispatchEvent(pointer("pointermove", { pointerId: 7, y, time }));
+    }
+    const dragged = made.now();
+    time += 8;
+    list.dispatchEvent(pointer("pointerup", { pointerId: 7, y: 76, time }));
+    expect(made.now()).not.toBe(dragged);
+  });
+
   test("marks the widest value's digit count on the field", () => {
     expect(field().element.getAttribute("data-digits")).toBe("2");
     expect(field({ unit: "minute", values: range(0, 999) }).element.getAttribute("data-digits")).toBe("3");
