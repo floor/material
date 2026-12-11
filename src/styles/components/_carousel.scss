@@ -77,6 +77,7 @@ $component: '#{base.$prefix}-carousel';
     // https://m3.material.io/components/carousel/specs
     &:hover {
       @include m.elevation(1);
+      @include m.state-layer(t.color('on-surface'), 'hover');
     }
 
     &:focus {
@@ -89,6 +90,12 @@ $component: '#{base.$prefix}-carousel';
     &:focus-visible {
       outline: 3px solid t.color('secondary');
       outline-offset: 2px;
+      @include m.state-layer(t.color('on-surface'), 'focus');
+    }
+
+    // Pressed is 0.10 on-surface. An item has no ripple, so the layer paints.
+    &:active {
+      @include m.state-layer(t.color('on-surface'), 'pressed');
     }
   }
 

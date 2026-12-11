@@ -53,6 +53,15 @@ describe('carousel stylesheet', () => {
     expect(value('.mtrl-carousel__item:hover', 'box-shadow')).toBe('0px 1px 2px rgba(0, 0, 0, 0.3), 0px 1px 3px 1px rgba(0, 0, 0, 0.15)');
   });
 
+  test('items paint the on-surface state layers', () => {
+    // Specs read 2026-12-11: https://m3.material.io/components/carousel/specs
+    // Hover 0.08, focus 0.10, pressed 0.10, on-surface.
+    expect(value('.mtrl-carousel__item:hover::before', 'opacity')).toBe('0.08');
+    expect(value('.mtrl-carousel__item:hover::before', 'background-color')).toBe('var(--mtrl-sys-color-on-surface)');
+    expect(value('.mtrl-carousel__item:focus-visible::before', 'opacity')).toBe('0.1');
+    expect(value('.mtrl-carousel__item:active:not(:has(> .mtrl-ripple))::before', 'opacity')).toBe('0.1');
+  });
+
   test('items use the surface colour', () => {
     // Specs read 2026-12-11: https://m3.material.io/components/carousel/specs
     // md.comp.carousel-item.container.color is Surface.
