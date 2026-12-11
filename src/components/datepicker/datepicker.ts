@@ -6,7 +6,7 @@ import { withLifecycle } from "../../core/compose/features/lifecycle";
 import { createElement } from "../../core/dom/create";
 import { createLiveRegion, type LiveRegion } from "../../core/dom/live";
 import { setHTML } from "../../core/dom/html";
-import { activeElementOf, deepActiveElement } from "../../core/dom/focus";
+import { activeElementOf, createFocusTrap } from "../../core/dom/focus";
 import { eventsFrom, onModalEscape, type EventsFrom } from "../../core/dom/layer";
 import { DATEPICKER_ICONS } from "./constants";
 import { PREFIX } from "../../core/config";
@@ -71,7 +71,6 @@ const createDatePicker = <M extends string = "single">(
   let guard: Partial<EventsFrom> | undefined;
   const release = () => { guard?.stop?.(); guard = undefined; };
   let committed: Date | null = null, committedEnd: Date | null = null;
-  let returnFocus: HTMLElement | null = null;
   let unlock: (() => void) | undefined;
   const make = (tag: string, name: string, text?: string, attributes?: Record<string, string | boolean>) =>
     createElement({ tag, className: cls(name), text, attributes });
@@ -101,6 +100,7 @@ const createDatePicker = <M extends string = "single">(
   if (state.variant === "fullscreen") dialog.classList.add(base.getClass("datepicker--fullscreen"));
   if (state.inputMode) dialog.classList.add(base.getClass("datepicker--input"));
   dialog.setAttribute("aria-modal", String(modal));
+  const focusTrap = createFocusTrap(dialog, { initialFocus: false, fallbackReturn: () => trigger, wrap: modal });
   if (settings.animate) dialog.classList.add(base.getClass("datepicker--animate"));
   if (state.selectionMode === "range") dialog.classList.add(base.getClass("datepicker--range"));
   const nameDialog = () => {
@@ -230,7 +230,7 @@ const createDatePicker = <M extends string = "single">(
     if (typeof dialog.close === "function") dialog.close(); else dialog.removeAttribute("open");
     unlock?.(); unlock = undefined; resetDraft();
     trigger.setAttribute("aria-expanded", "false");
-    if (restoreFocus && returnFocus?.isConnected) returnFocus.focus();
+    focusTrap.deactivate(restoreFocus);
     if (!destroyed) base.emit("close", { value: getValue() });
   };
   const escapeOrClose = () => {
@@ -255,8 +255,7 @@ const createDatePicker = <M extends string = "single">(
     if (!navigationRequested) setDisplayDate(initial);
     navigationRequested = false;
     // Whatever really had focus, through any shadow roots, gets it back.
-    const opener = deepActiveElement();
-    returnFocus = opener instanceof HTMLElement && opener !== doc.body ? opener : trigger;
+    focusTrap.capture();
     render();
     // The native top layer supplies the scrim and makes the background inert.
     // DOM-only environments without dialog methods still expose the open state.
@@ -264,6 +263,7 @@ const createDatePicker = <M extends string = "single">(
     else if (!modal && typeof dialog.show === "function") dialog.show();
     else dialog.setAttribute("open", "");
     if (modal) unlock = lockScroll(doc);
+    focusTrap.activate();
     centre(); reveal();
     trigger.setAttribute("aria-expanded", "true"); focusCurrent(); base.emit("open", { value: getValue() });
   };
@@ -374,13 +374,7 @@ const createDatePicker = <M extends string = "single">(
     }
     if (!opened) { if (event.key === "ArrowDown" && event.target === input) { event.preventDefault(); open(); } return; }
     if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); if (!event.repeat && !escapeHeld) escapeOrClose(); return; }
-    if (event.key === "Tab" && modal) {
-      const elements = Array.from(dialog.querySelectorAll<HTMLElement>('button:not(:disabled):not([tabindex="-1"]), input:not(:disabled)'));
-      const focused = activeElementOf(dialog);
-      const target = event.shiftKey ? focused === elements[0] && elements.at(-1) : focused === elements.at(-1) && elements[0];
-      if (target) { event.preventDefault(); target.focus(); }
-      return;
-    }
+    if (event.key === "Tab" && modal) return;
     if (!state.inputMode && state.variant !== "fullscreen" && !event.isComposing && event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey && (event.composedPath?.()[0] as Element | undefined)?.localName !== "input") {
       const k = event.key.toLowerCase();
       if (k === "y" || (!modal && k === "m")) {

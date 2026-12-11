@@ -1,6 +1,6 @@
 import { DrawerConfig } from "../types";
 import { DRAWER_EVENTS } from "../constants";
-import { deepActiveElement, tabStops } from "../../../core/dom/focus";
+import { createFocusTrap, tabStops } from "../../../core/dom/focus";
 import { hideFromTopLayer, holdInert, onModalEscape, onTopLayerClose, showInTopLayer, type ModalEscape } from "../../../core/dom/layer";
 
 interface StateBaseComponent {
@@ -76,7 +76,6 @@ export const withState = (config: DrawerConfig) => <C extends StateBaseComponent
   let isOpen = config.open === true;
   let destroyed = false;
   let frame: number | null = null;
-  let previousFocus: HTMLElement | null = null;
   // A modal drawer's place among the open modals, while it is open: Escape is
   // a key press handled there, for the topmost one, in both layers
   let escape: ModalEscape | undefined;
@@ -118,20 +117,13 @@ export const withState = (config: DrawerConfig) => <C extends StateBaseComponent
     (items.find(element => element.getAttribute("aria-current") === "page") || items[0] || root).focus();
   };
   const isTopModal = () => modals.get(doc)?.roots.at(-1) === root;
-  const isInside = (active: Element | null, items: HTMLElement[]) =>
-    active === root || (active !== null && (root.contains(active) || items.includes(active as HTMLElement)));
-  function handleKeydown(event: KeyboardEvent): void {
-    if (!isOpen || !isTopModal() || event.defaultPrevented || event.key !== "Tab") return;
-    const items = focusable();
-    const first = items[0], last = items.at(-1), active = deepActiveElement(), out = active === root || !isInside(active, items);
-    const target = !first ? root : event.shiftKey ? (active === first || out) && last : (active === last || out) && first;
-    if (target) { event.preventDefault(); target.focus(); }
-  }
-  // Read the innermost focused element across open shadow roots and slots so
-  // focus inside custom elements or slotted content stays inside the drawer.
-  function handleFocus(): void {
-    if (isOpen && isTopModal() && !isInside(deepActiveElement(), focusable())) focusInside();
-  }
+  const focusTrap = createFocusTrap(root, {
+    initialFocus: false,
+    reclaimFocus: true,
+    listenerTarget: "document",
+    isActive: () => isOpen && isTopModal(),
+    stops: focusable,
+  });
   // The root covers the page, so a click beside the sheet lands on it, as on
   // the ::backdrop behind it
   const handleBackdropClick = (event: MouseEvent): void => {
@@ -149,7 +141,7 @@ export const withState = (config: DrawerConfig) => <C extends StateBaseComponent
   };
   const activate = () => {
     if (!isModal) return;
-    previousFocus = deepActiveElement() as HTMLElement | null;
+    focusTrap.capture();
     if (root.isConnected) acquireModal(root);
     escape?.stop();
     escape = onModalEscape(
@@ -159,8 +151,7 @@ export const withState = (config: DrawerConfig) => <C extends StateBaseComponent
       },
       top && (() => root.dispatchEvent(new Event("cancel", { cancelable: true }))),
     );
-    doc.addEventListener("keydown", handleKeydown);
-    doc.addEventListener("focusin", handleFocus);
+    focusTrap.activate();
     frame = requestAnimationFrame(() => {
       frame = null;
       if (destroyed || !isOpen || !root.isConnected) return;
@@ -172,15 +163,12 @@ export const withState = (config: DrawerConfig) => <C extends StateBaseComponent
   const deactivate = () => {
     cancelFocus();
     escape?.stop();
-    doc.removeEventListener("keydown", handleKeydown);
-    doc.removeEventListener("focusin", handleFocus);
     const restore = isTopModal();
     // Out of the top layer first: the page is inert until then. The
     // stylesheet keeps it in the top layer while the sheet slides out.
     if (top) hideFromTopLayer(root);
     releaseModal(root);
-    if (restore && previousFocus?.isConnected && !previousFocus.closest('[inert]')) previousFocus.focus();
-    previousFocus = null;
+    focusTrap.deactivate(restore);
   };
   function open(): void {
     if (destroyed || isOpen) return;
