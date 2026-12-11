@@ -14,6 +14,7 @@
 // shell's open state, and the shell operations a calendar interaction calls
 // (commit, close, move the displayed date).
 
+import { addIdRef, removeIdRef } from "../../core/dom/attributes";
 import { activeElementOf } from "../../core/dom/focus";
 import { createLiveRegion } from "../../core/dom/live";
 import { renderCalendar } from "./render";
@@ -182,8 +183,18 @@ export function createCalendarSurface(state: DatePickerState, dialog: HTMLDialog
     fields.forEach((field, index) => {
       const date = values[index];
       const message = !date ? `Enter a valid date (${state.dateFormat}).` : !state.isAllowed(date) ? "Date is not selectable." : index === 1 && values[0] && date < values[0] ? "End date must be on or after start date." : "";
-      if (message) { field.setAttribute("aria-invalid", "true"); valid = false; } else field.removeAttribute("aria-invalid");
-      dialog.querySelector<HTMLElement>(`#${field.id}-error`)!.textContent = message;
+      const errorEl = dialog.querySelector<HTMLElement>(`#${field.id}-error`)!;
+      errorEl.textContent = message;
+      if (message) {
+        field.setAttribute("aria-invalid", "true");
+        errorEl.setAttribute("role", "alert");
+        addIdRef(field, "aria-describedby", errorEl.id);
+        valid = false;
+      } else {
+        field.removeAttribute("aria-invalid");
+        errorEl.removeAttribute("role");
+        removeIdRef(field, "aria-describedby", errorEl.id);
+      }
     });
     const confirm = dialog.querySelector<HTMLButtonElement>('[data-action="confirm"]'); if (confirm) confirm.disabled = !valid;
     if (valid) {
