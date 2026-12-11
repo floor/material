@@ -4,6 +4,7 @@ import { withEvents } from "../../core/compose/features/events";
 import { withDisabled } from "../../core/compose/features/disabled";
 import { withLifecycle } from "../../core/compose/features/lifecycle";
 import { createElement } from "../../core/dom/create";
+import { createLiveRegion, type LiveRegion } from "../../core/dom/live";
 import { setHTML } from "../../core/dom/html";
 import { activeElementOf, createFocusTrap } from "../../core/dom/focus";
 import { eventsFrom, onModalEscape, type EventsFrom } from "../../core/dom/layer";
@@ -113,7 +114,7 @@ const createDatePicker = <M extends string = "single">(
     }
   };
   nameDialog();
-  let announcement: HTMLElement | undefined;
+  let announcement: LiveRegion | undefined;
   let initialInputDates: { start: Date; end: Date | null } | undefined;
   field.append(input, trigger); base.element.append(label, field, help, error, dialog);
   const formatted = (date: Date | null, end: Date | null) => formatDate(date, state.dateFormat, state.locale) + (date && end ? ` - ${formatDate(end, state.dateFormat, state.locale)}` : "");
@@ -191,9 +192,9 @@ const createDatePicker = <M extends string = "single">(
     const kept = previous && { top: previous.scrollTop, height: previous.scrollHeight };
     clearRipples();
     ripple ??= createRipple();
-    announcement ??= make("div", "sr-only", undefined, { "aria-live": "polite", "aria-atomic": "true" });
+    announcement ??= createLiveRegion(undefined, { className: cls("sr-only") });
     dialog.classList.toggle(base.getClass("datepicker--input"), state.inputMode);
-    dialog.replaceChildren(renderCalendar(state), announcement);
+    dialog.replaceChildren(renderCalendar(state), announcement.element);
     if (!rendered) {
       rendered = true;
       initialInputDates = undefined;
@@ -207,7 +208,7 @@ const createDatePicker = <M extends string = "single">(
     if (current && kept) current.scrollTop = kept.top + (shiftBy === null ? 0 : current.scrollHeight - kept.height);
     shiftBy = null;
     centre();
-    announcement.textContent = dtf(state.locale, { month: "long", year: "numeric" }).format(civilDate(state.currentYear, state.currentMonth, 1));
+    announcement.announce(dtf(state.locale, { month: "long", year: "numeric" }).format(civilDate(state.currentYear, state.currentMonth, 1)));
     if (action) (dialog.querySelector<HTMLElement>(`[data-action="${action}"]:not(:disabled)`) ?? dialog.querySelector<HTMLElement>(`[data-action="${modal || action.endsWith("year") ? "year" : "month"}"]`))?.focus({ preventScroll: true });
     else if (focus) focusCurrent();
   };

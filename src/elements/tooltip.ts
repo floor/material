@@ -31,6 +31,7 @@ import createTooltip, { TOOLTIP_DEFAULTS } from "../components/tooltip";
 import type { TooltipComponent, TooltipConfig, TooltipPosition } from "../components/tooltip/types";
 import { defineElement, type DefineOptions, type ElementInstance, type ElementSpec } from "./define";
 import { shadowHost } from "../core/dom/shadow-host";
+import { addIdRef, removeIdRef } from "../core/dom/attributes";
 
 const textOf = (host: HTMLElement): string => host.getAttribute("text") ?? (host.textContent ?? "").trim();
 
@@ -44,12 +45,6 @@ const wirings = new WeakMap<TooltipComponent, Wiring>();
 /** Targets set by the `target` property, which win over `for`. */
 const explicit = new WeakMap<TooltipComponent, HTMLElement>();
 let ids = 0;
-
-const idrefs = (el: Element): string[] => (el.getAttribute("aria-describedby") ?? "").split(/\s+/).filter(Boolean);
-const setIdrefs = (el: Element, list: string[]): void => {
-  if (list.length) el.setAttribute("aria-describedby", list.join(" "));
-  else el.removeAttribute("aria-describedby");
-};
 
 /** Whether `tree` is the root of `node` or of one of its shadow hosts. */
 const reaches = (tree: Node, node: Node): boolean => {
@@ -66,7 +61,7 @@ const reaches = (tree: Node, node: Node): boolean => {
 const describe = (host: HTMLElement, target: HTMLElement, component: TooltipComponent): (() => void) => {
   // The factory points the target at the surface, an id it cannot reach
   // from outside the shadow root
-  setIdrefs(target, idrefs(target).filter((id) => id !== component.element.id));
+  removeIdRef(target, "aria-describedby", component.element.id);
   // The host's name is the text, so the description reads it once: the
   // host's own text and the surface's would otherwise both count
   host.setAttribute("aria-hidden", "true");
@@ -75,8 +70,8 @@ const describe = (host: HTMLElement, target: HTMLElement, component: TooltipComp
   if (target.getRootNode() === tree) {
     if (!host.id) host.id = `m-tooltip-${++ids}`;
     const id = host.id;
-    if (!idrefs(target).includes(id)) setIdrefs(target, [...idrefs(target), id]);
-    return () => setIdrefs(target, idrefs(target).filter((ref) => ref !== id));
+    addIdRef(target, "aria-describedby", id);
+    return () => removeIdRef(target, "aria-describedby", id);
   }
   const reflecting = target as HTMLElement & { ariaDescribedByElements?: readonly Element[] | null };
   if (reaches(tree, target) && "ariaDescribedByElements" in reflecting) {
