@@ -575,7 +575,16 @@ export const renderTimePicker = (
       const e = event as InputEvent;
       if (!e.inputType.startsWith("insert")) return;
       const data = e.data ?? e.dataTransfer?.getData("text/plain") ?? "";
-      if (data.length > 0 && !/^\d+$/.test(data)) e.preventDefault();
+      if (data.length > 0 && !/^\d+$/.test(data)) {
+        e.preventDefault();
+        return;
+      }
+      // Two digits, padded. Refuse an insert that would add a third.
+      // Replacing a selection that stays within two digits is allowed.
+      const start = input.selectionStart ?? input.value.length;
+      const end = input.selectionEnd ?? start;
+      const next = input.value.slice(0, start) + data + input.value.slice(end);
+      if (next.length > 2) e.preventDefault();
     });
     input.addEventListener("paste", (event) => {
       const text = (event as ClipboardEvent).clipboardData?.getData("text/plain") ?? "";

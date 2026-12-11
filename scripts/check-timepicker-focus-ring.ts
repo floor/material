@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 // Input mode, hour field. A click paints the 2dp field outline and no ring.
-// Typing a digit after that click still paints no ring.
+// Typing a digit into that full field still paints no ring, and the value stays 02.
 // Tab paints that outline and the 3dp ring 2dp outside it.
 // https://m3.material.io/components/time-pickers/specs read 2026-12-11.
 // md.comp.time-input.time-input-field.focus.outline.width is 2dp.
@@ -97,7 +97,8 @@ const check = async (context: BrowserContext, engine: string): Promise<void> => 
     await hour.click();
     const clicked = await settle(page, { read: () => readHour(page) });
 
-    // A digit typed into the pointer-focused field keeps the mark, so no ring.
+    // The hour is already two digits. The extra digit is refused, and the
+    // pointer mark keeps the ring off.
     await page.keyboard.press("9");
     const typed = await settle(page, { read: () => readHour(page) });
     const typedValue = await hour.inputValue();
@@ -111,12 +112,12 @@ const check = async (context: BrowserContext, engine: string): Promise<void> => 
     }
 
     const clickOk = !!clicked && clicked.active && outlined(clicked) && noRing(clicked);
-    const typeOk = !!typed && typed.active && outlined(typed) && noRing(typed) && typedValue.includes("9");
+    const typeOk = !!typed && typed.active && outlined(typed) && noRing(typed) && typedValue === "02";
     const tabOk = !!tabbed && tabbed.active && outlined(tabbed)
       && tabbed.outlineStyle === "solid" && tabbed.outlineWidth === "3px" && tabbed.outlineOffset === "2px";
     console.log(`${engine} click ${JSON.stringify(clicked)} type ${JSON.stringify(typed)} value ${JSON.stringify(typedValue)} tab ${JSON.stringify(tabbed)}`);
     if (!clickOk) failures.push(`${engine} click: expected a 2px outline and no ring, got ${JSON.stringify(clicked)}`);
-    if (!typeOk) failures.push(`${engine} type: expected a 2px outline and no ring after typing 9, got ${JSON.stringify(typed)} value ${JSON.stringify(typedValue)}`);
+    if (!typeOk) failures.push(`${engine} type: expected the hour to stay 02 with a 2px outline and no ring, got ${JSON.stringify(typed)} value ${JSON.stringify(typedValue)}`);
     if (!tabOk) failures.push(`${engine} tab: expected a 2px outline and a 3px ring at +2px, got ${JSON.stringify(tabbed)}`);
     assert.deepEqual(errors, []);
   } finally {
