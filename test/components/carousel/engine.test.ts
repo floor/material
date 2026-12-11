@@ -362,7 +362,7 @@ describe('carousel slide span', () => {
         reduced: false,
         loop: true,
       })!;
-      expect(endless.leadingPad).toBe(16);
+      expect(endless.stops.bounds).toBeNull();
 
       const finite = createLayout({
         config: { prefix: 'mtrl' },
@@ -374,10 +374,10 @@ describe('carousel slide span', () => {
         reduced: false,
         loop: false,
       })!;
-      expect(finite.leadingPad).toBeUndefined();
+      expect(finite.stops.bounds).not.toBeNull();
 
       // At stop 0 in LTR, slide 4 wraps to occurrence -1 (start = -272, width = 280 -> end = 8)
-      slides.draw(endless, 0, 1, [], undefined, endless.leadingPad);
+      slides.draw(endless, 0, 1, [], undefined, 16);
       const wrapped = slides.records[4]!.element!;
       const parked = slides.records[0]!.element!;
       expect(wrapped.style.clipPath).toBe('inset(0 8px 0 0)');
@@ -389,7 +389,7 @@ describe('carousel slide span', () => {
 
       // In RTL (sign = -1), the physical clip flips to the left edge.
       slides.invalidate();
-      slides.draw(endless, 0, -1, [], undefined, endless.leadingPad);
+      slides.draw(endless, 0, -1, [], undefined, 16);
       expect(wrapped.style.clipPath).toBe('inset(0 0 0 8px)');
       expect(parked.style.clipPath).toBe('');
     } finally {

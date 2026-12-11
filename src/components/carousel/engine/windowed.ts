@@ -198,14 +198,17 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
   };
   const indexAt = (stop: number): number => layout!.stops.indexAt(stop, index);
 
+  const leadingBand = (): number =>
+    layout && variant === CAROUSEL_VARIANTS.UNCONTAINED && !layout.stops.bounds && snap && padding > 0 ? padding : 0;
   const restClip = (): number => {
-    if (!layout?.leadingPad || !snap) return 0;
+    const band = leadingBand();
+    if (!band) return 0;
     if (previewSize === undefined) {
       if (core.moving() || core.tracking() || input?.wheeling()) return 0;
       const position = core.position();
-      if (Math.abs(position - layout.stops.nearest(position)) > REST_DISTANCE) return 0;
+      if (Math.abs(position - layout!.stops.nearest(position)) > REST_DISTANCE) return 0;
     }
-    return layout.leadingPad;
+    return band;
   };
   const draw = (): void => {
     if (!layout) return;
@@ -252,7 +255,7 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
   const settled = (): void => {
     pending = false;
     layer.removeAttribute("aria-busy");
-    if (layout?.leadingPad && snap) draw();
+    if (leadingBand()) draw();
     // Where a catch comes to rest, and there alone: anyone else's focus stays.
     if (caught) {
       caught = false;
@@ -594,7 +597,7 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
       if (dragging) {
         element.dataset.dragging = "true";
         told = false;
-        if (layout?.leadingPad && snap) draw();
+        if (leadingBand()) draw();
       } else {
         delete element.dataset.dragging;
         ignorePointerFocus = true;
