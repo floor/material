@@ -150,8 +150,15 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
     const view = scroller.ownerDocument.defaultView;
     if (typeof view?.getComputedStyle !== "function") return raw;
     const style = view.getComputedStyle(scroller);
-    const extra = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
-    return extra > 0 ? Math.max(0, raw - extra) : raw;
+    const padding = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
+    if (!(padding > 0)) return raw;
+    // clientWidth includes the padding, so the content box is clientWidth minus
+    // it. When the measured width is already that content box, the border box
+    // is wider by the padding and it must not be removed again.
+    // https://m3.material.io/components/carousel/specs
+    const borderBox = scroller.offsetWidth;
+    if (borderBox > 0 && borderBox - raw + 0.5 >= padding) return raw;
+    return Math.max(0, raw - padding);
   };
   // Clipped, not hidden: the browser has nothing to scroll when a slide takes focus.
   scroller.style.overflow = "hidden";

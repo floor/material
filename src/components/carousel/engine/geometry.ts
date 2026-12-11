@@ -302,13 +302,21 @@ const contained = (options: LayoutOptions, keylines: KeylineList): Layout | null
   const finite = (): Stops => {
     const raw = Array.from({ length: count }, (_, i) => i * pitch - snapOffset(i) - atStart);
     const end = Math.max(0, raw[count - 1] ?? 0);
-    // The last slide's stop is the end of the strip, and the stops before it
-    // that lie beyond share it. Multi-browse also keeps them in order.
-    let previous = 0;
+    // The last slide's stop is the end of the strip. An item still short of
+    // that end keeps its own stop: rounding the focal offset must not copy
+    // the previous one. Only the end is shared.
+    // https://m3.material.io/components/carousel/specs
+    let previous = Number.NEGATIVE_INFINITY;
     return finiteStops(raw.map((snap) => {
-      if (variant !== CAROUSEL_VARIANTS.MULTI_BROWSE) return Math.min(end, snap);
-      previous = Math.min(end, Math.max(previous, snap));
-      return previous;
+      const capped = Math.min(end, snap);
+      if (variant !== CAROUSEL_VARIANTS.MULTI_BROWSE) return capped;
+      if (capped >= end - 1e-4) {
+        previous = end;
+        return end;
+      }
+      const value = capped <= previous + 1 ? Math.min(end, previous + 2) : capped;
+      previous = value;
+      return value;
     }), end, pitch);
   };
   const maxOffset = maxScrollOffset(strategy, count);
@@ -336,7 +344,14 @@ const contained = (options: LayoutOptions, keylines: KeylineList): Layout | null
         placement.start = out.center - itemSize / 2;
         placement.inset = Math.max(0, (itemSize - visible) / 2);
         placement.fade = fadeRange > 0 ? Math.min(1, Math.max(0, (visible - strategy.minItemSize) / fadeRange)) : 1;
-        placement.offscreen = out.center + visible / 2 < -itemSize || out.center - visible / 2 > size + itemSize;
+        const lead = out.center - visible / 2;
+        const trail = out.center + visible / 2;
+        // A slide whose visible band misses the content box sits in the padding.
+        // Full-screen keeps one until it is a whole item past the edge.
+        // https://m3.material.io/components/carousel/specs
+        placement.offscreen = variant === CAROUSEL_VARIANTS.FULL_SCREEN
+          ? trail < -itemSize || lead > size + itemSize
+          : trail <= 0.5 || lead >= size - 0.5;
       };
     },
   };

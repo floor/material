@@ -194,6 +194,20 @@ describe("stops", () => {
     }
   });
 
+  test("an item short of the end does not share the previous stop", () => {
+    // A 760px strip with 16px on both sides, when that padding is removed twice.
+    // Specs read 2026-12-11: https://m3.material.io/components/carousel/specs
+    // Each item snaps on its own until the strip ends. Only the end is shared.
+    const layout = createLayout({ config: {}, variant: "multi-browse", gap: 8, padding: 16, size: 696, count: 8, reduced: false })!;
+    const snaps = Array.from({ length: 8 }, (_, i) => layout.stops.of(i, 0));
+    const end = layout.stops.bounds?.[1] ?? 0;
+    expect(snaps[4]).toBeCloseTo(1039.68, 1);
+    expect(snaps[5] ?? 0).toBeGreaterThan((snaps[4] ?? 0) + 1);
+    expect(snaps[5] ?? 0).toBeLessThan(end);
+    const inside = snaps.filter((stop) => stop < end - 0.5);
+    expect(new Set(inside).size).toBe(inside.length);
+  });
+
   test("the strip ends where the real number of slides ends", () => {
     for (const variant of ["multi-browse", "uncontained", "hero", "hero-center", "full-screen"] as const) for (const count of [1, 2, 3, 5, 8, 40]) {
       const layout = createLayout({ config: {}, variant, gap: 8, padding: 16, size: 360, count, reduced: false })!;
