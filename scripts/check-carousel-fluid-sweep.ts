@@ -152,14 +152,11 @@ const read = ({ widths, dirs, live, zoom, fixture }: { widths: number[]; dirs: s
     const lightItems = Array.from(host.children).filter(node => node.localName.endsWith("carousel-item"));
     const seen = shadowItems.length > 0 ? shadowItems : lightItems;
     const scroller = host.shadowRoot?.querySelector('[part="scroller"]');
-    const scrollerRect = scroller instanceof HTMLElement ? scroller.getBoundingClientRect() : null;
     const slides = seen.flatMap(node => {
       if (!(node instanceof HTMLElement)) return [];
       const rect = node.getBoundingClientRect();
       const style = getComputedStyle(node);
       if (style.display === "none" || style.visibility === "hidden" || rect.width <= 0 || rect.height <= 0) return [];
-      // Ignore slides clipped completely outside the scroller's inline box.
-      if (scrollerRect && (rect.right <= scrollerRect.left + 0.5 || rect.left >= scrollerRect.right - 0.5)) return [];
       const content = node.querySelector('[class$="__content"]');
       const painted = getComputedStyle(content ?? node);
       return [{
@@ -386,7 +383,7 @@ try {
         for (const motion of motions) {
           const before = await runMotion(engine, fixture, motion, false);
           const after = await runMotion(engine, fixture, motion, true);
-          const painted = (samples: Sample[]) => samples.some(sample => sample.dir === "ltr" && sample.slides.length >= 1);
+          const painted = (samples: Sample[]) => samples.some(sample => sample.dir === "ltr" && sample.slides.length > 1);
           assert(painted(before), `${engine} ${fixture} ${motion}: no slides before upgrade`);
           assert(painted(after), `${engine} ${fixture} ${motion}: no slides after upgrade`);
           const settled = new Map(after.map(sample => [`${sample.dir}:${sample.width}`, sample]));
@@ -410,7 +407,7 @@ try {
           for (const zoom of zoomLevels) {
             const before = await runZoom(engine, fixture, motion, false, zoom);
             const after = await runZoom(engine, fixture, motion, true, zoom);
-            const painted = before.some(sample => sample.dir === "ltr" && sample.width === 301 && sample.slides.length >= 1);
+            const painted = before.some(sample => sample.dir === "ltr" && sample.width === 301 && sample.slides.length > 1);
             assert(painted, `${engine} ${fixture} ${motion} zoom ${zoom}: no slides at 301 before upgrade`);
             const settled = new Map(after.map(sample => [`${sample.dir}:${sample.width}`, sample]));
             for (const sample of before) {
