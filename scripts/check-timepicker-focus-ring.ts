@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 // Input mode, hour field. A click paints the 2dp field outline and no ring.
-// Typing a digit after that click still paints no ring.
+// Typing a digit into that full field still paints no ring, and the value stays 02.
+// Selecting both digits and typing 9 replaces them. Pasting 123 leaves at most two digits.
 // Tab paints that outline and the 3dp ring 2dp outside it.
 // https://m3.material.io/components/time-pickers/specs read 2026-12-11.
 // md.comp.time-input.time-input-field.focus.outline.width is 2dp.
@@ -43,6 +44,18 @@ const bundle = await Bun.build({
 assert.ok(bundle.success, String(bundle.logs));
 const client = (await bundle.outputs[0]!.text()).replaceAll("\u0000", "\\u0000");
 
+const server = Bun.serve({
+  hostname: "127.0.0.1",
+  port: 0,
+  fetch() {
+    return new Response(
+      '<!doctype html><html lang="en" data-theme="baseline"><head><meta charset="utf-8"></head><body></body></html>',
+      { headers: { "Content-Type": "text/html; charset=utf-8" } },
+    );
+  },
+});
+const baseUrl = `http://localhost:${server.port}/`;
+
 type Stroke = {
   active: boolean;
   borders: string[];
@@ -78,7 +91,7 @@ const check = async (context: BrowserContext, engine: string): Promise<void> => 
   page.on("pageerror", (error) => errors.push(error.message));
   page.setDefaultTimeout(5000);
   try {
-    await page.setContent('<!doctype html><html lang="en" data-theme="baseline"><head><meta charset="utf-8"></head><body></body></html>');
+    await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
     await page.addStyleTag({ content: css });
     await page.addScriptTag({ content: client });
     await page.evaluate(() => {
@@ -97,7 +110,8 @@ const check = async (context: BrowserContext, engine: string): Promise<void> => 
     await hour.click();
     const clicked = await settle(page, { read: () => readHour(page) });
 
-    // A digit typed into the pointer-focused field keeps the mark, so no ring.
+    // The hour is already two digits. The extra digit is refused, and the
+    // pointer mark keeps the ring off.
     await page.keyboard.press("9");
     const typed = await settle(page, { read: () => readHour(page) });
     const typedValue = await hour.inputValue();
@@ -110,14 +124,62 @@ const check = async (context: BrowserContext, engine: string): Promise<void> => 
       tabbed = await settle(page, { read: () => readHour(page) });
     }
 
+    // Replacing the selection is a normal edit: both digits selected, then 9.
+    await hour.evaluate((el) => {
+      const input = el as HTMLInputElement;
+      input.focus();
+      input.setSelectionRange(0, 2);
+    });
+    await page.keyboard.press("9");
+    const replacedValue = await settle(page, { read: () => hour.inputValue() });
+
+    // A real paste: copy "123" from a live input via keyboard shortcut, then
+    // paste into the selected hour field. `seen` is what the paste event
+    // carried: an empty string means the paste never arrived.
+    await hour.evaluate((el) => {
+      const input = el as HTMLInputElement;
+      const root = input.closest("dialog") ?? input.ownerDocument.body;
+      const source = input.ownerDocument.createElement("input");
+      source.id = "copy-123";
+      source.type = "text";
+      source.value = "123";
+      root.append(source);
+      input.addEventListener("paste", (event) => {
+        const text = event.clipboardData?.getData("text/plain") ?? "";
+        if (text) (input as HTMLInputElement & { __seen?: string }).__seen = text;
+      });
+    });
+    await page.locator("#copy-123").evaluate((el) => {
+      const source = el as HTMLInputElement;
+      source.focus();
+      source.setSelectionRange(0, source.value.length);
+    });
+    await page.keyboard.press("ControlOrMeta+c");
+    await hour.evaluate((el) => {
+      const input = el as HTMLInputElement;
+      input.focus();
+      input.setSelectionRange(0, input.value.length);
+    });
+    await page.keyboard.press("ControlOrMeta+v");
+    const pasted = await settle(page, {
+      read: () => hour.evaluate((el) => {
+        const input = el as HTMLInputElement & { __seen?: string };
+        return { value: input.value, seen: input.__seen ?? "" };
+      }),
+    });
+
     const clickOk = !!clicked && clicked.active && outlined(clicked) && noRing(clicked);
-    const typeOk = !!typed && typed.active && outlined(typed) && noRing(typed) && typedValue.includes("9");
+    const typeOk = !!typed && typed.active && outlined(typed) && noRing(typed) && typedValue === "02";
     const tabOk = !!tabbed && tabbed.active && outlined(tabbed)
       && tabbed.outlineStyle === "solid" && tabbed.outlineWidth === "3px" && tabbed.outlineOffset === "2px";
-    console.log(`${engine} click ${JSON.stringify(clicked)} type ${JSON.stringify(typed)} value ${JSON.stringify(typedValue)} tab ${JSON.stringify(tabbed)}`);
+    const replaceOk = replacedValue === "9" || replacedValue === "09";
+    const pasteOk = !!pasted && pasted.seen === "123" && pasted.value.length <= 2 && /^\d*$/.test(pasted.value);
+    console.log(`${engine} click ${JSON.stringify(clicked)} type ${JSON.stringify(typed)} value ${JSON.stringify(typedValue)} tab ${JSON.stringify(tabbed)} replace ${JSON.stringify(replacedValue)} paste ${JSON.stringify(pasted)}`);
     if (!clickOk) failures.push(`${engine} click: expected a 2px outline and no ring, got ${JSON.stringify(clicked)}`);
-    if (!typeOk) failures.push(`${engine} type: expected a 2px outline and no ring after typing 9, got ${JSON.stringify(typed)} value ${JSON.stringify(typedValue)}`);
+    if (!typeOk) failures.push(`${engine} type: expected the hour to stay 02 with a 2px outline and no ring, got ${JSON.stringify(typed)} value ${JSON.stringify(typedValue)}`);
     if (!tabOk) failures.push(`${engine} tab: expected a 2px outline and a 3px ring at +2px, got ${JSON.stringify(tabbed)}`);
+    if (!replaceOk) failures.push(`${engine} replace: expected the selected hour to become 9, got ${JSON.stringify(replacedValue)}`);
+    if (!pasteOk) failures.push(`${engine} paste: expected at most 2 digits after pasting 123, got ${JSON.stringify(pasted)}`);
     assert.deepEqual(errors, []);
   } finally {
     await page.close();
@@ -125,19 +187,27 @@ const check = async (context: BrowserContext, engine: string): Promise<void> => 
 };
 
 const options = { viewport: { width: 800, height: 700 }, reducedMotion: "reduce" } as const;
-const chromium = await launchChromium({ headless: true, ...options });
 try {
-  await check(chromium, "chromium");
-} finally {
-  await chromium.close();
-}
-for (const [engine, launcher] of Object.entries({ firefox, webkit })) {
-  const browser = await launcher.launch({ headless: true });
+  const chromium = await launchChromium({ headless: true, ...options });
   try {
-    await check(await browser.newContext(options), engine);
+    await check(chromium, "chromium");
   } finally {
-    await browser.close();
+    await chromium.close();
   }
+  const firefoxBrowser = await firefox.launch({ headless: true });
+  try {
+    await check(await firefoxBrowser.newContext(options), "firefox");
+  } finally {
+    await firefoxBrowser.close();
+  }
+  const webkitBrowser = await webkit.launch({ headless: true });
+  try {
+    await check(await webkitBrowser.newContext(options), "webkit");
+  } finally {
+    await webkitBrowser.close();
+  }
+} finally {
+  server.stop(true);
 }
 
 assert.equal(failures.length, 0, failures.join("\n"));
