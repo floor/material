@@ -1,9 +1,9 @@
-// src/components/carousel/engine/landing.ts
+// src/core/scroll/landing.ts
 //
 // The stop a throw lands on: from a position, in a direction, for as far as its
 // speed would carry it. Always at least one stop on.
 
-import type { Stops } from "./geometry";
+import type { Stops } from "./track";
 
 export type Ahead = (stops: Stops, position: number, way: number, travel: number) => number;
 
