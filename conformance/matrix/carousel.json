@@ -402,11 +402,11 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/carousel/Carousel.kt#L819"
         },
         "material": {
-          "value": "8px",
+          "value": "8.01px",
           "engines": null
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "drift"
         },
         "note": "Compose has a configurable gap or content padding. This row compares default values. The reference choice is pending.",
@@ -938,7 +938,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "b03ef9c7a57c23058ae430890970cedbc1db22d013b1145a827742d08172be27",
-    "measurementHash": "5ae0e1f2e252818aacb91746195937147e808d261ef21c84f6cd2285d077d212"
+    "inputHash": "38ba2acd1dbf60e074b1ee27ca468d1d8de948abee3527ebc90bba237b11b41c",
+    "measurementHash": "89a079723fbf3be43db8aea6eac80193fbe335910de47cf9e7684e2ecb61f80e"
   }
 }
