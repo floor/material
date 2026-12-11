@@ -124,7 +124,9 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
   const vertical = variant === CAROUSEL_VARIANTS.FULL_SCREEN;
   // Hero and full-screen show one slide at a time: a throw goes one stop.
   const single = variant !== CAROUSEL_VARIANTS.MULTI_BROWSE && variant !== CAROUSEL_VARIANTS.UNCONTAINED;
-  const cornerRadius = config.cornerRadius ?? CAROUSEL_DEFAULTS.CORNER_RADIUS;
+  // Full-screen is edge-to-edge. An authored radius, including 28, stays.
+  // https://m3.material.io/components/carousel/specs
+  const cornerRadius = config.cornerRadius ?? (vertical ? 0 : CAROUSEL_DEFAULTS.CORNER_RADIUS);
   const corner = cornerRadius === CAROUSEL_DEFAULTS.CORNER_RADIUS
     ? cornerToken("extra-large", cornerRadius, config.prefix)
     : `${cornerRadius}px`;

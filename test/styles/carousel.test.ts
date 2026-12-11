@@ -87,6 +87,12 @@ describe('carousel stylesheet', () => {
     expect(value('.mtrl-carousel__item', 'border-radius')).toBe(`var(--mtrl-carousel-corner, ${corner(28)})`);
   });
 
+  test('a full-screen item is square unless a corner is set', () => {
+    // Specs read 2026-12-11: https://m3.material.io/components/carousel/specs
+    // The full-screen table has no corner radius.
+    expect(value('.mtrl-carousel--vertical .mtrl-carousel__item', 'border-radius')).toBe('var(--mtrl-carousel-corner, 0px)');
+  });
+
   test('text over the image fades with the item size', () => {
     expect(value('.mtrl-carousel__content', 'opacity')).toBe('var(--mtrl-carousel-fade, 1)');
     expect(value('.mtrl-carousel__content', 'background')).toContain('var(--mtrl-sys-color-scrim)');
