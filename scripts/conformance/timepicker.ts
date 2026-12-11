@@ -113,6 +113,8 @@ for (const type of ["dial", "input"] as const) {
   };
   if (type === "input") {
     add("scroll", { ...setup, experimental: "scroll" });
+    add("scroll-rtl", { ...setup, experimental: "scroll", direction: "rtl" }, "light", 0, "rest", piece("scroll-field"));
+    add("scroll-24h/rtl", { ...setup, experimental: "scroll", format: "24h", direction: "rtl" }, "light", 0, "rest", piece("scroll-field"));
     for (const state of ["hover", "focus", "pressed"] as const) {
       add(`scroll-period-selected/${state}`, { ...setup, experimental: "scroll" }, "light", 0, state, selectedPeriod);
     }
@@ -120,6 +122,7 @@ for (const type of ["dial", "input"] as const) {
     add("inline", { ...setup, experimental: "inline" });
     for (const scheme of ["light", "dark"] as const) {
       add(`scroll/${scheme}`, { ...setup, experimental: "scroll" }, scheme, 0, "rest", piece("scroll-field"));
+      add(`scroll-24h/${scheme}`, { ...setup, experimental: "scroll", format: "24h" }, scheme, 0, "rest", piece("scroll-field"));
       add(`scroll-hover/${scheme}`, { ...setup, experimental: "scroll" }, scheme, 0, "hover", piece("scroll-field"));
       add(`scroll-active/${scheme}`, { ...setup, experimental: "scroll", toggleToInput: true }, scheme, 0, "focus", piece("hours"));
       add(`scroll-disabled/${scheme}`, { ...setup, experimental: "inline-scroll", disabled: true }, scheme, 0, "rest", ".mtrl-time-picker__inline .mtrl-time-picker__scroll-field");
@@ -244,6 +247,8 @@ addCapture("inline/period-selected/rest", "input", ".mtrl-time-picker__inline .m
 
 await runFieldFixture("timepicker", cases, id => id.includes("/v3/") ? ["stateTarget"]
   : id === "input/scroll" || id.startsWith("input/scroll-period-") ? ["surface", "content", "actions", "actionButtons", "scroll", "separator", "period", "selectedPeriod", "restPeriod"]
+  : id === "input/scroll-rtl" ? ["surface", "content", "actions", "actionButtons", "scroll", "scrollSelectedItem", "scrollNextItem", "scrollSelectedLabel", "scrollUnselectedLabel", "scrollUnselectedPainted", "separator", "period", "selectedPeriod", "restPeriod"]
+  : id.startsWith("input/scroll-24h/") ? ["surface", "content", "actions", "actionButtons", "scroll", "scrollSelectedItem", "scrollNextItem", "scrollSelectedLabel", "scrollUnselectedLabel", "scrollUnselectedPainted", "separator"]
   : id.startsWith("input/scroll/") || id.startsWith("input/scroll-hover/") ? ["scroll", "scrollSelectedItem", "scrollNextItem", "scrollSelectedLabel", "scrollUnselectedLabel", "scrollUnselectedPainted"]
   : id.startsWith("input/scroll-active/") ? ["hours"]
   : id.startsWith("input/scroll-disabled/") ? ["inlineScroll", "inlineScrollSelectedLabel"]

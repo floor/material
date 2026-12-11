@@ -9393,36 +9393,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "#FFFFFF",
-          "engines": {
-            "chromium": "#FFFFFF",
-            "webkit": "#E8E8E9"
-          },
+          "value": "SurfaceContainerLowest",
+          "engines": null,
           "resolved": {
             "light": "#FFFFFF",
             "dark": "#0F0D13",
             "seed": "#FFFFFF"
-          },
-          "resolvedEngines": {
-            "chromium": {
-              "light": "#FFFFFF",
-              "dark": "#0F0D13",
-              "seed": "#FFFFFF"
-            },
-            "webkit": {
-              "light": "#E8E8E9",
-              "dark": "#242228",
-              "seed": "#E8E8E8"
-            }
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "The measured colour does not resolve to a unique theme role across all three themes.",
-        "issue": null,
-        "candidate": true
+        "note": "",
+        "issue": null
       },
       {
         "id": "timepicker/probe/scroll-field/container-disabled-opacity",
@@ -9448,15 +9432,16 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "0.38",
+          "value": "1",
           "engines": null
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "timepicker/probe/scroll-field/container-height",
@@ -9701,11 +9686,8 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "0.1",
-          "engines": {
-            "chromium": "0.1",
-            "webkit": "0"
-          }
+          "value": "0",
+          "engines": null
         },
         "status": {
           "spec": "drift",
@@ -9740,18 +9722,14 @@
         },
         "material": {
           "value": "0.08",
-          "engines": {
-            "chromium": "0.08",
-            "webkit": "0"
-          }
+          "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "timepicker/probe/scroll-field/item-disabled-opacity",
@@ -9777,16 +9755,15 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "1",
+          "value": "0.38",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "timepicker/probe/scroll-field/item-selected-color",
@@ -9862,8 +9839,8 @@
             "font": "Roboto, sans-serif",
             "size": "57px",
             "weight": "500",
-            "lineHeight": "64px",
-            "tracking": "0px"
+            "lineHeight": "57px",
+            "tracking": "-0.25px"
           }
         },
         "status": {
@@ -9948,8 +9925,8 @@
             "font": "Roboto, sans-serif",
             "size": "45px",
             "weight": "400",
-            "lineHeight": "52px",
-            "tracking": "0px"
+            "lineHeight": "45px",
+            "tracking": "-0.25px"
           }
         },
         "status": {
@@ -9984,15 +9961,16 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "16px",
+          "value": "0px",
           "engines": null
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "timepicker/probe/scroll-field/state-layer-color",
@@ -10023,7 +10001,7 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "#EDEDED",
+          "value": "OnSurface",
           "engines": null,
           "resolved": {
             "light": "#EDEDED",
@@ -10032,12 +10010,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "The measured colour does not resolve to a unique theme role across all three themes.",
-        "issue": null,
-        "candidate": true
+        "note": "",
+        "issue": null
       },
       {
         "id": "timepicker/probe/time-input/time-input-field/separator/color",
@@ -10779,7 +10756,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "a67c8c8c048dd011dbfc8fb83b1f2d772b920f3685b63b9872659cbbccfb1fff",
-    "measurementHash": "c5df8f011a9e667f771c55db2c615b4d88e48401f60094bf600e67ed065c0c4d"
+    "inputHash": "74dbf2953478f1ba4de2fd25b7f8724315e134e57264021db7f4fbfd7f19a14f",
+    "measurementHash": "9263994e1e94c3918df742d7c2c0c280725a6d90985c82e470dacc94b735acb6"
   }
 }
