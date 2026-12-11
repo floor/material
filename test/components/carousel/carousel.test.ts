@@ -489,21 +489,25 @@ describe('carousel reduced motion variant preservation', () => {
     expect(items[0]!.style.height).toBe('600px');
   });
 
-  test('hero variant keeps container or capped width under reduced motion', () => {
+  test('hero variant sizes every item identically with next item partially shown under reduced motion', () => {
     const carousel = createCarousel({ variant: 'hero', slides });
     sized(carousel, 600, 200);
     carousel.addSlide({ image: 'd.jpg' });
     const items = carousel.element.querySelectorAll<HTMLElement>('.mtrl-carousel__item');
-    // The 16dp is the scroller's padding, outside this content box.
-    expect(items[0]!.style.width).toBe('600px');
+    // 600px content box - 8px gap - 40px small peek = 552px for every item.
+    expect(items[0]!.style.width).toBe('552px');
+    expect(items[1]!.style.width).toBe('552px');
+    expect(items[1]!.style.visibility).not.toBe('hidden');
   });
 
-  test('hero-center variant keeps container or capped width under reduced motion', () => {
+  test('hero-center variant sizes every item identically with next item partially shown under reduced motion', () => {
     const carousel = createCarousel({ variant: 'hero-center', slides });
     sized(carousel, 600, 200);
     carousel.addSlide({ image: 'd.jpg' });
     const items = carousel.element.querySelectorAll<HTMLElement>('.mtrl-carousel__item');
-    expect(items[0]!.style.width).toBe('600px');
+    expect(items[0]!.style.width).toBe('552px');
+    expect(items[1]!.style.width).toBe('552px');
+    expect(items[1]!.style.visibility).not.toBe('hidden');
   });
 
   test('multi-browse variant keeps preferred item width under reduced motion', () => {
