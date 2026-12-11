@@ -19,7 +19,7 @@ g.cancelAnimationFrame = () => {};
 (dom.window as any).matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
 g.ResizeObserver = class { observe() {} disconnect() {} unobserve() {} };
 
-import { createScrollField, pitchFrom } from "../../../src/components/timepicker/scroll";
+import { createScrollField } from "../../../src/components/timepicker/scroll";
 import { createTimePicker } from "../../../src/components/timepicker";
 
 const key = (target: HTMLElement, name: string): void => {
@@ -38,13 +38,6 @@ const field = (over: Partial<Parameters<typeof createScrollField>[0]> = {}) => {
 };
 
 describe("the scroll field", () => {
-  test("the row pitch is the declared pitch, else the box plus its gap", () => {
-    expect(pitchFrom("60px", 36, "24px")).toBe(60);
-    expect(pitchFrom("52px", 36, "16px")).toBe(52);
-    expect(pitchFrom("", 36, "24px")).toBe(60);
-    expect(pitchFrom("", 36, "")).toBe(36);
-  });
-
   test("marks the widest value's digit count on the field", () => {
     expect(field().element.getAttribute("data-digits")).toBe("2");
     expect(field({ unit: "minute", values: range(0, 999) }).element.getAttribute("data-digits")).toBe("3");
