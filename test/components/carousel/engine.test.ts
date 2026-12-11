@@ -43,6 +43,22 @@ describe('carousel keylines', () => {
     expect(items[0]!.offset - items[0]!.size / 2).toBeCloseTo(0, 5);
   });
 
+  test('multi-browse at a 682px host shows a large, a medium and a small item', () => {
+    // Specs read 2026-12-11: https://m3.material.io/components/carousel/specs
+    // page: "shows at least one large, medium, and small carousel item".
+    // The host is 682px. 16px on both sides leaves a 650px content box.
+    const items = nonAnchors(multiBrowseKeylines(682 - 32, 280, 8, 10, rules));
+    const large = items.filter((k) => k.isFocal);
+    const rest = items.filter((k) => !k.isFocal);
+    const small = rest.filter((k) => k.size <= rules.maxSmallSize);
+    const medium = rest.filter((k) => k.size > rules.maxSmallSize);
+    expect(large.length).toBeGreaterThan(0);
+    expect(medium.length).toBe(1);
+    expect(small.length).toBe(1);
+    expect(large[0]!.size).toBeGreaterThan(medium[0]!.size);
+    expect(medium[0]!.size).toBeGreaterThan(small[0]!.size);
+  });
+
   test('multi-browse adds large items as the container grows', () => {
     expect(sizes(multiBrowseKeylines(360, 280, 8, 10, rules))).toEqual([296, 56]);
     expect(sizes(multiBrowseKeylines(800, 280, 8, 10, rules))).toEqual([280, 280, 168, 48]);
