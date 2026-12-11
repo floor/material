@@ -235,6 +235,15 @@ scenario(variants, {
       const button = document.createElement("button");
       button.type = "button";
       button.textContent = caption;
+      // A native button keeps a black glyph and border. On the dark surface
+      // (#141218) that is about 1:1. on-surface and outline follow the theme
+      // and clear 3:1 in both schemes. appearance:none so WebKit paints them.
+      button.style.color = "var(--mtrl-sys-color-on-surface)";
+      button.style.backgroundColor = "transparent";
+      button.style.border = "1px solid var(--mtrl-sys-color-outline)";
+      button.style.appearance = "none";
+      button.style.setProperty("-webkit-appearance", "none");
+      button.style.padding = "4px 12px";
       button.addEventListener("click", action);
       controls.append(button);
     }
