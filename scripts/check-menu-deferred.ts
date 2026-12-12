@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 /** Packed public entries, styled input, deterministic network gates. Build in CI first. */
 import assert from "node:assert/strict";
+import { rmSync } from "node:fs";
 import { copyFile, mkdir, mkdtemp, readFile, symlink, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { build } from "vite";
@@ -534,6 +535,7 @@ console.log(JSON.stringify({customPreupgrade:preupgradeStyles('lazy-test'),close
 } finally {
   await writeFile(join(artifacts, "progress.json"), JSON.stringify({ results }, null, 2));
   await browser.close(); await fixture.cleanup();
+  rmSync(scratch, { recursive: true, force: true });
 }
 
 async function shown(page: Page, gesture: string): Promise<void> {
