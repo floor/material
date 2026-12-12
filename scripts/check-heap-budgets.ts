@@ -22,8 +22,8 @@ import { join, relative, resolve } from "node:path";
 import type { CDPSession, Page } from "playwright";
 import { launchChromium } from "./browser-profile";
 import {
-  CEILING_BLIND_SPOT, commitIdleCeiling, heapWarmupCount, idleRowIsNamedNoisy, NOISY_IDLE_ROWS,
-  readIdleCeilingRuns, replaceIdleCeiling, reviewIdleCeiling,
+  applyIdleCeilingEdits, CEILING_BLIND_SPOT, commitIdleCeiling, heapWarmupCount, idleRowIsNamedNoisy,
+  NOISY_IDLE_ROWS, readIdleCeilingRuns, reviewIdleCeiling,
 } from "./heap-ceiling";
 import {
   formatIdle, HEAP_CALCULATION, HEAP_COMMAND, HEAP_JSON, HEAP_MARKDOWN, idleMeasurement, renderHeapMarkdown,
@@ -852,10 +852,10 @@ try {
     failures.push(`batch surviving m-button elements ${maxBatchSurv} !== 0`);
   }
 
-  if (write && ceilingEdits.length > 0) {
-    let source = read(join(root, "scripts/check-heap-budgets.ts"));
-    for (const edit of ceilingEdits) source = replaceIdleCeiling(source, edit.id, edit.kind, edit.ceiling);
-    await Bun.write(join(root, "scripts/check-heap-budgets.ts"), source);
+  if (write) {
+    const source = read(join(root, "scripts/check-heap-budgets.ts"));
+    const rewritten = applyIdleCeilingEdits(source, failures, ceilingEdits);
+    if (rewritten !== undefined) await Bun.write(join(root, "scripts/check-heap-budgets.ts"), rewritten);
   }
   if (report) {
     const directory = output ? resolve(output) : root;
