@@ -8,7 +8,7 @@ import { dirname, join, resolve } from "node:path";
 import { checkMatrixProvenance, matrixMeasurementHash, sourceHash } from "../../scripts/check-matrix-provenance";
 
 import { migrateMatrix } from "../../scripts/conformance/matrix-migrate";
-import { componentPath, matrixJson, readMatrix } from "../../scripts/conformance/matrix-store";
+import { componentPath, matrixIndexPath, matrixJson, readMatrix } from "../../scripts/conformance/matrix-store";
 
 const roots: string[] = [];
 const reference = {
@@ -141,7 +141,7 @@ test.each([
   await expect(checkMatrixProvenance(root)).resolves.toEqual({ ok: false, reason: expect.stringContaining(reason) });
 });
 
-test("generation refuses a 16px build after the source changes to 17px and proceeds after rebuilding", async () => {
+async function generatorFixture() {
   const root = tempRoot();
   const repo = resolve(import.meta.dir, "../..");
   // Use the real generator and a single probe that reads the built fixture module.
@@ -179,24 +179,30 @@ test("generation refuses a 16px build after the source changes to 17px and proce
     write(root, "dist/source-hash", `${await sourceHash(root)}\n`);
   };
 
+  const generate = (check: boolean, options?: { components?: string[] }) => generateMatrix(entries, check, options);
+  return { root, matrix, rebuild, generate };
+}
+
+test("generation refuses a 16px build after the source changes to 17px and proceeds after rebuilding", async () => {
+  const { root, matrix, rebuild, generate } = await generatorFixture();
   write(root, "src/index.ts", 'export const padding = "16px";\n');
   await rebuild();
-  await generateMatrix(entries, false);
+  await generate(false);
   const previous = await matrix.text();
   expect(JSON.parse(previous).components[0].properties[0].material.value).toBe("16px");
 
   const stamp = join(root, "dist/source-hash");
   const previousStamp = await Bun.file(stamp).text();
   rmSync(stamp);
-  await expect(generateMatrix(entries, false)).rejects.toThrow("dist/source-hash is missing or empty. Run bun run build");
+  await expect(generate(false)).rejects.toThrow("dist/source-hash is missing or empty. Run bun run build");
   await Bun.write(stamp, previousStamp);
 
   write(root, "src/index.ts", 'export const padding = "17px";\n');
-  await expect(generateMatrix(entries, false)).rejects.toThrow("dist/source-hash differs from src/ content. Run bun run build");
+  await expect(generate(false)).rejects.toThrow("dist/source-hash differs from src/ content. Run bun run build");
   expect(await matrix.text()).toBe(previous);
 
   await rebuild();
-  await generateMatrix(entries, false);
+  await generate(false);
   const measured = await matrix.json();
   expect(measured.components[0].properties[0].material.value).toBe("17px");
   expect(measured.sourceHash).toBe(await sourceHash(root));
@@ -204,16 +210,16 @@ test("generation refuses a 16px build after the source changes to 17px and proce
 
   await migrateMatrix(root);
   expect(matrixJson(await readMatrix(root))).toBe(matrixJson(measured));
-  await generateMatrix(entries, true, { components: ["bottom-app-bar"] });
+  await generate(true, { components: ["bottom-app-bar"] });
 
   write(root, "src/index.ts", 'export const padding = "18px";\n');
   await expect(checkMatrixProvenance(root)).resolves.toEqual({
     ok: false, reason: "measurement inputs changed for: bottom-app-bar",
   });
-  await expect(generateMatrix(entries, false, { components: ["bottom-app-bar"] })).rejects.toThrow("dist/source-hash differs");
+  await expect(generate(false, { components: ["bottom-app-bar"] })).rejects.toThrow("dist/source-hash differs");
   await rebuild();
-  await generateMatrix(entries, false, { components: ["bottom-app-bar"] });
-  await generateMatrix(entries, true, { components: ["bottom-app-bar"] });
+  await generate(false, { components: ["bottom-app-bar"] });
+  await generate(true, { components: ["bottom-app-bar"] });
   await expect(checkMatrixProvenance(root)).resolves.toEqual({ ok: true, sourceHash: await sourceHash(root) });
 
   const path = componentPath("bottom-app-bar");
@@ -224,6 +230,67 @@ test("generation refuses a 16px build after the source changes to 17px and proce
     ok: false, reason: "bottom-app-bar rows or inputHash differ from the measurement record",
   });
 });
+
+const nextPublication = { ...reference, materialCommit: "d".repeat(40), measured: "2024-03-01" };
+const fixtureComponent = { components: ["bottom-app-bar"] };
+
+async function splitGeneratorFixture() {
+  const fixture = await generatorFixture();
+  write(fixture.root, "src/index.ts", 'export const padding = "16px";\n');
+  await fixture.rebuild();
+  await fixture.generate(false);
+  await migrateMatrix(fixture.root);
+  return fixture;
+}
+
+async function generateInFreshProcess(root: string, components?: string[], check = false) {
+  const command = `
+    import { generateMatrix } from "./scripts/conformance/matrix";
+    await generateMatrix(new Map([["bottom-app-bar", "bottom-app-bar"]]), ${check}, ${JSON.stringify({ components })});
+  `;
+  const child = Bun.spawn([process.execPath, "-e", command], { cwd: root, stdout: "pipe", stderr: "pipe" });
+  const [, error, status] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
+  if (status !== 0) throw new Error(error);
+}
+
+test.each([["full", undefined], ["component-scoped", fixtureComponent.components]] as const)(
+  "a %s no-content regeneration preserves the exact index bytes",
+  async (_mode, selection) => {
+    const { root, rebuild } = await splitGeneratorFixture();
+    const index = Bun.file(join(root, matrixIndexPath));
+    const previous = await index.text();
+    const record = Bun.file(join(root, componentPath("bottom-app-bar")));
+    const measured = await record.json();
+    write(root, "conformance/reference.json", matrixJson(nextPublication));
+    write(root, "src/index.ts", '// Rebuilt without changing geometry.\nexport const padding = "16px";\n');
+    await rebuild();
+
+    await generateInFreshProcess(root, selection);
+    expect(await index.text()).toBe(previous);
+    const refreshed = await record.json();
+    expect(refreshed.component).toEqual(measured.component);
+    expect(refreshed.provenance.inputHash).not.toBe(measured.provenance.inputHash);
+    expect(await Bun.file(join(root, "conformance/reference.json")).json()).toEqual(reference);
+    await expect(checkMatrixProvenance(root)).resolves.toEqual({ ok: true, sourceHash: await sourceHash(root) });
+    await generateInFreshProcess(root, selection, true);
+  },
+);
+
+test("a changed measured row advances the publication metadata in a component-scoped regeneration", async () => {
+  const { root, rebuild } = await splitGeneratorFixture();
+  write(root, "conformance/reference.json", matrixJson(nextPublication));
+  write(root, "src/index.ts", 'export const padding = "17px";\n');
+  await rebuild();
+
+  await generateInFreshProcess(root, fixtureComponent.components);
+  const publication = await Bun.file(join(root, matrixIndexPath)).json();
+  expect(publication).toMatchObject({ commit: nextPublication.materialCommit, measured: nextPublication.measured });
+  const record = await Bun.file(join(root, componentPath("bottom-app-bar"))).json();
+  expect(record.component.properties[0].material.value).toBe("17px");
+  await expect(checkMatrixProvenance(root)).resolves.toEqual({ ok: true, sourceHash: await sourceHash(root) });
+  await generateInFreshProcess(root, fixtureComponent.components, true);
+});
+
 
 function git(root: string, ...args: string[]): string {
   const result = Bun.spawnSync(["git", "-C", root, ...args], { stdout: "pipe", stderr: "pipe" });

@@ -3,8 +3,7 @@
 /**
  * Build first. With --sizes, run size:check first for analysis/package-size.json.
  *
- * README.md is what GitHub shows and npm-readme.md is what npm shows (publish.yml
- * packs it as the package's README.md). This checks what both say against the
+ * GitHub and npm display the same README.md. This checks it against the
  * packed package, the one createPackageFixture() installs:
  *
  * - every `typescript` and `tsx` block, and the module script of every `html`
@@ -26,8 +25,8 @@
  *   them);
  * - readability: no paragraph or list item over about four rendered lines, no
  *   sentence with more than two inline code spans (tables and fences apart);
- * - links: an anchor names a heading of the same file, a relative link names a
- *   file of the repository (README.md only: npm-readme.md has none), and a link
+ * - links: an anchor names a heading of the same file, other links use HTTPS,
+ *   and a link
  *   to this repository's CHANGELOG.md on GitHub names one of its headings.
  *
  * With `--online` it also fetches every external link and fails on anything but
@@ -102,13 +101,10 @@ if (process.argv.includes("--sizes")) {
       }
     });
   }
-  if (readmeSizeTable(docs[0].text) !== readmeSizeTable(docs[1].text)) {
-    fail("README.md and npm-readme.md have different sizes tables");
-  }
 }
 
 // ── Readability ───────────────────────────────────────────────────
-// Two rules a script can hold, of the four the READMEs follow (the other two are
+// Two rules a script can hold, of the four the README follows (the other two are
 // a reviewer's: what reads as a specification lives on md3.io with a link, and
 // three or more parallel items are a list or a table):
 //
@@ -116,14 +112,11 @@ if (process.argv.includes("--sizes")) {
 //   characters of the text as rendered (GitHub's README column holds about 110);
 // - a sentence has at most two inline code spans.
 //
-// Tables, fences, headings and comments are not prose. The list between the
-// markup-attributes markers is left out: test/ssr/markup-attributes.test.ts
-// holds its lines to one form, `attribute` on `<m-element>`, with a condition.
+// Tables, fences, headings and comments are not prose.
 const MAX_PARAGRAPH = 440;
 const MAX_SPANS = 2;
 for (const doc of docs) {
-  const prose = doc.prose.replace(/<!-- markup-attributes -->[\s\S]*?<!-- \/markup-attributes -->/, "");
-  const units = prose.split(/\n{2,}/).flatMap(paragraph => /^- /m.test(paragraph) ? paragraph.split(/\n(?=- )/) : [paragraph])
+  const units = doc.prose.split(/\n{2,}/).flatMap(paragraph => /^- /m.test(paragraph) ? paragraph.split(/\n(?=- )/) : [paragraph])
     .map(unit => unit.trim()).filter(unit => unit && !/^(?:#|\||<!--)/.test(unit));
   for (const unit of units) {
     const rendered = unit.replace(/\]\([^)]*\)/g, "]").replace(/[`*[\]]/g, "").replace(/\s+/g, " ");
@@ -142,16 +135,14 @@ for (const doc of docs) {
   for (const link of doc.links) {
     if (link.startsWith("#")) {
       if (!doc.slugs.has(link.slice(1))) fail(`${doc.file}: ${link} names no heading of the file`);
-    } else if (/^https?:\/\//.test(link)) {
+    } else if (/^https:\/\//.test(link)) {
       external.add(link);
       const anchor = link.startsWith(`${REPOSITORY}/blob/main/CHANGELOG.md#`) ? link.split("#")[1] : undefined;
       if (anchor !== undefined && !changelogSlugs.has(anchor)) fail(`${doc.file}: ${link} names no heading of CHANGELOG.md`);
       const path = new RegExp(`^${REPOSITORY}/blob/main/([^#]+)`).exec(link)?.[1];
       if (path && !existsSync(path)) fail(`${doc.file}: ${link} names no file of the repository`);
-    } else if (doc.file === "npm-readme.md") {
-      fail(`${doc.file}: ${link} is a relative link; npm's page needs the full address`);
-    } else if (!existsSync(link.split("#")[0])) {
-      fail(`${doc.file}: ${link} names no file of the repository`);
+    } else {
+      fail(`${doc.file}: ${link} must be an absolute HTTPS link or a heading in this file`);
     }
   }
 }
@@ -200,9 +191,9 @@ try {
     peerDependenciesMeta: Record<string, { optional?: boolean }>;
   };
   // "Zero dependencies", and every framework an optional peer.
-  assert.deepEqual(published.dependencies ?? {}, {}, "The package has dependencies: both READMEs say it has none");
+  assert.deepEqual(published.dependencies ?? {}, {}, "The package has dependencies: README.md says it has none");
   for (const peer of Object.keys(published.peerDependencies)) {
-    assert(published.peerDependenciesMeta[peer]?.optional, `${peer} is not an optional peer: both READMEs say each framework is`);
+    assert(published.peerDependenciesMeta[peer]?.optional, `${peer} is not an optional peer: README.md says each framework is`);
   }
   // solid-js 2 drops solid-js/web, which material/solid imports.
   assert.equal(published.peerDependencies["solid-js"], ">=1.8 <2");

@@ -1,3 +1,4 @@
+import { installGlobals } from '../../dom-globals';
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { JSDOM } from 'jsdom';
 import createFab from '../../../src/components/fab';
@@ -8,16 +9,32 @@ let buttons: Array<ReturnType<typeof createFab> | ReturnType<typeof createExtend
 const icon = '<svg data-icon="add" viewBox="0 0 24 24"><path d="M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z"/></svg>';
 const nextIcon = '<svg data-icon="edit" viewBox="0 0 24 24"><path d="M4 4h16v16H4z"></path></svg>';
 const variants = ['primary-container', 'secondary-container', 'tertiary-container', 'primary', 'secondary', 'tertiary'] as const;
+let restoreDOM: (() => void) | undefined;
 beforeEach(() => {
   dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true });
-  for (const name of ['window', 'document', 'HTMLElement', 'HTMLButtonElement', 'Element', 'Node', 'Event', 'CustomEvent', 'MouseEvent', 'KeyboardEvent']) {
-    Object.defineProperty(globalThis, name, { configurable: true, writable: true, value: name === 'window' ? dom.window : Reflect.get(dom.window, name) });
-  }
-  globalThis.requestAnimationFrame = dom.window.requestAnimationFrame.bind(dom.window);
-  globalThis.cancelAnimationFrame = dom.window.cancelAnimationFrame.bind(dom.window);
+  restoreDOM = installGlobals({
+    window: dom.window,
+    document: dom.window.document,
+    HTMLElement: dom.window.HTMLElement,
+    HTMLButtonElement: dom.window.HTMLButtonElement,
+    Element: dom.window.Element,
+    Node: dom.window.Node,
+    Event: dom.window.Event,
+    CustomEvent: dom.window.CustomEvent,
+    MouseEvent: dom.window.MouseEvent,
+    KeyboardEvent: dom.window.KeyboardEvent,
+    requestAnimationFrame: dom.window.requestAnimationFrame.bind(dom.window),
+    cancelAnimationFrame: dom.window.cancelAnimationFrame.bind(dom.window),
+  }, () => dom.window.close());
   buttons = [];
 });
-afterEach(() => { buttons.forEach(b => b.destroy()); dom.window.close(); });
+afterEach(() => {
+  try {
+    buttons.forEach(b => b.destroy());
+  } finally {
+    restoreDOM?.();
+  }
+});
 const attach = <T extends ReturnType<typeof createFab> | ReturnType<typeof createExtendedFab>>(button: T): T => {
   document.body.append(button.element); buttons.push(button); return button;
 };

@@ -111,6 +111,24 @@ describe('slider handle', () => {
     slider.setValue(60);
     expect(handle.getAttribute('aria-valuetext')).toBe('60%');
   });
+
+  test('announces discrete stop names through aria-valuetext via valueFormatter', async () => {
+    const stops: Record<number, string> = { 0: 'Off', 50: 'Mid', 100: 'Full' };
+    const slider = await mount({
+      min: 0,
+      max: 100,
+      step: 50,
+      value: 0,
+      ticks: true,
+      valueFormatter: (v) => stops[v] ?? String(v),
+    });
+    const [handle] = handles(slider);
+    for (const [value, label] of [[0, 'Off'], [50, 'Mid'], [100, 'Full']] as const) {
+      slider.setValue(value);
+      expect(handle.getAttribute('aria-valuetext')).toBe(label);
+      expect(slider.element.querySelector('.mtrl-slider__value')?.textContent).toBe(label);
+    }
+  });
 });
 
 describe('slider value', () => {
@@ -328,12 +346,12 @@ describe('slider appearance', () => {
     // the ticks arrived — on the track's very edge, a step away from the scale.
     const slider = await mount({ step: 10, value: 0 });
     const [handle] = handles(slider);
-    expect(handle.style.left).toBe('calc(0% + 6px)');
+    expect(handle.style.insetInlineStart).toBe('calc(0% + 6px)');
     slider.showTicks(true);
     await wait();
-    expect(handle.style.left).toBe('calc(0% + 6px)');
+    expect(handle.style.insetInlineStart).toBe('calc(0% + 6px)');
     slider.setValue(50);
-    expect(handle.style.left).toBe('calc(50% + 0px)');
+    expect(handle.style.insetInlineStart).toBe('calc(50% + 0px)');
   });
 
   test('ticks show only on a discrete slider', async () => {
@@ -532,23 +550,23 @@ describe('slider track geometry', () => {
   };
   const segments = (slider: { element: HTMLElement }) =>
     Array.from(slider.element.querySelectorAll<HTMLElement>('.mtrl-slider__segment')).map(segment => ({
-      left: segment.style.left,
+      left: segment.style.insetInlineStart,
       width: segment.style.width,
       active: segment.classList.contains('mtrl-slider__segment--active'),
     }));
   const dots = (slider: { element: HTMLElement }) =>
-    Array.from(slider.element.querySelectorAll<HTMLElement>('.mtrl-slider__dot')).map(dot => dot.hidden ? null : dot.style.left);
+    Array.from(slider.element.querySelectorAll<HTMLElement>('.mtrl-slider__dot')).map(dot => dot.hidden ? null : dot.style.insetInlineStart);
 
   test('the track is placed from the value before the slider has a width', () => {
     const slider = createSlider({ value: 40 });
     const [, active, inactive] = Array.from(slider.element.querySelectorAll<HTMLElement>('.mtrl-slider__segment'));
-    expect(active!.style.left).toBe('0px');
+    expect(active!.style.insetInlineStart).toBe('0px');
     expect(active!.style.width).toBe('calc(40% - 6.8px)');
-    expect(inactive!.style.left).toBe('calc(40% + 9.2px)');
+    expect(inactive!.style.insetInlineStart).toBe('calc(40% + 9.2px)');
     expect(inactive!.style.width).toBe('calc(60% - 9.2px)');
     const end = slider.element.querySelectorAll<HTMLElement>('.mtrl-slider__dot')[1]!;
     expect(end.hidden).toBe(false);
-    expect(end.style.left).toBe('calc(100% - 8px)');
+    expect(end.style.insetInlineStart).toBe('calc(100% - 8px)');
   });
 
   test('a standard slider: active from the start, 8px gaps, an end stop only', async () => {
@@ -559,14 +577,14 @@ describe('slider track geometry', () => {
     ]);
     // Its centre 6px from the end at every size: the 4px box starts 2px before.
     expect(dots(slider)).toEqual([null, 'calc(100% - 8px)']);
-    expect(handles(slider)[0]!.style.left).toBe('calc(50% + 0px)');
+    expect(handles(slider)[0]!.style.insetInlineStart).toBe('calc(50% + 0px)');
   });
 
   test('a continuous slider keeps 6px of space at both ends', async () => {
     const min = await sized({ value: 0 });
-    expect(handles(min)[0]!.style.left).toBe('calc(0% + 6px)');
+    expect(handles(min)[0]!.style.insetInlineStart).toBe('calc(0% + 6px)');
     const max = await sized({ value: 100 });
-    expect(handles(max)[0]!.style.left).toBe('calc(100% - 6px)');
+    expect(handles(max)[0]!.style.insetInlineStart).toBe('calc(100% - 6px)');
   });
 
   test('a focused handle narrows to 2px and the gap follows its edge', async () => {
@@ -633,14 +651,14 @@ describe('slider track geometry', () => {
     expect(active.left).toBe('0px');
     expect(active.width).toBe('calc(20% - 4.4px)');
     expect(active.active).toBe(true);
-    expect(handles(slider)[0]!.style.left).toBe('calc(20% + 3.6px)');
+    expect(handles(slider)[0]!.style.insetInlineStart).toBe('calc(20% + 3.6px)');
     // Min and max stay on that inset: the handle centre is the end tick, and the
     // track stops one gap (8px) short of it.
     slider.setValue(0);
-    expect(handles(slider)[0]!.style.left).toBe('calc(0% + 6px)');
+    expect(handles(slider)[0]!.style.insetInlineStart).toBe('calc(0% + 6px)');
     expect(segments(slider)[2]).toEqual({ left: '14px', width: 'calc(100% - 14px)', active: false });
     slider.setValue(100);
-    expect(handles(slider)[0]!.style.left).toBe('calc(100% - 6px)');
+    expect(handles(slider)[0]!.style.insetInlineStart).toBe('calc(100% - 6px)');
     expect(segments(slider)[1]).toEqual({ left: '0px', width: 'calc(100% - 14px)', active: true });
   });
 
@@ -656,8 +674,18 @@ describe('slider track geometry', () => {
       // corners reach the pieces.
       const outer = `var(--mtrl-sys-shape-corner-${steps[size]}, ${radii[size]}px)`;
       const [active, inactive] = Array.from(slider.element.querySelectorAll<HTMLElement>('.mtrl-slider__segment')).slice(1);
-      expect(active!.style.borderRadius).toBe(`${outer} 2px 2px ${outer}`);
-      expect(inactive!.style.borderRadius).toBe(`2px ${outer} ${outer} 2px`);
+      expect([
+        active!.style.borderStartStartRadius,
+        active!.style.borderStartEndRadius,
+        active!.style.borderEndEndRadius,
+        active!.style.borderEndStartRadius,
+      ]).toEqual([outer, '2px', '2px', outer]);
+      expect([
+        inactive!.style.borderStartStartRadius,
+        inactive!.style.borderStartEndRadius,
+        inactive!.style.borderEndEndRadius,
+        inactive!.style.borderEndStartRadius,
+      ]).toEqual(['2px', outer, outer, '2px']);
       expect(slider.element.querySelector<HTMLElement>('.mtrl-slider__track')!.style.borderRadius).toBe('');
       expect(slider.element.style.getPropertyValue('--mtrl-slider-handle-height')).toBe(`${heights[size]}px`);
     }
@@ -708,9 +736,10 @@ describe('slider settling', () => {
   });
 });
 
-// The inset icon: standard sliders at M, L and XL, 10px from the start of
-// the active track, or of the inactive track when the active one cannot hold it and
-// its padding (m3.material.io slider guidelines, MDC BaseSlider).
+// The inset icon: standard sliders at M, L and XL, 6px from the start of
+// the active track at M and L and 8px at XL, or of the inactive track when the
+// active one cannot hold the icon and that padding on both sides
+// (m3.material.io/components/sliders/guidelines).
 describe('slider inset icon', () => {
   const VOLUME = '<svg viewBox="0 0 24 24"><path d="M1 1h2"/></svg>';
   const MUTE = '<svg viewBox="0 0 24 24"><path d="M2 2h3"/></svg>';
@@ -725,19 +754,21 @@ describe('slider inset icon', () => {
   const icon = (slider: { element: HTMLElement }) => slider.element.querySelector<HTMLElement>('.mtrl-slider__inset-icon')!;
   const drawn = (slider: { element: HTMLElement }) => icon(slider).querySelector('path')?.getAttribute('d');
 
-  test('sits 10px into the active track, 24px on M', async () => {
+  test('sits 6px into the active track, 24px on M', async () => {
     const slider = await sized({ size: 'M', value: 50, insetIcon: VOLUME });
     expect(icon(slider).hidden).toBe(false);
     expect(drawn(slider)).toBe('M1 1h2');
-    expect(icon(slider).style.left).toBe('10px');
+    expect(icon(slider).style.insetInlineStart).toBe('6px');
     expect(icon(slider).style.width).toBe('24px');
     expect(icon(slider).classList.contains('mtrl-slider__inset-icon--inactive')).toBe(false);
   });
 
   test('moves to the inactive track when the active one is too short', async () => {
-    // value 5: the handle at 15px, the inactive track from 23px.
+    // value 5 on a 300px track: the active piece is 12.4px, under the 36px the
+    // 24px icon needs with 6px on both sides. The inactive piece starts at
+    // calc(5% + 13.4px), and the icon sits 6px into it.
     const slider = await sized({ size: 'M', value: 5, insetIcon: VOLUME });
-    expect(icon(slider).style.left).toBe('calc(5% + 23.4px)');
+    expect(icon(slider).style.insetInlineStart).toBe('calc(5% + 19.4px)');
     expect(icon(slider).classList.contains('mtrl-slider__inset-icon--inactive')).toBe(true);
   });
 
@@ -748,9 +779,10 @@ describe('slider inset icon', () => {
     expect(drawn(slider)).toBe('M1 1h2');
   });
 
-  test('is 32px on XL', async () => {
+  test('is 32px on XL, 8px into the active track', async () => {
     const slider = await sized({ size: 'XL', value: 50, insetIcon: VOLUME });
     expect(icon(slider).style.width).toBe('32px');
+    expect(icon(slider).style.insetInlineStart).toBe('8px');
   });
 
   test('is not shown on XS or S, on a range or a centred slider', async () => {
@@ -902,11 +934,11 @@ describe('slider keys, range limits and RTL', () => {
   test('in RTL the track runs from the right', async () => {
     const slider = await within({ value: 25 }, 'rtl');
     const handle = handles(slider)[0]!;
-    expect(handle.style.right).toBe('calc(25% + 3px)');
-    expect(handle.style.left).toBe('auto');
+    expect(handle.style.insetInlineStart).toBe('calc(25% + 3px)');
+    expect(handle.style.left).toBe('');
     const [, active, inactive] = Array.from(slider.element.querySelectorAll<HTMLElement>('.mtrl-slider__segment'));
-    expect([active!.style.right, active!.style.width, active!.style.left]).toEqual(['0px', 'calc(25% - 5px)', '']);
-    expect([inactive!.style.right, inactive!.style.width]).toEqual(['calc(25% + 11px)', 'calc(75% - 11px)']);
+    expect([active!.style.insetInlineStart, active!.style.width, active!.style.left]).toEqual(['0px', 'calc(25% - 5px)', '']);
+    expect([inactive!.style.insetInlineStart, inactive!.style.width]).toEqual(['calc(25% + 11px)', 'calc(75% - 11px)']);
   });
 
   test('in RTL ArrowRight lowers and ArrowLeft raises; ArrowUp still raises', async () => {

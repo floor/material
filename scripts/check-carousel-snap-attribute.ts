@@ -17,16 +17,15 @@ const entry = await Bun.build({
       const original = await Bun.file(path).text();
       // Observe the actual position even when the nearest selected slide is the
       // same as it would be after snapping. Leave release and drawing alone.
-      const anchor = "rebuild();\nreturn Object.assign(component, {";
+      const anchor = "return Object.assign(component, {";
       assert.equal(original.split(anchor).length, 2);
-      const snapshot = `rebuild();
-window.snapPosition = () => ({
-  position: core.position,
-  nearest: layout?.stops.nearest(core.position),
-  moving: core.moving,
+      const snapshot = `window.snapPosition = () => ({
+  position: core.position(),
+  nearest: layout?.stops.nearest(core.position()),
+  moving: core.moving(),
   bounded: !!layout?.stops.bounds,
 });
-return Object.assign(component, {`;
+${anchor}`;
       return { contents: original.replace(anchor, snapshot), loader: "js" };
     });
   } }],
@@ -58,7 +57,7 @@ interface Fixture {
 
 const mount = async (page: Page, surface: Surface, settings: Settings) => {
   await page.evaluate(({ surface, settings }) => (window as unknown as Fixture).mountCarousel(surface, settings), { surface, settings });
-  await page.locator(".mtrl-carousel__scroller .mtrl-carousel__item").first().waitFor();
+  await page.locator(".mtrl-carousel__scroller .mtrl-carousel__item >> visible=true").first().waitFor();
   await page.waitForFunction(() => {
     const state = (window as unknown as Fixture).snapPosition?.();
     return state && Number.isFinite(state.nearest) && !state.moving;
@@ -145,7 +144,7 @@ try {
           });
           assert.equal(kept.rebuilt, true);
           assert.equal(kept.after, kept.index);
-          await page.locator(".mtrl-carousel__scroller .mtrl-carousel__item").first().waitFor();
+          await page.locator(".mtrl-carousel__scroller .mtrl-carousel__item >> visible=true").first().waitFor();
           const snapped = await settledFlick();
           assert.ok(Math.abs(snapped.position - snapped.nearest) < 0.1, "lands on a stop after removal");
           console.log(`${engine} element removal: index ${kept.index} retained, final ${snapped.position.toFixed(2)}, nearest ${snapped.nearest.toFixed(2)}`);

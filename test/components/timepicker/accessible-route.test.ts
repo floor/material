@@ -205,6 +205,23 @@ describe("the dial is an accessible control", () => {
     moved.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     expect(moved.getAttribute("aria-selected")).toBe("true");
   });
+
+  test("minute dial arrows step by one minute to between-mark values and Enter confirms", () => {
+    const c = picker({ minuteStep: 1 });
+    q(c, `.${PREFIX}-time-picker__minutes`).click();
+    const face = q(c, `.${PREFIX}-time-picker__dial-face`);
+    const mark25 = q(face, '[role=option][data-value="25"]');
+    mark25.focus();
+    mark25.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    expect((document.activeElement as HTMLElement).getAttribute("aria-label")).toBe("Minute 26 of 60");
+    mark25.focus();
+    mark25.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
+    const min24 = document.activeElement as HTMLElement;
+    expect(min24.getAttribute("aria-label")).toBe("Minute 24 of 60");
+    expect(q(c, `.${PREFIX}-time-picker__minutes`).textContent?.trim()).toBe("30");
+    min24.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    expect(q(c, `.${PREFIX}-time-picker__minutes`).textContent?.trim()).toBe("24");
+  });
 });
 
 describe("the route to the input mode is a safe, labelled button", () => {

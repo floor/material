@@ -80,8 +80,6 @@ $spatial: v.motion('spring-default-spatial-duration') v.motion('spring-default-s
   }
   .#{$component}__icon,
   .#{$component}__label { margin: 0; }
-  // The inline label is inside the active pill and shares the active icon's colour.
-  .#{$component}__item--active .#{$component}__label { color: t.color('on-secondary-container'); }
   .#{$component}__badge {
     @include d.start(calc(28px + var(--#{$component}-dot-shift, 0px)), $arm: false);
     inset-block-start: 6px;
@@ -104,6 +102,7 @@ $spatial: v.motion('spring-default-spatial-duration') v.motion('spring-default-s
   padding-block-end: env(safe-area-inset-bottom, 0px);
   background: t.color('surface-container');
   color: t.color('on-surface-variant');
+  @include m.elevation(2);
   transition: transform $spatial;
 
   &--hidden { transform: translateY(100%); }

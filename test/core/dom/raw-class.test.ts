@@ -4,16 +4,25 @@
 // did what they do), and no longer reserves the key. A 0.10 caller that still
 // passes it gets no class: like any unknown option it is written out as an
 // attribute, `rawclass`.
-import { afterAll, beforeAll, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import { createElement } from "../../../src/core/dom/create";
+import { snapshotGlobals, restoreGlobals } from "../../dom-globals";
 
 let dom: JSDOM;
-beforeAll(() => {
+let saved: ReturnType<typeof snapshotGlobals>;
+beforeEach(() => {
   dom = new JSDOM("<!doctype html><body></body>");
+  saved = snapshotGlobals(["window", "document", "HTMLElement", "Element", "Node"]);
   Object.assign(globalThis, { window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement, Element: dom.window.Element, Node: dom.window.Node });
 });
-afterAll(() => dom.window.close());
+afterEach(() => {
+  try {
+    dom.window.close();
+  } finally {
+    restoreGlobals(saved);
+  }
+});
 
 test("a leftover rawClass applies no class and is written out as a rawclass attribute; class is the way", () => {
   const element = createElement({ rawClass: "legacy-a legacy-b" } as Parameters<typeof createElement>[0]);

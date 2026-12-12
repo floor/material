@@ -29,9 +29,9 @@ describe("the public types' shapes", () => {
     const themeRole = now.ThemeRole;
     expect(themeRole?.kind).toBe("union");
     const members = themeRole?.kind === "union" ? themeRole.members : [];
-    // 46 values: a union printed with the checker's default truncation would
+    // 47 values: a union printed with the checker's default truncation would
     // end in "… N more …" and pin nothing.
-    expect(members.length).toBe(46);
+    expect(members.length).toBe(47);
     expect(members).toContain('"primary-container"');
     expect(members).toContain('"inverse-primary"');
   });

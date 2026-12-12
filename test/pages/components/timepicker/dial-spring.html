@@ -14,7 +14,8 @@ import { createTimePicker } from "../../../../dist/components/timepicker/index.j
 const main = await initPage({ name: "timepicker" });
 const motion = section(main, "Dial motion");
 for (const [title, dialSpring, expected] of [
-  ["Fast spatial spring", undefined, "The dial uses the 425 ms spring."],
+  ["Standard spatial spring", undefined, "The dial uses the 325 ms spring."],
+  ["Expressive fast spatial spring", "fast-spatial", "The dial uses the 425 ms spring."],
   ["Previous spatial spring", "default-spatial", "The dial uses the 450 ms spring."],
 ]) {
   let picker;

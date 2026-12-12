@@ -227,7 +227,8 @@ const run = async (page: Page, engine: string) => {
   const centered = readings.find((reading) => reading.variant === "hero-center")!;
   assert.ok(hero.second >= 39.5, `${engine}: carousel/small-item-width/hero/opening is ${hero.second}px (clip ${hero.clip})`);
   assert.ok(centered.second >= 39.5, `${engine}: carousel/small-item-width/centered-hero/opening is ${centered.second}px (clip ${centered.clip})`);
-  near(hero.firstWidth + hero.gap + hero.second, hero.container - 16, `${engine}: hero opening still fills the container`);
+  // Hero uses 16dp leading and trailing padding (32dp total), specs read 2026-12-11.
+  near(hero.firstWidth + hero.gap + hero.second, hero.container - 32, `${engine}: hero opening still fills the container`);
   await checkWideSnap(page, engine);
   assert.deepEqual(errors, [], `${engine}: ${errors.join("\n")}`);
   console.log(`${engine}: block padding 8 (full-screen 0), opening preview at least 40`);

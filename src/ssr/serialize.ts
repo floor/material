@@ -56,6 +56,7 @@ export const serializeNode = (
     if (input.value || attributes.has("value")) attributes.set("value", input.value);
     if (input.checked) attributes.set("checked", "");
     else attributes.delete("checked");
+    if (input.type === "checkbox" && input.indeterminate) attributes.set("indeterminate", "");
   }
   const opening = `<${tag}${attributesText(attributes)}>`;
   if (html && voidTags.has(tag)) return opening;

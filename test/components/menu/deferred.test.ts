@@ -1,11 +1,12 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { installGlobals } from "../../dom-globals";
+import { afterEach, beforeEach, describe, expect, test, afterAll } from "bun:test";
 import { JSDOM } from "jsdom";
 import createDeferredMenu from "../../../src/components/menu/deferred";
 import createMenu from "../../../src/components/menu";
 import { currentlyOpenMenu } from "../../../src/components/menu/features/registry";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "http://localhost/", pretendToBeVisual: true });
-Object.assign(globalThis, {
+const globals = {
   window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement,
   Element: dom.window.Element, Node: dom.window.Node, Event: dom.window.Event,
   MouseEvent: dom.window.MouseEvent, KeyboardEvent: dom.window.KeyboardEvent,
@@ -15,7 +16,7 @@ Object.assign(globalThis, {
   requestAnimationFrame: dom.window.requestAnimationFrame.bind(dom.window),
   cancelAnimationFrame: dom.window.cancelAnimationFrame.bind(dom.window),
   ResizeObserver: class { observe() {} disconnect() {} unobserve() {} },
-});
+};
 let opener: HTMLButtonElement;
 const items = [{ id: "one", text: "One" }, { id: "two", text: "Two" }];
 const handles: { destroy(): void }[] = [];
@@ -24,11 +25,20 @@ const make = (config: Partial<Parameters<typeof createDeferredMenu>[0]> = {}) =>
   handles.push(menu);
   return menu;
 };
+let restoreDOM: (() => void) | undefined;
+afterAll(() => dom.window.close());
 beforeEach(() => {
+  restoreDOM = installGlobals(globals);
   document.body.innerHTML = '<button id="opener">Open</button><button id="other">Other</button>';
   opener = document.querySelector("#opener")!;
 });
-afterEach(() => { for (const handle of handles.splice(0)) handle.destroy(); });
+afterEach(() => {
+  try {
+    for (const handle of handles.splice(0)) handle.destroy();
+  } finally {
+    restoreDOM?.();
+  }
+});
 
 describe("deferred menu", () => {
   test("validates the opener synchronously and resolves typed forms", () => {

@@ -89,8 +89,7 @@ describe("theme origin metadata", () => {
         secondary[name] = record.secondary;
       }
     }
-    expect(Object.keys(secondary).sort()).toEqual(["brownbeige", "desert", "sageivory", "summer", "tealcaramel"]);
-    expect(secondary.desert).toBe("#4a87c4");
+    expect(Object.keys(secondary).sort()).toEqual([]);
     expect(records.highcontrast).toMatchObject({ kind: "generated", contrast: 1, variant: "tonal-spot" });
   });
 
@@ -107,29 +106,9 @@ describe("theme origin metadata", () => {
     }
   });
 
-  test("the authored seeds are exactly the documented source comments; autumn stays null", () => {
+  test("no hand-authored custom themes remain", () => {
     const { authored } = themeOriginNames();
-    expect(authored.sort()).toEqual(["autumn", "forest", "ocean", "spring", "sunset"]);
-    for (const name of authored) {
-      const record = records[name as BuiltInThemeName];
-      expect(record, `${name} has a record`).toBeDefined();
-      if (record?.kind !== "authored") {
-        expect(record, `${name} is authored`).toMatchObject({ kind: "authored" });
-        continue;
-      }
-      expect(record).toMatchObject({ variant: null, contrast: null });
-      expect(AUTHORED_ORIGIN_SEEDS[name]).toBe(authoredSeedComments(name));
-      expect(record.seed).toBe(authoredSeedComments(name));
-      if (record.seed !== null) expect(isHex6(record.seed), `${name}: seed ${record.seed}`).toBe(true);
-    }
-    // No fallback to a computed primary: autumn's source records brown as
-    // primary, its contrast header carries that as a seed, and the record
-    // still says null.
-    expect(records.autumn).toMatchObject({ kind: "authored", seed: null });
-    const autumnPrimary = readFileSync(`${THEMES_DIR}/_autumn.scss`, "utf8")
-      .match(/--#\{\$prefix\}-sys-color-primary:\s*(#[0-9a-fA-F]{6})/)?.[1]?.toLowerCase();
-    expect(autumnPrimary).toBe("#795548");
-    expect((records.autumn as { seed: string | null }).seed).not.toBe(autumnPrimary);
+    expect(authored).toEqual([]);
   });
 
   test("the map partitions every theme file, with no overlap and no unclassified theme", () => {
@@ -147,8 +126,8 @@ describe("theme origin metadata", () => {
   test("the map is frozen and cannot be edited", () => {
     expect(Object.isFrozen(THEME_ORIGINS)).toBe(true);
     for (const name of names) expect(Object.isFrozen(records[name as BuiltInThemeName])).toBe(true);
-    expect(() => { (records.desert as { seed?: string }).seed = "#000000"; }).toThrow(TypeError);
-    expect((records.desert as { seed: string }).seed).toBe("#9a7a3e");
+    expect(() => { (records.vibrant as { seed?: string }).seed = "#000000"; }).toThrow(TypeError);
+    expect((records.vibrant as { seed: string }).seed).toBe("#6750a4");
     expect(() => { (THEME_ORIGINS as Record<string, unknown>).extra = 1; }).toThrow(TypeError);
     expect("extra" in THEME_ORIGINS).toBe(false);
   });

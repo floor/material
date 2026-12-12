@@ -12,11 +12,12 @@ import {
 } from "./types";
 import type { ApiOptions } from "./api";
 import createButton from "../button";
+import { addIdRef, removeIdRef } from "../../core/dom/attributes";
 import { addClass, removeClass } from "../../core/dom/classes";
 
 import { setHTML } from "../../core/dom/html";
 import { getIcon } from "../../core/icons/registry";
-import { deepActiveElement, tabStops, wrapTab } from "../../core/dom/focus";
+import { createFocusTrap, tabStops } from "../../core/dom/focus";
 import { hideFromTopLayer, holdInert, onModalEscape, onTopLayerClose, showInTopLayer, type ModalEscape } from "../../core/dom/layer";
 const DIALOG_EVENTS = {
   OPEN: "open",
@@ -177,7 +178,7 @@ export const withStructure =
     component.element.setAttribute("aria-label", config.ariaLabel);
   }
   if (config.content) {
-    component.element.setAttribute("aria-describedby", contentId);
+    addIdRef(component.element, "aria-describedby", contentId);
   }
 
   // Apply size class
@@ -186,9 +187,9 @@ export const withStructure =
     addClass(component.element, `${component.getClass("dialog")}--${size}`);
   }
 
-  // Apply animation class
-  const animation = config.animation || "scale";
-  if (animation !== "scale") {
+  // Apply explicit animation class; fullscreen dialogs keep their own bottom slide-up motion.
+  const animation = config.animation;
+  if (animation && size !== "fullscreen") {
     addClass(
       component.element,
       `${component.getClass("dialog")}--${animation}`,
@@ -419,6 +420,18 @@ const addButton = (
   });
 };
 
+const adoptingOpenDialogs = new WeakSet<HTMLElement>();
+
+/** Adopt the open state already painted by a declarative dialog. @internal */
+export const adoptOpenDialog = (component: DialogComponent): void => {
+  adoptingOpenDialogs.add(component.element);
+  try {
+    component.open();
+  } finally {
+    adoptingOpenDialogs.delete(component.element);
+  }
+};
+
 /**
  * Add visibility control to dialog
  * @returns Component enhancer with visibility features
@@ -461,7 +474,10 @@ export const withVisibility =
   const scrim = top ? component.element : component.overlay;
 
   // Helper functions to handle focus trap
-  let previouslyFocusedElement: HTMLElement | null = null;
+  const focusTrap = createFocusTrap(component.element, {
+    initialFocus: false,
+    wrap: component.config.trapFocus !== false,
+  });
   let mouseDownOnOverlay = false;
   /** Elements taken out of the page while the dialog is open */
   const inertReleases: (() => void)[] = [];
@@ -600,13 +616,6 @@ export const withVisibility =
     }
   };
 
-  // Tab moves as the browser moves it, wrapped at the ends: through slots to
-  // their content, which the dialog's own query did not see. The handler is
-  // kept here so it can be taken off again: the previous one was removed by
-  // name from an inner scope that never held it, so every open left another
-  // listener behind.
-  const handleWrap = (e: KeyboardEvent): void => wrapTab(component.element, e);
-
   /**
    * Focus the target once it can take the focus. Under prefers-reduced-motion
    * the shared reset rewrites `transition-property`, and the overlay's
@@ -653,20 +662,13 @@ export const withVisibility =
       focusWhenVisible(target);
     }
 
-    if (component.config.trapFocus !== false) {
-      component.element.addEventListener("keydown", handleWrap);
-    }
+    focusTrap.activate();
   };
 
   const releaseFocus = () => {
-    component.element.removeEventListener("keydown", handleWrap);
     releaseBackground();
-
     // Focus goes back where it came from, whether or not it was trapped
-    if (previouslyFocusedElement) {
-      if (previouslyFocusedElement.isConnected) previouslyFocusedElement.focus();
-      previouslyFocusedElement = null;
-    }
+    focusTrap.deactivate(true);
   };
 
   const setupEvents = () => {
@@ -757,10 +759,11 @@ export const withVisibility =
       if (opened) return;
 
       // Store the currently focused element
-      previouslyFocusedElement = deepActiveElement() as HTMLElement;
+      focusTrap.capture();
 
-      // Trigger before open event; if prevented, don't open
-      if (ask(DIALOG_EVENTS.BEFORE_OPEN)) return;
+      // An already painted server dialog is adopting state, not opening again.
+      const adopting = top && adoptingOpenDialogs.delete(component.element);
+      if (!adopting && ask(DIALOG_EVENTS.BEFORE_OPEN)) return;
 
       // Open from here on. A close still on its way out is abandoned: the
       // dialog stays in the document, and that close has no `afterclose`.
@@ -771,14 +774,17 @@ export const withVisibility =
       afterOpenWaiting = false;
       focusPending = false;
 
-      // In the top layer everything happens now: the dialog is styled in its
-      // hidden state before it is made visible, which is what it animates from
       if (top) {
+        if (adopting) addClass(component.element, dialogVisibleClass);
         showModal();
-        void component.element.offsetWidth;
-        addClass(component.element, dialogVisibleClass);
+        if (!adopting) {
+          // A new opening animates from the hidden state.
+          void component.element.offsetWidth;
+          addClass(component.element, dialogVisibleClass);
+        }
         trapFocus();
         setupEvents();
+        if (adopting) return;
         emit(DIALOG_EVENTS.OPEN);
         // An `open` listener may have closed it again
         if (!opened) return;
@@ -1007,6 +1013,10 @@ export const withContent =
        */
       setContent(content: string) {
         setHTML(contentElement, content);
+        if (contentElement.id) {
+          if (content) addIdRef(component.element, "aria-describedby", contentElement.id);
+          else removeIdRef(component.element, "aria-describedby", contentElement.id);
+        }
       },
 
       /**

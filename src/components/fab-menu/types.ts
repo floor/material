@@ -15,7 +15,7 @@ export interface FabMenuItem {
   id: string;
   /** The label: always shown (m3.material.io FAB menu guidelines) */
   text: string;
-  /** Icon HTML, 24dp. Markup (HTML). Not sanitized by default: see Markup and sanitizing. The menu opts out of server rendering, so the server leaves this escaped until the component upgrades. */
+  /** Icon HTML, 24dp. Markup (HTML). Not sanitized by default: see Markup and sanitizing. */
   icon?: string;
 }
 
@@ -38,7 +38,7 @@ export interface FabMenuMenu {
  * @see https://m3.material.io/components/fab-menu/overview
  */
 export interface FabMenuConfig extends BaseComponentConfig {
-  /** The FAB's icon HTML. Markup (HTML). Not sanitized by default: see Markup and sanitizing. The menu opts out of server rendering, so the server leaves this escaped until the component upgrades. */
+  /** The FAB's icon HTML. Markup (HTML). Not sanitized by default: see Markup and sanitizing. */
   icon: string;
 
   /** The FAB's accessible name: it describes the menu the FAB opens */

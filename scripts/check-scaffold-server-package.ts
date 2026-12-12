@@ -1,5 +1,5 @@
 // Case 49 of the scaffold's server entry, on the build: the default server
-// entry rejects the scaffold's tag and carries none of it; the scaffold's own
+// entry rejects the opt-in tag and carries no scaffold implementation; its own
 // entry carries its stylesheet itself and renders without any setup. Requires
 // `bun run build`.
 //
@@ -29,15 +29,26 @@ for (const tag of ["m-scaffold", "x-scaffold"]) {
 const button = renderElement("m-button", {}, "Save");
 assert(button.startsWith("<m-button") && button.includes("<template shadowrootmode=\"open\""), "the default server entry renders an element as before");
 
-// Where none of the scaffold may be: the default server entry, the four
-// framework bridges and their server entries, the adapter roots.
+// The default server entry names the opt-in tag, registry key and import hint
+// so it can route to the writer after registration. Those strings carry none
+// of the writer, stylesheet or scaffold classes. In every other default entry,
+// even those three references are forbidden.
+const scaffoldRouting = [
+  /Symbol\.for\("mtrl\.scaffold\.ssr"\)/,
+  /`\$\{[A-Za-z_$][\w$]*\}-scaffold`/,
+  '" (import material/components/scaffold/server)"',
+];
 const WITHOUT = [
   "ssr/index.js", "ssr/react.js", "ssr/vue.js", "ssr/solid.js", "ssr/svelte.js",
   "react/index.js", "vue/index.js", "solid/index.js", "svelte/index.js",
   "react/shadow.js", "vue/shadow.js", "solid/shadow.js", "svelte/runtime.js",
 ];
 for (const path of WITHOUT) {
-  assert(!read(path).includes("scaffold"), `dist/${path} names the scaffold: an app that never imports it would carry it`);
+  const built = read(path);
+  const implementation = path === "ssr/index.js"
+    ? scaffoldRouting.reduce<string>((source, routing) => source.replace(routing, ""), built)
+    : built;
+  assert(!implementation.toLowerCase().includes("scaffold"), `dist/${path} carries scaffold code or styles without the opt-in import`);
 }
 
 // The scaffold's own entry, built: it registers its stylesheet itself, so it
@@ -168,4 +179,4 @@ console.log("ok writer registration: Bun and Vite/Rolldown keep the bare import;
 
 const shipped = readFileSync(join(installed, "dist/components/scaffold/server.js"));
 console.log(`ok packed policy: Node ESM and a bundled server build; dist/components/scaffold/server.js ${shipped.length} B raw / ${gzipSync(shipped, { level: 9 }).length} B gzip, its own policy read included`);
-console.log(`ok scaffold server package: rejects the tag under two prefixes, absent from ${WITHOUT.length} default files, its own entry renders`);
+console.log(`ok scaffold server package: rejects the tag under two prefixes, implementation absent from ${WITHOUT.length} default files, its own entry renders`);

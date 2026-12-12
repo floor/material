@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scaffold — Drag handle</title>
+  <link rel="stylesheet" href="/dist/styles.css">
+  <link rel="stylesheet" href="/dist/styles/scaffold.css">
+  <style>
+    html, body { margin: 0; padding: 0; height: 100%; font-family: system-ui, sans-serif; background: var(--mtrl-sys-color-surface, #fff); color: var(--mtrl-sys-color-on-surface, #1d1b20); }
+    .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 12px 16px; border-bottom: 1px solid #ddd; font-size: 14px; }
+    .stage { margin: 16px auto; width: 1200px; height: 480px; border: 1px dashed #999; }
+    .pane-box { height: 100%; padding: 16px; border-radius: 12px; background: var(--mtrl-sys-color-surface-container, #f3edf7); }
+    #log { font-family: ui-monospace, monospace; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="controls">
+    <label>Layout:
+      <select id="layout">
+        <option value="list-detail">list-detail</option>
+        <option value="split-pane">split-pane</option>
+        <option value="supporting-pane">supporting-pane</option>
+      </select>
+    </label>
+    <label>Snap:
+      <select id="snap">
+        <option value="true">360, 412, center</option>
+        <option value="">Free (no snap)</option>
+      </select>
+    </label>
+    <label>Mode:
+      <select id="mode">
+        <option value="persistent">persistent</option>
+        <option value="temporary">temporary</option>
+      </select>
+    </label>
+    <label>Direction:
+      <select id="dir">
+        <option value="ltr">LTR</option>
+        <option value="rtl">RTL</option>
+      </select>
+    </label>
+    <span id="log">Drag or use arrow keys on the handle</span>
+  </div>
+  <div class="stage" id="stage">
+    <m-scaffold id="sc" layout="list-detail" resizable snap-anchors="true" resize-mode="persistent">
+      <div slot="list" class="pane-box"><strong>List</strong></div>
+      <div slot="detail" class="pane-box"><strong>Detail</strong></div>
+      <div slot="primary" class="pane-box"><strong>Primary</strong></div>
+      <div slot="secondary" class="pane-box"><strong>Secondary</strong></div>
+      <div slot="main" class="pane-box"><strong>Main</strong></div>
+      <div slot="supporting" class="pane-box"><strong>Supporting</strong></div>
+    </m-scaffold>
+  </div>
+  <script type="module">
+    import { defineScaffold } from "/dist/components/scaffold/element.js";
+    import "/dist/elements/css/scaffold.js";
+    defineScaffold();
+
+    const sc = document.getElementById("sc");
+    const log = document.getElementById("log");
+    const layoutSel = document.getElementById("layout");
+    const snapSel = document.getElementById("snap");
+    const modeSel = document.getElementById("mode");
+    const dirSel = document.getElementById("dir");
+
+    sc.addEventListener("paneresize", (e) => {
+      const d = e.detail;
+      log.textContent = `paneresize phase=${d.phase} width=${d.width}px collapsed=${d.collapsed} anchor=${d.anchor ?? "none"} mode=${d.mode}`;
+    });
+    layoutSel.addEventListener("change", () => { sc.setAttribute("layout", layoutSel.value); });
+    snapSel.addEventListener("change", () => {
+      if (snapSel.value) sc.setAttribute("snap-anchors", snapSel.value);
+      else sc.removeAttribute("snap-anchors");
+    });
+    modeSel.addEventListener("change", () => { sc.setAttribute("resize-mode", modeSel.value); });
+    dirSel.addEventListener("change", () => { document.documentElement.dir = dirSel.value; });
+  </script>
+</body>
+</html>

@@ -64,6 +64,10 @@ test("independent component measurements merge without a shared matrix edit", as
     expect(JSON.parse(git("show", `HEAD:${cardFile}`).toString()).component).toEqual(nextCard);
     const priorTip = git("rev-parse", "HEAD^1").toString().trim();
     expect(changedComponents(root, ["button", "card"], priorTip)).toEqual(["button"]);
+    put("conformance/matrix/index.json", { components: ["button", "card"], commit: "a".repeat(40), measured: "2026-12-03" });
+    expect(changedComponents(root, ["button", "card"], priorTip)).toEqual(["button"]);
+    put("conformance/matrix/index.json", { components: ["button", "card"], material: "4.0.0" });
+    expect(changedComponents(root, ["button", "card"], priorTip)).toEqual(["button", "card"]);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

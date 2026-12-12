@@ -3,7 +3,7 @@
  * Connected button-group pressed corners, held with a pointer.
  * https://m3.material.io/components/button-groups/specs (2026-11-29):
  * the pressed inner corner is 4dp at xs, s and m, 12dp at l and 16dp at xl.
- * The resting inner corners stay 4/8/8/16/20. On main every pressed corner is 4px.
+ * The resting inner corners are 8/8/8/16/20 (XS token ruling, 2026-12-06).
  *
  * The grid reads the settled shape. One xl press is also sampled through the
  * real spring, and the radius must stay above zero the whole way.
@@ -11,7 +11,7 @@
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 
-import { webkit, type Browser, type Page } from "playwright";
+import { firefox, webkit, type Page } from "playwright";
 import { compileString } from "sass";
 
 import { launchChromium } from "./browser-profile";
@@ -54,14 +54,15 @@ const js = await bundle.outputs[0]!.text();
 const SIZES = ["xs", "s", "m", "l", "xl"] as const;
 type Size = (typeof SIZES)[number];
 const PRESSED: Record<Size, number> = { xs: 4, s: 4, m: 4, l: 12, xl: 16 };
-const INNER: Record<Size, number> = { xs: 4, s: 8, m: 8, l: 16, xl: 20 };
+const INNER: Record<Size, number> = { xs: 8, s: 8, m: 8, l: 16, xl: 20 };
 
 type Radii = { tl: number; tr: number; br: number; bl: number };
 type Reading = Radii & { height: number };
 
+const captureDir = process.env.BUTTON_GROUP_CORNER_CAPTURE;
 const mismatches: string[] = [];
 const near = (actual: number, expected: number, label: string) => {
-  if (Math.abs(actual - expected) >= 0.75) mismatches.push(`${label}: ${actual}px, expected ${expected}px`);
+  if (!Number.isFinite(actual) || Math.abs(actual - expected) >= 0.75) mismatches.push(`${label}: ${actual}px, expected ${expected}px`);
 };
 
 const run = async (page: Page, engine: string) => {
@@ -158,11 +159,14 @@ const run = async (page: Page, engine: string) => {
     const inner = INNER[size];
     const outer = resting.height / 2;
     const corners = (value: Reading) => [value.tl, value.tr, value.br, value.bl];
-    if (!selected && (position === "middle" || shape === "square")) {
-      for (const radius of corners(resting)) near(radius, inner, `${where} resting`);
-    }
-    if (selected && position === "middle") {
-      for (const radius of corners(resting)) near(radius, outer, `${where} selected resting`);
+    if (position === "middle") {
+      for (const radius of corners(resting)) near(radius, selected ? outer : inner, `${where} resting`);
+    } else {
+      const innerPair = position === "first" ? [resting.tr, resting.br] : [resting.tl, resting.bl];
+      const outerPair = position === "first" ? [resting.tl, resting.bl] : [resting.tr, resting.br];
+      const restOuter = shape === "round" ? outer : size === "xs" ? 4 : inner;
+      for (const radius of innerPair) near(radius, inner, `${where} resting inner`);
+      for (const radius of outerPair) near(radius, restOuter, `${where} resting outer`);
     }
     if (shape === "square" || position === "middle") {
       for (const radius of corners(pressed)) near(radius, target, `${where} pressed`);
@@ -187,6 +191,10 @@ const run = async (page: Page, engine: string) => {
     }
   }
   for (const size of SIZES) cases.push({ route: "element", size, shape: "round", dir: "ltr", density: 0, selected: false });
+  for (const shape of ["round", "square"] as const) {
+    cases.push({ route: "element", size: "xs", shape, dir: "ltr", density: 0, selected: true });
+  }
+  cases.push({ route: "element", size: "xs", shape: "square", dir: "ltr", density: 0, selected: false });
   cases.push({ route: "element", size: "xl", shape: "round", dir: "rtl", density: 0, selected: false });
   cases.push({ route: "element", size: "xl", shape: "round", dir: "ltr", density: -3, selected: false });
   cases.push({ route: "element", size: "xl", shape: "square", dir: "ltr", density: 0, selected: true });
@@ -199,6 +207,12 @@ const run = async (page: Page, engine: string) => {
       middle: await read(selectors.middle),
       last: await read(selectors.last),
     };
+    if (options.route === "factory" && options.size === "xs" && options.dir === "ltr" && options.density === 0 && !options.selected) {
+      console.log(`${engine} xs ${options.shape} rest: inner=${resting.middle.tl}px, outer=${resting.first.tl}px`);
+      if (captureDir) {
+        await page.locator("#case .mtrl-button-group").screenshot({ path: resolve(captureDir, `${engine}-${options.shape}.png`) });
+      }
+    }
     for (const position of ["first", "middle", "last"] as const) {
       const pressed = await hold(selectors[position], 30);
       if (options.route === "factory" && options.shape === "round" && options.dir === "ltr" && options.density === 0 && !options.selected && position === "middle") {
@@ -263,14 +277,16 @@ try {
   await chromiumContext.close();
 }
 
-const webkitBrowser: Browser = await webkit.launch({ headless: true });
-const webkitContext = await webkitBrowser.newContext(pageOptions);
-try {
-  const page = await webkitContext.newPage();
-  try { await run(page, "webkit"); } catch (error) { reports.push(error instanceof Error ? error.message : String(error)); }
-  await page.close();
-} finally {
-  await webkitBrowser.close();
+const engines = process.argv.includes("--firefox") ? { webkit, firefox } : { webkit };
+for (const [engine, browserType] of Object.entries(engines)) {
+  const browser = await browserType.launch({ headless: true });
+  try {
+    const page = await browser.newPage(pageOptions);
+    try { await run(page, engine); } catch (error) { reports.push(error instanceof Error ? error.message : String(error)); }
+    await page.close();
+  } finally {
+    await browser.close();
+  }
 }
 if (reports.length) assert.fail(reports.join("\n\n"));
 

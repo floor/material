@@ -18,6 +18,9 @@
  * single element, an array in a multi one. A press that changes the
  * selection dispatches `change`.
  *
+ * Add `selection-semantics` to opt in to an ARIA radiogroup in single mode
+ * or a group of checkboxes in multi mode.
+ *
  * Parts: `segmented-button`, `button`, `segment`, `text`, `icon`, `ripple`.
  *
  * @deprecated Use the connected button group (createButtonGroup with
@@ -32,7 +35,8 @@
  * @module components/segmented-button/element
  */
 
-import createSegmentedButton from "./segmented-button";
+import { activeElementOf } from "../../core/dom/focus";
+import createSegmentedButton, { applySelectionSemantics } from "./segmented-button";
 import type {
   Density, SegmentConfig, SegmentedButtonComponent, SegmentedButtonConfig, SegmentedButtonEvent,
 } from "./types";
@@ -76,11 +80,13 @@ const declaredSegments = (host: HTMLElement): Item[] => {
     if (child.localName !== tag) continue;
     const text = child.getAttribute("label") ?? (child.textContent ?? "").trim();
     const icon = child.getAttribute("icon") ?? undefined;
+    const ariaLabel = child.getAttribute("aria-label")?.trim() || undefined;
     items.push({
-      // An icon-only segment is named by its value: keep one.
+      // An icon-only segment is named by its aria-label, falling back to its value: keep one.
       value: child.getAttribute("value") ?? (text || String(items.length)),
       ...(text ? { text } : {}),
       ...(icon === undefined ? {} : { icon }),
+      ...(ariaLabel ? { ariaLabel } : {}),
       ...(child.hasAttribute("checkmark-icon") ? { checkmarkIcon: child.getAttribute("checkmark-icon") ?? undefined } : {}),
       disabled: child.hasAttribute("disabled"),
       selected: child.hasAttribute("selected"),
@@ -133,12 +139,22 @@ const applyDisabled = (host: HTMLElement, c: SegmentedButtonComponent, items: It
   }
 };
 
+const applyAriaLabels = (c: SegmentedButtonComponent, items: Item[]): void => {
+  for (const [index, item] of items.entries()) {
+    const button = c.segments[index]?.element;
+    if (!button) continue;
+    const label = item.ariaLabel ?? (item.icon && !item.text ? item.value : undefined);
+    if (label) button.setAttribute("aria-label", label);
+    else button.removeAttribute("aria-label");
+  }
+};
+
 /**
- * Applies a change of the segments' `disabled` in place. The factory has no
- * API to change a segment's text, icon or value, or to add, remove or reorder
- * segments, so any other change returns false and the element rebuilds,
- * keeping the live selection. A changed `selected` rebuilds too while the
- * host has no `value`: the default selection is read again while it is clean.
+ * Applies a change of the segments' `value`, `text` (when text presence is
+ * unchanged), `disabled` or `aria-label` in place, so focus stays on the
+ * segment button with no DOM rebuild. Structural changes (icon, checkmarkIcon,
+ * adding/removing text, segment count, or clean default `selected`) return
+ * false and rebuild, preserving the focused position.
  */
 const updateSegments = (host: ElementHost<SegmentedButtonComponent>, component: SegmentedButtonComponent): boolean => {
   const items = declaredSegments(host);
@@ -146,13 +162,54 @@ const updateSegments = (host: ElementHost<SegmentedButtonComponent>, component: 
   if (items.length !== previous.length || items.length !== component.segments.length) return false;
   for (const [index, item] of items.entries()) {
     const before = previous[index];
-    if (item.value !== before.value || item.text !== before.text || item.icon !== before.icon) return false;
+    if (Boolean(item.text) !== Boolean(before.text) || item.icon !== before.icon) return false;
     if (item.checkmarkIcon !== before.checkmarkIcon) return false;
     if (item.selected !== before.selected && !host.hasAttribute("value")) return false;
   }
+  const focused = host.shadowRoot?.activeElement;
+  const focusedIndex = component.segments.findIndex(({ element }) => element === focused);
   applied.set(host, items);
+  for (const [index, item] of items.entries()) {
+    const segment = component.segments[index];
+    if (!segment) continue;
+    const button = segment.element as HTMLButtonElement;
+    if (button.value !== item.value) button.value = item.value;
+    if (item.text) {
+      const label = segment.element.querySelector<HTMLElement>("[class$='-segmented-button__text']");
+      if (label && label.textContent !== item.text) label.textContent = item.text;
+    }
+  }
   applyDisabled(host, component, items);
+  applyAriaLabels(component, items);
+  if (focusedIndex >= 0 && component.segments[focusedIndex]?.isDisabled()) {
+    const next = component.segments.find((segment, at) => at > focusedIndex && !segment.isDisabled())
+      ?? component.segments.slice(0, focusedIndex).reverse().find((segment) => !segment.isDisabled());
+    next?.element.focus({ preventScroll: true });
+  }
   return true;
+};
+
+/** Preserve the focused position when a declaration change needs a rebuild. */
+const observeSegments = (host: ElementHost<SegmentedButtonComponent>, component: SegmentedButtonComponent): boolean => {
+  if (updateSegments(host, component)) return true;
+
+  const focused = host.shadowRoot?.activeElement;
+  const index = component.segments.findIndex(({ element }) => element === focused);
+  if (index >= 0) {
+    const document = host.ownerDocument;
+    // A false return rebuilds synchronously. Restore after it, provided
+    // focus did not move to a control elsewhere during teardown.
+    queueMicrotask(() => {
+      if (host.ownerDocument !== document || host.shadowRoot?.activeElement ||
+          (document.activeElement !== document.body && activeElementOf(host) !== host)) return;
+      const replacement = host.component;
+      if (!replacement || replacement === component) return;
+      const next = replacement.segments.find((segment, at) => at >= index && !segment.isDisabled())
+        ?? replacement.segments.slice(0, index).reverse().find(segment => !segment.isDisabled());
+      next?.element.focus({ preventScroll: true });
+    });
+  }
+  return false;
 };
 
 /** The factory names an unnamed element "Segmented button". */
@@ -188,6 +245,11 @@ const segmentedButtonSpec = {
   hostStyles: ":host{display:inline-flex;vertical-align:middle}",
   attributes: {
     mode: { type: "string", config: "mode" },
+    "selection-semantics": {
+      type: "boolean",
+      config: "selectionSemantics",
+      update: (c, enabled) => applySelectionSemantics(c, enabled === true),
+    },
     density: { type: "string", config: "density", update: (c, v) => void c.setDensity(String(v ?? "default") as Density) },
     disabled: {
       type: "boolean",
@@ -214,7 +276,7 @@ const segmentedButtonSpec = {
     },
   },
   config: readSegments,
-  observeChildren: updateSegments,
+  observeChildren: observeSegments,
 } satisfies ElementSpec<SegmentedButtonComponent>;
 
 /**

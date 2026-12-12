@@ -4,18 +4,34 @@
 // FAB's element, without `composed`, so inside <m-extended-fab>'s shadow root
 // they never reached the host, and the emitter never saw them. They now reach
 // the emitter too, which the element and the adapters listen to.
-import { afterAll, expect, test } from 'bun:test';
+import { installGlobals } from '../../dom-globals';
+import { afterAll, expect, test, beforeEach, afterEach } from 'bun:test';
 import { JSDOM } from 'jsdom';
+import createExtendedFab from '../../../src/components/extended-fab';
 
 const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true });
-for (const name of ['window', 'document', 'HTMLElement', 'HTMLButtonElement', 'Element', 'Node', 'Event', 'CustomEvent', 'MouseEvent', 'KeyboardEvent']) {
-  Object.defineProperty(globalThis, name, { configurable: true, writable: true, value: name === 'window' ? dom.window : Reflect.get(dom.window, name) });
-}
-globalThis.requestAnimationFrame = dom.window.requestAnimationFrame.bind(dom.window);
-globalThis.cancelAnimationFrame = dom.window.cancelAnimationFrame.bind(dom.window);
+const globals = {
+  window: dom.window,
+  document: dom.window.document,
+  HTMLElement: dom.window.HTMLElement,
+  HTMLButtonElement: dom.window.HTMLButtonElement,
+  Element: dom.window.Element,
+  Node: dom.window.Node,
+  Event: dom.window.Event,
+  CustomEvent: dom.window.CustomEvent,
+  MouseEvent: dom.window.MouseEvent,
+  KeyboardEvent: dom.window.KeyboardEvent,
+  requestAnimationFrame: dom.window.requestAnimationFrame.bind(dom.window),
+  cancelAnimationFrame: dom.window.cancelAnimationFrame.bind(dom.window),
+};
+
+let restoreDOM: (() => void) | undefined;
+beforeEach(() => {
+  restoreDOM = installGlobals(globals);
+});
+afterEach(() => restoreDOM?.());
 afterAll(() => dom.window.close());
 
-const { default: createExtendedFab } = await import('../../../src/components/extended-fab');
 
 test('collapse and expand reach the emitter, once each, and the DOM element as before', () => {
   const fab = createExtendedFab({ text: 'Create' });

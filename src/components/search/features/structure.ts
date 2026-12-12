@@ -3,6 +3,7 @@
 import { SearchConfig, SearchStructure, SearchTrailingItem } from "../types";
 import { SEARCH_CLASSES, SEARCH_ICONS, SEARCH_STATES } from "../constants";
 import { createElement } from "../../../core/dom/create";
+import { createLiveRegion } from "../../../core/dom/live";
 import { setHTML } from "../../../core/dom/html";
 import { PREFIX } from "../../../core/config";
 import { processClassNames, type BaseComponentConfig } from "../../../core/config/component";
@@ -319,14 +320,15 @@ export const withStructure =
     },
   });
 
-  // Announces how many suggestions there are as they change: M3 asks that the
-  // screen reader hears when suggestions appear.
-  const status = createElement({
-    tag: "div",
+  // Announces how many suggestions there are as they change, including none:
+  // M3 asks that the screen reader hears when suggestions appear. It starts on
+  // the root, which a docked view can read. A full-screen view moves it into
+  // the dialog, because a modal ignores everything outside.
+  const status = createLiveRegion(component.element, {
     className: getClass(SEARCH_CLASSES.STATUS),
-    container: component.element,
-    attributes: { role: "status", "aria-live": "polite" },
-  });
+    role: "status",
+    atomic: false,
+  }).element;
 
   // Always in the DOM, hidden by CSS while collapsed: the combobox's
   // aria-controls names the listbox, which must exist.

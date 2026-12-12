@@ -4,7 +4,7 @@ import {
   createComponentConfig,
   createElementConfig,
 } from "../../core/config/component";
-import { MenuConfig, MenuFeatureHost } from "./types";
+import { MenuConfig, MenuDensity, MenuFeatureHost } from "./types";
 import type { ApiOptions } from "./api";
 import { MENU_DEFAULTS, MENU_CLASSES } from "./constants";
 import { supportsTopLayer } from "../../core/dom/layer";
@@ -15,6 +15,13 @@ import { supportsTopLayer } from "../../core/dom/layer";
  *
  * @category Components
  */
+
+/** A density step the menu can apply. Anything else is ignored. */
+export const menuDensityStep = (value: unknown): MenuDensity | undefined => {
+  if (value === undefined || value === null || value === "") return undefined;
+  const step = Number(value);
+  return step === 0 || step === -1 || step === -2 || step === -3 ? step : undefined;
+};
 
 export const defaultConfig: Partial<MenuConfig> = {
   items: [],
@@ -78,10 +85,13 @@ export const getElementConfig = (config: MenuConfig) => {
   // Element attributes
   // As a listbox popup the surface is only a container: the list inside is
   // the listbox, and nothing in it takes focus
+  const density = menuDensityStep(config.density);
   const attributes: Record<string, string> = {
     role: config.listbox ? "presentation" : "menu",
     ...(config.listbox ? {} : { tabindex: "-1" }),
     "aria-hidden": (!config.visible).toString(),
+    // 0 is the published row, so it carries no attribute.
+    ...(density === -1 || density === -2 || density === -3 ? { density: String(density) } : {}),
   };
 
   return createElementConfig(config, {
@@ -95,6 +105,7 @@ export const getElementConfig = (config: MenuConfig) => {
     className: [
       config.visible ? MENU_CLASSES.VISIBLE : null,
       config.dense ? `${config.prefix}-menu--dense` : null,
+      config.selectedIndicator === "check" ? `${config.prefix}-menu--indicator-check` : null,
       // The expressive vertical menu (default unless variant is "baseline"), and its colour mapping
       config.variant !== "baseline" ? `${config.prefix}-menu--vertical` : null,
       config.variant !== "baseline" && config.color === "vibrant"

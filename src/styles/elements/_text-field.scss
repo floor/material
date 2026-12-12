@@ -30,8 +30,10 @@
     background-color: t.color('surface-container-highest');
     color: t.color('on-surface');
     white-space: pre;
-    // Clip the value without replacing its baseline with the bottom edge.
-    overflow: clip;
+    // Clip the value without replacing its baseline with the bottom edge
+    // (WebKit synthesizes a bottom-edge baseline for `overflow: clip` on an
+    // inline-block, shifting inline siblings by 14.5px / 34.5px on upgrade).
+    clip-path: inset(0);
     @include m.typography('body-large');
   }
 
@@ -63,7 +65,7 @@
 
     &[variant='outlined']::before {
       padding-top: calc(#{f.density(15.5px, 7.5px, 2px)} + #{v.text-field('border-width')});
-      padding-left: calc(#{v.text-field('padding-horizontal')} + #{v.text-field('border-width')});
+      padding-inline-start: calc(#{v.text-field('padding-horizontal')} + #{v.text-field('border-width')});
       border-width: 0 0 field.$supporting-row;
       border-radius: v.text-field('border-radius') / v.text-field('border-radius') v.text-field('border-radius') calc(#{v.text-field('border-radius')} + #{field.$supporting-row}) calc(#{v.text-field('border-radius')} + #{field.$supporting-row});
       background-image: none;
@@ -76,8 +78,9 @@
     white-space: nowrap;
     position: absolute;
     top: f.density(v.text-field('padding-vertical'), 8px, 2px);
-    left: v.text-field('padding-horizontal');
+    inset-inline-start: v.text-field('padding-horizontal');
     color: t.color('on-surface-variant');
+    @include field.clip-label;
     @include m.typography('body-large');
   }
 
@@ -91,7 +94,7 @@
   &[variant='outlined'][label][value]:not([value=''])::after {
     top: -8px;
     padding: 0 4px;
-    left: 12px;
+    inset-inline-start: 12px;
   }
 
   // Multiline reserves the textarea's box and first line. Compact multiline

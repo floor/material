@@ -4,7 +4,8 @@
  *
  * The `checked` attribute is the default state and the `checked` property the
  * live one, as on a native checkbox: the attribute moves the state until the
- * user or script changes it. `indeterminate` is a property only, as natively. Children are the label.
+ * user or script changes it. The `indeterminate` attribute supplies the mixed
+ * state in markup, and the property exposes the live state. Children are the label.
  *
  * Parts: `checkbox`, `input`, `icon`, `label`.
  *
@@ -23,6 +24,7 @@ const checkboxSpec = {
   hostStyles: ":host{display:inline-flex}",
   attributes: {
     checked: { type: "boolean", config: "checked", update: (c, v) => void c.setValue(!!v) },
+    indeterminate: { type: "boolean", config: "indeterminate", update: (c, v) => void c.setIndeterminate(!!v) },
     disabled: { type: "boolean", config: "disabled", update: (c, v) => void (v ? c.disable() : c.enable()) },
     required: { type: "boolean", config: "required" },
     value: { type: "string", config: "value", update: (c, v) => void c.setValueAttribute(String(v ?? "")) },

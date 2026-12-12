@@ -79,11 +79,11 @@ const mount = async (page: Page) => {
 const geometry = (page: Page) =>
   page.evaluate(() => {
     const element = document.querySelector<HTMLElement>(".mtrl-slider")!;
-    const pieces = [...element.querySelectorAll<HTMLElement>(".mtrl-slider__segment")].slice(1).map((piece) => `${piece.style.left}|${piece.style.width}`);
+    const pieces = [...element.querySelectorAll<HTMLElement>(".mtrl-slider__segment")].slice(1).map((piece) => `${piece.style.insetInlineStart}|${piece.style.width}`);
     const handle = element.querySelector<HTMLElement>('[role="slider"]')!;
     return {
       pieces,
-      handle: handle.style.left,
+      handle: handle.style.insetInlineStart,
       pressed: handle.classList.contains("mtrl-slider__handle--pressed"),
       bar: parseFloat(getComputedStyle(handle, "::before").width),
     };

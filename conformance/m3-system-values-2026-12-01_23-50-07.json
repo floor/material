@@ -1,0 +1,370 @@
+{
+  "schema": 1,
+  "carbon": "2026-12-01_23-50-07",
+  "values": {
+    "md.sys.measurement.space0": {
+      "value": "0dp",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.07341534518f78d0.json"
+    },
+    "md.sys.measurement.space100": {
+      "value": "8dp",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.082d7fd6e058b011.json"
+    },
+    "md.sys.measurement.space125": {
+      "value": "10dp",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.0fe2282006ae098b.json"
+    },
+    "md.sys.measurement.space150": {
+      "value": "12dp",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.0045edb815f2325e.json"
+    },
+    "md.sys.measurement.space175": {
+      "value": "14dp",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.0fe2282006ae098b.json"
+    },
+    "md.sys.measurement.space200": {
+      "value": "16dp",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.07341534518f78d0.json"
+    },
+    "md.sys.measurement.space25": {
+      "value": "2dp",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.07341534518f78d0.json"
+    },
+    "md.sys.measurement.space250": {
+      "value": "20dp",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.36500f77b86d20a5.json"
+    },
+    "md.sys.measurement.space300": {
+      "value": "24dp",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.07341534518f78d0.json"
+    },
+    "md.sys.measurement.space400": {
+      "value": "32dp",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.0fe2282006ae098b.json"
+    },
+    "md.sys.measurement.space50": {
+      "value": "4dp",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.0045edb815f2325e.json"
+    },
+    "md.sys.measurement.space500": {
+      "value": "40dp",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.5b55bd7cc1ea6e29.json"
+    },
+    "md.sys.measurement.space600": {
+      "value": "48dp",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.0fe2282006ae098b.json"
+    },
+    "md.sys.measurement.space75": {
+      "value": "6dp",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.0045edb815f2325e.json"
+    },
+    "md.sys.measurement.space800": {
+      "value": "64dp",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.1c4257f8804f9478.json"
+    },
+    "md.sys.measurement.space900": {
+      "value": "72dp",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.0fe2282006ae098b.json"
+    },
+    "md.sys.state.disabled.state-layer-opacity": {
+      "value": "0.38",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.42f95ef205743188.json"
+    },
+    "md.sys.state.dragged.state-layer-opacity": {
+      "value": "0.16",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.100ebfb4332adab1.json"
+    },
+    "md.sys.state.focus-indicator.inner-offset": {
+      "value": "-3dp",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.376969f91547be8e.json"
+    },
+    "md.sys.state.focus-indicator.outer-offset": {
+      "value": "2dp",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.06c2c925cf96adca.json"
+    },
+    "md.sys.state.focus-indicator.thickness": {
+      "value": "3dp",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.06c2c925cf96adca.json"
+    },
+    "md.sys.state.focus.state-layer-opacity": {
+      "value": "0.1",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.0045edb815f2325e.json"
+    },
+    "md.sys.state.hover.state-layer-opacity": {
+      "value": "0.08",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.0045edb815f2325e.json"
+    },
+    "md.sys.state.pressed.state-layer-opacity": {
+      "value": "0.1",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.0045edb815f2325e.json"
+    },
+    "md.sys.typescale.body-large.font": {
+      "value": "Google Sans Text",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.01c5310367774eb8.json"
+    },
+    "md.sys.typescale.body-large.line-height": {
+      "value": "24pt",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.01c5310367774eb8.json"
+    },
+    "md.sys.typescale.body-large.size": {
+      "value": "16pt",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.01c5310367774eb8.json"
+    },
+    "md.sys.typescale.body-large.tracking": {
+      "value": "0pt",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.0045edb815f2325e.json"
+    },
+    "md.sys.typescale.body-large.weight": {
+      "value": "400",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.0045edb815f2325e.json"
+    },
+    "md.sys.typescale.body-medium.font": {
+      "value": "Google Sans Text",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.0b1e39a67d5bafdc.json"
+    },
+    "md.sys.typescale.body-medium.line-height": {
+      "value": "20pt",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.0b1e39a67d5bafdc.json"
+    },
+    "md.sys.typescale.body-medium.size": {
+      "value": "14pt",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.0b1e39a67d5bafdc.json"
+    },
+    "md.sys.typescale.body-medium.tracking": {
+      "value": "0pt",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.0b1e39a67d5bafdc.json"
+    },
+    "md.sys.typescale.body-medium.weight": {
+      "value": "400",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.0b1e39a67d5bafdc.json"
+    },
+    "md.sys.typescale.body-small.font": {
+      "value": "Google Sans Text",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.37697297db0555a6.json"
+    },
+    "md.sys.typescale.body-small.line-height": {
+      "value": "16pt",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.37697297db0555a6.json"
+    },
+    "md.sys.typescale.body-small.size": {
+      "value": "12pt",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.37697297db0555a6.json"
+    },
+    "md.sys.typescale.body-small.tracking": {
+      "value": "0.1pt",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.37697297db0555a6.json"
+    },
+    "md.sys.typescale.body-small.weight": {
+      "value": "400",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.37697297db0555a6.json"
+    },
+    "md.sys.typescale.display-large.font": {
+      "value": "Google Sans",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.39f4b152dd9bd292.json"
+    },
+    "md.sys.typescale.display-large.line-height": {
+      "value": "64pt",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.39f4b152dd9bd292.json"
+    },
+    "md.sys.typescale.display-large.size": {
+      "value": "57pt",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.39f4b152dd9bd292.json"
+    },
+    "md.sys.typescale.display-large.tracking": {
+      "value": "0pt",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.39f4b152dd9bd292.json"
+    },
+    "md.sys.typescale.display-large.weight": {
+      "value": "400",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.39f4b152dd9bd292.json"
+    },
+    "md.sys.typescale.display-medium.font": {
+      "value": "Google Sans",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.39f4b152dd9bd292.json"
+    },
+    "md.sys.typescale.display-medium.line-height": {
+      "value": "52pt",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.39f4b152dd9bd292.json"
+    },
+    "md.sys.typescale.display-medium.size": {
+      "value": "45pt",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.39f4b152dd9bd292.json"
+    },
+    "md.sys.typescale.display-medium.tracking": {
+      "value": "0pt",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.39f4b152dd9bd292.json"
+    },
+    "md.sys.typescale.display-medium.weight": {
+      "value": "400",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.39f4b152dd9bd292.json"
+    },
+    "md.sys.typescale.headline-large.font": {
+      "value": "Google Sans",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.01c5310367774eb8.json"
+    },
+    "md.sys.typescale.headline-large.line-height": {
+      "value": "40pt",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.01c5310367774eb8.json"
+    },
+    "md.sys.typescale.headline-large.size": {
+      "value": "32pt",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.01c5310367774eb8.json"
+    },
+    "md.sys.typescale.headline-large.tracking": {
+      "value": "0pt",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.01c5310367774eb8.json"
+    },
+    "md.sys.typescale.headline-large.weight": {
+      "value": "400",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.01c5310367774eb8.json"
+    },
+    "md.sys.typescale.headline-small.font": {
+      "value": "Google Sans",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.0b1e39a67d5bafdc.json"
+    },
+    "md.sys.typescale.headline-small.line-height": {
+      "value": "32pt",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.0b1e39a67d5bafdc.json"
+    },
+    "md.sys.typescale.headline-small.size": {
+      "value": "24pt",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.0b1e39a67d5bafdc.json"
+    },
+    "md.sys.typescale.headline-small.tracking": {
+      "value": "0pt",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.0b1e39a67d5bafdc.json"
+    },
+    "md.sys.typescale.headline-small.weight": {
+      "value": "400",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.0b1e39a67d5bafdc.json"
+    },
+    "md.sys.typescale.label-large.font": {
+      "value": "Google Sans Text",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.0045edb815f2325e.json"
+    },
+    "md.sys.typescale.label-large.line-height": {
+      "value": "20pt",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.0045edb815f2325e.json"
+    },
+    "md.sys.typescale.label-large.size": {
+      "value": "14pt",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.0045edb815f2325e.json"
+    },
+    "md.sys.typescale.label-large.tracking": {
+      "value": "0pt",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.01c5310367774eb8.json"
+    },
+    "md.sys.typescale.label-large.weight": {
+      "value": "500",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.01c5310367774eb8.json"
+    },
+    "md.sys.typescale.label-large.weight.prominent": {
+      "value": "700",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.376969f91547be8e.json"
+    },
+    "md.sys.typescale.label-medium.font": {
+      "value": "Google Sans Text",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.0045edb815f2325e.json"
+    },
+    "md.sys.typescale.label-medium.line-height": {
+      "value": "16pt",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.0045edb815f2325e.json"
+    },
+    "md.sys.typescale.label-medium.size": {
+      "value": "12pt",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.0045edb815f2325e.json"
+    },
+    "md.sys.typescale.label-medium.tracking": {
+      "value": "0.1pt",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.0045edb815f2325e.json"
+    },
+    "md.sys.typescale.label-medium.weight": {
+      "value": "500",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.0045edb815f2325e.json"
+    },
+    "md.sys.typescale.label-medium.weight.prominent": {
+      "value": "700",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.52865380210a9b69.json"
+    },
+    "md.sys.typescale.label-small.font": {
+      "value": "Google Sans Text",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.59a1b3a9a90ca8b3.json"
+    },
+    "md.sys.typescale.label-small.line-height": {
+      "value": "16pt",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.59a1b3a9a90ca8b3.json"
+    },
+    "md.sys.typescale.label-small.size": {
+      "value": "11pt",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.59a1b3a9a90ca8b3.json"
+    },
+    "md.sys.typescale.label-small.tracking": {
+      "value": "0.1pt",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.59a1b3a9a90ca8b3.json"
+    },
+    "md.sys.typescale.label-small.weight": {
+      "value": "500",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.59a1b3a9a90ca8b3.json"
+    },
+    "md.sys.typescale.title-large.font": {
+      "value": "Google Sans",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.01c5310367774eb8.json"
+    },
+    "md.sys.typescale.title-large.line-height": {
+      "value": "28pt",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.01c5310367774eb8.json"
+    },
+    "md.sys.typescale.title-large.size": {
+      "value": "22pt",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.01c5310367774eb8.json"
+    },
+    "md.sys.typescale.title-large.tracking": {
+      "value": "0pt",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.01c5310367774eb8.json"
+    },
+    "md.sys.typescale.title-large.weight": {
+      "value": "400",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.01c5310367774eb8.json"
+    },
+    "md.sys.typescale.title-medium.font": {
+      "value": "Google Sans Text",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.1a076cec8bc202c2.json"
+    },
+    "md.sys.typescale.title-medium.line-height": {
+      "value": "24pt",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.1a076cec8bc202c2.json"
+    },
+    "md.sys.typescale.title-medium.size": {
+      "value": "16pt",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.1a076cec8bc202c2.json"
+    },
+    "md.sys.typescale.title-medium.tracking": {
+      "value": "0pt",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.1a076cec8bc202c2.json"
+    },
+    "md.sys.typescale.title-medium.weight": {
+      "value": "500",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.1a076cec8bc202c2.json"
+    },
+    "md.sys.typescale.title-small.font": {
+      "value": "Google Sans Text",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.01c5310367774eb8.json"
+    },
+    "md.sys.typescale.title-small.line-height": {
+      "value": "20pt",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.01c5310367774eb8.json"
+    },
+    "md.sys.typescale.title-small.size": {
+      "value": "14pt",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.01c5310367774eb8.json"
+    },
+    "md.sys.typescale.title-small.tracking": {
+      "value": "0pt",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.01c5310367774eb8.json"
+    },
+    "md.sys.typescale.title-small.weight": {
+      "value": "500",
+      "source": "https://m3.material.io/_dsm/data/dsdb-m3/2026-12-01_23-50-07/TOKEN_TABLE.01c5310367774eb8.json"
+    }
+  }
+}

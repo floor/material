@@ -193,8 +193,8 @@ const timepickerSpec = {
   name: "timepicker",
   create: (config) => create(config as TimepickerElementConfig),
   styles: ["progress", "button", "icon-button", "timepicker"],
-  // Nothing shows until the dialog opens, which is in the top layer.
-  hostStyles: ":host{display:contents}",
+  // The dialog opens in the top layer, so its wrapper needs no box in normal flow.
+  hostStyles: `:host{display:contents}:host(:not([inline]))>.${PREFIX}-time-picker{display:contents}`,
   attributes: {
     // The default value; not called once the element is dirty.
     value: { type: "string", config: "value", update: (c, v) => setValue(c, v) },
@@ -220,6 +220,7 @@ const timepickerSpec = {
       update: (c, v) => {
         const dialog = c.picker.dialogElement;
         dialog.toggleAttribute("data-default-dial-spring", v === "default-spatial");
+        dialog.toggleAttribute("data-fast-dial-spring", v === "fast-spatial");
         compat?.dialOption(dialog, v === null ? null : String(v));
       },
     },

@@ -3,7 +3,7 @@
 /**
  * Build first. Runs the README examples the way a reader does.
  *
- * Every fence of README.md and npm-readme.md marked
+ * Every fence of README.md marked
  * `<!-- example: run, shows "…" -->` (scripts/readme-blocks.ts) becomes a page,
  * with nothing added to the fence itself:
  *
@@ -25,7 +25,7 @@
  *   (`--mtrl-sys-color-primary` is set) and something with an `mtrl-` class or an
  *   `<m-…>` tag has a box.
  *
- * npm-readme.md must have one such example: its quick start.
+ * README.md must have an example marked to run.
  */
 import assert from "node:assert/strict";
 import { mkdir, symlink, writeFile } from "node:fs/promises";
@@ -42,7 +42,7 @@ const ALLOWED_WARNINGS: readonly string[] = [];
 
 const docs = await Promise.all(FILES.map(parse));
 const examples = docs.flatMap(doc => doc.blocks).filter(block => block.shows !== undefined);
-assert(examples.some(block => block.file === "npm-readme.md"), "npm-readme.md has no example marked to run");
+assert(examples.length > 0, "README.md has no example marked to run");
 
 const fixture = await createPackageFixture();
 const { directory } = fixture;

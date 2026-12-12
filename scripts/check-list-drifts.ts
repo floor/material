@@ -5,10 +5,11 @@
  * between-space 12dp, expressive icons 20dp, selected hover/focus/press icons
  * on-surface, unselected segmented trailing icon on-surface.
  *
- * On main the gap is 16px, segmented icons are 24px, a selected icon stays
+ * A standard row's leading and trailing slots are 16px from the content
+ * (classic ListItem). Segmented icons were 24px, a selected icon stayed
  * on-secondary-container through hover, focus and press, and a segmented
- * trailing icon is on-surface-variant. Row height and vertical padding do not
- * move with the gap.
+ * trailing icon was on-surface-variant. Row height and vertical padding do not
+ * move with the slot gap.
  *
  * The row's selected and disabled colours also reached a standard list nested
  * in the row: its unselected icons read on-secondary-container inside a
@@ -292,7 +293,7 @@ const run = async (page: Page, engine: string) => {
   await page.addScriptTag({ content: `${js}\nwindow.ICON = ${JSON.stringify(ICON)};` });
   await page.evaluate(mount);
   const rest = await snapshot(page);
-  assert.equal(rest.gap, 12, `${engine}: list/item-content-gap/standard/rest`);
+  assert.equal(rest.gap, 16, `${engine}: list/item-content-gap/standard/rest`);
   assert.equal(rest.leadingSegmented, 20, `${engine}: list/leading-icon-size/segmented/rest`);
   assert.equal(rest.trailingSegmented, 20, `${engine}: list/trailing-icon-size/segmented/rest`);
   assert.equal(rest.trailingSegmentedRole, "OnSurface", `${engine}: list/trailing-icon-colour/segmented/rest`);
@@ -350,7 +351,7 @@ const run = async (page: Page, engine: string) => {
       heightDense: rest.heightDense, paddingThree: rest.paddingThree,
     },
     {
-      gapTwo: 12, gapThree: 12, gapBox: 12, gapSwitch: 12, gapDense: 12,
+      gapTwo: 16, gapThree: 16, gapBox: 16, gapSwitch: 16, gapDense: 16,
       heightOne: 56, heightTwo: 72, heightThree: 88, heightBox: 56,
       heightDense: 48, paddingThree: 12,
     },
@@ -416,7 +417,7 @@ const run = async (page: Page, engine: string) => {
   assert.equal(focused.selectedLeading, "OnSurface", `${engine}: list/leading-icon-colour/standard/selected-focus`);
   assert.equal(focused.selectedTrailing, "OnSurface", `${engine}: list/trailing-icon-colour/standard/selected-focus`);
   assert.deepEqual(errors, [], `${engine}: ${errors.join("\n")}`);
-  console.log(`${engine}: gap 12, segmented icons 20, selected interaction icons OnSurface, segmented trailing OnSurface`);
+  console.log(`${engine}: standard slot gap 16, segmented icons 20, selected interaction icons OnSurface, segmented trailing OnSurface`);
 };
 
 const pageOptions = { viewport: { width: 800, height: 900 }, reducedMotion: "no-preference" as const };

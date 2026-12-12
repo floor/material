@@ -1,6 +1,7 @@
 import { LIST_EVENTS } from "../constants";
 import { getCleanup } from "../../../core/compose/cleanup";
 import { activeElementOf } from "../../../core/dom/focus";
+import { addIdRef } from "../../../core/dom/attributes";
 import { isDataItem, itemId, itemLabel, renderAnatomy } from "./anatomy";
 import type { ListConfig, ListFeatureHost, ListItem, ListRenderer, ListRow, ScrollPosition } from "../types";
 
@@ -12,7 +13,8 @@ export const withRenderer = (config: ListConfig<ListItem>) =>
   const getClass = component.getClass;
   const container = document.createElement("div");
   container.className = getClass("list__content");
-  container.setAttribute("role", "presentation");
+  container.setAttribute("role", "list");
+  if (config.ariaLabel) container.setAttribute("aria-label", config.ariaLabel);
   component.element.append(container);
   let rows: ListRow[] = [];
   const listeners = new Set<() => void>();
@@ -61,7 +63,7 @@ export const withRenderer = (config: ListConfig<ListItem>) =>
         const supporting = element.querySelector<HTMLElement>(`.${getClass("list__supporting")}`);
         if (headline?.id && headline.textContent) action.setAttribute("aria-labelledby", headline.id);
         else action.setAttribute("aria-label", itemLabel(item) || element.textContent || "Select item");
-        if (supporting?.id) action.setAttribute("aria-describedby", supporting.id);
+        if (supporting?.id) addIdRef(action, "aria-describedby", supporting.id);
         element.classList.add(getClass("list__item--interactive")); element.prepend(action);
       }
       rows.push({ item, id, index, element, action }); fragment.append(element);
@@ -71,10 +73,23 @@ export const withRenderer = (config: ListConfig<ListItem>) =>
       empty.setAttribute("role", "presentation"); empty.textContent = "No items"; fragment.append(empty);
     }
     container.replaceChildren(fragment);
+    alignTallRows();
     listeners.forEach(listener => listener());
     if (active !== undefined) rows.find(row => row.id === active)?.action?.focus();
     component.emit?.(LIST_EVENTS.LOAD, { items, loading: false, hasNext: false, hasPrev: false, component: eventTarget.current });
   };
+  const topAligned = getClass("list__item--top-aligned");
+  // ListItem.kt centers below 80 dp and top-aligns at 80. Toggling the class
+  // does not change the row height, so the observer settles.
+  const alignTallRows = () => {
+    if (config.variant !== "segmented" || resources.destroyed) return;
+    for (const row of rows) row.element.classList.toggle(topAligned, row.element.getBoundingClientRect().height >= 80);
+  };
+  if (config.variant === "segmented" && typeof ResizeObserver !== "undefined") {
+    const observer = new ResizeObserver(() => alignTallRows());
+    observer.observe(container);
+    resources.add(() => observer.disconnect());
+  }
   const scrollRow = (row: ListRow | undefined, position: ScrollPosition, animate: boolean) => {
     row?.element.scrollIntoView({ behavior: animate ? "smooth" : "auto", block: position });
   };

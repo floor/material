@@ -36,7 +36,7 @@ export const defaultConfig: Partial<IconButtonConfig> = {
   toggle: false,
   selected: false,
   ripple: true,
-  tooltip: true,
+  tooltip: false,
   rippleConfig: {
     duration: DEFAULT_RIPPLE_CONFIG.DURATION,
   },
