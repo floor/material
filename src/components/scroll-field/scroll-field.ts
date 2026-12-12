@@ -347,6 +347,7 @@ export const createScrollField = (config: ScrollFieldConfig = { values: [0, 1, 2
     reducedMotion,
     connected: () => field.isConnected,
     view,
+    minSpeedSpan: 4,
     onFrame: draw,
     onRest: () => {
       if (!field.isConnected) {
