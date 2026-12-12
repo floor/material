@@ -132,6 +132,22 @@ describe('carousel', () => {
     const uncontained = createCarousel({ variant: 'uncontained', slides });
     expect(uncontained.element.classList.contains('mtrl-carousel--snap')).toBe(false);
     expect(createCarousel({ variant: 'uncontained', snap: true, slides }).element.classList.contains('mtrl-carousel--snap')).toBe(true);
+    expect(createCarousel({ slides }).element.style.getPropertyValue('--mtrl-carousel-padding')).toBe('16px');
+    expect(createCarousel({ variant: 'hero', padding: 24, slides }).element.style.getPropertyValue('--mtrl-carousel-padding')).toBe('24px');
+    expect(createCarousel({ variant: 'uncontained', slides }).element.style.getPropertyValue('--mtrl-carousel-padding')).toBe('');
+    expect(full.element.style.getPropertyValue('--mtrl-carousel-padding')).toBe('');
+  });
+
+  test('a full-screen carousel is square unless a corner is set', () => {
+    // Specs read 2026-12-11: https://m3.material.io/components/carousel/specs
+    // The full-screen table has no corner radius; the strip is edge-to-edge.
+    // An authored 28 stays the extra-large token. Other layouts keep that token.
+    const radius = (carousel: ReturnType<typeof createCarousel>) =>
+      carousel.element.style.getPropertyValue('--mtrl-carousel-corner');
+    expect(radius(createCarousel({ variant: 'full-screen', slides }))).toBe('0px');
+    expect(radius(createCarousel({ variant: 'full-screen', cornerRadius: 28, slides }))).toBe(corner(28));
+    expect(radius(createCarousel({ slides }))).toBe(corner(28));
+    expect(radius(createCarousel({ cornerRadius: 0, slides }))).toBe('0px');
   });
 
   test('without a measurable container the index stays a number', () => {
@@ -151,7 +167,8 @@ describe('carousel', () => {
     carousel.addSlide({ image: 'd.jpg' });
     expect(carousel.element.style.getPropertyValue('--mtrl-carousel-corner')).toBe('12px');
     const items = carousel.element.querySelectorAll<HTMLElement>('.mtrl-carousel__item');
-    expect(items[0]!.style.clipPath).toContain('round 12px');
+    // The visible box is the item. The corner is the token, not a clip.
+    expect(items[0]!.style.clipPath).toBe('');
   });
 
   test('arrow keys move focus between items along the axis only', () => {
@@ -472,20 +489,25 @@ describe('carousel reduced motion variant preservation', () => {
     expect(items[0]!.style.height).toBe('600px');
   });
 
-  test('hero variant keeps container or capped width under reduced motion', () => {
+  test('hero variant sizes every item identically with next item partially shown under reduced motion', () => {
     const carousel = createCarousel({ variant: 'hero', slides });
     sized(carousel, 600, 200);
     carousel.addSlide({ image: 'd.jpg' });
     const items = carousel.element.querySelectorAll<HTMLElement>('.mtrl-carousel__item');
-    expect(items[0]!.style.width).toBe('600px');
+    // 600px content box - 8px gap - 40px small peek = 552px for every item.
+    expect(items[0]!.style.width).toBe('552px');
+    expect(items[1]!.style.width).toBe('552px');
+    expect(items[1]!.style.visibility).not.toBe('hidden');
   });
 
-  test('hero-center variant keeps container or capped width under reduced motion', () => {
+  test('hero-center variant sizes every item identically with next item partially shown under reduced motion', () => {
     const carousel = createCarousel({ variant: 'hero-center', slides });
     sized(carousel, 600, 200);
     carousel.addSlide({ image: 'd.jpg' });
     const items = carousel.element.querySelectorAll<HTMLElement>('.mtrl-carousel__item');
-    expect(items[0]!.style.width).toBe('600px');
+    expect(items[0]!.style.width).toBe('552px');
+    expect(items[1]!.style.width).toBe('552px');
+    expect(items[1]!.style.visibility).not.toBe('hidden');
   });
 
   test('multi-browse variant keeps preferred item width under reduced motion', () => {
@@ -513,5 +535,37 @@ describe('carousel uncontained accessibility and keyboard navigation', () => {
     // Slide 3 is at start = 16 + 3 * 288 = 880px > container width 760px.
     // It must remain reachable by keyboard and screen reader, not visibility: hidden.
     expect(items[3]!.style.visibility).not.toBe('hidden');
+  });
+
+  test('each uncontained item keeps the width it sets', () => {
+    const widths = [240, 120, 360, 180];
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', { get: () => 1000, configurable: true });
+    const carousel = createCarousel({
+      variant: 'uncontained',
+      snap: true,
+      slides: widths.map((itemWidth, index) => ({ title: `Slide ${index + 1}`, itemWidth })),
+    });
+    document.body.appendChild(carousel.element);
+    widths.forEach((width, index) => {
+      const item = carousel.element.querySelector<HTMLElement>(`.mtrl-carousel__item[data-index="${index}"]`);
+      expect(item?.style.width).toBe(`${width}px`);
+    });
+    carousel.slides.updateSlide(1, { title: 'Slide 2', itemWidth: 100 });
+    expect(carousel.element.querySelector<HTMLElement>('.mtrl-carousel__item[data-index="1"]')!.style.width).toBe('100px');
+  });
+
+  test('mixed uncontained widths loop from the last item to the first', () => {
+    const widths = [240, 120, 360, 180];
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', { get: () => 480, configurable: true });
+    const carousel = createCarousel({
+      variant: 'uncontained',
+      snap: true,
+      loop: true,
+      slides: widths.map((itemWidth, index) => ({ title: `Slide ${index + 1}`, itemWidth })),
+    });
+    document.body.appendChild(carousel.element);
+    carousel.goTo(widths.length - 1);
+    carousel.next();
+    expect(carousel.getCurrentSlide()).toBe(0);
   });
 });

@@ -83,6 +83,8 @@ const updateSupportingElement = (
   element.textContent = text;
   // The field's error state belongs to withError.
   element.classList.toggle(`${prefix}-${name}__helper--error`, isError);
+  if (isError) element.setAttribute("role", "alert");
+  else element.removeAttribute("role");
 };
 
 /**

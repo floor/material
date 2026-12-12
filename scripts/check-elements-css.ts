@@ -2,7 +2,7 @@
 // scripts/check-elements-css.ts
 /** Build first. Verify the CSS assets used by server-rendered element links. */
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -202,6 +202,7 @@ try {
   }
 } finally {
   await server.close();
+  rmSync(consumer, { recursive: true, force: true });
 }
 
 // The selective style modules import their dependencies before their own CSS.

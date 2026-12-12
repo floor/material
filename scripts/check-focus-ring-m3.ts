@@ -50,7 +50,8 @@ const rings: Ring[] = [
   { component: "search", filter: "contained/bar/light/focus", part: "header", width: "3px", offset: "2px", color: "secondary" },
   { component: "search", filter: "contained/docked/light/focus", part: "input", width: "3px", offset: "2px", color: "secondary" },
   { component: "search", filter: "contained/bar/light/avatar-focus", part: "avatar", width: "3px", offset: "2px", color: "secondary" },
-  { component: "timepicker", filter: "input/hours/focus/light", part: "hours", width: "3px", offset: "-3px", color: "secondary" },
+  // The 2dp field outline is the border. The ring is keyboard focus, 2dp outside.
+  { component: "timepicker", filter: "input/hours/focus/light", part: "hours", width: "3px", offset: "2px", color: "secondary" },
   { component: "timepicker", filter: "input/period-selected/focus/light", part: "selectedPeriod", width: "3px", offset: "-3px", color: "secondary" },
 ];
 

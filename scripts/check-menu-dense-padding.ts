@@ -71,14 +71,14 @@ interface Expected {
 
 /** The published insets after the fix: logical leading values, both directions. */
 const expected: Record<string, Expected> = {
-  "vertical-default": { padding: ["4px", "4px"], itemInset: 4, itemPad: ["16px", "16px"], labelInset: 20, iconInset: null, groupInset: null },
-  "vertical-default-marks": { padding: ["4px", "4px"], itemInset: 4, itemPad: ["16px", "16px"], labelInset: 20, iconInset: 20, groupInset: null },
-  "vertical-dense": { padding: ["4px", "4px"], itemInset: 4, itemPad: ["12px", "32px"], labelInset: 16, iconInset: null, groupInset: null },
-  "vertical-dense-marks": { padding: ["4px", "4px"], itemInset: 4, itemPad: ["12px", "32px"], labelInset: 16, iconInset: 16, groupInset: null },
-  "vertical-dense-grouped": { padding: ["0px", "0px"], itemInset: 4, itemPad: ["12px", "32px"], labelInset: 16, iconInset: null, groupInset: 0 },
+  "vertical-default": { padding: ["2px", "2px"], itemInset: 2, itemPad: ["16px", "16px"], labelInset: 18, iconInset: null, groupInset: null },
+  "vertical-default-marks": { padding: ["2px", "2px"], itemInset: 2, itemPad: ["16px", "16px"], labelInset: 18, iconInset: 18, groupInset: null },
+  "vertical-dense": { padding: ["2px", "2px"], itemInset: 2, itemPad: ["12px", "32px"], labelInset: 14, iconInset: null, groupInset: null },
+  "vertical-dense-marks": { padding: ["2px", "2px"], itemInset: 2, itemPad: ["12px", "32px"], labelInset: 14, iconInset: 14, groupInset: null },
+  "vertical-dense-grouped": { padding: ["0px", "0px"], itemInset: 2, itemPad: ["12px", "32px"], labelInset: 14, iconInset: null, groupInset: 0 },
   "baseline-dense": { padding: ["0px", "0px"], itemInset: 0, itemPad: ["12px", "32px"], labelInset: 12, iconInset: null, groupInset: null },
   "baseline-dense-marks": { padding: ["0px", "0px"], itemInset: 0, itemPad: ["12px", "32px"], labelInset: 12, iconInset: 12, groupInset: null },
-  "vertical-dense-submenu": { padding: ["4px", "4px"], itemInset: 4, itemPad: ["12px", "32px"], labelInset: 16, iconInset: null, groupInset: null },
+  "vertical-dense-submenu": { padding: ["2px", "2px"], itemInset: 2, itemPad: ["12px", "32px"], labelInset: 14, iconInset: null, groupInset: null },
 };
 
 const readRows = (page: Page, mode: "factory" | "element", dir: "ltr" | "rtl"): Promise<Row[]> =>

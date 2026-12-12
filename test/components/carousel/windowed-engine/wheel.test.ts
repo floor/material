@@ -5,7 +5,7 @@
 import { describe, test, expect, beforeEach, afterEach } from "bun:test";
 import { JSDOM } from "jsdom";
 import { snapshotGlobals, restoreGlobals } from "../../../dom-globals";
-import { createCore } from "../../../../src/components/carousel/engine/core";
+import { createMotion } from "../../../../src/core/scroll/motion";
 import { createInput } from "../../../../src/components/carousel/engine/input";
 
 let dom: JSDOM;
@@ -40,13 +40,13 @@ afterEach(() => {
 
 const PITCH = 287;
 type Wheel = [t: number, delta: number];
-interface Strip { sign?: number; axis?: "x" | "y"; fine?: boolean; bounds?: [number, number] | null; mode?: number; shift?: boolean; start?: number; between?: (at: { core: ReturnType<typeof createCore>; input: ReturnType<typeof createInput> }) => void }
+interface Strip { sign?: number; axis?: "x" | "y"; fine?: boolean; bounds?: [number, number] | null; mode?: number; shift?: boolean; start?: number; between?: (at: { core: ReturnType<typeof createMotion>; input: ReturnType<typeof createInput> }) => void }
 /** The strip after each event, with a frame every ms between them and for a second after; `clicks` are lines and pages, `ended` the notches that are over */
 const turn = (events: readonly Wheel[], { sign = 1, axis = "x", fine = false, bounds = null, mode = 0, shift = false, start = 0, between }: Strip = {}) => {
   const viewport = dom.window.document.querySelector("#strip") as unknown as HTMLElement;
   const clicks: number[] = [];
   const ended: Array<[t: number, way: number, at: number]> = [], released: number[] = [];
-  const core = createCore({ bounds: () => bounds, reducedMotion: () => false, connected: () => true, onFrame: () => {}, onRest: () => {} });
+  const core = createMotion({ bounds: () => bounds, reducedMotion: () => false, connected: () => true, onFrame: () => {}, onRest: () => {} });
   core.jump(start);
   const input = createInput({
     viewport, core, axis, sign: () => sign, takes: () => true, onPress: () => {}, onCatch: () => {}, onDrag: () => {}, onRelease: () => { released.push(now); },

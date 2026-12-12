@@ -53,6 +53,7 @@ import createMenu from "../../src/components/menu";
 import createSearch from "../../src/components/search";
 import createBottomSheet from "../../src/components/bottom-sheet";
 import createSideSheet from "../../src/components/side-sheet";
+import createSegmentedButton from "../../src/components/segmented-button/segmented-button";
 
 beforeEach(() => {
   document.body.innerHTML = "";
@@ -74,9 +75,11 @@ describe("A9: menu item selection semantics and menu naming", () => {
     expect(rendered.every((el) => !el.hasAttribute("aria-selected"))).toBe(
       true
     );
+    expect(menu.element.getAttribute("role")).toBe("menu");
+    expect(menu.element.getAttribute("aria-label")).toBe("Actions");
     expect(
-      menu.element.querySelector(".mtrl-menu__list")?.getAttribute("aria-label")
-    ).toBe("Actions");
+      menu.element.querySelector(".mtrl-menu__list")?.getAttribute("role")
+    ).toBe("none");
     menu.destroy();
   });
 
@@ -272,5 +275,40 @@ describe("A17: bottom sheet and side sheet dialog roles and accessible names", (
     expect(ssStdContainer.getAttribute("role")).toBe("complementary");
     expect(ssStdContainer.getAttribute("aria-label")).toBe("Details");
     ssStandard.destroy();
+  });
+});
+
+describe("segmented button selection roles", () => {
+  test("single-select exposes one checked radio and keeps it in sync", () => {
+    const component = createSegmentedButton({
+      ariaLabel: "View", selectionSemantics: true,
+      segments: [{ text: "Day", selected: true }, { text: "Week", selected: true }],
+    });
+    try {
+      expect(component.element.getAttribute("role")).toBe("radiogroup");
+      expect(component.element.getAttribute("aria-label")).toBe("View");
+      const radios = Array.from(component.element.querySelectorAll('[role="radio"]'));
+      expect(radios.map(radio => radio.getAttribute("aria-checked"))).toEqual(["true", "false"]);
+      component.select("Week");
+      expect(radios.map(radio => radio.getAttribute("aria-checked"))).toEqual(["false", "true"]);
+      expect(radios.every(radio => !radio.hasAttribute("aria-pressed"))).toBe(true);
+    } finally { component.destroy(); }
+  });
+
+  test("multi-select exposes independent checkbox state", () => {
+    const component = createSegmentedButton({
+      mode: "multi", selectionSemantics: true,
+      segments: [{ text: "Bold", selected: true }, { text: "Italic" }],
+    });
+    try {
+      expect(component.element.getAttribute("role")).toBe("group");
+      const checkboxes = Array.from(component.element.querySelectorAll<HTMLButtonElement>('[role="checkbox"]'));
+      const read = () => checkboxes.map(box => box.getAttribute("aria-checked"));
+      expect(read()).toEqual(["true", "false"]);
+      checkboxes[1]!.click();
+      expect(read()).toEqual(["true", "true"]);
+      checkboxes[0]!.click();
+      expect(read()).toEqual(["false", "true"]);
+    } finally { component.destroy(); }
   });
 });

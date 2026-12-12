@@ -163,6 +163,10 @@ export const withInput =
       component.states.updatePopulatedState(!!value);
     }
 
+    // An app may clear the query before it supplies another suggestion list.
+    const status = component.structure?.status;
+    if (!value && suggestions.length === 0 && status?.textContent) status.textContent = "";
+
     // Emit input event if value changed and triggering is enabled
     if (triggerEvent && value !== previousValue) {
       emitEvent(SEARCH_EVENTS.INPUT);

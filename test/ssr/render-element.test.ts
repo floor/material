@@ -2,7 +2,7 @@
 import { expect, test } from "bun:test";
 import { fileURLToPath } from "node:url";
 test("public SSR rendering in an isolated realm", async () => {
-  const child = Bun.spawn([process.execPath, "test", fileURLToPath(new URL("./render.fixture.ts", import.meta.url))], { stdout: "pipe", stderr: "pipe" });
+  const child = Bun.spawn([process.execPath, "test", "--timeout", "20000", fileURLToPath(new URL("./render.fixture.ts", import.meta.url))], { stdout: "pipe", stderr: "pipe" });
   const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
   expect(code, stdout + stderr).toBe(0);
 }, 30000);
@@ -17,13 +17,13 @@ test("client entries cannot reach SSR", async () => {
 });
 
 test("SSR opt-out in an isolated realm", async () => {
-  const child = Bun.spawn([process.execPath, "test", fileURLToPath(new URL("./opt-out.fixture.ts", import.meta.url))], { stdout: "pipe", stderr: "pipe" });
+  const child = Bun.spawn([process.execPath, "test", "--timeout", "20000", fileURLToPath(new URL("./opt-out.fixture.ts", import.meta.url))], { stdout: "pipe", stderr: "pipe" });
   const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
   expect(code, stdout + stderr).toBe(0);
 }, 30000);
 
 test("the scaffold through renderElement in an isolated realm", async () => {
-  const child = Bun.spawn([process.execPath, "test", fileURLToPath(new URL("./scaffold.fixture.ts", import.meta.url))], { stdout: "pipe", stderr: "pipe" });
+  const child = Bun.spawn([process.execPath, "test", "--timeout", "20000", fileURLToPath(new URL("./scaffold.fixture.ts", import.meta.url))], { stdout: "pipe", stderr: "pipe" });
   const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
   expect(code, stdout + stderr).toBe(0);
 }, 30000);

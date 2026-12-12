@@ -1,3 +1,5 @@
+import { CEILING_BLIND_SPOT, CEILING_RULE_TEXT, NOISY_IDLE_ROWS, WARMUP_SETTLED_TEXT } from "./heap-ceiling";
+
 export const HEAP_MARKDOWN = "HEAP.md";
 export const HEAP_JSON = "heap-budgets.json";
 export const HEAP_CALCULATION = "After warm-up and teardown, collect garbage twice and read the used JavaScript heap through Chromium DevTools Protocol. Mount the idle instances, repeat the collection and reading, and divide the heap increase by the instance count.";
@@ -48,6 +50,10 @@ export function renderHeapMarkdown(report: HeapBudgetReport): string {
     `Headless Chromium (${method.browser}), with ${method.trials} trials for each component and API. The instance count is listed per row.`,
     method.calculation,
     `The table reports the ${method.statistic} of those trials. The pass or fail verdict uses the full-precision median.`,
+    CEILING_RULE_TEXT,
+    CEILING_BLIND_SPOT,
+    `Noisy until the cause is known: ${NOISY_IDLE_ROWS.map((row) => `${row.id} ${row.kind}`).join(", ")}.`,
+    WARMUP_SETTLED_TEXT,
     "",
     `Repeat from this release checkout with \`${method.command}\`.`,
     "",

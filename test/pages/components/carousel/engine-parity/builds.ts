@@ -34,7 +34,7 @@ export const bundle = async (edits: Edit[] = []): Promise<string> => {
   const entry = resolve(scratch, "engine-entry.ts");
   const source = resolve(process.env.SOURCE ?? "src");
   await Bun.write(entry, `import { createCarousel } from "${source}/components/carousel/index"; import { windowedEngine } from "${source}/components/carousel/windowed-engine"; Object.assign(window, { createCarousel, windowedEngine });`);
-  return bundled(entry, /(carousel\/(windowed-engine|engine\/\w+)\.ts$|core\/scroll\/input\.ts$)/, (source, path) => {
+  return bundled(entry, /(carousel\/(windowed-engine|engine\/\w+)\.ts$|core\/scroll\/(input|motion|release|landing|track)\.ts$)/, (source, path) => {
     let text = source;
     for (const [file, from, to] of edits) if (file.test(path)) text = patched(text, [[from, to]], path);
     if (!path.endsWith("engine/windowed.ts")) return text;

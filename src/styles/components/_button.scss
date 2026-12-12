@@ -130,16 +130,16 @@ $content-color: (
     }
   }
 
-  // Disabled: container on-surface 10%, label and icon on-surface-variant 38%
-  // (FilledButtonTokens.Disabled*)
+  // Disabled: container on-surface 10%, label and icon on-surface 38%
+  // (M3 md.comp.button.*.disabled.{label-text,icon}.color; Compose uses on-surface-variant)
   &:disabled {
     pointer-events: none;
-    color: t.alpha('on-surface-variant', 0.38);
+    color: t.alpha('on-surface', 0.38);
     background-color: t.alpha('on-surface', 0.1);
     box-shadow: none;
 
     .#{$component}__icon {
-      color: t.alpha('on-surface-variant', 0.38);
+      color: t.alpha('on-surface', 0.38);
     }
   }
 
@@ -494,7 +494,7 @@ $content-color: (
     // Disabled keeps the common disabled roles whatever the selection
     &:disabled,
     &.#{$component}--selected:disabled {
-      color: t.alpha('on-surface-variant', 0.38);
+      color: t.alpha('on-surface', 0.38);
       background-color: t.alpha('on-surface', 0.1);
       border-color: t.alpha('outline-variant', 0.1);
       box-shadow: none;

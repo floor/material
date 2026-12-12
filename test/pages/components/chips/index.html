@@ -337,8 +337,11 @@ scenario(targets, {
   lookFor: "Press just above a chip's label, then try the same spot above its remove icon.",
   expected: "The primary action reaches outside a lone chip. Remove stays within the visible chip, including where the app wraps the row.",
   mount(body) {
+    // Removable chips keep a 16 row gap so their 48 px close targets do not
+    // overlap across wrapped rows; the container rule below applies it.
     const row = document.createElement("div");
-    row.style.cssText = "display:flex;flex-wrap:wrap;width:160px;gap:8px;margin-block:12px";
+    row.className = "mtrl-chips__container";
+    row.style.cssText = "width:160px;margin-block:12px";
     for (const label of ["Alex", "Samantha Holt"]) row.append(createInputChip({ label }).element);
     body.append(row);
   },

@@ -533,7 +533,26 @@ async function mountAllDemos(page: Page): Promise<void> {
         { title: "Third slide" },
         { title: "Fourth slide" },
       ],
-    }) as { element: HTMLElement };
+    }) as { element: HTMLElement; goTo?: (index: number) => void };
+    (window as unknown as { __resetCarousel?: () => Promise<void> }).__resetCarousel = async () => {
+      carousel.goTo?.(0);
+      const s0 = carousel.element.querySelector<HTMLElement>('.mtrl-carousel__item[data-index="0"]');
+      if (!s0) return;
+      const deadline = performance.now() + 1500;
+      let prev = "";
+      let same = 0;
+      while (performance.now() < deadline) {
+        await new Promise<void>(r => requestAnimationFrame(() => r()));
+        const cur = `${getComputedStyle(s0).visibility}|${s0.getBoundingClientRect().width.toFixed(1)}`;
+        if (getComputedStyle(s0).visibility === "visible" && cur === prev) {
+          same++;
+          if (same >= 3) break;
+        } else {
+          same = 0;
+          prev = cur;
+        }
+      }
+    };
     carousel.element.style.width = "500px";
     carousel.element.style.height = "200px";
     carouselBox.append(carousel.element);
@@ -541,7 +560,17 @@ async function mountAllDemos(page: Page): Promise<void> {
     const slides = Array.from(carousel.element.querySelectorAll<HTMLElement>(".mtrl-carousel__item"));
     mark(slides[0], "carousel-slide-primary");
     mark(carousel.element.querySelector("a.mtrl-carousel__button"), "carousel-cta-button");
-    const compactedSlide = slides.slice(1).find(s => s.style.clipPath.includes("inset")) ?? slides[slides.length - 1];
+    const primaryWidth = slides[0].getBoundingClientRect().width;
+    const scrollerRect = carousel.element.querySelector(".mtrl-carousel__scroller")!.getBoundingClientRect();
+    // The compacted item, wholly inside the strip. A clipped slide's ring is
+    // cut by the strip on purpose (that is the M3 peek), so the clip-path
+    // fallback must not outrank a slide the reader can see whole. (#1587)
+    const compactedSlide = slides.slice(1).find(s => {
+      const r = s.getBoundingClientRect();
+      return r.width > 0 && r.width < primaryWidth - 1 && r.left >= scrollerRect.left && r.right <= scrollerRect.right;
+    })
+      ?? slides.slice(1).find(s => s.style.clipPath.includes("inset"))
+      ?? slides[slides.length - 1];
     mark(compactedSlide, "carousel-slide-compacted");
 
     // 19. Search (collapsed bar)
@@ -645,7 +674,7 @@ async function evaluateKeyboardFocusOnTarget(
   colorMode: "light" | "dark" | "forced-colors"
 ): Promise<TargetEvaluation> {
   // 1. Reset focus outside all components and capture unfocused indicator state
-  await page.evaluate((targetId) => {
+  await page.evaluate(async (targetId) => {
     const modal = targetId.startsWith("dialog-")
       ? "dialog"
       : targetId.startsWith("timepicker-")
@@ -663,6 +692,9 @@ async function evaluateKeyboardFocusOnTarget(
       (window as unknown as { __openFabMenu: () => void }).__openFabMenu();
     }
     (el.closest(".demo-box") ?? el).scrollIntoView({ behavior: "instant", block: "center", inline: "center" });
+    if (targetId === "carousel-slide-primary" || targetId === "carousel-cta-button") {
+      await (window as unknown as { __resetCarousel?: () => Promise<void> }).__resetCarousel?.();
+    }
     if (targetId === "carousel-slide-compacted") {
       const scroller = el.closest(".mtrl-carousel")?.querySelector<HTMLElement>(".mtrl-carousel__scroller");
       if (scroller) {
@@ -1116,7 +1148,10 @@ async function installBrowserHelpers(page: Page): Promise<void> {
             const surface = resolveSurfaceColor(item.node, isInset);
             const fg = blend(rawFg, surface);
             const ratio = contrastRatio(fg, surface);
-            if (!isInset && spread > 0) {
+            // Blur marks elevation. A ring is a hard spread, and only when
+            // no outline is already the indicator. The outline path above
+            // owns the measurement in that case, including an inset ring.
+            if (!isInset && spread > 0 && blur === 0 && after.outlineWidth < 1) {
               activeRingNode = item.node;
               activeOutward = Math.max(activeOutward, spread);
             } else if (isInset && spread > 0) {
@@ -1280,7 +1315,7 @@ async function evaluatePointerFocusOnTarget(
     return { ok: true, reason: "editable input allows pointer indicator" };
   }
 
-  await page.evaluate((targetId) => {
+  await page.evaluate(async (targetId) => {
     const modal = targetId.startsWith("dialog-")
       ? "dialog"
       : targetId.startsWith("timepicker-")
@@ -1753,6 +1788,84 @@ try {
       `Box-shadow fixture "${fx.name}" (${fx.rest} -> ${fx.focus}) expected visible=${fx.expectedVisible}, got visible=${res.visible} (${res.reason})`
     );
   }
+
+  // The button sits flush in an overflow:hidden box, so any positive outward
+  // extent is clipped. A blurred elevation shadow is not that extent. A hard
+  // ring (spread, no blur) and an outward outline are.
+  const clipFixtures: ReadonlyArray<{
+    name: string;
+    focus: string;
+    outline: string;
+    outlineOffset: string;
+    expectedClipped: boolean;
+  }> = [
+    {
+      name: "elevation-blur",
+      focus: "0px 1px 3px rgba(0, 0, 0, 0.3), 0px 4px 8px 3px rgba(0, 0, 0, 0.15)",
+      outline: "",
+      outlineOffset: "",
+      expectedClipped: false,
+    },
+    {
+      name: "hard-outward-ring",
+      focus: "0 0 0 3px rgb(0, 0, 0)",
+      outline: "",
+      outlineOffset: "",
+      expectedClipped: true,
+    },
+    {
+      name: "outward-outline",
+      focus: "none",
+      outline: "3px solid rgb(0, 0, 0)",
+      outlineOffset: "2px",
+      expectedClipped: true,
+    },
+    {
+      name: "inset-outline-plus-elevation",
+      focus: "0px 1px 3px rgba(0, 0, 0, 0.3), 0px 4px 8px 3px rgba(0, 0, 0, 0.15)",
+      outline: "3px solid rgb(0, 0, 0)",
+      outlineOffset: "-3px",
+      expectedClipped: false,
+    },
+  ];
+  const clipMismatches: string[] = [];
+  for (const fx of clipFixtures) {
+    const res = await page.evaluate((f) => {
+      const w = window as unknown as {
+        __captureIndicators: (id: string) => Record<string, unknown>;
+        __evaluateFocusedTarget: (
+          id: string,
+          before: Record<string, unknown>,
+          mode: "light"
+        ) => { visible: boolean; reason: string; clipped: boolean; clipReason: string };
+      };
+      const clip = document.createElement("div");
+      clip.style.cssText = "overflow:hidden;width:120px;height:40px;background:rgb(255,255,255);";
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = f.name;
+      btn.setAttribute("data-focus-target", `__clip-probe-${f.name}`);
+      btn.style.cssText =
+        "appearance:none;box-sizing:border-box;border:0;outline:none;margin:0;padding:0;width:120px;height:40px;background:rgb(255,255,255);box-shadow:none;";
+      clip.append(btn);
+      document.body.append(clip);
+      btn.blur();
+      const before = w.__captureIndicators(`__clip-probe-${f.name}`);
+      btn.style.boxShadow = f.focus;
+      if (f.outline) {
+        btn.style.outline = f.outline;
+        btn.style.outlineOffset = f.outlineOffset;
+      }
+      btn.focus();
+      const after = w.__evaluateFocusedTarget(`__clip-probe-${f.name}`, before, "light");
+      clip.remove();
+      return after;
+    }, fx);
+    const line = `clip fixture ${fx.name}: clipped=${res.clipped} expected=${fx.expectedClipped} (${res.clipReason || res.reason})`;
+    console.log(line);
+    if (res.clipped !== fx.expectedClipped) clipMismatches.push(line);
+  }
+  assert.equal(clipMismatches.length, 0, clipMismatches.join("\n"));
 
   assert.deepEqual(pageErrors, [], `Uncaught page errors during keyboard focus check: ${pageErrors.join("; ")}`);
 

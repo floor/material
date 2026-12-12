@@ -10,6 +10,16 @@ import { safeUrl } from "../../../core/utils/url";
 
 import { setHTML } from "../../../core/dom/html";
 
+/**
+ * The source of a slide's image. An `img` cannot run script, so a `data:image/`
+ * URL is safe here even though `safeUrl` refuses `data:` for links and controls.
+ */
+const imageSrc = (url: string): string => {
+  // eslint-disable-next-line no-control-regex
+  const trimmed = url.replace(/[\u0000- ]/g, "");
+  return /^data:image\//i.test(trimmed) ? url : safeUrl(url);
+};
+
 const fill = (el: HTMLElement, slide: CarouselSlide, index: number, prefix: string): void => {
   el.replaceChildren();
   if (slide.content !== undefined) {
@@ -20,7 +30,7 @@ const fill = (el: HTMLElement, slide: CarouselSlide, index: number, prefix: stri
   if (slide.image) {
     const img = document.createElement("img");
     img.className = `${prefix}__image`;
-    img.src = safeUrl(slide.image);
+    img.src = imageSrc(slide.image);
     img.alt = slide.alt ?? slide.title ?? "";
     img.draggable = false;
     img.setAttribute("loading", slide.loading ?? (index === 0 ? "eager" : "lazy"));

@@ -7,6 +7,9 @@
         "id": "divider/colour/horizontal",
         "property": "Divider tone",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.divider.color"
+        ],
         "variant": "horizontal",
         "state": "rest",
         "density": 0,
@@ -258,6 +261,9 @@
         "id": "divider/thickness/horizontal",
         "property": "Divider thickness",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.divider.thickness"
+        ],
         "variant": "horizontal",
         "state": "rest",
         "density": 0,
@@ -319,7 +325,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "f5611294530f63d2396f809a3196b41edd43842e6ca95956705cace45754b8f4",
-    "measurementHash": "d3fcd001f0ff6f6ea32d73b7ac2f577e947ae42debd4d8993c048fdf7bde1d9c"
+    "inputHash": "c1ca53d5e7ccd4f2600bb7fbd544fd8a5deb191c88e4aa90a802b028f03fb53c",
+    "measurementHash": "9dc6cb3c52ab4494678908fc90462673d524b9153c0924863224d7240ae9091a"
   }
 }

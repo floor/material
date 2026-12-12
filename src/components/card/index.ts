@@ -139,6 +139,7 @@ export { default, default as createCard } from "./card";
 export type {
   CardVariant,
   CardElevationLevel,
+  CardHeadingLevel,
   CardConfig,
   CardHeaderConfig,
   CardContentConfig,

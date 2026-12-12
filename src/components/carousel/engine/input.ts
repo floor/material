@@ -6,7 +6,7 @@
 
 import { effectiveZoom } from "../../../core/dom/zoom";
 import { startDragSession, type DragSession } from "../../../core/scroll/input";
-import type { Core } from "./core";
+import type { Motion } from "../../../core/scroll/motion";
 
 /**
  * Whether a control that takes no text still uses the arrows, Home and End
@@ -30,7 +30,7 @@ const NOTCH_QUIET = 48;
 
 export interface InputOptions {
   viewport: HTMLElement;
-  core: Core;
+  core: Motion;
   axis: "x" | "y";
   /** 1, or -1 where the axis runs the other way: right to left */
   sign: () => number;
@@ -69,6 +69,7 @@ export const createInput = (options: InputOptions) => {
   /** The press is not a click */
   let swallow = false;
   let wheelTimer = 0;
+  let wheeling = false;
 
   // A pointer's travel is in zoomed pixels and the position in its own.
   const along = (e: PointerEvent): number => {
@@ -76,7 +77,11 @@ export const createInput = (options: InputOptions) => {
     return sign() * (origin + (at - origin) / zoom);
   };
   const across = (e: PointerEvent): number => axis === "x" ? e.clientY : e.clientX;
-  const endWheel = (): void => window.clearTimeout(wheelTimer);
+  const endWheel = (): void => {
+    wheeling = false;
+    window.clearTimeout(wheelTimer);
+    wheelTimer = 0;
+  };
 
   /** The press is over, whatever ended it: nothing of it stays. */
   const end = (): void => {
@@ -176,13 +181,18 @@ export const createInput = (options: InputOptions) => {
     if (!delta || !options.onWheel()) return;
     e.preventDefault();
     endWheel();
+    wheeling = true;
     const way = sign() * Math.sign(delta);
     const travel = core.wheel(sign() * delta, e.deltaMode, e.timeStamp);
-    if (travel !== null) options.onTurn(travel);
-    else {
+    if (travel !== null) {
+      wheeling = false;
+      options.onTurn(travel);
+    } else {
       const goesOn = core.notched() && !options.fine;
       // With nothing to land on it has come to rest all the same.
       wheelTimer = window.setTimeout(() => {
+        wheelTimer = 0;
+        wheeling = false;
         if (core.pressed() || core.moving()) return;
         if (goesOn) options.onClicks(way);
         else options.onRelease(0);
@@ -203,6 +213,10 @@ export const createInput = (options: InputOptions) => {
   let destroyed = false;
 
   return {
+    /** Whether a pixel-wheel gesture is still in flight or awaiting settle. */
+    wheeling(): boolean {
+      return wheeling;
+    },
     /** Ends a press and a wheel's gesture: something else moves the position. */
     end(): void {
       endWheel();

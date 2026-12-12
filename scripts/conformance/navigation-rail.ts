@@ -2,10 +2,12 @@ import type { NavigationRailConfig, NavigationRailComponent } from "../../src/co
 import type { Case, Part } from "./measure";
 import { measureNavigation, type NavigationCase } from "./navigation-fixture";
 
-type Config = NavigationCase & Pick<NavigationRailConfig, "expanded" | "layout" | "expandedWidth">;
+type Config = NavigationCase & Pick<NavigationRailConfig, "expanded" | "layout" | "expandedWidth"> & {
+  omitBadges?: boolean;
+};
 
 const mount: Case["mount"] = (mtrl, host, data) => {
-  const { expanded, layout, expandedWidth, direction, selected, disabled, state } = data as Config;
+  const { expanded, layout, expandedWidth, direction, selected, disabled, state, omitBadges } = data as Config;
   document.documentElement.dir = direction;
   host.style.height = "500px";
   const icon = '<svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/></svg>';
@@ -14,7 +16,7 @@ const mount: Case["mount"] = (mtrl, host, data) => {
     expanded, layout, expandedWidth, showToggle: state !== "focus", ripple: false,
     items: ["Home", "Trips", "Saved"].map((label, index) => ({
       id: String(index), label, icon, active: index === (selected ? 0 : 1),
-      badge: index === 0 ? 3 : index === 1 ? true : undefined,
+      badge: omitBadges ? undefined : index === 0 ? 3 : index === 1 ? true : undefined,
       disabled: disabled && index === 0,
     })),
   });
@@ -50,6 +52,7 @@ await measureNavigation({
   variants: {
     collapsed: { config: { expanded: false }, parts },
     expanded: { config: { expanded: true }, parts },
+    "expanded-unbadged": { config: { expanded: true, omitBadges: true }, parts, geometryOnly: true },
     modal: { config: { expanded: true, layout: "modal" }, parts, geometryOnly: true },
     minimum: { config: { expanded: true, expandedWidth: 10 }, parts, geometryOnly: true },
     maximum: { config: { expanded: true, expandedWidth: 500 }, parts, geometryOnly: true },

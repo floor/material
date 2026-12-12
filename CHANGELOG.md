@@ -31,6 +31,138 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.18.1] - 2026-12-12
+
+### Changed
+
+- **Carousel**: Its scroll motion now lives in the shared scroll core, with no change in behaviour. (#1505)
+- **Tooltip**: Badge and tooltip share the core aria-describedby id-list helper. (#1499)
+- **Dialog**: Modal overlays share the core focus-trap helper for Tab wrapping and focus return. (#1499)
+- **Carousel**: Carousel, date picker, and search share the core live-region helper. (#1499)
+
+### Fixed
+
+- **Carousel**: Looping uncontained strips clip the wrapped item at rest, keeping scroll bleed. (#1523)
+- **Time picker**: Keyboard focus draws the 3dp ring 2dp outside the field's 2dp outline. (#1527)
+- **Date picker**: Input errors take `role="alert"` while shown and keep caller `aria-describedby` ids. (#1561)
+- **Time picker**: An input field stays at two digits when another digit is typed. (#1570)
+- **Carousel**: Reduced-motion hero carousels keep all items the same size with the next item partially shown at the container edge. (#1573)
+- **Time picker**: Clicking the type toggle into typing keeps only the M3 2dp field outline; the 3dp focus ring appears only on keyboard focus. (#1582)
+- **Button group**: Standard pressed width uses the expressive fast spatial spring (damping 0.6, stiffness 800). Button group specs read 2026-12-11. (#1552)
+- **Carousel**: 16px on both sides, surface items, level 1 hover, state layers, a 2px focus offset, a medium item, and square full-screen corners. (#1544)
+- **Carousel**: An item short of the end keeps its own snap, and the 16px padding is measured once. (#1548)
+- **Menu**: Right Arrow on a disabled item no longer opens its submenu. (#1463)
+- **Navigation rail**: modal rails now contain Tab focus across shadow-hosted controls and restore focus to the opener when closed. (#1560)
+- **Select**: A held Enter opens or chooses once and no longer reopens the listbox while it repeats. (#1478)
+- **Slider**: The inset icon now sits at the Expressive padding, 6dp at M and L and 8dp at XL. (#1547)
+- **Time picker**: The 3- and 4-digit scroll field widths (120dp/186dp) now reach the field the picker renders. (#1354)
+- **Time picker**: The scroll field draws its disabled, focus, item-gap and label-type tokens and the 3/4-digit widths. (#1543)
+
+## [3.18.0] - 2026-12-10
+
+### Added
+
+- **Card**: Card headers accept `headingLevel` (1–6, default 3) and `<m-card>` accepts `heading-level` to set the title heading element. (#1188)
+- **Segmented button**: Svelte exports Segment beside the segmented button. (#833)
+- **Segmented button**: opt in to radio or checkbox roles with `selection-semantics` on the element or `selectionSemantics: true` in the factory (#835)
+- **Scaffold**: Opt in to stacking panes when they no longer fit side by side with `reflow`, keeping focus and pane scroll positions across resize. (#992)
+- **Button group**: `xs` connected groups follow density in height and item padding to 24 px while keeping the 48 px minimum width and target. (#820)
+- **Carousel**: An uncontained item can set its own width. (#842)
+- **Themes**: Add an opt-in Material Design 2 look for Button, Text Field, Card, Switch and Top App Bar. (#443)
+- **Scaffold**: Opt-in drag handle (default off) in the 24 dp spacer: pointer, keys, snap, collapse, RTL and paneresize. The library stores nothing. (#987)
+- **Scaffold**: navigation="auto" swaps in a bar, then a rail that expands at large. Medium two-pane stays a bar. Selection, badges and focus carry over. (#993)
+- **Scaffold**: A pane can declare its own top or bottom bar beside the full-width bars. An empty declaration reserves the row. (#990)
+- **Scaffold**: top and bottom rail regions for toolbars, chat inputs and FABs, additive and empty by default (#989)
+- **Scaffold**: First paint reads safe insets and column rulers. margins sets density; safe-areas and measure-rulers are opt-in. (#988)
+- **Scaffold**: split-pane adds primary and secondary panes and a 24 dp spacer. A rail shrinks only the primary. Two panes start at 600 px past 440 px. (#986)
+- **Scaffold**: An opt-in extra pane holds a standard side sheet from 1,600 px (400 px default) and falls back to two panes under 320 px. (#991)
+- **Search**: Add `noSuggestionsText` / `no-suggestions-text` to customize the empty-results live-region message. (#892)
+- **Select**: The menu checks the selected option unless selected-indicator is none. Other menus stay unmarked. Density 0 to -3 trims 4 px a step. (#1034)
+- **SSR**: `renderElement` accepts an optional `nonce` for emitted `<style>` and `<link>` tags under strict `style-src` CSPs. (#1240)
+- **Themes**: Every theme exposes --mtrl-sys-color-surface-tint, following the active primary in light, dark and contrast, for tonal elevation. (#1108)
+
+### Changed
+
+- **Chips**: The close target is 48dp on a 32dp row; removable rows keep a 16dp gap so close targets never overlap (`--mtrl-chips-row-gap` overrides). (#1054)
+- **Bottom sheet**: enforce M3 `56dp` side margins when the viewport width exceeds `640dp` (`min(640px, calc(100% - 112px))`) (#1222)
+- **Time picker**: Input fields are now text spinbuttons (input.type is 'text'). Migration: select [role="spinbutton"] instead of [type="number"]. (#827)
+- **Segmented button**: Use one roving tab stop and move between segments with arrow keys, mirrored in right-to-left. (#834)
+- **Button group**: Extra-small connected groups use an 8 px resting radius where buttons join. Outer corners stay round or square. (#1038)
+- **Carousel**: Server-only preview and initial-size helpers move behind the SSR bridge, so browser bundles no longer carry them. (#961)
+- **Icon button**: Tooltip defaults to false. Set tooltip: true on icon-only buttons (Material recommends one) and load material/styles/tooltip. (#909)
+
+### Deprecated
+
+- **Slider**: tickLabels is accepted and ignored. Use valueFormatter instead. (#910)
+
+### Removed
+
+- **Themes**: Removed the 10 non-Material custom colour themes. Use the CSS copy or the seed listed in MIGRATING.md instead. (#1181)
+
+### Fixed
+
+- **Select**: Align M3 tokens; baseline selection uses `surface-container-highest` while vertical select keeps `tertiary-container`. (#1040)
+- **Progress**: compute circular gap along the stroke centerline radius (4px) and scale wavy amplitude/wavelength from the 48dp baseline (#1049)
+- **Progress**: place the wavy linear stop indicator from track stroke thickness (0px at 4px, 2px at 8px) instead of wave container height (#1052)
+- **Date picker**: Fix pressed date state layer, modal input size (328×512dp), modal range header height (128dp), and docked menu row labels. (#1068)
+- **Slider**: The stop indicator now paints `on-secondary-container` (and `on-surface` when disabled) instead of `primary`. (#1082)
+- **Dialog**: Basic dialog dividers now paint `outline` and full-screen dialog dividers paint `surface-variant` per Material 3. (#1086)
+- **Tabs**: The tab divider now paints `surface-variant` instead of `outline-variant` per the Material 3 tabs specification. (#1087)
+- **Progress**: Initial canvas measurements are batched across instances instead of forcing a layout per indicator at creation. (#1098)
+- **Carousel**: Batched ResizeObserver and direction reads across carousel instances to eliminate per-instance forced layouts on first frame. (#1103)
+- **Carousel**: Reduced-motion multi-browse carousels reach the 16 px trailing inset on client renders, authored-width SSR, and fluid SSR. (#1122)
+- **Button group**: Load press-motion lazily (warmed on idle or first pointerdown) so it stays out of the entry chunk. (#1130)
+- **Search**: Contained search bar uses 24 dp margins at rest (and on trailing-action focus), expanding to 12 dp on input focus or open view. (#1169)
+- **List**: move `role="list"` and `aria-label` onto `.mtrl-list__content` so items are direct children without a presentation wrapper (#1189)
+- **Navigation bar**: align container elevation to M3 `Level2` and horizontal active label to `Secondary` (#1215)
+- **Menu**: align segmented menu group padding (`2dp`) and item typography (`LabelLarge` / `BodySmall`) to M3 (#1217)
+- **Top app bar**: apply M3 `Level2` on-scroll container elevation to `medium-flexible` and `large-flexible` variants (#1218)
+- **Button**: align disabled label and icon colour on buttons and split buttons to M3 `OnSurface` at 38% (#1221)
+- **Navigation drawer**: align active item label weight to M3 `LabelLargeProminent` (`700`) (#1223)
+- **Tooltip**: align plain tooltip `max-width` to M3 Mobile/Desktop `320dp` (#1224)
+- **Toolbar**: Floating elevated bars paint `Level3` elevation and paired default/medium FABs paint `Level1`/`Level2`. (#1273)
+- **Toolbar**: Resting unselected action buttons paint the bar's surface role (`surface-container` on standard, `primary-container` on vibrant). (#1274)
+- **Toolbar**: Standard unselected text-button labels paint `on-surface-variant`. (#1275)
+- **Toolbar**: Standard selected toggle buttons paint `secondary-container` / `on-secondary-container`. (#1277)
+- **Navigation drawer**: Dividers paint `outline`. (#1279)
+- **Navigation drawer**: Inactive pressed layers paint on-secondary-container. (#1280)
+- **Navigation drawer**: Modal scrim opacity is 0.4. (#1281)
+- **Menu**: Dividers paint `surface-variant`. (#1283)
+- **FAB menu**: List-item buttons paint `Level4` elevation on hover and `Level3` on focus and press. (#1288)
+- **Chips**: widen the input chip close target from 26px to 34px by moving the 8dp label-to-icon gap into the remove button (#1343)
+- **Text field**: Show the error look and set `aria-invalid="true"` when a required form submit is blocked, and clear both on a subsequent valid submit. (#1480)
+- **Text field**: Announce error supporting text with `role="alert"` only while an error is shown. (#1509)
+- **Time picker**: Wrap `Tab` and `Shift+Tab` inside the modal dialog so keyboard focus stays in the surface. (#1510)
+- **Button group**: Mirror runtime density height and item padding steps in the pre-upgrade stylesheet across all sizes. (#1525)
+- **Dialog**: apply explicit `animation: "scale"` on basic dialogs while keeping the default vertical expand and excluding full-screen dialogs (#875)
+- **Segmented button**: update segment value, text, and disabled state in place without dropping focus (#880)
+- **Scaffold**: Keep split-pane and third-pane zoom-invariant in WebKit; custom min-width uses 840 px pre-upgrade and SSR emits the exact one. (#982)
+- **Switch**: Switch, dialog and list preserve application aria-describedby ids. (#1512)
+- **Bottom sheet**: Place the 3 px drag-handle focus ring 2 px outside the handle. (#1077)
+- **Carousel**: Server-rendered horizontal previews use logical inset-inline-start, so CSS direction: rtl paints in RTL before upgrade without mirroring. (#979)
+- **Carousel**: Reduced-motion multi-browse slides reach the 16 px end inset when the viewport has room for a gap alone. (#1128)
+- **Carousel**: Upgraded SSR slides match a fresh carousel. (#979)
+- **Chips**: A focused assist chip outline is on-surface, as in M3, not on-surface-variant. (#1060)
+- **Chips**: The disabled input chip avatar paints at 0.38 opacity, not 0.14. (#1053)
+- **Chips**: Use M3 dragged icon roles on selected input chips and opposite-state pressed layer colours on filter chips. (#1061)
+- **Chips**: Inherit the label-large tracking token (0.1px) on chip labels instead of resetting to the browser button default. (#1055)
+- **Chips**: An unselected input chip's trailing icon paints primary while dragged. (#1063)
+- **Button**: Interactive components now keep live touch coordinates, active flag, and target on their returned state, clearing on end or destroy. (#761)
+- **Navigation drawer**: Modal focus containment walks open shadow roots and slotted tab stops. (#1511)
+- **Navigation drawer**: Paint a single 10% pressed state layer while holding a hovered item instead of leaving the 8% hover layer beneath the ripple. (#1083)
+- **FAB menu**: Server-rendered open menus with presentation="auto" switch menu and list at 600 px before upgrade. Viewports under 230 px cap the height. (#964)
+- **Menu**: Expose a single named menu role; listbox menus remain unchanged. (#1476)
+- **Menu**: A start-aligned RTL server menu flips to the opposite side before capping its height, matching the client when the preferred side cannot fit. (#956)
+- **Menu**: The baseline submenu chevron now uses `on-surface-variant` instead of `on-surface`. (#1152)
+- **Navigation drawer**: Place the 3 px keyboard focus ring 3 px inside each item. (#1080)
+- **Text field**: Labels, affixes, icons, corners and pre-upgrade surrogates use logical CSS and :dir(rtl), so fields and selects stay put in RTL. (#972)
+- **Scaffold**: Hand-written list-detail reserves its pane layout before upgrade, from compact through 1,200 px, and slot bars keep their own rows. (#966)
+- **Text field**: An already-floated label whose RTL comes only from CSS keeps its inline-start edge through upgrade, including on select. (#980)
+- **Text field**: Server-rendered outlined fields and selects size the label notch before upgrade, within 0.5 px, resting and floated, LTR and RTL. (#976)
+- **Text field**: Settled fields match across creation paths with no leftover upgrade marker and no spurious direction attribute in LTR. (#1066)
+- **Time picker**: A focused time input field now draws a 2 px Primary border, keeping the 3 px Secondary focus indicator inside its outer bounds. (#764)
+- **Time picker**: Scroll picker inactive rows now reserve 48 px vertical tap targets via hit-area extension without changing visual row pitch. (#822)
+
 ## [3.17.4] - 2026-12-07
 
 ### Fixed
@@ -283,7 +415,9 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.17.4...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.18.1...HEAD
+[3.18.1]: https://github.com/floor/material/compare/v3.18.0...v3.18.1
+[3.18.0]: https://github.com/floor/material/compare/v3.17.4...v3.18.0
 [3.17.4]: https://github.com/floor/material/compare/v3.17.3...v3.17.4
 [3.17.3]: https://github.com/floor/material/compare/v3.17.2...v3.17.3
 [3.17.2]: https://github.com/floor/material/compare/v3.17.1...v3.17.2

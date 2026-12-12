@@ -153,8 +153,38 @@ $ bunx playwright install webkit   # nothing is printed when it is already insta
 
 Reduced motion does not stop a CSS transition — it only changes what the stylesheet does — so a
 check that reads a value mid-transition reads the wrong one. Wait for the settled state before
-measuring: `await Promise.all(el.getAnimations({ subtree: true }).map(a => a.finished))`, or poll
-the computed value until two readings agree, as `scripts/check-search-avatar.ts` does.
+measuring, or poll the computed value until two readings agree, as `scripts/check-search-avatar.ts`
+does.
+
+Do not await `a.finished` on every animation returned by `getAnimations({ subtree: true })`: an
+infinite animation (such as an indeterminate progress indicator or a spinner) never finishes and
+hangs the check forever. Wait only for finite animations — those whose
+`effect?.getTiming().iterations !== Infinity` — and bound the wait with a timeout that rejects with
+a clear message:
+
+```ts
+const waitForFiniteAnimations = async (el: Element, timeoutMs = 5_000): Promise<void> => {
+  const finite = el
+    .getAnimations({ subtree: true })
+    .filter((animation) => animation.effect?.getTiming().iterations !== Infinity);
+  if (finite.length === 0) return;
+
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      Promise.all(finite.map((animation) => animation.finished)),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error(`Timed out after ${timeoutMs}ms waiting for ${finite.length} animation(s) to finish`)),
+          timeoutMs,
+        );
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+};
+```
 
 End the file with one sentence saying it passed, so the last line is the verdict:
 
@@ -329,6 +359,7 @@ Ordinary same-repository pull requests skip CI and use local gates; fork pull re
 - A pull request into any other branch runs the full matrix: only `main` has a merge queue to run it before a merge.
 - The `full-ci` label forces every job, for a change to documents alone too. It starts no run by itself. It takes effect at the pull request's next run: a push, or an edit of its title or description.
 - `ci-ok` (and `check`, which mirrors it) fails when a job the run was meant to run was skipped. On a `release/*` pull request, `ci-ok` fails if `changes`, `build`, `package`, `browser`, or `comparators` was skipped or if the selected browser matrix was not the full one.
+- To pick every check a merge guard must run for a diff, run `bun scripts/guard-checks.ts <base> <head>` (or `<base>..<head>`). It combines `scripts/ci-checks.ts`, shared pre-upgrade inputs (`*-server:check` and `*-adapters:check`), `scripts/conformance/matrix-inputs.ts` (`matrix:provenance` and `matrix:check`), stylesheet checks, and the always-on gates with `build` first.
 
 ## Commit and pull request format
 
@@ -370,6 +401,8 @@ Both use the same shape: `## Problem` (two to four lines), `## Done when` (check
 
 A drift also carries a `component/<name>` label and an `aspect/<name>` one (size, shape, colour,
 typography, elevation, motion, focus, density, behaviour); a maintainer sets them on triage.
+
+See [Issue status](.github/CONTRIBUTING.md#issue-status) for how issue statuses work, how contributors claim `Todo` issues, and why maintainers close issues merged into `next`.
 
 ## Never
 

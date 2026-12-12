@@ -12,11 +12,12 @@ import {
 } from "./types";
 import type { ApiOptions } from "./api";
 import createButton from "../button";
+import { addIdRef, removeIdRef } from "../../core/dom/attributes";
 import { addClass, removeClass } from "../../core/dom/classes";
 
 import { setHTML } from "../../core/dom/html";
 import { getIcon } from "../../core/icons/registry";
-import { deepActiveElement, tabStops, wrapTab } from "../../core/dom/focus";
+import { createFocusTrap, tabStops } from "../../core/dom/focus";
 import { hideFromTopLayer, holdInert, onModalEscape, onTopLayerClose, showInTopLayer, type ModalEscape } from "../../core/dom/layer";
 const DIALOG_EVENTS = {
   OPEN: "open",
@@ -177,7 +178,7 @@ export const withStructure =
     component.element.setAttribute("aria-label", config.ariaLabel);
   }
   if (config.content) {
-    component.element.setAttribute("aria-describedby", contentId);
+    addIdRef(component.element, "aria-describedby", contentId);
   }
 
   // Apply size class
@@ -186,9 +187,9 @@ export const withStructure =
     addClass(component.element, `${component.getClass("dialog")}--${size}`);
   }
 
-  // Apply animation class
-  const animation = config.animation || "scale";
-  if (animation !== "scale") {
+  // Apply explicit animation class; fullscreen dialogs keep their own bottom slide-up motion.
+  const animation = config.animation;
+  if (animation && size !== "fullscreen") {
     addClass(
       component.element,
       `${component.getClass("dialog")}--${animation}`,
@@ -473,7 +474,10 @@ export const withVisibility =
   const scrim = top ? component.element : component.overlay;
 
   // Helper functions to handle focus trap
-  let previouslyFocusedElement: HTMLElement | null = null;
+  const focusTrap = createFocusTrap(component.element, {
+    initialFocus: false,
+    wrap: component.config.trapFocus !== false,
+  });
   let mouseDownOnOverlay = false;
   /** Elements taken out of the page while the dialog is open */
   const inertReleases: (() => void)[] = [];
@@ -612,13 +616,6 @@ export const withVisibility =
     }
   };
 
-  // Tab moves as the browser moves it, wrapped at the ends: through slots to
-  // their content, which the dialog's own query did not see. The handler is
-  // kept here so it can be taken off again: the previous one was removed by
-  // name from an inner scope that never held it, so every open left another
-  // listener behind.
-  const handleWrap = (e: KeyboardEvent): void => wrapTab(component.element, e);
-
   /**
    * Focus the target once it can take the focus. Under prefers-reduced-motion
    * the shared reset rewrites `transition-property`, and the overlay's
@@ -665,20 +662,13 @@ export const withVisibility =
       focusWhenVisible(target);
     }
 
-    if (component.config.trapFocus !== false) {
-      component.element.addEventListener("keydown", handleWrap);
-    }
+    focusTrap.activate();
   };
 
   const releaseFocus = () => {
-    component.element.removeEventListener("keydown", handleWrap);
     releaseBackground();
-
     // Focus goes back where it came from, whether or not it was trapped
-    if (previouslyFocusedElement) {
-      if (previouslyFocusedElement.isConnected) previouslyFocusedElement.focus();
-      previouslyFocusedElement = null;
-    }
+    focusTrap.deactivate(true);
   };
 
   const setupEvents = () => {
@@ -769,7 +759,7 @@ export const withVisibility =
       if (opened) return;
 
       // Store the currently focused element
-      previouslyFocusedElement = deepActiveElement() as HTMLElement;
+      focusTrap.capture();
 
       // An already painted server dialog is adopting state, not opening again.
       const adopting = top && adoptingOpenDialogs.delete(component.element);
@@ -1023,6 +1013,10 @@ export const withContent =
        */
       setContent(content: string) {
         setHTML(contentElement, content);
+        if (contentElement.id) {
+          if (content) addIdRef(component.element, "aria-describedby", contentElement.id);
+          else removeIdRef(component.element, "aria-describedby", contentElement.id);
+        }
       },
 
       /**

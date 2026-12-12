@@ -1,6 +1,6 @@
 import { DrawerConfig } from "../types";
 import { DRAWER_EVENTS } from "../constants";
-import { activeElementOf, deepActiveElement } from "../../../core/dom/focus";
+import { createFocusTrap, tabStops } from "../../../core/dom/focus";
 import { hideFromTopLayer, holdInert, onModalEscape, onTopLayerClose, showInTopLayer, type ModalEscape } from "../../../core/dom/layer";
 
 interface StateBaseComponent {
@@ -76,7 +76,6 @@ export const withState = (config: DrawerConfig) => <C extends StateBaseComponent
   let isOpen = config.open === true;
   let destroyed = false;
   let frame: number | null = null;
-  let previousFocus: HTMLElement | null = null;
   // A modal drawer's place among the open modals, while it is open: Escape is
   // a key press handled there, for the topmost one, in both layers
   let escape: ModalEscape | undefined;
@@ -91,27 +90,40 @@ export const withState = (config: DrawerConfig) => <C extends StateBaseComponent
     if (frame !== null) cancelAnimationFrame(frame);
     frame = null;
   };
-  const focusable = () => [...root.querySelectorAll<HTMLElement>('button, a[href], input, select, textarea, [tabindex]')].filter(element => {
-    const style = doc.defaultView!.getComputedStyle(element);
-    return element.tabIndex >= 0 && !element.matches(':disabled, [aria-disabled="true"]') && !element.closest('[inert], [hidden]') && style.display !== 'none' && style.visibility !== 'hidden';
-  });
+  const hasLayout = (element: Element) => ((element as HTMLElement).offsetWidth || element.getClientRects().length) > 0;
+  const focusable = (): HTMLElement[] => {
+    const usable = (element: HTMLElement) => {
+      const style = doc.defaultView!.getComputedStyle(element);
+      return !element.matches('[aria-disabled="true"]') && !element.closest('[hidden]') && style.display !== 'none' && style.visibility !== 'hidden';
+    };
+    if (hasLayout(root)) return tabStops(root).filter(usable);
+    // Fallback for layout-free test DOMs (e.g. JSDOM) using the same shadow + slot walk.
+    const found: HTMLElement[] = [];
+    const visit = (element: Element): void => {
+      const assigned = element.localName === "slot" && (element as Partial<HTMLSlotElement>).assignedElements?.({ flatten: true });
+      if (
+        !assigned &&
+        (element as HTMLElement).tabIndex >= 0 &&
+        !element.matches(":disabled,[inert] *,[inert],[aria-hidden='true']") &&
+        usable(element as HTMLElement)
+      ) found.push(element as HTMLElement);
+      for (const child of assigned && assigned.length ? assigned : (element.shadowRoot ?? element).children) visit(child);
+    };
+    for (const child of root.children) visit(child);
+    return found;
+  };
   const focusInside = () => {
     const items = focusable();
     (items.find(element => element.getAttribute("aria-current") === "page") || items[0] || root).focus();
   };
   const isTopModal = () => modals.get(doc)?.roots.at(-1) === root;
-  function handleKeydown(event: KeyboardEvent): void {
-    if (!isOpen || !isTopModal() || event.defaultPrevented || event.key !== "Tab") return;
-    const items = focusable();
-    const first = items[0], last = items.at(-1), active = activeElementOf(root), out = active === root || !root.contains(active);
-    const target = !first ? root : event.shiftKey ? (active === first || out) && last : (active === last || out) && first;
-    if (target) { event.preventDefault(); target.focus(); }
-  }
-  // The event's target is retargeted to the shadow host when focus moves
-  // inside a shadow root: where focus went is read from the drawer's own root.
-  function handleFocus(): void {
-    if (isOpen && isTopModal() && !root.contains(activeElementOf(root))) focusInside();
-  }
+  const focusTrap = createFocusTrap(root, {
+    initialFocus: false,
+    reclaimFocus: true,
+    listenerTarget: "document",
+    isActive: () => isOpen && isTopModal(),
+    stops: focusable,
+  });
   // The root covers the page, so a click beside the sheet lands on it, as on
   // the ::backdrop behind it
   const handleBackdropClick = (event: MouseEvent): void => {
@@ -129,7 +141,7 @@ export const withState = (config: DrawerConfig) => <C extends StateBaseComponent
   };
   const activate = () => {
     if (!isModal) return;
-    previousFocus = deepActiveElement() as HTMLElement | null;
+    focusTrap.capture();
     if (root.isConnected) acquireModal(root);
     escape?.stop();
     escape = onModalEscape(
@@ -139,8 +151,7 @@ export const withState = (config: DrawerConfig) => <C extends StateBaseComponent
       },
       top && (() => root.dispatchEvent(new Event("cancel", { cancelable: true }))),
     );
-    doc.addEventListener("keydown", handleKeydown);
-    doc.addEventListener("focusin", handleFocus);
+    focusTrap.activate();
     frame = requestAnimationFrame(() => {
       frame = null;
       if (destroyed || !isOpen || !root.isConnected) return;
@@ -152,15 +163,12 @@ export const withState = (config: DrawerConfig) => <C extends StateBaseComponent
   const deactivate = () => {
     cancelFocus();
     escape?.stop();
-    doc.removeEventListener("keydown", handleKeydown);
-    doc.removeEventListener("focusin", handleFocus);
     const restore = isTopModal();
     // Out of the top layer first: the page is inert until then. The
     // stylesheet keeps it in the top layer while the sheet slides out.
     if (top) hideFromTopLayer(root);
     releaseModal(root);
-    if (restore && previousFocus?.isConnected && !previousFocus.closest('[inert]')) previousFocus.focus();
-    previousFocus = null;
+    focusTrap.deactivate(restore);
   };
   function open(): void {
     if (destroyed || isOpen) return;

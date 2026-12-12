@@ -12,6 +12,13 @@ export const CARD_CONTENT_PADDING = true;
 
 let headerCount = 0;
 
+type HeadingTag = 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
+
+const resolveHeadingTag = (level: unknown): HeadingTag =>
+  typeof level === 'number' && Number.isInteger(level) && level >= 1 && level <= 6
+    ? (`h${level}` as HeadingTag)
+    : 'h3';
+
 /**
  * Creates a card content component
  * 
@@ -136,7 +143,7 @@ export const createCardHeader = (config: CardHeaderConfig = {}): HTMLElement => 
     // with it.
     if (config.title) {
       createElement({
-        tag: 'h3',
+        tag: resolveHeadingTag(config.headingLevel),
         className: `${PREFIX}-card__header-title`,
         text: config.title,
         container: textContainer,

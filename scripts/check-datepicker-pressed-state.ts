@@ -77,7 +77,8 @@ async function check(page: Page, engine: string, failures: string[]) {
           checkPress(page, calendar.locator(selector), `${engine} ${theme} ${form} ${variant} ${name}`,
             expected, failures, pseudo, disabled, rippleRole);
         await check("selected day", day("15"), layer("on-primary"), "::after");
-        await check("unselected day", day("16"), layer("on-surface"), "::after");
+        // M3 md.comp.date-picker.{modal,docked}.date.unselected.pressed.state-layer.color = OnSurfaceVariant (#1068).
+        await check("unselected day", day("16"), layer("on-surface-variant"), "::after");
         await check("disabled day", day("09"), "transparent", "::after", true);
         await check("next month", '[data-action="next"]', layer("on-surface-variant"), undefined, false, "on-surface-variant");
         await check("disabled previous month", '[data-action="prev"]', "transparent", undefined, true);

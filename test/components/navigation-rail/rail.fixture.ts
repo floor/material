@@ -236,3 +236,45 @@ test('a rail reads the registry when it is created, not when it draws', () => {
     expect(toggleOf(created).innerHTML).toBe(MENU_GLYPH);
     expect(toggleOf(make()).innerHTML).toBe('<i>later</i>');
 });
+
+test('modal rail traps Tab across shadow-hosted controls and restores opener focus on collapse', () => {
+    const opener = document.createElement('button');
+    opener.textContent = 'Open';
+    document.body.append(opener);
+
+    const headerHost = document.createElement('div');
+    const headerShadow = headerHost.attachShadow({ mode: 'open' });
+    const headerBtn = document.createElement('button');
+    headerBtn.textContent = 'Compose';
+    headerShadow.append(headerBtn);
+
+    const footerHost = document.createElement('div');
+    const footerShadow = footerHost.attachShadow({ mode: 'open' });
+    const footerBtn = document.createElement('button');
+    footerBtn.textContent = 'Settings';
+    footerShadow.append(footerBtn);
+
+    const rail = make({ layout: 'modal', showToggle: false, header: headerHost });
+    rail.element.append(footerHost);
+    const dialog = rail.element as HTMLDialogElement;
+    dialog.showModal = () => { dialog.open = true; };
+    dialog.close = () => { dialog.open = false; };
+    for (const el of [headerBtn, footerBtn, ...rail.element.querySelectorAll<HTMLElement>('button, a')]) {
+        Object.defineProperty(el, 'offsetWidth', { configurable: true, value: 48 });
+    }
+
+    opener.focus();
+    rail.expand();
+    expect(dialog.open).toBe(true);
+
+    footerBtn.focus();
+    dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
+    expect(headerShadow.activeElement).toBe(headerBtn);
+
+    dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true }));
+    expect(footerShadow.activeElement).toBe(footerBtn);
+
+    rail.collapse();
+    expect(dialog.open).toBe(false);
+    expect(document.activeElement).toBe(opener);
+});

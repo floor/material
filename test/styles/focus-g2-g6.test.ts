@@ -41,13 +41,13 @@ describe("G2 — Navigation Drawer keyboard focus", () => {
     .join("\n");
   const hc = forcedColorsBlocks(css);
 
-  test("draws a 3px secondary focus ring with 2px offset on .mtrl-drawer__item:focus-visible", () => {
+  test("draws a 3px secondary focus ring with the 3px inner offset on .mtrl-drawer__item:focus-visible", () => {
     expect(declValue(top, ".mtrl-drawer__item:focus-visible", "outline")).toBe(
       "3px solid var(--mtrl-sys-color-secondary)"
     );
     expect(
       declValue(top, ".mtrl-drawer__item:focus-visible", "outline-offset")
-    ).toBe("2px");
+    ).toBe("-3px");
     expect(declValue(top, ".mtrl-drawer__item:focus-visible", "z-index")).toBe(
       "1"
     );

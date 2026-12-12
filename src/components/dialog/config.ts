@@ -11,7 +11,6 @@ import { supportsTopLayer } from '../../core/dom/layer';
  */
 export const defaultConfig: DialogConfig = {
   size: 'medium',
-  animation: 'scale',
   footerAlignment: 'right',
   open: false,
   closeOnOverlayClick: true,

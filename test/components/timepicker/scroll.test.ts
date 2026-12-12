@@ -38,6 +38,12 @@ const field = (over: Partial<Parameters<typeof createScrollField>[0]> = {}) => {
 };
 
 describe("the scroll field", () => {
+  test("marks the widest value's digit count on the field", () => {
+    expect(field().element.getAttribute("data-digits")).toBe("2");
+    expect(field({ unit: "minute", values: range(0, 999) }).element.getAttribute("data-digits")).toBe("3");
+    expect(field({ unit: "minute", values: range(0, 9000) }).element.getAttribute("data-digits")).toBe("4");
+  });
+
   test("is a named spinbutton that says its value and its bounds", () => {
     const { element } = field();
     expect(element.getAttribute("role")).toBe("spinbutton");

@@ -140,7 +140,7 @@ describe("the option aliases set the property and nothing else", () => {
     // Deprecated, not migrated: the menu is a fixed surface, and its dense
     // option keeps the literal item box it always had.
     const css = compile("components/menu");
-    expect(css).toContain(".mtrl-menu--dense {");
+    expect(css).toContain(".mtrl-menu--dense, .mtrl-menu--dense[density] {");
     expect(css).not.toContain(`.mtrl-menu--dense {\n  ${PROPERTY}`);
   });
 });

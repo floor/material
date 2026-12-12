@@ -141,8 +141,22 @@ async function main(): Promise<void> {
 
   const manifest = JSON.parse(await readFile(paths.manifest, "utf8")) as { version?: string; scripts?: Record<string, string> };
   assert(manifest.version, "package.json has no version");
-  if (Bun.semver.order(options.version, manifest.version) <= 0) {
+  const versionOrder = Bun.semver.order(options.version, manifest.version);
+  if (versionOrder < 0 || (versionOrder === 0 && options.version.includes("-"))) {
     throw new Error(`the tree is at ${manifest.version}; ${options.version} is not newer`);
+  }
+  if (versionOrder === 0) {
+    // next already declares its target release. The changelog assembler below
+    // refuses a duplicate section, and a stable tag is independent proof of release.
+    const tags = await new Command("git", ["tag", "--list", "v*"], options.root).text();
+    const [latestStable] = tags.split("\n")
+      .filter(tag => /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(tag))
+      .map(tag => tag.slice(1))
+      .sort((left, right) => Bun.semver.order(right, left));
+    if (!latestStable) throw new Error("Cannot verify the declared release without a stable release tag");
+    if (Bun.semver.order(options.version, latestStable) <= 0) {
+      throw new Error(`the declared release ${options.version} must be newer than the latest stable tag v${latestStable}`);
+    }
   }
 
   if (options.version.includes("-")) {
