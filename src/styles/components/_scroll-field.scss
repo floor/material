@@ -6,13 +6,14 @@
 // literals). Medium min-width follows md.comp.scroll-field.container-3-digits.min-width
 // (120dp; guidelines text's 144dp is recorded as a spec conflict).
 
+@use '../abstract/base' as base;
 @use '../abstract/variables' as v;
 @use '../abstract/mixins' as m;
 @use '../abstract/functions' as f;
 @use '../abstract/theme' as t;
 
-$component: '#{v.$prefix}-scroll-field';
-$minimum-target: 48px;
+$component: '#{base.$prefix}-scroll-field';
+$minimum-target: v.button('touch-target');
 
 .#{$component}__root {
   // Component tokens (md.comp.scroll-field.*, conformance/m3-tokens-all-components-2026-12-07.json)
@@ -28,8 +29,8 @@ $minimum-target: 48px;
   --#{$component}-item-selected-color: #{t.color('on-surface')};
   --#{$component}-item-unselected-color: #{t.color('outline')};
   --#{$component}-state-layer-color: #{t.color('on-surface')};
-  --#{$component}-hovered-state-layer-opacity: var(--#{v.$prefix}-sys-state-hover-state-layer-opacity, 0.08);
-  --#{$component}-focused-state-layer-opacity: var(--#{v.$prefix}-sys-state-focus-state-layer-opacity, 0.1);
+  --#{$component}-hovered-state-layer-opacity: var(--#{base.$prefix}-sys-state-hover-state-layer-opacity, 0.08);
+  --#{$component}-focused-state-layer-opacity: var(--#{base.$prefix}-sys-state-focus-state-layer-opacity, 0.1);
   --#{$component}-focused-indicator-color: #{t.color('secondary')};
   --#{$component}-focused-indicator-thickness: 3px;
   --#{$component}-focused-indicator-outer-offset: 2px;
