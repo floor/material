@@ -206,6 +206,16 @@ const withController =
     const contentContainer = document.createElement("span");
     contentContainer.className = `${component.getClass("menu__item-content")}`;
 
+    // The leading check is a slot on every item, selected or not, so the
+    // labels share one inline start. The glyph is painted only on the
+    // selected item.
+    if (config.selectedIndicator === "check") {
+      const mark = document.createElement("span");
+      mark.className = `${component.getClass("menu__item-check")}`;
+      mark.setAttribute("aria-hidden", "true");
+      contentContainer.appendChild(mark);
+    }
+
     // Add icon if provided
     if (item.icon) {
       const iconElement = document.createElement("span");
@@ -309,14 +319,11 @@ const withController =
   const renderMenuItems = (): void => {
     const menuList = document.createElement("ul");
     menuList.className = `${component.getClass("menu__list")}`;
-    menuList.setAttribute("role", listbox ? "listbox" : "menu");
+    // As a listbox popup the list is the listbox; as a menu the outer surface
+    // already carries role="menu" (matching submenus), so the inner list is
+    // presentational and exposes a single menu role.
+    menuList.setAttribute("role", listbox ? "listbox" : "none");
     if (listbox) menuList.id = `${optionIdPrefix}-listbox`;
-    else {
-      const label = component.element.getAttribute("aria-label");
-      const labelledby = component.element.getAttribute("aria-labelledby");
-      if (label) menuList.setAttribute("aria-label", label);
-      if (labelledby) menuList.setAttribute("aria-labelledby", labelledby);
-    }
 
     // A gap separates groups rather than drawing a line across one surface, so
     // the items on either side of it go into their own list. Everything else
@@ -832,7 +839,9 @@ const withController =
     const opener = getOpenerElement();
     if (!opener) return;
     const parent = component.element.parentNode ?? (topLayer ? opener.parentNode : config.container);
-    if (!opener.isConnected || (parent && !parent.isConnected)) {
+    // A server-rendered element already has its surface mounted. Its
+    // stand-in opener is detached when the author supplied no anchor.
+    if ((!config.onInitialMount && !opener.isConnected) || (parent && !parent.isConnected)) {
       if (!initialObserver && typeof MutationObserver !== "undefined") {
         // No layout reads while the opener or its mount is detached. Stop
         // watching as soon as it connects, or the caller closes the menu.
@@ -912,7 +921,10 @@ const withController =
   }
 
   // Let the caller attach the opener or place the menu before the layout read.
-  if (state.visible) initialTimer = tasks.setTimeout(initMenu, 0);
+  if (state.visible) {
+    if (config.onInitialMount) config.onInitialMount(initMenu);
+    else initialTimer = tasks.setTimeout(initMenu, 0);
+  }
 
   // Something other than the menu took it out of the top layer: close, so
   // the state and the `close` event follow

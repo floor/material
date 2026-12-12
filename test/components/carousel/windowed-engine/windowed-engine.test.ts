@@ -1,14 +1,21 @@
 // test/components/carousel/windowed-engine/windowed-engine.test.ts
 import { describe, test, expect, beforeEach, afterEach } from "bun:test";
 import { JSDOM } from "jsdom";
+import { snapshotGlobals, restoreGlobals } from "../../../dom-globals";
 
 let dom: JSDOM;
 let frames: FrameRequestCallback[];
+// bun test shares one global object across files: put the swapped realm and
+// the observer shim back exactly as found, even if close() throws.
+const GLOBALS = ["window", "document", "HTMLElement", "Element", "Node", "Event",
+  "KeyboardEvent", "FocusEvent", "CustomEvent", "MutationObserver", "ResizeObserver"] as const;
+let saved: ReturnType<typeof snapshotGlobals>;
 let now: number;
 let width: number;
 let resized: Array<() => void>;
 
 beforeEach(() => {
+  saved = snapshotGlobals(GLOBALS);
   dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', { url: "http://localhost/", pretendToBeVisual: true });
   const g = globalThis as any;
   g.window = dom.window;
@@ -25,12 +32,19 @@ beforeEach(() => {
   Object.defineProperty(dom.window.HTMLElement.prototype, "clientWidth", { get: () => width, configurable: true });
   Object.defineProperty(dom.window.HTMLElement.prototype, "clientHeight", { get: () => 200, configurable: true });
 });
-afterEach(() => dom.window.close());
+afterEach(() => {
+  try {
+    dom.window.close();
+  } finally {
+    restoreGlobals(saved);
+  }
+});
 
 import { createCarousel, type CarouselConfig } from "../../../../src/components/carousel";
 import { windowedEngine } from "../../../../src/components/carousel/windowed-engine";
-import { ahead, nearestToEnd, wholePages } from "../../../../src/components/carousel/engine/landing";
-import { createLayout, endlessStops, finiteStops, stopBefore } from "../../../../src/components/carousel/engine/geometry";
+import { ahead, nearestToEnd, wholePages } from "../../../../src/core/scroll/landing";
+import { createLayout } from "../../../../src/components/carousel/engine/geometry";
+import { endlessStops, finiteStops, stopBefore } from "../../../../src/core/scroll/track";
 
 const slides = (count: number) => Array.from({ length: count }, (_, i) => ({ title: `Slide ${i + 1}` }));
 const create = (options: CarouselConfig = {}) => {
@@ -75,6 +89,28 @@ describe("stops", () => {
     // Slides that share a stop: the last of them, or the one that is selected.
     const shared = finiteStops([0, 100, 150, 150], 150, 100);
     expect([shared.indexAt(150, 0), shared.indexAt(150, 2)]).toEqual([3, 2]);
+  });
+  test("a finite layout looks up a stop without building a map", () => {
+    const RealMap = globalThis.Map;
+    let maps = 0;
+    class CountingMap<K, V> extends RealMap<K, V> {
+      constructor(entries?: Iterable<readonly [K, V]> | null) {
+        super(entries);
+        maps += 1;
+      }
+    }
+    globalThis.Map = CountingMap as typeof Map;
+    let stops: ReturnType<typeof finiteStops>;
+    try {
+      stops = finiteStops([0, NaN, 100, 100, NaN], 100, 100);
+    } finally {
+      globalThis.Map = RealMap;
+    }
+    expect(maps).toBe(0);
+    expect(stops.indexAt(100, 2)).toBe(2);
+    expect(stops.indexAt(100, 0)).toBe(3);
+    expect(stops.indexAt(75, 2)).toBe(2);
+    expect(stops.indexAt(NaN, 1)).toBe(4);
   });
 
   test("the two landings: whole pages from the stop behind, or the stop nearest where the throw ends", () => {
@@ -158,6 +194,20 @@ describe("stops", () => {
     }
   });
 
+  test("an item short of the end does not share the previous stop", () => {
+    // A 760px strip with 16px on both sides, when that padding is removed twice.
+    // Specs read 2026-12-11: https://m3.material.io/components/carousel/specs
+    // Each item snaps on its own until the strip ends. Only the end is shared.
+    const layout = createLayout({ config: {}, variant: "multi-browse", gap: 8, padding: 16, size: 696, count: 8, reduced: false })!;
+    const snaps = Array.from({ length: 8 }, (_, i) => layout.stops.of(i, 0));
+    const end = layout.stops.bounds?.[1] ?? 0;
+    expect(snaps[4]).toBeCloseTo(1039.68, 1);
+    expect(snaps[5] ?? 0).toBeGreaterThan((snaps[4] ?? 0) + 1);
+    expect(snaps[5] ?? 0).toBeLessThan(end);
+    const inside = snaps.filter((stop) => stop < end - 0.5);
+    expect(new Set(inside).size).toBe(inside.length);
+  });
+
   test("the strip ends where the real number of slides ends", () => {
     for (const variant of ["multi-browse", "uncontained", "hero", "hero-center", "full-screen"] as const) for (const count of [1, 2, 3, 5, 8, 40]) {
       const layout = createLayout({ config: {}, variant, gap: 8, padding: 16, size: 360, count, reduced: false })!;
@@ -177,6 +227,21 @@ describe("stops", () => {
 });
 
 describe("windowedEngine", () => {
+  test("a 760 host with 16px on both sides lays out a 728 content box", () => {
+    // Specs read 2026-12-11: https://m3.material.io/components/carousel/specs
+    // The scroller is the padded strip. Its clientWidth includes the 16dp
+    // on both sides, so the content box is 760 minus that padding, once.
+    width = 760;
+    const carousel = create({ slides: slides(8) });
+    const scroller = carousel.element.querySelector(".mtrl-carousel__scroller") as HTMLElement;
+    scroller.style.paddingLeft = "16px";
+    scroller.style.paddingRight = "16px";
+    resized.forEach((run) => run());
+    const laidOut = createLayout({ config: {}, variant: "multi-browse", gap: 8, padding: 16, size: 728, count: 8, reduced: false })!;
+    const item = carousel.slides.getElements()[0]!;
+    expect(parseFloat(item.style.width)).toBeCloseTo(laidOut.itemSize, 1);
+  });
+
   test("only the slides near the position are in the page, in order", () => {
     const carousel = create({ slides: slides(10000) });
     expect(carousel.slides.getCount()).toBe(10000);
@@ -192,6 +257,17 @@ describe("windowedEngine", () => {
     expect([...carousel.element.querySelectorAll(".mtrl-carousel__item")].length).toBe(far.length);
   });
 
+  test("the first slide keeps its element when it leaves and returns to the window", () => {
+    const carousel = create();
+    const first = carousel.slides.getElements()[0]!;
+    carousel.goTo(20);
+    settle();
+    expect(carousel.element.contains(first)).toBe(false);
+    carousel.goTo(0);
+    settle();
+    expect(carousel.slides.getElements()[0]).toBe(first);
+    carousel.lifecycle.destroy();
+  });
   test("keeps the carousel's markup, names and API", () => {
     const carousel = create({ slides: [{ title: "Alpha" }, { image: "a.jpg", alt: "Beta" }, { content: "<p>x</p>" }], initialSlide: 1 });
     expect(carousel.element.getAttribute("role")).toBe("region");
@@ -202,7 +278,8 @@ describe("windowedEngine", () => {
     expect(carousel.slides.getElements().map((el) => el.getAttribute("aria-label"))).toEqual(["Alpha, 1 of 4", "Beta, 2 of 4", "3 of 4", "Delta, 4 of 4"]);
     carousel.removeSlide(3);
     carousel.slides.updateSlide(0, { title: "Alpha" });
-    expect(items.every((el) => el.getAttribute("role") === "group" && el.tabIndex === 0)).toBe(true);
+    // A drawn slide is a tab stop; one the engine has drawn off screen is not.
+    expect(items.every((el) => el.getAttribute("role") === "group" && el.tabIndex === (el.hasAttribute("data-offscreen") ? -1 : 0))).toBe(true);
     expect(items[1]!.querySelector("img")!.getAttribute("loading")).toBe("lazy");
     expect([carousel.getValue(), carousel.getCurrentSlide(), carousel.getVariant()]).toEqual([1, 1, "multi-browse"]);
     expect(carousel.next()).toBe(carousel);
@@ -846,6 +923,72 @@ describe("windowedEngine", () => {
     carousel.goTo(0);
     settle();
     expect(carousel.slides.getElements()[0]).toBe(first);
+  });
+
+  test("teardown pairs the idle and active-drag listeners in their original order", () => {
+    const prototype = dom.window.EventTarget.prototype;
+    const add = prototype.addEventListener;
+    const remove = prototype.removeEventListener;
+    const media = new dom.window.EventTarget();
+    Object.defineProperty(dom.window, "matchMedia", { value: () => media });
+    type Listener = Parameters<EventTarget["addEventListener"]>[1];
+    type Options = Parameters<EventTarget["addEventListener"]>[2];
+    type Call = [target: EventTarget, type: string, listener: Listener, options: Options];
+    const added: Call[] = [];
+    const removed: Call[] = [];
+    prototype.addEventListener = function (type, listener, options) {
+      added.push([this, type, listener, options]);
+      add.call(this, type, listener, options);
+    };
+    prototype.removeEventListener = function (type, listener, options) {
+      removed.push([this, type, listener, options]);
+      remove.call(this, type, listener, options);
+    };
+    try {
+      const carousel = create();
+      const scroller = carousel.element.querySelector<HTMLElement>(".mtrl-carousel__scroller")!;
+      const targets = new Set<EventTarget>([scroller, dom.window as unknown as Window, document, media]);
+      const types = new Set(["pointerdown", "click", "dragstart", "wheel", "keydown", "focusin", "focusout", "change",
+        "pointermove", "pointerup", "pointercancel", "lostpointercapture", "blur", "visibilitychange"]);
+      const relevant = ([target, type]: Call) => targets.has(target) && types.has(type);
+      const idle = added.filter(relevant);
+      const withoutCallback = ([target, type, , options]: Call) => [target, type, options];
+      expect(idle.map(withoutCallback)).toEqual([
+        [scroller, "pointerdown", undefined],
+        [scroller, "click", { capture: true }],
+        [scroller, "dragstart", undefined],
+        [scroller, "wheel", { passive: false }],
+        [dom.window, "keydown", { capture: true }],
+        [scroller, "keydown", undefined],
+        [scroller, "focusin", undefined],
+        [scroller, "focusout", undefined],
+        [scroller, "click", { capture: true }],
+        [dom.window, "keydown", { capture: true }],
+        [media, "change", undefined],
+      ]);
+
+      added.length = 0;
+      pointer("pointerdown", scroller, 100, now);
+      const drag = added.filter(relevant);
+      expect(drag.map(withoutCallback)).toEqual([
+        [dom.window, "pointermove", true],
+        [dom.window, "pointerup", true],
+        [dom.window, "pointercancel", true],
+        [scroller, "lostpointercapture", true],
+        [dom.window, "blur", true],
+        [document, "visibilitychange", true],
+      ]);
+
+      removed.length = 0;
+      carousel.destroy();
+      const expected = [...idle.slice(5), ...drag, ...idle.slice(0, 5)];
+      expect(removed.filter(relevant)).toEqual(expected);
+      carousel.destroy();
+      expect(removed.filter(relevant)).toEqual(expected);
+    } finally {
+      prototype.addEventListener = add;
+      prototype.removeEventListener = remove;
+    }
   });
 
   test("destroy stops a movement and lets go of the window", () => {

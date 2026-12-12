@@ -10,6 +10,7 @@ import { withRipple } from '../../core/compose/features/ripple';
 import { withDisabled } from '../../core/compose/features/disabled';
 import { withLifecycle } from '../../core/compose/features/lifecycle';
 import { withToggle } from './features/toggle';
+import { bindTooltip } from './features/tooltip';
 import { withAPI } from './api';
 import { IconButtonConfig, IconButtonComponent } from './types';
 import { createBaseConfig, getElementConfig, getApiConfig } from './config';
@@ -120,7 +121,7 @@ const createIconButton = (config: IconButtonConfig): IconButtonComponent => {
         }
         return component;
       },
-      (comp) => withAPI(getApiConfig(comp))(comp)
+      (comp) => withAPI(getApiConfig(comp), baseConfig.tooltip === true ? bindTooltip(comp) : undefined)(comp)
     )(baseConfig);
 
     return iconButton;

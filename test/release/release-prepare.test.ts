@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 import { matrixMeasurementHash, sourceHash } from "../../scripts/check-matrix-provenance";
+import { HEAP_JSON, HEAP_MARKDOWN, renderHeapMarkdown, type HeapBudgetReport } from "../../scripts/heap-budget-report";
 import { buildReleaseTables, tableDiffs, tableRowDiffs } from "../../scripts/release-tables";
 import { README_SIZE_ROWS } from "../../scripts/readme-sizes";
 
@@ -39,7 +40,6 @@ const fixture = async (): Promise<string> => {
   await writeFile(join(root, "conformance/matrix.json"), `${JSON.stringify({ schema: 1, material: "1.0.0" }, null, 2)}\n`);
   await writeFile(join(root, ".changes/one.md"), "Section: Fixed\n\n**A fixture change.** It assembles.\n");
   await writeFile(join(root, "README.md"), readme);
-  await writeFile(join(root, "npm-readme.md"), readme);
   await writeFile(join(root, "SIZES.md"), [
     "# Component sizes", "", "Measured at 0000000 on 2026-01-01. Regenerate with", "",
     "| Component | Minified | Gzipped | vs core | Deferred |", "| --- | ---: | ---: | ---: | ---: |",
@@ -87,7 +87,6 @@ describe("release:prepare preview dry run", () => {
         const contents = `${readme}\n${previewInstall}\n`;
         await writeFile(join(root, "package.json"), JSON.stringify({ name: "fixture", version: current }));
         await writeFile(join(root, "README.md"), contents);
-        await writeFile(join(root, "npm-readme.md"), contents);
 
         const child = spawnPrepare(root, ["--version", version!, "--dry-run"]);
         const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
@@ -98,7 +97,6 @@ describe("release:prepare preview dry run", () => {
         expect(stdout).toContain("dry run: no file written, no fragment deleted, no commit made");
         expect(JSON.parse(await readFile(join(root, "package.json"), "utf8")).version).toBe(current!);
         expect(await readFile(join(root, "README.md"), "utf8")).toBe(contents);
-        expect(await readFile(join(root, "npm-readme.md"), "utf8")).toBe(contents);
         expect(await readFile(join(root, ".changes/one.md"), "utf8")).toContain("A fixture change.");
       } finally {
         await rm(root, { recursive: true, force: true });
@@ -106,15 +104,14 @@ describe("release:prepare preview dry run", () => {
     });
   }
 
-  test("requires the preview install command in both readmes", async () => {
+  test("requires the preview install command in the README", async () => {
     const root = await fixture();
     try {
-      await writeFile(join(root, "README.md"), `${readme}\n${previewInstall}\n`);
-      await writeFile(join(root, "npm-readme.md"), `${readme}\n${previewInstall.replace("material@next", "material")}\n`);
+      await writeFile(join(root, "README.md"), `${readme}\n${previewInstall.replace("material@next", "material")}\n`);
       const child = spawnPrepare(root, ["--version", "3.17.0-next.0", "--dry-run"]);
       const [stderr, code] = await Promise.all([new Response(child.stderr).text(), child.exited]);
       expect(code).toBe(1);
-      expect(stderr).toContain("npm-readme.md: the install line");
+      expect(stderr).toContain("README.md: the install line");
       expect(stderr).toContain("npm install material@next");
     } finally {
       await rm(root, { recursive: true, force: true });
@@ -140,6 +137,50 @@ test.each(["prepare", "dry run"])("an empty conformance reference refuses releas
   }
 });
 
+describe("release:prepare with a declared stable release", () => {
+  for (const { caseName, tagged, changelogHasRelease, expectedError } of [
+    { caseName: "accepts a declared version with no changelog section", tagged: "1.0.0" },
+    { caseName: "rejects a declared version with an existing section", tagged: "1.0.0", changelogHasRelease: true,
+      expectedError: "CHANGELOG.md already has a section for 1.1.0" },
+    { caseName: "rejects a declared version equal to the latest stable tag", tagged: "1.1.0",
+      expectedError: "must be newer than the latest stable tag v1.1.0" },
+    { caseName: "rejects a declared version older than the latest stable tag", tagged: "1.10.0",
+      expectedError: "must be newer than the latest stable tag v1.10.0" },
+  ]) {
+    test(caseName, async () => {
+      const root = await fixture();
+      try {
+        const manifest = join(root, "package.json");
+        await writeFile(manifest, JSON.stringify({ name: "fixture", version: "1.1.0" }));
+        const matrixFile = join(root, "conformance/matrix.json");
+        const matrix = JSON.parse(await readFile(matrixFile, "utf8"));
+        await writeFile(matrixFile, JSON.stringify({ ...matrix, material: "1.1.0" }));
+        await git(root, "tag", `v${tagged}`);
+        await git(root, "tag", "v1.20.0-next.0");
+        if (changelogHasRelease) {
+          const changelogFile = join(root, "CHANGELOG.md");
+          const text = await readFile(changelogFile, "utf8");
+          await writeFile(changelogFile, text.replace("## [1.0.0]", "## [1.1.0] - 2026-01-02\n\nReleased.\n\n## [1.0.0]"));
+        }
+        const child = spawnPrepare(root, ["--version", "1.1.0", "--dry-run"]);
+        const [stdout, stderr, status] = await Promise.all([
+          new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited,
+        ]);
+        if (expectedError) {
+          expect(status).toBe(1);
+          expect(stderr).toContain(expectedError);
+        } else {
+          expect(status).toBe(0);
+          expect(stderr).toBe("");
+          expect(stdout).toContain("CHANGELOG.md: a 1.1.0 section");
+        }
+      } finally {
+        await rm(root, { recursive: true, force: true });
+      }
+    });
+  }
+});
+
 describe("release:prepare dry run", () => {
   test("a recent successful scheduled run keeps the plan quiet and writes nothing", async () => {
     const root = await fixture();
@@ -150,7 +191,7 @@ describe("release:prepare dry run", () => {
       expect(stderr).toBe("");
       expect(code).toBe(0);
       expect(stdout).toContain("release:prepare 1.1.0 (dry run)");
-      for (const path of ["package.json", "CHANGELOG.md", "conformance/matrix.json", "SIZES.md", "README.md", "npm-readme.md"]) {
+      for (const path of ["package.json", "CHANGELOG.md", "conformance/matrix.json", "SIZES.md", "README.md"]) {
         expect(stdout).toContain(path);
       }
       expect(stdout).toContain("no file written");
@@ -195,7 +236,6 @@ const measuredTree = async (wrong: boolean): Promise<string> => {
   }));
   const committed = wrong ? readme.replace("| 1.0 kB |", "| 9.9 kB |") : readme;
   await writeFile(join(root, "README.md"), committed);
-  await writeFile(join(root, "npm-readme.md"), readme);
   await writeFile(join(root, "SIZES.md"), "");
   return root;
 };
@@ -294,7 +334,7 @@ describe("release:prepare refuses to write outside its own files", () => {
       await writeFile(join(root, "tools/size.ts"), `import { writeFileSync } from "node:fs";\nwriteFileSync("size-ran.txt", "the dry run measured");\n`);
       await writeFile(join(root, "package.json"), `${JSON.stringify({
         name: "fixture", version: "1.0.0",
-        scripts: { size: "bun run ./tools/size.ts", "size:check": "bun run ./tools/size.ts" },
+        scripts: { size: "bun run ./tools/size.ts", "size:check": "bun run ./tools/size.ts", "heap-budgets:check": "bun run ./tools/size.ts" },
       }, null, 2)}\n`);
 
       const child = spawnPrepare(root, ["--analysis", join(root, "analysis"),
@@ -349,13 +389,23 @@ describe("release:prepare refuses to write outside its own files", () => {
   test("a clean tree warns about a missing recent nightly and writes one release commit", async () => {
     const root = await fixture();
     try {
+      const report: HeapBudgetReport = await Bun.file(HEAP_JSON).json();
+      report.version = "1.1.0";
+      await writeFile(join(root, "analysis", HEAP_JSON), JSON.stringify(report));
+      await writeFile(join(root, "analysis", HEAP_MARKDOWN), renderHeapMarkdown(report));
+      const manifestFile = join(root, "package.json");
+      const manifest = JSON.parse(await readFile(manifestFile, "utf8"));
+      manifest.scripts = { "heap-budgets:check": "bun -e 'throw Error(\"unexpected measurement\")'" };
+      await writeFile(manifestFile, JSON.stringify(manifest));
+      await git(root, "add", "package.json", `analysis/${HEAP_JSON}`, `analysis/${HEAP_MARKDOWN}`);
+      await git(root, "commit", "-qm", "prepare heap report fixture");
       const child = spawnPrepare(root, ["--analysis", join(root, "analysis"),
         "--version", "1.1.0", "--date", "2026-11-28", "--skip-measure", "--trailer", "Agent: fixture"], "stale");
       const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
       expect(stderr).toContain("No successful scheduled combined stylesheet pin run on main in the last 36 hours");
       expect(code).toBe(0);
       expect(stdout).toContain("release:prepare wrote");
-      expect((await git(root, "rev-list", "--count", "HEAD")).trim()).toBe("3");
+      expect((await git(root, "rev-list", "--count", "HEAD")).trim()).toBe("4");
       const log = await git(root, "log", "-1", "--format=%s%n%b");
       expect(log).toContain("release: bump material to 1.1.0");
       expect(log).toContain("Agent: fixture");
@@ -363,6 +413,8 @@ describe("release:prepare refuses to write outside its own files", () => {
       expect(await readFile(join(root, "CHANGELOG.md"), "utf8")).toContain("## [1.1.0] - 2026-11-28");
       expect(await readFile(join(root, ".changes/one.md"), "utf8").catch(() => null)).toBeNull();
       expect(JSON.parse(await readFile(join(root, "conformance/matrix.json"), "utf8")).material).toBe("1.1.0");
+      expect(JSON.parse(await git(root, "show", `HEAD:${HEAP_JSON}`))).toEqual(report);
+      expect(await git(root, "show", `HEAD:${HEAP_MARKDOWN}`)).toBe(renderHeapMarkdown(report));
     } finally {
       await rm(root, { recursive: true, force: true });
     }

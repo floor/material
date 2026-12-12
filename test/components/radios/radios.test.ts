@@ -78,6 +78,27 @@ describe('radios', () => {
     expect(radios.getValue()).toBe('s');
   });
 
+  // labelBefore moves the text span ahead of the control span inside the label
+  // and takes its modifier class; omitted, the control leads without it. The
+  // browser check covers the visual order and gap in LTR and RTL.
+  test('labelBefore places the label text before the control with its modifier class, and the default keeps the control first without it', () => {
+    const radios = mount({
+      options: [
+        { value: 's', label: 'Small', labelBefore: true },
+        { value: 'm', label: 'Medium' },
+      ],
+    });
+    const [before, after] = radios.radios;
+    const labelChildren = (item: { label: HTMLLabelElement }) =>
+      [...item.label.children].map((child) => child.className);
+
+    expect(before.label.classList.contains('mtrl-radios__label--before')).toBe(true);
+    expect(labelChildren(before)).toEqual(['mtrl-radios__text', 'mtrl-radios__control']);
+
+    expect(after.label.classList.contains('mtrl-radios__label--before')).toBe(false);
+    expect(labelChildren(after)).toEqual(['mtrl-radios__control', 'mtrl-radios__text']);
+  });
+
   test('the initial value is checked and reported, with its option', () => {
     const radios = mount({ value: 'm' });
     expect(input(radios, 'm').checked).toBe(true);

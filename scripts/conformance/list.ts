@@ -12,9 +12,12 @@ type Fixture = {
   lines?: 1 | 2 | 3;
   context?: "block" | "flex";
   leading?: "icon" | "avatar" | "image" | "video";
+  plainAvatarLabel?: boolean;
   withoutLeading?: boolean;
   trailing?: "icon" | "text" | "control";
   width?: number;
+  group?: "menu-item";
+  scope?: "segmented";
 };
 
 const mount: Case["mount"] = (mtrl, host, data) => {
@@ -39,7 +42,7 @@ const mount: Case["mount"] = (mtrl, host, data) => {
     supportingText: lines >= 2 ? "Description" : undefined,
     leading: selection === "listbox" || config.withoutLeading
       ? undefined
-      : { type: leadingType, content: { icon, avatar: "<span>A</span>", image: thumbnail, video }[leadingType] },
+      : { type: leadingType, content: { icon, avatar: config.plainAvatarLabel ? "A" : "<span>A</span>", image: thumbnail, video }[leadingType] },
     trailing: { type: trailingType, content: { icon, text: "3 min", control: checkbox }[trailingType] },
   };
   const create = mtrl.createList as unknown as (config: ListConfig<ListItem>) => ListComponent<ListItem>;
@@ -135,6 +138,48 @@ for (const variant of ["standard","segmented"] as const) {
   add(`${variant}/listbox/focus`, {...base,selection:"listbox"}, "focus");
 }
 add(noLeadingCase, { variant: "standard", direction: "ltr", selection: "single", lines: 1, withoutLeading: true });
+add("standard/light/avatar-label", {
+  variant: "standard", direction: "ltr", selection: "single", leading: "avatar", plainAvatarLabel: true,
+});
+
+// Additive probe-gap cases covering overline typography, segmented/expressive
+// container shape, and interactive state-layer colours with verified state
+// witnesses (keeping all 95 existing case ids and states unchanged).
+const addProbeGap = (
+  id: string,
+  config: Fixture,
+  state: State,
+  extraParts: Part[] = [],
+) => {
+  const interaction: Partial<Record<State, string>> = { hover: ":hover", focus: ":focus-visible", pressed: ":active" };
+  const check = interaction[state];
+  const verified: Part[] = state === "disabled"
+    ? [{ name: "verifiedState", selector: `${firstRow}.mtrl-list__item--disabled` }]
+    : check ? [{ name: "verifiedState", selector: defaultAction + check }] : [];
+  cases.push({
+    id, mount, config, state, scheme: "light", density: 0,
+    focusTarget: state === "focus" ? defaultAction : undefined,
+    properties: [...CONFORMANCE_PROPERTIES, "minWidth", "paddingInlineStart", "paddingInlineEnd",
+      "marginInlineStart", "marginInlineEnd", "marginBlockStart", "marginBlockEnd", "alignItems", "direction", "fill", "webkitLineClamp"],
+    parts: [
+      { name: "action", selector: defaultAction },
+      ...allParts,
+      { name: "container", selector: firstRow },
+      { name: "state-layer", selector: defaultAction, pseudo: "::before" },
+      { name: "layer", selector: defaultAction, pseudo: "::before" },
+      { name: "target", selector: defaultAction, pseudo: "::after" },
+      ...(check ? [{ name: "interaction", selector: defaultAction + check }] : []),
+      ...verified,
+      ...extraParts,
+    ],
+  });
+};
+const probeBase: Fixture = { variant: "standard", direction: "ltr", selection: "single", group: "menu-item", lines: 3 };
+addProbeGap("probe-gap/list-item/rest", probeBase, "rest");
+addProbeGap("probe-gap/list-item/segmented/rest", { ...probeBase, variant: "segmented", scope: "segmented" }, "rest");
+for (const state of ["hover", "focus", "pressed", "disabled"] as const) {
+  addProbeGap(`probe-gap/list-item/${state}`, { ...probeBase, disabled: state === "disabled" }, state);
+}
 
 const engine = fixtureEngine();
 const selectedCases = selectFixtureCases(cases);

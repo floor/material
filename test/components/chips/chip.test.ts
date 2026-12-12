@@ -1,3 +1,4 @@
+import { installGlobals } from "../../dom-globals";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import { createAssistChip, createFilterChip, createInputChip, createSuggestionChip, createChips, type ChipComponent, type ChipConfig } from "../../../src/components/chips";
@@ -8,12 +9,19 @@ import * as publicAPI from "../../../src";
 let dom: JSDOM;
 let chips: ChipComponent[];
 let groups: ReturnType<typeof createChips>[];
+let restoreDOM: (() => void) | undefined;
 beforeEach(() => {
   dom = new JSDOM("<!doctype html><body></body>", { url: "http://localhost/", pretendToBeVisual: true });
-  Object.assign(globalThis, { window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement, Element: dom.window.Element, Node: dom.window.Node, Event: dom.window.Event, MouseEvent: dom.window.MouseEvent, KeyboardEvent: dom.window.KeyboardEvent, getComputedStyle: dom.window.getComputedStyle.bind(dom.window) });
+  restoreDOM = installGlobals({ window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement, Element: dom.window.Element, Node: dom.window.Node, Event: dom.window.Event, MouseEvent: dom.window.MouseEvent, KeyboardEvent: dom.window.KeyboardEvent, getComputedStyle: dom.window.getComputedStyle.bind(dom.window) }, () => dom.window.close());
   chips = []; groups = [];
 });
-afterEach(() => { for (const group of groups) group.destroy(); for (const chip of chips) chip.destroy(); dom.window.close(); });
+afterEach(() => {
+  try {
+    for (const group of groups) group.destroy(); for (const chip of chips) chip.destroy();
+  } finally {
+    restoreDOM?.();
+  }
+});
 const mount = (chip: ChipComponent) => { chips.push(chip); document.body.append(chip.element); return chip; };
 const group = (items: ChipConfig[], multiSelect = true) => {
   const result = createChips({ chips: items, multiSelect });

@@ -3,6 +3,7 @@
 // The deferred entry's contract: everything that must be true when open()
 // returns is true before the calendar exists; everything that needs the
 // calendar happens when the chunk lands, and exactly once.
+import { installGlobals } from "../../dom-globals";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import createDeferredDatePicker from "../../../src/components/datepicker/deferred";
@@ -10,19 +11,23 @@ import createDatePicker, { type DatePickerComponent } from "../../../src/compone
 
 let dom: JSDOM;
 let instances: DatePickerComponent[];
+let restoreDOM: (() => void) | undefined;
 beforeEach(() => {
   dom = new JSDOM("<!DOCTYPE html><body></body>", { url: "http://localhost/", pretendToBeVisual: true });
-  Object.assign(globalThis, {
+  restoreDOM = installGlobals({
     window: dom.window, document: dom.window.document,
     HTMLElement: dom.window.HTMLElement, Element: dom.window.Element, Node: dom.window.Node,
     Event: dom.window.Event, MouseEvent: dom.window.MouseEvent, KeyboardEvent: dom.window.KeyboardEvent,
     getComputedStyle: dom.window.getComputedStyle.bind(dom.window),
-  });
+  }, () => dom.window.close());
   instances = [];
 });
 afterEach(() => {
-  for (const picker of instances) picker.destroy();
-  dom.window.close();
+  try {
+    for (const picker of instances) picker.destroy();
+  } finally {
+    restoreDOM?.();
+  }
 });
 const mount = (config = {}, create = createDeferredDatePicker) => {
   const picker = create(config);

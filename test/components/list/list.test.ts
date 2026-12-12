@@ -1,3 +1,4 @@
+import { installGlobals } from "../../dom-globals";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import createList, { withSingleSelectListbox } from "../../../src/components/list";
@@ -6,12 +7,19 @@ import type { ListComponent, ListConfig, ListItem } from "../../../src/component
 
 let dom: JSDOM;
 let lists: ListComponent<ListItem>[];
+let restoreDOM: (() => void) | undefined;
 beforeEach(() => {
   dom = new JSDOM("<!doctype html><body></body>", { pretendToBeVisual: true });
-  Object.assign(globalThis, { window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement, HTMLInputElement: dom.window.HTMLInputElement, Element: dom.window.Element, Node: dom.window.Node, Event: dom.window.Event, MouseEvent: dom.window.MouseEvent, KeyboardEvent: dom.window.KeyboardEvent, CustomEvent: dom.window.CustomEvent, MutationObserver: dom.window.MutationObserver, getComputedStyle: dom.window.getComputedStyle.bind(dom.window), requestAnimationFrame: (callback: FrameRequestCallback) => setTimeout(() => callback(Date.now()), 0) });
+  restoreDOM = installGlobals({ window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement, HTMLInputElement: dom.window.HTMLInputElement, Element: dom.window.Element, Node: dom.window.Node, Event: dom.window.Event, MouseEvent: dom.window.MouseEvent, KeyboardEvent: dom.window.KeyboardEvent, CustomEvent: dom.window.CustomEvent, MutationObserver: dom.window.MutationObserver, getComputedStyle: dom.window.getComputedStyle.bind(dom.window), requestAnimationFrame: (callback: FrameRequestCallback) => setTimeout(() => callback(Date.now()), 0) }, () => dom.window.close());
   lists = [];
 });
-afterEach(() => { lists.forEach(list => list.destroy()); dom.window.close(); });
+afterEach(() => {
+  try {
+    lists.forEach(list => list.destroy());
+  } finally {
+    restoreDOM?.();
+  }
+});
 const mount = (items: ListItem[], config: Partial<ListConfig<ListItem>> = {}) => {
   const list = createList({ ...config, items }); lists.push(list); document.body.append(list.element); return list;
 };
@@ -42,11 +50,20 @@ describe("Material list anatomy", () => {
     const list = mount([{ kind: "subheader", headline: "People", id: "heading" }, { id: "ada", headline: "Ada" }, { kind: "divider", inset: true, id: "separator" }, { headline: "Grace" }]);
     expect(list.element.querySelector(".mtrl-list__subheader")?.textContent).toBe("People");
     expect(list.element.querySelector('[role="separator"]')?.classList.contains("mtrl-list__divider--inset")).toBe(true);
-    expect(list.element.querySelectorAll('[role="list"]')).toHaveLength(0); // Root owns the one list role.
-    expect(list.element.getAttribute("role")).toBe("list");
+    expect(list.element.getAttribute("role")).toBeNull();
+    const listRoles = list.element.querySelectorAll('[role="list"]');
+    expect(listRoles).toHaveLength(1); // Content container directly owns the list role and rows.
+    expect(listRoles[0]!.classList.contains("mtrl-list__content")).toBe(true);
     expect(list.element.querySelectorAll('[role="listitem"]')).toHaveLength(2);
     list.setSelection(["heading", "separator", "ada"]);
     expect(list.getSelectedItemIds()).toEqual(["ada"]);
+  });
+  test("a plain list owns its listitem children directly with no presentation wrapper (#1189)", () => {
+    const list = mount([{ headline: "One" }, { headline: "Two" }, { headline: "Three" }], { ariaLabel: "Your lists", trackSelection: false });
+    const roleList = list.element.querySelector('[role="list"]')!;
+    expect(roleList).not.toBeNull();
+    expect(roleList.getAttribute("aria-label")).toBe("Your lists");
+    expect(Array.from(roleList.children, (child) => child.getAttribute("role"))).toEqual(["listitem", "listitem", "listitem"]);
   });
   test("owned classes use BEM and labels are unique across two lists", () => {
     const first = mount([{ headline: "First", supportingText: "Detail" }]);
@@ -297,8 +314,11 @@ describe("single-select listbox mode", () => {
       [{ id: "luna", headline: "Luna" }, { id: "oberon", headline: "Oberon" }, { id: "titania", headline: "Titania" }],
       { initialSelection: ["oberon"], ariaLabel: "Ringtone" },
     );
-    expect(list.element.getAttribute("role")).toBe("listbox");
-    expect(list.element.getAttribute("aria-label")).toBe("Ringtone");
+    const listbox = list.element.querySelector('[role="listbox"]')!;
+    expect(listbox).not.toBeNull();
+    expect(listbox.classList.contains("mtrl-list__content")).toBe(true);
+    expect(listbox.getAttribute("aria-label")).toBe("Ringtone");
+    expect(Array.from(listbox.children, (child) => child.getAttribute("role"))).toEqual(["option", "option", "option"]);
     const opts = options(list);
     expect(opts).toHaveLength(3);
     expect(list.element.querySelectorAll("button.mtrl-list__action")).toHaveLength(0);

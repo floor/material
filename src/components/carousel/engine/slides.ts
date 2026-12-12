@@ -6,7 +6,7 @@
 // slide that comes back soon has its picture decoded and its content alive.
 
 import type { CarouselConfig, CarouselSlide, SlidesAPI } from "../types";
-import { withSlides } from "../features/slides";
+import { createSlideElement } from "../features/slides";
 import { getHTMLPolicy } from "../../../core/dom/html";
 import type { Layout, Placement } from "./geometry";
 
@@ -20,9 +20,17 @@ export interface SlideRecord {
   /** Where it stands in the strip: its index, or the same modulo the number of slides without ends */
   occurrence: number;
   element: HTMLElement | null;
-  /** What the element was last told: start, inset, fade, hidden */
-  told: [start: number, inset: number, fade: number, hidden: number] | null;
+  /** What the element was last told: visible edge, span, fade, hidden, leading-band clip */
+  told: [edge: number, span: number, fade: number, hidden: number, leadClip: number, clip: string | null] | null;
+  /** Inline-start layout anchor preserved from an adopted server preview */
+  origin?: number;
 }
+
+export const PREVIEW_STYLE = "data-mtrl-carousel-preview";
+
+const transformOf = (start: number, sign: number, vertical: boolean): string =>
+  vertical ? `translate3d(0, ${start}px, 0)` : `translate3d(${start * sign}px, 0, 0)`;
+const insetOf = (inset: number, vertical: boolean): string => vertical ? `${inset}px 0` : `0 ${inset}px`;
 
 type Pins = Array<SlideRecord | null | undefined>;
 
@@ -39,30 +47,81 @@ export interface SlidesOptions {
   onChange: () => void;
 }
 
-export const createSlides = (host: Host, { config, vertical, corner, onChange }: SlidesOptions) => {
-  // The carousel's own slides feature draws the wrappers, and one more of it
-  // off the page draws each slide: markup, names and URL rules are one.
-  const empty = { ...config, slides: [] };
-  const { scroller, layer } = withSlides(empty)({ element: host.element, getClass: host.getClass });
-  const maker = withSlides(empty)({ element: document.createElement("div"), getClass: host.getClass });
+/**
+ * A slide's content meets the policy at the call that gives it, as it did
+ * when every slide was in the page: a refusal comes there, and a slide that
+ * never comes into the page does not hide it. Nothing is created.
+ */
+const check = (slide: CarouselSlide): CarouselSlide => {
+  const { content } = slide;
+  if (typeof content === "string") {
+    if (content) getHTMLPolicy()?.sanitize(content);
+  } else if (content !== undefined && typeof (content as Node | null)?.nodeType !== "number") {
+    throw new TypeError("A carousel slide's content is a string or a node");
+  }
+  return slide;
+};
+/** What a slide holds that can take focus: put it out of the tab order while the slide is off screen. */
+const FOCUSABLE = "a[href], button, input, select, textarea, [tabindex]";
+const setInnerTabIndex = (root: HTMLElement, off: boolean): void => {
+  for (const el of root.querySelectorAll<HTMLElement>(FOCUSABLE)) {
+    if (off) {
+      if (el.dataset.axTab === undefined) el.dataset.axTab = el.getAttribute("tabindex") ?? "";
+      el.setAttribute("tabindex", "-1");
+    } else if (el.dataset.axTab !== undefined) {
+      const previous = el.dataset.axTab;
+      if (previous) el.setAttribute("tabindex", previous);
+      else el.removeAttribute("tabindex");
+      delete el.dataset.axTab;
+    }
+  }
+};
+
+const toRecord = (slide: CarouselSlide): SlideRecord => ({ slide: check(slide), index: 0, occurrence: 0, element: null, told: null });
+
+const loadingOf = ({ slide, index }: SlideRecord): "eager" | "lazy" => slide.loading ?? (index === 0 ? "eager" : "lazy");
+
+// The element layer annotates these nodes with parts after the slide renderer runs.
+const sameContent = (server: Node, client: Node): boolean => {
+  if (server.nodeType !== client.nodeType || server.nodeName !== client.nodeName) return false;
+  if (client.nodeType !== 1) return server.isEqualNode(client);
+  const a = server as Element;
+  const b = client as Element;
+  const attrs = Array.from(a.attributes).filter(attr => attr.name !== "part");
+  return attrs.length === b.attributes.length && attrs.every(attr => b.getAttribute(attr.name) === attr.value)
+    && sameChildren(a, b);
+};
+
+const sameChildren = (a: Node, b: Node): boolean =>
+  a.childNodes.length === b.childNodes.length && Array.from(a.childNodes).every((node, i) => sameContent(node, b.childNodes[i]!));
+
+export const createSlides = (host: Host, { config, vertical, onChange }: SlidesOptions, adopted?: readonly HTMLElement[]) => {
+  // The wrappers are the scroller, the track and the layer. A slide's markup
+  // comes from one renderer; the index, the name and the image loading are
+  // written again at mount.
+  const prefix = host.getClass("carousel");
+  const scroller = document.createElement("div");
+  scroller.className = `${prefix}__scroller`;
+  const track = document.createElement("div");
+  track.className = `${prefix}__track`;
+  const layer = document.createElement("div");
+  layer.className = `${prefix}__layer`;
+  track.appendChild(layer);
+  scroller.appendChild(track);
+  host.element.appendChild(scroller);
   const insetProperty = `--${config.prefix}-carousel-inset`;
   const fadeProperty = `--${config.prefix}-carousel-fade`;
 
   let records: SlideRecord[] = [];
   /** The slides in the page, in order */
   let mounted: SlideRecord[] = [];
-  const kept = new Set<SlideRecord>();
+  let kept: Set<SlideRecord> | undefined;
   /** The window in the page, until the collection changes */
   let current: unknown[] = [];
   const placement: Placement = { start: 0, inset: 0, fade: 1, offscreen: false };
 
-  const loadingOf = ({ slide, index }: SlideRecord): "eager" | "lazy" => slide.loading ?? (index === 0 ? "eager" : "lazy");
-  const make = (record: SlideRecord): HTMLElement => {
-    maker.slides.addSlide({ ...record.slide, loading: loadingOf(record) });
-    const element = maker.slideElements[0]!;
-    maker.slides.removeSlide(0);
-    return element;
-  };
+  const make = (record: SlideRecord): HTMLElement =>
+    createSlideElement(prefix, { ...record.slide, loading: loadingOf(record) }, record.index);
   /**
    * The author's name of a slide, its place and the total: most of the slides
    * are not in the page to be counted. Native scrolling, whose slides all are,
@@ -81,18 +140,19 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
   };
   /** Gives up an element: the next time, the slide is drawn again. */
   const drop = (record: SlideRecord): void => {
-    kept.delete(record);
+    kept?.delete(record);
     record.element?.remove();
     record.element = null;
   };
   const mount = (record: SlideRecord): void => {
-    if (!kept.delete(record)) record.element = make(record);
+    if (!kept?.delete(record)) record.element = make(record);
     record.told = null;
+    record.origin = 0;
     label(record);
   };
   const unmount = (record: SlideRecord): void => {
     record.element!.remove();
-    kept.add(record);
+    (kept ??= new Set()).add(record);
     if (kept.size > KEPT) drop(kept.values().next().value!);
   };
 
@@ -148,32 +208,60 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
     return true;
   };
 
-  const placeOne = (record: SlideRecord, layout: Layout, sign: number, shown: boolean): void => {
+  const placeOne = (record: SlideRecord, layout: Layout, sign: number, shown: boolean, leadingBand: number): void => {
     const element = record.element!;
     let { told } = record;
     if (!told) {
-      told = record.told = [NaN, NaN, NaN, NaN];
-      element.style[vertical ? "height" : "width"] = `${layout.itemSize}px`;
+      told = record.told = [NaN, NaN, NaN, NaN, NaN, null];
       element.style[vertical ? "width" : "height"] = "";
+      const origin = vertical ? 0 : record.origin ?? 0;
       // The slides start at the inline-start edge, and the translation is negated.
-      element.style.left = sign < 0 ? "auto" : "";
-      element.style.right = sign < 0 ? "0" : "";
+      element.style.left = sign < 0 ? "auto" : origin ? `${origin}px` : "";
+      element.style.right = sign < 0 ? `${origin}px` : "";
     }
     const { start, inset, fade, offscreen } = placement;
     const hidden = offscreen && !shown ? 1 : 0;
     if (told[3] !== hidden) {
       told[3] = hidden;
-      element.style.visibility = hidden ? "hidden" : "";
+      // #1587: an off-screen slide stays in the accessibility tree — the reader
+      // reaches it as "N of M" — so its paint is clipped, not its visibility.
+      // It and whatever it holds leave the tab order while off screen, so Tab
+      // stays on what is on screen, and come back when it is drawn again.
+      // https://m3.material.io/components/carousel/accessibility, read 2026-12-12.
+      element.toggleAttribute("data-offscreen", hidden === 1);
+      element.setAttribute("tabindex", hidden ? "-1" : "0");
+      setInnerTabIndex(element, hidden === 1);
     }
-    if (hidden) return;
-    if (told[0] !== start) {
-      told[0] = start;
-      element.style.transform = vertical ? `translate3d(0, ${start}px, 0)` : `translate3d(${start * sign}px, 0, 0)`;
+    // The box is the visible keyline, so the focus ring can sit 2px outside it.
+    // told[0] is that edge. told[1] is its span: start and inset can move by the
+    // same amount and leave the edge where it is while the width changes.
+    const visual = start + inset;
+    const span = Math.max(0, (placement.size ?? layout.itemSize) - inset * 2);
+    const end = visual + span;
+    // At rest in a looping uncontained strip, clip any wrapped item's suffix
+    // that intersects the leading [0, leadingBand) padding band (#1523).
+    const leadClip = leadingBand > 0 && !vertical && visual < leadingBand - 0.5 && end > 0
+      ? Math.min(span, end)
+      : 0;
+    if (told[0] !== visual || told[1] !== span) {
+      told[0] = visual;
+      told[1] = span;
+      const origin = vertical ? 0 : record.origin ?? 0;
+      element.style.transform = transformOf(visual - origin, sign, vertical);
+      element.style[vertical ? "height" : "width"] = `${span}px`;
+      element.style.setProperty(insetProperty, insetOf(0, vertical));
     }
-    if (told[1] !== inset) {
-      told[1] = inset;
-      element.style.clipPath = inset > 0 ? (vertical ? `inset(${inset}px 0 round ${corner})` : `inset(0 ${inset}px round ${corner})`) : "";
-      element.style.setProperty(insetProperty, vertical ? `${inset}px 0` : `0 ${inset}px`);
+    // An off-screen slide is clipped to nothing; otherwise the leading band's
+    // clip stands. One source for the property, so hiding always wins.
+    const clip = hidden
+      ? "inset(50%)"
+      : leadClip > 0
+        ? (sign < 0 ? `inset(0 0 0 ${leadClip}px)` : `inset(0 ${leadClip}px 0 0)`)
+        : "";
+    if (told[4] !== leadClip || told[5] !== clip) {
+      told[4] = leadClip;
+      told[5] = clip;
+      element.style.clipPath = clip;
     }
     if (told[2] !== fade) {
       told[2] = fade;
@@ -192,22 +280,6 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
   };
   const place = (index: number | undefined): number =>
     index !== undefined && index >= 0 && index <= records.length ? index : records.length;
-  /**
-   * A slide's content meets the policy at the call that gives it, as it did
-   * when every slide was in the page: a refusal comes there, and a slide that
-   * never comes into the page does not hide it. Nothing is created.
-   */
-  const check = (slide: CarouselSlide): CarouselSlide => {
-    const { content } = slide;
-    if (typeof content === "string") {
-      if (content) getHTMLPolicy()?.sanitize(content);
-    } else if (content !== undefined && typeof (content as Node | null)?.nodeType !== "number") {
-      throw new TypeError("A carousel slide's content is a string or a node");
-    }
-    return slide;
-  };
-  const toRecord = (slide: CarouselSlide): SlideRecord => ({ slide: check(slide), index: 0, occurrence: 0, element: null, told: null });
-
   const api: SlidesAPI = {
     addSlide: (slide, index) => api.addSlides([slide], index),
     addSlides(added, index) {
@@ -230,9 +302,12 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
     updateSlide(index, slide) {
       const record = records[index];
       if (!record) return api;
-      record.slide = check(slide);
+      const next = check(slide);
+      const resized = next.itemWidth !== record.slide.itemWidth;
+      record.slide = next;
       record.element?.replaceChildren(...make(record).childNodes);
       label(record);
+      if (resized) onChange();
       return api;
     },
     getSlide: (index) => records[index]?.slide ?? null,
@@ -243,13 +318,31 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
 
   records = (config.slides ?? []).map(toRecord);
   reindex();
+  if (adopted) {
+    for (const element of adopted) {
+      const index = Number(element.dataset.index);
+      const record = records[index];
+      if (!record || record.element || String(index) !== element.dataset.index
+        || element.localName !== "div" || element.className !== `${prefix}__item`
+        || element.getAttribute("role") !== "group" || element.getAttribute("aria-roledescription") !== "slide"
+        || element.tabIndex !== 0) continue;
+      const expected = make(record);
+      // The declarations may have changed since serialization. Keep the
+      // wrapper when it still describes this slot and refresh stale content.
+      if (!sameChildren(element, expected)) element.replaceChildren(...expected.childNodes);
+      record.element = element;
+      label(record);
+      layer.append(element);
+      mounted.push(record);
+    }
+  }
 
   return {
     api,
     scroller,
     layer,
     nameOf,
-    get records() { return records; },
+    records,
     /** The slide an event happened on */
     recordOf(target: EventTarget | null | undefined): SlideRecord | null {
       return mounted.find(({ element }) => element!.contains(target as Node | null)) ?? null;
@@ -259,19 +352,41 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
      * changed. Pinned slides are mounted and shown, wherever they are; the first
      * is the focused one.
      */
-    draw(layout: Layout, position: number, sign: number, pins: Pins): boolean {
-      const changed = reconcile(...layout.range(position), !layout.stops.bounds, pins);
+    draw(layout: Layout, position: number, sign: number, pins: Pins, preview?: { limit: number; index: number }, leadingBand = 0): boolean {
+      let [first, last] = layout.range(position);
+      if (preview && last - first + 1 > preview.limit) {
+        const occurrence = layout.stops.bounds ? preview.index
+          : preview.index + records.length * Math.round(((first + last) / 2 - preview.index) / records.length);
+        first = Math.max(first, Math.min(last - preview.limit + 1, occurrence - Math.floor(preview.limit / 2)));
+        last = first + preview.limit - 1;
+      }
+      const changed = reconcile(first, last, !layout.stops.bounds, pins);
       const at = layout.place(position);
       for (const record of mounted) {
         at(record.occurrence, placement);
-        placeOne(record, layout, sign, pins.includes(record));
+        // Release a preview inset only while its style is still unwritten. A later
+        // draw keeps the anchor: the cached style rewrites the transform and leaves
+        // the old left in place, so clearing the anchor there would add the inset twice.
+        if (!record.told && sign > 0 && record.origin && Math.abs(placement.start + placement.inset - record.origin) <= 0.5) record.origin = 0;
+        placeOne(record, layout, sign, pins.includes(record), leadingBand);
       }
       return changed;
     },
+    /** Preserves each adopted preview slide's inline-start layout anchor across upgrade. */
+    anchor(rtl: boolean): void {
+      if (vertical) return;
+      for (const record of mounted) {
+        const value = Number.parseFloat(getComputedStyle(record.element!)[rtl ? "right" : "left"]);
+        if (Number.isFinite(value)) record.origin = value;
+      }
+    },
     /** Every element is told everything again: the layout or the direction is another one. */
-    invalidate(): void {
+    invalidate(clearOrigin = false): void {
       current = [];
-      for (const record of mounted) record.told = null;
+      for (const record of mounted) {
+        record.told = null;
+        if (clearOrigin) record.origin = 0;
+      }
     },
     clear(): void {
       reconcile(0, -1, false, []);

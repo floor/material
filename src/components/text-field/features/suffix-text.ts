@@ -1,7 +1,7 @@
 // src/components/text-field/features/suffix-text.ts
 
 import { BaseComponent, ElementComponent } from '../../../core/compose/component';
-import { installTextSlot } from './field';
+import { installTextSlot, removeTextSlot, setTextSlot } from './field';
 
 /**
  * Extended element component with lifecycle
@@ -69,6 +69,8 @@ export interface SuffixTextFeature {
  */
 export interface SuffixTextComponent extends BaseComponent, SuffixTextFeature {}
 
+const suffixTextSlot = { part: "suffix", modifier: "suffix" };
+
 /**
  * Adds suffix text to a text field component
  * @param config - Configuration with suffix text settings
@@ -77,16 +79,16 @@ export interface SuffixTextComponent extends BaseComponent, SuffixTextFeature {}
 // `& object` lets a component config that shares no key with SuffixTextConfig through.
 export const withSuffixText = <T extends SuffixTextConfig & object>(config: T) =>
   <C extends LifecycleElementComponent>(component: C): C & SuffixTextFeature => {
-    const slot = installTextSlot(component, config, config.suffixText, { part: "suffix", modifier: "suffix" });
+    const slot = installTextSlot(component, config, config.suffixText, suffixTextSlot);
     return {
       ...component,
       suffixTextElement: slot.element,
       setSuffixText(text: string) {
-        this.suffixTextElement = slot.set(text);
+        this.suffixTextElement = setTextSlot(slot, text);
         return this;
       },
       removeSuffixText() {
-        if (slot.remove()) this.suffixTextElement = null;
+        if (removeTextSlot(slot)) this.suffixTextElement = null;
         return this;
       },
     };

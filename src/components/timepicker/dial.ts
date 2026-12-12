@@ -107,6 +107,34 @@ export const createDial = (options: DialOptions): Dial => {
   let items: DialItem[] = [];
   let angle = 0;
   let current = 0;
+  let fine: HTMLSpanElement | null = null;
+  let fineValue: number | null = null;
+
+  const clearFine = () => {
+    fine?.remove();
+    fine = null;
+    fineValue = null;
+  };
+
+  /**
+   * Create a keyboard-focusable option at the exact clock position of a
+   * between-mark minute or second. Invisible at rest and under the pointer
+   * (`opacity: 0; pointer-events: none`), visible with the M3 focus ring
+   * when focused.
+   */
+  const createFineOption = (unit: DialSelector, value: number): HTMLSpanElement => {
+    const option = document.createElement("span");
+    option.id = `${id}-fine-${value}`;
+    option.className = `${cls("dial-number")} ${cls("dial-number--fine")}`;
+    option.setAttribute("role", "option");
+    option.setAttribute("aria-label", optionName(unit, format, value));
+    option.setAttribute("aria-selected", String(value === current));
+    option.dataset.value = String(value);
+    option.textContent = String(value).padStart(2, "0");
+    option.tabIndex = 0;
+    place(option, { value, text: option.textContent, angle: value * 6, radius: OUTER });
+    return option;
+  };
 
   const place = (el: HTMLElement, item: DialItem) => {
     const radians = (item.angle * Math.PI) / 180;
@@ -131,6 +159,7 @@ export const createDial = (options: DialOptions): Dial => {
       element.append(leaving);
     }
     selector = next;
+    clearFine();
     items = itemsFor(next, format);
     element.setAttribute("aria-label", next === "hour" ? "Hour" : next === "minute" ? "Minute" : "Second");
     numbers.replaceChildren(...items.map((item, index) => {
@@ -189,13 +218,42 @@ export const createDial = (options: DialOptions): Dial => {
     const available = items.map(item => options.allowed?.(next, item.value) !== false);
     const preferred = nearest(current);
     const stop = available[preferred] ? preferred : available.findIndex(value => value);
+    // When the focused or selected minute/second is a legal between-mark value
+    // (or when no 5-minute mark is legal, e.g. 21:27-21:29), place the single
+    // Tab stop on that legal fine value rather than leaving the dial without a stop.
+    let targetFine: number | null = null;
+    if (next !== "hour") {
+      if (fine !== null && fineValue !== null && activeElementOf(element) === fine
+          && options.allowed?.(next, fineValue) !== false) {
+        targetFine = fineValue;
+      } else if (index < 0 && options.allowed?.(next, current) !== false) {
+        targetFine = current;
+      } else if (stop < 0) {
+        for (let v = 0; v < 60; v++) {
+          if (options.allowed?.(next, v) !== false) { targetFine = v; break; }
+        }
+      }
+    }
+    if (targetFine !== null) {
+      if (fine && fineValue === targetFine) {
+        fine.setAttribute("aria-selected", String(targetFine === current));
+        fine.tabIndex = 0;
+      } else {
+        clearFine();
+        fineValue = targetFine;
+        fine = createFineOption(next, targetFine);
+        element.append(fine);
+      }
+    } else {
+      clearFine();
+    }
     numbers.querySelectorAll<HTMLElement>("[role=option]").forEach((option, i) => {
       option.setAttribute("aria-selected", String(i === index));
       if (available[i]) option.removeAttribute("aria-disabled");
       else option.setAttribute("aria-disabled", "true");
-      option.tabIndex = i === stop ? 0 : -1;
+      option.tabIndex = targetFine === null && i === stop ? 0 : -1;
     });
-    if (refocus) numbers.querySelector<HTMLElement>('[tabindex="0"]')?.focus({ preventScroll: true });
+    if (refocus) element.querySelector<HTMLElement>('[role=option][tabindex="0"]')?.focus({ preventScroll: true });
     if (!animate) { void element.offsetWidth; element.style.transition = ""; }
   };
 
@@ -264,21 +322,48 @@ export const createDial = (options: DialOptions): Dial => {
     element.classList.remove(cls("dial-face--dragging"));
   });
 
-  // Arrows wrap between available numbers. Enter or Space selects the focused one.
+  // Arrows wrap between available values (1-step for minutes/seconds so
+  // between-mark values are reachable by keyboard per M3 accessibility).
+  // Enter or Space selects the focused value.
   element.addEventListener("keydown", event => {
     const options_ = Array.from(numbers.querySelectorAll<HTMLElement>("[role=option]"));
-    const index = options_.indexOf(event.target as HTMLElement);
-    if (index < 0) return;
+    const onFine = fine !== null && event.target === fine && fineValue !== null;
+    const index = onFine ? -1 : options_.indexOf(event.target as HTMLElement);
+    if (!onFine && index < 0) return;
+    const fromValue = onFine ? fineValue! : items[index].value;
     const { key } = event;
     if (key === "Enter" || key === " ") {
       event.preventDefault();
-      options.onSelect(items[index].value, true, false);
+      options.onSelect(fromValue, true, false);
       return;
     }
     const step = key === "ArrowRight" || key === "ArrowDown" || key === "Home" ? 1
       : key === "ArrowLeft" || key === "ArrowUp" || key === "End" ? -1 : 0;
     if (!step) return;
     event.preventDefault();
+    if (selector && selector !== "hour") {
+      let next = key === "Home" ? 59 : key === "End" ? 0 : fromValue;
+      for (let count = 0; count < 60; count++) {
+        next = (next + step + 60) % 60;
+        if (options.allowed?.(selector, next) === false) continue;
+        const markIndex = items.findIndex(item => item.value === next);
+        if (markIndex >= 0) {
+          options_.forEach((option, i) => { option.tabIndex = i === markIndex ? 0 : -1; });
+          options_[markIndex].focus();
+          clearFine();
+        } else {
+          options_.forEach(option => { option.tabIndex = -1; });
+          fineValue = next;
+          const nextFine = createFineOption(selector, next);
+          element.append(nextFine);
+          nextFine.focus({ preventScroll: true });
+          fine?.remove();
+          fine = nextFine;
+        }
+        return;
+      }
+      return;
+    }
     const length = options_.length;
     let next = key === "Home" ? length - 1 : key === "End" ? 0 : index;
     for (let count = 0; count < length; count++) {

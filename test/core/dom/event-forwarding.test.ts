@@ -1,5 +1,6 @@
-import { beforeAll, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
+import { snapshotGlobals, restoreGlobals } from "../../dom-globals";
 import {
   createElement,
   createSVGElement,
@@ -8,8 +9,10 @@ import {
 } from "../../../src/core/dom/create";
 
 const dom = new JSDOM("<!DOCTYPE html><html><body></body></html>");
+let saved: ReturnType<typeof snapshotGlobals>;
 
-beforeAll(() => {
+beforeEach(() => {
+  saved = snapshotGlobals(["document", "window", "Element", "HTMLElement", "SVGElement"]);
   Object.assign(globalThis, {
     document: dom.window.document,
     window: dom.window,
@@ -18,6 +21,8 @@ beforeAll(() => {
     SVGElement: dom.window.SVGElement,
   });
 });
+
+afterEach(() => restoreGlobals(saved));
 
 // Runtime guards for existing behavior; the type fixture detects the type fix.
 describe("native event forwarding", () => {

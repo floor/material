@@ -1,14 +1,8 @@
-import { expect, describe, it } from "bun:test";
+import { installGlobals } from "../../../dom-globals";
+import { expect, describe, it, beforeAll, afterAll } from "bun:test";
 import { benchmark } from "../../bench";
 import { JSDOM } from "jsdom";
 
-// Set up DOM environment
-const dom = new JSDOM("<!DOCTYPE html><html><body></body></html>");
-global.document = dom.window.document;
-global.HTMLElement = dom.window.HTMLElement;
-global.Element = dom.window.Element;
-global.SVGElement = dom.window.SVGElement;
-global.Node = dom.window.Node;
 
 // Import all DOM modules for comprehensive benchmarking
 import {
@@ -41,6 +35,19 @@ import {
 } from "../../../../src/core/dom/utils";
 
 benchmark("DOM Modules Comprehensive Benchmarks", () => {
+  let restoreDOM: (() => void) | undefined;
+  beforeAll(() => {
+    const dom = new JSDOM("<!DOCTYPE html><html><body></body></html>");
+    restoreDOM = installGlobals({
+      document: dom.window.document,
+      HTMLElement: dom.window.HTMLElement,
+      Element: dom.window.Element,
+      SVGElement: dom.window.SVGElement,
+      Node: dom.window.Node,
+    }, () => dom.window.close());
+  });
+  afterAll(() => restoreDOM?.());
+
   describe("Module Integration Performance", () => {
     it("should demonstrate complete component creation workflow", () => {
       const iterations = 5000;

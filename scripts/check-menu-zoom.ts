@@ -296,13 +296,13 @@ const run = async (browser: Browser, engine: string) => {
 };
 
 const results = [];
-const chromiumBrowser = await chromium.launch({ headless: true });
-try { results.push(await run(chromiumBrowser, "chromium")); } finally { await chromiumBrowser.close(); }
-let webkitBrowser: Browser | null = null;
-try { webkitBrowser = await webkit.launch({ headless: true }); } catch { console.log("menu zoom: WebKit is not installed here, skipped"); }
-if (webkitBrowser) {
-  try { results.push(await run(webkitBrowser, "webkit")); } finally { await webkitBrowser.close(); }
+try {
+  for (const engine of [chromium, webkit]) {
+    const browser = await engine.launch({ headless: true });
+    try { results.push(await run(browser, engine.name())); } finally { await browser.close(); }
+  }
+} finally {
+  server.stop(true);
 }
-server.stop(true);
 for (const result of results) console.log(`menu zoom ${result.engine}: ${result.rows.join(" | ")}`);
 console.log("Menu and select under a zoomed document check passed.");

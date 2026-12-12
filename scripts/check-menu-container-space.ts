@@ -387,13 +387,13 @@ const run = async (browser: Browser, engine: string) => {
 };
 
 const results = [];
-const chromiumBrowser = await chromium.launch({ headless: true });
-try { results.push(await run(chromiumBrowser, "chromium")); } finally { await chromiumBrowser.close(); }
-let webkitBrowser: Browser | null = null;
-try { webkitBrowser = await webkit.launch({ headless: true }); } catch { console.log("menu container space: WebKit not installed here, skipped"); }
-if (webkitBrowser) {
-  try { results.push(await run(webkitBrowser, "webkit")); } finally { await webkitBrowser.close(); }
+try {
+  for (const engine of [chromium, webkit]) {
+    const browser = await engine.launch({ headless: true });
+    try { results.push(await run(browser, engine.name())); } finally { await browser.close(); }
+  }
+} finally {
+  server.stop(true);
 }
-server.stop(true);
 for (const result of results) for (const row of result.rows) console.log(`${result.engine} ${row}`);
 console.log("Menu container space check passed.");

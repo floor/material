@@ -93,20 +93,11 @@ describe('segmented button stylesheet', () => {
   test('only the outer ends round off, at half the scaled height', () => {
     expect(value(group, '--mtrl-segmented-button-radius')).toBe('calc(var(--mtrl-segmented-button-height-scale) / 2)');
     expect(value(segment, 'border-radius')).toBe('0');
-    expect(value(`${segment}:first-child`, 'border-radius')).toBe(`${round} 0 0 ${round}`);
-    expect(value(`${segment}:last-child`, 'border-radius')).toBe(`0 ${round} ${round} 0`);
+    expect(value(`${segment}:first-child`, 'border-start-start-radius')).toBe(round);
+    expect(value(`${segment}:first-child`, 'border-end-start-radius')).toBe(round);
+    expect(value(`${segment}:last-child`, 'border-start-end-radius')).toBe(round);
+    expect(value(`${segment}:last-child`, 'border-end-end-radius')).toBe(round);
     expect(value(`${segment}:only-child`, 'border-radius')).toBe(round);
-  });
-
-  test('right to left mirrors the outer ends', () => {
-    const rtl = (position: string) => `:where(.mtrl-rtl) ${segment}:not(:where(.mtrl-ltr, .mtrl-ltr *)):${position}`;
-    const block = (position: string) => {
-      const start = css.indexOf(`${rtl(position)}, `);
-      expect(start).toBeGreaterThan(-1);
-      return css.slice(css.indexOf('{', start) + 1, css.indexOf('}', start));
-    };
-    expect(block('first-child')).toContain(`border-radius: 0 ${round} ${round} 0;`);
-    expect(block('last-child')).toContain(`border-radius: ${round} 0 0 ${round};`);
   });
 
   test('colours: on-surface unselected, secondary-container selected', () => {

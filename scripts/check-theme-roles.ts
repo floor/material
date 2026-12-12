@@ -22,12 +22,15 @@ const compile = (source: string): string =>
 
 const themeCss = [
   compile("themes/baseline"),
-  compile("themes/ocean"),
-  compile("themes/forest"),
-  compile("themes/spring"),
-  compile("themes/sunset"),
-  compile("themes/autumn"),
-  compile("themes/desert"),
+  compile("themes/neutral"),
+  compile("themes/vibrant"),
+  compile("themes/expressive"),
+  compile("themes/fidelity"),
+  compile("themes/content"),
+  compile("themes/monochrome"),
+  compile("themes/rainbow"),
+  compile("themes/fruit-salad"),
+  compile("themes/highcontrast"),
   compile("components/dialog"),
 ].join("\n");
 
@@ -69,7 +72,7 @@ try {
   await page.addScriptTag({ content: await bundle.outputs[0]!.text() });
   await page.waitForFunction(() => (window as unknown as { ready?: boolean }).ready === true);
 
-  const themes = ["ocean", "forest", "spring", "sunset", "autumn", "desert"] as const;
+  const themes = ["neutral", "vibrant", "expressive", "fidelity", "content", "monochrome", "rainbow", "fruit-salad", "highcontrast"] as const;
   for (const mode of ["light", "dark"] as const) {
     for (const theme of themes) {
       const state = await page.evaluate(({ theme, mode }) => {
@@ -101,7 +104,7 @@ try {
   // ride along, so an undeclared role is empty and every effect built from
   // it is invalid at computed-value time. A probe element carries a
   // box-shadow and a color-mix background built from the two roles.
-  for (const theme of ["ocean", "forest", "spring", "sunset", "autumn"] as const) {
+  for (const theme of ["neutral", "vibrant", "expressive", "highcontrast"] as const) {
     const sheet = compile(`themes/${theme}`);
     for (const mode of ["light", "dark"] as const) {
       const state = await page.evaluate(({ theme, mode, sheet }) => {

@@ -1,5 +1,5 @@
 // src/components/select/types.ts
-import type { MenuColor, MenuVariant } from "../menu/types";
+import type { MenuColor, MenuDensity, MenuSelectedIndicator, MenuVariant } from "../menu/types";
 import type { MenuOwner } from "../menu/inner";
 import type { TextFieldComponent } from "../text-field/types";
 
@@ -83,6 +83,20 @@ export interface SelectConfig {
   density?: "default" | "compact" | string;
 
   /**
+   * A leading check on the selected option. A select shows it unless this is
+   * `none`. A menu does not, until it is asked.
+   * @default 'check'
+   */
+  selectedIndicator?: MenuSelectedIndicator;
+
+  /**
+   * The menu's density, from 0 to -3. This does not change the field's
+   * `density`.
+   * @default 0
+   */
+  menuDensity?: MenuDensity | string;
+
+  /**
    * Label text
    */
   label?: string;
@@ -126,6 +140,13 @@ export interface SelectConfig {
     variant?: MenuVariant;
     /** The vertical variant's colour mapping */
     color?: MenuColor;
+    /** The menu's density, from 0 to -3. This does not change the field. */
+    density?: MenuDensity | string;
+    /**
+     * A leading check on the selected option. Omitted, the select shows the
+     * check. `none` leaves the option unmarked.
+     */
+    selectedIndicator?: MenuSelectedIndicator;
   };
 
   /**

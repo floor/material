@@ -127,6 +127,13 @@ describe('search', () => {
     expect((await mount({ value: 'x', showClearButton: false })).element.querySelector('[aria-label="Clear search"]')).toBeNull();
   });
 
+  // The browser fixtures use fullWidth for geometry; this locks the class
+  // contract of the option on the element itself.
+  test('fullWidth applies its modifier class, and the default leaves it off', async () => {
+    expect((await mount({ fullWidth: true })).element.classList.contains('mtrl-search--full-width')).toBe(true);
+    expect((await mount()).element.classList.contains('mtrl-search--full-width')).toBe(false);
+  });
+
   test('expand and collapse move between bar and view, emit events and call their callbacks', async () => {
     const onExpand = mock(() => {});
     const onCollapse = mock(() => {});

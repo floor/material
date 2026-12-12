@@ -57,8 +57,29 @@ scenario(section(main, "Factory API"), {
       button.element.click();
       assert(clicks === 1, "Event delivery");
 
-      assert(await button.showProgress() === button && button.progress, "Show progress");
-      assert(await button.hideProgress() === button, "Hide progress");
+      const descriptor = Object.getOwnPropertyDescriptor(button, "progress");
+      assert(descriptor?.enumerable && descriptor.configurable && descriptor.writable && descriptor.value === undefined, "Progress data property");
+      const showing = button.showProgress();
+      assert(button.progress === undefined, "No progress while the module loads");
+      await button.hideProgress();
+      assert(await showing === button && button.progress, "Publish progress even when hidden");
+      const indicator = button.progress;
+      assert(await button.showProgress() === button && button.progress === indicator, "Show published progress");
+      assert(await button.hideProgress() === button && button.progress === indicator, "Hide published progress");
+
+      const pendingButton = createButton({ progress: true, showProgress: true });
+      const pending = pendingButton.showProgress();
+      pendingButton.destroy();
+      await pending;
+      assert(pendingButton.progress === undefined, "Destroy during loading does not publish");
+      pendingButton.element.remove();
+
+      const loadedButton = createButton({ progress: true });
+      await loadedButton.showProgress();
+      const last = loadedButton.progress;
+      loadedButton.destroy();
+      assert(last && loadedButton.progress === last, "Held reference after destroy");
+      assert(!loadedButton.element.contains(last.element), "Destroyed progress detached");
       assert(!button.element.classList.contains("mtrl-button--progress"), "Progress hidden");
       status.value = "All API assertions passed";
       document.documentElement.dataset.result = "passed";

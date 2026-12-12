@@ -24,7 +24,7 @@ export const THEME_ROLES = [
   "primary-fixed", "primary-fixed-dim", "on-primary-fixed", "on-primary-fixed-variant",
   "secondary-fixed", "secondary-fixed-dim", "on-secondary-fixed", "on-secondary-fixed-variant",
   "tertiary-fixed", "tertiary-fixed-dim", "on-tertiary-fixed", "on-tertiary-fixed-variant",
-  "surface", "surface-dim", "surface-bright", "surface-variant",
+  "surface", "surface-tint", "surface-dim", "surface-bright", "surface-variant",
   "surface-container-lowest", "surface-container-low", "surface-container",
   "surface-container-high", "surface-container-highest",
   "on-surface", "on-surface-variant",
@@ -61,7 +61,7 @@ const mode = (roles: SchemeRoles, name: "light" | "dark", prefix: string): Recor
   for (const [key, value] of Object.entries(roles)) byRole.set(kebab(key), value);
   const tokens: Record<string, string> = {};
   for (const role of THEME_ROLES) {
-    const hex = byRole.get(role);
+    const hex = byRole.get(role === "surface-tint" ? "primary" : role);
     if (hex === undefined) throw new Error(`schemeToTokens: ${name} scheme has no ${role}`);
     if (!HEX.test(hex)) throw new Error(`schemeToTokens: ${name} ${role} is not #rrggbb: ${hex}`);
     tokens[`--${prefix}-sys-color-${role}`] = hex.toLowerCase();
@@ -71,7 +71,8 @@ const mode = (roles: SchemeRoles, name: "light" | "dark", prefix: string): Recor
 
 /**
  * Turns a light and a dark scheme's role colours into a theme's colour
- * tokens. Every role in {@link THEME_ROLES} must be present in both.
+ * tokens. Each input must provide the roles in {@link THEME_ROLES}; surface
+ * tint is derived from primary.
  *
  * @example
  * const tokens = schemeToTokens({ light, dark });

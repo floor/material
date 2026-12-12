@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Scaffold — Single-Pane Bars</title>
+    <link rel="stylesheet" href="/dist/styles/scaffold.css" />
+    <style>
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; font-family: system-ui, sans-serif; }
+      body { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+      .controls { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 16px; border-bottom: 1px solid #ddd; }
+      .bar { padding: 12px 16px; background: #e8eef7; border-radius: 12px 12px 0 0; font-weight: 600; }
+      .bar-bottom { padding: 8px 16px; background: #f3edf7; border-radius: 0 0 12px 12px; }
+      .pane { padding: 16px; background: #fafafa; min-height: 100%; }
+      .full-top { padding: 12px 24px; background: #d3e3fd; font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <div class="controls">
+      <button id="toggle-dir" type="button">Toggle RTL</button>
+      <button id="toggle-layout" type="button">Layout: list-detail</button>
+      <button id="toggle-side" type="button">Supporting: trailing</button>
+      <button id="toggle-align" type="button">Align pane bars: off</button>
+      <button id="toggle-pane" type="button">Show second pane</button>
+    </div>
+    <m-scaffold id="scaffold" layout="list-detail">
+      <div slot="top" class="full-top">Full-width top bar</div>
+      <div slot="list-top" class="bar">List bar</div>
+      <div slot="list" class="pane">List pane content</div>
+      <div slot="list-bottom" class="bar-bottom">List footer</div>
+      <div slot="detail-top" class="bar">Detail bar</div>
+      <div slot="detail" class="pane">Detail pane content</div>
+    </m-scaffold>
+    <script type="module">
+      import { defineScaffold } from "/dist/components/scaffold/element.js";
+      import "/dist/elements/css/scaffold.js";
+      defineScaffold();
+
+      const scaffold = document.getElementById("scaffold");
+      document.getElementById("toggle-dir").onclick = () => {
+        document.documentElement.dir = document.documentElement.dir === "rtl" ? "ltr" : "rtl";
+      };
+      const layouts = ["list-detail", "supporting-pane", "split-pane"];
+      let idx = 0;
+      document.getElementById("toggle-layout").onclick = (e) => {
+        idx = (idx + 1) % layouts.length;
+        scaffold.layout = layouts[idx];
+        e.target.textContent = `Layout: ${layouts[idx]}`;
+      };
+      document.getElementById("toggle-side").onclick = (e) => {
+        const next = scaffold.supportingPosition === "trailing" ? "leading" : "trailing";
+        scaffold.supportingPosition = next;
+        e.target.textContent = `Supporting: ${next}`;
+      };
+      document.getElementById("toggle-align").onclick = (e) => {
+        scaffold.alignPaneBars = !scaffold.alignPaneBars;
+        e.target.textContent = `Align pane bars: ${scaffold.alignPaneBars ? "on" : "off"}`;
+      };
+      document.getElementById("toggle-pane").onclick = () => {
+        const second = scaffold.layout === "list-detail" ? "detail" : scaffold.layout === "supporting-pane" ? "supporting" : "secondary";
+        scaffold.show(scaffold.pane === second ? scaffold.visible[0] ?? "list" : second);
+      };
+    </script>
+  </body>
+</html>

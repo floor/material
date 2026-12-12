@@ -49,6 +49,9 @@ const realSetTimeout = setTimeout;
 g.setTimeout = ((fn: () => void, ms?: number) => { if (fn.name === "flush") timers++; return realSetTimeout(fn, ms); }) as typeof setTimeout;
 
 import createTextField from "../../../src/components/text-field";
+import { withPlacement } from "../../../src/components/text-field/features/placement";
+import { createBase, withElement } from "../../../src/core/compose/component";
+import { withLifecycle } from "../../../src/core/compose/features/lifecycle";
 
 const ICON = '<svg viewBox="0 0 24 24"></svg>';
 const mount = (config: Record<string, unknown> = {}) => {
@@ -71,6 +74,42 @@ beforeEach(async () => {
 afterAll(() => dom.window.close());
 
 describe("placement waits for something to place", () => {
+  test("the private placement stage allocates the observer map at first registration", () => {
+    const host = withLifecycle()(withElement()(createBase({})));
+    const idleHost = withLifecycle()(withElement()(createBase({})));
+    // Warm the DOM selectors so the probe only counts the stage's own map.
+    const warmup = withPlacement()(withLifecycle()(withElement()(createBase({}))));
+    warmup.schedulePositionUpdate();
+    warmup.lifecycle.destroy();
+    const WeakMap = globalThis.WeakMap;
+    const counts: number[] = [];
+    let maps = 0;
+    try {
+      globalThis.WeakMap = new Proxy(WeakMap, {
+        construct(target, args, newTarget) {
+          maps++;
+          return Reflect.construct(target, args, newTarget);
+        },
+      });
+      const idle = withPlacement()(idleHost);
+      idle.lifecycle.destroy();
+      idle.schedulePositionUpdate();
+      counts.push(maps);
+      const active = withPlacement()(host);
+      counts.push(maps);
+      active.schedulePositionUpdate();
+      counts.push(maps);
+      active.schedulePositionUpdate();
+      active.lifecycle.destroy();
+      counts.push(maps);
+    } finally {
+      globalThis.WeakMap = WeakMap;
+      idleHost.lifecycle.destroy();
+      host.lifecycle.destroy();
+    }
+    expect(counts).toEqual([0, 0, 1, 1]);
+  });
+
   test("a filled field with no prefix, suffix or icon, in the light DOM, sets up no observer and no listener and reads no style", async () => {
     mount({ variant: "filled" });
     expect(setUp()).toEqual(NOTHING);

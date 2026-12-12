@@ -2,7 +2,7 @@
 import type { ProgressConfig, ProgressComponent, ProgressEvents } from "../../progress/types";
 import { addClass, removeClass } from "../../../core/dom/classes";
 import { getCleanup } from "../../../core/compose/cleanup";
-import { ButtonConfig, IconAPI } from "../types";
+import { ButtonComponent, ButtonConfig, IconAPI } from "../types";
 
 /**
  * Component with progress capabilities
@@ -11,7 +11,7 @@ interface ProgressEnhancedComponent {
   element: HTMLElement;
   icon?: IconAPI;
   getClass: (name: string) => string;
-  progress?: ProgressComponent;
+  progressView?: Pick<ButtonComponent, "progress">;
   disabled?: {
     enable: () => void;
     disable: () => void;
@@ -133,8 +133,8 @@ export const withProgress =
             if (handler) p.on(event, handler);
           }
 
-          // Store progress reference
-          component.progress = p;
+          // The public API is attached synchronously before this import resolves.
+          if (component.progressView) component.progressView.progress = p;
 
           return p;
         });

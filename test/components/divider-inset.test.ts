@@ -5,18 +5,25 @@
 // inset divider ran past the edge of whatever contained it. The fix lets the box shrink
 // to what the insets leave. Real DOM, no mock: the previous divider test mocked the
 // component and so could not have caught this.
-import { describe, test, expect } from 'bun:test';
+import { installGlobals } from '../dom-globals';
+import { describe, test, expect, beforeEach, afterEach, afterAll } from 'bun:test';
 import { JSDOM } from 'jsdom';
+import { createDivider } from '../../src/components/divider';
 
 const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
-global.document = dom.window.document as any;
-global.window = dom.window as any;
-global.Element = dom.window.Element as any;
-global.HTMLElement = dom.window.HTMLElement as any;
-global.Event = dom.window.Event as any;
-global.CustomEvent = dom.window.CustomEvent as any;
-
-import { createDivider } from '../../src/components/divider';
+let restoreDOM: (() => void) | undefined;
+beforeEach(() => {
+  restoreDOM = installGlobals({
+    document: dom.window.document,
+    window: dom.window,
+    Element: dom.window.Element,
+    HTMLElement: dom.window.HTMLElement,
+    Event: dom.window.Event,
+    CustomEvent: dom.window.CustomEvent,
+  });
+});
+afterEach(() => restoreDOM?.());
+afterAll(() => dom.window.close());
 
 describe('divider insets', () => {
   test('a full-width divider still spans its container', () => {

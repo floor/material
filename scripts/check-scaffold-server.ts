@@ -378,6 +378,34 @@ try {
     assert.deepEqual(warnings, [], "nothing warned");
     await page.close();
     checked += 3;
+
+    // Pre-upgrade pane visibility table at 600, 839, 840 and 1200 px:
+    // default 840 px literal threshold applies in all three engines until upgrade.
+    const panePage = await browser.newPage({ viewport: { width: 1400, height: 800 }, javaScriptEnabled: false });
+    panePage.setDefaultTimeout(10_000);
+    await panePage.setContent(`<!doctype html><html><head><style>${css}</style></head><body style="margin:0"></body></html>`);
+    const variants: Array<{ label: string; attr: string; twoPaneAt: number[] }> = [
+      { label: "default", attr: "", twoPaneAt: [840, 1200] },
+      { label: "min700", attr: 'two-pane-min-width="700"', twoPaneAt: [840, 1200] },
+      { label: "min900", attr: 'two-pane-min-width="900"', twoPaneAt: [840, 1200] },
+    ];
+    for (const variant of variants) {
+      for (const width of [600, 839, 840, 1200]) {
+        const shown = await panePage.evaluate(({ width, attr }) => {
+          document.body.innerHTML = `<div style="width:${width}px"><m-scaffold layout="list-detail" ${attr}><div slot="list">List</div><div slot="detail">Detail</div></m-scaffold></div>`;
+          const list = getComputedStyle(document.querySelector("[slot=list]")!).display !== "none";
+          const detail = getComputedStyle(document.querySelector("[slot=detail]")!).display !== "none";
+          return { list, detail };
+        }, { width, attr: variant.attr });
+        assert.deepEqual(
+          shown,
+          { list: true, detail: variant.twoPaneAt.includes(width) },
+          `${requested} pre-upgrade ${variant.label} at ${width}px`,
+        );
+      }
+    }
+    await panePage.close();
+    checked += 1;
   }
 } finally {
   await browser.close();

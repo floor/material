@@ -1,11 +1,26 @@
 {
+  "AdaptiveNavigationConfig.active": {
+    "kind": "union",
+    "members": [
+      "null",
+      "string"
+    ]
+  },
+  "AdaptiveNavigationEvents.select": {
+    "kind": "union",
+    "members": [
+      "NavigationBarSelectEvent",
+      "NavigationRailSelectEvent"
+    ]
+  },
   "AttributeType": {
     "kind": "union",
     "members": [
       "\"boolean\"",
       "\"boolean-value\"",
       "\"number\"",
-      "\"string\""
+      "\"string\"",
+      "\"tokens\""
     ]
   },
   "AuthoredThemeOrigin.seed": {
@@ -116,25 +131,15 @@
   "BuiltInThemeName": {
     "kind": "union",
     "members": [
-      "\"autumn\"",
       "\"baseline\"",
-      "\"brownbeige\"",
       "\"content\"",
-      "\"desert\"",
       "\"expressive\"",
       "\"fidelity\"",
-      "\"forest\"",
       "\"fruit-salad\"",
       "\"highcontrast\"",
       "\"monochrome\"",
       "\"neutral\"",
-      "\"ocean\"",
       "\"rainbow\"",
-      "\"sageivory\"",
-      "\"spring\"",
-      "\"summer\"",
-      "\"sunset\"",
-      "\"tealcaramel\"",
       "\"vibrant\""
     ]
   },
@@ -335,6 +340,17 @@
     "members": [
       "HTMLElement",
       "string"
+    ]
+  },
+  "CardHeadingLevel": {
+    "kind": "union",
+    "members": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6"
     ]
   },
   "CardMediaConfig.aspectRatio": {
@@ -1591,8 +1607,8 @@
   "RenderOptions": {
     "kind": "union",
     "members": [
-      "{ prefix?: string | undefined; } & { styles: \"link\"; cssBase: string; }",
-      "{ prefix?: string | undefined; } & { styles?: \"inline\" | undefined; }"
+      "{ prefix?: string | undefined; nonce?: string | undefined; } & { styles: \"link\"; cssBase: string; }",
+      "{ prefix?: string | undefined; nonce?: string | undefined; } & { styles?: \"inline\" | undefined; }"
     ]
   },
   "ResponsiveConfig.smallScreen.layout": {
@@ -1609,6 +1625,13 @@
       "BaseComponent"
     ]
   },
+  "ScaffoldConfig.snapAnchors": {
+    "kind": "union",
+    "members": [
+      "boolean",
+      "readonly ScaffoldSnapAnchor[]"
+    ]
+  },
   "ScaffoldConfig.supportingPosition": {
     "kind": "union",
     "members": [
@@ -1622,10 +1645,46 @@
       "HTMLElement"
     ]
   },
+  "ScaffoldElement.extraWidth": {
+    "kind": "union",
+    "members": [
+      "number",
+      "undefined"
+    ]
+  },
   "ScaffoldElement.fixedPaneWidth": {
     "kind": "union",
     "members": [
       "number",
+      "undefined"
+    ]
+  },
+  "ScaffoldElement.handleLabel": {
+    "kind": "union",
+    "members": [
+      "string",
+      "undefined"
+    ]
+  },
+  "ScaffoldElement.navigation": {
+    "kind": "union",
+    "members": [
+      "\"auto\"",
+      "null"
+    ]
+  },
+  "ScaffoldElement.paneWidth": {
+    "kind": "union",
+    "members": [
+      "number",
+      "undefined"
+    ]
+  },
+  "ScaffoldElement.snapAnchors": {
+    "kind": "union",
+    "members": [
+      "boolean",
+      "readonly ScaffoldSnapAnchor[]",
       "undefined"
     ]
   },
@@ -1642,26 +1701,111 @@
       "\"feed\"",
       "\"list-detail\"",
       "\"single-pane\"",
+      "\"split-pane\"",
       "\"supporting-pane\""
+    ]
+  },
+  "ScaffoldMargins": {
+    "kind": "union",
+    "members": [
+      "\"compact\"",
+      "\"standard\"",
+      "\"wide\""
+    ]
+  },
+  "ScaffoldNavigationExpandAt": {
+    "kind": "union",
+    "members": [
+      "\"extra-large\"",
+      "\"large\"",
+      "\"never\""
+    ]
+  },
+  "ScaffoldNavigationMode": {
+    "kind": "union",
+    "members": [
+      "\"bar\"",
+      "\"rail-collapsed\"",
+      "\"rail-expanded\""
     ]
   },
   "ScaffoldPane": {
     "kind": "union",
     "members": [
       "\"detail\"",
+      "\"extra\"",
       "\"feed\"",
       "\"list\"",
       "\"main\"",
+      "\"primary\"",
+      "\"secondary\"",
       "\"supporting\""
+    ]
+  },
+  "ScaffoldPaneBarEdge": {
+    "kind": "union",
+    "members": [
+      "\"bottom\"",
+      "\"top\""
+    ]
+  },
+  "ScaffoldPaneBarSlot": {
+    "kind": "union",
+    "members": [
+      "\"detail-bottom\"",
+      "\"detail-top\"",
+      "\"feed-bottom\"",
+      "\"feed-top\"",
+      "\"list-bottom\"",
+      "\"list-top\"",
+      "\"main-bottom\"",
+      "\"main-top\"",
+      "\"primary-bottom\"",
+      "\"primary-top\"",
+      "\"secondary-bottom\"",
+      "\"secondary-top\"",
+      "\"supporting-bottom\"",
+      "\"supporting-top\""
+    ]
+  },
+  "ScaffoldPaneResizeDetail.anchor": {
+    "kind": "union",
+    "members": [
+      "ScaffoldSnapAnchor",
+      "null"
+    ]
+  },
+  "ScaffoldPaneResizeDetail.phase": {
+    "kind": "union",
+    "members": [
+      "\"commit\"",
+      "\"drag\""
     ]
   },
   "ScaffoldRegion": {
     "kind": "union",
     "members": [
       "\"bottom\"",
+      "\"bottom-rail\"",
       "\"leading\"",
       "\"top\"",
+      "\"top-rail\"",
       "\"trailing\""
+    ]
+  },
+  "ScaffoldResizeMode": {
+    "kind": "union",
+    "members": [
+      "\"persistent\"",
+      "\"temporary\""
+    ]
+  },
+  "ScaffoldResizeToggle": {
+    "kind": "union",
+    "members": [
+      "\"double-tap\"",
+      "\"long-press\"",
+      "\"tap\""
     ]
   },
   "ScaffoldSize": {
@@ -1674,7 +1818,35 @@
       "\"medium\""
     ]
   },
+  "ScaffoldSnapAnchor": {
+    "kind": "union",
+    "members": [
+      "\"center\"",
+      "number"
+    ]
+  },
+  "ScaffoldTreeOptions.handleLabel": {
+    "kind": "union",
+    "members": [
+      "null",
+      "string"
+    ]
+  },
   "ScaffoldTreeOptions.layout": {
+    "kind": "union",
+    "members": [
+      "null",
+      "string"
+    ]
+  },
+  "ScaffoldTreeOptions.margins": {
+    "kind": "union",
+    "members": [
+      "null",
+      "string"
+    ]
+  },
+  "ScaffoldTreeOptions.navigation": {
     "kind": "union",
     "members": [
       "null",
@@ -1817,6 +1989,20 @@
     "members": [
       "HTMLElement",
       "null"
+    ]
+  },
+  "SelectConfig.menu.density": {
+    "kind": "union",
+    "members": [
+      "MenuDensity",
+      "string"
+    ]
+  },
+  "SelectConfig.menuDensity": {
+    "kind": "union",
+    "members": [
+      "MenuDensity",
+      "string"
     ]
   },
   "SelectConfig.popupSurface": {
@@ -2322,6 +2508,7 @@
       "\"surface-container-low\"",
       "\"surface-container-lowest\"",
       "\"surface-dim\"",
+      "\"surface-tint\"",
       "\"surface-variant\"",
       "\"tertiary\"",
       "\"tertiary-container\"",

@@ -1,18 +1,18 @@
 // test/core/dom.events.test.ts
-import { describe, test, expect, mock, beforeAll, afterAll } from 'bun:test';
+import { describe, test, expect, mock, beforeEach, afterEach } from 'bun:test';
 import { JSDOM } from 'jsdom';
 import { createEventManager } from '../../../src/core/dom/events';
+import { snapshotGlobals, restoreGlobals } from '../../dom-globals';
 
 // Setup jsdom environment
 let dom: JSDOM;
 let window: JSDOM['window'];
 let document: Document;
-let originalGlobalDocument: any;
-let originalGlobalWindow: any;
+let globals: ReturnType<typeof snapshotGlobals>;
 let originalConsoleError: any;
 let originalConsoleWarn: any;
 
-beforeAll(() => {
+beforeEach(() => {
   // Create a new JSDOM instance
   dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', {
     url: 'http://localhost/',
@@ -24,8 +24,7 @@ beforeAll(() => {
   document = window.document;
   
   // Store original globals
-  originalGlobalDocument = global.document;
-  originalGlobalWindow = global.window;
+  globals = snapshotGlobals(["document", "window", "Element", "HTMLElement", "Event"]);
   originalConsoleError = console.error;
   originalConsoleWarn = console.warn;
   
@@ -41,15 +40,14 @@ beforeAll(() => {
   console.warn = mock(() => {});
 });
 
-afterAll(() => {
-  // Restore original globals
-  global.document = originalGlobalDocument;
-  global.window = originalGlobalWindow;
-  console.error = originalConsoleError;
-  console.warn = originalConsoleWarn;
-  
-  // Clean up jsdom
-  window.close();
+afterEach(() => {
+  try {
+    window.close();
+  } finally {
+    restoreGlobals(globals);
+    console.error = originalConsoleError;
+    console.warn = originalConsoleWarn;
+  }
 });
 
 describe('DOM Events Manager', () => {

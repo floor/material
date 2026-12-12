@@ -40,5 +40,5 @@ const heights = [40, 36, 32, 28];
 const standalone = heights.map(height => ({ height, target: "48px" }));
 const group = heights.map(height => ({ height, target: "48px", groupHeight: height }));
 console.log(`${engine} small button and groups at density 0/-1/-2/-3: ${JSON.stringify(actual)}`);
-assert.deepEqual(actual, { button: standalone, standard: group, connected: group, selectedCorner: "12px" });
-console.log(`${engine}: 40/36/32/28 px, 48 px targets, 12 px selected square corner`);
+assert.deepEqual(actual, { button: standalone, standard: group, connected: group, selectedCorner: "20px" });
+console.log(`${engine}: 40/36/32/28 px, 48 px targets, 20 px selected square corner`);

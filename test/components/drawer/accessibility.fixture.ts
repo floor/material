@@ -1,3 +1,4 @@
+import { installGlobals } from '../../dom-globals';
 import { beforeEach, afterEach, expect, test } from 'bun:test';
 import { JSDOM } from 'jsdom';
 import createDrawer from '../../../src/components/drawer';
@@ -6,14 +7,31 @@ let drawers: ReturnType<typeof createDrawer>[];
 let frames: Map<number, FrameRequestCallback>;
 let nextFrame: number;
 const flush = () => { for (let i = 0; i < 2; i++) { const pending = [...frames.values()]; frames.clear(); pending.forEach(fn => fn(0)); } };
+let restoreDOM: (() => void) | undefined;
 beforeEach(() => {
   dom = new JSDOM('<!doctype html><body><main><button id="opener">Open</button></main></body>', { pretendToBeVisual: true });
-  for (const name of ['window', 'document', 'HTMLElement', 'Element', 'Node', 'Event', 'KeyboardEvent']) Object.defineProperty(globalThis, name, { configurable: true, writable: true, value: name === 'window' ? dom.window : Reflect.get(dom.window, name) });
-  drawers = []; frames = new Map(); nextFrame = 0;
-  globalThis.requestAnimationFrame = fn => { frames.set(++nextFrame, fn); return nextFrame; };
-  globalThis.cancelAnimationFrame = id => { frames.delete(id); };
+  drawers = [];
+  frames = new Map();
+  nextFrame = 0;
+  restoreDOM = installGlobals({
+    window: dom.window,
+    document: dom.window.document,
+    HTMLElement: dom.window.HTMLElement,
+    Element: dom.window.Element,
+    Node: dom.window.Node,
+    Event: dom.window.Event,
+    KeyboardEvent: dom.window.KeyboardEvent,
+    requestAnimationFrame: (fn: FrameRequestCallback) => { frames.set(++nextFrame, fn); return nextFrame; },
+    cancelAnimationFrame: (id: number) => { frames.delete(id); },
+  }, () => dom.window.close());
 });
-afterEach(() => { drawers.forEach(d => d.destroy()); dom.window.close(); });
+afterEach(() => {
+  try {
+    drawers.forEach(d => d.destroy());
+  } finally {
+    restoreDOM?.();
+  }
+});
 const make = (config: Parameters<typeof createDrawer>[0] = {}) => {
   const drawer = createDrawer({ items: [{ id: 'home', label: 'Home', active: true }, { id: 'mail', label: 'Mail' }], ...config });
   document.body.append(drawer.element); drawers.push(drawer); return drawer;

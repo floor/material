@@ -66,6 +66,33 @@ describe('size gate', () => {
     }
   });
 
+  test('includes the opt-in segmented-button component in the size table and builds it', async () => {
+    const scenario = SCENARIO_DEFS.find((entry) => entry.name === 'segmented-button');
+    expect(scenario).toBeDefined();
+    expect(COMPONENTS.some((component) => component.name === 'segmented-button')).toBe(true);
+    const repoRoot = join(import.meta.dir, '../..');
+    mkdirSync(join(repoRoot, 'tmp'), { recursive: true });
+    const scratch = mkdtempSync(join(repoRoot, 'tmp', 'size-seg-'));
+    try {
+      const built = await buildScenario(repoRoot, scenario!, scratch);
+      if (typeof built === 'string') throw new Error(built);
+      expect(built.initialBytes.byteLength).toBeGreaterThan(0);
+      const table = renderSizesTable([{
+        name: 'segmented-button',
+        minBytes: built.initialBytes.byteLength,
+        gzBytes: built.initialBytes.byteLength,
+        brBytes: built.initialBytes.byteLength,
+        deferredGzBytes: 0,
+        minKB: built.initialBytes.byteLength / 1024,
+        gzKB: built.initialBytes.byteLength / 1024,
+        deltaKB: 0,
+      }]);
+      expect(table).toContain('| segmented-button |');
+    } finally {
+      rmSync(scratch, { recursive: true, force: true });
+    }
+  });
+
 });
 
 describe('the published table (SIZES.md)', () => {

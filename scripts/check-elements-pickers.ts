@@ -539,8 +539,10 @@ export const checkPickers = async ({ page, browser, js, fresh, check }: PickerCh
   await page.locator("#wrap #opener").click();
   const dialDuration = () => timeButton("dial-face").evaluate(node => getComputedStyle(node).transitionDuration);
   assert.equal(await dialDuration(), "0.45s");
-  await page.locator("#wrap #x").evaluate(host => host.removeAttribute("dial-spring"));
+  await page.locator("#wrap #x").evaluate(host => host.setAttribute("dial-spring", "fast-spatial"));
   assert.equal(await dialDuration(), "0.425s");
+  await page.locator("#wrap #x").evaluate(host => host.removeAttribute("dial-spring"));
+  assert.equal(await dialDuration(), "0.325s");
   assert.equal(await page.locator("#wrap #x dialog[open]").count(), 1);
   await page.emulateMedia({ reducedMotion: null });
   check("timepicker: dial-spring restores the old motion and can change while open");

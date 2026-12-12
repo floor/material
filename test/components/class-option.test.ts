@@ -1,6 +1,7 @@
 // test/components/class-option.test.ts
 // Custom root classes survive component config normalization.
-import { describe, expect, test } from "bun:test";
+import { installGlobals } from "../dom-globals";
+import { describe, expect, test, beforeEach, afterEach, afterAll } from "bun:test";
 import { JSDOM } from "jsdom";
 import createTopAppBar from "../../src/components/top-app-bar";
 import createBottomAppBar from "../../src/components/bottom-app-bar";
@@ -17,7 +18,7 @@ const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   url: "http://localhost/",
   pretendToBeVisual: true,
 });
-Object.assign(globalThis, {
+const globals = {
   window: dom.window,
   document: dom.window.document,
   HTMLElement: dom.window.HTMLElement,
@@ -31,8 +32,14 @@ Object.assign(globalThis, {
   getComputedStyle: dom.window.getComputedStyle.bind(dom.window),
   requestAnimationFrame: dom.window.requestAnimationFrame.bind(dom.window),
   cancelAnimationFrame: dom.window.cancelAnimationFrame.bind(dom.window),
-});
+};
 
+let restoreDOM: (() => void) | undefined;
+afterAll(() => dom.window.close());
+afterEach(() => restoreDOM?.());
+beforeEach(() => {
+  restoreDOM = installGlobals(globals);
+});
 const factories = [
   ["top app bar", (className: string) => createTopAppBar({ class: className })],
   ["bottom app bar", (className: string) => createBottomAppBar({ class: className })],

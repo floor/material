@@ -1,11 +1,12 @@
 #!/usr/bin/env bun
 /**
  * Ripple wave origin under CSS zoom, nested zoom, RTL, CSS transform scale,
- * and open shadow roots across Chromium, Firefox, and WebKit.
+ * and open shadow roots across Chromium, Firefox, and WebKit. Also checks
+ * which state layers paint while a hovered button is pressed.
  */
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
-import { chromium, firefox, webkit } from "playwright";
+import { chromium, firefox, webkit, type Page } from "playwright";
 import * as sass from "sass";
 import { directionArmsPrelude, sassOptions } from "./build-styles";
 
@@ -112,7 +113,7 @@ const names = [
 ] as const;
 
 type RippleZoomAPI = {
-  createButton: (config: { text: string; size: string }) => { element: HTMLElement };
+  createButton: (config: { text: string; size: string; variant?: string }) => { element: HTMLElement };
   createCard: (config: {
     clickable: boolean;
     headline: string;
@@ -141,10 +142,60 @@ type RippleZoomAPI = {
   createRipple: () => { mount: (element: HTMLElement) => void };
 };
 
+async function checkButtonPressLayers(page: Page, engine: string): Promise<string[]> {
+  const failures: string[] = [];
+  const button = page.locator("#stage > button");
+  const layer = () => button.evaluate((element) => Number(getComputedStyle(element, "::before").opacity));
+
+  for (const variant of ["filled", "tonal"]) {
+    await page.mouse.move(0, 0);
+    await page.evaluate((variant) => {
+      const { mtrl } = window as unknown as { mtrl: RippleZoomAPI };
+      const { element } = mtrl.createButton({ text: "Press", size: "s", variant });
+      document.getElementById("stage")!.replaceChildren(element);
+    }, variant);
+    const rest = await layer();
+    await button.hover();
+    await page.waitForFunction(() =>
+      getComputedStyle(document.querySelector("#stage > button")!, "::before").opacity === "0.08",
+    );
+    const hovered = await layer();
+    await page.mouse.down();
+
+    let held: { layer: number; wave: number };
+    try {
+      held = await button.evaluate(async (element) => {
+        const wave = element.querySelector(".mtrl-ripple-wave.active:not(.fade-out)")!;
+        await Promise.all(wave.getAnimations().map((animation) => animation.finished));
+        return {
+          layer: Number(getComputedStyle(element, "::before").opacity),
+          wave: Number(getComputedStyle(wave).opacity),
+        };
+      });
+    } finally {
+      await page.mouse.up();
+    }
+
+    await page.waitForFunction(() => {
+      const button = document.querySelector("#stage > button")!;
+      return !button.querySelector(".mtrl-ripple-wave") &&
+        getComputedStyle(button, "::before").opacity === "0.08";
+    });
+    const released = await layer();
+    const result = `${engine} ${variant}: rest=${rest}, hover=${hovered}, held=${held.layer}+${held.wave}, released=${released}`;
+    console.log(result);
+    if (rest !== 0 || held.layer !== 0 || held.wave !== 0.1) {
+      failures.push(result);
+    }
+  }
+  return failures;
+}
+
 const engines = { chromium, firefox, webkit } as const;
 const requested = process.argv.find((arg) => arg.startsWith("--engine="))?.split("=")[1];
 if (requested) assert(requested in engines, `Unknown engine: ${requested}`);
 
+const pressLayerFailures: string[] = [];
 for (const [engineName, launcher] of Object.entries(engines)) {
   if (requested && requested !== engineName) continue;
   const browser = await launcher.launch({ headless: true });
@@ -154,6 +205,8 @@ for (const [engineName, launcher] of Object.entries(engines)) {
       `<!doctype html><html data-theme="baseline"><head><style>${css}</style><style>body{margin:0;padding:16px}</style></head><body><div id="stage"></div></body></html>`,
     );
     await page.addScriptTag({ content: js });
+
+    pressLayerFailures.push(...await checkButtonPressLayers(page, engineName));
 
     let maxDist = 0;
     let count = 0;
@@ -390,3 +443,5 @@ for (const [engineName, launcher] of Object.entries(engines)) {
     await browser.close();
   }
 }
+
+assert.deepEqual(pressLayerFailures, [], "A held button must paint only the pressed ripple.");

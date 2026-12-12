@@ -69,19 +69,10 @@ export const createBaseConfig = (
  * @returns {Object} Element configuration object for withElement
  */
 export const getElementConfig = (config: ListConfig<ListItem>) => {
-  const attributes: Record<string, string> = {
-    role: "list",
-  };
-
-  // Add ARIA attributes for accessibility
-  if (config.ariaLabel) {
-    attributes["aria-label"] = config.ariaLabel;
-  }
-
-  // Create element config
+  // role="list" and aria-label live on .mtrl-list__content (set by withRenderer),
+  // which directly owns the role="listitem" rows with no presentation wrapper.
   return coreCreateElementConfig(config, {
     tag: "div",
-    attributes: attributes,
     forwardEvents: {
       scroll: true,
       keydown: true,

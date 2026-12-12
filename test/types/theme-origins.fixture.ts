@@ -32,7 +32,7 @@ export const baselineSeed: "#6750a4" = BASELINE_SEED;
 // Literal narrowing: the high-contrast input is 1, not a number that happens
 // to hold 1; the two-colour and variant recipes narrow to their own slugs.
 export const highContrastInput: 1 = THEME_ORIGINS.highcontrast.contrast;
-export const desertVariant: "tonal-spot" = THEME_ORIGINS.desert.variant;
+export const vibrantVariant: "vibrant" = THEME_ORIGINS.vibrant.variant;
 export const fruitSaladVariant: "fruit-salad" = THEME_ORIGINS["fruit-salad"].variant;
 
 // The variant union is the nine recipes; a made-up one is not assignable.
@@ -56,6 +56,6 @@ export const noRecord: ThemeOrigin = THEME_ORIGINS.brandnew;
 
 // The records are readonly.
 // @ts-expect-error records are readonly
-THEME_ORIGINS.desert.seed = "#000000";
+THEME_ORIGINS.vibrant.seed = "#000000";
 // @ts-expect-error the map is readonly
 THEME_ORIGINS.extra = null;

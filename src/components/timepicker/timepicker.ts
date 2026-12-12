@@ -56,6 +56,7 @@ const createTimePicker = (
       baseComponent.element.classList.add(`${baseConfig.prefix}-time-picker--inline`);
     }
     dialogElement.toggleAttribute("data-default-dial-spring", baseConfig.dialSpring === "default-spatial");
+    dialogElement.toggleAttribute("data-fast-dial-spring", baseConfig.dialSpring === "fast-spatial");
     const modalElement = dialogElement;
 
     // In the component's own element unless a container is given, as the

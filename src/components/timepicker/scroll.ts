@@ -93,10 +93,20 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
   element.className = `${cls("scroll-field")} ${cls(options.unit === "hour" ? "hours" : `${options.unit}s`)}`;
   element.setAttribute("role", "spinbutton");
   element.setAttribute("aria-label", options.label);
-  element.setAttribute("aria-valuemin", String(Math.min(...values)));
-  element.setAttribute("aria-valuemax", String(Math.max(...values)));
   element.setAttribute("data-type", options.unit);
+  // md.comp.scroll-field.container-{3,4}-digits.min-width: the widest value
+  // the field can show sets the container's minimum.
+  element.setAttribute("data-digits", String(String(Math.max(...values)).length));
   element.tabIndex = 0;
+
+  /** Syncs aria-valuemin/valuemax to the values currently reachable under minTime/maxTime. */
+  const syncBounds = (): void => {
+    const reachable = values.filter(allowed);
+    const range = reachable.length ? reachable : values;
+    element.setAttribute("aria-valuemin", String(Math.min(...range)));
+    element.setAttribute("aria-valuemax", String(Math.max(...range)));
+  };
+  syncBounds();
 
   const list = document.createElement("div");
   list.className = cls("scroll-list");
@@ -138,8 +148,22 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
   const view = () => element.ownerDocument.defaultView;
   const disabled = () => element.getAttribute("aria-disabled") === "true";
   const valueAt = (row: number): number => values[mod(row, count)];
-  /** One row in the pointer's pixels, zoom and transforms included; 0 before it is laid out. */
-  const pitch = (): number => pool[0].element.getBoundingClientRect().height;
+  /**
+   * One row in the pointer's pixels, zoom and transforms included: the drawn
+   * distance between two adjacent rows, which the engine's own pitch sets.
+   * Before layout there is no distance; the sheet's pitch stands in, and the
+   * box's height last. md.comp.scroll-field.items.gap shortens the row box
+   * inside the pitch, so a box's height is never the pitch.
+   */
+  const pitch = (): number => {
+    const first = pool[0].element.getBoundingClientRect();
+    const second = pool[1].element.getBoundingClientRect();
+    const drawn = Math.abs(first.top - second.top);
+    if (drawn > 0) return drawn;
+    const style = getComputedStyle(pool[0].element);
+    const declared = Number.parseFloat(style.getPropertyValue(`--${prefix}-time-picker-pitch`));
+    return Number.isFinite(declared) && declared > 0 ? declared : first.height;
+  };
   const moving = (): boolean => pressed || frame !== 0 || wheel !== null;
 
   /** Draws the field. An element keeps its value for as long as it is in sight. */
@@ -316,7 +340,7 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
     frame = window.requestAnimationFrame(tick);
   };
 
-  list.addEventListener("wheel", (event) => {
+  element.addEventListener("wheel", (event) => {
     // Ctrl and wheel zooms the page; a wheel already moving the page is the page's.
     if (disabled() || event.ctrlKey || !event.cancelable || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
     event.preventDefault();
@@ -350,7 +374,7 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
   // Estimate speed from recent samples. A pause before release should settle
   // on the nearest value. `touch-action` leaves vertical movement to this code.
   let swallow = false;
-  list.addEventListener("pointerdown", (down: PointerEvent) => {
+  element.addEventListener("pointerdown", (down: PointerEvent) => {
     // One press at a time: each kind of pointer has a primary of its own.
     if ((pressed && down.pointerType !== kind) || !down.isPrimary || down.button !== 0 || disabled()) return;
     // A press on a moving field stops it there, and is not a choice. A second
@@ -471,7 +495,7 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
     };
   });
 
-  list.addEventListener("click", (event) => {
+  element.addEventListener("click", (event) => {
     if (swallow) { swallow = false; return; }
     const size = pitch();
     if (disabled() || !size) return;
@@ -531,6 +555,7 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
     element,
     update(value) {
       for (const item of pool) item.element.toggleAttribute("data-disabled", !allowed(valueAt(item.row)));
+      syncBounds();
       if (moving()) return;
       const next = values.indexOf(value);
       if (next >= 0 && (next !== current || at !== Math.round(at))) jump(next);
