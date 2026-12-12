@@ -128,6 +128,10 @@ for (const state of ["rest", "hover", "focus-visible", "pressed", "dragged"] as 
 add("minute/rest", { unit: "minute" });
 add("second/rest", { unit: "second", seconds: true });
 add("minute/disabled-items", { unit: "minute", bounded: true });
-await runFieldFixture("timepicker", cases, id => ["container", "scroll-list", "selected-label",
-  ...(id === "minute/disabled-items" ? ["disabled-label"] : []),
-]);
+await runFieldFixture("scroll-field", [...standaloneScrollFieldCases, ...cases], id => {
+  if (id.startsWith("active/")) return ["container", "active-container", "input"];
+  if (id.startsWith("small/") || id.startsWith("medium/") || id.startsWith("large/")) {
+    return ["container", "scroll-list", "selected-label", ...(id === "small/disabled-items/light" ? ["disabled-label"] : [])];
+  }
+  return ["container", "scroll-list", "selected-label", ...(id === "minute/disabled-items" ? ["disabled-label"] : [])];
+}, true);
