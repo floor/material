@@ -1,3 +1,3 @@
 Section: Changed
 
-**Button**: cleanup scopes keep `add`/`destroy` as own arrows, `destroyed` a prototype getter; spreads read `undefined`; 0/500 to 500/500 fast. (#1093)
+**Core**: Cleanup scopes stay fast-shaped across every component, cutting idle JS heap while keeping Proxy reads working. (#1093)

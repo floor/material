@@ -119,7 +119,7 @@ const displayNames: Readonly<Record<string, string>> = {
   "fab-menu": "FAB menu",
   timepicker: "Time picker",
 };
-const extraScopes = ["Themes", "SSR"] as const;
+const extraScopes = ["Themes", "SSR", "Core"] as const;
 const componentNames = new Set([
   ...readdirSync(new URL("../src/components/", import.meta.url), { withFileTypes: true })
     .filter(entry => entry.isDirectory())

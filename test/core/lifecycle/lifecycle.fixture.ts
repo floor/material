@@ -140,6 +140,18 @@ test('cleanup keeps own callable operations but copies omit the prototype state'
   }
 });
 
+test('cleanup destroyed getter works through a Proxy and Object.create', async () => {
+  const { createCleanup } = await import('../../../src/core/compose/cleanup');
+  const scope = createCleanup();
+  const proxied = new Proxy(scope, {});
+  const inherited = Object.create(scope) as typeof scope;
+  expect(proxied.destroyed).toBe(false);
+  expect(inherited.destroyed).toBe(false);
+  proxied.destroy();
+  expect(proxied.destroyed).toBe(true);
+  expect(inherited.destroyed).toBe(true);
+});
+
 test('component subscribers are cleared even if the component never mounted', async () => {
   const { withEvents } = await import('../../../src/core/compose/features/events');
   const component = withLifecycle()(withElement()(withEvents()(createBase()))); let calls = 0;

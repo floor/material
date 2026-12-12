@@ -5,24 +5,27 @@ export interface CleanupScope {
   destroy(): void;
 }
 
+const CALLBACKS = Symbol("callbacks");
+const DESTROYED = Symbol("destroyed");
+
 class Cleanup implements CleanupScope {
-  #callbacks: (() => void)[] | undefined;
-  #destroyed = false;
+  [CALLBACKS]: (() => void)[] | undefined;
+  [DESTROYED] = false;
 
   get destroyed(): boolean {
-    return this.#destroyed;
+    return this[DESTROYED];
   }
 
   add = (cleanup: () => void): void => {
-    if (this.#destroyed) cleanup();
-    else (this.#callbacks ??= []).push(cleanup);
+    if (this[DESTROYED]) cleanup();
+    else (this[CALLBACKS] ??= []).push(cleanup);
   };
 
   destroy = (): void => {
-    if (this.#destroyed) return;
-    this.#destroyed = true;
-    const pending = this.#callbacks;
-    this.#callbacks = undefined;
+    if (this[DESTROYED]) return;
+    this[DESTROYED] = true;
+    const pending = this[CALLBACKS];
+    this[CALLBACKS] = undefined;
     let failure: unknown;
     let failed = false;
     for (const cleanup of pending ?? []) {
