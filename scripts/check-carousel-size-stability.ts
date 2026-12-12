@@ -26,7 +26,7 @@
 //   bun run scripts/check-carousel-size-stability.ts
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
-import { webkit, type Browser, type BrowserContext, type Page } from "playwright";
+import { webkit, type Browser, type BrowserContext } from "playwright";
 import { compileString, Logger } from "sass";
 import { launchChromium } from "./browser-profile";
 
