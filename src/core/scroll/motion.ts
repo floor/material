@@ -47,6 +47,7 @@ export const createMotion = (options: MotionOptions) => {
   let pointer: number | null = null;
   let locked = false;
   let pressSlop = SLOP;
+  let pressAbsorbSlop = false;
   let startAlong = 0;
   let startAcross = 0;
   let lastAlong = 0;
@@ -213,11 +214,12 @@ export const createMotion = (options: MotionOptions) => {
       target += by;
     },
     /** A locked press that goes across the axis is the page's. */
-    press(id: number, along: number, across: number, time: number, lock: boolean, slop = SLOP): void {
+    press(id: number, along: number, across: number, time: number, lock: boolean, slop = SLOP, absorbSlop = false): void {
       cancel();
       pointer = id;
       locked = lock;
       pressSlop = slop;
+      pressAbsorbSlop = absorbSlop;
       startAlong = lastAlong = along;
       startAcross = across;
       trail = [[time, along]];
@@ -245,6 +247,9 @@ export const createMotion = (options: MotionOptions) => {
           return false;
         }
         phase = "tracking";
+        if (pressAbsorbSlop) {
+          lastAlong = startAlong + Math.sign(along - startAlong) * pressSlop;
+        }
       }
       position = clamp(position + lastAlong - along);
       lastAlong = along;

@@ -427,11 +427,13 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     dragSession?.end();
     dragStartY = down.clientY;
     const slop = down.pointerType === "mouse" ? DEFAULT_SLOP_MOUSE : DEFAULT_SLOP_TOUCH;
-    motion.press(down.pointerId, down.clientY, down.clientX, down.timeStamp, down.pointerType === "touch", slop);
+    motion.press(down.pointerId, down.clientY, down.clientX, down.timeStamp, down.pointerType === "touch", slop, true);
 
     const onMove = (ev: PointerEvent): void => {
-      for (const coalesced of ev.getCoalescedEvents?.() ?? []) {
-        motion.sample(ev.pointerId, coalesced.clientY, coalesced.timeStamp);
+      const coalesced = ev.getCoalescedEvents?.() ?? [];
+      for (let i = 0; i < coalesced.length - 1; i++) {
+        const sample = coalesced[i]!;
+        motion.sample(ev.pointerId, sample.clientY, sample.timeStamp);
       }
       const tracking = motion.move(ev.pointerId, ev.clientY, ev.clientX, ev.timeStamp);
       if (tracking && !field.hasAttribute("data-dragging")) {
