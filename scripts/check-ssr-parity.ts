@@ -30,7 +30,7 @@ const fixtures = [
   // factory's roving sync reaches at creation on both sides.
   { element: "toolbar", variant: "overflow", html: `<m-toolbar aria-label="Actions"><m-icon-button icon="${ICON}" aria-label="Archive"></m-icon-button><m-icon-button icon="${ICON}" aria-label="Delete"></m-icon-button><m-menu slot="overflow"><m-menu-item value="copy">Copy</m-menu-item><m-menu-item value="paste">Paste</m-menu-item></m-menu></m-toolbar>` },
 ];
-assert.equal(fixtures.length, 41);
+assert.equal(fixtures.length, 42);
 const bundle = await Bun.build({ entrypoints: ["scripts/fixtures/ssr-parity.ts"], target: "browser" });
 assert(bundle.success, String(bundle.logs));
 const js = await bundle.outputs[0].text();
