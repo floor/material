@@ -56,22 +56,26 @@ REF_SHA = rev_proc.stdout.strip()
 
 
 def resolve_branch(repo, ref):
+    """Return a branch name for material.branch, or None when ref is detached HEAD or a bare SHA."""
     if ref == "HEAD":
         p = subprocess.run(["git", "-C", repo, "rev-parse", "--abbrev-ref", "HEAD"], capture_output=True, text=True)
-        if p.returncode == 0 and p.stdout.strip():
-            return p.stdout.strip()
-        return "HEAD"
+        name = p.stdout.strip() if p.returncode == 0 else ""
+        return name if name and name != "HEAD" else None
     if ref.startswith("refs/heads/"):
-        return ref[len("refs/heads/"):]
+        return ref[len("refs/heads/"):] or None
     if ref.startswith("refs/remotes/"):
         parts = ref[len("refs/remotes/"):].split("/", 1)
-        return parts[1] if len(parts) == 2 else parts[0]
+        return (parts[1] if len(parts) == 2 else parts[0]) or None
     if ref.startswith("origin/"):
-        return ref[len("origin/"):]
-    return ref
+        return ref[len("origin/"):] or None
+    if re.fullmatch(r"[0-9a-fA-F]{7,40}", ref):
+        return None
+    return ref or None
 
 
-REF_BRANCH = os.environ.get("M3_MATERIAL_BRANCH") or resolve_branch(REPO, REF)
+# The publisher may pass M3_MATERIAL_BRANCH so totals.json carries the same branch as head.json,
+# even on a detached checkout; when unknown, branch is omitted rather than stamping "HEAD".
+REF_BRANCH = (os.environ.get("M3_MATERIAL_BRANCH") or "").strip() or resolve_branch(REPO, REF)
 
 
 def token_classes():
@@ -697,7 +701,8 @@ def build(slug, comp):
     FAMILY_TOKENS.append((norm(slug), out["tokens"]))
     os.makedirs(OUT, exist_ok=True)
     fn = os.path.join(OUT, f"{norm(slug)}-family.json")
-    json.dump(out, open(fn, "w"), indent=1)
+    with open(fn, "w", encoding="utf-8") as family_file:
+        json.dump(out, family_file, indent=1)
     files_written.append((
         norm(slug),
         len(tokens),
@@ -728,23 +733,26 @@ if skipped:
     print("SKIPPED", skipped[:5])
 
 totals = global_totals(FAMILY_TOKENS)
+# Set M3_EXPORT_GENERATED_AT (ISO-8601 UTC) in the publisher so totals.json and head.json share
+# one timestamp; when unset, this script falls back to its own UTC clock.
 generated_at = (
-    os.environ.get("M3_EXPORT_GENERATED_AT")
+    (os.environ.get("M3_EXPORT_GENERATED_AT") or "").strip()
     or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 )
+material_stamp = {"commit": REF_SHA}
+if REF_BRANCH:
+    material_stamp["branch"] = REF_BRANCH
 totals_path = os.path.join(OUT, "totals.json")
 with open(totals_path, "w", encoding="utf-8") as totals_file:
     json.dump(
         {
             "schema": 1,
             "note": "unique md.comp.* token keys across the per-family files",
-            "material": {"commit": REF_SHA, "branch": REF_BRANCH},
+            "material": material_stamp,
             "generatedAt": generated_at,
             "totals": totals,
         },
         totals_file,
         indent=1,
     )
-with open(totals_path, "rb") as totals_bytes:
-    totals_sha256 = hashlib.sha256(totals_bytes.read()).hexdigest()
 print(gate_line(totals))
