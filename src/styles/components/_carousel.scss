@@ -136,10 +136,11 @@ $component: '#{base.$prefix}-carousel';
     transform: translateX(var(--#{base.$prefix}-carousel-mask-offset, 0px));
   }
 
+  // Full-screen keeps its item box at the placement size (the engine shows the
+  // keyline with the clip), so its image is simply the box. (#1595)
   &--vertical &__image {
     width: 100%;
-    max-width: none;
-    transform: none;
+    height: 100%;
   }
 
   // The content is laid out at the placement size like the image, cropped by

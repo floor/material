@@ -21,7 +21,7 @@ export interface SlideRecord {
   occurrence: number;
   element: HTMLElement | null;
   /** What the element was last told: visible edge, span, fade, hidden, leading-band clip, mask inset */
-  told: [edge: number, span: number, fade: number, hidden: number, leadClip: number, inset: number] | null;
+  told: [edge: number, span: number, fade: number, hidden: number, leadClip: number, inset: number, clip: string | null] | null;
   /** Inline-start layout anchor preserved from an adopted server preview */
   origin?: number;
 }
@@ -203,7 +203,7 @@ export const createSlides = (host: Host, { config, vertical, onChange }: SlidesO
     const element = record.element!;
     let { told } = record;
     if (!told) {
-      told = record.told = [NaN, NaN, NaN, NaN, NaN, NaN];
+      told = record.told = [NaN, NaN, NaN, NaN, NaN, NaN, null];
       element.style[vertical ? "width" : "height"] = "";
       const origin = vertical ? 0 : record.origin ?? 0;
       // The slides start at the inline-start edge, and the translation is negated.
@@ -222,17 +222,23 @@ export const createSlides = (host: Host, { config, vertical, onChange }: SlidesO
     const visual = start + inset;
     const span = Math.max(0, (placement.size ?? layout.itemSize) - inset * 2);
     const end = visual + span;
+    // Full-screen is one edge-to-edge item that scrolls vertically: its box is
+    // the placement size, and the keyline is shown by the clip, as it was
+    // before the focus-ring change. A box that shrank with the keyline would
+    // resize the item and its image on every frame. (#1595)
+    const edge = vertical ? start : visual;
+    const boxSpan = vertical ? (placement.size ?? layout.itemSize) : span;
     // At rest in a looping uncontained strip, clip any wrapped item's suffix
     // that intersects the leading [0, leadingBand) padding band (#1523).
     const leadClip = leadingBand > 0 && !vertical && visual < leadingBand - 0.5 && end > 0
       ? Math.min(span, end)
       : 0;
-    if (told[0] !== visual || told[1] !== span) {
-      told[0] = visual;
-      told[1] = span;
+    if (told[0] !== edge || told[1] !== boxSpan) {
+      told[0] = edge;
+      told[1] = boxSpan;
       const origin = vertical ? 0 : record.origin ?? 0;
-      element.style.transform = transformOf(visual - origin, sign, vertical);
-      element.style[vertical ? "height" : "width"] = `${span}px`;
+      element.style.transform = transformOf(edge - origin, sign, vertical);
+      element.style[vertical ? "height" : "width"] = `${boxSpan}px`;
       element.style.setProperty(insetProperty, insetOf(0, vertical));
     }
     if (told[5] !== inset) {
@@ -240,11 +246,15 @@ export const createSlides = (host: Host, { config, vertical, onChange }: SlidesO
       element.style.setProperty(maskInsetProperty, `${inset}px`);
       element.style.setProperty(maskOffsetProperty, `${sign < 0 ? inset : -inset}px`);
     }
-    if (told[4] !== leadClip) {
-      told[4] = leadClip;
-      element.style.clipPath = leadClip > 0
+    const clip = vertical
+      ? (inset > 0 ? `inset(${inset}px 0px)` : "")
+      : leadClip > 0
         ? (sign < 0 ? `inset(0 0 0 ${leadClip}px)` : `inset(0 ${leadClip}px 0 0)`)
         : "";
+    if (told[4] !== leadClip || told[6] !== clip) {
+      told[4] = leadClip;
+      told[6] = clip;
+      element.style.clipPath = clip;
     }
     if (told[2] !== fade) {
       told[2] = fade;
