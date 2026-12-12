@@ -25,7 +25,7 @@ import { plantFault } from "./carousel-faults";
 
 const bundle = await Bun.build({
   entrypoints: [resolve("src/components/carousel/index.ts")], target: "browser", format: "esm",
-  plugins: plantFault({ remembers: [/carousel\/engine\/slides\.ts$/, "    record.told = null;\n    record.origin = 0;\n    label(record);", "    record.origin = 0;\n    label(record);"] }),
+  plugins: plantFault({ remembers: [/carousel\/engine\/slides\.ts$/, "        record.told = null;\n        if (clearOrigin) record.origin = 0;", "        if (clearOrigin) record.origin = 0;"] }),
 });
 assert(bundle.success, String(bundle.logs));
 const js = await bundle.outputs[0]!.text();
