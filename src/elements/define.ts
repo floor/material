@@ -433,11 +433,24 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
   // The live properties an attribute is the default of, and those attributes.
   const backed = [...(spec.model ? [spec.model] : []), ...(spec.defaults ?? [])];
   const backing = new Set(backed.map(kebab));
+  // Lists prepared once per class: a spec does not change, so the keys, the
+  // upgrade names and the sheet names are the same for every host of it.
+  const attributeEntries = Object.entries(spec.attributes ?? {});
+  const attributeKeys = attributeEntries.map(([name]) => name);
+  const propertyEntries = Object.entries(spec.properties ?? {});
+  const eventEntries = Object.entries(spec.events ?? {});
+  const formEventNames = (spec.form?.events ?? []).filter((event) => !spec.events?.[event]);
+  const upgradeNames = [
+    ...attributeKeys.map(camel),
+    ...propertyEntries.map(([name]) => name),
+    ...(spec.slot ? [camel(spec.slot.attribute)] : []),
+  ];
+  const sheetNames = [`host:${spec.name}`, ...SHADOW_BASE_STYLES, ...spec.styles];
 
   class MElement extends HTMLElement implements ElementHost<C> {
     static formAssociated = !!spec.form;
     static observedAttributes = [
-      ...Object.keys(spec.attributes ?? {}),
+      ...attributeKeys,
       ...(spec.slot ? [spec.slot.attribute] : []),
     ];
 
@@ -472,7 +485,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
         // Every event the host dispatches, from the factory or a spec's setup,
         // reports a user change: silent changes dispatch nothing. A state
         // event reports one beside the model.
-        for (const [event, eventSpec] of Object.entries(spec.events ?? {})) {
+        for (const [event, eventSpec] of eventEntries) {
           if (eventSpec.state) continue;
           this.addEventListener(event, (e) => {
             if (e.target === this) this.#dirty = true;
@@ -604,13 +617,9 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
 
     /** Reads a property as set before the element was upgraded, then routes it through the setter. */
     #upgradeProperties(): void {
-      const names = [
-        ...Object.keys(spec.attributes ?? {}).map(camel),
-        ...Object.keys(spec.properties ?? {}),
-        ...(spec.slot ? [camel(spec.slot.attribute)] : []),
-      ];
+      if (upgradeNames.length === 0) return;
       const self = this as unknown as Record<string, unknown>;
-      for (const name of names) {
+      for (const name of upgradeNames) {
         if (Object.prototype.hasOwnProperty.call(this, name)) {
           const value = self[name];
           delete self[name];
@@ -621,7 +630,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
 
     #config(): Config {
       const config: Config = {};
-      for (const [name, attribute] of Object.entries(spec.attributes ?? {})) {
+      for (const [name, attribute] of attributeEntries) {
         if (!attribute.config) continue;
         const value = read(this, name, attribute.type);
         if (value !== null && (value !== false || attribute.type === "boolean-value")) {
@@ -639,10 +648,12 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
         }
       }
       Object.assign(config, spec.config?.(this));
-      for (const [name, property] of Object.entries(spec.properties ?? {})) {
-        if (property.config && this.#pending.has(name)) {
-          config[property.config] = this.#pending.get(name);
-          this.#pending.delete(name);
+      if (this.#pending.size) {
+        for (const [name, property] of propertyEntries) {
+          if (property.config && this.#pending.has(name)) {
+            config[property.config] = this.#pending.get(name);
+            this.#pending.delete(name);
+          }
         }
       }
       return config;
@@ -684,7 +695,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       // read again after the component it is restyled for exists.
       this.#followDirection();
       const root = this.shadowRoot as ShadowRoot;
-      applyStyles(root, [`host:${spec.name}`, ...SHADOW_BASE_STYLES, ...spec.styles]);
+      applyStyles(root, sheetNames);
       const component = spec.create(this.#config());
       this.component = component;
       // A factory that did not place the slot leaves the element without one.
@@ -698,7 +709,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       this.#exposeParts(root);
       const events = component as unknown as Subscribable;
 
-      for (const [event, eventSpec] of Object.entries(spec.events ?? {})) {
+      for (const [event, eventSpec] of eventEntries) {
         const handler = (payload: never): void => {
           this.#syncForm();
           if (this.#silent) return;
@@ -709,19 +720,20 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
         events.on?.(event, handler);
         this.#cleanup.push(() => events.off?.(event, handler));
       }
-      for (const event of spec.form?.events ?? []) {
-        if (spec.events?.[event]) continue;
+      for (const event of formEventNames) {
         const handler = (): void => this.#syncForm();
         events.on?.(event, handler);
         this.#cleanup.push(() => events.off?.(event, handler));
       }
 
       // Properties set before creation that did not go into the config.
-      for (const [name, value] of this.#pending) {
-        const property = spec.properties?.[name];
-        if (property) this.#quietly(() => property.set(component, value));
+      if (this.#pending.size) {
+        for (const [name, value] of this.#pending) {
+          const property = spec.properties?.[name];
+          if (property) this.#quietly(() => property.set(component, value));
+        }
+        this.#pending.clear();
       }
-      this.#pending.clear();
       if (this.#restoreState !== null) {
         const state = this.#restoreState;
         this.#restoreState = null;
