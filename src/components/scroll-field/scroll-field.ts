@@ -346,6 +346,22 @@ export const createScrollField = (config: ScrollFieldConfig = { values: [0, 1, 2
     view,
     onFrame: draw,
     onRest: () => {
+      if (!field.isConnected) {
+        dragSession?.end();
+        field.removeAttribute("data-dragging");
+        clearTimeout(wheelTimer);
+        wheelTimer = undefined;
+        wheelTarget = null;
+        settleEmitsChange = false;
+        current = lastSettledIndex;
+        lastEmittedIndex = current;
+        const p = readPitch();
+        lastPitch = p;
+        motion.rebase(current * p);
+        syncAria();
+        draw();
+        return;
+      }
       const p = pitch();
       const row = Math.round(motion.position() / p);
       const idx = loop ? modulo(row, items.length) : Math.max(0, Math.min(items.length - 1, row));
@@ -419,22 +435,33 @@ export const createScrollField = (config: ScrollFieldConfig = { values: [0, 1, 2
 
   // Pointer drag + throw + tap on inactive neighbour above/below.
   let dragSession: DragSession | null = null;
+  let activePointerType: string | null = null;
   let dragStartY = 0;
 
   const onPointerDown = (down: PointerEvent): void => {
     if (disabled) return;
     field.setAttribute("data-pointer", "");
     if (mode !== "scroll" || !down.isPrimary || down.button !== 0) return;
+    // One press at a time: ignore a different pointer kind while a press is held.
+    if (dragSession && activePointerType !== null && down.pointerType !== activePointerType) return;
+    const stopped = motion.moving() || wheelTimer !== undefined;
     clearTimeout(wheelTimer);
     wheelTimer = undefined;
     wheelTarget = null;
     pitch();
     dragSession?.end();
+    activePointerType = down.pointerType;
     dragStartY = down.clientY;
     const slop = down.pointerType === "mouse" ? DEFAULT_SLOP_MOUSE : DEFAULT_SLOP_TOUCH;
     motion.press(down.pointerId, down.clientY, down.clientX, down.timeStamp, down.pointerType === "touch", slop, true);
 
     const onMove = (ev: PointerEvent): void => {
+      if (!field.isConnected) {
+        dragSession?.end();
+        motion.cancel();
+        field.removeAttribute("data-dragging");
+        return;
+      }
       const coalesced = ev.getCoalescedEvents?.() ?? [];
       for (let i = 0; i < coalesced.length - 1; i++) {
         const sample = coalesced[i]!;
@@ -443,7 +470,7 @@ export const createScrollField = (config: ScrollFieldConfig = { values: [0, 1, 2
       const tracking = motion.move(ev.pointerId, ev.clientY, ev.clientX, ev.timeStamp);
       if (tracking && !field.hasAttribute("data-dragging")) {
         field.setAttribute("data-dragging", "");
-        try { field.setPointerCapture(down.pointerId); } catch { /* ignore */ }
+        try { list.setPointerCapture(down.pointerId); } catch { /* ignore */ }
       }
     };
 
@@ -454,12 +481,26 @@ export const createScrollField = (config: ScrollFieldConfig = { values: [0, 1, 2
       const speed = motion.lift(time);
       field.removeAttribute("data-dragging");
 
+      if (!field.isConnected) {
+        settleEmitsChange = false;
+        current = lastSettledIndex;
+        lastEmittedIndex = current;
+        const p = readPitch();
+        lastPitch = p;
+        motion.jump(current * p);
+        return;
+      }
+
       if (cancelled) {
-        goToIndex(current, true, 0, false);
+        goToIndex(current, true, 0, true);
         return;
       }
 
       if (!wasDragging) {
+        if (stopped) {
+          goToIndex(current, true, 0, true);
+          return;
+        }
         // Tap on inactive neighbour above or below (guidelines/page.md:67).
         const rect = field.getBoundingClientRect();
         const centreY = rect.top + rect.height / 2;
@@ -500,16 +541,20 @@ export const createScrollField = (config: ScrollFieldConfig = { values: [0, 1, 2
     };
 
     dragSession = startDragSession({
-      target: field,
+      target: list,
       pointerId: down.pointerId,
       pointerType: down.pointerType,
+      capture: false,
       allowTouchWithoutButtons: true,
-      shouldFollowLeave: (ev) => motion.moves(ev.timeStamp, ev.clientY),
+      shouldFollowLeave: (ev) => ev.type === "pointermove" && motion.moves(ev.timeStamp, ev.clientY),
       view: view(),
       onMove,
       onLift: (ev) => finish(ev, false),
       onCancel: (ev) => finish(ev, true),
-      onEnd: () => { dragSession = null; },
+      onEnd: () => {
+        dragSession = null;
+        activePointerType = null;
+      },
     });
   };
 
@@ -533,6 +578,15 @@ export const createScrollField = (config: ScrollFieldConfig = { values: [0, 1, 2
       wheelTarget = null;
       const steps = ev.deltaMode === 2 ? 3 : Math.max(1, Math.round(Math.abs(ev.deltaY) / 3));
       stepBy(Math.sign(ev.deltaY) * steps);
+      return;
+    }
+
+    // Non-integer pixel deltas (macOS mouse wheels report 1/10-line fractions) are discrete clicks.
+    if (!Number.isInteger(ev.deltaY)) {
+      wheelGestureTime = ev.timeStamp;
+      wheelNotchSize = 0;
+      wheelTarget = null;
+      stepBy(Math.sign(ev.deltaY));
       return;
     }
 
