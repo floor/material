@@ -366,7 +366,7 @@
     "core/canvas/resize.js": "e4942abccdff8e1a866e8eee7949780480b14495f6c39c8671c3081c8b5b587a",
     "core/canvas/utils.js": "21aafc477d1667eeba3ec4e4357976c724b082e547856775f1bfda4a4d47ea73",
     "core/compose/base.js": "c122726c809de3cfe6290b955cd8660e16757efc0511fa41aade16907d78601f",
-    "core/compose/cleanup.js": "2d12b1532ea63a3f8933003c991bd46fdfe40de1b0d432f68116f0920b9e1b1f",
+    "core/compose/cleanup.js": "7bfddc78d2cb0b933e945435c334d96ba9956f7836f9fd9ca89d981ccefbb0a9",
     "core/compose/component.js": "da5de57bcb65b0712164ff922bf9b85aaf574f23f3c9f6ea82f410b9c815b265",
     "core/compose/features/checkable.js": "3f9f2ef496b5e89da1582b2612398f36e3064ce1f55b3244d990fd1489b2b4c2",
     "core/compose/features/constants.js": "cad06c967ec53933c36a93fdbf5005e0a48fa11f833dbf87bd20b290794b1f95",
