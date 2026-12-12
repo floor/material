@@ -1,13 +1,20 @@
 // test/build/strip-modules.test.ts
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
+import { rmSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { assertMatchingTokens, stripShippedModules } from "../../scripts/build-modules";
 
+const tempDirs: string[] = [];
+afterAll(() => {
+  for (const dir of tempDirs) rmSync(dir, { recursive: true, force: true });
+});
+
 /** A dist tree under a temporary directory, keyed by dist-relative path. */
 async function tree(files: Record<string, string>): Promise<string> {
   const directory = await mkdtemp(join(tmpdir(), "mtrl-strip-"));
+  tempDirs.push(directory);
   for (const [path, text] of Object.entries(files)) {
     await mkdir(join(directory, path, ".."), { recursive: true });
     await writeFile(join(directory, path), text);
