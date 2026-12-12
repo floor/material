@@ -10,6 +10,7 @@
 // buttons keep no UA padding.
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
+import { rmSync } from "node:fs";
 import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -53,9 +54,14 @@ import createDatePicker from ${JSON.stringify(resolve("dist/components/datepicke
 Object.assign(window, { createTextField, createSelect, createTopAppBar, createBottomAppBar, createCheckbox, createRadios, createDatePicker });
 `;
 const directory = await mkdtemp(join(tmpdir(), "mtrl-component-sheets-"));
-const entryFile = join(directory, "entry.js");
-await writeFile(entryFile, entry);
-const bundle = await Bun.build({ entrypoints: [entryFile], target: "browser", format: "iife" });
+let bundle: Awaited<ReturnType<typeof Bun.build>>;
+try {
+  const entryFile = join(directory, "entry.js");
+  await writeFile(entryFile, entry);
+  bundle = await Bun.build({ entrypoints: [entryFile], target: "browser", format: "iife" });
+} finally {
+  rmSync(directory, { recursive: true, force: true });
+}
 assert(bundle.success, String(bundle.logs));
 
 type SidePadding = { top: string; right: string; bottom: string; left: string };

@@ -6,6 +6,7 @@
  * Cards whose header is followed by content or actions keep a zero bottom pad.
  */
 import assert from "node:assert/strict";
+import { rmSync } from "node:fs";
 import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -28,14 +29,19 @@ const css = sass.compileString(`
 `, { loadPaths: [resolve("src/styles")], style: "expanded", logger: sass.Logger.silent }).css;
 
 const directory = await mkdtemp(join(tmpdir(), "mtrl-toolbar-card-"));
-const entry = join(directory, "entry.ts");
-await writeFile(entry, `
+let bundle: Awaited<ReturnType<typeof Bun.build>>;
+try {
+  const entry = join(directory, "entry.ts");
+  await writeFile(entry, `
 import createToolbar from ${JSON.stringify(resolve("src/components/toolbar/index.ts"))};
 import createButton from ${JSON.stringify(resolve("src/components/button/index.ts"))};
 import { createCard, createCardHeader, createCardMedia, createCardContent, createCardActions } from ${JSON.stringify(resolve("src/components/card/index.ts"))};
 Object.assign(window, { createToolbar, createButton, createCard, createCardHeader, createCardMedia, createCardContent, createCardActions });
 `);
-const bundle = await Bun.build({ entrypoints: [entry], target: "browser", format: "iife" });
+  bundle = await Bun.build({ entrypoints: [entry], target: "browser", format: "iife" });
+} finally {
+  rmSync(directory, { recursive: true, force: true });
+}
 assert(bundle.success, String(bundle.logs));
 
 const icon = (d: string) =>

@@ -2,7 +2,7 @@
 // emits as elements/preupgrade.css and elements/preupgrade/<name>.css.
 // The element CSS modules do not register them.
 import { describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { JSDOM } from "jsdom";
@@ -270,16 +270,20 @@ describe("pre-upgrade export keys", () => {
 
   test("Node resolves the wildcard without taking the exact preupgrade keys", () => {
     const { dir, expected } = consumer();
-    const probe = resolve(dir, "resolve.mjs");
-    writeFileSync(probe, `import { fileURLToPath } from "node:url";
+    try {
+      const probe = resolve(dir, "resolve.mjs");
+      writeFileSync(probe, `import { fileURLToPath } from "node:url";
 const specifiers = ${JSON.stringify(specifiers)};
 const out = {};
 for (const specifier of specifiers) out[specifier] = fileURLToPath(import.meta.resolve(specifier));
 console.log(JSON.stringify(out));
 `);
-    const ran = Bun.spawnSync(["node", probe], { cwd: dir });
-    expect(ran.exitCode, `${ran.stderr ?? ""}`).toBe(0);
-    const out = JSON.parse(String(ran.stdout ?? "")) as Record<string, string>;
-    specifiers.forEach((specifier, index) => expect(realpathSync(out[specifier]!), specifier).toBe(realpathSync(expected[index]!)));
+      const ran = Bun.spawnSync(["node", probe], { cwd: dir });
+      expect(ran.exitCode, `${ran.stderr ?? ""}`).toBe(0);
+      const out = JSON.parse(String(ran.stdout ?? "")) as Record<string, string>;
+      specifiers.forEach((specifier, index) => expect(realpathSync(out[specifier]!), specifier).toBe(realpathSync(expected[index]!)));
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
