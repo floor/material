@@ -240,8 +240,9 @@ export const createSlides = (host: Host, { config, vertical, onChange }: SlidesO
       setInnerTabIndex(element, hidden === 1);
     }
     // The box is the visible keyline, so the focus ring can sit 2px outside it.
-    // told[0] is that edge. told[1] is its span: start and inset can move by the
-    // same amount and leave the edge where it is while the width changes.
+    // told[0] is that edge and told[1] its span, which the clip leaves in
+    // full-screen: start and inset can move by the same amount and leave the
+    // edge where it is while the width changes.
     const visual = start + inset;
     const span = Math.max(0, (placement.size ?? layout.itemSize) - inset * 2);
     const end = visual + span;
@@ -250,15 +251,18 @@ export const createSlides = (host: Host, { config, vertical, onChange }: SlidesO
     // before the focus-ring change. A box that shrank with the keyline would
     // resize the item and its image on every frame. (#1595)
     const edge = vertical ? start : visual;
-    const boxSpan = vertical ? (placement.size ?? layout.itemSize) : span;
+    const boxSpan = vertical ? layout.itemSize : span;
+    // What paints of the box inside the strip: the keyline the clip leaves.
+    const paintStart = visual;
+    const paintSpan = vertical ? Math.max(0, layout.itemSize - inset * 2) : span;
     // At rest in a looping uncontained strip, clip any wrapped item's suffix
     // that intersects the leading [0, leadingBand) padding band (#1523).
     const leadClip = leadingBand > 0 && !vertical && visual < leadingBand - 0.5 && end > 0
       ? Math.min(span, end)
       : 0;
-    if (told[0] !== edge || told[1] !== boxSpan) {
-      told[0] = edge;
-      told[1] = boxSpan;
+    if (told[0] !== paintStart || told[1] !== paintSpan) {
+      told[0] = paintStart;
+      told[1] = paintSpan;
       const origin = vertical ? 0 : record.origin ?? 0;
       element.style.transform = transformOf(edge - origin, sign, vertical);
       element.style[vertical ? "height" : "width"] = `${boxSpan}px`;
